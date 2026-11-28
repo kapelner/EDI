@@ -2131,7 +2131,7 @@
 "InferenceContinKKGLMM","r6_public_method","InferenceContinKKGLMM","get_information_source_used","InferenceContinKKGLMM","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinKKGLMM","r6_public_method","InferenceContinKKGLMM","get_last_param_bootstrap_diagnostics","InferenceContinKKGLMM","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinKKGLMM","r6_public_method","InferenceContinKKGLMM","get_last_param_bootstrap_estimate_diagnostics","InferenceContinKKGLMM","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceContinKKGLMM","r6_public_method","InferenceContinKKGLMM","get_likelihood_test_variance","InferenceContinKKGLMM","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceContinKKGLMM","r6_public_method","InferenceContinKKGLMM","get_likelihood_test_variance","InferenceContinKKGLMM","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinKKGLMM","r6_public_method","InferenceContinKKGLMM","get_mod","InferenceContinKKGLMM","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinKKGLMM","r6_public_method","InferenceContinKKGLMM","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinKKGLMM","r6_public_method","InferenceContinKKGLMM","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2158,7 +2158,7 @@
 "InferenceContinKKGLMM","r6_public_method","InferenceContinKKGLMM","select_optimal_m_out_of_n_bootstrap","InferenceContinKKGLMM","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinKKGLMM","r6_public_method","InferenceContinKKGLMM","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinKKGLMM","r6_public_method","InferenceContinKKGLMM","set_information_preference","InferenceContinKKGLMM","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceContinKKGLMM","r6_public_method","InferenceContinKKGLMM","set_likelihood_test_variance","InferenceContinKKGLMM","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceContinKKGLMM","r6_public_method","InferenceContinKKGLMM","set_likelihood_test_variance","InferenceContinKKGLMM","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinKKGLMM","r6_public_method","InferenceContinKKGLMM","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinKKGLMM","r6_public_method","InferenceContinKKGLMM","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinKKGLMM","r6_public_method","InferenceContinKKGLMM","set_testing_type","InferenceContinKKGLMM","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2298,7 +2298,7 @@
 "InferenceContinKKOLSOneLik","r6_public_method","InferenceContinKKOLSOneLik","get_last_param_bootstrap_diagnostics","InferenceContinKKOLSOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinKKOLSOneLik","r6_public_method","InferenceContinKKOLSOneLik","get_last_param_bootstrap_estimate_diagnostics","InferenceContinKKOLSOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinKKOLSOneLik","r6_public_method","InferenceContinKKOLSOneLik","get_likelihood_components","InferenceContinKKOLSOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceContinKKOLSOneLik","r6_public_method","InferenceContinKKOLSOneLik","get_likelihood_test_variance","InferenceContinKKOLSOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceContinKKOLSOneLik","r6_public_method","InferenceContinKKOLSOneLik","get_likelihood_test_variance","InferenceContinKKOLSOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinKKOLSOneLik","r6_public_method","InferenceContinKKOLSOneLik","get_mod","InferenceContinKKOLSOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinKKOLSOneLik","r6_public_method","InferenceContinKKOLSOneLik","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinKKOLSOneLik","r6_public_method","InferenceContinKKOLSOneLik","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2325,7 +2325,7 @@
 "InferenceContinKKOLSOneLik","r6_public_method","InferenceContinKKOLSOneLik","select_optimal_m_out_of_n_bootstrap","InferenceContinKKOLSOneLik","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinKKOLSOneLik","r6_public_method","InferenceContinKKOLSOneLik","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinKKOLSOneLik","r6_public_method","InferenceContinKKOLSOneLik","set_information_preference","InferenceContinKKOLSOneLik","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceContinKKOLSOneLik","r6_public_method","InferenceContinKKOLSOneLik","set_likelihood_test_variance","InferenceContinKKOLSOneLik","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceContinKKOLSOneLik","r6_public_method","InferenceContinKKOLSOneLik","set_likelihood_test_variance","InferenceContinKKOLSOneLik","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinKKOLSOneLik","r6_public_method","InferenceContinKKOLSOneLik","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinKKOLSOneLik","r6_public_method","InferenceContinKKOLSOneLik","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinKKOLSOneLik","r6_public_method","InferenceContinKKOLSOneLik","set_testing_type","InferenceContinKKOLSOneLik","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2662,7 +2662,7 @@
 "InferenceContinLin","r6_public_method","InferenceContinLin","get_information_source_used","InferenceContinLin","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinLin","r6_public_method","InferenceContinLin","get_last_param_bootstrap_diagnostics","InferenceContinLin","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinLin","r6_public_method","InferenceContinLin","get_last_param_bootstrap_estimate_diagnostics","InferenceContinLin","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceContinLin","r6_public_method","InferenceContinLin","get_likelihood_test_variance","InferenceContinLin","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceContinLin","r6_public_method","InferenceContinLin","get_likelihood_test_variance","InferenceContinLin","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinLin","r6_public_method","InferenceContinLin","get_mod","InferenceContinLin","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinLin","r6_public_method","InferenceContinLin","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinLin","r6_public_method","InferenceContinLin","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2689,7 +2689,7 @@
 "InferenceContinLin","r6_public_method","InferenceContinLin","select_optimal_m_out_of_n_bootstrap","InferenceContinLin","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinLin","r6_public_method","InferenceContinLin","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinLin","r6_public_method","InferenceContinLin","set_information_preference","InferenceContinLin","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceContinLin","r6_public_method","InferenceContinLin","set_likelihood_test_variance","InferenceContinLin","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceContinLin","r6_public_method","InferenceContinLin","set_likelihood_test_variance","InferenceContinLin","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinLin","r6_public_method","InferenceContinLin","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinLin","r6_public_method","InferenceContinLin","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinLin","r6_public_method","InferenceContinLin","set_testing_type","InferenceContinLin","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2758,7 +2758,7 @@
 "InferenceContinOLS","r6_public_method","InferenceContinOLS","get_information_source_used","InferenceContinOLS","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinOLS","r6_public_method","InferenceContinOLS","get_last_param_bootstrap_diagnostics","InferenceContinOLS","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinOLS","r6_public_method","InferenceContinOLS","get_last_param_bootstrap_estimate_diagnostics","InferenceContinOLS","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceContinOLS","r6_public_method","InferenceContinOLS","get_likelihood_test_variance","InferenceContinOLS","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceContinOLS","r6_public_method","InferenceContinOLS","get_likelihood_test_variance","InferenceContinOLS","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinOLS","r6_public_method","InferenceContinOLS","get_mod","InferenceContinOLS","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinOLS","r6_public_method","InferenceContinOLS","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinOLS","r6_public_method","InferenceContinOLS","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2785,7 +2785,7 @@
 "InferenceContinOLS","r6_public_method","InferenceContinOLS","select_optimal_m_out_of_n_bootstrap","InferenceContinOLS","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinOLS","r6_public_method","InferenceContinOLS","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinOLS","r6_public_method","InferenceContinOLS","set_information_preference","InferenceContinOLS","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceContinOLS","r6_public_method","InferenceContinOLS","set_likelihood_test_variance","InferenceContinOLS","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceContinOLS","r6_public_method","InferenceContinOLS","set_likelihood_test_variance","InferenceContinOLS","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinOLS","r6_public_method","InferenceContinOLS","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceContinOLS","r6_public_method","InferenceContinOLS","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceContinOLS","r6_public_method","InferenceContinOLS","set_testing_type","InferenceContinOLS","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -2988,7 +2988,7 @@
 "InferenceCountHurdleNegBin","r6_public_method","InferenceCountHurdleNegBin","get_information_source_used","InferenceCountHurdleNegBin","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdleNegBin","r6_public_method","InferenceCountHurdleNegBin","get_last_param_bootstrap_diagnostics","InferenceCountHurdleNegBin","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdleNegBin","r6_public_method","InferenceCountHurdleNegBin","get_last_param_bootstrap_estimate_diagnostics","InferenceCountHurdleNegBin","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountHurdleNegBin","r6_public_method","InferenceCountHurdleNegBin","get_likelihood_test_variance","InferenceCountHurdleNegBin","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceCountHurdleNegBin","r6_public_method","InferenceCountHurdleNegBin","get_likelihood_test_variance","InferenceCountHurdleNegBin","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdleNegBin","r6_public_method","InferenceCountHurdleNegBin","get_mod","InferenceCountHurdleNegBin","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdleNegBin","r6_public_method","InferenceCountHurdleNegBin","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdleNegBin","r6_public_method","InferenceCountHurdleNegBin","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3015,7 +3015,7 @@
 "InferenceCountHurdleNegBin","r6_public_method","InferenceCountHurdleNegBin","select_optimal_m_out_of_n_bootstrap","InferenceCountHurdleNegBin","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdleNegBin","r6_public_method","InferenceCountHurdleNegBin","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdleNegBin","r6_public_method","InferenceCountHurdleNegBin","set_information_preference","InferenceCountHurdleNegBin","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountHurdleNegBin","r6_public_method","InferenceCountHurdleNegBin","set_likelihood_test_variance","InferenceCountHurdleNegBin","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceCountHurdleNegBin","r6_public_method","InferenceCountHurdleNegBin","set_likelihood_test_variance","InferenceCountHurdleNegBin","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdleNegBin","r6_public_method","InferenceCountHurdleNegBin","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdleNegBin","r6_public_method","InferenceCountHurdleNegBin","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdleNegBin","r6_public_method","InferenceCountHurdleNegBin","set_testing_type","InferenceCountHurdleNegBin","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3084,7 +3084,7 @@
 "InferenceCountHurdlePoisson","r6_public_method","InferenceCountHurdlePoisson","get_information_source_used","InferenceCountZeroAugmentedPoissonAbstract","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdlePoisson","r6_public_method","InferenceCountHurdlePoisson","get_last_param_bootstrap_diagnostics","InferenceCountZeroAugmentedPoissonAbstract","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdlePoisson","r6_public_method","InferenceCountHurdlePoisson","get_last_param_bootstrap_estimate_diagnostics","InferenceCountZeroAugmentedPoissonAbstract","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountHurdlePoisson","r6_public_method","InferenceCountHurdlePoisson","get_likelihood_test_variance","InferenceCountZeroAugmentedPoissonAbstract","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceCountHurdlePoisson","r6_public_method","InferenceCountHurdlePoisson","get_likelihood_test_variance","InferenceCountZeroAugmentedPoissonAbstract","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdlePoisson","r6_public_method","InferenceCountHurdlePoisson","get_mod","InferenceCountZeroAugmentedPoissonAbstract","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdlePoisson","r6_public_method","InferenceCountHurdlePoisson","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdlePoisson","r6_public_method","InferenceCountHurdlePoisson","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3111,7 +3111,7 @@
 "InferenceCountHurdlePoisson","r6_public_method","InferenceCountHurdlePoisson","select_optimal_m_out_of_n_bootstrap","InferenceCountZeroAugmentedPoissonAbstract","inherited",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdlePoisson","r6_public_method","InferenceCountHurdlePoisson","set_estimand","InferenceCountHurdlePoisson","class_local",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdlePoisson","r6_public_method","InferenceCountHurdlePoisson","set_information_preference","InferenceCountZeroAugmentedPoissonAbstract","inherited",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountHurdlePoisson","r6_public_method","InferenceCountHurdlePoisson","set_likelihood_test_variance","InferenceCountZeroAugmentedPoissonAbstract","inherited",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceCountHurdlePoisson","r6_public_method","InferenceCountHurdlePoisson","set_likelihood_test_variance","InferenceCountZeroAugmentedPoissonAbstract","inherited",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdlePoisson","r6_public_method","InferenceCountHurdlePoisson","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdlePoisson","r6_public_method","InferenceCountHurdlePoisson","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountHurdlePoisson","r6_public_method","InferenceCountHurdlePoisson","set_testing_type","InferenceCountZeroAugmentedPoissonAbstract","inherited",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3186,7 +3186,7 @@
 "InferenceCountKKCondPoissonOneLik","r6_public_method","InferenceCountKKCondPoissonOneLik","get_information_source_used","InferenceCountKKCondPoissonOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKCondPoissonOneLik","r6_public_method","InferenceCountKKCondPoissonOneLik","get_last_param_bootstrap_diagnostics","InferenceCountKKCondPoissonOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKCondPoissonOneLik","r6_public_method","InferenceCountKKCondPoissonOneLik","get_last_param_bootstrap_estimate_diagnostics","InferenceCountKKCondPoissonOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountKKCondPoissonOneLik","r6_public_method","InferenceCountKKCondPoissonOneLik","get_likelihood_test_variance","InferenceCountKKCondPoissonOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceCountKKCondPoissonOneLik","r6_public_method","InferenceCountKKCondPoissonOneLik","get_likelihood_test_variance","InferenceCountKKCondPoissonOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKCondPoissonOneLik","r6_public_method","InferenceCountKKCondPoissonOneLik","get_mod","InferenceCountKKCondPoissonOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKCondPoissonOneLik","r6_public_method","InferenceCountKKCondPoissonOneLik","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKCondPoissonOneLik","r6_public_method","InferenceCountKKCondPoissonOneLik","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3213,7 +3213,7 @@
 "InferenceCountKKCondPoissonOneLik","r6_public_method","InferenceCountKKCondPoissonOneLik","select_optimal_m_out_of_n_bootstrap","InferenceCountKKCondPoissonOneLik","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountKKCondPoissonOneLik","r6_public_method","InferenceCountKKCondPoissonOneLik","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKCondPoissonOneLik","r6_public_method","InferenceCountKKCondPoissonOneLik","set_information_preference","InferenceCountKKCondPoissonOneLik","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountKKCondPoissonOneLik","r6_public_method","InferenceCountKKCondPoissonOneLik","set_likelihood_test_variance","InferenceCountKKCondPoissonOneLik","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceCountKKCondPoissonOneLik","r6_public_method","InferenceCountKKCondPoissonOneLik","set_likelihood_test_variance","InferenceCountKKCondPoissonOneLik","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKCondPoissonOneLik","r6_public_method","InferenceCountKKCondPoissonOneLik","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountKKCondPoissonOneLik","r6_public_method","InferenceCountKKCondPoissonOneLik","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKCondPoissonOneLik","r6_public_method","InferenceCountKKCondPoissonOneLik","set_testing_type","InferenceCountKKCondPoissonOneLik","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3284,7 +3284,7 @@
 "InferenceCountKKGLMM","r6_public_method","InferenceCountKKGLMM","get_information_source_used","InferenceCountKKGLMM","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKGLMM","r6_public_method","InferenceCountKKGLMM","get_last_param_bootstrap_diagnostics","InferenceCountKKGLMM","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKGLMM","r6_public_method","InferenceCountKKGLMM","get_last_param_bootstrap_estimate_diagnostics","InferenceCountKKGLMM","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountKKGLMM","r6_public_method","InferenceCountKKGLMM","get_likelihood_test_variance","InferenceCountKKGLMM","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceCountKKGLMM","r6_public_method","InferenceCountKKGLMM","get_likelihood_test_variance","InferenceCountKKGLMM","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKGLMM","r6_public_method","InferenceCountKKGLMM","get_mod","InferenceCountKKGLMM","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKGLMM","r6_public_method","InferenceCountKKGLMM","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKGLMM","r6_public_method","InferenceCountKKGLMM","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3311,7 +3311,7 @@
 "InferenceCountKKGLMM","r6_public_method","InferenceCountKKGLMM","select_optimal_m_out_of_n_bootstrap","InferenceCountKKGLMM","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountKKGLMM","r6_public_method","InferenceCountKKGLMM","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKGLMM","r6_public_method","InferenceCountKKGLMM","set_information_preference","InferenceCountKKGLMM","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountKKGLMM","r6_public_method","InferenceCountKKGLMM","set_likelihood_test_variance","InferenceCountKKGLMM","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceCountKKGLMM","r6_public_method","InferenceCountKKGLMM","set_likelihood_test_variance","InferenceCountKKGLMM","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKGLMM","r6_public_method","InferenceCountKKGLMM","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountKKGLMM","r6_public_method","InferenceCountKKGLMM","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKGLMM","r6_public_method","InferenceCountKKGLMM","set_testing_type","InferenceCountKKGLMM","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3456,7 +3456,7 @@
 "InferenceCountKKHurdlePoissonOneLik","r6_public_method","InferenceCountKKHurdlePoissonOneLik","get_information_source_used","InferenceCountKKHurdlePoissonOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKHurdlePoissonOneLik","r6_public_method","InferenceCountKKHurdlePoissonOneLik","get_last_param_bootstrap_diagnostics","InferenceCountKKHurdlePoissonOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKHurdlePoissonOneLik","r6_public_method","InferenceCountKKHurdlePoissonOneLik","get_last_param_bootstrap_estimate_diagnostics","InferenceCountKKHurdlePoissonOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountKKHurdlePoissonOneLik","r6_public_method","InferenceCountKKHurdlePoissonOneLik","get_likelihood_test_variance","InferenceCountKKHurdlePoissonOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceCountKKHurdlePoissonOneLik","r6_public_method","InferenceCountKKHurdlePoissonOneLik","get_likelihood_test_variance","InferenceCountKKHurdlePoissonOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKHurdlePoissonOneLik","r6_public_method","InferenceCountKKHurdlePoissonOneLik","get_mod","InferenceCountKKHurdlePoissonOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKHurdlePoissonOneLik","r6_public_method","InferenceCountKKHurdlePoissonOneLik","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKHurdlePoissonOneLik","r6_public_method","InferenceCountKKHurdlePoissonOneLik","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3483,7 +3483,7 @@
 "InferenceCountKKHurdlePoissonOneLik","r6_public_method","InferenceCountKKHurdlePoissonOneLik","select_optimal_m_out_of_n_bootstrap","InferenceCountKKHurdlePoissonOneLik","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountKKHurdlePoissonOneLik","r6_public_method","InferenceCountKKHurdlePoissonOneLik","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKHurdlePoissonOneLik","r6_public_method","InferenceCountKKHurdlePoissonOneLik","set_information_preference","InferenceCountKKHurdlePoissonOneLik","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountKKHurdlePoissonOneLik","r6_public_method","InferenceCountKKHurdlePoissonOneLik","set_likelihood_test_variance","InferenceCountKKHurdlePoissonOneLik","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceCountKKHurdlePoissonOneLik","r6_public_method","InferenceCountKKHurdlePoissonOneLik","set_likelihood_test_variance","InferenceCountKKHurdlePoissonOneLik","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKHurdlePoissonOneLik","r6_public_method","InferenceCountKKHurdlePoissonOneLik","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountKKHurdlePoissonOneLik","r6_public_method","InferenceCountKKHurdlePoissonOneLik","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountKKHurdlePoissonOneLik","r6_public_method","InferenceCountKKHurdlePoissonOneLik","set_testing_type","InferenceCountKKHurdlePoissonOneLik","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3552,7 +3552,7 @@
 "InferenceCountNegBin","r6_public_method","InferenceCountNegBin","get_information_source_used","InferenceCountNegBin","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountNegBin","r6_public_method","InferenceCountNegBin","get_last_param_bootstrap_diagnostics","InferenceCountNegBin","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountNegBin","r6_public_method","InferenceCountNegBin","get_last_param_bootstrap_estimate_diagnostics","InferenceCountNegBin","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountNegBin","r6_public_method","InferenceCountNegBin","get_likelihood_test_variance","InferenceCountNegBin","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceCountNegBin","r6_public_method","InferenceCountNegBin","get_likelihood_test_variance","InferenceCountNegBin","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountNegBin","r6_public_method","InferenceCountNegBin","get_mod","InferenceCountNegBin","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountNegBin","r6_public_method","InferenceCountNegBin","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountNegBin","r6_public_method","InferenceCountNegBin","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3579,7 +3579,7 @@
 "InferenceCountNegBin","r6_public_method","InferenceCountNegBin","select_optimal_m_out_of_n_bootstrap","InferenceCountNegBin","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountNegBin","r6_public_method","InferenceCountNegBin","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountNegBin","r6_public_method","InferenceCountNegBin","set_information_preference","InferenceCountNegBin","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountNegBin","r6_public_method","InferenceCountNegBin","set_likelihood_test_variance","InferenceCountNegBin","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceCountNegBin","r6_public_method","InferenceCountNegBin","set_likelihood_test_variance","InferenceCountNegBin","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountNegBin","r6_public_method","InferenceCountNegBin","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountNegBin","r6_public_method","InferenceCountNegBin","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountNegBin","r6_public_method","InferenceCountNegBin","set_testing_type","InferenceCountNegBin","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3648,7 +3648,7 @@
 "InferenceCountPoisson","r6_public_method","InferenceCountPoisson","get_information_source_used","InferenceCountPoisson","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountPoisson","r6_public_method","InferenceCountPoisson","get_last_param_bootstrap_diagnostics","InferenceCountPoisson","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountPoisson","r6_public_method","InferenceCountPoisson","get_last_param_bootstrap_estimate_diagnostics","InferenceCountPoisson","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountPoisson","r6_public_method","InferenceCountPoisson","get_likelihood_test_variance","InferenceCountPoisson","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceCountPoisson","r6_public_method","InferenceCountPoisson","get_likelihood_test_variance","InferenceCountPoisson","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountPoisson","r6_public_method","InferenceCountPoisson","get_mod","InferenceCountPoisson","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountPoisson","r6_public_method","InferenceCountPoisson","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountPoisson","r6_public_method","InferenceCountPoisson","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3675,7 +3675,7 @@
 "InferenceCountPoisson","r6_public_method","InferenceCountPoisson","select_optimal_m_out_of_n_bootstrap","InferenceCountPoisson","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountPoisson","r6_public_method","InferenceCountPoisson","set_estimand","InferenceCountPoisson","class_local",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountPoisson","r6_public_method","InferenceCountPoisson","set_information_preference","InferenceCountPoisson","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountPoisson","r6_public_method","InferenceCountPoisson","set_likelihood_test_variance","InferenceCountPoisson","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceCountPoisson","r6_public_method","InferenceCountPoisson","set_likelihood_test_variance","InferenceCountPoisson","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountPoisson","r6_public_method","InferenceCountPoisson","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountPoisson","r6_public_method","InferenceCountPoisson","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountPoisson","r6_public_method","InferenceCountPoisson","set_testing_type","InferenceCountPoisson","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3954,7 +3954,7 @@
 "InferenceCountZeroInflatedNegBin","r6_public_method","InferenceCountZeroInflatedNegBin","get_information_source_used","InferenceCountZeroAugmentedPoissonAbstract","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedNegBin","r6_public_method","InferenceCountZeroInflatedNegBin","get_last_param_bootstrap_diagnostics","InferenceCountZeroAugmentedPoissonAbstract","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedNegBin","r6_public_method","InferenceCountZeroInflatedNegBin","get_last_param_bootstrap_estimate_diagnostics","InferenceCountZeroAugmentedPoissonAbstract","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountZeroInflatedNegBin","r6_public_method","InferenceCountZeroInflatedNegBin","get_likelihood_test_variance","InferenceCountZeroAugmentedPoissonAbstract","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceCountZeroInflatedNegBin","r6_public_method","InferenceCountZeroInflatedNegBin","get_likelihood_test_variance","InferenceCountZeroAugmentedPoissonAbstract","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedNegBin","r6_public_method","InferenceCountZeroInflatedNegBin","get_mod","InferenceCountZeroAugmentedPoissonAbstract","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedNegBin","r6_public_method","InferenceCountZeroInflatedNegBin","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedNegBin","r6_public_method","InferenceCountZeroInflatedNegBin","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -3981,7 +3981,7 @@
 "InferenceCountZeroInflatedNegBin","r6_public_method","InferenceCountZeroInflatedNegBin","select_optimal_m_out_of_n_bootstrap","InferenceCountZeroAugmentedPoissonAbstract","inherited",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedNegBin","r6_public_method","InferenceCountZeroInflatedNegBin","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedNegBin","r6_public_method","InferenceCountZeroInflatedNegBin","set_information_preference","InferenceCountZeroAugmentedPoissonAbstract","inherited",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountZeroInflatedNegBin","r6_public_method","InferenceCountZeroInflatedNegBin","set_likelihood_test_variance","InferenceCountZeroAugmentedPoissonAbstract","inherited",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceCountZeroInflatedNegBin","r6_public_method","InferenceCountZeroInflatedNegBin","set_likelihood_test_variance","InferenceCountZeroAugmentedPoissonAbstract","inherited",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedNegBin","r6_public_method","InferenceCountZeroInflatedNegBin","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedNegBin","r6_public_method","InferenceCountZeroInflatedNegBin","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedNegBin","r6_public_method","InferenceCountZeroInflatedNegBin","set_testing_type","InferenceCountZeroAugmentedPoissonAbstract","inherited",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4050,7 +4050,7 @@
 "InferenceCountZeroInflatedPoisson","r6_public_method","InferenceCountZeroInflatedPoisson","get_information_source_used","InferenceCountZeroAugmentedPoissonAbstract","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedPoisson","r6_public_method","InferenceCountZeroInflatedPoisson","get_last_param_bootstrap_diagnostics","InferenceCountZeroAugmentedPoissonAbstract","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedPoisson","r6_public_method","InferenceCountZeroInflatedPoisson","get_last_param_bootstrap_estimate_diagnostics","InferenceCountZeroAugmentedPoissonAbstract","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountZeroInflatedPoisson","r6_public_method","InferenceCountZeroInflatedPoisson","get_likelihood_test_variance","InferenceCountZeroAugmentedPoissonAbstract","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceCountZeroInflatedPoisson","r6_public_method","InferenceCountZeroInflatedPoisson","get_likelihood_test_variance","InferenceCountZeroAugmentedPoissonAbstract","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedPoisson","r6_public_method","InferenceCountZeroInflatedPoisson","get_mod","InferenceCountZeroAugmentedPoissonAbstract","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedPoisson","r6_public_method","InferenceCountZeroInflatedPoisson","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedPoisson","r6_public_method","InferenceCountZeroInflatedPoisson","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4077,7 +4077,7 @@
 "InferenceCountZeroInflatedPoisson","r6_public_method","InferenceCountZeroInflatedPoisson","select_optimal_m_out_of_n_bootstrap","InferenceCountZeroAugmentedPoissonAbstract","inherited",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedPoisson","r6_public_method","InferenceCountZeroInflatedPoisson","set_estimand","InferenceCountZeroInflatedPoisson","class_local",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedPoisson","r6_public_method","InferenceCountZeroInflatedPoisson","set_information_preference","InferenceCountZeroAugmentedPoissonAbstract","inherited",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceCountZeroInflatedPoisson","r6_public_method","InferenceCountZeroInflatedPoisson","set_likelihood_test_variance","InferenceCountZeroAugmentedPoissonAbstract","inherited",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceCountZeroInflatedPoisson","r6_public_method","InferenceCountZeroInflatedPoisson","set_likelihood_test_variance","InferenceCountZeroAugmentedPoissonAbstract","inherited",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedPoisson","r6_public_method","InferenceCountZeroInflatedPoisson","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedPoisson","r6_public_method","InferenceCountZeroInflatedPoisson","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceCountZeroInflatedPoisson","r6_public_method","InferenceCountZeroInflatedPoisson","set_testing_type","InferenceCountZeroAugmentedPoissonAbstract","inherited",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4146,7 +4146,7 @@
 "InferenceIncidBinomialIdentityRiskDiff","r6_public_method","InferenceIncidBinomialIdentityRiskDiff","get_information_source_used","InferenceIncidBinomialIdentityRiskDiff","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidBinomialIdentityRiskDiff","r6_public_method","InferenceIncidBinomialIdentityRiskDiff","get_last_param_bootstrap_diagnostics","InferenceIncidBinomialIdentityRiskDiff","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidBinomialIdentityRiskDiff","r6_public_method","InferenceIncidBinomialIdentityRiskDiff","get_last_param_bootstrap_estimate_diagnostics","InferenceIncidBinomialIdentityRiskDiff","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidBinomialIdentityRiskDiff","r6_public_method","InferenceIncidBinomialIdentityRiskDiff","get_likelihood_test_variance","InferenceIncidBinomialIdentityRiskDiff","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceIncidBinomialIdentityRiskDiff","r6_public_method","InferenceIncidBinomialIdentityRiskDiff","get_likelihood_test_variance","InferenceIncidBinomialIdentityRiskDiff","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidBinomialIdentityRiskDiff","r6_public_method","InferenceIncidBinomialIdentityRiskDiff","get_mod","InferenceIncidBinomialIdentityRiskDiff","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidBinomialIdentityRiskDiff","r6_public_method","InferenceIncidBinomialIdentityRiskDiff","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidBinomialIdentityRiskDiff","r6_public_method","InferenceIncidBinomialIdentityRiskDiff","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4173,7 +4173,7 @@
 "InferenceIncidBinomialIdentityRiskDiff","r6_public_method","InferenceIncidBinomialIdentityRiskDiff","select_optimal_m_out_of_n_bootstrap","InferenceIncidBinomialIdentityRiskDiff","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidBinomialIdentityRiskDiff","r6_public_method","InferenceIncidBinomialIdentityRiskDiff","set_estimand","InferenceIncidBinomialIdentityRiskDiff","class_local",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidBinomialIdentityRiskDiff","r6_public_method","InferenceIncidBinomialIdentityRiskDiff","set_information_preference","InferenceIncidBinomialIdentityRiskDiff","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidBinomialIdentityRiskDiff","r6_public_method","InferenceIncidBinomialIdentityRiskDiff","set_likelihood_test_variance","InferenceIncidBinomialIdentityRiskDiff","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceIncidBinomialIdentityRiskDiff","r6_public_method","InferenceIncidBinomialIdentityRiskDiff","set_likelihood_test_variance","InferenceIncidBinomialIdentityRiskDiff","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidBinomialIdentityRiskDiff","r6_public_method","InferenceIncidBinomialIdentityRiskDiff","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidBinomialIdentityRiskDiff","r6_public_method","InferenceIncidBinomialIdentityRiskDiff","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidBinomialIdentityRiskDiff","r6_public_method","InferenceIncidBinomialIdentityRiskDiff","set_testing_type","InferenceIncidBinomialIdentityRiskDiff","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4635,7 +4635,7 @@
 "InferenceIncidKKCondLogitGLMMIVWC","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","get_information_source_used","InferenceAbstractKKCondLogitGLMM","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceIncidKKCondLogitGLMMIVWC","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","get_last_param_bootstrap_diagnostics","InferenceAbstractKKCondLogitGLMM","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceIncidKKCondLogitGLMMIVWC","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","get_last_param_bootstrap_estimate_diagnostics","InferenceAbstractKKCondLogitGLMM","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
-"InferenceIncidKKCondLogitGLMMIVWC","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","get_likelihood_test_variance","InferenceAbstractKKCondLogitGLMM","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",FALSE
+"InferenceIncidKKCondLogitGLMMIVWC","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","get_likelihood_test_variance","InferenceAbstractKKCondLogitGLMM","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceIncidKKCondLogitGLMMIVWC","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","get_mod","InferenceAbstractKKCondLogitGLMM","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceIncidKKCondLogitGLMMIVWC","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceIncidKKCondLogitGLMMIVWC","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4662,7 +4662,7 @@
 "InferenceIncidKKCondLogitGLMMIVWC","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","select_optimal_m_out_of_n_bootstrap","InferenceAbstractKKCondLogitGLMM","inherited",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceIncidKKCondLogitGLMMIVWC","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceIncidKKCondLogitGLMMIVWC","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","set_information_preference","InferenceAbstractKKCondLogitGLMM","inherited",1,"information_preference",FALSE,FALSE,FALSE,TRUE,"",TRUE
-"InferenceIncidKKCondLogitGLMMIVWC","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","set_likelihood_test_variance","InferenceAbstractKKCondLogitGLMM","inherited",1,"likelihood_test_variance",FALSE,FALSE,FALSE,TRUE,"",FALSE
+"InferenceIncidKKCondLogitGLMMIVWC","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","set_likelihood_test_variance","InferenceAbstractKKCondLogitGLMM","inherited",1,"likelihood_test_variance",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceIncidKKCondLogitGLMMIVWC","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,FALSE,TRUE,"",TRUE
 "InferenceIncidKKCondLogitGLMMIVWC","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "InferenceIncidKKCondLogitGLMMIVWC","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","set_testing_type","InferenceAbstractKKCondLogitGLMM","inherited",1,"testing_type",FALSE,FALSE,FALSE,TRUE,"",TRUE
@@ -4731,7 +4731,7 @@
 "InferenceIncidKKCondLogitGLMMOneLik","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","get_information_source_used","InferenceAbstractKKCondLogitGLMM","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitGLMMOneLik","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","get_last_param_bootstrap_diagnostics","InferenceAbstractKKCondLogitGLMM","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitGLMMOneLik","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","get_last_param_bootstrap_estimate_diagnostics","InferenceAbstractKKCondLogitGLMM","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidKKCondLogitGLMMOneLik","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","get_likelihood_test_variance","InferenceAbstractKKCondLogitGLMM","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceIncidKKCondLogitGLMMOneLik","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","get_likelihood_test_variance","InferenceAbstractKKCondLogitGLMM","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitGLMMOneLik","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","get_mod","InferenceAbstractKKCondLogitGLMM","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitGLMMOneLik","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitGLMMOneLik","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4758,7 +4758,7 @@
 "InferenceIncidKKCondLogitGLMMOneLik","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","select_optimal_m_out_of_n_bootstrap","InferenceAbstractKKCondLogitGLMM","inherited",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitGLMMOneLik","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitGLMMOneLik","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","set_information_preference","InferenceAbstractKKCondLogitGLMM","inherited",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidKKCondLogitGLMMOneLik","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","set_likelihood_test_variance","InferenceAbstractKKCondLogitGLMM","inherited",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceIncidKKCondLogitGLMMOneLik","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","set_likelihood_test_variance","InferenceAbstractKKCondLogitGLMM","inherited",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitGLMMOneLik","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitGLMMOneLik","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitGLMMOneLik","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","set_testing_type","InferenceAbstractKKCondLogitGLMM","inherited",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4899,7 +4899,7 @@
 "InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","get_information_source_used","InferenceIncidKKCondLogitOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","get_last_param_bootstrap_diagnostics","InferenceIncidKKCondLogitOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","get_last_param_bootstrap_estimate_diagnostics","InferenceIncidKKCondLogitOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","get_likelihood_test_variance","InferenceIncidKKCondLogitOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","get_likelihood_test_variance","InferenceIncidKKCondLogitOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","get_mod","InferenceIncidKKCondLogitOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4926,7 +4926,7 @@
 "InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","select_optimal_m_out_of_n_bootstrap","InferenceIncidKKCondLogitOneLik","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","set_information_preference","InferenceIncidKKCondLogitOneLik","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","set_likelihood_test_variance","InferenceIncidKKCondLogitOneLik","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","set_likelihood_test_variance","InferenceIncidKKCondLogitOneLik","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitOneLik","r6_public_method","InferenceIncidKKCondLogitOneLik","set_testing_type","InferenceIncidKKCondLogitOneLik","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -5365,7 +5365,7 @@
 "InferenceIncidLogBinomial","r6_public_method","InferenceIncidLogBinomial","get_information_source_used","InferenceIncidLogBinomial","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogBinomial","r6_public_method","InferenceIncidLogBinomial","get_last_param_bootstrap_diagnostics","InferenceIncidLogBinomial","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogBinomial","r6_public_method","InferenceIncidLogBinomial","get_last_param_bootstrap_estimate_diagnostics","InferenceIncidLogBinomial","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidLogBinomial","r6_public_method","InferenceIncidLogBinomial","get_likelihood_test_variance","InferenceIncidLogBinomial","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceIncidLogBinomial","r6_public_method","InferenceIncidLogBinomial","get_likelihood_test_variance","InferenceIncidLogBinomial","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogBinomial","r6_public_method","InferenceIncidLogBinomial","get_mod","InferenceIncidLogBinomial","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogBinomial","r6_public_method","InferenceIncidLogBinomial","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogBinomial","r6_public_method","InferenceIncidLogBinomial","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -5392,7 +5392,7 @@
 "InferenceIncidLogBinomial","r6_public_method","InferenceIncidLogBinomial","select_optimal_m_out_of_n_bootstrap","InferenceIncidLogBinomial","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogBinomial","r6_public_method","InferenceIncidLogBinomial","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogBinomial","r6_public_method","InferenceIncidLogBinomial","set_information_preference","InferenceIncidLogBinomial","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidLogBinomial","r6_public_method","InferenceIncidLogBinomial","set_likelihood_test_variance","InferenceIncidLogBinomial","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceIncidLogBinomial","r6_public_method","InferenceIncidLogBinomial","set_likelihood_test_variance","InferenceIncidLogBinomial","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogBinomial","r6_public_method","InferenceIncidLogBinomial","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogBinomial","r6_public_method","InferenceIncidLogBinomial","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogBinomial","r6_public_method","InferenceIncidLogBinomial","set_testing_type","InferenceIncidLogBinomial","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -5461,7 +5461,7 @@
 "InferenceIncidLogRegr","r6_public_method","InferenceIncidLogRegr","get_information_source_used","InferenceIncidLogRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogRegr","r6_public_method","InferenceIncidLogRegr","get_last_param_bootstrap_diagnostics","InferenceIncidLogRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogRegr","r6_public_method","InferenceIncidLogRegr","get_last_param_bootstrap_estimate_diagnostics","InferenceIncidLogRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidLogRegr","r6_public_method","InferenceIncidLogRegr","get_likelihood_test_variance","InferenceIncidLogRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceIncidLogRegr","r6_public_method","InferenceIncidLogRegr","get_likelihood_test_variance","InferenceIncidLogRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogRegr","r6_public_method","InferenceIncidLogRegr","get_mod","InferenceIncidLogRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogRegr","r6_public_method","InferenceIncidLogRegr","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogRegr","r6_public_method","InferenceIncidLogRegr","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -5488,7 +5488,7 @@
 "InferenceIncidLogRegr","r6_public_method","InferenceIncidLogRegr","select_optimal_m_out_of_n_bootstrap","InferenceIncidLogRegr","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogRegr","r6_public_method","InferenceIncidLogRegr","set_estimand","InferenceIncidLogRegr","class_local",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogRegr","r6_public_method","InferenceIncidLogRegr","set_information_preference","InferenceIncidLogRegr","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidLogRegr","r6_public_method","InferenceIncidLogRegr","set_likelihood_test_variance","InferenceIncidLogRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceIncidLogRegr","r6_public_method","InferenceIncidLogRegr","set_likelihood_test_variance","InferenceIncidLogRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogRegr","r6_public_method","InferenceIncidLogRegr","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogRegr","r6_public_method","InferenceIncidLogRegr","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidLogRegr","r6_public_method","InferenceIncidLogRegr","set_testing_type","InferenceIncidLogRegr","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -5627,7 +5627,7 @@
 "InferenceIncidModifiedPoisson","r6_public_method","InferenceIncidModifiedPoisson","get_information_source_used","InferenceIncidModifiedPoisson","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidModifiedPoisson","r6_public_method","InferenceIncidModifiedPoisson","get_last_param_bootstrap_diagnostics","InferenceIncidModifiedPoisson","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidModifiedPoisson","r6_public_method","InferenceIncidModifiedPoisson","get_last_param_bootstrap_estimate_diagnostics","InferenceIncidModifiedPoisson","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidModifiedPoisson","r6_public_method","InferenceIncidModifiedPoisson","get_likelihood_test_variance","InferenceIncidModifiedPoisson","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceIncidModifiedPoisson","r6_public_method","InferenceIncidModifiedPoisson","get_likelihood_test_variance","InferenceIncidModifiedPoisson","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidModifiedPoisson","r6_public_method","InferenceIncidModifiedPoisson","get_mod","InferenceIncidModifiedPoisson","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidModifiedPoisson","r6_public_method","InferenceIncidModifiedPoisson","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidModifiedPoisson","r6_public_method","InferenceIncidModifiedPoisson","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -5654,7 +5654,7 @@
 "InferenceIncidModifiedPoisson","r6_public_method","InferenceIncidModifiedPoisson","select_optimal_m_out_of_n_bootstrap","InferenceIncidModifiedPoisson","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidModifiedPoisson","r6_public_method","InferenceIncidModifiedPoisson","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidModifiedPoisson","r6_public_method","InferenceIncidModifiedPoisson","set_information_preference","InferenceIncidModifiedPoisson","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidModifiedPoisson","r6_public_method","InferenceIncidModifiedPoisson","set_likelihood_test_variance","InferenceIncidModifiedPoisson","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceIncidModifiedPoisson","r6_public_method","InferenceIncidModifiedPoisson","set_likelihood_test_variance","InferenceIncidModifiedPoisson","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidModifiedPoisson","r6_public_method","InferenceIncidModifiedPoisson","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidModifiedPoisson","r6_public_method","InferenceIncidModifiedPoisson","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidModifiedPoisson","r6_public_method","InferenceIncidModifiedPoisson","set_testing_type","InferenceIncidModifiedPoisson","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -5793,7 +5793,7 @@
 "InferenceIncidProbitRegr","r6_public_method","InferenceIncidProbitRegr","get_information_source_used","InferenceIncidProbitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidProbitRegr","r6_public_method","InferenceIncidProbitRegr","get_last_param_bootstrap_diagnostics","InferenceIncidProbitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidProbitRegr","r6_public_method","InferenceIncidProbitRegr","get_last_param_bootstrap_estimate_diagnostics","InferenceIncidProbitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidProbitRegr","r6_public_method","InferenceIncidProbitRegr","get_likelihood_test_variance","InferenceIncidProbitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceIncidProbitRegr","r6_public_method","InferenceIncidProbitRegr","get_likelihood_test_variance","InferenceIncidProbitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidProbitRegr","r6_public_method","InferenceIncidProbitRegr","get_mod","InferenceIncidProbitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidProbitRegr","r6_public_method","InferenceIncidProbitRegr","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidProbitRegr","r6_public_method","InferenceIncidProbitRegr","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -5820,7 +5820,7 @@
 "InferenceIncidProbitRegr","r6_public_method","InferenceIncidProbitRegr","select_optimal_m_out_of_n_bootstrap","InferenceIncidProbitRegr","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidProbitRegr","r6_public_method","InferenceIncidProbitRegr","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidProbitRegr","r6_public_method","InferenceIncidProbitRegr","set_information_preference","InferenceIncidProbitRegr","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidProbitRegr","r6_public_method","InferenceIncidProbitRegr","set_likelihood_test_variance","InferenceIncidProbitRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceIncidProbitRegr","r6_public_method","InferenceIncidProbitRegr","set_likelihood_test_variance","InferenceIncidProbitRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidProbitRegr","r6_public_method","InferenceIncidProbitRegr","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidProbitRegr","r6_public_method","InferenceIncidProbitRegr","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidProbitRegr","r6_public_method","InferenceIncidProbitRegr","set_testing_type","InferenceIncidProbitRegr","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -6029,7 +6029,7 @@
 "InferenceOrdinalAdjCatLogitRegr","r6_public_method","InferenceOrdinalAdjCatLogitRegr","get_information_source_used","InferenceOrdinalAdjCatLogitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalAdjCatLogitRegr","r6_public_method","InferenceOrdinalAdjCatLogitRegr","get_last_param_bootstrap_diagnostics","InferenceOrdinalAdjCatLogitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalAdjCatLogitRegr","r6_public_method","InferenceOrdinalAdjCatLogitRegr","get_last_param_bootstrap_estimate_diagnostics","InferenceOrdinalAdjCatLogitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalAdjCatLogitRegr","r6_public_method","InferenceOrdinalAdjCatLogitRegr","get_likelihood_test_variance","InferenceOrdinalAdjCatLogitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalAdjCatLogitRegr","r6_public_method","InferenceOrdinalAdjCatLogitRegr","get_likelihood_test_variance","InferenceOrdinalAdjCatLogitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalAdjCatLogitRegr","r6_public_method","InferenceOrdinalAdjCatLogitRegr","get_mod","InferenceOrdinalAdjCatLogitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalAdjCatLogitRegr","r6_public_method","InferenceOrdinalAdjCatLogitRegr","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalAdjCatLogitRegr","r6_public_method","InferenceOrdinalAdjCatLogitRegr","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -6056,7 +6056,7 @@
 "InferenceOrdinalAdjCatLogitRegr","r6_public_method","InferenceOrdinalAdjCatLogitRegr","select_optimal_m_out_of_n_bootstrap","InferenceOrdinalAdjCatLogitRegr","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalAdjCatLogitRegr","r6_public_method","InferenceOrdinalAdjCatLogitRegr","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalAdjCatLogitRegr","r6_public_method","InferenceOrdinalAdjCatLogitRegr","set_information_preference","InferenceOrdinalAdjCatLogitRegr","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalAdjCatLogitRegr","r6_public_method","InferenceOrdinalAdjCatLogitRegr","set_likelihood_test_variance","InferenceOrdinalAdjCatLogitRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalAdjCatLogitRegr","r6_public_method","InferenceOrdinalAdjCatLogitRegr","set_likelihood_test_variance","InferenceOrdinalAdjCatLogitRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalAdjCatLogitRegr","r6_public_method","InferenceOrdinalAdjCatLogitRegr","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalAdjCatLogitRegr","r6_public_method","InferenceOrdinalAdjCatLogitRegr","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalAdjCatLogitRegr","r6_public_method","InferenceOrdinalAdjCatLogitRegr","set_testing_type","InferenceOrdinalAdjCatLogitRegr","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -6125,7 +6125,7 @@
 "InferenceOrdinalCauchitRegr","r6_public_method","InferenceOrdinalCauchitRegr","get_information_source_used","InferenceOrdinalCauchitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCauchitRegr","r6_public_method","InferenceOrdinalCauchitRegr","get_last_param_bootstrap_diagnostics","InferenceOrdinalCauchitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCauchitRegr","r6_public_method","InferenceOrdinalCauchitRegr","get_last_param_bootstrap_estimate_diagnostics","InferenceOrdinalCauchitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalCauchitRegr","r6_public_method","InferenceOrdinalCauchitRegr","get_likelihood_test_variance","InferenceOrdinalCauchitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalCauchitRegr","r6_public_method","InferenceOrdinalCauchitRegr","get_likelihood_test_variance","InferenceOrdinalCauchitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCauchitRegr","r6_public_method","InferenceOrdinalCauchitRegr","get_mod","InferenceOrdinalCauchitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCauchitRegr","r6_public_method","InferenceOrdinalCauchitRegr","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCauchitRegr","r6_public_method","InferenceOrdinalCauchitRegr","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -6152,7 +6152,7 @@
 "InferenceOrdinalCauchitRegr","r6_public_method","InferenceOrdinalCauchitRegr","select_optimal_m_out_of_n_bootstrap","InferenceOrdinalCauchitRegr","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCauchitRegr","r6_public_method","InferenceOrdinalCauchitRegr","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCauchitRegr","r6_public_method","InferenceOrdinalCauchitRegr","set_information_preference","InferenceOrdinalCauchitRegr","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalCauchitRegr","r6_public_method","InferenceOrdinalCauchitRegr","set_likelihood_test_variance","InferenceOrdinalCauchitRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalCauchitRegr","r6_public_method","InferenceOrdinalCauchitRegr","set_likelihood_test_variance","InferenceOrdinalCauchitRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCauchitRegr","r6_public_method","InferenceOrdinalCauchitRegr","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCauchitRegr","r6_public_method","InferenceOrdinalCauchitRegr","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCauchitRegr","r6_public_method","InferenceOrdinalCauchitRegr","set_testing_type","InferenceOrdinalCauchitRegr","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -6221,7 +6221,7 @@
 "InferenceOrdinalCloglogRegr","r6_public_method","InferenceOrdinalCloglogRegr","get_information_source_used","InferenceOrdinalCloglogRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCloglogRegr","r6_public_method","InferenceOrdinalCloglogRegr","get_last_param_bootstrap_diagnostics","InferenceOrdinalCloglogRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCloglogRegr","r6_public_method","InferenceOrdinalCloglogRegr","get_last_param_bootstrap_estimate_diagnostics","InferenceOrdinalCloglogRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalCloglogRegr","r6_public_method","InferenceOrdinalCloglogRegr","get_likelihood_test_variance","InferenceOrdinalCloglogRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalCloglogRegr","r6_public_method","InferenceOrdinalCloglogRegr","get_likelihood_test_variance","InferenceOrdinalCloglogRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCloglogRegr","r6_public_method","InferenceOrdinalCloglogRegr","get_mod","InferenceOrdinalCloglogRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCloglogRegr","r6_public_method","InferenceOrdinalCloglogRegr","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCloglogRegr","r6_public_method","InferenceOrdinalCloglogRegr","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -6248,7 +6248,7 @@
 "InferenceOrdinalCloglogRegr","r6_public_method","InferenceOrdinalCloglogRegr","select_optimal_m_out_of_n_bootstrap","InferenceOrdinalCloglogRegr","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCloglogRegr","r6_public_method","InferenceOrdinalCloglogRegr","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCloglogRegr","r6_public_method","InferenceOrdinalCloglogRegr","set_information_preference","InferenceOrdinalCloglogRegr","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalCloglogRegr","r6_public_method","InferenceOrdinalCloglogRegr","set_likelihood_test_variance","InferenceOrdinalCloglogRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalCloglogRegr","r6_public_method","InferenceOrdinalCloglogRegr","set_likelihood_test_variance","InferenceOrdinalCloglogRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCloglogRegr","r6_public_method","InferenceOrdinalCloglogRegr","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCloglogRegr","r6_public_method","InferenceOrdinalCloglogRegr","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalCloglogRegr","r6_public_method","InferenceOrdinalCloglogRegr","set_testing_type","InferenceOrdinalCloglogRegr","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -6317,7 +6317,7 @@
 "InferenceOrdinalContRatioRegr","r6_public_method","InferenceOrdinalContRatioRegr","get_information_source_used","InferenceOrdinalContRatioRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalContRatioRegr","r6_public_method","InferenceOrdinalContRatioRegr","get_last_param_bootstrap_diagnostics","InferenceOrdinalContRatioRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalContRatioRegr","r6_public_method","InferenceOrdinalContRatioRegr","get_last_param_bootstrap_estimate_diagnostics","InferenceOrdinalContRatioRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalContRatioRegr","r6_public_method","InferenceOrdinalContRatioRegr","get_likelihood_test_variance","InferenceOrdinalContRatioRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalContRatioRegr","r6_public_method","InferenceOrdinalContRatioRegr","get_likelihood_test_variance","InferenceOrdinalContRatioRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalContRatioRegr","r6_public_method","InferenceOrdinalContRatioRegr","get_mod","InferenceOrdinalContRatioRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalContRatioRegr","r6_public_method","InferenceOrdinalContRatioRegr","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalContRatioRegr","r6_public_method","InferenceOrdinalContRatioRegr","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -6344,7 +6344,7 @@
 "InferenceOrdinalContRatioRegr","r6_public_method","InferenceOrdinalContRatioRegr","select_optimal_m_out_of_n_bootstrap","InferenceOrdinalContRatioRegr","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalContRatioRegr","r6_public_method","InferenceOrdinalContRatioRegr","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalContRatioRegr","r6_public_method","InferenceOrdinalContRatioRegr","set_information_preference","InferenceOrdinalContRatioRegr","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalContRatioRegr","r6_public_method","InferenceOrdinalContRatioRegr","set_likelihood_test_variance","InferenceOrdinalContRatioRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalContRatioRegr","r6_public_method","InferenceOrdinalContRatioRegr","set_likelihood_test_variance","InferenceOrdinalContRatioRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalContRatioRegr","r6_public_method","InferenceOrdinalContRatioRegr","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalContRatioRegr","r6_public_method","InferenceOrdinalContRatioRegr","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalContRatioRegr","r6_public_method","InferenceOrdinalContRatioRegr","set_testing_type","InferenceOrdinalContRatioRegr","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -6973,7 +6973,7 @@
 "InferenceOrdinalKKGLMM","r6_public_method","InferenceOrdinalKKGLMM","get_information_source_used","InferenceOrdinalKKGLMM","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKGLMM","r6_public_method","InferenceOrdinalKKGLMM","get_last_param_bootstrap_diagnostics","InferenceOrdinalKKGLMM","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKGLMM","r6_public_method","InferenceOrdinalKKGLMM","get_last_param_bootstrap_estimate_diagnostics","InferenceOrdinalKKGLMM","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalKKGLMM","r6_public_method","InferenceOrdinalKKGLMM","get_likelihood_test_variance","InferenceOrdinalKKGLMM","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalKKGLMM","r6_public_method","InferenceOrdinalKKGLMM","get_likelihood_test_variance","InferenceOrdinalKKGLMM","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKGLMM","r6_public_method","InferenceOrdinalKKGLMM","get_mod","InferenceOrdinalKKGLMM","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKGLMM","r6_public_method","InferenceOrdinalKKGLMM","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKGLMM","r6_public_method","InferenceOrdinalKKGLMM","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -7000,7 +7000,7 @@
 "InferenceOrdinalKKGLMM","r6_public_method","InferenceOrdinalKKGLMM","select_optimal_m_out_of_n_bootstrap","InferenceOrdinalKKGLMM","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKGLMM","r6_public_method","InferenceOrdinalKKGLMM","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKGLMM","r6_public_method","InferenceOrdinalKKGLMM","set_information_preference","InferenceOrdinalKKGLMM","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalKKGLMM","r6_public_method","InferenceOrdinalKKGLMM","set_likelihood_test_variance","InferenceOrdinalKKGLMM","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalKKGLMM","r6_public_method","InferenceOrdinalKKGLMM","set_likelihood_test_variance","InferenceOrdinalKKGLMM","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKGLMM","r6_public_method","InferenceOrdinalKKGLMM","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKGLMM","r6_public_method","InferenceOrdinalKKGLMM","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalKKGLMM","r6_public_method","InferenceOrdinalKKGLMM","set_testing_type","InferenceOrdinalKKGLMM","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -7069,7 +7069,7 @@
 "InferenceOrdinalOrderedProbitRegr","r6_public_method","InferenceOrdinalOrderedProbitRegr","get_information_source_used","InferenceOrdinalOrderedProbitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalOrderedProbitRegr","r6_public_method","InferenceOrdinalOrderedProbitRegr","get_last_param_bootstrap_diagnostics","InferenceOrdinalOrderedProbitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalOrderedProbitRegr","r6_public_method","InferenceOrdinalOrderedProbitRegr","get_last_param_bootstrap_estimate_diagnostics","InferenceOrdinalOrderedProbitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalOrderedProbitRegr","r6_public_method","InferenceOrdinalOrderedProbitRegr","get_likelihood_test_variance","InferenceOrdinalOrderedProbitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalOrderedProbitRegr","r6_public_method","InferenceOrdinalOrderedProbitRegr","get_likelihood_test_variance","InferenceOrdinalOrderedProbitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalOrderedProbitRegr","r6_public_method","InferenceOrdinalOrderedProbitRegr","get_mod","InferenceOrdinalOrderedProbitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalOrderedProbitRegr","r6_public_method","InferenceOrdinalOrderedProbitRegr","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalOrderedProbitRegr","r6_public_method","InferenceOrdinalOrderedProbitRegr","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -7096,7 +7096,7 @@
 "InferenceOrdinalOrderedProbitRegr","r6_public_method","InferenceOrdinalOrderedProbitRegr","select_optimal_m_out_of_n_bootstrap","InferenceOrdinalOrderedProbitRegr","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalOrderedProbitRegr","r6_public_method","InferenceOrdinalOrderedProbitRegr","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalOrderedProbitRegr","r6_public_method","InferenceOrdinalOrderedProbitRegr","set_information_preference","InferenceOrdinalOrderedProbitRegr","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalOrderedProbitRegr","r6_public_method","InferenceOrdinalOrderedProbitRegr","set_likelihood_test_variance","InferenceOrdinalOrderedProbitRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalOrderedProbitRegr","r6_public_method","InferenceOrdinalOrderedProbitRegr","set_likelihood_test_variance","InferenceOrdinalOrderedProbitRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalOrderedProbitRegr","r6_public_method","InferenceOrdinalOrderedProbitRegr","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalOrderedProbitRegr","r6_public_method","InferenceOrdinalOrderedProbitRegr","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalOrderedProbitRegr","r6_public_method","InferenceOrdinalOrderedProbitRegr","set_testing_type","InferenceOrdinalOrderedProbitRegr","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -7306,7 +7306,7 @@
 "InferenceOrdinalPropOddsRegr","r6_public_method","InferenceOrdinalPropOddsRegr","get_information_source_used","InferenceOrdinalPropOddsRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPropOddsRegr","r6_public_method","InferenceOrdinalPropOddsRegr","get_last_param_bootstrap_diagnostics","InferenceOrdinalPropOddsRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPropOddsRegr","r6_public_method","InferenceOrdinalPropOddsRegr","get_last_param_bootstrap_estimate_diagnostics","InferenceOrdinalPropOddsRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalPropOddsRegr","r6_public_method","InferenceOrdinalPropOddsRegr","get_likelihood_test_variance","InferenceOrdinalPropOddsRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalPropOddsRegr","r6_public_method","InferenceOrdinalPropOddsRegr","get_likelihood_test_variance","InferenceOrdinalPropOddsRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPropOddsRegr","r6_public_method","InferenceOrdinalPropOddsRegr","get_mod","InferenceOrdinalPropOddsRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPropOddsRegr","r6_public_method","InferenceOrdinalPropOddsRegr","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPropOddsRegr","r6_public_method","InferenceOrdinalPropOddsRegr","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -7333,7 +7333,7 @@
 "InferenceOrdinalPropOddsRegr","r6_public_method","InferenceOrdinalPropOddsRegr","select_optimal_m_out_of_n_bootstrap","InferenceOrdinalPropOddsRegr","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPropOddsRegr","r6_public_method","InferenceOrdinalPropOddsRegr","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPropOddsRegr","r6_public_method","InferenceOrdinalPropOddsRegr","set_information_preference","InferenceOrdinalPropOddsRegr","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalPropOddsRegr","r6_public_method","InferenceOrdinalPropOddsRegr","set_likelihood_test_variance","InferenceOrdinalPropOddsRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalPropOddsRegr","r6_public_method","InferenceOrdinalPropOddsRegr","set_likelihood_test_variance","InferenceOrdinalPropOddsRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPropOddsRegr","r6_public_method","InferenceOrdinalPropOddsRegr","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPropOddsRegr","r6_public_method","InferenceOrdinalPropOddsRegr","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalPropOddsRegr","r6_public_method","InferenceOrdinalPropOddsRegr","set_testing_type","InferenceOrdinalPropOddsRegr","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -7474,7 +7474,7 @@
 "InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","get_information_source_used","InferenceOrdinalStereotypeLogitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","get_last_param_bootstrap_diagnostics","InferenceOrdinalStereotypeLogitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","get_last_param_bootstrap_estimate_diagnostics","InferenceOrdinalStereotypeLogitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","get_likelihood_test_variance","InferenceOrdinalStereotypeLogitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","get_likelihood_test_variance","InferenceOrdinalStereotypeLogitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","get_mod","InferenceOrdinalStereotypeLogitRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -7501,7 +7501,7 @@
 "InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","select_optimal_m_out_of_n_bootstrap","InferenceOrdinalStereotypeLogitRegr","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","set_information_preference","InferenceOrdinalStereotypeLogitRegr","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","set_likelihood_test_variance","InferenceOrdinalStereotypeLogitRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","set_likelihood_test_variance","InferenceOrdinalStereotypeLogitRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceOrdinalStereotypeLogitRegr","r6_public_method","InferenceOrdinalStereotypeLogitRegr","set_testing_type","InferenceOrdinalStereotypeLogitRegr","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -7570,7 +7570,7 @@
 "InferencePropBetaRegr","r6_public_method","InferencePropBetaRegr","get_information_source_used","InferencePropBetaRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropBetaRegr","r6_public_method","InferencePropBetaRegr","get_last_param_bootstrap_diagnostics","InferencePropBetaRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropBetaRegr","r6_public_method","InferencePropBetaRegr","get_last_param_bootstrap_estimate_diagnostics","InferencePropBetaRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferencePropBetaRegr","r6_public_method","InferencePropBetaRegr","get_likelihood_test_variance","InferencePropBetaRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferencePropBetaRegr","r6_public_method","InferencePropBetaRegr","get_likelihood_test_variance","InferencePropBetaRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropBetaRegr","r6_public_method","InferencePropBetaRegr","get_mod","InferencePropBetaRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropBetaRegr","r6_public_method","InferencePropBetaRegr","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropBetaRegr","r6_public_method","InferencePropBetaRegr","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -7597,7 +7597,7 @@
 "InferencePropBetaRegr","r6_public_method","InferencePropBetaRegr","select_optimal_m_out_of_n_bootstrap","InferencePropBetaRegr","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropBetaRegr","r6_public_method","InferencePropBetaRegr","set_estimand","InferencePropBetaRegr","class_local",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropBetaRegr","r6_public_method","InferencePropBetaRegr","set_information_preference","InferencePropBetaRegr","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferencePropBetaRegr","r6_public_method","InferencePropBetaRegr","set_likelihood_test_variance","InferencePropBetaRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferencePropBetaRegr","r6_public_method","InferencePropBetaRegr","set_likelihood_test_variance","InferencePropBetaRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropBetaRegr","r6_public_method","InferencePropBetaRegr","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropBetaRegr","r6_public_method","InferencePropBetaRegr","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropBetaRegr","r6_public_method","InferencePropBetaRegr","set_testing_type","InferencePropBetaRegr","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -7659,7 +7659,7 @@
 "InferencePropFractionalLogit","r6_public_method","InferencePropFractionalLogit","get_estimand","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropFractionalLogit","r6_public_method","InferencePropFractionalLogit","get_information_preference","InferencePropFractionalLogit","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropFractionalLogit","r6_public_method","InferencePropFractionalLogit","get_information_source_used","InferencePropFractionalLogit","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferencePropFractionalLogit","r6_public_method","InferencePropFractionalLogit","get_likelihood_test_variance","InferencePropFractionalLogit","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferencePropFractionalLogit","r6_public_method","InferencePropFractionalLogit","get_likelihood_test_variance","InferencePropFractionalLogit","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropFractionalLogit","r6_public_method","InferencePropFractionalLogit","get_mod","InferencePropFractionalLogit","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropFractionalLogit","r6_public_method","InferencePropFractionalLogit","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropFractionalLogit","r6_public_method","InferencePropFractionalLogit","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -7686,7 +7686,7 @@
 "InferencePropFractionalLogit","r6_public_method","InferencePropFractionalLogit","select_optimal_m_out_of_n_bootstrap","InferencePropFractionalLogit","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropFractionalLogit","r6_public_method","InferencePropFractionalLogit","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropFractionalLogit","r6_public_method","InferencePropFractionalLogit","set_information_preference","InferencePropFractionalLogit","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferencePropFractionalLogit","r6_public_method","InferencePropFractionalLogit","set_likelihood_test_variance","InferencePropFractionalLogit","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferencePropFractionalLogit","r6_public_method","InferencePropFractionalLogit","set_likelihood_test_variance","InferencePropFractionalLogit","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropFractionalLogit","r6_public_method","InferencePropFractionalLogit","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropFractionalLogit","r6_public_method","InferencePropFractionalLogit","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropFractionalLogit","r6_public_method","InferencePropFractionalLogit","set_testing_type","InferencePropFractionalLogit","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -7896,7 +7896,7 @@
 "InferencePropKKGLMM","r6_public_method","InferencePropKKGLMM","get_information_source_used","InferenceAbstractKKCondLogitGLMM","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropKKGLMM","r6_public_method","InferencePropKKGLMM","get_last_param_bootstrap_diagnostics","InferenceAbstractKKCondLogitGLMM","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropKKGLMM","r6_public_method","InferencePropKKGLMM","get_last_param_bootstrap_estimate_diagnostics","InferenceAbstractKKCondLogitGLMM","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferencePropKKGLMM","r6_public_method","InferencePropKKGLMM","get_likelihood_test_variance","InferenceAbstractKKCondLogitGLMM","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferencePropKKGLMM","r6_public_method","InferencePropKKGLMM","get_likelihood_test_variance","InferenceAbstractKKCondLogitGLMM","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropKKGLMM","r6_public_method","InferencePropKKGLMM","get_mod","InferenceAbstractKKCondLogitGLMM","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropKKGLMM","r6_public_method","InferencePropKKGLMM","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropKKGLMM","r6_public_method","InferencePropKKGLMM","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -7923,7 +7923,7 @@
 "InferencePropKKGLMM","r6_public_method","InferencePropKKGLMM","select_optimal_m_out_of_n_bootstrap","InferenceAbstractKKCondLogitGLMM","inherited",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropKKGLMM","r6_public_method","InferencePropKKGLMM","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropKKGLMM","r6_public_method","InferencePropKKGLMM","set_information_preference","InferenceAbstractKKCondLogitGLMM","inherited",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferencePropKKGLMM","r6_public_method","InferencePropKKGLMM","set_likelihood_test_variance","InferenceAbstractKKCondLogitGLMM","inherited",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferencePropKKGLMM","r6_public_method","InferencePropKKGLMM","set_likelihood_test_variance","InferenceAbstractKKCondLogitGLMM","inherited",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropKKGLMM","r6_public_method","InferencePropKKGLMM","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropKKGLMM","r6_public_method","InferencePropKKGLMM","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropKKGLMM","r6_public_method","InferencePropKKGLMM","set_testing_type","InferenceAbstractKKCondLogitGLMM","inherited",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -8184,7 +8184,7 @@
 "InferencePropZeroOneInflatedBetaRegr","r6_public_method","InferencePropZeroOneInflatedBetaRegr","get_information_source_used","InferencePropZeroOneInflatedBetaRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropZeroOneInflatedBetaRegr","r6_public_method","InferencePropZeroOneInflatedBetaRegr","get_last_param_bootstrap_diagnostics","InferencePropZeroOneInflatedBetaRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropZeroOneInflatedBetaRegr","r6_public_method","InferencePropZeroOneInflatedBetaRegr","get_last_param_bootstrap_estimate_diagnostics","InferencePropZeroOneInflatedBetaRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferencePropZeroOneInflatedBetaRegr","r6_public_method","InferencePropZeroOneInflatedBetaRegr","get_likelihood_test_variance","InferencePropZeroOneInflatedBetaRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferencePropZeroOneInflatedBetaRegr","r6_public_method","InferencePropZeroOneInflatedBetaRegr","get_likelihood_test_variance","InferencePropZeroOneInflatedBetaRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropZeroOneInflatedBetaRegr","r6_public_method","InferencePropZeroOneInflatedBetaRegr","get_mod","InferencePropZeroOneInflatedBetaRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropZeroOneInflatedBetaRegr","r6_public_method","InferencePropZeroOneInflatedBetaRegr","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropZeroOneInflatedBetaRegr","r6_public_method","InferencePropZeroOneInflatedBetaRegr","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -8211,7 +8211,7 @@
 "InferencePropZeroOneInflatedBetaRegr","r6_public_method","InferencePropZeroOneInflatedBetaRegr","select_optimal_m_out_of_n_bootstrap","InferencePropZeroOneInflatedBetaRegr","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropZeroOneInflatedBetaRegr","r6_public_method","InferencePropZeroOneInflatedBetaRegr","set_estimand","InferencePropZeroOneInflatedBetaRegr","class_local",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropZeroOneInflatedBetaRegr","r6_public_method","InferencePropZeroOneInflatedBetaRegr","set_information_preference","InferencePropZeroOneInflatedBetaRegr","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferencePropZeroOneInflatedBetaRegr","r6_public_method","InferencePropZeroOneInflatedBetaRegr","set_likelihood_test_variance","InferencePropZeroOneInflatedBetaRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferencePropZeroOneInflatedBetaRegr","r6_public_method","InferencePropZeroOneInflatedBetaRegr","set_likelihood_test_variance","InferencePropZeroOneInflatedBetaRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropZeroOneInflatedBetaRegr","r6_public_method","InferencePropZeroOneInflatedBetaRegr","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropZeroOneInflatedBetaRegr","r6_public_method","InferencePropZeroOneInflatedBetaRegr","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropZeroOneInflatedBetaRegr","r6_public_method","InferencePropZeroOneInflatedBetaRegr","set_testing_type","InferencePropZeroOneInflatedBetaRegr","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -8319,7 +8319,7 @@
 "InferenceSurvivalCoxPHRegr","r6_public_method","InferenceSurvivalCoxPHRegr","get_information_source_used","InferenceSurvivalCoxPHRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalCoxPHRegr","r6_public_method","InferenceSurvivalCoxPHRegr","get_last_param_bootstrap_diagnostics","InferenceSurvivalCoxPHRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalCoxPHRegr","r6_public_method","InferenceSurvivalCoxPHRegr","get_last_param_bootstrap_estimate_diagnostics","InferenceSurvivalCoxPHRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalCoxPHRegr","r6_public_method","InferenceSurvivalCoxPHRegr","get_likelihood_test_variance","InferenceSurvivalCoxPHRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalCoxPHRegr","r6_public_method","InferenceSurvivalCoxPHRegr","get_likelihood_test_variance","InferenceSurvivalCoxPHRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalCoxPHRegr","r6_public_method","InferenceSurvivalCoxPHRegr","get_mod","InferenceSurvivalCoxPHRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalCoxPHRegr","r6_public_method","InferenceSurvivalCoxPHRegr","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalCoxPHRegr","r6_public_method","InferenceSurvivalCoxPHRegr","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -8346,7 +8346,7 @@
 "InferenceSurvivalCoxPHRegr","r6_public_method","InferenceSurvivalCoxPHRegr","select_optimal_m_out_of_n_bootstrap","InferenceSurvivalCoxPHRegr","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalCoxPHRegr","r6_public_method","InferenceSurvivalCoxPHRegr","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalCoxPHRegr","r6_public_method","InferenceSurvivalCoxPHRegr","set_information_preference","InferenceSurvivalCoxPHRegr","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalCoxPHRegr","r6_public_method","InferenceSurvivalCoxPHRegr","set_likelihood_test_variance","InferenceSurvivalCoxPHRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalCoxPHRegr","r6_public_method","InferenceSurvivalCoxPHRegr","set_likelihood_test_variance","InferenceSurvivalCoxPHRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalCoxPHRegr","r6_public_method","InferenceSurvivalCoxPHRegr","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalCoxPHRegr","r6_public_method","InferenceSurvivalCoxPHRegr","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalCoxPHRegr","r6_public_method","InferenceSurvivalCoxPHRegr","set_testing_type","InferenceSurvivalCoxPHRegr","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -8418,7 +8418,7 @@
 "InferenceSurvivalDepCensTransformRegr","r6_public_method","InferenceSurvivalDepCensTransformRegr","get_information_source_used","InferenceSurvivalDepCensTransformRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalDepCensTransformRegr","r6_public_method","InferenceSurvivalDepCensTransformRegr","get_last_param_bootstrap_diagnostics","InferenceSurvivalDepCensTransformRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalDepCensTransformRegr","r6_public_method","InferenceSurvivalDepCensTransformRegr","get_last_param_bootstrap_estimate_diagnostics","InferenceSurvivalDepCensTransformRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalDepCensTransformRegr","r6_public_method","InferenceSurvivalDepCensTransformRegr","get_likelihood_test_variance","InferenceSurvivalDepCensTransformRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalDepCensTransformRegr","r6_public_method","InferenceSurvivalDepCensTransformRegr","get_likelihood_test_variance","InferenceSurvivalDepCensTransformRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalDepCensTransformRegr","r6_public_method","InferenceSurvivalDepCensTransformRegr","get_mod","InferenceSurvivalDepCensTransformRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalDepCensTransformRegr","r6_public_method","InferenceSurvivalDepCensTransformRegr","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalDepCensTransformRegr","r6_public_method","InferenceSurvivalDepCensTransformRegr","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -8445,7 +8445,7 @@
 "InferenceSurvivalDepCensTransformRegr","r6_public_method","InferenceSurvivalDepCensTransformRegr","select_optimal_m_out_of_n_bootstrap","InferenceSurvivalDepCensTransformRegr","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalDepCensTransformRegr","r6_public_method","InferenceSurvivalDepCensTransformRegr","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalDepCensTransformRegr","r6_public_method","InferenceSurvivalDepCensTransformRegr","set_information_preference","InferenceSurvivalDepCensTransformRegr","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalDepCensTransformRegr","r6_public_method","InferenceSurvivalDepCensTransformRegr","set_likelihood_test_variance","InferenceSurvivalDepCensTransformRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalDepCensTransformRegr","r6_public_method","InferenceSurvivalDepCensTransformRegr","set_likelihood_test_variance","InferenceSurvivalDepCensTransformRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalDepCensTransformRegr","r6_public_method","InferenceSurvivalDepCensTransformRegr","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalDepCensTransformRegr","r6_public_method","InferenceSurvivalDepCensTransformRegr","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalDepCensTransformRegr","r6_public_method","InferenceSurvivalDepCensTransformRegr","set_testing_type","InferenceSurvivalDepCensTransformRegr","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -8654,7 +8654,7 @@
 "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","get_information_source_used","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","get_last_param_bootstrap_diagnostics","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","get_last_param_bootstrap_estimate_diagnostics","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","get_likelihood_test_variance","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","get_likelihood_test_variance","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","get_mod","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -8681,7 +8681,7 @@
 "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","select_optimal_m_out_of_n_bootstrap","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","set_information_preference","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","set_likelihood_test_variance","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","set_likelihood_test_variance","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","set_testing_type","InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -8822,7 +8822,7 @@
 "InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","get_information_source_used","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","get_last_param_bootstrap_diagnostics","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","get_last_param_bootstrap_estimate_diagnostics","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","get_likelihood_test_variance","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","get_likelihood_test_variance","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","get_mod","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -8849,7 +8849,7 @@
 "InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","select_optimal_m_out_of_n_bootstrap","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","set_information_preference","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","set_likelihood_test_variance","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","set_likelihood_test_variance","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","r6_public_method","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","set_testing_type","InferenceSurvivalGLMMWeibullFrailtyNormalOneLik","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -8988,7 +8988,7 @@
 "InferenceSurvivalKKLWACoxPHOneLik","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","get_information_source_used","InferenceSurvivalKKLWACoxPHOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKLWACoxPHOneLik","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","get_last_param_bootstrap_diagnostics","InferenceSurvivalKKLWACoxPHOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKLWACoxPHOneLik","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","get_last_param_bootstrap_estimate_diagnostics","InferenceSurvivalKKLWACoxPHOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalKKLWACoxPHOneLik","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","get_likelihood_test_variance","InferenceSurvivalKKLWACoxPHOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalKKLWACoxPHOneLik","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","get_likelihood_test_variance","InferenceSurvivalKKLWACoxPHOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKLWACoxPHOneLik","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","get_mod","InferenceSurvivalKKLWACoxPHOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKLWACoxPHOneLik","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKLWACoxPHOneLik","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -9015,7 +9015,7 @@
 "InferenceSurvivalKKLWACoxPHOneLik","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","select_optimal_m_out_of_n_bootstrap","InferenceSurvivalKKLWACoxPHOneLik","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKLWACoxPHOneLik","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKLWACoxPHOneLik","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","set_information_preference","InferenceSurvivalKKLWACoxPHOneLik","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalKKLWACoxPHOneLik","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","set_likelihood_test_variance","InferenceSurvivalKKLWACoxPHOneLik","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalKKLWACoxPHOneLik","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","set_likelihood_test_variance","InferenceSurvivalKKLWACoxPHOneLik","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKLWACoxPHOneLik","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKLWACoxPHOneLik","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKLWACoxPHOneLik","r6_public_method","InferenceSurvivalKKLWACoxPHOneLik","set_testing_type","InferenceSurvivalKKLWACoxPHOneLik","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -9224,7 +9224,7 @@
 "InferenceSurvivalKKStratCoxPHOneLik","r6_public_method","InferenceSurvivalKKStratCoxPHOneLik","get_information_source_used","InferenceSurvivalKKStratCoxPHOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKStratCoxPHOneLik","r6_public_method","InferenceSurvivalKKStratCoxPHOneLik","get_last_param_bootstrap_diagnostics","InferenceSurvivalKKStratCoxPHOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKStratCoxPHOneLik","r6_public_method","InferenceSurvivalKKStratCoxPHOneLik","get_last_param_bootstrap_estimate_diagnostics","InferenceSurvivalKKStratCoxPHOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalKKStratCoxPHOneLik","r6_public_method","InferenceSurvivalKKStratCoxPHOneLik","get_likelihood_test_variance","InferenceSurvivalKKStratCoxPHOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalKKStratCoxPHOneLik","r6_public_method","InferenceSurvivalKKStratCoxPHOneLik","get_likelihood_test_variance","InferenceSurvivalKKStratCoxPHOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKStratCoxPHOneLik","r6_public_method","InferenceSurvivalKKStratCoxPHOneLik","get_mod","InferenceSurvivalKKStratCoxPHOneLik","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKStratCoxPHOneLik","r6_public_method","InferenceSurvivalKKStratCoxPHOneLik","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKStratCoxPHOneLik","r6_public_method","InferenceSurvivalKKStratCoxPHOneLik","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -9251,7 +9251,7 @@
 "InferenceSurvivalKKStratCoxPHOneLik","r6_public_method","InferenceSurvivalKKStratCoxPHOneLik","select_optimal_m_out_of_n_bootstrap","InferenceSurvivalKKStratCoxPHOneLik","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKStratCoxPHOneLik","r6_public_method","InferenceSurvivalKKStratCoxPHOneLik","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKStratCoxPHOneLik","r6_public_method","InferenceSurvivalKKStratCoxPHOneLik","set_information_preference","InferenceSurvivalKKStratCoxPHOneLik","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalKKStratCoxPHOneLik","r6_public_method","InferenceSurvivalKKStratCoxPHOneLik","set_likelihood_test_variance","InferenceSurvivalKKStratCoxPHOneLik","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalKKStratCoxPHOneLik","r6_public_method","InferenceSurvivalKKStratCoxPHOneLik","set_likelihood_test_variance","InferenceSurvivalKKStratCoxPHOneLik","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKStratCoxPHOneLik","r6_public_method","InferenceSurvivalKKStratCoxPHOneLik","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKStratCoxPHOneLik","r6_public_method","InferenceSurvivalKKStratCoxPHOneLik","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalKKStratCoxPHOneLik","r6_public_method","InferenceSurvivalKKStratCoxPHOneLik","set_testing_type","InferenceSurvivalKKStratCoxPHOneLik","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -9602,7 +9602,7 @@
 "InferenceSurvivalStratCoxPHRegr","r6_public_method","InferenceSurvivalStratCoxPHRegr","get_information_source_used","InferenceSurvivalStratCoxPHRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalStratCoxPHRegr","r6_public_method","InferenceSurvivalStratCoxPHRegr","get_last_param_bootstrap_diagnostics","InferenceSurvivalStratCoxPHRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalStratCoxPHRegr","r6_public_method","InferenceSurvivalStratCoxPHRegr","get_last_param_bootstrap_estimate_diagnostics","InferenceSurvivalStratCoxPHRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalStratCoxPHRegr","r6_public_method","InferenceSurvivalStratCoxPHRegr","get_likelihood_test_variance","InferenceSurvivalStratCoxPHRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalStratCoxPHRegr","r6_public_method","InferenceSurvivalStratCoxPHRegr","get_likelihood_test_variance","InferenceSurvivalStratCoxPHRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalStratCoxPHRegr","r6_public_method","InferenceSurvivalStratCoxPHRegr","get_mod","InferenceSurvivalStratCoxPHRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalStratCoxPHRegr","r6_public_method","InferenceSurvivalStratCoxPHRegr","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalStratCoxPHRegr","r6_public_method","InferenceSurvivalStratCoxPHRegr","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -9629,7 +9629,7 @@
 "InferenceSurvivalStratCoxPHRegr","r6_public_method","InferenceSurvivalStratCoxPHRegr","select_optimal_m_out_of_n_bootstrap","InferenceSurvivalStratCoxPHRegr","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalStratCoxPHRegr","r6_public_method","InferenceSurvivalStratCoxPHRegr","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalStratCoxPHRegr","r6_public_method","InferenceSurvivalStratCoxPHRegr","set_information_preference","InferenceSurvivalStratCoxPHRegr","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalStratCoxPHRegr","r6_public_method","InferenceSurvivalStratCoxPHRegr","set_likelihood_test_variance","InferenceSurvivalStratCoxPHRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalStratCoxPHRegr","r6_public_method","InferenceSurvivalStratCoxPHRegr","set_likelihood_test_variance","InferenceSurvivalStratCoxPHRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalStratCoxPHRegr","r6_public_method","InferenceSurvivalStratCoxPHRegr","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalStratCoxPHRegr","r6_public_method","InferenceSurvivalStratCoxPHRegr","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalStratCoxPHRegr","r6_public_method","InferenceSurvivalStratCoxPHRegr","set_testing_type","InferenceSurvivalStratCoxPHRegr","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -9698,7 +9698,7 @@
 "InferenceSurvivalWeibullRegr","r6_public_method","InferenceSurvivalWeibullRegr","get_information_source_used","InferenceSurvivalWeibullRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalWeibullRegr","r6_public_method","InferenceSurvivalWeibullRegr","get_last_param_bootstrap_diagnostics","InferenceSurvivalWeibullRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalWeibullRegr","r6_public_method","InferenceSurvivalWeibullRegr","get_last_param_bootstrap_estimate_diagnostics","InferenceSurvivalWeibullRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalWeibullRegr","r6_public_method","InferenceSurvivalWeibullRegr","get_likelihood_test_variance","InferenceSurvivalWeibullRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalWeibullRegr","r6_public_method","InferenceSurvivalWeibullRegr","get_likelihood_test_variance","InferenceSurvivalWeibullRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalWeibullRegr","r6_public_method","InferenceSurvivalWeibullRegr","get_mod","InferenceSurvivalWeibullRegr","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalWeibullRegr","r6_public_method","InferenceSurvivalWeibullRegr","get_model_formula","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalWeibullRegr","r6_public_method","InferenceSurvivalWeibullRegr","get_nonestimable_reason","Inference","inherited",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -9725,7 +9725,7 @@
 "InferenceSurvivalWeibullRegr","r6_public_method","InferenceSurvivalWeibullRegr","select_optimal_m_out_of_n_bootstrap","InferenceSurvivalWeibullRegr","class_local",12,"alpha;B;bootstrap_type;m_grid;m_pow_of_n_grid;min_finite_fraction;objective;reimpute_missing_vals_each_resample;scaling;show_progress;target;volatility_window",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalWeibullRegr","r6_public_method","InferenceSurvivalWeibullRegr","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalWeibullRegr","r6_public_method","InferenceSurvivalWeibullRegr","set_information_preference","InferenceSurvivalWeibullRegr","class_local",1,"information_preference",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceSurvivalWeibullRegr","r6_public_method","InferenceSurvivalWeibullRegr","set_likelihood_test_variance","InferenceSurvivalWeibullRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceSurvivalWeibullRegr","r6_public_method","InferenceSurvivalWeibullRegr","set_likelihood_test_variance","InferenceSurvivalWeibullRegr","class_local",1,"likelihood_test_variance",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalWeibullRegr","r6_public_method","InferenceSurvivalWeibullRegr","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalWeibullRegr","r6_public_method","InferenceSurvivalWeibullRegr","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceSurvivalWeibullRegr","r6_public_method","InferenceSurvivalWeibullRegr","set_testing_type","InferenceSurvivalWeibullRegr","class_local",1,"testing_type",FALSE,FALSE,TRUE,FALSE,"",TRUE
