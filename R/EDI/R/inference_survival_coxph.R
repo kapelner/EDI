@@ -360,6 +360,15 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 			
 			private$use_rcpp = use_rcpp
 		},
+		#' @description Sets the asymptotic testing method used by p-values and CIs.
+		#'   For left- or interval-censored data (fitted by \code{icenReg::ic_sp()})
+		#'   only \code{"wald"} is available; any other type raises an error here.
+		#'
+		#' @param testing_type One of \code{"wald"}, \code{"score"}, \code{"gradient"},
+		#'   \code{"lik_ratio"}, \code{"lik_ratio_bartlett_approx"} or
+		#'   \code{"lik_ratio_bartlett_exact"}; see \code{get_supported_testing_types()}.
+		#'
+		#' @return The inference object, invisibly.
 		set_testing_type = function(testing_type = c("wald", "score", "gradient", "lik_ratio",
 				"lik_ratio_bartlett_approx", "lik_ratio_bartlett_exact", "lik_ratio_bartlett_approx_design_conservative")){
 			if (isTRUE(private$has_general_censoring) && private$normalize_testing_type(testing_type) != "wald") {

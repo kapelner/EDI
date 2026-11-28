@@ -351,6 +351,9 @@ design's imputed covariates.}
 \if{html}{\out{<a id="method-InferenceSurvivalCoxPHRegr-set_testing_type"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceSurvivalCoxPHRegr-set_testing_type}{}}}
 \subsection{\code{InferenceSurvivalCoxPHRegr$set_testing_type()}}{
+  Sets the asymptotic testing method used by p-values and CIs.
+  For left- or interval-censored data (fitted by \code{icenReg::ic_sp()})
+  only \code{"wald"} is available; any other type raises an error here.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceSurvivalCoxPHRegr$set_testing_type(
@@ -358,6 +361,18 @@ design's imputed covariates.}
     "lik_ratio_bartlett_exact", "lik_ratio_bartlett_approx_design_conservative")
 )}
     \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{testing_type}}{One of \code{"wald"}, \code{"score"}, \code{"gradient"},
+\code{"lik_ratio"}, \code{"lik_ratio_bartlett_approx"} or
+\code{"lik_ratio_bartlett_exact"}; see \code{get_supported_testing_types()}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The inference object, invisibly.
   }
 }
 

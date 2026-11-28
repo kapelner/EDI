@@ -189,6 +189,7 @@ R/package_tests/testthat_bulk/test-continuous-lin-bootstrap-weights-wls-and-affi
 R/package_tests/testthat_bulk/test-continuous-lin-design-matrix-and-centered-covariates-cache-lin-interaction-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-continuous-lin-design-unusable-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-continuous-lin-shared-fit-failure-branches-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-continuous-model-get-summary-full-coefficient-table.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-continuous-ols-shared-hardened-fit-failure-branch-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-continuous-ols-weighted-bootstrap-wls-reference.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-continuous-ordinal-incidence-nonzero-delta-todo-stub-guards-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -565,6 +566,7 @@ R/package_tests/testthat_bulk/test-inference-suite-run-all-inference-case-32.R,c
 R/package_tests/testthat_bulk/test-inference-suite-run-all-inference-case-33.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-inference-suite-run-all-inference-documented-contracts.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-inference-suite-seeded-runs-reproducible.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-inference-suite-skipped-refused-and-misspelled-procedure-rows.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-inference-supports-capability-argument-validation-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-inference-target-parent-components-and-ancestor-chain-helpers-reference.R,correctness,1.3,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-inference-warm-start-state-tiers-and-ci-inversion-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1323,6 +1325,7 @@ R/package_tests/testthat_bulk/test-type1-calibration-summary-reference.R,correct
 R/package_tests/testthat_bulk/test-urn-design-assignment-probability-rule-and-alpha-zero-edge-reference.R,correctness,147.2,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-user-compiled-fn-normalization-validation-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-user-compiled-rand-stat-eval-shims-xptr-dispatch-and-argument-passing-reference.R,correctness,12.3,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-user-facing-source-references.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-utility-kernel-contracts.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-validate-design-class-definition-required-members-and-public-private-overlap-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-validate-design-class-metadata-seed-reproducible-single-thread-cross-field-guard-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1433,10 +1436,12 @@ R/EDI/tests/testthat/test-bartlett-lr-ols-exact.R,coverage,2.1,measured_with_30_
 R/EDI/tests/testthat/test-bayesian-bootstrap-studentized-se-wiring.R,coverage,4.0,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-bayesian-bootstrap.R,coverage,4.0,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-bayesian-wald-pval-se-na-warns-and-nested-resampling-restores-operation.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-beta-regr-warm-start-wrong-length-on-reduced-design.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-beta-regression-preallocated-eta-mu.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-beta-regression-warm-start-fisher-info-reaches-backend.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-binomial-identity-irls-cycle-guard-reference.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-binomial-identity-null-mle-boundary-kkt-score-reference.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-blocked-cluster-block-ids-match-randomization-strata.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-blocking-batched-draws.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-blocking-integer-strata-categorical.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-blocking-strata-in-design-formula-bca-jackknife.R,coverage,30,bootstrap
@@ -1475,6 +1480,7 @@ R/EDI/tests/testthat/test-build-info.R,coverage,1,measured_with_30_percent_headr
 R/EDI/tests/testthat/test-capability-tables.R,coverage,1.9,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-cct-combine-pvalues.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-ci-wald-fallback-warning.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-class-architecture-paired-overrides.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-clayton-logtheta-optimizer-bound.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-clogit-glmm-buffer-reuse.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-clogit-plus-glmm-cpp-equivalence.R,coverage,1,measured_with_30_percent_headroom
@@ -1494,6 +1500,7 @@ R/EDI/tests/testthat/test-continuation-ratio-null-refit-multistart.R,coverage,30
 R/EDI/tests/testthat/test-continuation-ratio-objective-workspace.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-continuation-ratio-weighted.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-count-family-audit-excluded-bugs.R,coverage,1,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-count-get-summary-treatment-se-matches-wald.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-covariate-dropped-warning.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-cox-newton-descent-guard.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-cox-risk-set-cache-invalidation.R,coverage,30,bootstrap
@@ -1502,6 +1509,7 @@ R/EDI/tests/testthat/test-coxph-hessian-symmetric-writes.R,coverage,1.6,measured
 R/EDI/tests/testthat/test-coxph-robust-vcov.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-cross-platform-reproducibility-digests.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-custom-implementation-canonical-reductions.R,coverage,1.4,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-custom-rand-fit-global-helper-parallel.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-d-optimal-row-access.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-degenerate-fit-threshold-calibration.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-dep-cens-bootstrap-default-B.R,coverage,30,bootstrap
@@ -1562,6 +1570,7 @@ R/EDI/tests/testthat/test-hurdle-poisson-glmm-buffer-reuse.R,coverage,1,measured
 R/EDI/tests/testthat/test-hurdle-poisson-glmm-log1p-fast-path.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-ibcrd-tie-rounding-redraw-count.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-incid-cmh-extended-robins-migration-golden.R,coverage,2.5,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-incid-kk-cond-logit-glmm-null-refit-divergence.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-incid-kk-cond-logit-ivwc-migration-golden.R,coverage,1.2,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-incid-kk-cond-logit-onelik-fit-acceptance.R,coverage,1.1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-incid-kk-cond-logit-onelik-migration-golden.R,coverage,1.1,measured_with_30_percent_headroom
@@ -1572,6 +1581,7 @@ R/EDI/tests/testthat/test-incid-risk-diff-migration-golden.R,coverage,1.2,measur
 R/EDI/tests/testthat/test-incid-wald-migration-golden.R,coverage,1.2,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-incidence-blocking-family.R,coverage,1.1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-incidence-exact-binomial.R,coverage,1.6,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-incidence-glm-rand-pval-independent-of-prior-estimate.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-incidence-logit-bootstrap-fast-path.R,coverage,2.5,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-incidence-modified-poisson-bootstrap-fast-path.R,coverage,1.1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-incidence-modified-poisson-robust-sandwich.R,coverage,30,bootstrap
@@ -1613,6 +1623,7 @@ R/EDI/tests/testthat/test-kk-robust-fallbacks.R,coverage,1,measured_with_30_perc
 R/EDI/tests/testthat/test-kk-robust-regr-use-rcpp.R,coverage,1.8,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-kk-strat-cox-ivwc-covariate-constant-within-pairs.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-kk-strat-cox-ivwc-reservoir-fallback-usability.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-kk-wilcox-ivwc-no-bootstrap-weight-refit-path.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-kk-wilcox-ivwc-worker-estimate-scale-by-operation.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-kk21-beta-std-lgamma.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-kk21-negbin-fast-digamma.R,coverage,1,measured_with_30_percent_headroom
@@ -1670,6 +1681,7 @@ R/EDI/tests/testthat/test-ordinal-cauchit-scratch-buffers.R,coverage,1,measured_
 R/EDI/tests/testthat/test-ordinal-cloglog-cached-exp.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-ordinal-cloglog-exp-cache.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-ordinal-cloglog-migration-golden.R,coverage,1.3,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-ordinal-cumlink-full-warm-start-kept.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-ordinal-cumulative-link-expected-information.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-ordinal-gcomp-post-fit.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-ordinal-glmm-alpha-buf.R,coverage,1,measured_with_30_percent_headroom
@@ -1703,6 +1715,7 @@ R/EDI/tests/testthat/test-probit-separation-warning.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-procedure-failure-keeps-wald-state.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-prop-gcomp-list-shaped-resampling-draws.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-qr-reduce-preserve-cols.R,coverage,1,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-quantile-classes-offer-no-jackknife.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rand-bootstrap-pval-na-rm-false-every-path.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rand-bootstrap-shifts-censoring-bounds-under-null.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rand-bootstrap-smoothing-refused-under-general-censoring.R,coverage,30,bootstrap
@@ -1723,6 +1736,7 @@ R/EDI/tests/testthat/test-rand-warm-start-anchoring-nonconcave.R,coverage,30,boo
 R/EDI/tests/testthat/test-ratio-subsampling-degenerate-draws.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rcpp-fitting-equivalence.R,coverage,1.4,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-rcpp-fitting-real-data.R,coverage,1,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-rd-component-methods-linked.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-recorded-na-reason-warns.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-reference-parity.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-registry-component-drift.R,coverage,30,bootstrap
@@ -1733,6 +1747,7 @@ R/EDI/tests/testthat/test-rerandomization-objective-contiguous-indicts.R,coverag
 R/EDI/tests/testthat/test-rerandomization-prop-acceptable-odd-n-treated-count.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rerandomization-search-early-stop.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-resampling-draw-contracts.R,coverage,1,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-resampling-reimpute-flag-brt-subsampling-m-out-of-n.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-reused-worker-private-cache-reset.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-reused-worker-rank-deficient-draw-rebuilds-covariates.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-reused-worker-resampling-nondegenerate.R,coverage,30,bootstrap
@@ -1751,6 +1766,7 @@ R/EDI/tests/testthat/test-same-binary-determinism-registry.R,coverage,30,bootstr
 R/EDI/tests/testthat/test-seed-reproducibility-all-designs.R,coverage,3.0,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-seed-reproducibility-single-thread-metadata.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-seq-ibcrd-requires-n.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-sequential-design-imputation-per-arrival.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-sequential-nonparam-bootstrap-disabled.R,coverage,2.9,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-simulation-framework-advanced.R,coverage,3.3,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-simulation-framework-capability-dispatch.R,coverage,1,measured_with_30_percent_headroom
@@ -1773,6 +1789,7 @@ R/EDI/tests/testthat/test-stereotype-logit-null-refit-pd-gate.R,coverage,1,measu
 R/EDI/tests/testthat/test-strat-cox-matched-design.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-stratified-bootstrap-integer-ids.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-suite-unsupported-procedure-message.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-supports-agrees-with-design-refusals.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-survival-bayesian-bootstrap-general-censoring-refused.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-survival-kernel-na-guard.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-survival-score-cache-order.R,coverage,30,bootstrap
@@ -2005,6 +2022,7 @@ R/package_tests/testthat_bulk/test-continuous-lin-bootstrap-weights-wls-and-affi
 R/package_tests/testthat_bulk/test-continuous-lin-design-matrix-and-centered-covariates-cache-lin-interaction-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-continuous-lin-design-unusable-guard-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-continuous-lin-shared-fit-failure-branches-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-continuous-model-get-summary-full-coefficient-table.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-continuous-ols-shared-hardened-fit-failure-branch-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-continuous-ols-weighted-bootstrap-wls-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-continuous-ordinal-incidence-nonzero-delta-todo-stub-guards-reference.R,coverage,240,bootstrap
@@ -2381,6 +2399,7 @@ R/package_tests/testthat_bulk/test-inference-suite-run-all-inference-case-32.R,c
 R/package_tests/testthat_bulk/test-inference-suite-run-all-inference-case-33.R,coverage,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-inference-suite-run-all-inference-documented-contracts.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-inference-suite-seeded-runs-reproducible.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-inference-suite-skipped-refused-and-misspelled-procedure-rows.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-inference-supports-capability-argument-validation-guard-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-inference-target-parent-components-and-ancestor-chain-helpers-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-inference-warm-start-state-tiers-and-ci-inversion-reference.R,coverage,240,bootstrap
@@ -3139,6 +3158,7 @@ R/package_tests/testthat_bulk/test-type1-calibration-summary-reference.R,coverag
 R/package_tests/testthat_bulk/test-urn-design-assignment-probability-rule-and-alpha-zero-edge-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-user-compiled-fn-normalization-validation-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-user-compiled-rand-stat-eval-shims-xptr-dispatch-and-argument-passing-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-user-facing-source-references.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-utility-kernel-contracts.R,coverage,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-validate-design-class-definition-required-members-and-public-private-overlap-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-validate-design-class-metadata-seed-reproducible-single-thread-cross-field-guard-reference.R,coverage,240,bootstrap
