@@ -4490,7 +4490,7 @@
 "InferenceIncidGCompRiskDiff","r6_public_method","InferenceIncidGCompRiskDiff","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidGCompRiskDiff","r6_public_method","InferenceIncidGCompRiskDiff","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidGCompRiskDiff","r6_public_method","InferenceIncidGCompRiskDiff","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidGCompRiskDiff","r6_public_method","InferenceIncidGCompRiskDiff","set_testing_type","InferenceIncidGCompRiskDiff","class_local",1,"testing_type",TRUE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceIncidGCompRiskDiff","r6_public_method","InferenceIncidGCompRiskDiff","set_testing_type","InferenceIncidGCompRiskDiff","class_local",1,"testing_type",TRUE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidGCompRiskDiff","r6_public_method","InferenceIncidGCompRiskDiff","supports","Inference","inherited",1,"capability",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidGCompRiskDiff","r6_public_method","InferenceIncidGCompRiskDiff","supports_rand_pval_for_incidence","InferenceIncidGCompRiskDiff","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidGCompRiskRatio","r6_class","InferenceIncidGCompRiskRatio","","","",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -4571,7 +4571,7 @@
 "InferenceIncidGCompRiskRatio","r6_public_method","InferenceIncidGCompRiskRatio","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidGCompRiskRatio","r6_public_method","InferenceIncidGCompRiskRatio","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidGCompRiskRatio","r6_public_method","InferenceIncidGCompRiskRatio","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidGCompRiskRatio","r6_public_method","InferenceIncidGCompRiskRatio","set_testing_type","InferenceIncidGCompRiskRatio","class_local",1,"testing_type",TRUE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceIncidGCompRiskRatio","r6_public_method","InferenceIncidGCompRiskRatio","set_testing_type","InferenceIncidGCompRiskRatio","class_local",1,"testing_type",TRUE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidGCompRiskRatio","r6_public_method","InferenceIncidGCompRiskRatio","supports","Inference","inherited",1,"capability",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidGCompRiskRatio","r6_public_method","InferenceIncidGCompRiskRatio","supports_rand_pval_for_incidence","InferenceIncidGCompRiskRatio","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKCondLogitGLMMIVWC","r6_class","InferenceIncidKKCondLogitGLMMIVWC","","","",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
@@ -7763,7 +7763,7 @@
 "InferencePropGCompMeanDiff","r6_public_method","InferencePropGCompMeanDiff","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropGCompMeanDiff","r6_public_method","InferencePropGCompMeanDiff","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferencePropGCompMeanDiff","r6_public_method","InferencePropGCompMeanDiff","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferencePropGCompMeanDiff","r6_public_method","InferencePropGCompMeanDiff","set_testing_type","InferencePropGCompMeanDiff","class_local",1,"testing_type",TRUE,FALSE,TRUE,FALSE,"",FALSE
+"InferencePropGCompMeanDiff","r6_public_method","InferencePropGCompMeanDiff","set_testing_type","InferencePropGCompMeanDiff","class_local",1,"testing_type",TRUE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropGCompMeanDiff","r6_public_method","InferencePropGCompMeanDiff","supports","Inference","inherited",1,"capability",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropGCompMeanDiff","r6_public_method","InferencePropGCompMeanDiff","supports_rand_pval_for_incidence","InferencePropGCompMeanDiff","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferencePropKKGEE","r6_class","InferencePropKKGEE","","","",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
