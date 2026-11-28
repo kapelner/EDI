@@ -2419,6 +2419,34 @@ ticked in their **owning plans**; this list is the release index.
   - Owner decision pending: [DECISION-v1.1.0-TODO-273a](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-273a) (issue only, or also a PR that applies the mechanical fixes?).
   - Done when: the plan's Phases 0-4 are ticked.
 
+- [ ] TODO-274 (added 2026-11-29, agent, owner request): **ThreadSanitizer for the OpenMP kernels, through `cpp_tests/`.**
+  - Plan: `../new_feature_plans/v1_1_0/thread_sanitizer_openmp_kernels.md`.
+  - Gap: `R/EDI/src` has 55 OpenMP regions in 23 files, and none of today's checks look for data races (ASan/UBSan
+    find memory errors; `check_thread_determinism.py` bans per-thread RNG and thread-ordered sums by text pattern;
+    valgrind serialises threads). A race can give a silently wrong p-value, a flaky failure or a crash.
+  - A TSan build of `cpp_tests/` with clang, LLVM `libomp` and Archer (GCC's `libgomp` is not TSan-instrumented and
+    reports false races), in its own `$TMPDIR` build directory under the `CLAUDE.md` `cpp_tests/` whitelist.
+  - Phase 1: one target per threaded kernel already in `EDI_CORE_ONLY` (`fast_wilcox_hl`, `fast_coxph_regression`,
+    `fast_survival_stats`, `fast_logrank`, `fast_robust_regression`, `fast_stereotype_logit`,
+    `fast_adjacent_category_logit`), at 2 and 4 threads, including failure-path draws. Phase 2: a target for each
+    design-draw loop as v1.1.0-TODO-193 (target 1) moves it into the core.
+  - Depends on: v1.0.7-TODO-12 (`native_cpp_test_suite.md` TODO-2 scaffold and TODO-6 CI job).
+  - Done when: the plan's TODO-1 to TODO-4 are ticked and the `tsan` leg is green at the release SHA with no
+    suppression in EDI's code.
+
+- [ ] TODO-275 (added 2026-11-29, agent, owner request): **Pre-push C++ safety lint: no R API or escaping exceptions in OpenMP regions, no raw `new`/`delete`.**
+  - Plan: `../new_feature_plans/v1_1_0/cpp_thread_and_memory_safety_lint.md`.
+  - Gap: R API calls from a worker thread and exceptions escaping a parallel region both crash R, and nothing
+    blocks either at push time (`audit-thread-rng.yml` reads for the first monthly).
+  - Phase 1: `scripts/check_cpp_safety.py` in pre-push, reusing `check_thread_determinism.py`'s region parser, with
+    rules `r-api-in-omp` (not allowlistable), `throw-in-omp` and `raw-alloc`. Measured 2026-11-29: no direct
+    violations in the 55 regions, and 3 `new` / 1 `delete` in all of `src/`; the two ownership fixes
+    (`result_key_store.cpp`, `fast_coxph_regression.cpp:797,814`, which leaks if `emplace_back` throws) ship with it.
+  - Phase 2: the same rules through functions called from a region, where the real risk is.
+  - rchk (PROTECT errors) is not part of this TODO: it already gates every push in `R-CMD-check-cran-extra`.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-275](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-275) (Phase 2 method: clang call graph in CI, text name resolution in pre-push, or a core-only structural rule?).
+  - Done when: the plan's TODO-1 to TODO-4 are ticked.
+
 - [ ] ~~TODO-192~~ **→ moved 2026-11-10 to `release_v1_0_7.md → TODO-9`** (owner approval of the v1.0.6 triage): Realistic proportion data for `tune_EDI_for_this_machine()`.
 
 ## Standing constraints

@@ -23,6 +23,7 @@ Last updated 2026-11-29.
 | [DECISION-v4.0.0-TODO-5b](#DECISION-v4.0.0-TODO-5b) | [v4.0.0-TODO-5](release_v4_0_0.md) | Quantum optimization hook: implement at all? |
 | [DECISION-v4.0.0-TODO-5a](#DECISION-v4.0.0-TODO-5a) | [v4.0.0-TODO-5](release_v4_0_0.md) | GPU backends: implement at all? |
 | [DECISION-v1.3.0-TODO-5e](#DECISION-v1.3.0-TODO-5e) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm the effect statistics and default `min_effect` values of the p-value checks (plan §2B) |
+| [DECISION-v1.1.0-TODO-275](#DECISION-v1.1.0-TODO-275) | [v1.1.0-TODO-275](release_v1_1_0.md) | C++ safety lint, Phase 2: how should it follow calls out of an OpenMP region? |
 | [DECISION-v1.1.0-TODO-273b](#DECISION-v1.1.0-TODO-273b) | [v1.1.0-TODO-273](release_v1_1_0.md) | Plan-consistency audit: weekly with a 1/8 rotation, or a monthly full pass? Which models? |
 | [DECISION-v1.1.0-TODO-273a](#DECISION-v1.1.0-TODO-273a) | [v1.1.0-TODO-273](release_v1_1_0.md) | Plan-consistency audit: report in an issue only, or also open a PR applying the mechanical fixes? |
 | [DECISION-v1.1.0-TODO-272h](#DECISION-v1.1.0-TODO-272h) | [v1.1.0-TODO-272](release_v1_1_0.md) | 27 classes' constructors (`initialize()` from a component or mixin) are documented on no help page: document them, or allowlist? |
@@ -117,6 +118,33 @@ Last updated 2026-11-29.
 - **Raised:** 2026-11-29 by Claude while writing up DECISION-v1.3.0-TODO-5c.
 
 ## v1.1.0
+
+<a id="DECISION-v1.1.0-TODO-275"></a>
+### DECISION-v1.1.0-TODO-275: C++ safety lint, Phase 2: how should it follow calls out of an OpenMP region?
+
+- **TODO:** [v1.1.0-TODO-275](release_v1_1_0.md): **Pre-push C++ safety lint.** Plan:
+  `../new_feature_plans/v1_1_0/cpp_thread_and_memory_safety_lint.md`.
+- **Context:** a text scan on 2026-11-29 found no R API calls and no `throw`/`try` written directly inside any of the
+  55 OpenMP regions in `R/EDI/src`. The remaining risk is in functions called from a region (model fits, helpers in
+  `_helper_functions_core.h`) that reach R's API or throw an exception that escapes the region and calls
+  `std::terminate`. Phase 1 (direct rules) does not need this decision.
+- **Options:**
+  - (a) Clang call graph, CI only: libclang parses every `src/` file (`-fsyntax-only`, no objects or `EDI.so`) and
+    follows calls from each region. Most accurate (overloads, templates, inlined helpers); blind to function pointers
+    and virtual calls. CPU minutes per run, so weekly and on `src/` changes in CI; agents do not run it locally
+    without asking.
+  - (b) Text name resolution, pre-push: find the names called in a region, look up their definitions in `src/` by
+    name, recurse. Sub-second to seconds, so it blocks at push time. False positives on shared or overloaded names
+    (allowlisted with reasons); misses through templates, function pointers and virtual calls.
+  - (c) Structural rule: everything called from a region must be defined in an `EDI_CORE_ONLY` file (which
+    `check_core_no_rcpp.py` already keeps free of R headers). Simplest and strongest, but the 16 R-only threaded
+    files fail it today, so it waits on the refactor v1.1.0-TODO-193 target 1 starts. Covers the R API, not
+    exceptions.
+- **Evidence:** the 2026-11-29 scan in the plan's "Measured state" section; `check_thread_determinism.py` shows a
+  text scan of regions is workable in pre-push.
+- **Recommendation (agent, 2026-11-29):** (b) now, in pre-push, so it blocks at push time; add (a) as a weekly CI
+  backstop only if (b)'s allowlist grows noisy or a miss is found.
+- **Raised:** 2026-11-29, agent, while writing the plan at the owner's request.
 
 <a id="DECISION-v1.1.0-TODO-273b"></a>
 ### DECISION-v1.1.0-TODO-273b: Plan-consistency audit: weekly with a 1/8 rotation, or a monthly full pass? Which models?
