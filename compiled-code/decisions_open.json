@@ -1,1 +1,107 @@
-{}
+{
+ "compiled-code-d347ab975": {
+  "first_seen": "2026-11-28T16:10:26+00:00",
+  "key": "detectors",
+  "last_seen": "2026-11-28T16:10:26+00:00",
+  "text": "Detector findings in `void Eigen::internal::call_dense_assignment_loop<Eigen::Matrix<double, -1, 1, 0, -1, 1>, Eigen::CwiseUnaryOp<Eigen::internal::scalar_exp_op<double>, Eigen::CwiseBinaryOp<Eigen::internal::scalar_min_op<double, double, 0>, Eigen::ArrayWrapper<Eigen::Matrix<double, -1, 1, 0, -1, 1> > const, Eigen::CwiseNullaryOp<Eigen::internal::scalar_constant_op<double>, Eigen::Array<double, -1, 1, 0, -1, 1> > const> const>, Eigen::internal::assign_op<double, double> >` (`R/EDI/src/AssignEvaluator.h:769`, 1.22% of EDI.so samples), no proposal kept: allocation_in_loop: malloc@plt x1; libm_in_loop: exp@plt x1. Open a TODO citing this id to work on it, or dismiss it.",
+  "unit": "R/EDI/src/AssignEvaluator.h::void Eigen::internal::call_dense_assignment_loop<Eigen::Matrix<double, -1, 1, 0, -1, 1>, Eigen::CwiseUnaryOp<Ei~2640af9b"
+ },
+ "compiled-code-d4539cfec": {
+  "first_seen": "2026-11-28T16:10:26+00:00",
+  "key": "detectors",
+  "last_seen": "2026-11-28T16:10:26+00:00",
+  "text": "Detector findings in `` (`R/EDI/src/fast_beta_regression.cpp:50`, 5.21% of EDI.so samples), no proposal kept: allocation_in_loop: malloc@plt x1; call_not_inlined: compiler remarks x3; libm_in_loop: exp@plt x1, lgamma@plt x2, log@plt x15; loop_not_vectorized: compiler remarks x7; r_api_in_loop: Rf_digamma@plt x3. Open a TODO citing this id to work on it, or dismiss it.",
+  "unit": "R/EDI/src/fast_beta_regression.cpp::"
+ },
+ "compiled-code-d5d4abddb": {
+  "first_seen": "2026-11-28T16:10:26+00:00",
+  "key": "detectors",
+  "last_seen": "2026-11-28T16:10:26+00:00",
+  "text": "Detector findings in `` (`R/EDI/src/fast_poisson_regression.cpp:87`, 1.55% of EDI.so samples), no proposal kept: call_not_inlined: compiler remarks x30; libm_in_loop: exp@plt x4; r_api_in_loop: R_ToplevelExec@plt x1. Open a TODO citing this id to work on it, or dismiss it.",
+  "unit": "R/EDI/src/fast_poisson_regression.cpp::"
+ },
+ "compiled-code-d6e5ad019": {
+  "first_seen": "2026-11-28T16:10:26+00:00",
+  "key": "detectors",
+  "last_seen": "2026-11-28T16:10:26+00:00",
+  "text": "Detector findings in `fit_constrained_binomial_cpp_impl` (`R/EDI/src/fast_log_binomial_regression.cpp:518`, 1.9% of EDI.so samples), no proposal kept: allocation_in_loop: malloc@plt x1; call_not_inlined: compiler remarks x1; libm_in_loop: exp@plt x3, log1p@plt x6, log@plt x5; r_api_in_loop: R_ToplevelExec@plt x2. Open a TODO citing this id to work on it, or dismiss it.",
+  "unit": "R/EDI/src/fast_log_binomial_regression.cpp::fit_constrained_binomial_cpp_impl"
+ },
+ "compiled-code-d7104560b": {
+  "first_seen": "2026-11-28T16:10:26+00:00",
+  "key": "detectors",
+  "last_seen": "2026-11-28T16:10:26+00:00",
+  "text": "Detector findings in `fast_probit_regression_internal` (`R/EDI/src/fast_probit_regression.cpp:109`, 7.07% of EDI.so samples), no proposal kept: allocation_in_loop: malloc@plt x6; call_not_inlined: compiler remarks x30; libm_in_loop: erfc@plt x1, exp@plt x7, log1p@plt x2, log@plt x2; loop_not_vectorized: compiler remarks x6. Open a TODO citing this id to work on it, or dismiss it.",
+  "unit": "R/EDI/src/fast_probit_regression.cpp::fast_probit_regression_internal"
+ },
+ "compiled-code-d8a386e6c": {
+  "first_seen": "2026-11-28T16:10:26+00:00",
+  "key": "detectors",
+  "last_seen": "2026-11-28T16:10:26+00:00",
+  "text": "Detector findings in `edi_ordinal::FixedOrdinalRegression::operator` (`R/EDI/src/ordinal_fixed_link_helpers.h:264`, 2.93% of EDI.so samples), no proposal kept: call_not_inlined: compiler remarks x1; libm_in_loop: exp@plt x10, log@plt x1; loop_not_vectorized: compiler remarks x8. Open a TODO citing this id to work on it, or dismiss it.",
+  "unit": "R/EDI/src/ordinal_fixed_link_helpers.h::edi_ordinal::FixedOrdinalRegression::operator"
+ },
+ "compiled-code-d8c56ea6d": {
+  "first_seen": "2026-11-28T16:10:26+00:00",
+  "key": "detectors",
+  "last_seen": "2026-11-28T16:10:26+00:00",
+  "text": "Detector findings in `` (`R/EDI/src/fast_coxph_regression.cpp:151`, 6.12% of EDI.so samples), no proposal kept: call_not_inlined: compiler remarks x1; libm_in_loop: log@plt x1; loop_not_vectorized: compiler remarks x19. Open a TODO citing this id to work on it, or dismiss it.",
+  "unit": "R/EDI/src/fast_coxph_regression.cpp::"
+ },
+ "compiled-code-d8c56ea6d-2": {
+  "first_seen": "2026-11-28T16:10:26+00:00",
+  "key": "detectors",
+  "last_seen": "2026-11-28T16:10:26+00:00",
+  "text": "Detector findings in `` (`R/EDI/src/fast_coxph_regression.cpp:105`, 1.14% of EDI.so samples), no proposal kept: call_not_inlined: compiler remarks x1; libm_in_loop: log@plt x1; loop_not_vectorized: compiler remarks x8. Open a TODO citing this id to work on it, or dismiss it.",
+  "unit": "R/EDI/src/fast_coxph_regression.cpp::"
+ },
+ "compiled-code-d93570a74": {
+  "first_seen": "2026-11-28T16:10:26+00:00",
+  "key": "detectors",
+  "last_seen": "2026-11-28T16:10:26+00:00",
+  "text": "Detector findings in `void Eigen::internal::call_dense_assignment_loop<Eigen::ArrayWrapper<Eigen::Matrix<double, -1, 1, 0, -1, 1> >, Eigen::CwiseBinaryOp<Eigen::internal::scalar_quotient_op<double, double>, Eigen::CwiseNullaryOp<Eigen::internal::scalar_constant_op<double>, Eigen::Array<double, -1, 1, 0, -1, 1> const> const, Eigen::CwiseBinaryOp<Eigen::internal::scalar_sum_op<double, double>, Eigen::CwiseNullaryOp<Eigen::internal::scalar_constant_op<double>, Eigen::Array<double, -1, 1, 0, -1, 1> const> const, Eigen::CwiseUnaryOp<Eigen::internal::scalar_exp_op<double>, Eigen::CwiseUnaryOp<Eigen::internal::scalar_opposite_op<double>, Eigen::ArrayWrapper<Eigen::Matrix<double, -1, 1, 0, -1, 1> > const> const> const> const>, Eigen::internal::assign_op<double, double> >` (`R/EDI/src/AssignEvaluator.h:769`, 1.47% of EDI.so samples), no proposal kept: libm_in_loop: exp@plt x1. Open a TODO citing this id to work on it, or dismiss it.",
+  "unit": "R/EDI/src/AssignEvaluator.h::void Eigen::internal::call_dense_assignment_loop<Eigen::ArrayWrapper<Eigen::Matrix<double, -1, 1, 0, -1, 1> >, ~add1db40"
+ },
+ "compiled-code-db80dbf90": {
+  "first_seen": "2026-11-28T16:10:26+00:00",
+  "key": "detectors",
+  "last_seen": "2026-11-28T16:10:26+00:00",
+  "text": "Detector findings in `` (`R/EDI/src/fast_adjacent_category_logit.cpp:35`, 2.92% of EDI.so samples), no proposal kept: allocation_in_loop: _Znwm@plt x3, malloc@plt x1; call_not_inlined: compiler remarks x2; libm_in_loop: exp@plt x1, log@plt x2; loop_not_vectorized: compiler remarks x18. Open a TODO citing this id to work on it, or dismiss it.",
+  "unit": "R/EDI/src/fast_adjacent_category_logit.cpp::"
+ },
+ "compiled-code-dbe5ec6b8": {
+  "first_seen": "2026-11-28T16:10:26+00:00",
+  "key": "detectors",
+  "last_seen": "2026-11-28T16:10:26+00:00",
+  "text": "Detector findings in `edi_ordinal::FixedOrdinalRegression::hessian` (`R/EDI/src/ordinal_fixed_link_helpers.h:302`, 1.97% of EDI.so samples), no proposal kept: allocation_in_loop: _Znwm@plt x3; libm_in_loop: exp@plt x16; loop_not_vectorized: compiler remarks x27. Open a TODO citing this id to work on it, or dismiss it.",
+  "unit": "R/EDI/src/ordinal_fixed_link_helpers.h::edi_ordinal::FixedOrdinalRegression::hessian"
+ },
+ "compiled-code-dbe74f63a": {
+  "first_seen": "2026-11-28T16:10:26+00:00",
+  "key": "detectors",
+  "last_seen": "2026-11-28T16:10:26+00:00",
+  "text": "Detector findings in `` (`R/EDI/src/fast_negbin_regression.cpp:92`, 3.2% of EDI.so samples), no proposal kept: allocation_in_loop: malloc@plt x2; call_not_inlined: compiler remarks x6; libm_in_loop: exp@plt x2, lgamma@plt x2, log@plt x4; loop_not_vectorized: compiler remarks x13; r_api_in_loop: Rf_digamma@plt x2. Open a TODO citing this id to work on it, or dismiss it.",
+  "unit": "R/EDI/src/fast_negbin_regression.cpp::"
+ },
+ "compiled-code-de3442094": {
+  "first_seen": "2026-11-28T16:10:26+00:00",
+  "key": "detectors",
+  "last_seen": "2026-11-28T16:10:26+00:00",
+  "text": "Detector findings in `fast_robust_regression_internal` (`R/EDI/src/fast_robust_regression.cpp:60`, 2.69% of EDI.so samples), no proposal kept: allocation_in_loop: malloc@plt x13; call_not_inlined: compiler remarks x30; libm_in_loop: sqrt@plt x1; loop_not_vectorized: compiler remarks x13; r_api_in_loop: R_ToplevelExec@plt x1. Open a TODO citing this id to work on it, or dismiss it.",
+  "unit": "R/EDI/src/fast_robust_regression.cpp::fast_robust_regression_internal"
+ },
+ "compiled-code-def5bb0ba": {
+  "first_seen": "2026-11-28T16:10:26+00:00",
+  "key": "detectors",
+  "last_seen": "2026-11-28T16:10:26+00:00",
+  "text": "Detector findings in `compute_simple_mean_diff_parallel_cpp` (`R/EDI/src/simple_mean_diff_parallel.cpp:33`, 0.96% of EDI.so samples), no proposal kept: call_not_inlined: compiler remarks x1; loop_not_vectorized: compiler remarks x10. Open a TODO citing this id to work on it, or dismiss it.",
+  "unit": "R/EDI/src/simple_mean_diff_parallel.cpp::compute_simple_mean_diff_parallel_cpp"
+ },
+ "compiled-code-df8e49946": {
+  "first_seen": "2026-11-28T16:10:26+00:00",
+  "key": "detectors",
+  "last_seen": "2026-11-28T16:10:26+00:00",
+  "text": "Detector findings in `edi_ordinal::cdf` (`R/EDI/src/ordinal_fixed_link_helpers.h:67`, 1.05% of EDI.so samples), no proposal kept: call_not_inlined: compiler remarks x3; libm_in_loop: erfc@plt x1, exp@plt x4; loop_not_vectorized: compiler remarks x18. Open a TODO citing this id to work on it, or dismiss it.",
+  "unit": "R/EDI/src/ordinal_fixed_link_helpers.h::edi_ordinal::cdf"
+ }
+}

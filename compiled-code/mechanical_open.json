@@ -1,0 +1,16 @@
+{
+ "compiled-code-m71afd8e2": {
+  "first_seen": "2026-11-28T16:10:26+00:00",
+  "key": "became_hot:`void score_weighted_crossprod_colwise_assign<Eigen::Matrix<double, -#, #, #, -#, #>, Eigen::Matrix<double, -#, #, #, -#, #> >` is newly hot: #% of the EDI.so samples.",
+  "last_seen": "2026-11-28T16:10:26+00:00",
+  "text": "`void score_weighted_crossprod_colwise_assign<Eigen::Matrix<double, -1, 1, 0, -1, 1>, Eigen::Matrix<double, -1, 1, 0, -1, 1> >` is newly hot: 7.57% of the EDI.so samples.",
+  "unit": "void score_weighted_crossprod_colwise_assign<Eigen::Matrix<double, -1, 1, 0, -1, 1>, Eigen::Matrix<double, -1, 1, 0, -1, 1> >(Eigen::Matrix<double, -1, -1, 0, -1, -1> const&, Eigen::MatrixBase<Eigen::Matrix<double, -1, 1, 0, -1, 1> > const&, Eigen::MatrixBase<Eigen::Matrix<double, -1, 1, 0, -1, 1> > const&, Eigen::Matrix<double, -1, 1, 0, -1, 1>&, Eigen::Matrix<double, -1, -1, 0, -1, -1>&)"
+ },
+ "compiled-code-maa804081": {
+  "first_seen": "2026-11-28T16:10:26+00:00",
+  "key": "became_hot:`edi_ordinal::cdf` is newly hot: #% of the EDI.so samples.",
+  "last_seen": "2026-11-28T16:10:26+00:00",
+  "text": "`edi_ordinal::cdf` is newly hot: 1.05% of the EDI.so samples.",
+  "unit": "edi_ordinal::cdf(edi_ordinal::Link, double)"
+ }
+}
