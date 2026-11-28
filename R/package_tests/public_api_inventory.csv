@@ -5012,7 +5012,7 @@
 "InferenceIncidKKGCompRiskDiff","r6_public_method","InferenceIncidKKGCompRiskDiff","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGCompRiskDiff","r6_public_method","InferenceIncidKKGCompRiskDiff","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGCompRiskDiff","r6_public_method","InferenceIncidKKGCompRiskDiff","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidKKGCompRiskDiff","r6_public_method","InferenceIncidKKGCompRiskDiff","set_testing_type","InferenceIncidKKGCompRiskDiff","class_local",1,"testing_type",TRUE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceIncidKKGCompRiskDiff","r6_public_method","InferenceIncidKKGCompRiskDiff","set_testing_type","InferenceIncidKKGCompRiskDiff","class_local",1,"testing_type",TRUE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGCompRiskDiff","r6_public_method","InferenceIncidKKGCompRiskDiff","supports","Inference","inherited",1,"capability",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGCompRiskDiff","r6_public_method","InferenceIncidKKGCompRiskDiff","supports_rand_pval_for_incidence","InferenceIncidKKGCompRiskDiff","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGCompRiskRatio","r6_class","InferenceIncidKKGCompRiskRatio","","","",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
@@ -5093,7 +5093,7 @@
 "InferenceIncidKKGCompRiskRatio","r6_public_method","InferenceIncidKKGCompRiskRatio","set_estimand","Inference","inherited",1,"estimand",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGCompRiskRatio","r6_public_method","InferenceIncidKKGCompRiskRatio","set_optimization_alg","Inference","inherited",3,"allow_irls;default;optimization_alg",FALSE,TRUE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGCompRiskRatio","r6_public_method","InferenceIncidKKGCompRiskRatio","set_seed","Inference","inherited",1,"seed",FALSE,FALSE,TRUE,FALSE,"",TRUE
-"InferenceIncidKKGCompRiskRatio","r6_public_method","InferenceIncidKKGCompRiskRatio","set_testing_type","InferenceIncidKKGCompRiskRatio","class_local",1,"testing_type",TRUE,FALSE,TRUE,FALSE,"",FALSE
+"InferenceIncidKKGCompRiskRatio","r6_public_method","InferenceIncidKKGCompRiskRatio","set_testing_type","InferenceIncidKKGCompRiskRatio","class_local",1,"testing_type",TRUE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGCompRiskRatio","r6_public_method","InferenceIncidKKGCompRiskRatio","supports","Inference","inherited",1,"capability",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGCompRiskRatio","r6_public_method","InferenceIncidKKGCompRiskRatio","supports_rand_pval_for_incidence","InferenceIncidKKGCompRiskRatio","class_local",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
 "InferenceIncidKKGEE","r6_class","InferenceIncidKKGEE","","","",0,"",FALSE,FALSE,TRUE,FALSE,"",TRUE
