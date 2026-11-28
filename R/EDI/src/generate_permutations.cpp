@@ -187,9 +187,8 @@ Eigen::MatrixXi generate_permutations_ibcrd_internal(int n, int nsim, double pro
 	for (int i = 0; i < n; ++i) w_base[static_cast<std::size_t>(i)] = (i < n_T) ? 1 : 0;
 	for (int b = 0; b < nsim; ++b) {
 		int* w_col = w_ptr + (size_t)b * n;
-		std::vector<int> w_shuffled = w_base;
-		edi_rng::fisher_yates_shuffle(w_shuffled.begin(), w_shuffled.end(), rng);
-		for (int i = 0; i < n; ++i) w_col[i] = w_shuffled[static_cast<std::size_t>(i)];
+		std::copy(w_base.begin(), w_base.end(), w_col);
+		edi_rng::fisher_yates_shuffle(w_col, w_col + n, rng);
 	}
 	return w_mat;
 }

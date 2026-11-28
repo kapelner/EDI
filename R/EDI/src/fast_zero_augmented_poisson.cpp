@@ -54,22 +54,27 @@ public:
         for (int i = 0; i < m_n; ++i) {
             const double eta_c = std::min(m_eta_cond[i], 700.0);
             const double eta_z = std::max(std::min(m_eta_zi[i], 700.0), -700.0);
-            const double lam   = std::exp(eta_c);
             // Compute exp(-eta_z) once; reuse for sigmoid AND log1pexp to save one exp() per obs.
             const double en    = std::exp(-eta_z);
             const double p     = 1.0 / (1.0 + en);
             // log1pexp(eta_z) via the stable identity that reuses en:
             //   eta_z > 0: eta_z + log1p(exp(-eta_z))  [exp(-eta_z) < 1]
             //   eta_z <= 0: log1p(1/exp(-eta_z))        [1/exp(-eta_z) < 1]
-            const double lse   = (eta_z > 0.0)
-                ? eta_z + std::log1p(en)
-                : std::log1p(1.0 / en);
+            // Evaluated only in the y > 0 branches that use it (and lam only where
+            // used): libm calls may set errno, so the compiler cannot drop unused ones.
+            auto lse_of = [eta_z, en]() {
+                return (eta_z > 0.0)
+                    ? eta_z + std::log1p(en)
+                    : std::log1p(1.0 / en);
+            };
 
             if (m_is_hurdle) {
                 if (m_y[i] == 0) {
                     neg_ll -= std::log(std::max(p, 1e-15));
                     m_w_zi[i] = -(1.0 - p);
                 } else {
+                    const double lam = std::exp(eta_c);
+                    const double lse = lse_of();
                     const double eml = std::exp(-lam);
                     const double log1m_eml = (lam > 0.6931471805599453)
                         ? std::log1p(-eml)

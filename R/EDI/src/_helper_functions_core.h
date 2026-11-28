@@ -620,9 +620,34 @@ inline void score_weighted_crossprod_colwise_assign(const Eigen::MatrixXd& X,
             out(j, j) = acc;
         }
         int k = j + 1;
-        // Two off-diagonal columns per pass over i: each accumulator is still
-        // summed in the same i-order with the same expression, so results are
-        // bit-identical, but the two add-latency chains overlap.
+        // Four, then two, off-diagonal columns per pass over i: each
+        // accumulator is still summed in the same i-order with the same
+        // expression, so results are bit-identical, but the independent
+        // add-latency chains overlap (the reduction is latency-bound).
+        for (; k + 3 < p; k += 4) {
+            const double* xk0 = X.col(k).data();
+            const double* xk1 = X.col(k + 1).data();
+            const double* xk2 = X.col(k + 2).data();
+            const double* xk3 = X.col(k + 3).data();
+            double acc0 = 0.0;
+            double acc1 = 0.0;
+            double acc2 = 0.0;
+            double acc3 = 0.0;
+            for (int i = 0; i < n; ++i) {
+                acc0 += xj[i] * w[i] * xk0[i];
+                acc1 += xj[i] * w[i] * xk1[i];
+                acc2 += xj[i] * w[i] * xk2[i];
+                acc3 += xj[i] * w[i] * xk3[i];
+            }
+            out(j, k) = acc0;
+            out(k, j) = acc0;
+            out(j, k + 1) = acc1;
+            out(k + 1, j) = acc1;
+            out(j, k + 2) = acc2;
+            out(k + 2, j) = acc2;
+            out(j, k + 3) = acc3;
+            out(k + 3, j) = acc3;
+        }
         for (; k + 1 < p; k += 2) {
             const double* xk0 = X.col(k).data();
             const double* xk1 = X.col(k + 1).data();
