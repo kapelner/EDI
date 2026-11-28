@@ -137,7 +137,7 @@ StandardModelCacheSource = list(
 			standard_model_likelihood_test_pval(self, private, delta, testing_type, bartlett_B)
 		},
 		shared = function(estimate_only = FALSE){
-			standard_model_cache_shared(private, estimate_only)
+			standard_model_cache_shared(private, estimate_only, self = self)
 		},
 		# Helper for subclasses to extract the policy-driven warm start arguments for C++ calls.
 			get_backend_warm_start_args = function(expected_length, expected_fisher_dim = expected_length) {
@@ -179,6 +179,57 @@ InferenceAsympLikStdModCacheNoParamBootstrap = R6::R6Class("InferenceAsympLikStd
 	))
 )
 
+# v1.0.7-TODO-145: the full-data treatment estimate is not estimable. One
+# classed warning per object (edi_nonestimable_estimate_warning, also an
+# edi_procedure_na_warning; v1.0.6-TODO-191 convention) naming the reason, so
+# the NA estimate is never silent. Silent inside resampling (edi_warn_procedure_na()),
+# and a no-op when self is NULL. The flag lives in cached_values, so a new fit
+# (fresh cache) warns again.
+#' @keywords internal
+#' @noRd
+edi_warn_nonestimable_estimate_once = function(self, private, reason = NULL, detail = NULL) {
+	if (is.null(self)) return(invisible(FALSE))
+	if (!is.null(private$active_resampling_operation)) return(invisible(FALSE))
+	if (isTRUE(private$cached_values$nonestimable_estimate_warned)) return(invisible(FALSE))
+	reason = as.character(reason %||% private$cached_values$nonestimable_reason %||% "not_estimable")[1L]
+	warned = edi_warn_procedure_na(self, private, procedure = "estimate", reason = reason,
+		detail = detail %||% edi_nonestimable_estimate_detail(reason),
+		warning_class = "edi_nonestimable_estimate_warning")
+	if (isTRUE(warned)) private$cached_values$nonestimable_estimate_warned = TRUE
+	invisible(warned)
+}
+
+# Caches the NA estimate with its reason (cache_nonestimable_estimate()) and
+# warns once (edi_warn_nonestimable_estimate_once()).
+#' @keywords internal
+#' @noRd
+edi_cache_nonestimable_estimate_and_warn = function(self, private, reason, detail = NULL) {
+	private$cache_nonestimable_estimate(reason)
+	edi_warn_nonestimable_estimate_once(self, private, reason, detail)
+	invisible(NULL)
+}
+
+# Advice for the warning above, keyed on the reason.
+#' @keywords internal
+#' @noRd
+edi_nonestimable_estimate_detail = function(reason) {
+	reason = as.character(reason)[1L]
+	if (identical(reason, "log_binomial_arm_without_events")) {
+		return(paste0("A treatment arm has no events, so the maximum likelihood estimate of the log risk ratio is ",
+			"infinite. Use an exact test and interval (InferenceIncidExactFisher) or a risk difference ",
+			"(e.g. InferenceIncidNewcombeRiskDiff) instead."))
+	}
+	if (grepl("^kk_clogit_combined_extreme_treatment_coefficient|^joint_likelihood_extreme_treatment_coefficient", reason)) {
+		return(paste0("The treatment log odds ratio diverges, as when the treated (or control) subjects have no ",
+			"events; its maximum likelihood estimate is not finite. Use an exact test (InferenceIncidExactZhang or ",
+			"InferenceIncidExactFisher) or a risk difference (InferenceIncidKKNewcombeRiskDiff) instead."))
+	}
+	if (identical(reason, "ordinal_single_category")) {
+		return("Every subject is in the same response category, so there is no treatment contrast to estimate.")
+	}
+	"Inference built on this estimate (standard error, confidence interval, p-value) is NA as well."
+}
+
 # The shared() model-cache state machine of StandardModelCacheSource, also used
 # by InferenceIncidRiskDiff, which cannot compose the StandardModelCache
 # component (v1.0.7-TODO-54, code-duplication audit dup-fb4cd2ec3279). Fits
@@ -186,7 +237,9 @@ InferenceAsympLikStdModCacheNoParamBootstrap = R6::R6Class("InferenceAsympLikStd
 # and records the non-estimable reason.
 #' @keywords internal
 #' @noRd
-standard_model_cache_shared = function(private, estimate_only = FALSE){
+# self (optional) lets a non-estimable estimate warn (v1.0.7-TODO-145); callers
+# that pass none keep their old silent NA.
+standard_model_cache_shared = function(private, estimate_only = FALSE, self = NULL){
 	if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
 	if (!estimate_only && !is.null(private$cached_values$s_beta_hat_T)) return(invisible(NULL))
 	has_cached_se = !is.null(private$cached_values$s_beta_hat_T) &&
@@ -198,19 +251,23 @@ standard_model_cache_shared = function(private, estimate_only = FALSE){
 	# Should return a list with 'b' (coeff vector), 'params' (full vector if diff from b),
 	# 'fisher_information' (Hessian matrix), and either 'ssq_b_2' or 'ssq_b_j'
 	# for the treatment-effect variance.
-	model_output = private$generate_mod(estimate_only = estimate_only) 
-	
+	# A class may name a more specific reason for a NULL fit in
+	# generate_mod_nonestimable_reason; clear any value left by an earlier fit.
+	private$cached_values$generate_mod_nonestimable_reason = NULL
+	model_output = private$generate_mod(estimate_only = estimate_only)
+
 	private$cached_mod = model_output
 	if (is.null(model_output)) {
-		# A class may name a more specific reason for its NULL fit.
 		private$cache_nonestimable_estimate(private$cached_values$generate_mod_nonestimable_reason %||% "model_fit_unavailable")
 		private$cached_values$df = NA_real_
+		edi_warn_nonestimable_estimate_once(self, private) # v1.0.7-TODO-145
 		return(invisible(NULL))
 	}
 	beta_hat_T = as.numeric(model_output$beta_hat_T %||% model_output$b[2])[1L]
 	if (!is.finite(beta_hat_T)) {
 		private$cache_nonestimable_estimate("model_treatment_estimate_unavailable")
 		private$cached_values$df = NA_real_
+		edi_warn_nonestimable_estimate_once(self, private) # v1.0.7-TODO-145
 		return(invisible(NULL))
 	}
 	private$cached_values$beta_hat_T = beta_hat_T

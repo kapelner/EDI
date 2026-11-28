@@ -635,7 +635,7 @@ EDI_COMPONENT_SPECS = list(
 			"approximate_bootstrap_distribution_beta_hat_T",
 			"approximate_bootstrap_distribution_beta_hat_T_generic",
 			"compute_rand_two_sided_pval",
-			"get_supported_testing_types",
+			"get_supported_testing_types", "set_testing_type", # set_testing_type: v1.0.7-TODO-138
 			"compute_bootstrap_confidence_interval", "compute_bootstrap_confidence_interval_generic",
 			"compute_bootstrap_two_sided_pval", "compute_bootstrap_two_sided_pval_generic",
 			"compute_bayesian_bootstrap_two_sided_pval", "compute_bayesian_bootstrap_two_sided_pval_generic",

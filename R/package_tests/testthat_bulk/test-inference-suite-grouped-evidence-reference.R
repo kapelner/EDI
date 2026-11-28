@@ -48,7 +48,8 @@ test_that("Cauchy evidence clamps endpoint p-values and filters nonfinite pairs"
   pvals <- c(0, 1, 0.1, NA, NaN, Inf, 0.3)
   weights <- c(1, 3, 2, 10, 10, 10, NA)
   fit <- EDI:::run_all_inference_combine_pvalues(pvals, weights, pval_eps = 0.01)
-  stat <- sum(c(1, 3, 2) / 6 * qcauchy(1 - c(0.01, 0.99, 0.1)))
+  # v1.0.7-TODO-133: pval_eps caps only the upper end; the lower end clips at pval_floor = 1e-300.
+  stat <- sum(c(1, 3, 2) / 6 * qcauchy(c(1e-300, 0.99, 0.1), lower.tail = FALSE))
   expect_equal(fit$stat, stat, tolerance = 1e-12)
   expect_equal(fit$pval, pcauchy(stat, lower.tail = FALSE), tolerance = 1e-12)
   expect_equal(fit$n_used, 3)

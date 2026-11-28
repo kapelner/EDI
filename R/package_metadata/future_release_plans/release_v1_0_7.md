@@ -180,6 +180,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   - Why: on the study's incidence generator (5 covariates, beta_T at the n = 200 power50 effect, `DesignFixedBernoulli`, prob_T 0.5, seed 4242) `compute_estimate()` gives 0.249 / 0.257 / 0.256 at n = 200 / 2000 / 5000, then NA at n = 10000 and 20000 with non-estimable reason `model_fit_unavailable`: no error, no warning. `~.` on the same data is fine at n = 20000 (0.206). In `calibrate_study_truths.R` (8 fits of n = 20000 per cell) `~1` failed in 9 of 12 cells, so those power cells have no true value and their non-null coverage goes untested.
   - Investigate first: which fit step reports `model_fit_unavailable` above ~10^4 rows for the treatment-only model (an iteration cap, a convergence tolerance that does not scale with n, or a sandwich-variance step); whether `InferenceIncidKKModifiedPoisson` shares it.
   - Done when: `~1` returns a finite estimate at n = 10000 / 20000 / 50000 on that generator, agreeing with `glm(..., family = poisson)` plus sandwich SEs to 1e-6; a regression test at n = 20000; the truths re-run with the ModifiedPoisson `~1` cells usable.
+  - 2026-11-28 (agent): root-caused; already fixed by the Poisson kernel's v1.0.6-TODO-118 change (2026-11-20), no new code. Cause: the IRLS loop in `fast_poisson_internal()` (`fast_poisson_regression.cpp`) leaves through its step-size rule (|step| < 1e-8) while |score| is still about |X'WX step|, which grows with n (1e-5 to 9e-5 at n = 20000). The old rule `converged = (|score| < 1e-8)` therefore called a correct fit unconverged, `edi_reasonable_glm_coefficients()` rejected it, and `generate_mod()` cached `modified_poisson_fit_unavailable` without a warning. It was not an iteration cap or the sandwich step. The v1.0.6-TODO-118 Newton-decrement fallback now classes these fits as converged. Evidence: on the exact `calibrate_study_truths.R` seeds (12 incidence cells x 8 fits, n = 20000, `~1`), 43 of 96 fits have |score| >= 1e-8 and so would have failed the old rule. The per-cell counts match the 2026-11-09 CSV's `k_ok` exactly (e.g. 50/power50/0.5: 6 of 8 fail, k_ok = 2). Under the current `EDI.so` all 96 are finite. At n = 10000 / 20000 / 50000 the estimate matches `glm(poisson)` within 7e-12 / 6e-9 / 6e-9. `InferenceIncidKKModifiedPoisson` does not share the NA: its `fit_modified_poisson()` never checks `converged`. Regression test: `R/package_tests/testthat_bulk/test-incid-modified-poisson-treatment-only-large-n-converged-fit.R` (n = 20000, in the stalled regime, checks the estimate, the HC0 sandwich SE and the Wald CI against glm to 1e-6; 0.7 s). Still open: re-run `calibrate_study_truths.R --only InferenceIncidModifiedPoisson` on the installed EDI (needs a build that includes v1.0.6-TODO-118) and commit the CSV. Tick this item after that run.
 
 <a id="todo-7"></a>
 <!-- pre-split-id: 1.0.6/9; 2026-11-25 -->
@@ -1466,7 +1467,8 @@ itself still needs a look.
     v1.1.0-TODO-22's tail-branch item; `pnorm_fast` is still open there. No probit-specific tail test was added: probing
     one found a separate bug, the probit L-BFGS path (`optimization_alg = "lbfgs"`) ending at `neg_ll = NaN`,
     `converged = FALSE` and a wrong slope (0.924 vs glm 0.676) when misfits sit far in the tails, while IRLS matches glm.
-    Likely cause (not verified): the generalized residual divides by `1 - pnorm_fast(eta)`, which is 0 beyond about 8.3.
+    Likely cause (not verified): the generalized residual divides by `1 - pnorm_fast(eta)`, which is 0 beyond about 8.3. Tracked as
+    v1.0.7-TODO-198.
 
 <a id="todo-61"></a>
 <!-- pre-split-id: 1.0.6/225; 2026-11-25 -->
@@ -2266,6 +2268,7 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     - v1.0.7-TODO-119 (`InferencePropFractionalLogit` failed weighted refit, ~L216); skip at
       `test-fractional-logit-weighted-coefficient-reference.R:92`.
     The details of each stay in its own entry below. Done when all six are fixed and every skip() is gone.
+  - 2026-11-29: the `InferenceOrdinalRidit` single-category case (NA estimate with `is_nonestimable()` FALSE) was fixed under v1.0.7-TODO-145 (reason `ordinal_single_category`).
 
 <a id="todo-110"></a>
 <!-- pre-split-id: 1.0.6/256; 2026-11-25 -->
@@ -2822,7 +2825,7 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
 <a id="todo-145"></a>
 <!-- pre-split-id: 1.0.6/361; 2026-11-25 -->
 
-- [ ] TODO-145 (added 2026-11-21, agent, owner request; docs-scenarios run 44883784401): **Flagged non-estimable fits
+- [x] TODO-145 (added 2026-11-21, agent, owner request; docs-scenarios run 44883784401): **Flagged non-estimable fits
   return NA (or a 0 estimate) with no warning.**
   Ids: ds-incidence-44883784401-f2, ds-incidence-44883784401-f6, ds-ordinal-44883784401-f8.
   `InferenceIncidLogBinomial` with a zero-event arm returns all NA with reason `model_fit_unavailable`
@@ -2836,6 +2839,24 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
   path (`cache_nonestimable_estimate()`, `inference_all_abstract.R:~1003`), with advice (exact Fisher / risk
   difference for a zero arm); Ridit flags `ordinal_single_category`; cumulative-link classes return NA when y has
   < 2 levels. Done when: each repro warns once and returns NA with `is_nonestimable()` TRUE.
+  - Done 2026-11-29 (agent). New helpers `edi_warn_nonestimable_estimate_once()` /
+    `edi_cache_nonestimable_estimate_and_warn()` (`inference_all_abstract_asymp_lik_std_mod_cache.R`) raise one
+    `edi_nonestimable_estimate_warning` (an `edi_procedure_na_warning`, via `edi_warn_procedure_na()`) per object,
+    silent inside resampling, with advice keyed on the reason. They are called from `standard_model_cache_shared()`
+    (every StandardModelCache class with a NULL or non-finite fit), the KK cond-logit OneLik
+    `shared_combined_likelihood()` and the KK cond-logit GLMM `shared()` / `shared_clogit_reservoir_logit()`, instead
+    of from `cache_nonestimable_estimate()` itself (outside this fix's file scope; it would also warn on weighted
+    and resampling refits). LogBinomial now names `log_binomial_arm_without_events` for an arm with no events;
+    Ridit and PropOdds flag `ordinal_single_category` (both returned 0 before); the GLMM classes, which reported a
+    diverged estimate (about -25) with only the SE flagged, now reject |treatment log OR| > 10 as
+    `joint_likelihood_extreme_treatment_coefficient`. Probit / cauchit / cloglog already returned NA and now warn
+    with `model_fit_unavailable`. Ridit is the Ridit piece of v1.0.7-TODO-109. Test:
+    `R/package_tests/testthat_bulk/test-nonestimable-estimate-warns-once-with-reason.R`.
+  - Owner decision pending: [DECISION-v1.0.7-TODO-145](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-145) (keep the fixed
+    |treatment log OR| > 10 cap in the KK cond-logit GLMM classes?).
+  - Not covered: `InferenceIncidRiskDiff` also calls `standard_model_cache_shared()` but passes no `self`
+    (`inference_incidence_risk_diff.R`, outside this fix's scope), so it stays silent; pass `self = self` there to
+    opt in.
 
 <a id="todo-146"></a>
 <!-- pre-split-id: 1.0.6/362; 2026-11-25 -->
@@ -3667,8 +3688,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     `InferenceIncidBinomialIdentityRiskDiff` ~88 s (each resample ~0.9 s against a 0.35 s base fit). Run alone, the
     other JC incidence classes take 1-5 s per case (`InferenceIncidLogRegr` 2.5 s, `InferenceIncidRiskDiff` 1.3 s), so
     their timeouts in a loaded run were contention, not cost.
-  - Owner decision pending: [DECISION-v1.0.7-TODO-184](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-184) (raise the
-    corpus's per-case limit from 60 s to 120 s once the imputation warm-up is in?).
+  - Decided 2026-11-29 (owner): a 120 s per-case limit, `--n-max` 2,000; see [DECISION-v1.0.7-TODO-184](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-184).
 
 <a id="todo-185"></a>
 
@@ -3984,3 +4004,24 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - NEWS (not yet added): "InferencePropBetaRegr bootstrap randomization null draws on resamples that make a covariate
     constant are no longer NA."
   - Follow-up, not done: other classes may key a warm-start cache on `n_params` and pass `start_beta` at any length.
+
+<a id="todo-198"></a>
+
+- [ ] TODO-198 (added 2026-11-28, agent, owner request; found probing a probit tail test for v1.0.7-TODO-60):
+  **`fast_probit_regression_cpp(optimization_alg = "lbfgs")` ends at `neg_ll = NaN`, `converged = FALSE` and a wrong
+  estimate when misfits sit far in the tails.**
+  - Repro (under `load_all(compile = FALSE)`): `x = seq(-6, 6, length.out = 300)`, `set.seed(2)`,
+    `y = as.numeric(x + rnorm(300, sd = 0.4) > 0)`, `y[c(5, 296)] = c(1, 0)`, `X = cbind(1, x)`. `glm` probit and the
+    IRLS path give slope 0.676, neg_ll 57.70; L-BFGS gives slope 0.924, `neg_ll = NaN`, `converged = FALSE` (the R
+    negLL at that slope is 63.18). On ordinary data (`set.seed(3)`, n = 200, slope 0.5) all three agree with `glm`.
+  - Likely cause (not verified): `ProbitLbfgsObjective::operator()` (`R/EDI/src/fast_probit_regression.cpp` ~L62-82)
+    builds the generalized residual from `phi / Phi` and `-phi / (1 - Phi)` with `Phi = pnorm_fast(eta)`; for eta above
+    about 8.3, `1 - Phi` is exactly 0 (and `Phi` is 0 for eta below about -38), so iterates that pass through large
+    |eta| give an Inf / NaN gradient. The objective itself already uses the fixed `fast_log_pnorm` (v1.0.7-TODO-60).
+    The `hessian()` weight `phi^2 / max(1e-15, Phi(1 - Phi))` has the same tail cancellation.
+  - Fix: compute the inverse Mills ratios in log space (`exp(log_dnorm(eta) - fast_log_pnorm(eta))` and
+    `exp(log_dnorm(eta) - fast_log_pnorm(-eta))`) or with an asymptotic tail, and the same for the Fisher weight; check
+    `get_probit_regression_score_cpp()` and the incidence probit class paths that call L-BFGS. C++ change: needs the
+    owner's go-ahead for a targeted compile.
+  - Done when: on the repro, L-BFGS matches `glm` to 1e-6 with a finite `neg_ll` and `converged = TRUE`; a test covers
+    misfits at |eta| > 8 for both `optimization_alg` values.

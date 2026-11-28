@@ -527,6 +527,17 @@ IncidenceLogBinomialLikelihoodSource = list(
 			)
 		},
 		generate_mod = function(estimate_only = FALSE){
+			# v1.0.7-TODO-145: an arm with no events has an infinite log-risk-ratio
+			# MLE (the fit already failed there); name that reason, which the shared
+			# model cache records and warns about once.
+			y_obs = private$y; w_obs = private$w
+			if (any(w_obs == 1) && any(w_obs == 0) &&
+					(!any(y_obs[w_obs == 1] == 1, na.rm = TRUE) || !any(y_obs[w_obs == 0] == 1, na.rm = TRUE))) {
+				private$cached_values$generate_mod_nonestimable_reason = "log_binomial_arm_without_events"
+				private$cached_values$likelihood_test_context = NULL
+				private$cached_values$logbin_mle_n_on_boundary = NULL
+				return(NULL)
+			}
 			X_data = private$get_X()
 			if (is.null(private$logbin_X_full_cache) ||
 					!identical(private$w, private$logbin_w_cache) ||

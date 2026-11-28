@@ -2098,7 +2098,9 @@ EDI_INFERENCE_SUITE_LIVE_TABLE_HEADERS_NO_CI = c(
 #' @noRd
 EDI_INFERENCE_SUITE_TABLE_COL_WIDTH_CAPS = c(
 	`inference class` = 14L, `cov mod` = 7L, estimand = 10L,
-	est = 8L, se = 8L, ci_a = 8L, ci_b = 8L,
+	# 9 (was 8; v1.0.7-TODO-133): wide enough for any 3-significant-figure e-notation value
+	# with a two-digit exponent, e.g. "-4.22e-06", so those cells line up with the column.
+	est = 9L, se = 9L, ci_a = 9L, ci_b = 9L,
 	# `ci method (if different)` needs at least 14 (its own "(if different)"
 	# suffix alone is 14 chars) -- 12 hard-truncated it to "(if differen"
 	# (per user report, 2026-08-25).
@@ -2131,8 +2133,19 @@ EDI_INFERENCE_SUITE_TABLE_COL_WIDTH_CAPS = c(
 run_all_inference_truncate_1line = function(text, width) {
 	text = if (is.na(text)) "NA" else as.character(text)
 	if (nchar(text) <= width) return(text)
+	# Never cut a number (v1.0.7-TODO-133): an overlong numeric cell overflows its column instead.
+	if (run_all_inference_is_numeric_cell(text)) return(text)
 	if (width <= 1L) return(strtrim(text, max(width, 0L)))
 	paste0(strtrim(text, width - 1L), "\u2026")
+}
+#' `TRUE` for a cell that is a formatted number (`run_all_inference_sigfig()` output such as
+#' `"-4.22e-06"`, `"0.0"`, `"1230000"`). Such cells are never wrapped or truncated
+#' (v1.0.7-TODO-133).
+#'
+#' @keywords internal
+#' @noRd
+run_all_inference_is_numeric_cell = function(text) {
+	grepl("^[-+]?([0-9]+\\.?[0-9]*|\\.[0-9]+)([eE][-+]?[0-9]+)?$", text)
 }
 run_all_inference_wrap_cell_2lines = function(text, width) {
 	text = if (is.na(text)) "NA" else as.character(text)
@@ -2183,6 +2196,10 @@ run_all_inference_wrap_cell_2lines = function(text, width) {
 		return(c(early_words[[1]], "Regr"))
 	}
 	if (nchar(text) <= width) return(c(text, ""))
+	# Never wrap a number (v1.0.7-TODO-133): the hard-wrap below turned "-4.22e-06" into
+	# "-4.22e-" + "-" / "06". A numeric cell wider than its column stays whole on line 1 and
+	# overflows the column instead.
+	if (run_all_inference_is_numeric_cell(text)) return(c(text, ""))
 	# A `"<method> (<type>)"` cell (`method_with_type_short_label()`'s own
 	# output, e.g. `"bayes boot (%ile)"`) splits at its own natural
 	# boundary -- method on line 1, `"(type)"` (parens kept -- per user
@@ -3098,6 +3115,9 @@ run_all_inference_plot_ci_forest = function(results_table, alpha) {
 		# (`run_all_inference_per_estimand_breakdown_lines()`), just scoped
 		# to this one plot's `d` instead of the whole results table.
 		combined = run_all_inference_combine_pvalues(d$pval[is.finite(d$pval)])
+		# A one-row estimand has nothing to combine: show that row's own p-value rather than the
+		# combiner's NA, as the per-estimand breakdown lines do (v1.0.6-TODO-194, v1.0.7-TODO-133).
+		if (sum(is.finite(d$pval)) == 1L) combined$pval = d$pval[is.finite(d$pval)]
 		combined_str = if (is.na(combined$pval)) "NA" else formatC(combined$pval, digits = 3, format = "g")
 		# This estimand's representative `tau` -- same "collapse to a single
 		# value if uniform, else NA" logic as `run_all_inference_per_
@@ -4380,8 +4400,14 @@ cct_combine_pvalues_full = function(pvals, weights = NULL) {
 		weights = as.numeric(weights)
 		weights = weights / sum(weights)
 	}
-	stat = sum(weights * tan((0.5 - pvals) * pi))
-	list(pval = 0.5 - atan(stat) / pi, stat = stat)
+	# v1.0.7-TODO-133: tan((0.5 - p) * pi) == cot(pi * p) == cospi(p) / sinpi(p). The cospi/sinpi
+	# form keeps full relative precision for tiny p (0.5 - p rounds to 0.5 once p < ~1e-17, so the
+	# old form capped every such term at tan(pi / 2) ~ 1.6e16), and is exactly 0 at p = 0.5.
+	stat = sum(weights * cospi(pvals) / sinpi(pvals))
+	# 0.5 - atan(T) / pi == atan(1 / T) / pi for T > 0, which avoids the cancellation that costs
+	# relative precision when T is large (a combined p far below 1e-8).
+	pval = if (is.finite(stat) && stat > 0) atan(1 / stat) / pi else 0.5 - atan(stat) / pi
+	list(pval = pval, stat = stat)
 }
 
 # Edge-case-hardened wrapper around `cct_combine_pvalues_full()` for
@@ -4412,22 +4438,31 @@ cct_combine_pvalues_full = function(pvals, weights = NULL) {
 #'   `pval = stat = NA_real_` rather than silently treating a single
 #'   p-value as if it were a combined one -- a "combination" of one
 #'   p-value is just that p-value, not a meaningful combined-evidence claim.
-#' - Clips every usable p-value to `[pval_eps, 1 - pval_eps]` before the
-#'   `tan((0.5 - p) * pi)` transform, avoiding the `+-Inf`/degenerate
-#'   `atan()` input a p-value of exactly 0 or 1 would otherwise produce.
+#' - Clips every usable p-value to `[pval_floor, 1 - pval_eps]` before the
+#'   `cot(pi * p)` transform, avoiding the `+-Inf` a p-value of exactly 0 or 1
+#'   would otherwise produce. v1.0.7-TODO-133: the lower end used to be
+#'   `pval_eps = 1e-4` too, which raised every p below 1e-4 to 1e-4, so the
+#'   combined p could not fall much below 1e-4 and exceeded most of its own
+#'   inputs (1.05e-4 against 21 inputs, 19 of them smaller). The CCT is
+#'   numerically stable for small p (Liu and Xie 2020), so the floor is now
+#'   `1e-300`, which only guards an exact 0. The upper cap stays at
+#'   `1 - 1e-4`: a p of exactly 1 maps to a `-Inf` term, and a p near 1 maps
+#'   to a large negative one that can cancel the small-p evidence.
 #'
 #' @param pvals Numeric vector of p-values to combine; non-finite (`NA`/
 #'   `NaN`/`Inf`/`-Inf`) entries are dropped before counting/combining.
 #' @param weights Numeric vector the same length as `pvals`, aligned
 #'   positionally, or `NULL` for equal weights over the usable p-values.
 #'   Only finite, positive weights contribute. They are renormalized internally.
-#' @param pval_eps Clip p-values to `[pval_eps, 1 - pval_eps]` before
-#'   combining. Default `1e-4`.
+#' @param pval_eps Upper cap: p-values above `1 - pval_eps` are set to
+#'   `1 - pval_eps` before combining. Default `1e-4`.
+#' @param pval_floor Lower clip: p-values below `pval_floor` are raised to
+#'   it. Default `1e-300` (guards only an exact 0).
 #' @return `list(pval, stat, n_used)`.
 #'
 #' @keywords internal
 #' @noRd
-run_all_inference_combine_pvalues = function(pvals, weights = NULL, pval_eps = 1e-4) {
+run_all_inference_combine_pvalues = function(pvals, weights = NULL, pval_eps = 1e-4, pval_floor = 1e-300) {
 	pvals = as.numeric(pvals)
 	usable = is.finite(pvals)
 	if (!is.null(weights)) {
@@ -4438,7 +4473,7 @@ run_all_inference_combine_pvalues = function(pvals, weights = NULL, pval_eps = 1
 	if (n_used < 2L) return(list(pval = NA_real_, stat = NA_real_, n_used = n_used))
 	pvals = pvals[usable]
 	if (!is.null(weights)) weights = weights[usable]
-	pvals = pmin(pmax(pvals, pval_eps), 1 - pval_eps)
+	pvals = pmin(pmax(pvals, pval_floor), 1 - pval_eps)
 	full = cct_combine_pvalues_full(pvals, weights)
 	list(pval = full$pval, stat = full$stat, n_used = n_used)
 }
@@ -4694,6 +4729,19 @@ run_all_inference_per_estimand_breakdown_lines = function(results_table) {
 #' per-estimand CI-forest plot (\code{plots$ci_forest}) before trusting it --
 #' one outlying interval sitting apart from a cluster of concordant ones is a
 #' miscalibration flag, not confirmed evidence.
+#'
+#' \strong{Clipping of the constituent p-values:} before combining, each
+#' usable \code{p_i} is clipped to \eqn{[10^{-300}, 1 - 10^{-4}]}. The lower
+#' bound only guards an exact zero, so the combined p-value follows the
+#' Liu and Xie (2020) formula for small p-values. The upper cap keeps a
+#' p-value of exactly 1 (or within \eqn{10^{-4}} of it) from contributing an
+#' unbounded negative term that would cancel the evidence in the other
+#' p-values. Before v1.0.7 the lower bound was also \eqn{10^{-4}}, which kept
+#' the combined p-value from falling much below \eqn{10^{-4}}.
+#' \code{combined_evidence$n_classes_used} counts the results-table
+#' \emph{rows} that enter the combination (finite \code{pval}, positive
+#' \code{weight}), not distinct classes: one class can contribute several
+#' rows (one per method).
 #'
 #' This same-\code{Y} precondition is guaranteed \emph{within} one
 #' \code{InferenceSuite} instance structurally (one \code{Design}, one
@@ -5693,9 +5741,14 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 #' @return \code{x}, invisibly.
 #' @export
 print.EDIInferenceSuiteResults = function(x, ...) {
+	# v1.0.7-TODO-133: one class can produce several rows (one per method), so the header
+	# reports both counts instead of calling the row count "class(es)".
+	n_rows = nrow(x$results_table)
+	n_classes = length(unique(x$results_table$inference_class))
 	cat(sprintf(
-		"<EDIInferenceSuiteResults> %d class(es) -- Design: %s (response: %s), n = %s\n",
-		nrow(x$results_table), design_class_short_label(x$design$design_class), x$design$response_type,
+		"<EDIInferenceSuiteResults> %d row%s / %d class%s -- Design: %s (response: %s), n = %s\n",
+		n_rows, if (n_rows == 1L) "" else "s", n_classes, if (n_classes == 1L) "" else "es",
+		design_class_short_label(x$design$design_class), x$design$response_type,
 		x$design$n
 	))
 	cat(run_all_inference_format_pretty_table(x$results_table), sep = "\n")
@@ -5725,6 +5778,9 @@ summary.EDIInferenceSuiteResults = function(object, ...) {
 			# one row per applicable method sentinel per class, so nrow(tbl) can
 			# substantially exceed the number of classes actually fit.
 			n_classes = length(unique(tbl$inference_class)),
+			# v1.0.7-TODO-133: status_counts and n_significant count rows, so the row total is
+			# reported (and printed) alongside the class count.
+			n_rows = nrow(tbl),
 			status_counts = table(factor(tbl$status, levels = c("ok", "nonest", "error", "timeout"))),
 			estimate_range = if (nrow(ok) > 0L) range(ok$estimate, na.rm = TRUE) else c(NA_real_, NA_real_),
 			alpha = object$alpha,
@@ -5743,6 +5799,10 @@ summary.EDIInferenceSuiteResults = function(object, ...) {
 print.summary.EDIInferenceSuiteResults = function(x, ...) {
 	cat("InferenceSuite$run_all_inference() summary\n")
 	cat(sprintf("  classes:            %d\n", x$n_classes))
+	# v1.0.7-TODO-133: the status breakdown and the significance count are per row, not per
+	# class; say so. `n_rows` falls back to the status total for an object built before it existed.
+	n_rows = x$n_rows %||% sum(x$status_counts)
+	cat(sprintf("  rows:               %d\n", n_rows))
 	for (nm in names(x$status_counts)) {
 		cat(sprintf("    %-13s %d\n", paste0(nm, ":"), x$status_counts[[nm]]))
 	}
@@ -5751,6 +5811,6 @@ print.summary.EDIInferenceSuiteResults = function(x, ...) {
 		if (is.na(x$estimate_range[1])) "NA" else formatC(x$estimate_range[1], digits = 4, format = "g"),
 		if (is.na(x$estimate_range[2])) "NA" else formatC(x$estimate_range[2], digits = 4, format = "g")
 	))
-	cat(sprintf("  significant (alpha = %g): %d\n", x$alpha, x$n_significant))
+	cat(sprintf("  significant rows (alpha = %g): %d\n", x$alpha, x$n_significant))
 	invisible(x)
 }

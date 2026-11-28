@@ -109,6 +109,15 @@ InferenceOrdinalPropOddsRegr = R6::R6Class("InferenceOrdinalPropOddsRegr",
 				hessian_fn = get_ordinal_regression_hessian_cpp, link = "logit")
 		},
 		generate_mod = function(estimate_only = FALSE){
+			# v1.0.7-TODO-145: with fewer than 2 observed categories there are no
+			# cutpoints to fit and the kernel reported a treatment estimate of 0.
+			# NULL here makes the shared model cache return NA, flag
+			# "ordinal_single_category" and warn once.
+			if (length(unique(stats::na.omit(private$y))) < 2L) {
+				private$cached_values$generate_mod_nonestimable_reason = "ordinal_single_category"
+				private$cached_values$likelihood_test_context = NULL
+				return(NULL)
+			}
 			ordinal_cumlink_generate_mod(private, estimate_only, function(X_fit){
 				n_params = ncol(X_fit) + length(sort(unique(private$y))) - 1L
 				ws_args = private$get_backend_warm_start_args(n_params)

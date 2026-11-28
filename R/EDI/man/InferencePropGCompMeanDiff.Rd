@@ -182,6 +182,7 @@ inf$compute_estimate()
 <details><summary>+ inherited public methods from InferenceAsymp</summary>
 <ul>
   <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_supported_testing_types'><code>InferenceAsymp$get_supported_testing_types()</code></a></li>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-set_testing_type'><code>InferenceAsymp$set_testing_type()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceBayesianBootstrap</summary>
@@ -249,6 +250,12 @@ inf$compute_estimate()
 \subsection{\code{InferencePropGCompMeanDiff$new()}}{
   Uses the shared randomization two-sided p-value contract; see
   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+
+
+  Sets the asymptotic testing type; only \code{"wald"} is
+  supported (v1.0.7-TODO-138: listed by \code{get_supported_testing_types()}
+  but used to fail with "attempt to apply non-function"). See
+  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 
 
   Initialize the g-computation inference object.
@@ -323,8 +330,12 @@ the first strategy that yields a finite, positive variance is used. Allowed valu
 }
 Pass a shorter vector or a single string to restrict which strategies are tried.
 An empty vector always returns \code{NA} variance.}
+      \item{\code{testing_type}}{\code{"wald"}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The inference object, invisibly.
   }
 }
 

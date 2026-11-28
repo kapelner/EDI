@@ -368,7 +368,7 @@ edi_warn_lik_test_unavailable_once = function(self, private, testing_type, delta
 	if (is.null(reason) || !nzchar(reason)) {
 		reason = (cv$likelihood_test_failure_reason %||% character())[testing_type]
 		if (is.null(reason) || length(reason) == 0L || is.na(reason)) {
-			reason = "no error message was recorded (the null-restricted refit, score, or log-likelihood evaluation returned a non-finite or unusable value)"
+			reason = edi_lik_test_unrecorded_failure_reason(private, testing_type)
 		}
 	}
 	reason = unname(as.character(reason)[1L])
@@ -387,6 +387,46 @@ edi_warn_lik_test_unavailable_once = function(self, private, testing_type, delta
 		)
 	))
 	invisible(TRUE)
+}
+
+#' The reason quoted when a likelihood test returned NA and nothing recorded why.
+#'
+#' v1.0.7-TODO-138: the old fixed text ("no error message was recorded (the
+#' null-restricted refit, score, or log-likelihood evaluation returned a
+#' non-finite or unusable value)") was quoted even when the real cause was that
+#' the class has no Bartlett factor of that kind at all, and it never mentioned
+#' the Bartlett factor. This names the unsupported case first, then the steps
+#' that can return a non-finite value for this testing type.
+#'
+#' @keywords internal
+#' @noRd
+edi_lik_test_unrecorded_failure_reason = function(private, testing_type) {
+	testing_type = as.character(testing_type)[1L]
+	flag = switch(testing_type,
+		lik_ratio_bartlett_approx = "supports_bartlett_likelihood_ratio_approx",
+		lik_ratio_bartlett_exact = "supports_bartlett_likelihood_ratio_exact",
+		NULL)
+	if (!is.null(flag)) {
+		supported = tryCatch(isTRUE(private[[flag]]()), error = function(e) TRUE)
+		if (!supported) return(edi_bartlett_unsupported_reason(testing_type))
+		return(paste0("no specific failure was recorded: the null-restricted refit, the log-likelihood, or the ",
+			if (identical(testing_type, "lik_ratio_bartlett_approx")) "Monte-Carlo" else "closed-form",
+			" Bartlett correction factor was non-finite, non-positive or unavailable"))
+	}
+	"no specific failure was recorded: the null-restricted refit, the score, or the log-likelihood evaluation returned a non-finite or unusable value"
+}
+
+#' Why a Bartlett-corrected likelihood-ratio test is unavailable on a class that
+#' does not implement that kind of factor (v1.0.7-TODO-138).
+#'
+#' @keywords internal
+#' @noRd
+edi_bartlett_unsupported_reason = function(testing_type) {
+	if (identical(as.character(testing_type)[1L], "lik_ratio_bartlett_exact")) {
+		"this class has no exact (closed-form) Bartlett correction factor (supports_bartlett_likelihood_ratio_exact() is FALSE), so there is no exact Bartlett-corrected test to compute; see get_supported_testing_types() for the types this class runs"
+	} else {
+		"this class has no approximate (Monte-Carlo) Bartlett correction factor (supports_bartlett_likelihood_ratio_approx() is FALSE, e.g. no parametric-bootstrap null simulator), so there is no approximate Bartlett-corrected test to compute; see get_supported_testing_types() for the types this class runs"
+	}
 }
 
 #' Make a Wald-interval substitution under a likelihood label visible.
@@ -1159,4 +1199,37 @@ edi_wald_se_na_reason = function(private) {
 edi_has_procedure_failure = function(private, procedure) {
 	pf = private$cached_values$procedure_failure_reason
 	is.list(pf) && !is.null(pf[[procedure]])
+}
+
+#' NA result, with a classed warning naming the reason, for a direct call to a
+#' Bartlett-corrected likelihood-ratio method the class does not implement.
+#'
+#' v1.0.7-TODO-138: the public \code{compute_lik_ratio_bartlett_exact_*()} /
+#' \code{compute_lik_ratio_bartlett_approx_*()} methods used to run the shared
+#' likelihood-test machinery even when the class's support flag was FALSE, and
+#' came back NA with "no error message was recorded". They now return the same
+#' NA up front with an \code{edi_bartlett_unsupported_warning} (which also
+#' inherits \code{edi_lik_test_unavailable_warning}, so existing suppression
+#' keeps working; fields \code{testing_type}, \code{reason}).
+#'
+#' @keywords internal
+#' @noRd
+edi_bartlett_unsupported_na = function(self, private, testing_type, len = 1L) {
+	reason = edi_bartlett_unsupported_reason(testing_type)
+	other = if (identical(testing_type, "lik_ratio_bartlett_exact")) "lik_ratio_bartlett_approx" else "lik_ratio_bartlett_exact"
+	other_ok = tryCatch(other %in% private$get_supported_testing_types_with_bartlett(), error = function(e) FALSE)
+	hint = if (isTRUE(other_ok)) paste0(" Use testing_type = \"", other, "\" (supported here) instead.") else ""
+	warning(structure(
+		class = c("edi_bartlett_unsupported_warning", "edi_lik_test_unavailable_warning", "warning", "condition"),
+		list(
+			message = paste0(
+				class(self)[1L], ": the ", testing_type, " test is unavailable (NA): ", reason, ".", hint,
+				" Suppress with suppressWarnings(expr, classes = \"edi_bartlett_unsupported_warning\")."
+			),
+			call = NULL,
+			testing_type = testing_type,
+			reason = reason
+		)
+	))
+	rep(NA_real_, len)
 }

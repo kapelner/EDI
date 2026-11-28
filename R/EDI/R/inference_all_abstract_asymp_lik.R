@@ -291,6 +291,10 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#' @param B Number of Monte-Carlo replicates used to estimate the Bartlett
 		#'   factor. Default 99.
 		compute_lik_ratio_bartlett_approx_two_sided_pval = function(delta = 0, B = 99){
+			# v1.0.7-TODO-138: say why instead of running into an unexplained NA.
+			if (!isTRUE(private$supports_bartlett_likelihood_ratio_approx())) {
+				return(edi_bartlett_unsupported_na(self, private, "lik_ratio_bartlett_approx", 1L))
+			}
 			private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta, B = B)
 		},
 
@@ -312,12 +316,16 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
 			}
+			if (!isTRUE(private$supports_bartlett_likelihood_ratio_approx())) {
+				return(edi_bartlett_unsupported_na(self, private, "lik_ratio_bartlett_approx", 2L))
+			}
 			private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha, B = B)
 		},
 
 		#' @description Computes the exact (closed-form analytic) Bartlett-corrected
 		#' likelihood-ratio two-sided p-value regardless of configured testing type.
-		#' Returns \code{NA_real_} for subclasses that do not implement an exact,
+		#' Returns \code{NA_real_}, with an \code{edi_bartlett_unsupported_warning}
+		#' naming the reason, for subclasses that do not implement an exact,
 		#' bespoke analytic Bartlett correction factor. Concrete families opt in
 		#' through \code{get_bartlett_factor_exact()}.
 		#'
@@ -326,6 +334,10 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#'
 		#' @param delta Null treatment effect. Default 0.
 		compute_lik_ratio_bartlett_exact_two_sided_pval = function(delta = 0){
+			# v1.0.7-TODO-138: say why instead of running into an unexplained NA.
+			if (!isTRUE(private$supports_bartlett_likelihood_ratio_exact())) {
+				return(edi_bartlett_unsupported_na(self, private, "lik_ratio_bartlett_exact", 1L))
+			}
 			private$compute_lik_ratio_bartlett_exact_two_sided_pval_impl(delta)
 		},
 
@@ -338,6 +350,9 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		compute_lik_ratio_bartlett_exact_confidence_interval = function(alpha = 0.05){
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+			}
+			if (!isTRUE(private$supports_bartlett_likelihood_ratio_exact())) {
+				return(edi_bartlett_unsupported_na(self, private, "lik_ratio_bartlett_exact", 2L))
 			}
 			private$compute_lik_ratio_bartlett_exact_confidence_interval_impl(alpha)
 		},
@@ -641,7 +656,17 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 				# v1.0.6-TODO-225: the design-conservative Bartlett option of the classes
 				# that combine a model test with a design Wald test (see set_testing_type()).
 				lik_ratio_bartlett_approx_design_conservative = "lik_ratio_bartlett_approx_design_conservative",
-				stop("testing_type must be one of: wald, score, gradient, lik_ratio, lik_ratio_bartlett_approx, lik_ratio_bartlett_exact, lik_ratio_bartlett_approx_design_conservative", call. = FALSE)
+				{
+					# v1.0.7-TODO-138: name only the types this object accepts (what
+					# set_testing_type() would then allow), not every type any class has.
+					supported = tryCatch(private$get_supported_testing_types_with_bartlett(), error = function(e) NULL)
+					if (!is.character(supported) || !length(supported)) {
+						supported = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx",
+							"lik_ratio_bartlett_exact", "lik_ratio_bartlett_approx_design_conservative")
+					}
+					stop(class(self)[1L], ": testing_type = \"", testing_type, "\" is not recognized. ",
+						"Supported values are: ", paste(supported, collapse = ", "), call. = FALSE)
+				}
 			)
 		},
 		normalize_information_preference = function(information_preference){

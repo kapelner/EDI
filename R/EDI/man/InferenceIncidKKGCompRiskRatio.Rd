@@ -236,6 +236,7 @@ Robins, J. (1986). A new approach to causal inference in
 <details><summary>+ inherited public methods from InferenceAsymp</summary>
 <ul>
   <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_supported_testing_types'><code>InferenceAsymp$get_supported_testing_types()</code></a></li>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-set_testing_type'><code>InferenceAsymp$set_testing_type()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceBayesianBootstrap</summary>

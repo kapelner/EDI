@@ -162,11 +162,28 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 					ssq = mod$ssq_b_2 %||% mod$ssq_b_j
 					ssq = if (length(ssq) >= 1L) as.numeric(ssq)[1L] else NA_real_
 					private$cached_values$df = mod$df %||% NA_real_
-					if (is.finite(ssq) && ssq > 0) {
-						private$cached_values$s_beta_hat_T = sqrt(ssq)
+					se = if (is.finite(ssq) && ssq > 0) sqrt(ssq) else NA_real_
+					# v1.0.7-TODO-152: get_standard_error() (used by the Wald CI/p-value
+					# fallback) also tries the observed-information SE; try that same
+					# rung here, so is_nonestimable() never says TRUE while the CI is
+					# finite (seed 3 of the repro).
+					if (!is.finite(se)) {
+						se = tryCatch(as.numeric(private$compute_standard_error_from_information_matrix())[1L],
+							error = function(e) NA_real_)
+					}
+					if (is.finite(se) && se > 0) {
+						private$cached_values$s_beta_hat_T = se
 						private$clear_nonestimable_state()
 					} else {
 						private$cache_nonestimable_se("model_standard_error_unavailable")
+						# v1.0.7-TODO-152: say so once per fit instead of a silent NA.
+						if (!isTRUE(private$zoib_se_warning_issued)) {
+							private$zoib_se_warning_issued = TRUE
+							warning("InferencePropZeroOneInflatedBetaRegr: the treatment standard error is unavailable ",
+								"(the observed information of the zero/one-inflated beta fit is singular or non-finite); ",
+								"the Wald confidence interval and p-value are NA. is_nonestimable() is TRUE with reason ",
+								"'model_standard_error_unavailable'.", call. = FALSE)
+						}
 					}
 				}
 			}
@@ -350,6 +367,9 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 		# direct estimate_only fit on the full-rank candidate matrix was already
 		# non-finite, generate_mod() skips refitting that identical matrix.
 		zoib_skip_full_fit_ncol = NULL,
+		# v1.0.7-TODO-152: set once the "standard error unavailable" warning has
+		# been raised for the current fit; generate_mod() resets it.
+		zoib_se_warning_issued = FALSE,
 		best_X_colnames = NULL,
 		best_X_zero_one_colnames = NULL,
 		model_formula_zero_one = NULL,
@@ -503,6 +523,97 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 		build_component_matrix = function(model_formula, selected_colnames = NULL, treatment_name = "treatment"){
 			edi_build_component_matrix(private, model_formula, selected_colnames, treatment_name)
 		},
+		# v1.0.7-TODO-152: linear reparameterization that centres and scales every
+		# covariate column (column 3 onward; column 1 is the intercept and column 2
+		# the treatment, per build_component_matrix(), and both are left alone).
+		# M_std = M %*% T, so coefficients map back as b_raw = T %*% b_std. Returns
+		# the identity when column 1 is not an all-ones intercept.
+		zoib_standardization_map = function(M){
+			k = ncol(M)
+			T_map = diag(k)
+			if (k < 3L || nrow(M) < 2L || any(M[, 1L] != 1)) return(T_map)
+			for (j in 3:k) {
+				m_j = mean(M[, j])
+				s_j = stats::sd(M[, j])
+				if (!is.finite(s_j) || s_j <= 0) next
+				T_map[j, j] = 1 / s_j
+				T_map[1L, j] = -m_j / s_j
+			}
+			T_map
+		},
+		# v1.0.7-TODO-152: the variance-computing joint fit. The model is invariant
+		# to an affine change of a covariate, but the optimizer and the inversion of
+		# the observed information are not: with exact 1s and no 0s and an
+		# uncentred covariate (age in years), the empty zero submodel drove its age
+		# slope to ~-4 (linear predictor -75 to -300), its block of the information
+		# collapsed to ~1e-33, the joint information was declared singular and vcov
+		# came back all NA, so the Wald CI was NA even though the beta block was
+		# fine. Here (a) every covariate is standardized for the fit and the
+		# parameters, vcov and information are mapped back to the raw scale, and
+		# (b) a submodel with no rows in its category (no exact 0s, or no exact 1s)
+		# is dropped: its coefficients are held at intercept -30, slopes 0
+		# (probability ~1e-13, the boundary MLE), so they leave the free parameter
+		# set. Returns the C++ result list on the raw parameter scale; vcov rows of
+		# a dropped submodel are 0 (held fixed).
+		zoib_fit_standardized = function(X_fit, X_zero_one, y, warm_start_params, warm_start_fisher_info, estimate_only = FALSE){
+			p = ncol(X_fit)
+			q = ncol(X_zero_one)
+			T_x = private$zoib_standardization_map(X_fit)
+			T_z = private$zoib_standardization_map(X_zero_one)
+			M = matrix(0, p + 1L + 2L * q, p + 1L + 2L * q)
+			M[seq_len(p), seq_len(p)] = T_x
+			M[p + 1L, p + 1L] = 1
+			M[p + 1L + seq_len(q), p + 1L + seq_len(q)] = T_z
+			M[p + 1L + q + seq_len(q), p + 1L + q + seq_len(q)] = T_z
+			M_inv = solve(M)
+			y = as.numeric(y)
+			fixed_idx = integer(0)
+			fixed_values = numeric(0)
+			empty_value = c(-30, rep(0, q - 1L))
+			if (!any(y == 0)) {
+				fixed_idx = c(fixed_idx, p + 1L + seq_len(q))
+				fixed_values = c(fixed_values, empty_value)
+			}
+			if (!any(y == 1)) {
+				fixed_idx = c(fixed_idx, p + 1L + q + seq_len(q))
+				fixed_values = c(fixed_values, empty_value)
+			}
+			ws = if (!is.null(warm_start_params)) as.numeric(M_inv %*% warm_start_params) else NULL
+			if (!is.null(ws) && length(fixed_idx)) ws[fixed_idx] = fixed_values
+			wf = if (!is.null(warm_start_fisher_info)) t(M) %*% as.matrix(warm_start_fisher_info) %*% M else NULL
+			res = fast_zero_one_inflated_beta_cpp(
+				X_fit %*% T_x, X_zero_one %*% T_z, y,
+				warm_start_params = ws,
+				smart_cold_start = private$smart_cold_start_default,
+				warm_start_fisher_info = wf,
+				fixed_idx = if (length(fixed_idx)) as.integer(fixed_idx) else NULL,
+				fixed_values = if (length(fixed_idx)) as.numeric(fixed_values) else NULL,
+				estimate_only = estimate_only
+			)
+			params = as.numeric(M %*% res$params)
+			res$params = params
+			res$b = params[seq_len(p)]
+			res$log_phi = params[p + 1L]
+			res$zero_one_b0 = params[p + 1L + seq_len(q)]
+			res$zero_one_b1 = params[p + 1L + q + seq_len(q)]
+			if (!is.null(res$vcov)) res$vcov = M %*% as.matrix(res$vcov) %*% t(M)
+			for (nm in c("observed_information", "fisher_information", "information", "hessian")) {
+				if (!is.null(res[[nm]])) res[[nm]] = t(M_inv) %*% as.matrix(res[[nm]]) %*% M_inv
+			}
+			# The likelihood factorizes into the beta part (b, log_phi) and the
+			# zero/one multinomial part, so the information is block diagonal and
+			# the beta-block variance is the inverse of that block alone. Use it when
+			# the joint inversion failed (e.g. a near-flat inflation block).
+			if (!is.null(res$vcov) && !is.null(res$observed_information) &&
+					any(!is.finite(res$vcov[seq_len(p + 1L), seq_len(p + 1L)]))) {
+				info_beta = as.matrix(res$observed_information)[seq_len(p + 1L), seq_len(p + 1L), drop = FALSE]
+				v_beta = if (all(is.finite(info_beta))) tryCatch(solve(info_beta), error = function(e) NULL) else NULL
+				if (!is.null(v_beta) && all(is.finite(v_beta))) {
+					res$vcov[seq_len(p + 1L), seq_len(p + 1L)] = (v_beta + t(v_beta)) / 2
+				}
+			}
+			res
+		},
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
 			if (is.null(private$best_X_colnames)){
 				private$shared(estimate_only = TRUE)
@@ -649,13 +760,15 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 			}
 			start_len = ncol(X) + 1L + 2L * ncol(X_zero_one)
 			res = tryCatch(
-				fast_zero_one_inflated_beta_cpp(
+				# v1.0.7-TODO-152: the same standardized fit (empty boundary submodels
+				# dropped) that generate_mod() uses, so the fast path still equals the
+				# worker's full fit.
+				worker_state$worker_priv$zoib_fit_standardized(
 					X, X_zero_one, y,
 					# The slow path duplicates the fitted parent for every fold, so each
 					# fold starts from the same full-sample warm state. The design-backed
 					# loader restores that base state before every reused-worker draw.
 					warm_start_params = worker_state$worker_priv$get_fit_warm_start_for_length("params", start_len) %||% rep(0, start_len),
-					smart_cold_start = worker_state$worker_priv$smart_cold_start_default,
 					warm_start_fisher_info = worker_state$worker_priv$get_fit_warm_start_fisher(start_len),
 					estimate_only = TRUE
 				),
@@ -734,6 +847,7 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 			)
 		},
 		generate_mod = function(estimate_only = FALSE){
+			private$zoib_se_warning_issued = FALSE
 			X_full = private$build_component_matrix(private$model_formula)
 			attempt = private$fit_with_hardened_qr_column_dropping(
 				X_full = X_full,
@@ -754,11 +868,12 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 					
 					start_len = ncol(X_fit) + 1L + 2L * ncol(X_zero_one)
 					warm_start_params = private$get_fit_warm_start_for_length("params", start_len) %||% rep(0, start_len)
+					# v1.0.7-TODO-152: standardized fit with empty boundary submodels
+					# dropped; results come back on the raw parameter scale.
 					res = tryCatch(
-						fast_zero_one_inflated_beta_cpp(
-							X_fit, X_zero_one, private$y, 
+						private$zoib_fit_standardized(
+							X_fit, X_zero_one, private$y,
 							warm_start_params = warm_start_params,
-							smart_cold_start = private$smart_cold_start_default,
 							warm_start_fisher_info = private$get_fit_warm_start_fisher(start_len)
 						),
 						error = function(e) NULL

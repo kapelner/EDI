@@ -20,6 +20,12 @@ incidence_gcomp_generic_alias_overrides = list(
 	#'   `IncidenceGComputation`'s public `get_standard_error`, an R6-forbidden
 	#'   same-name-both-slots collision), so only this piece is aliased.
 	get_supported_testing_types = InferenceAsymp$public_methods$get_supported_testing_types,
+	#' @description Sets the asymptotic testing type; only \code{"wald"} is
+	#'   supported (v1.0.7-TODO-138: listed by \code{get_supported_testing_types()}
+	#'   but used to fail with "attempt to apply non-function"). See
+	#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+	#' @param testing_type \code{"wald"}.
+	set_testing_type = InferenceAsymp$public_methods$set_testing_type,
 	compute_bootstrap_confidence_interval_generic = InferenceNonParamBootstrap$public_methods$compute_bootstrap_confidence_interval,
 	compute_bootstrap_two_sided_pval_generic = InferenceNonParamBootstrap$public_methods$compute_bootstrap_two_sided_pval,
 	approximate_bootstrap_distribution_beta_hat_T_generic = InferenceNonParamBootstrap$public_methods$approximate_bootstrap_distribution_beta_hat_T,

@@ -262,6 +262,9 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 			as.numeric(se)[1L]
 		},
 		max_abs_reasonable_coef = 50,
+		# v1.0.7-TODO-145: ceiling on |treatment log odds ratio|, the one the KK
+		# conditional-logit OneLik class uses (max_abs_reasonable_coef = 10 there).
+		max_abs_reasonable_treatment_coef = 10,
 		max_abs_reasonable_se = 10,
 		max_abs_log_sigma = 8,
 		bootstrap_extreme_estimate_threshold = 8,
@@ -276,7 +279,7 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 
 			d = private$prepare_clogit_plus_glmm_data()
 			if (!d$has_discordant && !d$has_concordant) {
-				private$cache_nonestimable_estimate("no_data_for_clogit_plus_glmm")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "no_data_for_clogit_plus_glmm") # v1.0.7-TODO-145
 				return(invisible(NULL))
 			}
 			
@@ -297,7 +300,7 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 				error = function(e) NULL
 			)
 			if (is.null(fit) || !isTRUE(fit$converged)) {
-				private$cache_nonestimable_estimate("joint_likelihood_failed_to_converge")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "joint_likelihood_failed_to_converge") # v1.0.7-TODO-145
 				return(invisible(NULL))
 			}
 			
@@ -309,15 +312,22 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 			params = as.numeric(fit$params)
 			coef_params = if (length(params) > 1L) params[-length(params)] else params
 			if (any(!is.finite(coef_params)) || any(abs(coef_params) > private$max_abs_reasonable_coef)) {
-				private$cache_nonestimable_estimate(private$joint_likelihood_nonestimable_reason(d))
+				edi_cache_nonestimable_estimate_and_warn(self, private, private$joint_likelihood_nonestimable_reason(d)) # v1.0.7-TODO-145
 				return(invisible(NULL))
 			}
 			log_sigma = if (length(params) > 1L) params[length(params)] else NA_real_
 			if (!is.finite(log_sigma) || abs(log_sigma) > private$max_abs_log_sigma) {
-				private$cache_nonestimable_estimate(private$joint_likelihood_nonestimable_reason(d))
+				edi_cache_nonestimable_estimate_and_warn(self, private, private$joint_likelihood_nonestimable_reason(d)) # v1.0.7-TODO-145
 				return(invisible(NULL))
 			}
 			beta_hat_T = as.numeric(params[j_T])
+			# v1.0.7-TODO-145: a diverging treatment coefficient (e.g. no events among
+			# the treated subjects) is not a finite MLE; before, it was reported (about
+			# -25, drifting with the warm start) with only the SE flagged.
+			if (abs(beta_hat_T) > (private$max_abs_reasonable_treatment_coef %||% 10)) {
+				edi_cache_nonestimable_estimate_and_warn(self, private, "joint_likelihood_extreme_treatment_coefficient")
+				return(invisible(NULL))
+			}
 			
 			private$cached_mod = fit
 			private$set_fit_warm_start(as.numeric(fit$params), "params", fisher = fit$fisher_information)
@@ -605,17 +615,22 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 			dat = private$prepare_clogit_reservoir_logit_data()
 			a = private$assemble_clogit_reservoir_logit(dat)
 			if (is.null(a)) {
-				private$cache_nonestimable_estimate("no_data_for_clogit_plus_reservoir_logit")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "no_data_for_clogit_plus_reservoir_logit") # v1.0.7-TODO-145
 				return(invisible(NULL))
 			}
 			fit = private$fit_clogit_reservoir_logit(a, start = private$get_fit_warm_start_for_length("params", ncol(a$Z)))
 			if (is.null(fit) || !isTRUE(fit$converged)) {
-				private$cache_nonestimable_estimate("joint_likelihood_failed_to_converge")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "joint_likelihood_failed_to_converge") # v1.0.7-TODO-145
 				return(invisible(NULL))
 			}
 			params = as.numeric(fit$params)
 			if (private$clogit_reservoir_logit_coefs_out_of_bounds(a, params)) {
-				private$cache_nonestimable_estimate(private$joint_likelihood_nonestimable_reason(dat))
+				edi_cache_nonestimable_estimate_and_warn(self, private, private$joint_likelihood_nonestimable_reason(dat)) # v1.0.7-TODO-145
+				return(invisible(NULL))
+			}
+			# v1.0.7-TODO-145: see shared() above.
+			if (abs(params[a$j]) > (private$max_abs_reasonable_treatment_coef %||% 10)) {
+				edi_cache_nonestimable_estimate_and_warn(self, private, "joint_likelihood_extreme_treatment_coefficient")
 				return(invisible(NULL))
 			}
 			private$cached_mod = fit

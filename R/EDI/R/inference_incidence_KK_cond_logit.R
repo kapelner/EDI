@@ -363,7 +363,7 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 			}
 			KKstats = private$cached_values$KKstats
 			if (is.null(KKstats)) {
-				private$cache_nonestimable_estimate("kk_clogit_combined_match_data_unavailable")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_clogit_combined_match_data_unavailable") # v1.0.7-TODO-145
 				return(invisible(NULL))
 			}
 
@@ -373,7 +373,7 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 			j_beta_T = design$j_beta_T
 
 			if (is.null(X_comb)){
-				private$cache_nonestimable_estimate("kk_clogit_combined_no_informative_data")
+				edi_cache_nonestimable_estimate_and_warn(self, private, "kk_clogit_combined_no_informative_data") # v1.0.7-TODO-145
 				return(invisible(NULL))
 			}
 
@@ -426,7 +426,7 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 			if (!isTRUE(assessment$usable)){
 				private$cached_mod = NULL
 				private$cached_values$likelihood_test_context = NULL
-				private$cache_nonestimable_estimate(paste0("kk_clogit_combined_", assessment$reason))
+				edi_cache_nonestimable_estimate_and_warn(self, private, paste0("kk_clogit_combined_", assessment$reason)) # v1.0.7-TODO-145
 				return(invisible(NULL))
 			}
 

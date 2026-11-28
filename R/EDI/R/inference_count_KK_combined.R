@@ -199,8 +199,9 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		},
 		#' @description Asymptotic confidence interval, dispatching on
 		#'   \code{self$get_testing_type()} to \code{compute_wald_confidence_interval()},
-		#'   \code{compute_lik_ratio_confidence_interval()}, or the score or gradient test
-		#'   inversion; any other testing type is an error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#'   \code{compute_lik_ratio_confidence_interval()}, the score or gradient test
+		#'   inversion, or the approximate (Monte-Carlo) Bartlett-corrected likelihood-ratio
+		#'   interval (\code{"lik_ratio_bartlett_approx"}); any other testing type is an error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
 		#'   testing-type dispatch contract.
 		#' @param alpha The confidence level in the computed confidence interval is 1 -
 		#'   \code{alpha}. The default is 0.05.
@@ -222,8 +223,9 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		},
 		#' @description Asymptotic two-sided p-value, dispatching on
 		#'   \code{self$get_testing_type()} to \code{compute_wald_two_sided_pval()},
-		#'   \code{compute_lik_ratio_two_sided_pval()}, or the score or gradient test; any
-		#'   other testing type is an error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+		#'   \code{compute_lik_ratio_two_sided_pval()}, the score or gradient test, or the
+		#'   approximate (Monte-Carlo) Bartlett-corrected likelihood-ratio test
+		#'   (\code{"lik_ratio_bartlett_approx"}); any other testing type is an error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
 		#'   testing-type dispatch contract.
 		#' @param delta The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
 		#'   any treatment effect at all.

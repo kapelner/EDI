@@ -67,6 +67,13 @@ InferencePropGCompMeanDiff = define_inference_class(
 		# `InferenceAsymp`-sourced piece this class actually needs
 		# (`get_supported_testing_types`) is aliased directly instead.
 		get_supported_testing_types = InferenceAsymp$public_methods$get_supported_testing_types,
+		#' @description Sets the asymptotic testing type; only \code{"wald"} is
+		#'   supported (v1.0.7-TODO-138: listed by \code{get_supported_testing_types()}
+		#'   but used to fail with "attempt to apply non-function"). See
+		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		#' @param testing_type \code{"wald"}.
+		#' @return The inference object, invisibly.
+		set_testing_type = InferenceAsymp$public_methods$set_testing_type,
 		#' @description Initialize the g-computation inference object.
 		#' @param des_obj A completed \code{DesignSeqOneByOne} object with a proportion response.
 		#' @param model_formula   Optional formula for covariate adjustment. If \code{NULL} (default),

@@ -268,6 +268,13 @@ InferenceOrdinalRidit = define_inference_class(
 			if (!estimate_only && !is.null(private$cached_values$beta_hat_T) && is.null(private$cached_values$s_beta_hat_T)) {
 				private$cached_values$beta_hat_T = NULL
 			}
+			# v1.0.7-TODO-145 (the Ridit piece of v1.0.7-TODO-109): with every subject
+			# in one category there is no contrast; the kernel returned 0 with NA SE
+			# and is_nonestimable() FALSE. Now NA, flagged, with one warning.
+			if (length(unique(stats::na.omit(as.integer(private$y)))) < 2L) {
+				edi_cache_nonestimable_estimate_and_warn(self, private, "ordinal_single_category")
+				return(invisible(NULL))
+			}
 			res = fast_ridit_analysis_cpp(
 				w = as.integer(private$w),
 				y = as.integer(private$y),

@@ -620,7 +620,8 @@ factor. Default 99.}
 \subsection{\code{InferenceAsympLik$compute_lik_ratio_bartlett_exact_two_sided_pval()}}{
   Computes the exact (closed-form analytic) Bartlett-corrected
 likelihood-ratio two-sided p-value regardless of configured testing type.
-Returns \code{NA_real_} for subclasses that do not implement an exact,
+Returns \code{NA_real_}, with an \code{edi_bartlett_unsupported_warning}
+naming the reason, for subclasses that do not implement an exact,
 bespoke analytic Bartlett correction factor. Concrete families opt in
 through \code{get_bartlett_factor_exact()}.
 

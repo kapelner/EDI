@@ -13,7 +13,7 @@ ruling, the reasons and the date added; the TODO's pointer line becomes `  - Dec
 newest first, and within a release, TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-11-27.
+Last updated 2026-11-29.
 
 ## Summary
 
@@ -22,6 +22,7 @@ Last updated 2026-11-27.
 | [DECISION-v4.0.0-TODO-5c](#DECISION-v4.0.0-TODO-5c) | [v4.0.0-TODO-5](release_v4_0_0.md) | NPU / AI-engine runtime adapter: pursue? |
 | [DECISION-v4.0.0-TODO-5b](#DECISION-v4.0.0-TODO-5b) | [v4.0.0-TODO-5](release_v4_0_0.md) | Quantum optimization hook: implement at all? |
 | [DECISION-v4.0.0-TODO-5a](#DECISION-v4.0.0-TODO-5a) | [v4.0.0-TODO-5](release_v4_0_0.md) | GPU backends: implement at all? |
+| [DECISION-v1.3.0-TODO-5e](#DECISION-v1.3.0-TODO-5e) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm the effect statistics and default `min_effect` values of the p-value checks (plan §2B) |
 | [DECISION-v1.1.0-TODO-272f](#DECISION-v1.1.0-TODO-272f) | [v1.1.0-TODO-272](release_v1_1_0.md) | 33 public methods are documented on no help page: make some private, document them, or keep the allowlist? |
 | [DECISION-v1.1.0-TODO-272e](#DECISION-v1.1.0-TODO-272e) | [v1.1.0-TODO-272](release_v1_1_0.md) | Move `InferenceNonParamBootstrap`'s 9 public m-out-of-n / subsampling wrappers into the Ext lists, though it reorders the class's help page? |
 | [DECISION-v1.1.0-TODO-272d](#DECISION-v1.1.0-TODO-272d) | [v1.1.0-TODO-272](release_v1_1_0.md) | Make the InferenceAsymp CI default return NA (instead of erroring) on a missing SE, so 14 duplicate `compute_asymp_confidence_interval` overrides can be deleted? |
@@ -32,11 +33,12 @@ Last updated 2026-11-27.
 | [DECISION-v1.1.0-TODO-174b](#DECISION-v1.1.0-TODO-174b) | [v1.1.0-TODO-174](release_v1_1_0.md) | ZIP `~1`: make the robust score / LR / gradient its default too (reopens DECISION-v1.1.0-TODO-216)? |
 | [DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1) | [v1.1.0-TODO-1](release_v1_1_0.md) | The v1.1.0 Phase 0 decision batch (ten cascading plan decisions) |
 | [DECISION-v1.0.7-TODO-188](#DECISION-v1.0.7-TODO-188) | [v1.0.7-TODO-188](release_v1_0_7.md#todo-188) | CoxPH: report the treatment estimate when only a nuisance coefficient diverges? |
-| [DECISION-v1.0.7-TODO-184](#DECISION-v1.0.7-TODO-184) | [v1.0.7-TODO-184](release_v1_0_7.md#todo-184) | Real-data crash corpus: raise the per-case limit from 60 s to 120 s once the imputation warm-up is in? |
 | [DECISION-v1.0.7-TODO-182](#DECISION-v1.0.7-TODO-182) | [v1.0.7-TODO-182](release_v1_0_7.md#todo-182) | NA warnings: once per call package-wide, or once per fit outside InferenceSurvivalKMDiff? |
 | [DECISION-v1.0.7-TODO-159](#DECISION-v1.0.7-TODO-159) | [v1.0.7-TODO-159](release_v1_0_7.md#todo-159) | Weibull `~1` model-based tests oversized from omitted covariates: accept the rows as inherent, or add robust tests? |
 | [DECISION-v1.0.7-TODO-156](#DECISION-v1.0.7-TODO-156) | [v1.0.7-TODO-156](release_v1_0_7.md#todo-156) | Quantile classes: confirm dropping the jackknife (agent's call), or keep it with a quantile-specific NA reason? |
+| [DECISION-v1.0.7-TODO-145](#DECISION-v1.0.7-TODO-145) | [v1.0.7-TODO-145](release_v1_0_7.md#todo-145) | KK cond-logit GLMM / reservoir-logit: confirm the fixed \|treatment log OR\| > 10 non-estimable cap (agent's call)? |
 | [DECISION-v1.0.7-TODO-137](#DECISION-v1.0.7-TODO-137) | [v1.0.7-TODO-137](release_v1_0_7.md#todo-137) | Hurdle summaries: which sign convention for the `hurdle:` rows (P(Y = 0) as HurdlePoisson prints, or P(Y > 0) as both help pages say)? |
+| [DECISION-v1.0.7-TODO-133](#DECISION-v1.0.7-TODO-133) | [v1.0.7-TODO-133](release_v1_0_7.md#todo-133) | Combined Evidence clipping: confirm the new lower floor 1e-300 (agent's call), or restore the 1e-4 floor and only document it? |
 | [DECISION-v1.0.7-TODO-22](#DECISION-v1.0.7-TODO-22) | [v1.0.7-TODO-22](release_v1_0_7.md#todo-22) | KK risk-difference IVWC Wald test oversized at n = 50 on all KK designs: adjust the component variances, or accept the rows? |
 | [DECISION-v1.0.6-TODO-409a](#DECISION-v1.0.6-TODO-409a) | [v1.0.6-TODO-227](release_v1_0_6.md#todo-227) | Calibration planner: keep halving a dead unit's shards below 4 replicates, or rely on the 180-minute timeout alone? |
 | [DECISION-v1.0.6-TODO-409b](#DECISION-v1.0.6-TODO-409b) | [v1.0.6-TODO-227](release_v1_0_6.md#todo-227) | Calibration planner: after three dead 1-replicate shards, abandon the whole unit or only those replicates? |
@@ -91,6 +93,24 @@ Last updated 2026-11-27.
 - **Options:** (a) no-go for now, revisit when a benchmarked workload needs it; (b) go; (c) defer.
 - **Recommendation (agent, 2026-11-27):** (a).
 - **Raised:** release file scoping, 2026-08-27 (as part of DECISION-v2.0.0-TODO-1); split out 2026-11-27 as DECISION-v2.0.0-TODO-1i, then moved with the compute-backends track to v4.0.0 the same day (owner request).
+
+## v1.3.0
+
+<a id="DECISION-v1.3.0-TODO-5e"></a>
+### DECISION-v1.3.0-TODO-5e: `ModelDiagnostics`: which effect statistic and default `min_effect` for each p-value check?
+
+- **TODO:** [v1.3.0-TODO-5](release_v1_3_0.md): **`ModelDiagnostics` — contract** (`model_diagnostics_framework.md` §2B).
+- **Context:** [DECISION-v1.3.0-TODO-5c](COMPLETED_DECISIONS.md#DECISION-v1.3.0-TODO-5c) (owner, 2026-11-29) requires
+  every p-value check to reach a practically significant effect before it can warn or fail. Each check needs a
+  declared effect statistic and default `min_effect`; the values change which rows fail at every n.
+- **Proposal (Claude, 2026-11-29):** the §2B table, e.g. calibration error 0.05 (probability), dispersion ratio 1.5,
+  SE ratio (robust over model-based, treatment coefficient) 1.2 for heteroskedasticity / working correlation /
+  precision, Brant cutpoint deviation 0.25 log-odds, early/late HR ratio 1.25 for PH, I² 0.50 for IVWC component
+  heterogeneity, SMD 0.10 for within-set balance, censoring-share gap 0.10. `transform_gof` left TBD.
+- **Already ruled from this section:** the small-n warning and the `variance_component` / `dependence_sensitivity`
+  rows, [DECISION-v1.3.0-TODO-5h](COMPLETED_DECISIONS.md#DECISION-v1.3.0-TODO-5h) (owner, 2026-11-29). What is left is
+  the effect statistic and default `min_effect` of each p-value check (§2B table) and `transform_gof`'s, still TBD.
+- **Raised:** 2026-11-29 by Claude while writing up DECISION-v1.3.0-TODO-5c.
 
 ## v1.1.0
 
@@ -350,26 +370,6 @@ Last updated 2026-11-27.
   well-defined treatment estimate.
 - **Raised:** 2026-11-26, by the agent triaging v1.0.7-TODO-183.
 
-<a id="DECISION-v1.0.7-TODO-184"></a>
-### DECISION-v1.0.7-TODO-184: Real-data crash corpus: raise the per-case limit from 60 s to 120 s once the imputation warm-up is in?
-
-- **TODO:** [v1.0.7-TODO-184](release_v1_0_7.md#todo-184): **107 real-data cases take over 60 s.**
-- **Context:** most small-trial timeouts come from re-running the covariate imputation (once per class in the corpus's
-  forked children, and once per rank-deficient bootstrap draw, v1.0.7-TODO-190). With the runner warming the imputation
-  in the parent and v1.0.7-TODO-190 fixed, what remains is per-fit cost of a few slow estimators at r = B = 49:
-  `InferenceIncidBinomialIdentityRiskDiff` ~88 s and `InferenceIncidLogBinomial` ~52 s at n = 2,000 (JC),
-  `InferenceSurvivalDepCensTransformRegr` ~60 s at n = 113, `InferenceOrdinalStereotypeLogitRegr` ~45 s at n = 233,
-  all measured alone on one core; a loaded CI runner adds noise, which already pushed 1-5 s cases past 60 s.
-- **Options:** (a) keep 60 s: these classes stay `timeout` rows citing v1.0.7-TODO-184 and the gate never sees their
-  rand / boot results on the big trials; (b) 120 s: they finish, at a cost of at most ~1 extra CPU-minute per such case
-  (a few dozen cases, so ~20-40 CPU-min over the ~166 CPU-min corpus, ~3-6 min wall across the 7 shards); (c) 120 s
-  plus a lower `--n-max` (e.g. 1,000) for the trials above 5,000 rows: halves the slow incidence fits again, but the
-  ruling of 2026-11-26 set 2,000.
-- **Evidence:** v1.0.7-TODO-184's timing note (2026-11-26); the coordinator's re-run of the trials above 5,000 rows at the
-  2,000 cap: 19 timeouts, all at n = 2,000).
-- **Recommendation (agent):** (b), after the warm-up lands; keep `--n-max 2000`.
-- **Raised:** 2026-11-26, by the agent on v1.0.7-TODO-184.
-
 <a id="DECISION-v1.0.7-TODO-182"></a>
 ### DECISION-v1.0.7-TODO-182: NA warnings: once per call package-wide, or once per fit outside InferenceSurvivalKMDiff?
 
@@ -446,6 +446,27 @@ Last updated 2026-11-27.
   already cover that ground for these classes.
 - **Raised:** 2026-11-27, by the agent fixing v1.0.7-TODO-156.
 
+<a id="DECISION-v1.0.7-TODO-145"></a>
+### DECISION-v1.0.7-TODO-145: KK cond-logit GLMM / reservoir-logit: confirm the fixed |treatment log OR| > 10 non-estimable cap (agent's call)?
+
+- **TODO:** [v1.0.7-TODO-145](release_v1_0_7.md#todo-145): **Flagged non-estimable fits return NA (or a 0 estimate) with no warning.**
+- **Context:** on a KK design with no treated events, `InferenceIncidKKCondLogitGLMMOneLik` reported a diverged
+  treatment log odds ratio (about -24.6, and -26.6 on the next call as the warm start drifted) with only the SE
+  flagged: its only coefficient check is `max_abs_reasonable_coef` (default 50, a constructor argument) on all
+  coefficients. The fix (2026-11-29) adds a private `max_abs_reasonable_treatment_coef = 10` to
+  `inference_incidence_KK_cond_logit_glmm_abstract.R` (both the GLMM and the incidence reservoir-logit branches): a
+  larger |treatment coefficient| is non-estimable with reason `joint_likelihood_extreme_treatment_coefficient` and one
+  warning. 10 is the cap `InferenceIncidKKCondLogitOneLik` already uses (`kk_clogit_combined_extreme_treatment_coefficient`).
+  It is not a constructor argument, so a user who raises `max_abs_reasonable_coef` still gets the cap of 10.
+- **Options:** (a) keep the fixed cap of 10 (current); (b) use `min(10, max_abs_reasonable_coef)`, or expose the cap
+  as a constructor argument; (c) replace the cap with a data check (an arm with no events, or all events, among the
+  informative pairs and the reservoir), which has no threshold but misses separation that is not a whole empty arm.
+- **Evidence:** repro in `test-nonestimable-estimate-warns-once-with-reason.R`; the existing GLMM and cond-logit tests
+  pass unchanged with (a). The cap also applies to `InferencePropKKGLMM` (the GLMM branch), where a log-odds
+  treatment effect above 10 is equally implausible.
+- **Recommendation (agent):** (a), consistent with the OneLik class.
+- **Raised:** 2026-11-29, by the agent fixing v1.0.7-TODO-145.
+
 <a id="DECISION-v1.0.7-TODO-137"></a>
 ### DECISION-v1.0.7-TODO-137: Hurdle summaries: which sign convention for the `hurdle:` rows (P(Y = 0) as HurdlePoisson prints, or P(Y > 0) as both help pages say)?
 
@@ -467,6 +488,26 @@ Last updated 2026-11-27.
   `tests/testthat/test-count-get-summary-treatment-se-matches-wald.R` (n = 120, `~ x1 + x2`, seed 1).
 - **Recommendation (agent):** (b): one convention, the documented one, with the smallest change.
 - **Raised:** 2026-11-27, by the agent fixing v1.0.7-TODO-137.
+
+<a id="DECISION-v1.0.7-TODO-133"></a>
+### DECISION-v1.0.7-TODO-133: Combined Evidence clipping: confirm the new lower floor 1e-300 (agent's call), or restore the 1e-4 floor and only document it?
+
+- **TODO:** [v1.0.7-TODO-133](release_v1_0_7.md#todo-133): **Suite print and Combined Evidence: row-vs-class counts, single-inference groups, the 1e-4 Cauchy floor, mangled numbers.**
+- **Context:** `run_all_inference_combine_pvalues()` clipped every p-value to `[1e-4, 1 - 1e-4]` before the Cauchy
+  combination, so the combined p could not fall much below 1e-4. On the ordinal F10 table (docs-scenarios run
+  44883784401) it returned 1.05e-4, larger than 19 of its 21 inputs. The floor was not in `?InferenceSuite`.
+- **Options:** (a) (agent's choice, implemented 2026-11-28) floor 1e-300, which only guards an exact 0; upper cap
+  kept at `1 - 1e-4`; the transform is computed as `cospi(p) / sinpi(p)` and the p-value as `atan(1 / T) / pi`, so
+  it is accurate for tiny p. The combined p now matches the Liu and Xie (2020) formula to 1e-8 relative error.
+  Combined p-values on tables with p < 1e-4 change (they get smaller). (b) restore the 1e-4 floor and only document
+  it: no numeric change, but the combined p stays capped near 1e-4 and can exceed most of its inputs. (c) also drop
+  the upper cap (clip at `1 - 1e-300`): matches the formula everywhere, but one p-value equal to 1 then adds a term
+  near -3e299 that wipes out all the other evidence.
+- **Evidence:** test `R/package_tests/testthat_bulk/test-inference-suite-print-row-class-counts-singleton-groups-cauchy-floor-and-intact-numeric-cells.R`
+  (21-input table shaped like F10: combined p below 1e-4 and equal to the Liu-Xie formula to 1e-8). Liu and Xie
+  (2020, JASA 115(529), 393-402) recommend the `1 / (p * pi)` approximation for tiny p, not a floor.
+- **Recommendation (agent):** (a).
+- **Raised:** 2026-11-28, by the agent fixing v1.0.7-TODO-133.
 
 <a id="DECISION-v1.0.7-TODO-22"></a>
 ### DECISION-v1.0.7-TODO-22: KK risk-difference IVWC Wald test oversized at n = 50 (all KK designs): adjust the component variances, or accept the rows?

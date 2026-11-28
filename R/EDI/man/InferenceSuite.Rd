@@ -130,6 +130,19 @@ per-estimand CI-forest plot (\code{plots$ci_forest}) before trusting it --
 one outlying interval sitting apart from a cluster of concordant ones is a
 miscalibration flag, not confirmed evidence.
 
+\strong{Clipping of the constituent p-values:} before combining, each
+usable \code{p_i} is clipped to \eqn{[10^{-300}, 1 - 10^{-4}]}. The lower
+bound only guards an exact zero, so the combined p-value follows the
+Liu and Xie (2020) formula for small p-values. The upper cap keeps a
+p-value of exactly 1 (or within \eqn{10^{-4}} of it) from contributing an
+unbounded negative term that would cancel the evidence in the other
+p-values. Before v1.0.7 the lower bound was also \eqn{10^{-4}}, which kept
+the combined p-value from falling much below \eqn{10^{-4}}.
+\code{combined_evidence$n_classes_used} counts the results-table
+\emph{rows} that enter the combination (finite \code{pval}, positive
+\code{weight}), not distinct classes: one class can contribute several
+rows (one per method).
+
 This same-\code{Y} precondition is guaranteed \emph{within} one
 \code{InferenceSuite} instance structurally (one \code{Design}, one
 \code{response_type}), but the architecture cannot stop a caller from

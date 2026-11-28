@@ -35,8 +35,10 @@ mk_results <- function() {
 test_that("print.EDIInferenceSuiteResults: header line, table, breakdown and combined-evidence summary match an independent reconstruction; returns x invisibly", {
 	x <- mk_results()
 	out <- capture.output(r <- print(x))
-	ref_header <- sprintf("<EDIInferenceSuiteResults> %d class(es) -- Design: %s (response: %s), n = %s",
-		nrow(x$results_table), class_label(x$design$design_class), x$design$response_type, x$design$n)
+	# v1.0.7-TODO-133: the header reports rows and distinct classes separately (3 rows / 3 classes here).
+	ref_header <- sprintf("<EDIInferenceSuiteResults> %d rows / %d classes -- Design: %s (response: %s), n = %s",
+		nrow(x$results_table), length(unique(x$results_table$inference_class)), class_label(x$design$design_class),
+		x$design$response_type, x$design$n)
 	expect_identical(out[1], ref_header)
 	expect_identical(out[2:15], format_pretty(x$results_table))
 	bd <- breakdown_lines(x$results_table)
@@ -71,12 +73,14 @@ test_that("print.summary.EDIInferenceSuiteResults: every line matches sprintf/fo
 	out <- capture.output(r <- print(s))
 	expect_identical(out[1], "InferenceSuite$run_all_inference() summary")
 	expect_identical(out[2], sprintf("  classes:            %d", s$n_classes))
+	# v1.0.7-TODO-133: a "rows:" line precedes the per-row status breakdown, and the significance count says "rows".
+	expect_identical(out[3], sprintf("  rows:               %d", s$n_rows))
 	for (i in seq_along(s$status_counts)) {
-		expect_identical(out[2 + i], sprintf("    %-13s %d", paste0(names(s$status_counts)[i], ":"), s$status_counts[[i]]))
+		expect_identical(out[3 + i], sprintf("    %-13s %d", paste0(names(s$status_counts)[i], ":"), s$status_counts[[i]]))
 	}
 	range_line <- sprintf("  estimate range:     [%s, %s]", formatC(s$estimate_range[1], digits = 4, format = "g"), formatC(s$estimate_range[2], digits = 4, format = "g"))
-	expect_identical(out[7], range_line)
-	expect_identical(out[8], sprintf("  significant (alpha = %g): %d", s$alpha, s$n_significant))
+	expect_identical(out[8], range_line)
+	expect_identical(out[9], sprintf("  significant rows (alpha = %g): %d", s$alpha, s$n_significant))
 	expect_identical(withVisible(print(s))$visible, FALSE)
 })
 
@@ -84,5 +88,5 @@ test_that("print.summary.EDIInferenceSuiteResults: an all-NA estimate range prin
 	x <- mk_results(); x$results_table$status <- rep("error", nrow(x$results_table))
 	s <- summary(x)
 	out <- capture.output(print(s))
-	expect_identical(out[7], "  estimate range:     [NA, NA]")
+	expect_identical(out[8], "  estimate range:     [NA, NA]")   # line 8 since the v1.0.7-TODO-133 "rows:" line
 })

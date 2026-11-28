@@ -458,6 +458,7 @@ R/package_tests/testthat_bulk/test-incid-kk-modified-poisson-weighted-refit-refe
 R/package_tests/testthat_bulk/test-incid-log-binomial-rand-two-sided-pval-zhang-eligible-dispatch-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-incid-logregr-randomization-distr-reused-worker-states-reference.R,correctness,1.1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-incid-modified-poisson-is-fit-reasonable-predicate-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-incid-modified-poisson-treatment-only-large-n-converged-fit.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-incid-newcombe-hybrid-wilson-score-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-incid-probit-is-fit-reasonable-and-extreme-coefficient-nonestimable-wiring-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-incid-probit-weighted-refit-extreme-coefficient-guard-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -530,6 +531,7 @@ R/package_tests/testthat_bulk/test-inference-suite-html-pdf-png-render-layer.R,c
 R/package_tests/testthat_bulk/test-inference-suite-init-inference-params-validation-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-inference-suite-method-capability-predicates-and-plot-sizing-attribute-readers-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-inference-suite-method-error-contracts.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-inference-suite-print-row-class-counts-singleton-groups-cauchy-floor-and-intact-numeric-cells.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-inference-suite-results-print-summary-and-print-summary-methods-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-inference-suite-run-all-inference-case-01.R,correctness,126.2,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-inference-suite-run-all-inference-case-02.R,correctness,246.7,measured_with_30_percent_headroom
@@ -868,6 +870,7 @@ R/package_tests/testthat_bulk/test-non-param-boot-reusable-worker-state-validati
 R/package_tests/testthat_bulk/test-non-param-boot-statistics-cache-and-seed-reference.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-non-param-boot-statistics-driver-fast-and-replication-paths-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-non-param-boot-studentized-ci-nonfinite-se-guards-reference.R,correctness,8.7,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-nonestimable-estimate-warns-once-with-reason.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-nonparam-bootstrap-original-estimate-unavailable-guard-pval-and-ci-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-nonparam-bootstrap-warmup-guard-non-reusable-worker-falls-back-to-serial-reference.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-normal-frailty-ivwc-se-after-estimate-only-call.R,correctness,120,bootstrap
@@ -1422,6 +1425,7 @@ R/package_tests/testthat_bulk/test-zoib-rand-bootstrap-null-uses-fresh-assignmen
 R/package_tests/testthat_bulk/test-zoib-randomization-estimate-refit-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-zoib-softmax-and-negloglik-closed-form-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-zoib-start-value-construction-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-zoib-uncentred-covariate-ones-without-zeros-ci-and-flag.R,correctness,120,bootstrap
 R/EDI/tests/testthat/test-aa-fork-cluster-seed-determinism.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-aa-fork-worker-count-invariance-registry.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-aa-fork-worker-count-invariance.R,coverage,30,bootstrap
@@ -1789,6 +1793,7 @@ R/EDI/tests/testthat/test-stereotype-logit-null-refit-pd-gate.R,coverage,1,measu
 R/EDI/tests/testthat/test-strat-cox-matched-design.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-stratified-bootstrap-integer-ids.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-suite-unsupported-procedure-message.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-supported-testing-types-all-run.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-supports-agrees-with-design-refusals.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-survival-bayesian-bootstrap-general-censoring-refused.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-survival-kernel-na-guard.R,coverage,1,measured_with_30_percent_headroom
@@ -2291,6 +2296,7 @@ R/package_tests/testthat_bulk/test-incid-kk-modified-poisson-weighted-refit-refe
 R/package_tests/testthat_bulk/test-incid-log-binomial-rand-two-sided-pval-zhang-eligible-dispatch-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-incid-logregr-randomization-distr-reused-worker-states-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-incid-modified-poisson-is-fit-reasonable-predicate-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-incid-modified-poisson-treatment-only-large-n-converged-fit.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-incid-newcombe-hybrid-wilson-score-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-incid-probit-is-fit-reasonable-and-extreme-coefficient-nonestimable-wiring-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-incid-probit-weighted-refit-extreme-coefficient-guard-reference.R,coverage,240,bootstrap
@@ -2363,6 +2369,7 @@ R/package_tests/testthat_bulk/test-inference-suite-html-pdf-png-render-layer.R,c
 R/package_tests/testthat_bulk/test-inference-suite-init-inference-params-validation-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-inference-suite-method-capability-predicates-and-plot-sizing-attribute-readers-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-inference-suite-method-error-contracts.R,coverage,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-inference-suite-print-row-class-counts-singleton-groups-cauchy-floor-and-intact-numeric-cells.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-inference-suite-results-print-summary-and-print-summary-methods-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-inference-suite-run-all-inference-case-01.R,coverage,219.0,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-inference-suite-run-all-inference-case-02.R,coverage,477.4,measured_with_30_percent_headroom
@@ -2701,6 +2708,7 @@ R/package_tests/testthat_bulk/test-non-param-boot-reusable-worker-state-validati
 R/package_tests/testthat_bulk/test-non-param-boot-statistics-cache-and-seed-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-non-param-boot-statistics-driver-fast-and-replication-paths-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-non-param-boot-studentized-ci-nonfinite-se-guards-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-nonestimable-estimate-warns-once-with-reason.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-nonparam-bootstrap-original-estimate-unavailable-guard-pval-and-ci-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-nonparam-bootstrap-warmup-guard-non-reusable-worker-falls-back-to-serial-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-normal-frailty-ivwc-se-after-estimate-only-call.R,coverage,240,bootstrap
@@ -3255,3 +3263,4 @@ R/package_tests/testthat_bulk/test-zoib-rand-bootstrap-null-uses-fresh-assignmen
 R/package_tests/testthat_bulk/test-zoib-randomization-estimate-refit-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zoib-softmax-and-negloglik-closed-form-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-zoib-start-value-construction-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-zoib-uncentred-covariate-ones-without-zeros-ci-and-flag.R,coverage,240,bootstrap

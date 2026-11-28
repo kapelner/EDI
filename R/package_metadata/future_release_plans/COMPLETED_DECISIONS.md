@@ -36,6 +36,12 @@ Last updated 2026-11-27.
 | [DECISION-v2.0.0-TODO-1b](#DECISION-v2.0.0-TODO-1b) | [v2.0.0-TODO-1](release_v2_0_0.md) | Go: implement the longitudinal / repeated-measures response type (substrate for cluster-robust GLMM / GEE and the multi-period designs) | 2026-11-27 |
 | [DECISION-v2.0.0-TODO-1a](#DECISION-v2.0.0-TODO-1a) | [v2.0.0-TODO-1](release_v2_0_0.md) | Go: implement the multivariate response type (one `Design`, several named responses), Stages 0-3, then multivariate Levels 1-2 | 2026-11-27 |
 | [DECISION-v1.4.0-TODO-1](#DECISION-v1.4.0-TODO-1) | [v1.4.0-TODO-1](release_v1_4_0.md) | go on all five: competing risks, cure fraction, interval-censored second wave, semi-continuous first wave, Weibull frailty beyond pairs via a BinaryMatch opt-in | 2026-11-27 |
+| [DECISION-v1.3.0-TODO-5h](#DECISION-v1.3.0-TODO-5h) | [v1.3.0-TODO-5](release_v1_3_0.md) | small n: effect ≥ 2 × `min_effect` but not significant is an "underpowered" warning, never a failure; `variance_component` becomes a magnitude check warning at the zero boundary; `dependence_sensitivity` measured in SE units | 2026-11-29 |
+| [DECISION-v1.3.0-TODO-5g](#DECISION-v1.3.0-TODO-5g) | [v1.3.0-TODO-5](release_v1_3_0.md) | no Python port of `ModelDiagnostics`; per-replicate check cost is budgeted in the selection sibling | 2026-11-29 |
+| [DECISION-v1.3.0-TODO-5f](#DECISION-v1.3.0-TODO-5f) | [v1.3.0-TODO-5](release_v1_3_0.md) | a check that errors: computability check counts as a failure (gates all); assumption check gates nothing, leaves the Holm family, shown as "could not run" | 2026-11-29 |
+| [DECISION-v1.3.0-TODO-5d](#DECISION-v1.3.0-TODO-5d) | [v1.3.0-TODO-5](release_v1_3_0.md) | output groups: bootstrap and Bartlett outputs gated with the asymptotic ones (model-based), exact tests with randomization (design-based) | 2026-11-29 |
+| [DECISION-v1.3.0-TODO-5c](#DECISION-v1.3.0-TODO-5c) | [v1.3.0-TODO-5](release_v1_3_0.md) | practical significance: a p-value check fails only when its effect statistic also reaches its declared `min_effect` | 2026-11-29 |
+| [DECISION-v1.3.0-TODO-5b](#DECISION-v1.3.0-TODO-5b) | [v1.3.0-TODO-5](release_v1_3_0.md) | multiple testing: Holm-adjust the p-value checks within each (class × formula cell), compare each adjusted p with the check's own cutoffs; magnitude checks unadjusted | 2026-11-29 |
 | [DECISION-v1.3.0-TODO-5a](#DECISION-v1.3.0-TODO-5a) | [v1.3.0-TODO-5](release_v1_3_0.md) | thresholds overridden only on the diagnostics run (`ModelDiagnostics$new(..., thresholds =)`, check-wide plus per-class keys); no global option; defaults in plan §2A (p-value checks 0.10 / 0.05) | 2026-11-27 |
 | [DECISION-v1.3.0-TODO-5](#DECISION-v1.3.0-TODO-5) | [v1.3.0-TODO-5](release_v1_3_0.md) | hybrid registry (shared check lists, per-class field, resolved per class); typed result row; Incidence GLM pilot approved; SolverDiagnostics' ok/warning/failure/NA scale; every threshold user-settable | 2026-11-27 |
 | [DECISION-v1.2.0-TODO-258](#DECISION-v1.2.0-TODO-258) | [v1.2.0-TODO-258](release_v1_2_0.md) | one rerandomization kernel, documented default change, bundled with the RNG streams change | 2026-11-20 |
@@ -66,6 +72,7 @@ Last updated 2026-11-27.
 | [DECISION-v1.1.0-TODO-1a](#DECISION-v1.1.0-TODO-1a) | [v1.1.0-TODO-1](release_v1_1_0.md) | Cox-family randomization CI: refuse, like the stratified class | 2026-09-06 |
 | [DECISION-v1.0.7-TODO-190](#DECISION-v1.0.7-TODO-190) | [v1.0.7-TODO-190](release_v1_0_7.md#todo-190) | new bootstrap flag `reimpute_missing_vals_each_resample`, default FALSE (resamples keep the original imputation) | 2026-11-26 |
 | [DECISION-v1.0.7-TODO-185](#DECISION-v1.0.7-TODO-185) | [v1.0.7-TODO-185](release_v1_0_7.md#todo-185) | incremental imputation is the sequential designs' default; `sequential_imputation` / `imputation_refit_proportion` (0.25) constructor arguments | 2026-11-27 |
+| [DECISION-v1.0.7-TODO-184](#DECISION-v1.0.7-TODO-184) | [v1.0.7-TODO-184](release_v1_0_7.md#todo-184) | (b): real-data crash corpus per-case limit 120 s; `--n-max` stays 2,000 | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-180](#DECISION-v1.0.7-TODO-180) | [v1.0.7-TODO-180](release_v1_0_7.md#todo-180) | (a) accept: the small-arm quantile Wald cells get accepted rows citing their TODO (also covers v1.0.7-TODO-163); quantreg "nid" SE unchanged | 2026-11-27 |
 | [DECISION-v1.0.7-TODO-169](#DECISION-v1.0.7-TODO-169) | [v1.0.7-TODO-169](release_v1_0_7.md#todo-169) | (a): the calibration study gives `InferenceOrdinalCauchitRegr` (and, extended the same day, `InferenceOrdinalKKCLMMCauchit`) latent-Cauchy data (`CAL_DGP_BY_CLASS`); no package change | 2026-11-27 |
 | [DECISION-v1.0.7-TODO-102](#DECISION-v1.0.7-TODO-102) | [v1.0.7-TODO-102](release_v1_0_7.md#todo-102) | trials above 5,000 rows subsampled to 2,000; control vs first other arm; percentile bootstrap; explained NAs are nonestimable | 2026-11-26 |
@@ -523,6 +530,104 @@ Last updated 2026-11-27.
 
 ## v1.3.0
 
+<a id="DECISION-v1.3.0-TODO-5h"></a>
+### DECISION-v1.3.0-TODO-5h: `ModelDiagnostics`: small-n behaviour of the effect-size rule, and two catalogue rows
+
+- **TODO:** [v1.3.0-TODO-5](release_v1_3_0.md) (`model_diagnostics_framework.md` §2A, §2B).
+- **Context:** raised in [DECISION-v1.3.0-TODO-5e](PENDING_DECISIONS.md#DECISION-v1.3.0-TODO-5e) while writing up
+  [DECISION-v1.3.0-TODO-5c](#DECISION-v1.3.0-TODO-5c): at small n a large departure is not significant; the
+  `variance_component` p-value check pointed the wrong way; `dependence_sensitivity`'s relative change grew with the
+  treatment coefficient, against plan §5 rule 1.
+- **Ruling (2026-11-29, owner), Claude's recommendations:**
+  - Small n, option (a): an effect at least twice `min_effect` (ratio scales: `min_effect` squared) with a
+    non-significant adjusted p-value is a `warning`, "underpowered: large departure, not significant"; never a failure.
+  - `variance_component` is a magnitude check on the estimated variance that warns when it sits at the zero boundary
+    (`c(warning = 0, failure = NA)` on all 12 GLMM / frailty rows); never fails.
+  - `dependence_sensitivity` is `max |Δβ̂| / SE` over the dependence range, `c(warning = 0.5, failure = 1)` (was a
+    relative change, `c(0.10, 0.25)`).
+- **Why:** No reason recorded (owner chose the recommendations).
+- **Rejected:** small n (b) report the effect only, (c) a per-check minimum n reporting `not_applicable`; keeping
+  `variance_component` as a p-value check; the relative-change statistic.
+- **Raised:** 2026-11-29, Claude; ruled the same day.
+
+<a id="DECISION-v1.3.0-TODO-5g"></a>
+### DECISION-v1.3.0-TODO-5g: `ModelDiagnostics`: Python port, and who budgets the per-replicate check cost?
+
+- **TODO:** [v1.3.0-TODO-5](release_v1_3_0.md) (`model_diagnostics_framework.md` §4).
+- **Context:** the plan said nothing about the Python package, nor about the cost of re-running checks on every
+  randomization replicate for the selection sibling (gap raised by Claude's plan review, 2026-11-28).
+- **Ruling (2026-11-29, owner):** no Python port. (Claude's note, not part of the ruling: the Python package has no
+  `InferenceSuite` either; the per-replicate cost arises only in the sibling's selection-inclusive test, so it is
+  budgeted in `model_selection_framework.md`.)
+- **Why:** No reason recorded.
+- **Rejected:** a Python port in v1.3.0 or with the v2.0.0 rollout.
+- **Raised:** 2026-11-28, Claude's plan review; ruled 2026-11-29.
+
+<a id="DECISION-v1.3.0-TODO-5f"></a>
+### DECISION-v1.3.0-TODO-5f: `ModelDiagnostics`: what does a check that errors gate?
+
+- **TODO:** [v1.3.0-TODO-5](release_v1_3_0.md) (`model_diagnostics_framework.md` §2, "What a check gates").
+- **Context:** a check that errors gets `status = "error"` and severity NA; nothing said whether it gates (gap raised
+  by Claude's plan review, 2026-11-28).
+- **Ruling (2026-11-29, owner):** a computability check that errors counts as a `failure` and gates every output; an
+  assumption check that errors gates nothing, is left out of its cell's Holm family, and the report shows it as
+  "check could not run". The row keeps the condition's message and class.
+- **Why:** No reason recorded (owner chose the recommended option). If the package cannot tell whether the
+  statistic is computable, it cannot vouch for the randomization test.
+- **Rejected:** treating every erroring check as a failure; treating every erroring check as gating nothing.
+- **Raised:** 2026-11-28, Claude's plan review; ruled 2026-11-29.
+
+<a id="DECISION-v1.3.0-TODO-5d"></a>
+### DECISION-v1.3.0-TODO-5d: `ModelDiagnostics`: which outputs do assumption checks gate besides asymptotic and randomization ones?
+
+- **TODO:** [v1.3.0-TODO-5](release_v1_3_0.md) (`model_diagnostics_framework.md` §2, "What a check gates").
+- **Context:** the 2026-11-27 gating rule named only asymptotic and randomization outputs; bootstrap p-values and
+  CIs, Bartlett-corrected LR and exact tests had no group (gap raised by Claude's plan review, 2026-11-28).
+- **Ruling (2026-11-29, owner):** two groups. **Model-based**: Wald / score / LR / gradient and their CIs,
+  Bartlett-corrected LR, every bootstrap p-value and CI (nonparametric, parametric, BCa, m-out-of-n, subsampling,
+  jackknife); assumption checks gate these. **Design-based and exact**: randomization p-values and CIs, exact
+  conditional tests (Fisher, exact binomial, Zhang) and their CIs; assumption checks only warn on these.
+  Computability checks gate both groups. A test requires every public p-value / CI method to map to a group.
+- **Why:** No reason recorded (owner chose the recommended option). A bootstrap resamples the fitted model's
+  estimator, so misspecification moves its target or its spread; exact tests draw validity from conditioning.
+- **Rejected:** a third group for bootstrap outputs with warning-only gating.
+- **Raised:** 2026-11-28, Claude's plan review; ruled 2026-11-29.
+
+<a id="DECISION-v1.3.0-TODO-5c"></a>
+### DECISION-v1.3.0-TODO-5c: `ModelDiagnostics`: should a p-value check also need a practically significant effect before it can fail?
+
+- **TODO:** [v1.3.0-TODO-5](release_v1_3_0.md) (`model_diagnostics_framework.md` §2, §2B).
+- **Context:** goodness-of-fit tests (Hosmer–Lemeshow, Brant, Schoenfeld) reject trivial departures at n in the
+  thousands and have almost no power at n = 30 (gap raised by Claude's plan review, 2026-11-28).
+- **Ruling (2026-11-29, owner):** yes. Every p-value check declares an effect statistic and a default `min_effect`;
+  it reaches `warning` / `failure` only when its Holm-adjusted p-value is below the cutoff **and** its effect is at
+  least `min_effect`. A significant but negligible departure is `ok`, labelled as such in the report. The effect
+  statistic must be invariant to the treatment coefficient (plan §5 rule 1). `min_effect` is overridable in the
+  `thresholds` value form (`c(failure = 0.01, min_effect = 0.10)`; `0` turns the condition off). The result row gains
+  `effect` and `min_effect`. The effect statistics, default values and the small-n behaviour are proposed in plan
+  §2B and pending as [DECISION-v1.3.0-TODO-5e](PENDING_DECISIONS.md#DECISION-v1.3.0-TODO-5e).
+- **Why:** owner: "let's add effect size requirement (practical significance)".
+- **Rejected:** p-value only, with the large-n problem documented.
+- **Raised:** 2026-11-28, Claude's plan review; ruled 2026-11-29.
+
+<a id="DECISION-v1.3.0-TODO-5b"></a>
+### DECISION-v1.3.0-TODO-5b: `ModelDiagnostics`: how are a cell's several p-value checks corrected for multiple testing?
+
+- **TODO:** [v1.3.0-TODO-5](release_v1_3_0.md): **`ModelDiagnostics` — contract** (`model_diagnostics_framework.md →
+  TODO-2`, §2).
+- **Context:** each class runs two to four p-value checks in every formula cell, each failing at 0.05; on clean data a
+  class with three checks over four cells fails something far more often than 5%, needlessly disqualifying its
+  asymptotic outputs (gap raised by Claude reviewing the plan, 2026-11-28).
+- **Ruling (2026-11-29, owner):** Holm. The family is one (class × formula cell): the p-value checks that ran (`ok` /
+  `flagged`; `error`, `not_applicable` and `not_implemented` excluded). Holm-adjusted p-values are compared with each
+  check's own `warning` / `failure` cutoffs (warning-only checks included); with the defaults this is exact Holm at
+  0.05 / 0.10. Magnitude checks are not adjusted. The result row carries `p_value` and `p_value_adjusted`; the report
+  shows both.
+- **Why:** No reason recorded (owner chose the recommended option).
+- **Rejected:** no adjustment (stated in the report); gating only the pre-specified formula cell with the rest shown
+  as information; a family spanning the class or the whole run.
+- **Raised:** 2026-11-28, Claude's plan review; ruled 2026-11-29.
+
 <a id="DECISION-v1.3.0-TODO-5a"></a>
 ### DECISION-v1.3.0-TODO-5a: `ModelDiagnostics`: where does a user override a check's threshold (diagnostics constructor, inference-class constructor, or a global option)?
 
@@ -543,10 +648,14 @@ Last updated 2026-11-27.
   the names must be exactly `warning` / `failure`, and a `warning` cutoff more severe than `failure` (in the check's
   declared direction) errors. Every class has a key in the declared defaults (all 103, owner 2026-11-27; this superseded a
   same-day "missing key = no checks" rule), and the completeness test requires one for every class. **Default values (owner, 2026-11-27):**
-  the table in `model_diagnostics_framework.md` §2A, for all 66 classes with checks; every p-value check defaults to
+  the table in `model_diagnostics_framework.md` §2A, for all 103 classes; every p-value check defaults to
   `warning = 0.10, failure = 0.05`; `failure = NA` means warning only (never disqualifies), used where the class's SEs
   already cover the violation. `InferenceRandCustom` gets two computability checks that gate every output
   (`statistic_computable`: no NA redraws; `statistic_deterministic`: same value on repeat calls).
+- **Amended 2026-11-29 (owner):** the whole §2A table ships in v1.3.0; checks not implemented yet (everything
+  outside the six Incidence classes) return `status = "not_implemented"` (severity NA, gates nothing) until the
+  v2.0.0 rollout, so the completeness test holds from v1.3.0 unchanged. Rejected: scoping the test to classes with
+  an implemented battery until v2.0.0.
 - **Why:** No reason recorded for dropping the option (the owner first asked for a construction-time session default,
   then ruled it out). The argument keeps the object the record: values are pre-specified, shown in the report, and
   travel to parallel workers and randomization replicates.
@@ -1115,6 +1224,31 @@ Last updated 2026-11-27.
 - **Evidence at the time:** 50 STAR subjects (28% missing): ~60 s full vs ~10 s incremental, 0 of 50 assignments
   changed; `indo_rct` (n = 602, 3.3% missing): 28.2 / 26.6 s vs 8.5 / 9.1 s (Atkinson / KK14), 23 and 38 of 602
   assignments changed.
+
+<a id="DECISION-v1.0.7-TODO-184"></a>
+### DECISION-v1.0.7-TODO-184: Real-data crash corpus: raise the per-case limit from 60 s to 120 s once the imputation warm-up is in?
+
+- **TODO:** [v1.0.7-TODO-184](release_v1_0_7.md#todo-184): **107 real-data cases take over 60 s.**
+- **Context:** most small-trial timeouts come from re-running the covariate imputation (once per class in the corpus's
+  forked children, and once per rank-deficient bootstrap draw, v1.0.7-TODO-190). With the runner warming the imputation
+  in the parent and v1.0.7-TODO-190 fixed, what remains is per-fit cost of a few slow estimators at r = B = 49:
+  `InferenceIncidBinomialIdentityRiskDiff` ~88 s and `InferenceIncidLogBinomial` ~52 s at n = 2,000 (JC),
+  `InferenceSurvivalDepCensTransformRegr` ~60 s at n = 113, `InferenceOrdinalStereotypeLogitRegr` ~45 s at n = 233,
+  all measured alone on one core; a loaded CI runner adds noise, which already pushed 1-5 s cases past 60 s.
+- **Options:** (a) keep 60 s: these classes stay `timeout` rows citing v1.0.7-TODO-184 and the gate never sees their
+  rand / boot results on the big trials; (b) 120 s: they finish, at a cost of at most ~1 extra CPU-minute per such case
+  (a few dozen cases, so ~20-40 CPU-min over the ~166 CPU-min corpus, ~3-6 min wall across the 7 shards); (c) 120 s
+  plus a lower `--n-max` (e.g. 1,000) for the trials above 5,000 rows: halves the slow incidence fits again, but the
+  ruling of 2026-11-26 set 2,000.
+- **Evidence:** v1.0.7-TODO-184's timing note (2026-11-26); the coordinator's re-run of the trials above 5,000 rows at the
+  2,000 cap: 19 timeouts, all at n = 2,000).
+- **Recommendation at the time (agent):** (b), after the warm-up lands; keep `--n-max 2000`.
+- **Raised:** 2026-11-26, by the agent on v1.0.7-TODO-184.
+- **Ruling:** 2026-11-29, owner: (b), a 120 s per-case limit; `--n-max` stays 2,000.
+- **Why:** No reason recorded. The owner also asked for the timeouts of fast classes (`InferenceContinLin` on STAR,
+  `InferenceIncidLogRegr` / `ProbitRegr` / `ModifiedPoisson` / GComp on `tanf`) to be root-caused before the baseline
+  is rebased, since a longer limit would hide them.
+- **Rejected:** (a) keep 60 s; (c) 120 s plus `--n-max 1000`.
 
 <a id="DECISION-v1.0.7-TODO-180"></a>
 ### DECISION-v1.0.7-TODO-180: ContinQuantileRegr `~.` Wald undercovers (~0.90) with 40 treated because the quantreg "nid" SE is ~13% small: accept, or change the SE?
