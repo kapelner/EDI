@@ -48,6 +48,21 @@ edi_refuse_formula_offset = function(model_formula, context = "model_formula"){
 	invisible(NULL)
 }
 
+# Check incoming rows before enrollment mutates the design.
+assert_complete_enrollment_covariates = function(data, first_subject = 1L){
+	if (!anyNA(data)) return(invisible(NULL))
+	missing = is.na(data)
+	rows = which(rowSums(missing) > 0L)
+	details = vapply(utils::head(rows, 5L), function(row) {
+		sprintf("subject %d (%s)", first_subject + row - 1L,
+			paste(names(data)[missing[row, ]], collapse = ", "))
+	}, character(1L))
+	stop("Missing values detected in covariates for ", paste(details, collapse = "; "),
+		if (length(rows) > length(details)) sprintf("; and %d more subjects", length(rows) - length(details)),
+		". Set missingness_method = \"impute\" or \"drop_column\" to handle missing data automatically.",
+		call. = FALSE)
+}
+
 assertFormulaContext = function(model_formula, data, context = "model_formula"){
 	if (!should_run_asserts()) return(invisible(NULL))
 	assertFormula(model_formula, null.ok = TRUE)

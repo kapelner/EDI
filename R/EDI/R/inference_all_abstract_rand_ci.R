@@ -54,9 +54,9 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 		#'   responses, \code{"logit"} for proportion and \code{"log"} for count and survival.
 		#'   \code{"log"} multiplies the treated responses by \eqn{e^\delta}{exp(delta)}
 		#'   (counts are then rounded); \code{"logit"} adds \eqn{\delta} on the logit scale
-		#'   (see \code{zero_one_logit_clamp}). The value is not validated: the shared
-		#'   shift code treats any other string as an additive shift. With \code{delta = 0}
-		#'   no response is shifted, so the value does not change the result.
+		#'   (see \code{zero_one_logit_clamp}). An explicit \code{"log"} requires strictly
+		#'   positive responses and \code{"logit"} requires responses in \eqn{[0, 1]}.
+		#'   With \code{delta = 0} validation still runs and the responses are left as observed.
 		#' @param na.rm Drop non-finite draws. They are always dropped (\code{na.rm = FALSE} does not keep
 		#'   them); at least \eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} finite draws are
 		#'   required, otherwise \code{NA}. See \code{InferenceRand$compute_rand_two_sided_pval()}.
@@ -66,10 +66,9 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 		#'   element \code{w_mat}, a numeric \eqn{n \times r}{n x r} matrix of 0/1 assignment
 		#'   vectors (one column per draw, rows in subject order, 1 = treatment) with at least
 		#'   \code{r} columns, and optionally \code{m_mat}, a matching \eqn{n \times r}{n x r}
-		#'   matrix of block/match ids per draw (\code{NULL} otherwise). A bare matrix is not
-		#'   accepted. The draws are not validated (row count, 0/1 coding and column count are
-		#'   not checked), so they must come from the design's own randomization mechanism for
-		#'   the test to be valid.
+		#'   matrix of block/match ids per draw (\code{NULL} otherwise). A bare assignment
+		#'   matrix is equivalent to \code{list(w_mat = ...)}. The first \code{r} columns
+		#'   are used. Supply assignments from the design's randomization mechanism for a valid test.
 		#' @param type \code{NULL} (default) or \code{"Zhang"}, the only accepted value.
 		#'   \code{NULL} computes the p-value from the randomization draws. \code{"Zhang"}
 		#'   instead returns the Zhang exact combined test (see
@@ -271,11 +270,7 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 		#'   early-stopped bisection's conclusion, spends a short additional full-precision
 		#'   re-bisection to correct it -- a final high-precision confirmation pass that
 		#'   catches sequential-Monte-Carlo early-stopping noise the cheap bisection has no
-		#'   way to notice on its own; see
-		#'   \code{high_precision_confirm_and_refine_ci_bound()}'s own comment for the full
-		#'   rationale and \code{R/package_metadata/new_feature_plans/} for the deeper,
-		#'   not-yet-implemented redesign (anytime-valid confidence sequences) this pass is
-		#'   a pragmatic stopgap for.
+		#'   way to notice on its own.
 		#'   For left- or interval-censored survival data, each null shift moves the
 		#'   treated subjects' censoring bounds \code{y_L} and \code{y_R} as it moves
 		#'   exact times (multiplicatively on the default \code{"log"} scale; bounds of 0
@@ -287,6 +282,7 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 		#'   p-value inversion cannot be completed within the search radius; see
 		#'   \code{ci_search_control} for details.
 		compute_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, args_for_type = NULL, ci_search_control = NULL){
+			if (inherits(self, "InferenceRandCustom")) assertInt(r, lower = 10L)
 			# Under general censoring the nonzero-delta nulls the inversion needs shift
 			# y_L / y_R along with y (v1.0.6-TODO-95 follow-up, owner decision
 			# 2026-11-18), so the CI is no longer refused there.
@@ -304,8 +300,7 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 					"the search would be seeded and bracketed on the log-hazard-ratio axis while the ",
 					"sharp null is imposed on the log-time axis, and the Cox model estimates no shape ",
 					"parameter that could convert between them. The randomization p-value and the ",
-					"randomization-bootstrap CI remain available. See ",
-					"R/package_metadata/new_feature_plans/v1_0_5/randomization_ci_construction_audit.md, section A.",
+					"randomization-bootstrap CI remain available.",
 					call. = FALSE
 				)
 			}
@@ -362,8 +357,7 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 					"used to dispatch to is computed once on the log-odds-ratio scale from ",
 					"the raw 2x2 contingency table and was being reported verbatim for ",
 					"every incidence class regardless of its own estimand's scale, giving ",
-					"wrong-scale bounds for anything other than a log-odds-ratio estimand. ",
-					"See R/package_metadata/new_feature_plans/v1_1_0/incidence_randomization_cis.md.",
+					"wrong-scale bounds for anything other than a log-odds-ratio estimand.",
 					call. = FALSE
 				)
 			}
@@ -412,13 +406,16 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 			}
 			
 			if (resp_type == "count"){
+				validate_randomization_transform("log", private, allow_zero_counts = TRUE)
 				transform_arg = if (is_glm) "log" else "already_transformed"
 				if (!is_glm) temp_inf$.__enclos_env__$private$y = log1p(temp_inf$.__enclos_env__$private$y)
 			} else if (resp_type == "proportion"){
+				validate_randomization_transform("logit", private)
 				transform_arg = if (is_glm) "logit" else "already_transformed"
 				y_clamped = pmax(.Machine$double.eps, pmin(1 - .Machine$double.eps, temp_inf$.__enclos_env__$private$y))
 				temp_inf$.__enclos_env__$private$y = if (is_glm) y_clamped else logit(y_clamped)
 			} else if (resp_type == "survival"){
+				validate_randomization_transform("log", private)
 				transform_arg = if (is_glm) "log" else "already_transformed"
 				if (!is_glm) temp_inf$.__enclos_env__$private$y = log(pmax(.Machine$double.eps, temp_inf$.__enclos_env__$private$y))
 			}
@@ -532,16 +529,18 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 			on.exit({ obj_private$randomization_mc_control = old_mc_control }, add = TRUE)
 			# v1.0.6-TODO-90: one p-value per delta, so its NA warning is muffled here;
 			# compute_rand_confidence_interval() warns once if the CI itself ends NA.
-			pval = tryCatch(
-				edi_muffle_rand_pval_na_warnings(as.numeric(inf_obj$compute_rand_two_sided_pval(
-					r,
-					delta = delta,
-					transform_responses = transform_responses,
-					na.rm = FALSE,
-					show_progress = FALSE,
-					permutations = permutations
-				))),
-				error = function(e) NA_real_
+			pval = with_validated_randomization_transform(obj_private, transform_responses,
+				tryCatch(
+					edi_muffle_rand_pval_na_warnings(as.numeric(inf_obj$compute_rand_two_sided_pval(
+						r,
+						delta = delta,
+						transform_responses = transform_responses,
+						na.rm = FALSE,
+						show_progress = FALSE,
+						permutations = permutations
+					))),
+					error = function(e) NA_real_
+				)
 			)
 			if (length(pval) == 0L) pval = NA_real_ else pval = pval[1]
 			if (cache_enabled) ci_pval_cache[[cache_key]] = pval

@@ -207,6 +207,16 @@ rd_small_sample_section = function(class_name) {
 	for (g in intersect(names(RD_SS_REGULARITY_NOTE), reg)) {
 		out = c(out, sprintf("Regularity \\emph{%s}: %s.", sub("_", " ", g), RD_SS_REGULARITY_NOTE[[g]]), "")
 	}
+	# v1.0.7-TODO-139: the table is design-free, so say where the resampling
+	# rows are refused (get_design_excluded_inference_capabilities()).
+	if (any(base$procedure %in% c("bootstrap", "rand_bootstrap"))) {
+		out = c(out, "The \\code{bootstrap} and \\code{rand_bootstrap} rows do not apply on sequential",
+			"designs whose assignments depend on earlier subjects (every \\code{DesignSeqOneByOne} subclass",
+			"except \\code{DesignSeqOneByOneBernoulli}, e.g. \\code{DesignSeqOneByOneKK14} and",
+			"\\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows",
+			"need a design with a randomization mechanism (not \\code{ObservationalDesign}).",
+			"\\code{$supports()} reports what a given object can run.", "")
+	}
 	if (any(base$procedure %in% c("lik_ratio_bartlett_approx", "lik_ratio_bartlett_exact"))) {
 		out = c(out, "The procedure list is by declared capability; an object can still report a procedure",
 			"(for example a Bartlett correction) as unavailable through \\code{get_supported_testing_types()}.", "")

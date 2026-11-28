@@ -473,7 +473,7 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 		#'   \code{1} requires every draw. The sequential Monte Carlo early-stopping path
 		#'   (\code{brt_mc_control}) does not stop on a prefix of the draws with too few valid
 		#'   draws: it draws the next batch, and applies the check to all \code{B} draws when it
-		#'   gets there (v1.0.6-TODO-160). A prefix that clears the check can still stop early,
+		#'   gets there. A prefix that clears the check can still stop early,
 		#'   so a run that stops early never sees the later draws. Not applied inside
 		#'   \code{compute_rand_bootstrap_confidence_interval()}, which inverts these p-values
 		#'   and has its own failure reasons.
@@ -495,7 +495,7 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 		#'   \code{"symmetric-percentile-t"} uses the absolute pivot: it counts the draws with
 		#'   \eqn{|t^0_b - \delta|/\hat{s}^0_b \ge |t - \delta|/\hat{s}}, no doubling; CI is symmetric.
 		#'   Every type counts the observed statistic as one of the \eqn{B} finite draws
-		#'   (v1.2.0-TODO-207, Phipson and Smyth 2010): the doubled-tail types
+		#'   (Phipson and Smyth 2010): the doubled-tail types
 		#'   (\code{"percentile"}, \code{"smoothed"}, \code{"studentized"}) return
 		#'   \eqn{\min(1, 2(1 + \min(b_{\ge}, b_{\le}))/(1 + B))}{min(1, 2 (1 + min(b_ge, b_le)) / (1 + B))}
 		#'   (smallest \eqn{2/(B + 1)}), and \code{"symmetric-percentile-t"} returns
@@ -505,7 +505,7 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 		#'   Both SE-based types require the class to expose \code{s_beta_hat_T}; fall back to
 		#'   \code{"percentile"} if the SE is unavailable.
 		#'   \code{"smoothed"} is refused (with an error) for left- or interval-censored survival
-		#'   responses: censored subjects have no exact time to smooth (v1.0.6-TODO-98); use
+		#'   responses: censored subjects have no exact time to smooth; use
 		#'   \code{"percentile"} there.
 		#'   \code{"smoothed"} adds kernel noise \eqn{\varepsilon_b \sim N(0, \hat{\sigma}/\sqrt{n})}
 		#'   to each resampled draw before imposing the null shift, reducing discreteness in the

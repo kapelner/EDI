@@ -14,12 +14,12 @@
 #'   (\eqn{1 - (1 - \min(p_M, p_R))^2}).
 #' @return A single p-value. A component is usable when its sample is non-empty
 #'   (\code{m > 0}, or \code{nRT > 0} and \code{nRC > 0}) and its p-value is finite
-#'   and positive. If both are usable they are combined by \code{method}; if only
+#'   and nonnegative. If both are usable they are combined by \code{method}; if only
 #'   one is, its p-value is returned unchanged; if neither is, \code{NA_real_}.
 #' @keywords internal
 zhang_combine_exact_pvals = function(p_M, p_R, m, nRT, nRC, method){
-	has_M = m > 0              && is.finite(p_M) && p_M > 0
-	has_R = nRT > 0 && nRC > 0 && is.finite(p_R) && p_R > 0
+	has_M = m > 0              && is.finite(p_M) && p_M >= 0
+	has_R = nRT > 0 && nRC > 0 && is.finite(p_R) && p_R >= 0
 
 	if (has_M && has_R){
 		switch(method,
@@ -48,8 +48,8 @@ zhang_combine_exact_pvals = function(p_M, p_R, m, nRT, nRC, method){
 # zhang_combine_exact_pvals() elementwise over vectors p_M, p_R (same values, one
 # call instead of one per delta; v1.0.6-TODO-206).
 zhang_combine_exact_pvals_vec = function(p_M, p_R, m, nRT, nRC, method){
-	has_M = m > 0              & is.finite(p_M) & p_M > 0
-	has_R = nRT > 0 & nRC > 0  & is.finite(p_R) & p_R > 0
+	has_M = m > 0              & is.finite(p_M) & p_M >= 0
+	has_R = nRT > 0 & nRC > 0  & is.finite(p_R) & p_R >= 0
 	out = rep(NA_real_, length(p_M))
 	only_M = has_M & !has_R
 	only_R = has_R & !has_M

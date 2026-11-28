@@ -443,7 +443,7 @@ SimulationFramework = R6::R6Class("SimulationFramework",
     #'   randomisation-based CIs (\code{compute_rand_confidence_interval}).
     #'   Default \code{0.02}.
     #'
-    #' @param sd_noise Numeric \eqn{> 0}. Standard deviation of independent
+    #' @param sd_noise Numeric \eqn{\ge 0}. Standard deviation of independent
     #'   Gaussian noise added to each subject's outcome.  Default \code{1}.
     #'
     #' @param n_ordinal_levels Positive integer. Number of ordinal categories when
@@ -639,10 +639,8 @@ SimulationFramework = R6::R6Class("SimulationFramework",
     #'   during a simulation path aborts the run immediately. If \code{FALSE},
     #'   the framework records the error, skips the failing path, and continues
     #'   with the remaining replications / design / inference combinations.
-    #'   \code{SimulationFramework} itself has no method that returns the
-    #'   captured errors: after \code{$run()}, build a report with
-    #'   \code{SimulationFrameworkReport$new(sim)} and call its
-    #'   \code{$get_errors()}, which returns one list per captured error (cell,
+    #'   After \code{$run()}, call \code{SimulationFrameworkReport$new(sim)$get_errors()}
+    #'   to retrieve one list per captured error (cell,
     #'   replication, design / inference path, stage and message).
     #'
     #' @param save_to_disk_every_n_rep Positive integer. Results are flushed to
@@ -752,6 +750,10 @@ SimulationFramework = R6::R6Class("SimulationFramework",
       if (length(cond_exp_func_model_values) == 0L ||
           any(!cond_exp_func_model_values %in% c("linear", "nonlinear")))
         stop("cond_exp_func_model must contain only 'linear' and/or 'nonlinear'")
+      if (!is.numeric(alpha) || length(alpha) != 1L || !is.finite(alpha) || alpha <= 0 || alpha >= 1)
+        stop("alpha must be a finite numeric scalar in (0, 1)", call. = FALSE)
+      if (!is.numeric(sd_noise) || length(sd_noise) != 1L || !is.finite(sd_noise) || sd_noise < 0)
+        stop("sd_noise must be a finite nonnegative numeric scalar", call. = FALSE)
       if (!is.null(seed) && (!is.numeric(seed) || length(seed) != 1L || !is.finite(seed)))
         stop("seed must be NULL or one finite numeric value")
       if (!is.null(X_mat) && (length(n_values) > 1L || length(p_values) > 1L))
@@ -890,13 +892,11 @@ SimulationFramework = R6::R6Class("SimulationFramework",
     # ── run() ─────────────────────────────────────────────────────────────────
     #' @description Execute the configured simulation replications, run each
     #'   requested design and inference method, and collect estimates/p-values/CIs
-    #'   and errors inside this object. It does not return a report: pass the
-    #'   object to
+    #'   and errors inside this object. Pass the framework to
     #'   \code{\link[EDI:SimulationFrameworkReport]{SimulationFrameworkReport}}\code{$new()}
     #'   to summarize the results or read the errors.
     #'
-    #' @return The \code{SimulationFramework} object itself (invisibly), not a
-    #'   \code{SimulationFrameworkReport}.
+    #' @return The \code{SimulationFramework} object itself (invisibly).
     run = function() {
       # Closures defined below update run()'s own locals through this explicit
       # environment reference (never super-assignment, which could reach .GlobalEnv).
@@ -2846,15 +2846,25 @@ SimulationFramework = R6::R6Class("SimulationFramework",
       # argument-validation tests).
       assert_state_on_entry = edi_env$asserts_user
       on.exit(toggle_asserts(assert_state_on_entry), add = TRUE)
+      any_design_built = FALSE
       for (di in seq_along(private$design_classes)) {
         design_gen   = private$design_classes[[di]]
         design_name  = private$design_labels[[di]]
         design_extra = if (!is.null(private$design_params)) private$design_params[[di]] else list()
         des_obj = tryCatch(
           private$.build_design(design_gen, X, y_linear_model, design_extra, skip_assignment = TRUE),
-          error = function(e) NULL
+          error = identity
         )
-        if (is.null(des_obj)) next
+        if (inherits(des_obj, "error")) {
+          if (is_edi_control_condition(des_obj) || isTRUE(private$stop_on_error)) stop(des_obj)
+          private$.append_errors(list(private$.make_error_record(
+            stage = "design_planning", rep = NULL, design = design_name, design_params = design_extra,
+            inference = NULL, inference_params = NULL, inference_type = NULL,
+            inference_type_params = NULL, message = conditionMessage(des_obj)
+          )))
+          next
+        }
+        any_design_built = TRUE
         for (ii in seq_along(private$inference_classes)) {
           inf_gen  = private$inference_classes[[ii]]
           inf_name = private$inference_labels[[ii]]
@@ -2887,7 +2897,7 @@ SimulationFramework = R6::R6Class("SimulationFramework",
         }
       }
       if (length(combos) == 0L &&
-          length(private$design_classes) > 0L &&
+          any_design_built &&
           length(private$inference_classes) > 0L) {
         warning(sprintf(
           paste0(
@@ -3225,10 +3235,8 @@ SimulationFramework = R6::R6Class("SimulationFramework",
         } else if (!is.null(obs_out) && !is.null(obs_out$true_estimand)) {
           true_mean_diff_ate = as.numeric(obs_out$true_estimand)[1L]
         }
-        # Extract w once; used to regenerate y for y-reps 2..Nrep_Y_w. Must match
-        # the untransformed des_obj$get_w() encoding used for y-rep 1 (below) --
-        # get_w() already returns the design's public encoding (e.g. {-1,+1} for
-        # binary designs), so re-applying 2*w-1 here double-transforms it.
+        # Reuse the design's 0/1 assignments for the remaining outcome draws,
+        # as for the first draw.
         w_for_yrep = des_obj$get_w()
         # Y-rep loop: for each w-rep draw Nrep_Y_w independent outcome vectors.
         for (y_rep in seq_len(state$Nrep_Y_w)) {

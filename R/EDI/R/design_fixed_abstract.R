@@ -66,6 +66,9 @@ DesignFixed = R6::R6Class("DesignFixed",
 		#' @return Invisibly returns the design object.
 		add_all_subjects_to_experiment = function(X_all){
 			if (should_run_asserts()) assertClass(X_all, "data.frame")
+			if (identical(private$missingness_method, "error")) {
+				assert_complete_enrollment_covariates(X_all)
+			}
 			n_all = nrow(X_all)
 			# v1.0.6-TODO-185 (owner ruling 2026-11-23): a fixed design built without n takes n from
 			# X_all. Fixed designs with covariates carry n in X_all, and the covariate-free ones

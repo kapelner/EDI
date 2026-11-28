@@ -13,21 +13,20 @@ ruling, the reasons and the date added; the TODO's pointer line becomes `  - Dec
 newest first, and within a release, TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-11-26.
+Last updated 2026-11-27.
 
 ## Summary
 
 | Decision | TODO | Question |
 |---|---|---|
-| [DECISION-v4.0.0-TODO-3](#DECISION-v4.0.0-TODO-3) | [v4.0.0-TODO-3](release_v4_0_0.md) | Go or no-go on parametric joint multivariate models? |
-| [DECISION-v3.0.0-TODO-16](#DECISION-v3.0.0-TODO-16) | [v3.0.0-TODO-16](release_v3_0_0.md) | Continuous treatments: pursue at all, and with which first-landing scope? |
-| [DECISION-v3.0.0-TODO-11](#DECISION-v3.0.0-TODO-11) | [v3.0.0-TODO-11](release_v3_0_0.md) | Inference plots: all 19 families / 102 classes, or a prioritized subset first? |
-| [DECISION-v3.0.0-TODO-7](#DECISION-v3.0.0-TODO-7) | [v3.0.0-TODO-7](release_v3_0_0.md) | When does the shared visualization theme ship: v3.0.0, or before the v2.0.0 diagnostics plots? |
-| [DECISION-v3.0.0-TODO-1](#DECISION-v3.0.0-TODO-1) | [v3.0.0-TODO-1](release_v3_0_0.md) | Post-2.0.0 decision batch: pursue Bayesian-Stan, and on which backend and approach? |
-| [DECISION-v2.0.0-TODO-6h](#DECISION-v2.0.0-TODO-6h) | [v2.0.0-TODO-6h](release_v2_0_0.md) | `ModelSelection` remaining response types: keep a 2.0.0 slot, or move to v1.4.0? |
-| [DECISION-v2.0.0-TODO-1](#DECISION-v2.0.0-TODO-1) | [v2.0.0-TODO-1](release_v2_0_0.md) | The 2.0.0 decision batch for every gated track |
-| [DECISION-v1.4.0-TODO-1](#DECISION-v1.4.0-TODO-1) | [v1.4.0-TODO-1](release_v1_4_0.md) | The v1.4.0 Phase 0 decisions for the gated survival / censoring items |
-| [DECISION-v1.3.0-TODO-5](#DECISION-v1.3.0-TODO-5) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics` contract decision gate (registry shape, result contract, severities, pilot families) |
+| [DECISION-v4.0.0-TODO-5c](#DECISION-v4.0.0-TODO-5c) | [v4.0.0-TODO-5](release_v4_0_0.md) | NPU / AI-engine runtime adapter: pursue? |
+| [DECISION-v4.0.0-TODO-5b](#DECISION-v4.0.0-TODO-5b) | [v4.0.0-TODO-5](release_v4_0_0.md) | Quantum optimization hook: implement at all? |
+| [DECISION-v4.0.0-TODO-5a](#DECISION-v4.0.0-TODO-5a) | [v4.0.0-TODO-5](release_v4_0_0.md) | GPU backends: implement at all? |
+| [DECISION-v1.1.0-TODO-272f](#DECISION-v1.1.0-TODO-272f) | [v1.1.0-TODO-272](release_v1_1_0.md) | 33 public methods are documented on no help page: make some private, document them, or keep the allowlist? |
+| [DECISION-v1.1.0-TODO-272e](#DECISION-v1.1.0-TODO-272e) | [v1.1.0-TODO-272](release_v1_1_0.md) | Move `InferenceNonParamBootstrap`'s 9 public m-out-of-n / subsampling wrappers into the Ext lists, though it reorders the class's help page? |
+| [DECISION-v1.1.0-TODO-272d](#DECISION-v1.1.0-TODO-272d) | [v1.1.0-TODO-272](release_v1_1_0.md) | Make the InferenceAsymp CI default return NA (instead of erroring) on a missing SE, so 14 duplicate `compute_asymp_confidence_interval` overrides can be deleted? |
+| [DECISION-v1.1.0-TODO-272c](#DECISION-v1.1.0-TODO-272c) | [v1.1.0-TODO-272](release_v1_1_0.md) | Beta / ZOIB regression: pin `InferenceRandCI`'s randomization p-value (like FractionalLogit) instead of `InferenceRand`'s? |
+| [DECISION-v1.1.0-TODO-272b](#DECISION-v1.1.0-TODO-272b) | [v1.1.0-TODO-272](release_v1_1_0.md) | Class-architecture audit: keep the provisional thresholds, or retune before the first scheduled run? |
 | [DECISION-v1.1.0-TODO-268](#DECISION-v1.1.0-TODO-268) | [v1.1.0-TODO-268](release_v1_1_0.md) | Turn on the sequential-MC early stop for the standalone randomization p-value (p-values change), and for which classes? |
 | [DECISION-v1.1.0-TODO-218](#DECISION-v1.1.0-TODO-218) | [v1.1.0-TODO-218](release_v1_1_0.md) | Should the stratified delete-1 jackknife replace leave-one-stratum-out for every `"block"` unit? |
 | [DECISION-v1.1.0-TODO-174b](#DECISION-v1.1.0-TODO-174b) | [v1.1.0-TODO-174](release_v1_1_0.md) | ZIP `~1`: make the robust score / LR / gradient its default too (reopens DECISION-v1.1.0-TODO-216)? |
@@ -35,6 +34,11 @@ Last updated 2026-11-26.
 | [DECISION-v1.0.7-TODO-188](#DECISION-v1.0.7-TODO-188) | [v1.0.7-TODO-188](release_v1_0_7.md#todo-188) | CoxPH: report the treatment estimate when only a nuisance coefficient diverges? |
 | [DECISION-v1.0.7-TODO-184](#DECISION-v1.0.7-TODO-184) | [v1.0.7-TODO-184](release_v1_0_7.md#todo-184) | Real-data crash corpus: raise the per-case limit from 60 s to 120 s once the imputation warm-up is in? |
 | [DECISION-v1.0.7-TODO-182](#DECISION-v1.0.7-TODO-182) | [v1.0.7-TODO-182](release_v1_0_7.md#todo-182) | NA warnings: once per call package-wide, or once per fit outside InferenceSurvivalKMDiff? |
+| [DECISION-v1.0.7-TODO-159](#DECISION-v1.0.7-TODO-159) | [v1.0.7-TODO-159](release_v1_0_7.md#todo-159) | Weibull `~1` model-based tests oversized from omitted covariates: accept the rows as inherent, or add robust tests? |
+| [DECISION-v1.0.7-TODO-156](#DECISION-v1.0.7-TODO-156) | [v1.0.7-TODO-156](release_v1_0_7.md#todo-156) | Quantile classes: confirm dropping the jackknife (agent's call), or keep it with a quantile-specific NA reason? |
+| [DECISION-v1.0.7-TODO-137](#DECISION-v1.0.7-TODO-137) | [v1.0.7-TODO-137](release_v1_0_7.md#todo-137) | Hurdle summaries: which sign convention for the `hurdle:` rows (P(Y = 0) as HurdlePoisson prints, or P(Y > 0) as both help pages say)? |
+| [DECISION-v1.0.7-TODO-23b](#DECISION-v1.0.7-TODO-23b) | [v1.0.7-TODO-23](release_v1_0_7.md#todo-23) | Log-link calibration data at n = 50: keep the 0.9 probability cap in the power50 / power80 cells, or shrink the effects there? |
+| [DECISION-v1.0.7-TODO-22](#DECISION-v1.0.7-TODO-22) | [v1.0.7-TODO-22](release_v1_0_7.md#todo-22) | KK risk-difference IVWC Wald test oversized at n = 50 on all KK designs: adjust the component variances, or accept the rows? |
 | [DECISION-v1.0.6-TODO-409a](#DECISION-v1.0.6-TODO-409a) | [v1.0.6-TODO-227](release_v1_0_6.md#todo-227) | Calibration planner: keep halving a dead unit's shards below 4 replicates, or rely on the 180-minute timeout alone? |
 | [DECISION-v1.0.6-TODO-409b](#DECISION-v1.0.6-TODO-409b) | [v1.0.6-TODO-227](release_v1_0_6.md#todo-227) | Calibration planner: after three dead 1-replicate shards, abandon the whole unit or only those replicates? |
 | [DECISION-v1.0.6-TODO-403](#DECISION-v1.0.6-TODO-403) | [v1.0.7-TODO-100](release_v1_0_7.md#todo-100) | Objects saved under another EDI version keep their old method code: document only, warn on load, or rebind methods? |
@@ -59,114 +63,165 @@ Last updated 2026-11-26.
 | [DECISION-v1.0.6-TODO-43](#DECISION-v1.0.6-TODO-43) | [v1.0.7-TODO-34](release_v1_0_7.md#todo-34) | Delete the exported dead kernel `compute_coxph_rand_bootstrap_cpp`, or deprecate it first? |
 | [DECISION-v1.0.6-TODO-17](#DECISION-v1.0.6-TODO-17) | [v1.0.7-TODO-14](release_v1_0_7.md#todo-14) | Calibration early stopping of clearly passing null units: settle the five design questions |
 
+
 ## v4.0.0
 
-<a id="DECISION-v4.0.0-TODO-3"></a>
-### DECISION-v4.0.0-TODO-3: Go or no-go on parametric joint multivariate models?
+<a id="DECISION-v4.0.0-TODO-5c"></a>
+### DECISION-v4.0.0-TODO-5c: NPU / AI-engine runtime adapter: pursue?
 
-- **TODO:** [v4.0.0-TODO-3](release_v4_0_0.md): **Parametric joint multivariate models**
-  (`multivariate_response_modeling.md → TODO-5`).
-- **Context:** this level is gated on a separate go/no-go. It requires v2.0.0's Levels 1-2
-  (`multivariate_response_modeling.md → TODO-2..4`: marginal + joint sandwich covariance, randomization-based joint
-  inference) and the one-`Design` named-response architecture to have shipped, and should reuse the shared C++
-  backend (v4.0.0-TODO-1) if it lands first.
-- **Options:** go (schedule the plan's TODO-5) or no-go. Details in the plan's TODO-5.
-- **Raised:** in the release file's original scoping (no date recorded).
+- **TODO:** [v4.0.0-TODO-5](release_v4_0_0.md) (compute backends; moved from v2.0.0-TODO-6 on 2026-11-27, owner request); plan gate `npu_ai_engine_optimizations.md → (no go/no-go TODO; its TODO-1 is instrumentation)` ([plan](../new_feature_plans/v4_0_0/npu_ai_engine_optimizations.md)).
+- **Context:** v2.0.0-TODO-6 lists it as an optional third backend after GPU and quantum. The plan starts by measuring real prediction shapes (TODO-1..4) before any adapter.
+- **Options:** (a) defer together with GPU; (b) go; (c) no-go.
+- **Recommendation (agent, 2026-11-27):** (a).
+- **Raised:** release file scoping, 2026-08-27 (as part of DECISION-v2.0.0-TODO-1); split out 2026-11-27 as DECISION-v2.0.0-TODO-1k, then moved with the compute-backends track to v4.0.0 the same day (owner request).
 
-## v3.0.0
+<a id="DECISION-v4.0.0-TODO-5b"></a>
+### DECISION-v4.0.0-TODO-5b: Quantum optimization hook: implement at all?
 
-<a id="DECISION-v3.0.0-TODO-16"></a>
-### DECISION-v3.0.0-TODO-16: Continuous treatments: pursue at all, and with which first-landing scope?
+- **TODO:** [v4.0.0-TODO-5](release_v4_0_0.md) (compute backends; moved from v2.0.0-TODO-6 on 2026-11-27, owner request); plan gate `quantum_upgrade.md → TODO-1` ([plan](../new_feature_plans/v4_0_0/quantum_upgrade.md)).
+- **Context:** v4.0.0-TODO-5 (formerly v2.0.0-TODO-6; quantum hook second). The plan recommends not pursuing it until its benchmark step (A1) has produced a benchmark.
+- **Options:** (a) no-go; (b) go; (c) defer until a benchmark exists.
+- **Recommendation (agent, 2026-11-27):** (a).
+- **Raised:** release file scoping, 2026-08-27 (as part of DECISION-v2.0.0-TODO-1); split out 2026-11-27 as DECISION-v2.0.0-TODO-1j, then moved with the compute-backends track to v4.0.0 the same day (owner request).
 
-- **TODO:** [v3.0.0-TODO-16](release_v3_0_0.md): `continuous_treatments.md → TODO-1`.
-- **Context:** the plan's TODO-1 is a decision gate. Independent of every other item and TODO in the v3.0.0 file.
-- **Options:** (1) pursue at all, yes or no; (2) first-landing scope: parametric-only, or parametric + GPS together.
-- **Raised:** 2026-09-11 (release file).
+<a id="DECISION-v4.0.0-TODO-5a"></a>
+### DECISION-v4.0.0-TODO-5a: GPU backends: implement at all?
 
-<a id="DECISION-v3.0.0-TODO-11"></a>
-### DECISION-v3.0.0-TODO-11: Inference plots: all 19 families / 102 classes, or a prioritized subset first?
-
-- **TODO:** [v3.0.0-TODO-11](release_v3_0_0.md): `inference_plots.md → TODO-1`.
-- **Context:** the plan's TODO-1 is a decision gate; v3.0.0-TODO-12..14 build the reporting layer and the families
-  after it.
-- **Options:** (a) pursue all 19 families / 102 classes; (b) triage to a prioritized subset first.
-- **Raised:** 2026-09-11 (release file).
-
-<a id="DECISION-v3.0.0-TODO-7"></a>
-### DECISION-v3.0.0-TODO-7: When does the shared visualization theme ship: v3.0.0, or before the v2.0.0 diagnostics plots?
-
-- **TODO:** [v3.0.0-TODO-7](release_v3_0_0.md): **Decide `edi_visualization_theme.md`'s scheduling**.
-- **Options:** (a) ship it as an ordinary v3.0.0 item; (b) pull it forward to land before or alongside
-  `release_v2_0_0.md → TODO-6i/6j/6k`, per the "Scheduling caveat" section of `edi_visualization_theme.md`.
-- **Raised:** 2026-09-10 (release file: "Not decided here").
-
-<a id="DECISION-v3.0.0-TODO-1"></a>
-### DECISION-v3.0.0-TODO-1: Post-2.0.0 decision batch: pursue Bayesian-Stan, and on which backend and approach?
-
-- **TODO:** [v3.0.0-TODO-1](release_v3_0_0.md): **Decision batch**.
-- **Context:** not yet taken for either item; neither has a Phase-0 sitting to join yet (v2.0.0's own Phase 0 does not
-  cover post-2.0.0 work). It covers both plans' own "pursue this at all?" gates. Finite mixture regression's is
-  implicitly decided by design (2026-09-10, in the scoping conversation; see that file's "Decisions Already Made").
-  Bayesian-Stan's (`bayesian_stan_primary_analysis_report.md → TODO-1`) is genuinely undecided. v3.0.0-TODO-5 (the
-  Bayesian-Stan Phase 1 plan) runs only if the answer is yes.
-- **Options (Bayesian-Stan):** pursue at all; confirm `cmdstanr` as the backend; confirm the hand-written
-  `.stan`-library approach; confirm the response-type entry order.
-- **Recommendation (release file):** revisit both once a real post-2.0.0 planning cycle opens.
-- **Raised:** release file scoping, 2026-09-10.
-
-## v2.0.0
-
-<a id="DECISION-v2.0.0-TODO-6h"></a>
-### DECISION-v2.0.0-TODO-6h: `ModelSelection` remaining response types: keep a 2.0.0 slot, or move to v1.4.0?
-
-- **TODO:** [v2.0.0-TODO-6h](release_v2_0_0.md): **`ModelSelection` Phase B — response-type coverage only**; also
-  referenced from [v1.1.0-TODO-17y](release_v1_1_0.md) (`ModelSelection` Phase A).
-- **Context:** Phase A and the selection-inclusive randomization test moved to v1.1.0-TODO-17y; only the remaining
-  response types (count, proportion, survival, ordinal) are left to `model_selection_framework.md → TODO-9` (here).
-  Its CV-fold need is solved by `resolve_resampling_unit()` and was never blocked on TODO-6e's substrate, so nothing
-  else is left to build once here.
-- **Options:** (a) keep response-type coverage alone as a 2.0.0 item; (b) move it to v1.4.0's
-  response-and-data-extensions theme. See `model_selection_framework.md`'s header.
-- **Raised:** 2026-09-06 (open question in both release files, "not yet resolved").
-
-<a id="DECISION-v2.0.0-TODO-1"></a>
-### DECISION-v2.0.0-TODO-1: The 2.0.0 decision batch for every gated track
-
-- **TODO:** [v2.0.0-TODO-1](release_v2_0_0.md): **Decision batch** for every gated 2.0.0 track.
-- **Questions (each recorded in its owning plan):** the multi-arm research question on K-arm KK; each response-shape
-  plan's TODO-1; the GPU / quantum TODO-1s; nominal's TODO-1 (with its recorded "no" recommendation: nominal goes
-  ahead only if its TODO-1 overturns it, v2.0.0-TODO-4); the audit-commissioned plans' TODO-1s (v2.0.0-TODO-2: "each
-  TODO-1 is a decision"); censored ordinal responses' TODO-1 (v2.0.0-TODO-6m: go/no-go, the closed-interval bounds
-  convention, native kernels vs delegation, first-wave membership).
-- **Context:** may be taken in the v1.1.0 Phase 0 sitting ([DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1)).
-- **Raised:** release file scoping, 2026-08-27.
-
-## v1.4.0
-
-<a id="DECISION-v1.4.0-TODO-1"></a>
-### DECISION-v1.4.0-TODO-1: The v1.4.0 Phase 0 decisions for the gated survival / censoring items
-
-- **TODO:** [v1.4.0-TODO-1](release_v1_4_0.md): **Phase 0 decisions** still open for this release's gated items.
-- **Questions:** `competing_risks → TODO-1`, `cure_fraction → TODO-1`, the interval-censored second wave (yes/no; gates
-  v1.4.0-TODO-6), `semi_continuous → TODO-1` (gates the semi-continuous half of v1.4.0-TODO-8),
-  `full_glmm_for_weibull_frailty → TODO-0`.
-- **Context:** to be taken in the v1.1.0 sitting ([DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1)).
-- **Raised:** release file scoping (no date recorded).
-
-## v1.3.0
-
-<a id="DECISION-v1.3.0-TODO-5"></a>
-### DECISION-v1.3.0-TODO-5: `ModelDiagnostics` contract decision gate (registry shape, result contract, severities, pilot families)
-
-- **TODO:** [v1.3.0-TODO-5](release_v1_3_0.md): **`ModelDiagnostics` — contract** (`model_diagnostics_framework.md →
-  TODO-1, 2, 4, 5, 6`).
-- **Questions (plan TODO-1, the decision gate):** the registry field shape (per class vs per component); the typed
-  check-result contract; the severity taxonomy and what the report does with each level; and ratify the pilot families
-  (the gate text says "the nine pilot families"; since 2026-10-22 the pilot is cut to the Incidence GLM family only,
-  v1.3.0-TODO-6, so the ratification is of that pilot).
-- **Raised:** 2026-10-20 (moved to v1.3.0 by user decision).
+- **TODO:** [v4.0.0-TODO-5](release_v4_0_0.md) (compute backends; moved from v2.0.0-TODO-6 on 2026-11-27, owner request); plan gate `gpu_optimizations.md → TODO-1` ([plan](../new_feature_plans/v4_0_0/gpu_optimizations.md)).
+- **Context:** v4.0.0-TODO-5 (formerly v2.0.0-TODO-6; GPU dispatch architecture first). The plan itself recommends trying algorithmic pruning or candidate-set restriction first and revisiting GPU only if real workloads have large n, many simulations and still need the full scan.
+- **Options:** (a) no-go for now, revisit when a benchmarked workload needs it; (b) go; (c) defer.
+- **Recommendation (agent, 2026-11-27):** (a).
+- **Raised:** release file scoping, 2026-08-27 (as part of DECISION-v2.0.0-TODO-1); split out 2026-11-27 as DECISION-v2.0.0-TODO-1i, then moved with the compute-backends track to v4.0.0 the same day (owner request).
 
 ## v1.1.0
+
+<a id="DECISION-v1.1.0-TODO-272f"></a>
+### DECISION-v1.1.0-TODO-272f: 33 public methods are documented on no help page: make some private, document them, or keep the allowlist?
+
+- **TODO:** [v1.1.0-TODO-272](release_v1_1_0.md): **Weekly class-architecture audit.**
+- **Context:** component-spliced methods were missing from their classes' help pages (about 5,000 class-method
+  pairs). `R/fast_roxygenize.R` now links each one to the page that documents it (an extension of its
+  `patched_r6_extract_inherited_methods`), and `R/EDI/tests/testthat/test-rd-component-methods-linked.R` fails on any
+  public method with no linked section. 326 class-method pairs (33 method names) are documented on no page at all;
+  they sit in `rd_component_methods_unlinked_allowlist.csv` with a reason each. Nothing was made private.
+- **The 33, as classified by the agent:**
+  - Internal, could be private (24): the 19 `*_generic` aliases (e.g. `compute_asymp_confidence_interval_generic`,
+    pinned so a class override can still call the component's version); `assert_blocking_design`,
+    `assert_equal_block_sizes`, `assert_matching_design`; `get_cmh_se_w_mat` / `inject_cmh_se_w_mat` (CMH weight-cache
+    plumbing; read by InferenceIncidCMH through the design object, written by the simulation framework, so these two
+    would need a different access path if made private).
+  - Public, need docs (9): `get_block_ids` (used in 3 vignettes), `summarize_blocks`, `is_complete_blocking_design`,
+    `add_all_subject_matched_pair_ids` (BlockingStructure in `design_blocking_abstract.R`, written with plain `#`
+    comments); `get_likelihood_components` (InferenceContinKKOLSOneLik); `get_standard_error` (public on ~45 classes,
+    documented only on InferencePropGCompMeanDiff); `compute_bootstrap_confidence_interval_{basic,bca,studentized}`
+    (InferenceSurvivalDepCensTransformRegr: their `#'` text sits in the lazy `SurvivalDepCensTransformSource` list, so
+    no page renders it; an `@R6method` block would).
+  - Separately, two pages are broken: InferenceIncidKKNewcombeRiskDiff and InferenceSurvivalKKWeibullMarginal share a
+    topic with their `*Source` list, so each page has `\usage{...Source}` and no method list (68 methods each).
+- **Options:**
+  - (a) make the 22 `*_generic` aliases and assert guards private (a public-API change: NEWS entry), document the 9,
+    and fix the two pages; the allowlist empties except the CMH pair.
+  - (b) document all 33 (internal ones marked as advanced/internal) on their source classes; no API change.
+  - (c) keep the allowlist as is; the test still blocks any new undocumented public method.
+- **Also open:** the linker falls back to linking by name (nearest R6 ancestor that documents the method, else a
+  component source class) when no page documents the exact function, e.g. an undocumented class-specific override.
+  That covers about 220 pairs that would otherwise stay unlinked, but the link can show the parent's text for an
+  override that behaves differently. Keep the fallback, or link exact matches only?
+- **Recommendation (agent):** (a) for the 19 aliases and 3 assert guards, after confirming no outside callers (none
+  in vignettes, inst or python/); document the 9 now; the two broken pages as their own bug TODO. Keep the fallback.
+- **Raised:** 2026-11-27, by the help-page agent for v1.1.0-TODO-272.
+
+<a id="DECISION-v1.1.0-TODO-272e"></a>
+### DECISION-v1.1.0-TODO-272e: Move `InferenceNonParamBootstrap`'s 9 public m-out-of-n / subsampling wrappers into the Ext lists, though it reorders the class's help page?
+
+- **TODO:** [v1.1.0-TODO-272](release_v1_1_0.md): **Weekly class-architecture audit.**
+- **Context:** the audit's large-class check flagged `InferenceNonParamBootstrap`
+  (`R/EDI/R/inference_all_abstract_non_param_boot.R`, about 2,950 lines) and its reviewer proposed moving the m-out-of-n
+  and subsampling methods into `InferenceExtMOutOfNBootstrap` / `InferenceExtPRWSubsampling`. The private `*_impl`
+  methods already live there; what remains in the class (lines ~186-630) is 9 thin public wrappers
+  (`approximate_m_out_of_n_bootstrap_distribution_beta_hat_T`, `compute_m_out_of_n_bootstrap_two_sided_pval`,
+  `compute_m_out_of_n_bootstrap_confidence_interval`, `select_optimal_m_out_of_n_bootstrap`,
+  `approximate_subsampling_distribution_beta_hat_T`, `compute_subsampling_two_sided_pval`,
+  `compute_subsampling_confidence_interval`, `select_optimal_b_subsampling`, `compute_subsampling_sensitivity`), each
+  mostly user-facing roxygen. Both Ext lists are spliced into this class only; `InferenceIncidGComp` overrides one wrapper.
+- **Why it is not a pure refactor:** roxygen (pinned 8.0.0.9000) drops inline `#'` docs on methods inside an Ext
+  list (it attaches them to the list's `@noRd` block; precedent: `InferenceExtQuantileRandCI`'s
+  `compute_rand_confidence_interval` is missing from `man/InferenceAbstractQuantileRandCI.Rd`). Keeping the docs
+  needs external `@R6method InferenceNonParamBootstrap$<m>` blocks, and `r6_extract_methods` orders methods by
+  file and line, so the 9 would move from positions 3-11 to just before `clone()` in
+  `man/InferenceNonParamBootstrap.Rd`. Runtime behaviour is unchanged in every option.
+- **Options:**
+  - (a) leave them; the audit drops the candidate. No change; the class stays large mostly because of documentation.
+  - (b) move the bodies and turn their docs into `@R6method` blocks in the Ext files. Same methods, bodies and text;
+    the help page's method index and section order change; docs sit apart from bodies; needs a pinned-roxygen
+    regen of `man/InferenceNonParamBootstrap.Rd` and a drift check.
+  - (c) move bodies with inline docs: the help page loses all 9 methods' docs ("Undocumented R6 methods"). Not viable.
+- **Recommendation (agent):** (a); (b) buys one-file-per-feature at the cost of a reordered help page and split
+  docs/bodies.
+- **Raised:** 2026-11-27, by the refactor agent for the audit's large-class verdict on `InferenceNonParamBootstrap`.
+
+<a id="DECISION-v1.1.0-TODO-272d"></a>
+### DECISION-v1.1.0-TODO-272d: Make the InferenceAsymp CI default return NA (instead of erroring) on a missing SE, so 14 duplicate `compute_asymp_confidence_interval` overrides can be deleted?
+
+- **TODO:** [v1.1.0-TODO-272](release_v1_1_0.md): **Weekly class-architecture audit.**
+- **Context:** about 14 classes carry a byte-identical `compute_asymp_confidence_interval` (assert alpha,
+  `private$shared()`, `private$compute_z_or_t_ci_from_s_and_df(alpha)`), which returns `c(NA, NA)` when the SE is
+  missing. It cannot move up: the `InferenceAsymp` default (`compute_wald_confidence_interval_impl`) calls the base
+  `get_standard_error()`, which `stop()`s on a missing, zero or non-finite SE (`R/EDI/R/inference_all_abstract_asymp.R`
+  ~114-117), and the Wald component is built from `InferenceAsymp`. A behaviour-preserving shared helper for the
+  copies is in progress separately (no decision needed for that).
+- **Options:** (a) keep the default as it is; the copies stay (as one-line helper calls). (b) change the `InferenceAsymp`
+  default to return NA instead of erroring, then delete the 14 overrides: a behaviour change for every Wald class that
+  relies on the default today (an error becomes `c(NA, NA)`), NEWS entry needed.
+- **Recommendation (agent):** (a) for now; (b) only together with a package-wide review of what a missing SE should
+  do (error vs NA), since some callers may rely on the error.
+- **Raised:** 2026-11-27, by the refactor agent for the audit's asymptotic-CI pull-up candidate.
+
+<a id="DECISION-v1.1.0-TODO-272c"></a>
+### DECISION-v1.1.0-TODO-272c: Beta / ZOIB regression: pin `InferenceRandCI`'s randomization p-value (like FractionalLogit) instead of `InferenceRand`'s?
+
+- **TODO:** [v1.1.0-TODO-272](release_v1_1_0.md): **Weekly class-architecture audit.**
+- **Context:** `InferencePropBetaRegr` and `InferencePropZeroOneInflatedBetaRegr` pin `InferenceRand`'s
+  `compute_rand_two_sided_pval`; `InferencePropFractionalLogit` pins `InferenceRandCI`'s and calls it the default for
+  migrated classes. `InferenceRandCI`'s version (`R/EDI/R/inference_all_abstract_rand_ci.R:99`) wraps `InferenceRand`'s
+  and adds only incidence-specific steps (Zhang exact-test dispatch through `type` / `args_for_type`, an incidence
+  nonzero-delta refusal).
+- **Evidence (2026-11-27, agent):** for proportion responses the p-values are identical (Beta seed 1 delta 0:
+  0.2549 both; seed 7 delta 0.2: 0.8235 both; ZOIB 0.2549 / 0.6863 both, r = 101). The only difference is the
+  signature: with the RandCI pin, passing `type` or `args_for_type` on a proportion response stops with "Randomization
+  type dispatch is only supported for incidence outcomes"; with the current pin it stops with R's "unused argument".
+- **Options:** (a) keep the current pin (no change); (b) switch Beta/ZOIB to the RandCI pin for consistency with
+  FractionalLogit (same p-values, clearer error message, one consistent rule for proportion classes).
+- **Recommendation (agent):** (b), low risk; it is now a one-line change since the shared overrides constant
+  `prop_beta_family_overrides` exists (Beta/ZOIB shared-constants refactor, 2026-11-27).
+- **Raised:** 2026-11-27, by the Beta/ZOIB shared-constants refactor agent.
+
+<a id="DECISION-v1.1.0-TODO-272b"></a>
+### DECISION-v1.1.0-TODO-272b: Class-architecture audit: keep the provisional thresholds, or retune before the first scheduled run?
+
+- **TODO:** [v1.1.0-TODO-272](release_v1_1_0.md): **Weekly class-architecture audit: inheritance, components, mixins
+  and overrides.** Plan: `../new_feature_plans/v1_1_0/class_architecture_audit.md` ("As built").
+- **Context:** the plan's Phase 0 said the owner picks the thresholds before the Claude stage is wired. The audit was
+  implemented in one go on 2026-11-26 with provisional thresholds in
+  `R/package_metadata/audits/class_architecture_rules.json`, so the first scheduled run (Saturday 07:07 UTC) sends
+  every candidate they produce to Sonnet, at most 64 a run.
+- **Evidence (2026-11-26, agent; installed EDI 1.0.5, 167 classes):** 75 candidates: 33 pull-up (same body of >= 6
+  lines on >= 2 classes under an intermediate ancestor, or >= 3 under the root), 12 no-op `initialize` overrides, 9
+  defeat-parent (>= 90% of >= 3 direct children override), 7 redundant-override, 7 large-class (> 40 own methods; >
+  150 for a root), 3 component-set (>= 4 classes, >= 2 components), 2 thin-abstract, 1 deep-chain (> 5 levels), 1
+  stop-override, 0 mined-pair (>= 5 classes, >= 90%). The backlog clears in two weekly runs. Five mechanical
+  mixin-contract findings are not affected by thresholds.
+- **Update 2026-11-26 (agent, owner-requested local run):** after the run, three check filters were added (spliced
+  pull-ups, abstract `stop()` stubs, documented `initialize`): 75 -> 27 candidates; see the plan's "As built". The
+  numeric thresholds below are unchanged.
+- **Options:** (a) keep the provisional thresholds; review the verdict mix at Phase 4 (after four runs) and retune
+  then. (b) retune now: e.g. `pull_up_min_lines` 6 -> 10 (33 -> 24 pull-ups, measured), drop `noop-override` for
+  `initialize` (12 candidates, often kept for roxygen signatures), `large_class_own_methods` 40 -> 60 (7 -> 2
+  large classes, measured). (c) run the first
+  scheduled pass with `scope: none` (detection only, no Claude) and decide from the issue it posts.
+- **Recommendation (agent):** (a). The cost is bounded (8 Sonnet batches and 1 Opus batch a run), the backlog clears
+  in two runs, and an `intentional` verdict is recorded once and never asked again.
+- **Raised:** 2026-11-26, by the agent that implemented the audit, at the owner's request.
 
 <a id="DECISION-v1.1.0-TODO-268"></a>
 ### DECISION-v1.1.0-TODO-268: Turn on the sequential-MC early stop for the standalone randomization p-value (p-values change), and for which classes?
@@ -251,8 +306,12 @@ Last updated 2026-11-26.
       + classical-fallback spec, §I.7 there);
   10. `interval_censored_survival_response_type_report.md → TODO-1` (second-wave semiparametric yes/no).
 - **Also joins this sitting:** the decision batches the v1.1.0 file defers to Phase 0 (v1.1.0-TODO-20, -21; the
-  v1.3.0 many-by-many TODO-1), [DECISION-v1.4.0-TODO-1](#DECISION-v1.4.0-TODO-1) and possibly
-  [DECISION-v2.0.0-TODO-1](#DECISION-v2.0.0-TODO-1).
+  v1.3.0 many-by-many TODO-1), [DECISION-v1.4.0-TODO-1](COMPLETED_DECISIONS.md#DECISION-v1.4.0-TODO-1) (ruled
+  2026-11-27: go on all five) and [DECISION-v2.0.0-TODO-1](release_v2_0_0.md) (split and ruled 2026-11-27 as
+  DECISION-v2.0.0-TODO-1a..1h; its GPU / quantum / NPU gates moved to v4.0.0 as DECISION-v4.0.0-TODO-5a..5c).
+- **Already ruled elsewhere (2026-11-27):** step 9b (`quantum_upgrade.md → TODO-1`) is now
+  [DECISION-v4.0.0-TODO-5b](#DECISION-v4.0.0-TODO-5b) (pending, v4.0.0); step 10 (the interval-censored second wave)
+  was ruled "go" in [DECISION-v1.4.0-TODO-1](COMPLETED_DECISIONS.md#DECISION-v1.4.0-TODO-1).
 - **Raised:** release file scoping, 2026-08-18.
 
 ## v1.0.7
@@ -318,6 +377,144 @@ Last updated 2026-11-26.
 - **Recommendation (agent):** (a): the warning on the call that returns the NA is the one a user reliably sees;
   resampling inner loops stay silent either way.
 - **Raised:** 2026-11-26, by the agent fixing v1.0.7-TODO-182.
+
+<a id="DECISION-v1.0.7-TODO-159"></a>
+### DECISION-v1.0.7-TODO-159: Weibull `~1` model-based tests oversized from omitted covariates: accept the rows as inherent, or add robust tests?
+
+- **TODO:** [v1.0.7-TODO-159](release_v1_0_7.md#todo-159): **`InferenceSurvivalWeibullRegr`: Wald / LR / gradient oversized at n = 1000 with `~1`, and score oversized at every n.**
+- **Context:** unlike v1.0.7-TODO-23 / -169, the study's survival data ARE the class's model (Weibull AFT in the five
+  covariates, `cal_gen_y()`), so `CAL_DGP_BY_CLASS` is not the lever: `~.` is nominal. The excess comes from `~1`
+  itself: dropping prognostic covariates turns the times into a Weibull mixture (fitted shape 1.12 vs 1.5), and the
+  Weibull AFT, not being a canonical GLM, then has a model-based variance for beta_T that is too small even under the
+  sharp null with randomized treatment. The class matches `survival::survreg` rejection for rejection. Precedents:
+  HurdlePoisson `~1` got robust tests by default ([DECISION-v1.1.0-TODO-174](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-174));
+  Weibull-frailty `~1` on matched designs was ruled inherent ([DECISION-v1.1.0-TODO-184](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-184)).
+- **Options:**
+  (a) Rule the `~1` cells inherent misspecification: the confirmed `~1` rows go into `calibration_study_accepted.csv`
+  citing v1.0.7-TODO-159, with a "Covariates omitted" paragraph in the class roxygen. No result changes.
+  (b) Add robust likelihood tests to `InferenceSurvivalWeibullRegr` through the v1.1.0-TODO-174 machinery
+  (`score_contributions` in `get_likelihood_test_spec()` plus `supports_robust_likelihood_tests()`; the
+  right-censored per-subject scores are closed form, interval-censored ones need the general kernel) and a sandwich
+  Wald SE. Opt-in leaves the default rows failing (then also (a)); as the default it changes results for every
+  Weibull user, `~.` included (robust 0.045-0.068 there, no worse than model-based).
+  (c) Both: (a) now, (b) as a v1.1.0 item covering the Weibull family (WeibullRegr and the frailty classes).
+- **Evidence (2026-11-27, agent; table in the TODO):** FixedBernoulli n = 1000 `~1`, all four tests 0.088 (campaign
+  seeds, 400 reps) / 0.074 (fresh seeds, 500 reps); hand-coded sandwich score 0.065 / 0.056, `survreg(robust = TRUE)`
+  Wald 0.060 / 0.050. `~.`: 0.045 / 0.062. Rerandomization@0.2 n = 1000 `~1`: 0.047-0.050 (balance masks it).
+- **Recommendation (agent):** (c). The `~1` excess is the model, not the code, and a 0.07-0.09 size is within what
+  DECISION-v1.1.0-TODO-184 accepted; robust tests are worth having but are a feature, not a 1.0.7 fix.
+- **Raised:** 2026-11-27, by the agent investigating v1.0.7-TODO-159 / -160 / -161.
+
+<a id="DECISION-v1.0.7-TODO-156"></a>
+### DECISION-v1.0.7-TODO-156: Quantile classes: confirm dropping the jackknife (agent's call), or keep it with a quantile-specific NA reason?
+
+- **TODO:** [v1.0.7-TODO-156](release_v1_0_7.md#todo-156): **The quantile classes offer a jackknife that is NA on clean data, and the warning blames separation.**
+- **Context:** `InferenceContinQuantileRegr`, `InferencePropQuantileRegr` and the four KK quantile classes
+  (Contin/Prop x IVWC/OneLik) composed the `Jackknife` component. On clean interior data (n = 60, Bernoulli design,
+  seed 1) both non-KK classes return an NA jackknife-Wald CI with reason `jackknife_extreme_summary`, whose text said
+  the cause is "typical[ly]" separation. The delete-1 jackknife variance is inconsistent for sample quantiles
+  (Efron 1982, ch. 3; Shao & Tu 1995): the leave-one-out quantile takes only a couple of distinct values, so the
+  jackknife SE does not converge and the bias-vs-SE guard trips often.
+- **Options:**
+  (a) **Implemented 2026-11-27 (agent's judgment call):** drop the `Jackknife` component from the six classes (class
+  definitions and `inference_class_registry.R`). `compute_jackknife_*` and `approximate_jackknife_distribution_beta_hat_T`
+  disappear from these classes, `supports("jackknife")` is FALSE, `InferenceSuite` schedules no jackknife task, and the
+  small-sample help table loses its jackknife row on the next roxygen run. BCa bootstrap CIs are unaffected (their
+  acceleration jackknife is NonparametricBootstrap's private helper). Breaking for any user who called the quantile
+  jackknife, but those calls were unreliable anyway.
+  (b) Keep the jackknife and add a quantile-specific NA reason (e.g. `jackknife_nonsmooth_quantile`) with its own
+  text, or always report NA like the Wilcoxon classes (`jackknife_always_nonestimable() = TRUE`). No API change, but the
+  classes keep advertising a procedure that is not valid for them.
+  Either way the generic `jackknife_extreme_summary` text now names separation as one possible cause among others
+  (done, applies to every class).
+- **Evidence:** repro above; `tests/testthat/test-quantile-classes-offer-no-jackknife.R` (48 expectations, pass).
+- **Recommendation (agent):** (a). A procedure that is inconsistent for the estimator should not be offered; the
+  delete-d (d ~ sqrt(n)) jackknife would be valid but is a feature, not a 1.0.7 fix, and m-out-of-n / subsampling
+  already cover that ground for these classes.
+- **Raised:** 2026-11-27, by the agent fixing v1.0.7-TODO-156.
+
+<a id="DECISION-v1.0.7-TODO-137"></a>
+### DECISION-v1.0.7-TODO-137: Hurdle summaries: which sign convention for the `hurdle:` rows (P(Y = 0) as HurdlePoisson prints, or P(Y > 0) as both help pages say)?
+
+- **TODO:** [v1.0.7-TODO-137](release_v1_0_7.md#todo-137): **`get_summary()` SEs disagree with the Wald SE for ZIP, HurdlePoisson and KK GLMM, and are all NA for HurdleNegBin.**
+- **Context:** the fix gave `InferenceCountHurdleNegBin` a `get_summary()` table with HurdlePoisson's row labels
+  (`conditional:<name>`, `hurdle:<name>`). Both help pages define the hurdle part as
+  P(Y > 0) = logit^-1(X^h gamma^h). HurdleNegBin's `hurdle:` rows print that gamma^h
+  (its kernel's `hurdle_b`). HurdlePoisson's `hurdle:` rows print the joint kernel's zero-part coefficients, which
+  model P(Y = 0) (`zero_augmented_poisson_mean_from_theta()`: `pi = plogis(Xzi %*% b_zi)` is P(Y = 0) for a
+  hurdle), i.e. -gamma^h. On the same data the two tables' `hurdle:` rows have equal magnitudes and SEs
+  (within 1%) and opposite signs (`hurdle:(Intercept)` -0.442 for HurdlePoisson, +0.442 for HurdleNegBin).
+- **Options:** (a) keep both as they are (agent's interim choice): HurdleNegBin matches its own help page,
+  HurdlePoisson does not, and the two tables disagree in sign; (b) negate HurdlePoisson's printed `hurdle:` rows so
+  both print gamma^h as documented (a printed-output change for HurdlePoisson; its internals and
+  `zero_coefficients` stay as they are); (c) negate HurdleNegBin's rows to match HurdlePoisson and change both help
+  pages to define the hurdle part as P(Y = 0) (`pscl::hurdle()` reports its zero hurdle as P(Y > 0), `glmmTMB`'s
+  `ziformula` with a truncated family as P(Y = 0), so either has precedent).
+- **Evidence:** scratch run 2026-11-27 on the zero-augmented data of
+  `tests/testthat/test-count-get-summary-treatment-se-matches-wald.R` (n = 120, `~ x1 + x2`, seed 1).
+- **Recommendation (agent):** (b): one convention, the documented one, with the smallest change.
+- **Raised:** 2026-11-27, by the agent fixing v1.0.7-TODO-137.
+
+<a id="DECISION-v1.0.7-TODO-23b"></a>
+### DECISION-v1.0.7-TODO-23b: Log-link calibration data at n = 50: keep the 0.9 probability cap in the power50 / power80 cells, or shrink the effects there?
+
+- **TODO:** [v1.0.7-TODO-23](release_v1_0_7.md#todo-23): **`InferenceIncidLogBinomial`: score test oversized at n = 1000.**
+- **Context:** implementing [DECISION-v1.0.7-TODO-23](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-23) (log-link data
+  for the log-binomial class), the agent chose `incidence_log`: P(y = 1) = min(exp(-1.2 + 0.2 eta), 0.9), with the
+  study's incidence effects scaled by 3.114 so the class's power cells sit near 20 / 50 / 80% (log risk ratio
+  0.21 / 0.38 / 0.54 at n = 200). The local alternatives at n = 50 need log risk ratios 0.75 (power50) and 1.07
+  (power80), which no log-link model with prognostic covariates can carry below probability 1: the cap binds for 12%
+  and 66% of treated subjects there (0.25% at n = 50 power20, at most 1.2% at n = 200, never under the null). Those
+  two cells are then not log-link data, and their truths reflect the cap (`~.` 0.70 / 0.91 vs log risk ratio 0.75 / 1.07).
+- **Options:**
+  (a) Keep the cap (as implemented): power near target at every n; the two n = 50 cells measure the class on capped
+  data, where the log-link MLE is often at the boundary (as v1.0.7-TODO-7 / v1.1.0-TODO-178 already cover at n = 50).
+  (b) Shrink the effect for this dgp at n = 50 only (e.g. a log risk ratio <= 0.4 there): data stay log-link, but the
+  class's n = 50 power cells sit well below 50 / 80%.
+  (c) Drop the n = 50 power50 / power80 cells for this class (null and power20 kept).
+- **Recommendation (agent):** (a); the null cells, which are what v1.0.7-TODO-23 is about, are unaffected.
+- **Raised:** 2026-11-27, by the agent implementing DECISION-v1.0.7-TODO-23.
+
+<a id="DECISION-v1.0.7-TODO-22"></a>
+### DECISION-v1.0.7-TODO-22: KK risk-difference IVWC Wald test oversized at n = 50 (all KK designs): adjust the component variances, or accept the rows?
+
+- **TODO:** [v1.0.7-TODO-22](release_v1_0_7.md#todo-22): **`InferenceIncidKKNewcombeRiskDiff`: Wald size 0.159,
+  coverage 0.841 at n = 50 on `DesignSeqOneByOneKK21stepwise`.**
+- **Context:** not a bug and not specific to KK21stepwise. At n = 50 every KK design leaves a reservoir of about 10
+  subjects (~5 per arm; mean 11.9 on KK14, 9.9 on KK21, 10.2 on KK21stepwise). The reservoir component's plug-in
+  binomial variance pT(1-pT)/nRT + pC(1-pC)/nRC is biased low (factor (n-1)/n) and correlated with the estimate, so
+  that component alone rejects 16-22% of the time under the null; inverse-variance weighting with the estimated
+  variances then hands it extra weight exactly when its variance is underestimated, and V1 V2 / (V1 + V2) ignores the
+  weights' noise. The combined SE is about 20% too small (mean SE 0.126 vs SD of the estimate 0.149-0.159). The
+  matched component alone is close to nominal (0.055-0.088). KK21 and KK21stepwise are hit slightly harder than KK14
+  only because their reservoirs are smaller. The method choice overlaps v1.0.7-TODO-64 (implement real Newcombe
+  intervals for the components, or rename the class).
+- **Options:**
+  (a) Agresti-Caffo-type adjustment in `shared_combined()` / `compute_weighted_estimate_ivwc()`: reservoir
+  (y+1)/(n+2) per arm, matched (d+0.5)/(m+1) per discordant cell, Wald variances at the adjusted proportions. Size
+  0.040-0.058 at n = 50; changes the point estimate slightly (shrinks toward 0) and every Wald / bootstrap result of
+  this class, so NEWS and a recalibration are needed. Coverage under alternatives not yet checked.
+  (b) Weights and SE from null-type variances (McNemar (p10 + p01)/m, pooled-p reservoir variance): size
+  0.035-0.048, point estimate unchanged when weights are equal, but the CI is then a null-variance Wald interval, less
+  natural away from 0.
+  (c) Unbiased (n-1) variances only: size 0.083-0.093, still above the 0.10/0.05 band edge on some designs; not
+  enough on its own.
+  (d) Implement the real Newcombe components (v1.0.7-TODO-64): fixes the name too, but there is no closed-form IVWC
+  of two Wilson intervals; needs a design choice (e.g. MOVER-style combination) and its own calibration.
+  (e) Accept the n = 50 Wald rows on all three KK designs citing v1.0.7-TODO-22 (KK14 and KK21 rows would need
+  adding) and document the small-reservoir behavior in the roxygen.
+- **Evidence (2026-11-27, 400 replicates per design, campaign seeds `cal_study_seed("incidence", 50, 1:400)`, null,
+  `~1`, `load_all(compile = FALSE)`; scripts in the agent's scratchpad `repro.R`, `alt.R`):** current Wald size KK14
+  0.105, KK21 0.1225, KK21stepwise 0.1225 (MCSE ~0.016); reservoir-only 0.163 / 0.223 / 0.183; matched-only 0.088 /
+  0.063 / 0.055; option (a) 0.058 / 0.040 / 0.040; (b) 0.048 / 0.035 / 0.038; (c) 0.093 / 0.088 / 0.083. The
+  campaign's 0.159 on KK21stepwise is higher than this reproduction's 0.1225 (installed vs checkout EDI, or confirm
+  seeds); the campaign not flagging KK21 / KK14 at n = 50 looks like sampling near the cap, not a design difference.
+  n = 200 (150 replicates, MCSE ~0.018): current Wald size 0.047 / 0.067 / 0.067 with ~93 pairs and ~14 reservoir
+  subjects, so the excess is a small-reservoir, small-n effect that fades once the matched part dominates.
+- **Recommendation (agent):** (a), decided together with v1.0.7-TODO-64 (it is a standard small-sample correction,
+  keeps the Wald/IVWC structure and moves size into 0.04-0.06); (e) if the owner wants no method change before
+  v1.0.7-TODO-64 is settled.
+- **Raised:** 2026-11-27, by the agent investigating v1.0.7-TODO-22.
 
 ## v1.0.6
 

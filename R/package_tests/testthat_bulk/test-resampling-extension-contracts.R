@@ -119,7 +119,6 @@ test_that("m-out-of-n and PRW extensions validate scaling, centering, and sizes"
 test_that("abstract summary and KK compound ladders expose their defining contracts", {
 	expect_identical(EDI:::InferenceMLEorKMSummaryTable$get_inherit(), EDI:::InferenceAsymp)
 	expect_identical(EDI:::InferenceKKPassThroughCompound$get_inherit(), EDI:::InferenceParamBootstrap)
-	expect_identical(EDI:::InferenceKKPassThroughCompoundNoParamBootstrap$get_inherit(), EDI:::InferenceAsympLik)
 	expect_true("compute_estimate_with_bootstrap_weights" %in% names(EDI:::InferenceKKPassThroughCompound$public_methods))
 	expect_true("compute_asymp_confidence_interval" %in% names(EDI:::InferenceMLEorKMSummaryTable$public_methods))
 })

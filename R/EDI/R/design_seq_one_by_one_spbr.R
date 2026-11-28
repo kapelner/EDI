@@ -38,12 +38,12 @@
 #' \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}). A stratum with one block
 #' contributes nothing. The jackknife-Wald test and interval use the t distribution with
 #' \eqn{\sum_h (n_h - 1)} degrees of freedom, \eqn{n_h} the number of blocks in stratum
-#' \eqn{h} (v1.0.6-TODO-165). Before EDI 1.0.6 a replicate deleted a whole stratum, which
-#' left only 2-4 replicates on typical data (v1.0.6-TODO-1).
+#' \eqn{h}. Before EDI 1.0.6 a replicate deleted a whole stratum, which
+#' left only 2-4 replicates on typical data.
 #' When any stratum holds fewer than 10 permuted-block units, the automatic unit is one subject
 #' within its stratum instead (\code{unit = "observation_within_block"}, the same stratified
 #' jackknife with subjects as units): with few blocks in a stratum the permuted-block
-#' jackknife-Wald test was too liberal (v1.0.7-TODO-122). An explicit
+#' jackknife-Wald test was too liberal. An explicit
 #' \code{unit = "permuted_block"} still deletes permuted blocks.
 #'
 #' @references Zelen, M. (1974). "The randomization and stratification of patients to
@@ -79,6 +79,15 @@ DesignSeqOneByOneSPBR = define_design_class(
 		#' @param missingness_method How to handle missing values in covariates.
 		#' @param design_formula A formula object.
 		#' @param seed Integer seed for reproducibility.
+		#' @param sequential_imputation How missing covariate values are imputed as subjects arrive
+		#'   (with \code{missingness_method = "impute"}). \code{"incremental"} (default) imputes each new
+		#'   arrival with the forests of the last full imputation and refits them once \code{t} has grown
+		#'   by \code{imputation_refit_proportion}, using only subjects \code{1..t}: fast, but earlier
+		#'   subjects keep their imputed values between refits. \code{"full"} re-imputes all \code{t}
+		#'   rows at every arrival: exact but slow (about one random-forest imputation per arrival).
+		#'   This design's rule does not read the covariate model matrix, so it only stores the setting.
+		#' @param imputation_refit_proportion With \code{"incremental"}, refit the imputation forests once
+		#'   \code{t} has grown by this proportion since the last fit (default \code{0.25}). A number > 0.
 		#'
 		#' @return  A new `DesignSeqOneByOneSPBR` object
 		initialize = function(
@@ -92,13 +101,18 @@ DesignSeqOneByOneSPBR = define_design_class(
 						verbose = FALSE,
 				missingness_method = "impute",
 				design_formula = ~ .,
-				seed = NULL
+				seed = NULL,
+				sequential_imputation = c("incremental", "full"),
+				imputation_refit_proportion = 0.25
 			) {
-			super$initialize(response_type, prob_T, include_is_missing_as_a_new_feature, n, verbose, missingness_method, design_formula, seed = seed)
+			super$initialize(response_type, prob_T, include_is_missing_as_a_new_feature, n, verbose, missingness_method, design_formula, seed = seed, sequential_imputation = sequential_imputation, imputation_refit_proportion = imputation_refit_proportion)
 			private$blocking_capable = TRUE
 			private$strata_cols = strata_cols
 			private$block_size = as.integer(block_size)
 			private$uses_covariates = TRUE
+			# v1.0.7-TODO-185: the rule reads the raw strata (Xraw), never the imputed model matrix, so arrivals
+			# skip the per-arrival covariate imputation (as Pocock-Simon does); assignments are unchanged.
+			private$assignment_rule_reads_model_matrix = FALSE
 			private$sequential_bootstrap_whole_group = TRUE
 			# v1.0.6-TODO-218: a plain list, not an environment. R6's clone(deep = TRUE) and the
 			# v1.0.6-TODO-196 rollback snapshot copy fields by reference, so an environment was

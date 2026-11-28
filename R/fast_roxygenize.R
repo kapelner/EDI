@@ -65,6 +65,9 @@ load_source_with_filenames = function(path) {
 original_object_defaults_r6class = roxygen2:::object_defaults.r6class
 patched_object_defaults_r6class = function(x, block) {
 	assign("file", block$file, envir = .fast_roxygenize_current_block_file)
+	# Recorded for the component-method index below: a class whose block is
+	# @noRd or @rdname'd into another topic has no page of its own to link to.
+	assign("own_page", !roxygen2:::block_has_tags(block, c("noRd", "rdname")), envir = .fast_roxygenize_current_block_file)
 	original_object_defaults_r6class(x, block)
 }
 # `object_defaults` dispatches via UseMethod(), which resolves `object_defaults.r6class`
@@ -178,6 +181,7 @@ patched_extract_r6_methods = function(x) {
 		methods$file[match("initialize", methods$name)]
 	}
 	if (is.na(class_file)) {
+		record_r6_documented_methods(x, methods$name)
 		return(methods)
 	}
 	classname = x$classname
@@ -186,7 +190,169 @@ patched_extract_r6_methods = function(x) {
 	} else {
 		character(0)
 	}
-	methods[is.na(methods$file) | methods$file == class_file | methods$name %in% r6method_names, , drop = FALSE]
+	methods = methods[is.na(methods$file) | methods$file == class_file | methods$name %in% r6method_names, , drop = FALSE]
+	record_r6_documented_methods(x, methods$name)
+	methods
+}
+
+# ---------------------------------------------------------------------------
+# Component methods on the composing class's page (v1.1.0-TODO-272).
+#
+# The two filters above (strip_lazy_component_stubs() and the own-file filter
+# in patched_extract_r6_methods()) keep each component method's section on the
+# ONE page that defines it (InferenceAsympLik, InferenceJackknife, ...). Their
+# side effect: a class that gets those methods by splicing components in via
+# define_inference_class()/define_design_class() listed them nowhere -- no
+# section, no "inherited" entry, no link. Roxygen's inherited-method list only
+# walks the R6 parent chain.
+#
+# The fix keeps the filters and extends the inherited-method list instead:
+# every public method of the class that has no section on its own page is
+# listed, under roxygen's own inherited-methods rendering, as coming from the
+# class whose page DOES have a section for that exact function (same srcref
+# file and line, lazy stubs resolved through the component registry). R6
+# parent-chain entries that point at a parent page without a section for the
+# method are re-pointed the same way. When no page documents that exact
+# function (an undocumented class-specific override), the link falls back by
+# name to the nearest R6 ancestor documenting the method, else to an inference
+# component's source class (the generic contract). Methods documented on no
+# page are left as roxygen had them (R/EDI/tests/testthat/
+# test-rd-component-methods-linked.R and its allowlist CSV list them). Added
+# groups render as "+ inherited public methods from <Source>", after the real
+# R6 chain, sources in alphabetical order, names ascending within a group.
+#
+# patched_extract_r6_methods() runs for every R6 block at parse time, before
+# any Rd is formatted, so by the time r6_extract_inherited_methods() runs the
+# index below holds every class's documented-method set.
+.fast_roxygenize_r6_index = new.env(parent = emptyenv())
+
+record_r6_documented_methods = function(x, method_names) {
+	classname = x$classname
+	if (is.null(classname) || is.na(classname)) return(invisible())
+	own_page = get0("own_page", envir = .fast_roxygenize_current_block_file, inherits = FALSE, ifnotfound = TRUE)
+	block_file = get0("file", envir = .fast_roxygenize_current_block_file, inherits = FALSE, ifnotfound = NA_character_)
+	assign(classname, list(generator = x, documented = unique(method_names), own_page = isTRUE(own_page),
+		file = if (is.na(block_file)) NA_character_ else basename(block_file)),
+		envir = .fast_roxygenize_r6_index)
+	invisible()
+}
+
+# The function a public method really runs: lazy component stubs carry no
+# srcref, so follow their component name to the registry entry's source object.
+resolve_r6_component_function = function(fn, method_name, env, depth = 0L) {
+	while (is.function(fn) && depth < 10L) {
+		component_name = attr(fn, "inference_lazy_component_stub", exact = TRUE)
+		if (is.null(component_name)) return(fn)
+		registry = get0("EDI_INFERENCE_COMPONENTS", envir = env, inherits = TRUE)
+		if (!is.environment(registry) || !exists(component_name, envir = registry, inherits = FALSE)) return(NULL)
+		meta = get(component_name, envir = registry, inherits = FALSE)
+		source = if (is.character(meta$source_name)) get0(meta$source_name, envir = env, inherits = TRUE) else NULL
+		fn = if (inherits(source, "R6ClassGenerator")) {
+			source$public_methods[[method_name]]
+		} else if (is.list(source)) {
+			source$public[[method_name]]
+		} else {
+			NULL
+		}
+		depth = depth + 1L
+	}
+	if (is.function(fn)) fn else NULL
+}
+
+r6_method_srcref_key = function(fn) {
+	ref = if (is.function(fn)) utils::getSrcref(fn) else NULL
+	if (is.null(ref)) return(NA_character_)
+	paste0(utils::getSrcFilename(ref), ":", utils::getSrcLocation(ref))
+}
+
+# The function behind public method `name` of generator `gen` (own level
+# first, then up the R6 parent chain), lazy stubs resolved.
+r6_generator_public_function = function(gen, name) {
+	while (inherits(gen, "R6ClassGenerator")) {
+		fn = gen$public_methods[[name]]
+		if (!is.null(fn)) return(resolve_r6_component_function(fn, name, gen$parent_env))
+		gen = gen$get_inherit()
+	}
+	NULL
+}
+
+r6_generator_public_names = function(gen) {
+	out = character()
+	while (inherits(gen, "R6ClassGenerator")) {
+		out = union(out, names(gen$public_methods))
+		gen = gen$get_inherit()
+	}
+	setdiff(out, roxygen2:::default_r6_methods())
+}
+
+# Classes whose page has a section for method `name` with this srcref key.
+.fast_roxygenize_r6_owner_cache = new.env(parent = emptyenv())
+r6_documenting_classes = function(name, key) {
+	if (is.na(key)) return(character())
+	cache_key = paste0(name, "@", key)
+	hit = get0(cache_key, envir = .fast_roxygenize_r6_owner_cache, inherits = FALSE)
+	if (!is.null(hit)) return(hit)
+	owners = character()
+	for (cls in sort(ls(.fast_roxygenize_r6_index))) {
+		entry = get(cls, envir = .fast_roxygenize_r6_index, inherits = FALSE)
+		if (!entry$own_page || !(name %in% entry$documented)) next
+		fn = r6_generator_public_function(entry$generator, name)
+		if (identical(r6_method_srcref_key(fn), key)) owners = c(owners, cls)
+	}
+	assign(cache_key, owners, envir = .fast_roxygenize_r6_owner_cache)
+	owners
+}
+
+# Pick the page to link for method `name` of class `gen`: an R6 ancestor that
+# documents it (nearest first), else the class whose own file defines it,
+# else the first alphabetically. NA when no page documents it.
+r6_component_method_owner = function(gen, name, chain) {
+	fn = r6_generator_public_function(gen, name)
+	key = r6_method_srcref_key(fn)
+	owners = setdiff(r6_documenting_classes(name, key), gen$classname)
+	if (!length(owners)) {
+		# No page documents this exact function (the class overrides it in a
+		# file of its own without documenting it). Link the generic API doc
+		# instead, by name: the nearest R6 ancestor that documents the method,
+		# else an inference component's source class (InferenceAsymp,
+		# InferenceRand, ...), whose section describes the shared contract.
+		by_name = setdiff(r6_documenting_classes_by_name(name), gen$classname)
+		in_chain = chain[chain %in% by_name]
+		if (length(in_chain)) return(in_chain[[1L]])
+		sources = by_name[by_name %in% r6_component_source_classes(gen$parent_env)]
+		if (length(sources)) return(sources[[1L]])
+		return(NA_character_)
+	}
+	in_chain = chain[chain %in% owners]
+	if (length(in_chain)) return(in_chain[[1L]])
+	src_file = sub(":[0-9]+$", "", key)
+	defining = owners[vapply(owners, function(cls) {
+		identical(r6_class_block_file(cls), src_file)
+	}, logical(1))]
+	if (length(defining)) return(defining[[1L]])
+	owners[[1L]]
+}
+
+r6_documenting_classes_by_name = function(name) {
+	out = character()
+	for (cls in sort(ls(.fast_roxygenize_r6_index))) {
+		entry = get(cls, envir = .fast_roxygenize_r6_index, inherits = FALSE)
+		if (entry$own_page && name %in% entry$documented) out = c(out, cls)
+	}
+	out
+}
+
+r6_component_source_classes = function(env) {
+	registry = get0("EDI_INFERENCE_COMPONENTS", envir = env, inherits = TRUE)
+	if (!is.environment(registry)) return(character())
+	sort(unique(unlist(lapply(as.list(registry), function(meta) {
+		if (is.character(meta$source_name)) meta$source_name else NULL
+	}), use.names = FALSE)))
+}
+
+r6_class_block_file = function(cls) {
+	entry = get0(cls, envir = .fast_roxygenize_r6_index, inherits = FALSE)
+	if (is.null(entry)) NA_character_ else entry$file
 }
 unlockBinding("extract_r6_methods", asNamespace("roxygen2"))
 assign("extract_r6_methods", patched_extract_r6_methods, envir = asNamespace("roxygen2"))
@@ -220,15 +386,56 @@ lockBinding("r6_extract_superclasses", asNamespace("roxygen2"))
 original_r6_extract_inherited_methods = roxygen2:::r6_extract_inherited_methods
 patched_r6_extract_inherited_methods = function(r6data) {
 	inherited = original_r6_extract_inherited_methods(r6data)
-	if (length(inherited$package) == 0) {
-		return(inherited)
-	}
 	current_package = roxygen2:::roxy_meta_get("current_package")
 	if (is.null(current_package) || is.na(current_package) || !nzchar(current_package)) {
 		current_package = .fast_roxygenize_package_name
 	}
-	inherited$package[is.na(inherited$package) | !nzchar(inherited$package)] = current_package
-	inherited
+	if (length(inherited$package) > 0) {
+		inherited$package[is.na(inherited$package) | !nzchar(inherited$package)] = current_package
+	}
+	add_component_method_links(r6data, inherited, current_package)
+}
+
+# See the "Component methods on the composing class's page" block above.
+add_component_method_links = function(r6data, inherited, current_package) {
+	self = r6data$self
+	classname = unique(stats::na.omit(self$class))
+	if (length(classname) != 1L) return(inherited)
+	entry = get0(classname, envir = .fast_roxygenize_r6_index, inherits = FALSE)
+	if (is.null(entry)) return(inherited)
+	gen = entry$generator
+	chain = as.character(r6data$super$classes$classname %||% character())
+	chain_package = as.character(r6data$super$classes$package %||% character())
+	chain_package[is.na(chain_package) | !nzchar(chain_package)] = current_package
+	own = self$name[self$type == "method"]
+
+	rows = data.frame(package = as.character(inherited$package), classname = as.character(inherited$classname),
+		name = as.character(inherited$name), stringsAsFactors = FALSE)
+	documents = function(cls, name) {
+		e = get0(cls, envir = .fast_roxygenize_r6_index, inherits = FALSE)
+		!is.null(e) && e$own_page && name %in% e$documented
+	}
+	# R6 parent-chain entries whose parent page has no section for the method.
+	for (i in seq_len(nrow(rows))) {
+		if (!identical(rows$package[i], current_package) || documents(rows$classname[i], rows$name[i])) next
+		owner = r6_component_method_owner(gen, rows$name[i], chain)
+		if (!is.na(owner)) rows$classname[i] = owner
+	}
+	# Public methods on neither the class's own page nor its inherited list.
+	missing = setdiff(r6_generator_public_names(gen), c(own, rows$name))
+	for (name in missing) {
+		owner = r6_component_method_owner(gen, name, chain)
+		if (is.na(owner)) next
+		rows = rbind(rows, data.frame(package = current_package, classname = owner, name = name, stringsAsFactors = FALSE))
+	}
+	if (nrow(rows) == 0L) return(inherited)
+	extra = sort(setdiff(unique(rows$classname), chain))
+	# Roxygen's own order: groups root-first, names ascending within a group.
+	group_order = c(rev(chain), extra)
+	rows = rows[order(match(rows$classname, group_order), rows$name, method = "radix"), , drop = FALSE]
+	roxygen2:::rd_r6_inherited(package = rows$package, classname = rows$classname, name = rows$name,
+		chain_package = c(chain_package, rep(current_package, length(extra))),
+		chain_classname = c(chain, extra))
 }
 unlockBinding("r6_extract_inherited_methods", asNamespace("roxygen2"))
 assign("r6_extract_inherited_methods", patched_r6_extract_inherited_methods, envir = asNamespace("roxygen2"))

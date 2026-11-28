@@ -308,6 +308,7 @@ Added 2026-08-14, derived from this report's own recommendation sections
 (restated for the completed shallow-hierarchy/component architecture).
 
 - [ ] TODO-1: **Make a decision about whether to implement this at all — ask the user.** Do not start the items below until that decision is recorded here.
+  - Owner decision pending: [DECISION-v4.0.0-TODO-5a](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v4.0.0-TODO-5a).
 - [ ] TODO-2: Prototype GPU `compute_wilcox_distr_parallel_cpp()` for the `delta == 0` fast path (establishes build/dispatch/device-memory/test infrastructure).
 - [ ] TODO-3: Prototype GPU `compute_pair_distance_matrix_cpp()`; benchmark against the raw-pointer CPU version.
 - [ ] TODO-4: Prototype GPU OLS randomization/bootstrap distributions (`compute_ols_distr_parallel_cpp()` first).

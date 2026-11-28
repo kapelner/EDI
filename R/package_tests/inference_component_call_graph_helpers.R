@@ -631,6 +631,21 @@ inference_component_expect_reviewed_registry_baseline <- function(actual, baseli
 		anchor = "normalize_information_preference", added = "supports_robust_likelihood_tests", USE.NAMES = FALSE)
 	baseline$private_methods <- vapply(baseline$private_methods, todo174_add, character(1L),
 		anchor = "get_memoized_likelihood_test_pval", added = "compute_robust_likelihood_test_pval", USE.NAMES = FALSE)
+	# v1.1.0-TODO-272 (2026-11-27, class-architecture audit): the internal
+	# single-child InferenceAbstractKKModifiedPoisson was merged into
+	# InferenceIncidKKModifiedPoisson, which now inherits
+	# InferenceAbstractKKMarginalIncid directly. Reviewed rehost-only delta: on
+	# that one class every method hosted on the removed abstract is now hosted on
+	# the leaf; no method is added or dropped, and no other class changes.
+	kkmp_row <- which(baseline$class == "InferenceIncidKKModifiedPoisson")
+	expect_length(kkmp_row, 1L)
+	for (slot in c("public_methods", "private_methods")) {
+		x <- strsplit(baseline[[slot]][[kkmp_row]], "|", fixed = TRUE)[[1L]]
+		expect_true(any(endsWith(x, "@InferenceAbstractKKModifiedPoisson")))
+		x <- sub("@InferenceAbstractKKModifiedPoisson$", "@InferenceIncidKKModifiedPoisson", x)
+		baseline[[slot]][[kkmp_row]] <- paste(sort(unique(x)), collapse = "|")
+	}
+	expect_false(any(grepl("@InferenceAbstractKKModifiedPoisson", c(actual$public_methods, actual$private_methods), fixed = TRUE)))
 	rownames(actual) <- rownames(baseline) <- NULL
 	expect_identical(nrow(actual), 106L)
 	expect_identical(actual$class, baseline$class)

@@ -118,9 +118,8 @@ item beyond the shared-machinery core that gates nothing else there.
 
 ## Implementation TODOs (dependency order)
 
-- [ ] TODO-1: **Phase 0 decisions** still open for this release's gated
-  items.
-  - Owner decision pending: [DECISION-v1.4.0-TODO-1](PENDING_DECISIONS.md#DECISION-v1.4.0-TODO-1) (competing risks, cure fraction, interval-censored second wave, semi-continuous, Weibull-frailty GLMM gates).
+- [x] TODO-1: **Phase 0 decisions** for this release's gated items (done 2026-11-27).
+  - Decided 2026-11-27 (owner): go on all five (competing risks, cure fraction, the interval-censored second wave, semi-continuous first wave, Weibull frailty beyond pairs via a `DesignFixedBinaryMatch` opt-in); see [DECISION-v1.4.0-TODO-1](COMPLETED_DECISIONS.md#DECISION-v1.4.0-TODO-1).
 - [ ] TODO-2: **Survival plumbing sweep** — the `dead → uncensored` rename
   and `competing_risks_response.md → TODO-2` (Wave 0: `event_type`
   storage, replay, save/load) in one pass over the 31 `Surv()` sites and
@@ -133,14 +132,14 @@ item beyond the shared-machinery core that gates nothing else there.
   TODO-2..6`.
 - [ ] TODO-5: **Weibull-frailty k-strata** `full_glmm_for_weibull_frailty.md
   → TODO-1..40`.
-- [ ] TODO-6: **Interval-censored second wave** (if yes) — new
+- [ ] TODO-6: **Interval-censored second wave** (decided yes 2026-11-27, DECISION-v1.4.0-TODO-1) — new
   implementation plan, then execute.
 - [ ] TODO-7: **Survival quantile regression** — implementation plan
   (writing-plans step), then execute with the three risk-closing tests.
 - [ ] TODO-8: **Censoring track** `censored_continuous_response.md →
   TODO-1..12` → `censored_count_response.md → TODO-1..14` →
   `betaregscale_duplication.md → TODO-2..12`; then `semi_continuous →
-  TODO-2..6` if decided yes.
+  TODO-2..6` (decided yes 2026-11-27, DECISION-v1.4.0-TODO-1).
 - [ ] TODO-9: **Encouragement / CACE** `encouragement_design_cace.md →
   TODO-1..4`.
 - [ ] TODO-10: **Moderation** `treatment_covariate_moderation.md → TODO-1..5`.
@@ -330,6 +329,21 @@ item beyond the shared-machinery core that gates nothing else there.
   bootstrap/permutation null-calibration cost (no closed-form result
   exists under arbitrary dependence, unlike CCT) is worth it. Stage 1's
   `vote_fraction` field already shipped in v1.1.0.
+
+- [ ] TODO-21 (moved 2026-11-27 from `release_v2_0_0.md → TODO-6h`, owner decision
+  [DECISION-v2.0.0-TODO-6h](COMPLETED_DECISIONS.md#DECISION-v2.0.0-TODO-6h)): **`ModelSelection` Phase B —
+  response-type coverage** (`model_selection_framework.md → TODO-9`). Roll `ModelSelection` and the
+  selection-inclusive randomization test out to the response types the v1.1.0 pilot did not reach (count,
+  proportion, survival, ordinal): wire its grid / criteria / reporting layer to the per-tier criteria and per-type
+  g-computation / scoring rules that already exist, using Phase A's fold machinery (`resolve_resampling_unit()`)
+  and randomization-test machinery. Nothing design-specific is left to build (design coverage is Phase A).
+  - **Depends on:** `release_v1_1_0.md → TODO-17y` (Phase A) shipping first.
+  - Suggestion (not part of the ruling): build the survival part with or after this release's survival data
+    changes (`dead` -> `uncensored`, the `event_type` column), so it is not built twice.
+  - History (from the v2.0.0 entry): narrowed 2026-09-05 when Phase A moved to v1.1.0, and again 2026-09-06 when
+    the design-family extension moved into v1.1.0-TODO-17y; the selection-inclusive test never needed `Design`-level
+    fold / split substrate, and this plan's CV-fold need (no leakage across linked units in a realized dataset) was
+    never the same problem as sample splitting's (`release_v2_0_0.md → TODO-6e`).
 
 ## Standing constraints
 

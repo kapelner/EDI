@@ -13,6 +13,13 @@ depends on it.
 
 ## In scope (by plan)
 
+- True multinomial (`nominal`) response type (added 2026-11-27, owner request; `TODO-6`):
+  `nominal_response_type_report.md → TODO-2..4`.
+
+- Compute backends (moved from v2.0.0 on 2026-11-27, owner request; `TODO-5`):
+  `gpu_optimizations.md`, `quantum_upgrade.md`, `npu_ai_engine_optimizations.md`
+  (now in `../new_feature_plans/v4_0_0/`), each behind its own go/no-go decision.
+
 ### Shared C++ inference and design backend
 
 - `migrate_EDI_into_shared_cpp_backend.md` — one native implementation of
@@ -56,7 +63,33 @@ depends on it.
   `multivariate_response_modeling.md → TODO-5`;
   requires v2.0.0's Levels 1-2 (`→ TODO-2..4`) and one-`Design`
   named-response architecture to have shipped.
-  - Owner decision pending: [DECISION-v4.0.0-TODO-3](PENDING_DECISIONS.md#DECISION-v4.0.0-TODO-3) (go or no-go first).
+  - Decided 2026-11-26 (owner): go, schedule it for v4.0.0 after Levels 1-2 ship; see [DECISION-v4.0.0-TODO-3](COMPLETED_DECISIONS.md#DECISION-v4.0.0-TODO-3).
+
+- [ ] TODO-5 (moved 2026-11-27 from `release_v2_0_0.md → TODO-6`, owner request): **Compute backends** — GPU
+  dispatch architecture first (`../new_feature_plans/v4_0_0/gpu_optimizations.md → TODO-7`), the quantum QUBO hook
+  second (`quantum_upgrade.md`), then the optional NPU / AI-engine runtime adapter
+  (`npu_ai_engine_optimizations.md`). Should sit on TODO-1's shared C++ backend if that lands first. Each is
+  decision-gated:
+  - Owner decision pending: [DECISION-v4.0.0-TODO-5a](PENDING_DECISIONS.md#DECISION-v4.0.0-TODO-5a) (GPU backends: implement at all?).
+  - Owner decision pending: [DECISION-v4.0.0-TODO-5b](PENDING_DECISIONS.md#DECISION-v4.0.0-TODO-5b) (quantum optimization hook: implement at all?).
+  - Owner decision pending: [DECISION-v4.0.0-TODO-5c](PENDING_DECISIONS.md#DECISION-v4.0.0-TODO-5c) (NPU / AI-engine runtime adapter: pursue?).
+
+- [ ] TODO-6 (added 2026-11-27, owner request: "Add true multinomial response to v4.0.0"): **True multinomial
+  (`nominal`) response type** — unordered outcomes with K >= 3 categories, analysed as such rather than by
+  one-vs-rest recodes. Owning plan: `../new_feature_plans/v1_4_0/nominal_response_type_report.md → TODO-2..4`
+  (left in its folder because `rank_choice_response_type_report.md` links into it by line).
+  - Stage 1: admit `response_type = "nominal"` (design enum, level bookkeeping, factor coercion, `assert_y()`),
+    fencing incompatible classes through the registry; shared with `rank_choice_response_type_report.md → TODO-2`.
+  - Stage 2: `InferenceNominalCategoryContrast` (focal category, delegating to incidence) and
+    `InferenceNominalPearsonChisq` (global K x 2 test: Pearson / G^2 / Fisher-Freeman-Halton exact / permutation),
+    with the p-value-only contract shape agreed with the multi-endpoint plan.
+  - Stage 3: `InferenceNominalMultinomLogit`, a baseline-category multinomial logit on a new C++ kernel (scalar
+    focal-category treatment coefficient first; the full K - 1 vector once a vector-valued result contract
+    exists, which v4.0.0-TODO-3's joint multivariate models also need), then KK21 nominal weights and a
+    `SimulationFramework` generator with a known truth.
+  - Should sit on TODO-1's shared C++ backend if that lands first. Until it ships, the v2.0.0 decision stands:
+    nominal outcomes are handled by one-vs-rest recodes, documented by `nominal_response_type_report.md → TODO-1b`
+    ([DECISION-v2.0.0-TODO-1h](COMPLETED_DECISIONS.md#DECISION-v2.0.0-TODO-1h), amended 2026-11-27).
 
 ## Standing constraints
 

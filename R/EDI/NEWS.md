@@ -135,6 +135,17 @@
 
 ## Changes that alter results
 
+* `fast_log_pnorm_vec_cpp()` now evaluates the normal log-CDF in both tails.
+  This can change probit and dependent-censoring likelihoods at extreme
+  predictors (v1.0.7-TODO-60).
+
+* KK21’s beta-regression weights now handle exact 0 and 1 proportion responses
+  through the same interior clamp as the stepwise path. This can change future
+  allocations when `proportion_use_speedup = FALSE` (v1.0.7-TODO-170).
+
+* `InferenceIncidNewcombeRiskDiff` now returns a p-value of 1 when the null
+  equals the endpoint of every Newcombe interval (v1.0.7-TODO-108).
+
 * `InferenceCountHurdlePoisson`'s score, likelihood-ratio and gradient tests and
   their confidence intervals now use a robust (sandwich) variance by default
   (Kent 1982; Boos 1992), evaluated at the null-restricted fit. When prognostic
@@ -152,7 +163,36 @@
   gradient intervals cannot be inverted and fall back to Wald with an
   `edi_lik_test_wald_fallback` warning (v1.1.0-TODO-174).
 
+* `InferenceIncidKKCondLogitGLMMOneLik` and `InferenceIncidKKCondLogitGLMMIVWC`:
+  a likelihood-ratio or score p-value computed after that test's confidence
+  interval could be exactly 0. During the interval search a warm-started null
+  refit near a quasi-separated profile sent `glm.fit` to coefficients of about
+  1e15, which it still reported as converged; that fit seeded every later refit
+  and was reused for the p-value at the null. A refit now counts only when it is
+  a stationary point of the exact likelihood, and otherwise is redone from a
+  cold start. On matched designs at n = 50 (null, `~ .`, 100 replicates) the LR
+  size falls from 0.12 to 0.015 on `DesignFixedBinaryMatch` and the score size
+  from 0.32 to 0.015; LR and score intervals that came back `NA` are now finite
+  (v1.0.7-TODO-21).
+
 ### Designs
+
+* Sequential designs impute missing covariates incrementally by default
+  (owner ruling, v1.0.7-TODO-185). Every `DesignSeqOneByOne*` constructor has
+  two new arguments: `sequential_imputation = c("incremental", "full")` and
+  `imputation_refit_proportion = 0.25`.
+  - With missing covariate values, Atkinson, KK14, KK21 and KK21stepwise used
+    to re-run the random-forest imputation on every enrolled subject at every
+    arrival.
+  - They now impute each new arrival from the forests of the last full fit.
+    The forests are refitted once the sample has grown 25% since that fit,
+    using only the subjects enrolled so far.
+  - Seeded assignments on data with missing covariates can change: 23 of 602
+    (Atkinson) and 38 of 602 (KK14) on the `indo_rct` trial.
+  - With complete covariates nothing changes.
+  - `sequential_imputation = "full"` restores the old behaviour.
+  - The other sequential designs accept and store both arguments; their rules
+    do not use the imputed covariates.
 
 * `DesignSeqOneByOneKK14` now forms matches at the published rate. Its match
   test compared the full d'S^-1 d with the Hotelling cutoff, but the statistic
@@ -2098,6 +2138,13 @@ methods.
 
 ## Performance
 
+* Sequential designs with missing covariates are much faster (v1.0.7-TODO-185).
+  - With the new incremental default, 50 STAR subjects (30 covariates, 28%
+    missing) take 16-21 s instead of 64-84 s for Atkinson, KK14 and KK21.
+  - `indo_rct` (602 subjects) takes 16-24 s instead of 51-53 s.
+  - `DesignSeqOneByOneSPBR` and `DesignSeqOneByOneRandomBlockSize` no longer
+    impute at every arrival (their rules read only the raw strata): 0.1 s
+    instead of ~60 s, with unchanged assignments.
 * The tighter KK CLMM tolerance makes full fits about 1.5x and randomization
   refits about 2.8x slower.
 * Cached per-permutation slopes, a C++ OLS randomization kernel, batched

@@ -80,7 +80,7 @@ randomization with \eqn{n_T} treated (no swap search, since there is nothing to
 balance on).
 \code{greedy_design_search_cpp()}'s output is trusted unvalidated -- it guarantees
 exactly \code{n x r} valid \eqn{\{0,1\}} columns with \eqn{n_T} treated subjects per
-column by construction (see fix_design_hierarchy.md, "AllocationMatrixValidation").
+column by construction.
 }
 \examples{
 des = DesignFixedGreedy$new(n = 10, response_type = 'continuous')

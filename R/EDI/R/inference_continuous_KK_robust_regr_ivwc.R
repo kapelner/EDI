@@ -134,11 +134,7 @@ ContinKKRobustRegrIVWCSource = list(
 		#' @return A length-2 numeric vector \code{c(lower, upper)}, or \code{NA} bounds if
 		#'   nonestimable.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$shared()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
+			edi_asymp_ci_from_shared_s_and_df(private, alpha)
 		},
 		#' @description Two-sided Wald p-value for \eqn{H_0: \beta_T = \code{delta}} vs.
 		#'   \eqn{H_1: \beta_T \neq \code{delta}}, using the inverse-variance-combined estimate and
@@ -149,11 +145,7 @@ ContinKKRobustRegrIVWCSource = list(
 		#'   any treatment effect at all.
 		#' @return Numeric scalar p-value in \eqn{[0, 1]}, or \code{NA_real_} if nonestimable.
 		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared()
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		},
 		#' @description Duplicate the robust-regression inference object while
 		#'   preserving the selected match-specific formulas and clearing cached fit

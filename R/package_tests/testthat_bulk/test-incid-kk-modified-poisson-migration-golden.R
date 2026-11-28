@@ -98,7 +98,7 @@ test_that("InferenceIncidKKModifiedPoisson preserves valid outputs and removes w
 })
 
 test_that("InferenceAbstractKKMarginalIncid base is marked migrated", {
-	# InferenceAbstractKKModifiedPoisson/InferenceIncidKKModifiedPoisson
+	# InferenceIncidKKModifiedPoisson (which absorbed InferenceAbstractKKModifiedPoisson)
 	# plain-R6-inherit rather than composing directly, so their own
 	# migration_status stays "pending" under
 	# build_inference_hierarchy_migration_record()'s heuristic (it only

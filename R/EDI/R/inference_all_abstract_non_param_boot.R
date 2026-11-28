@@ -215,7 +215,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#'   fraction the method returns \code{NA} with reason
 		#'   \code{"m_out_of_n_too_few_usable_draws_fraction"} and one
 		#'   \code{edi_procedure_na_warning}; otherwise it uses the usable draws only.
-		#'   Default 0.8 (v1.0.6-TODO-164): degenerate draws concentrate in the data sets
+		#'   Default 0.8: degenerate draws concentrate in the data sets
 		#'   with an extreme estimate, so a stricter cap returns \code{NA} on many data
 		#'   sets a test should reject. Lower it (down to 0) to keep more data sets, raise
 		#'   it to return \code{NA} sooner. Other classes ignore it and keep their fixed
@@ -272,7 +272,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#'   fraction the method returns \code{NA} with reason
 		#'   \code{"m_out_of_n_too_few_usable_draws_fraction"} and one
 		#'   \code{edi_procedure_na_warning}; otherwise it uses the usable draws only.
-		#'   Default 0.8 (v1.0.6-TODO-164): degenerate draws concentrate in the data sets
+		#'   Default 0.8: degenerate draws concentrate in the data sets
 		#'   with an extreme estimate, so a stricter cap returns \code{NA} on many data
 		#'   sets a test should reject. Lower it (down to 0) to keep more data sets, raise
 		#'   it to return \code{NA} sooner. Other classes ignore it and keep their fixed
@@ -417,7 +417,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#'   fraction the method returns \code{NA} with reason
 		#'   \code{"subsampling_too_few_usable_draws_fraction"} and one
 		#'   \code{edi_procedure_na_warning}; otherwise it uses the usable draws only.
-		#'   Default 0.8 (v1.0.6-TODO-164): degenerate draws concentrate in the data sets
+		#'   Default 0.8: degenerate draws concentrate in the data sets
 		#'   with an extreme estimate, so a stricter cap returns \code{NA} on many data
 		#'   sets a test should reject. Lower it (down to 0) to keep more data sets, raise
 		#'   it to return \code{NA} sooner. Other classes ignore it and keep their fixed
@@ -474,7 +474,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#'   fraction the method returns \code{NA} with reason
 		#'   \code{"subsampling_too_few_usable_draws_fraction"} and one
 		#'   \code{edi_procedure_na_warning}; otherwise it uses the usable draws only.
-		#'   Default 0.8 (v1.0.6-TODO-164): degenerate draws concentrate in the data sets
+		#'   Default 0.8: degenerate draws concentrate in the data sets
 		#'   with an extreme estimate, so a stricter cap returns \code{NA} on many data
 		#'   sets a test should reject. Lower it (down to 0) to keep more data sets, raise
 		#'   it to return \code{NA} sooner. Other classes ignore it and keep their fixed

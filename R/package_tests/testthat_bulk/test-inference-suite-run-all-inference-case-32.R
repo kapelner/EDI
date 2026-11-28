@@ -15,7 +15,9 @@ test_that("run_all_inference: methods argument accepts the TODO-22 list-of-types
 		res <- suite$run_all_inference(
 			screen = TRUE, plots = FALSE,
 			classes = "InferenceAllSimpleAverageDiff",
-			methods = list(bootstrap = c("percentile", "bca"), wald = NULL)
+			methods = list(bootstrap = c("percentile", "bca"), wald = NULL),
+			# CIs on: with the default FALSE, ci_method is NA by design (v1.0.7-TODO-115).
+			compute_conf_intervals = TRUE
 		)
 	})
 	tbl = res$results_table

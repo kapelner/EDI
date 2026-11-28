@@ -108,15 +108,6 @@
 	as.integer(max(1, (nrow(information) - p + 1) %/% 2))
 }
 
-# A treatment-only fit whose loadings sit at the boundary: reported
-# non-estimable (owner ruling 2026-10-31, TODO-176).
-.stereotype_treatment_only_fit_at_boundary = function(fit){
-	if (is.null(fit) || length(fit$b) != 1L || is.null(fit$fisher_information)) return(FALSE)
-	information = suppressWarnings(as.matrix(fit$fisher_information))
-	if (nrow(information) < 1L || nrow(information) != ncol(information) || any(!is.finite(information))) return(FALSE)
-	.stereotype_boundary_reduced_information(information, .stereotype_n_alpha(information, 1L), 1L)$n_flat > 0L
-}
-
 # Variance of beta_T from the boundary-reduced information, or NA when it is not
 # positive definite / well conditioned. With no flat loading direction it is the
 # C++ ssq_b_1 unchanged.
@@ -478,8 +469,7 @@ OrdinalStereotypeLikelihoodSource = list(
 		# then started from it and could land in another optimum or fail
 		# (compute_estimate(estimate_only = FALSE) NA after a randomization p).
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
-			private$shared(estimate_only = estimate_only)
-			beta = private$cached_values$beta_hat_T
+			beta = self$compute_estimate(estimate_only = estimate_only)
 			if (is.null(beta)) NA_real_ else as.numeric(beta)[1L]
 		},
 		supports_reusable_bootstrap_worker = function(){
@@ -520,7 +510,6 @@ OrdinalStereotypeLikelihoodSource = list(
 		},
 		generate_mod = function(estimate_only = FALSE){
 			private$cached_values$generate_mod_nonestimable_reason = NULL
-			boundary_rejected = FALSE
 			X_full = .stereotype_center_scale_design(private$build_design_matrix())
 			# Owner ruling 2026-11-08: with 3+ categories a treatment-only fit
 			# (`~ 1`, or every covariate dropped) is always non-estimable. The
@@ -568,11 +557,10 @@ OrdinalStereotypeLikelihoodSource = list(
 					.stereotype_attach_information(sel, X_fit, private$y, K - 1L, with_se = !estimate_only)
 				},
 				fit_ok = function(mod, X_fit, keep){
-					ok = private$stereotype_fit_is_usable(mod, require_standard_error = !estimate_only)
-					if (!ok && .stereotype_treatment_only_fit_at_boundary(mod)) boundary_rejected <<- TRUE
-					ok
+					private$stereotype_fit_is_usable(mod, require_standard_error = !estimate_only)
 				}
 			)
+			if (K_levels >= 3L && ncol(attempt$X) <= 1L) return(treatment_only_not_identified())
 			# fit_with_hardened_qr_column_dropping() falls back to its best/last
 			# attempt even when NO candidate ever satisfied fit_ok (e.g. every
 			# column-dropped refit still diverges under quasi-separation) --
@@ -581,10 +569,8 @@ OrdinalStereotypeLikelihoodSource = list(
 			# (the |beta| <= 10 divergence ceiling, an unfinished info matrix,
 			# etc.) is never silently accepted as the point estimate.
 			if (!is.null(attempt$fit) && !private$stereotype_fit_is_usable(attempt$fit, require_standard_error = !estimate_only)) {
-				if (.stereotype_treatment_only_fit_at_boundary(attempt$fit)) boundary_rejected = TRUE
 				attempt$fit = NULL
 			}
-			if (!is.null(attempt$fit) && K_levels >= 3L && length(attempt$fit$b) <= 1L) return(treatment_only_not_identified())
 			if (!is.null(attempt$fit)){
 				# No "params" warm start is written: nothing in this class reads one
 				# (every fit starts from data-only starts, TODO-175/178).
@@ -610,9 +596,6 @@ OrdinalStereotypeLikelihoodSource = list(
 				)
 			} else {
 				private$cached_values$likelihood_test_context = NULL
-				if (boundary_rejected) {
-					private$cached_values$generate_mod_nonestimable_reason = "stereotype_treatment_only_fit_at_loading_boundary"
-				}
 				NULL
 			}
 		},
@@ -938,6 +921,18 @@ InferenceOrdinalStereotypeLogitRegr = define_inference_class(
 		extra_before = "supports_bayesian_bootstrap", extra_after = "get_bootstrap_worker_spec"
 	),
 	public = list(
+		#' @description Computes the treatment estimate and explains a non-estimable treatment-only fit.
+		#' @param estimate_only If TRUE, skip variance component calculations.
+		compute_estimate = function(estimate_only = FALSE){
+			private$shared(estimate_only = estimate_only)
+			reason = private$cached_values$nonestimable_reason
+			if (identical(reason, "stereotype_treatment_only_fit_not_identified")) {
+				return(edi_estimate_unavailable_na(self, private, reason,
+					detail = paste0("With three or more outcome categories, treatment alone leaves the stereotype ",
+						"loadings unidentified under the null. Include a usable covariate or choose another ordinal model.")))
+			}
+			private$cached_values$beta_hat_T
+		},
 		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval
 	)
 )

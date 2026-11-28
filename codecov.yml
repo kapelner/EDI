@@ -67,7 +67,6 @@ ignore:
   - "R/EDI/R/inference_incidence_KK_gcomp_abstract.R"
   - "R/EDI/R/local_machine_tuning_harness.R"
   - "R/EDI/R/inference_ext_quantile_rand_ci.R"
-  - "R/EDI/R/inference_all_abstract_quantile_rand_ci.R"
   - "R/EDI/src/r_seed_draw.h"
   - "R/EDI/R/inference_continuous_KK14_bai.R"
   - "R/EDI/R/inference_continuous_KK21_bai.R"

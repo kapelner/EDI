@@ -19,7 +19,7 @@ updating, regenerate from R and update the comment with the date/EDI version.
 import numpy as np
 import pytest
 
-from edi_kernels import gee_pairs_singletons
+from edi_kernels import _core, gee_pairs_singletons
 
 ATOL = 1e-9
 RTOL = 1e-9
@@ -100,3 +100,10 @@ def test_family_argument_accepted():
     y_count = np.abs(np.round(y - y.min())).astype(float)
     res_pois = gee_pairs_singletons(X, y_count, group_id, "poisson")
     assert isinstance(res_pois["converged"], bool)
+
+
+@pytest.mark.parametrize("family", ["Binomial", "logit", ""])
+def test_core_rejects_unknown_family(family):
+    X, y, group_id = _synthetic_data()
+    with pytest.raises(ValueError, match="family_str must be 'gaussian', 'binomial', or 'poisson'"):
+        _core.gee_pairs_singletons(X, y, group_id, family)

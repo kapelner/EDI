@@ -52,15 +52,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
 			}
-			switch(
-				private$testing_type,
-				wald = private$compute_wald_confidence_interval_impl(alpha),
-				score = private$compute_score_confidence_interval_impl(alpha),
-				gradient = private$compute_gradient_confidence_interval_impl(alpha),
-				lik_ratio = private$compute_lik_ratio_confidence_interval_impl(alpha),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_confidence_interval_impl(alpha)
-			)
+			edi_likelihood_asymp_ci(private, alpha, private$compute_wald_confidence_interval_impl(alpha))
 		},
 		#' @description Computes an asymptotic two-sided p-value for the treatment
 		#'   effect using the configured likelihood-backed test. Depending on
@@ -79,15 +71,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}
-			switch(
-				private$testing_type,
-				wald = private$compute_wald_two_sided_pval_impl(delta),
-				score = private$compute_score_two_sided_pval_impl(delta),
-				gradient = private$compute_gradient_two_sided_pval_impl(delta),
-				lik_ratio = private$compute_lik_ratio_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_two_sided_pval_impl(delta)
-			)
+			edi_likelihood_asymp_pval(private, delta, private$compute_wald_two_sided_pval_impl(delta))
 		},
 		#' @description Sets the asymptotic testing method used by p-values and CIs.
 		#'
@@ -181,7 +165,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#'   Bartlett-corrected likelihood-ratio tests are not affected. Only
 		#'   classes listed below support \code{"robust"}; the others accept
 		#'   \code{"model"} only. Supported: \code{InferenceCountHurdlePoisson},
-		#'   \code{InferenceCountZeroInflatedPoisson} (v1.1.0-TODO-174).
+		#'   \code{InferenceCountZeroInflatedPoisson}.
 		#'
 		#' @references Kent, J. T. (1982). "Robust properties of likelihood ratio
 		#'   tests." \emph{Biometrika}, 69(1), 19-27, \doi{10.1093/biomet/69.1.19}.
@@ -443,7 +427,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 			private$compute_likelihood_test_two_sided_pval(delta = delta, testing_type = "gradient")
 		},
 		compute_gradient_confidence_interval_impl = function(alpha){
-			private$invert_gradient_ci_uniroot(alpha)
+			private$invert_gradient_ci_bisection(alpha)
 		},
 		compute_lik_ratio_two_sided_pval_impl = function(delta){
 			private$compute_likelihood_test_two_sided_pval(delta = delta, testing_type = "lik_ratio")
@@ -471,12 +455,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 			)
 		},
 		stop_bartlett_unsupported = function(){
-			stop(
-				class(self)[1], " does not support Bartlett-corrected likelihood-ratio inference ",
-				"(neither an exact nor an approximate factor is implemented). ",
-				"See supports_bartlett_likelihood_ratio_exact() / supports_bartlett_likelihood_ratio_approx().",
-				call. = FALSE
-			)
+			edi_stop_bartlett_unsupported(self)
 		},
 		compute_lik_ratio_bartlett_two_sided_pval_impl = function(delta, B = 99, B_missing = TRUE){
 			if (isTRUE(private$supports_bartlett_likelihood_ratio_exact())) {
@@ -720,4 +699,15 @@ edi_stacked_likelihood_ci = function(private, alpha, fit, ...) {
 		force(fit)
 		private$compute_z_or_t_ci_from_s_and_df(alpha)
 	}, ...)
+}
+
+# InferenceAsympLik's private stop_bartlett_unsupported(), as a function so an override that adds a precondition
+# (InferenceSurvivalCoxPHRegr) can raise the same error without reading another generator's private methods.
+edi_stop_bartlett_unsupported = function(self){
+	stop(
+		class(self)[1], " does not support Bartlett-corrected likelihood-ratio inference ",
+		"(neither an exact nor an approximate factor is implemented). ",
+		"See supports_bartlett_likelihood_ratio_exact() / supports_bartlett_likelihood_ratio_approx().",
+		call. = FALSE
+	)
 }

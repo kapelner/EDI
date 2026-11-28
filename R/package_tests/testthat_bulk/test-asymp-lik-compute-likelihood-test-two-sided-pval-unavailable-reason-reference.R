@@ -6,7 +6,7 @@ library(EDI)
 # when get_memoized_likelihood_test_pval() returns a non-finite p-value and the estimate itself isn't
 # already flagged nonestimable. "score_test_unavailable" and "gradient_test_unavailable" already have
 # test references (through other call sites -- test-likelihood-ci-inversion-profile-references.R and
-# InferenceExtCIInversion's invert_gradient_ci_uniroot() respectively), but "lik_ratio_test_unavailable"
+# InferenceExtCIInversion's invert_gradient_ci_bisection() respectively), but "lik_ratio_test_unavailable"
 # -- reached through THIS exact dispatcher with testing_type = "lik_ratio" -- had never been exercised
 # anywhere (confirmed via a zero-hit grep for the literal string). Reached by mocking get_memoized_
 # likelihood_test_pval() (private, unlockBinding) to return NA_real_, the same technique the sibling

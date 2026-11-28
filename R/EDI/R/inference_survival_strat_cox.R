@@ -60,7 +60,7 @@ cox_partial_likelihood_fit_estimate_only_fast = function(X, surv_y, strata = NUL
 	if (is.null(coxph_control)) {
 		coxph_control = survival::coxph.control()
 	}
-	fit = tryCatch(
+	fit = .edi_coxph_fit_with_convergence(
 		survival::coxph.fit(
 			x = X,
 			y = surv_y,
@@ -73,7 +73,7 @@ cox_partial_likelihood_fit_estimate_only_fast = function(X, surv_y, strata = NUL
 			rownames = rownames %||% as.character(seq_len(nrow(X))),
 			resid = FALSE
 		),
-		error = function(e) NULL
+		iter_max = coxph_control$iter.max
 	)
 	if (is.null(fit)) return(NULL)
 	b = as.numeric(fit$coefficients %||% numeric(0))
@@ -89,7 +89,7 @@ cox_partial_likelihood_fit_estimate_only_fast = function(X, surv_y, strata = NUL
 		neg_loglik = neg_ll,
 		neg_log_lik = neg_ll,
 		fisher_information = NULL,
-		converged = TRUE
+		converged = fit$converged
 	)
 }
 
@@ -304,6 +304,7 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		strat_cox_dead_full_cache = NULL,
 		strat_cox_X_cov_cache = NULL,
 		strat_cox_data_cache = NULL,
+		strat_cox_all_rows_cache = NULL,
 		strat_cox_X_fit_cache = NULL,
 		strat_cox_y_cache = NULL,
 		strat_cox_dead_cache = NULL,
@@ -594,6 +595,7 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 				if (!is.null(private$strat_cox_strata_info_cache$strata_id) && isTRUE(private$strat_cox_strata_info_cache$num_strata > 1L)){
 					private$strat_cox_informative_rows_cache = private$get_informative_rows(private$strat_cox_strata_info_cache$strata_id)
 				}
+				private$strat_cox_all_rows_cache = NULL
 				# Build prebuilt C++ data cache to avoid per-call strata grouping and sort overhead
 				X_lin_c = private$strat_cox_X_linear_cache
 				si_c    = private$strat_cox_strata_info_cache
@@ -610,14 +612,12 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 					private$strat_cox_strata_sub_cache = st_s
 					private$strat_cox_data_cache = tryCatch(build_stratified_cox_data_cache_cpp(X_f, y_s, d_s, st_s), error = function(e) NULL)
 				} else {
-					X_f = as.matrix(if (ncol(X_lin_c) > 0) cbind(w = private$w, X_lin_c) else matrix(private$w, ncol = 1L, dimnames = list(NULL, "w")))
-					y_a = as.numeric(private$y)
-					d_a = as.numeric(private$dead)
-					private$strat_cox_X_fit_cache     = X_f
-					private$strat_cox_y_cache         = y_a
-					private$strat_cox_dead_cache      = d_a
+					all_rows_cache = strat_cox_build_unstratified_cache(private, X_lin_c)
+					private$strat_cox_X_fit_cache = all_rows_cache$X
+					private$strat_cox_y_cache = all_rows_cache$y
+					private$strat_cox_dead_cache = all_rows_cache$dead
 					private$strat_cox_strata_sub_cache = NULL
-					private$strat_cox_data_cache = tryCatch(build_cox_data_cache_cpp(X_f, y_a, d_a), error = function(e) NULL)
+					private$strat_cox_data_cache = all_rows_cache$data
 				}
 				private$strat_cox_w_cache = private$w
 				private$strat_cox_y_full_cache = private$y
@@ -631,7 +631,8 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 			
 			if (length(informative_rows) >= 4){
 				if (private$use_rcpp){
-					fit = strat_cox_fit_prebuilt(private, estimate_only)
+					fit = strat_cox_fit_prebuilt(private, estimate_only,
+						private$strat_cox_data_cache, ncol(private$strat_cox_X_fit_cache))
 					if (!is.null(fit) && isTRUE(fit$converged)){
 						return(strat_cox_cache_native_fit(private, fit, estimate_only, TRUE,
 							private$strat_cox_X_fit_cache, private$strat_cox_y_cache, private$strat_cox_dead_cache, private$strat_cox_strata_sub_cache))
@@ -692,10 +693,21 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 			}
 			all_rows = seq_len(length(private$y))
 			if (private$use_rcpp){
-				fit = strat_cox_fit_prebuilt(private, estimate_only)
-				if (!is.null(fit) && isTRUE(fit$converged)){
+				if (is.null(private$strat_cox_strata_sub_cache)) {
+					all_rows_cache = list(
+						data = private$strat_cox_data_cache, X = private$strat_cox_X_fit_cache,
+						y = private$strat_cox_y_cache, dead = private$strat_cox_dead_cache
+					)
+				} else {
+					if (is.null(private$strat_cox_all_rows_cache)) {
+						private$strat_cox_all_rows_cache = strat_cox_build_unstratified_cache(private, X_linear)
+					}
+					all_rows_cache = private$strat_cox_all_rows_cache
+				}
+				fit = strat_cox_fit_prebuilt(private, estimate_only, all_rows_cache$data, ncol(all_rows_cache$X))
+				if (!is.null(fit) && isTRUE(fit$converged)) {
 					return(strat_cox_cache_native_fit(private, fit, estimate_only, FALSE,
-						private$strat_cox_X_fit_cache, private$strat_cox_y_cache, private$strat_cox_dead_cache, NULL))
+						all_rows_cache$X, all_rows_cache$y, all_rows_cache$dead, NULL))
 				}
 				res = private$fit_rcpp_unstratified(all_rows, X_linear, estimate_only = estimate_only)
 				if (!is.null(res) && isTRUE(res$fit$converged)){
@@ -857,12 +869,19 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 	)
 )
 
-strat_cox_fit_prebuilt = function(private, estimate_only) {
-	p_fit = ncol(private$strat_cox_X_fit_cache)
-	if (is.null(private$strat_cox_data_cache)) return(NULL)
+strat_cox_build_unstratified_cache = function(private, X_linear) {
+	X = cbind(w = private$w, X_linear)
+	y = as.numeric(private$y)
+	dead = as.numeric(private$dead)
+	data = tryCatch(build_cox_data_cache_cpp(X, y, dead), error = function(e) NULL)
+	list(X = X, y = y, dead = dead, data = data)
+}
+
+strat_cox_fit_prebuilt = function(private, estimate_only, data, p_fit) {
+	if (is.null(data)) return(NULL)
 	tryCatch(
 		fast_coxph_regression_prebuilt_cpp(
-			private$strat_cox_data_cache,
+			data,
 			estimate_only = estimate_only,
 			warm_start_beta = private$get_fit_warm_start_for_length("params", p_fit),
 			warm_start_fisher_info = private$get_fit_warm_start_fisher(p_fit),

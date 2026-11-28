@@ -19,8 +19,7 @@ on the log-rate scale, \strong{conditional on the response coming from the
 count process, not the excess-zero-inflation mechanism}: it is not the
 effect on the unconditional mean \eqn{E[Y]}, which also depends on how
 treatment shifts the excess-zero probability. A marginal
-(unconditional-mean) estimand is not yet implemented for this class (see
-\code{marginal_estimand_report.md}). \code{likelihood_tier = "full"}:
+(unconditional-mean) estimand is not yet implemented for this class. \code{likelihood_tier = "full"}:
 Wald, gradient, score, and (bootstrap-calibrated) likelihood-ratio tests
 are all available for the count submodel's treatment coefficient, as for
 the Poisson variant.
@@ -110,8 +109,7 @@ probability above 5\%), otherwise a warning of class
 kept. It never warm-starts a randomization, bootstrap or parametric-bootstrap
 refit from a full-data fit whose zero part is on the ridge (a fitted
 zero-inflation logit of 10 or more in absolute value): such a refit could not
-move its zero part, so it is cold-started like a fresh fit (v1.0.6-TODO-6,
-v1.0.6-TODO-103).
+move its zero part, so it is cold-started like a fresh fit.
 }
 \section{Small-sample behaviour}{
 
@@ -145,6 +143,13 @@ claimed; the cited works describe the non-standard limit, not a rate. Expect a s
 excess of unquantified size.
 
 Regularity \emph{mixture}: the mixing probability can sit on the boundary and the information can be singular.
+
+The \code{bootstrap} and \code{rand_bootstrap} rows do not apply on sequential
+designs whose assignments depend on earlier subjects (every \code{DesignSeqOneByOne} subclass
+except \code{DesignSeqOneByOneBernoulli}, e.g. \code{DesignSeqOneByOneKK14} and
+\code{DesignSeqOneByOneKK21}); there the methods stop with an error. The randomization rows
+need a design with a randomization mechanism (not \code{ObservationalDesign}).
+\code{$supports()} reports what a given object can run.
 
 The procedure list is by declared capability; an object can still report a procedure
 (for example a Bartlett correction) as unavailable through \code{get_supported_testing_types()}.
@@ -183,14 +188,14 @@ block-marginal effect. See \code{DesignFixedBlocking}.
 }
 
 \examples{
-seq_des = DesignSeqOneByOneBernoulli$new(n = 40, response_type = 'count')
-for (i in 1:40) {
+n = 120
+seq_des = DesignSeqOneByOneBernoulli$new(n = n, response_type = 'count')
+for (i in seq_len(n)) {
   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
 }
-# overdispersed counts with about 30\% structural zeros in both arms
-y = rnbinom(40, mu = 5, size = 2)
-y[rbinom(40, 1, 0.3) == 1] = 0L
-y[1:2] = 0L # a zero-inflated model needs zero counts
+# overdispersed counts with about 35\% structural zeros in both arms
+y = rnbinom(n, mu = 8, size = 2)
+y[rbinom(n, 1, 0.35) == 1] = 0L
 seq_des$add_all_subject_responses(y)
 \donttest{
 inf = InferenceCountZeroInflatedNegBin$new(seq_des, model_formula = ~ x1, model_formula_zero = ~ 1)
@@ -229,82 +234,12 @@ Lambert, D. (1992). "Zero-Inflated Poisson Regression, with an
     \item \href{#method-InferenceCountZeroInflatedNegBin-clone}{\code{InferenceCountZeroInflatedNegBin$clone()}}
   }
 }
-\if{html}{\out{<details><summary>+ inherited public methods from InferenceCountZeroAugmentedPoissonAbstract</summary>
-<ul>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$approximate_bayesian_bootstrap_distribution_beta_hat_T()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$approximate_bootstrap_distribution_beta_hat_T()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$approximate_jackknife_distribution_beta_hat_T()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$approximate_rand_bootstrap_distribution_beta_hat_T()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$approximate_randomization_distribution_beta_hat_T()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$approximate_subsampling_distribution_beta_hat_T()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_asymp_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_asymp_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_bayesian_bootstrap_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_bayesian_bootstrap_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_bootstrap_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_bootstrap_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_estimate_with_bootstrap_weights()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_gradient_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_gradient_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_jackknife_bias_estimate()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_jackknife_estimate()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_jackknife_std_error()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_jackknife_wald_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_jackknife_wald_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_lik_ratio_bartlett_approx_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_lik_ratio_bartlett_approx_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_lik_ratio_bartlett_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_lik_ratio_bartlett_exact_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_lik_ratio_bartlett_exact_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_lik_ratio_bartlett_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_lik_ratio_bootstrap_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_lik_ratio_bootstrap_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_lik_ratio_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_lik_ratio_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_m_out_of_n_bootstrap_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_m_out_of_n_bootstrap_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_param_bootstrap_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_param_bootstrap_estimate()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_param_bootstrap_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_rand_bootstrap_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_rand_bootstrap_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_rand_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_rand_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_score_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_score_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_subsampling_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_subsampling_sensitivity()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_subsampling_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_wald_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_wald_two_sided_pval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_information_preference()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_information_source_used()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_last_param_bootstrap_diagnostics()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_last_param_bootstrap_estimate_diagnostics()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_likelihood_test_variance()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_mod()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_supported_bayesian_bootstrap_ci_types()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_supported_bayesian_bootstrap_pval_types()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_supported_bootstrap_ci_types()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_supported_bootstrap_pval_types()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_supported_information_preferences()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_supported_rand_bootstrap_ci_types()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_supported_rand_bootstrap_pval_types()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_supported_testing_types()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$get_testing_type()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$select_optimal_b_subsampling()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$select_optimal_m_out_of_n_bootstrap()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$set_information_preference()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$set_likelihood_test_variance()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$set_testing_type()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$supports_rand_pval_for_incidence()</code></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from Inference</summary>
+\if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
@@ -327,6 +262,112 @@ Lambert, D. (1992). "Zero-Inflated Poisson Regression, with an
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsymp</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-compute_wald_confidence_interval'><code>InferenceAsymp$compute_wald_confidence_interval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-compute_wald_two_sided_pval'><code>InferenceAsymp$compute_wald_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAsympLik</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_gradient_confidence_interval'><code>InferenceAsympLik$compute_gradient_confidence_interval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_gradient_two_sided_pval'><code>InferenceAsympLik$compute_gradient_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_bartlett_approx_confidence_interval'><code>InferenceAsympLik$compute_lik_ratio_bartlett_approx_confidence_interval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_bartlett_approx_two_sided_pval'><code>InferenceAsympLik$compute_lik_ratio_bartlett_approx_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_bartlett_confidence_interval'><code>InferenceAsympLik$compute_lik_ratio_bartlett_confidence_interval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_bartlett_exact_confidence_interval'><code>InferenceAsympLik$compute_lik_ratio_bartlett_exact_confidence_interval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_bartlett_exact_two_sided_pval'><code>InferenceAsympLik$compute_lik_ratio_bartlett_exact_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_bartlett_two_sided_pval'><code>InferenceAsympLik$compute_lik_ratio_bartlett_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_confidence_interval'><code>InferenceAsympLik$compute_lik_ratio_confidence_interval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_two_sided_pval'><code>InferenceAsympLik$compute_lik_ratio_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_score_confidence_interval'><code>InferenceAsympLik$compute_score_confidence_interval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_score_two_sided_pval'><code>InferenceAsympLik$compute_score_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_information_preference'><code>InferenceAsympLik$get_information_preference()</code></a></li>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_information_source_used'><code>InferenceAsympLik$get_information_source_used()</code></a></li>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_likelihood_test_variance'><code>InferenceAsympLik$get_likelihood_test_variance()</code></a></li>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_supported_information_preferences'><code>InferenceAsympLik$get_supported_information_preferences()</code></a></li>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_supported_testing_types'><code>InferenceAsympLik$get_supported_testing_types()</code></a></li>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_testing_type'><code>InferenceAsympLik$get_testing_type()</code></a></li>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-set_information_preference'><code>InferenceAsympLik$set_information_preference()</code></a></li>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-set_likelihood_test_variance'><code>InferenceAsympLik$set_likelihood_test_variance()</code></a></li>
+  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-set_testing_type'><code>InferenceAsympLik$set_testing_type()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceBayesianBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-approximate_bayesian_bootstrap_distribution_beta_hat_T'><code>InferenceBayesianBootstrap$approximate_bayesian_bootstrap_distribution_beta_hat_T()</code></a></li>
+  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-compute_bayesian_bootstrap_confidence_interval'><code>InferenceBayesianBootstrap$compute_bayesian_bootstrap_confidence_interval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-compute_bayesian_bootstrap_two_sided_pval'><code>InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-compute_estimate_with_bootstrap_weights'><code>InferenceBayesianBootstrap$compute_estimate_with_bootstrap_weights()</code></a></li>
+  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_ci_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_ci_types()</code></a></li>
+  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_pval_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_pval_types()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceJackknife</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-approximate_jackknife_distribution_beta_hat_T'><code>InferenceJackknife$approximate_jackknife_distribution_beta_hat_T()</code></a></li>
+  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_bias_estimate'><code>InferenceJackknife$compute_jackknife_bias_estimate()</code></a></li>
+  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_estimate'><code>InferenceJackknife$compute_jackknife_estimate()</code></a></li>
+  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_std_error'><code>InferenceJackknife$compute_jackknife_std_error()</code></a></li>
+  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_wald_confidence_interval'><code>InferenceJackknife$compute_jackknife_wald_confidence_interval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-compute_jackknife_wald_two_sided_pval'><code>InferenceJackknife$compute_jackknife_wald_two_sided_pval()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceNonParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_m_out_of_n_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_subsampling_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_subsampling_distribution_beta_hat_T()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_bootstrap_confidence_interval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_confidence_interval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_confidence_interval'><code>InferenceNonParamBootstrap$compute_subsampling_confidence_interval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_sensitivity'><code>InferenceNonParamBootstrap$compute_subsampling_sensitivity()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_two_sided_pval'><code>InferenceNonParamBootstrap$compute_subsampling_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_ci_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_ci_types()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-get_supported_bootstrap_pval_types'><code>InferenceNonParamBootstrap$get_supported_bootstrap_pval_types()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_b_subsampling'><code>InferenceNonParamBootstrap$select_optimal_b_subsampling()</code></a></li>
+  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-select_optimal_m_out_of_n_bootstrap'><code>InferenceNonParamBootstrap$select_optimal_m_out_of_n_bootstrap()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceParamBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-compute_lik_ratio_bootstrap_confidence_interval'><code>InferenceParamBootstrap$compute_lik_ratio_bootstrap_confidence_interval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-compute_lik_ratio_bootstrap_two_sided_pval'><code>InferenceParamBootstrap$compute_lik_ratio_bootstrap_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-compute_param_bootstrap_confidence_interval'><code>InferenceParamBootstrap$compute_param_bootstrap_confidence_interval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-compute_param_bootstrap_estimate'><code>InferenceParamBootstrap$compute_param_bootstrap_estimate()</code></a></li>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-compute_param_bootstrap_pval'><code>InferenceParamBootstrap$compute_param_bootstrap_pval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_diagnostics()</code></a></li>
+  <li><a href='../../EDI/html/InferenceParamBootstrap.html#method-InferenceParamBootstrap-get_last_param_bootstrap_estimate_diagnostics'><code>InferenceParamBootstrap$get_last_param_bootstrap_estimate_diagnostics()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-approximate_randomization_distribution_beta_hat_T'><code>InferenceRand$approximate_randomization_distribution_beta_hat_T()</code></a></li>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRandBootstrap</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-approximate_rand_bootstrap_distribution_beta_hat_T'><code>InferenceRandBootstrap$approximate_rand_bootstrap_distribution_beta_hat_T()</code></a></li>
+  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-compute_rand_bootstrap_two_sided_pval'><code>InferenceRandBootstrap$compute_rand_bootstrap_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceRandBootstrap.html#method-InferenceRandBootstrap-get_supported_rand_bootstrap_pval_types'><code>InferenceRandBootstrap$get_supported_rand_bootstrap_pval_types()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRandBootstrapCI</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRandBootstrapCI.html#method-InferenceRandBootstrapCI-compute_rand_bootstrap_confidence_interval'><code>InferenceRandBootstrapCI$compute_rand_bootstrap_confidence_interval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceRandBootstrapCI.html#method-InferenceRandBootstrapCI-get_supported_rand_bootstrap_ci_types'><code>InferenceRandBootstrapCI$get_supported_rand_bootstrap_ci_types()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRandCI</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_confidence_interval'><code>InferenceRandCI$compute_rand_confidence_interval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_two_sided_pval'><code>InferenceRandCI$compute_rand_two_sided_pval()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}

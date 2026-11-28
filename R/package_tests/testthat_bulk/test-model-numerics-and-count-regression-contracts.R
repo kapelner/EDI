@@ -98,6 +98,9 @@ test_that("quasi and robust Poisson estimate-only caching remains stable", {
     second <- inf$compute_estimate(estimate_only = TRUE)
     expect_true(is.finite(first))
     expect_equal(second, first)
+    expect_null(names(first))
+    expect_null(names(inf$compute_asymp_two_sided_pval()))
+    expect_named(inf$compute_asymp_confidence_interval(), c("2.5%", "97.5%"))
     expect_identical(inf$get_supported_testing_types(), "wald")
   }
 })

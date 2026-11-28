@@ -14,16 +14,20 @@ library(EDI)
 # count-KK golden for why "...Legacy" suffixes break dispatch). The
 # `InferenceSurvivalKKStratCoxPHOneLik` sibling is untouched
 # (one-likelihood phase).
+# v1.1.0-TODO-272: `InferenceKKPassThroughCompoundNoParamBootstrap` is no longer a
+# package class; `LegacyKKPassThroughCompoundNoParamBootstrap` below is its verbatim
+# rebuild, injected by with_legacy_kk_passthrough_compound_no_param_bootstrap()
+# (helper-legacy-kk-passthrough-compound-no-param-bootstrap.R).
 make_survival_kk_strat_cox_legacy_generator = function() {
 	src = EDI:::SurvivalKKStratCoxIVWCSource
-	R6::R6Class(
+	with_legacy_kk_passthrough_compound_no_param_bootstrap(R6::R6Class(
 		"InferenceSurvivalKKStratCoxPHIVWC",
 		lock_objects = FALSE,
 		parent_env = asNamespace("EDI"),
-		inherit = EDI:::InferenceKKPassThroughCompoundNoParamBootstrap,
+		inherit = LegacyKKPassThroughCompoundNoParamBootstrap,
 		public = src$public,
 		private = src$private
-	)
+	))
 }
 
 survival_kk_strat_cox_golden_design = function(n = 24L, seed = 20260817L) {

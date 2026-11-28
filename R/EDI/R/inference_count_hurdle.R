@@ -53,7 +53,7 @@
 #' three tests and their intervals by the sandwich variance at the
 #' null-restricted fit (Kent 1982; Boos 1992), which held them at about 4-7\%
 #' on that design with \code{~ 1} and with the covariates. These robust tests
-#' are this class's default (v1.1.0-TODO-174, owner decision 2026-11-26); at
+#' are this class's default (owner decision 2026-11-26); at
 #' n = 50 some robust likelihood-ratio and gradient intervals fall back to
 #' Wald, so prefer the score interval there.
 #' \code{set_likelihood_test_variance("model")} restores the model-based
@@ -94,7 +94,7 @@
 #' then \code{NA} (reason \code{"hurdle_count_mle_not_finite"}) with one warning of class
 #' \code{edi_hurdle_count_mle_not_finite_warning} (a subclass of
 #' \code{edi_procedure_na_warning}); randomization and bootstrap refits whose data
-#' keep that pattern are \code{NA} too (v1.0.6-TODO-140).
+#' keep that pattern are \code{NA} too.
 #'
 #' \strong{Separated hurdle part.} When the logistic hurdle (zero vs. positive)
 #' part is separated (a fitted probability of a zero is numerically 0 or 1, or
@@ -105,7 +105,7 @@
 #' kept. Unlike a zero-inflation part, a hurdle part has no benign "no
 #' inflation" case (its probabilities model the observed zeros), so this is
 #' always the warning. Randomization and bootstrap refits are never warm-started from a
-#' full-data hurdle part on such a ridge (v1.0.6-TODO-6, v1.0.6-TODO-103).
+#' full-data hurdle part on such a ridge.
 #'
 #' @references Mullahy, J. (1986). "Specification and Testing of Some
 #'   Modified Count Data Models." \emph{Journal of Econometrics}, 33(3),
@@ -126,11 +126,13 @@
 #'   Poisson-specific).
 #'
 #' @examples
-#' seq_des = DesignSeqOneByOneBernoulli$new(n = 30, response_type = 'count')
-#' for (i in 1:30) {
+#' n = 100
+#' seq_des = DesignSeqOneByOneBernoulli$new(n = n, response_type = 'count')
+#' for (i in seq_len(n)) {
 #'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
 #' }
-#' seq_des$add_all_subject_responses(rpois(30, 1))
+#' y = ifelse(rbinom(n, 1, 0.35) == 1, 0L, 1L + rpois(n, 2))
+#' seq_des$add_all_subject_responses(y)
 #' \donttest{
 #' inf = InferenceCountHurdlePoisson$new(seq_des)
 #' inf$compute_estimate()
@@ -195,10 +197,9 @@ InferenceCountHurdlePoisson = define_inference_class(
 		#'   score, gradient, likelihood-ratio and Bartlett-corrected
 		#'   likelihood-ratio give the same interval as the matching
 		#'   \code{compute_<type>_confidence_interval()} (before 1.0.6 every type
-		#'   returned Wald, v1.0.6-TODO-230); the default Wald interval is \code{NA},
+		#'   returned Wald); the default Wald interval is \code{NA},
 		#'   with the reason recorded and an \code{edi_wald_unavailable_warning}, when
-		#'   the model standard error is unavailable (no bootstrap is substituted,
-		#'   v1.0.6-TODO-225). Under a marginal estimand (Wald only), the
+		#'   the model standard error is unavailable (no bootstrap is substituted). Under a marginal estimand (Wald only), the
 		#'   delta-method interval computed by \code{compute_estimate()}. Calls
 		#'   \code{self$compute_estimate()} first (not \code{private$shared()}
 		#'   directly) so the estimand-aware cache is always current regardless
@@ -246,8 +247,7 @@ InferenceCountHurdlePoisson = define_inference_class(
 #' \strong{conditional on clearing the hurdle}: it is not the effect on the
 #' unconditional mean \eqn{E[Y]}, which also depends on how treatment shifts
 #' the hurdle-crossing probability. A marginal (unconditional-mean) estimand
-#' is not yet implemented for this class (see
-#' \code{marginal_estimand_report.md}). \code{likelihood_tier = "full"}:
+#' is not yet implemented for this class. \code{likelihood_tier = "full"}:
 #' Wald, gradient, and (bootstrap-calibrated) likelihood-ratio tests are
 #' available for the count submodel's treatment coefficient, and so is a
 #' score test. \strong{Jackknife inference is not supported}:
@@ -287,7 +287,7 @@ InferenceCountHurdlePoisson = define_inference_class(
 #' then \code{NA} (reason \code{"hurdle_negbin_count_mle_not_finite"}) with one warning of class
 #' \code{edi_hurdle_count_mle_not_finite_warning} (a subclass of
 #' \code{edi_procedure_na_warning}); randomization and bootstrap refits whose data
-#' keep that pattern are \code{NA} too (v1.0.6-TODO-140).
+#' keep that pattern are \code{NA} too.
 #'
 #' \strong{Separated hurdle part.} When the logistic hurdle (zero vs. positive)
 #' part is separated (a fitted probability of a zero is numerically 0 or 1, or
@@ -297,7 +297,7 @@ InferenceCountHurdlePoisson = define_inference_class(
 #' \code{\link[EDI:InferenceCountHurdlePoisson]{InferenceCountHurdlePoisson}}. The
 #' hurdle part is fit separately from the count part, so the count-part
 #' treatment estimate does not depend on it and is kept. A hurdle part has no
-#' benign "no inflation" case, so this is always the warning (v1.0.6-TODO-159).
+#' benign "no inflation" case, so this is always the warning.
 #'
 #' @references Mullahy, J. (1986). "Specification and Testing of Some
 #'   Modified Count Data Models." \emph{Journal of Econometrics}, 33(3),
@@ -309,11 +309,13 @@ InferenceCountHurdlePoisson = define_inference_class(
 #'   generalizes to two parts.
 #'
 #' @examples
-#' seq_des = DesignSeqOneByOneBernoulli$new(n = 30, response_type = 'count')
-#' for (i in 1:30) {
+#' n = 120
+#' seq_des = DesignSeqOneByOneBernoulli$new(n = n, response_type = 'count')
+#' for (i in seq_len(n)) {
 #'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
 #' }
-#' seq_des$add_all_subject_responses(rpois(30, 1))
+#' y = ifelse(rbinom(n, 1, 0.35) == 1, 0L, 1L + rnbinom(n, mu = 6, size = 2))
+#' seq_des$add_all_subject_responses(y)
 #' \donttest{
 #' inf = InferenceCountHurdleNegBin$new(seq_des, model_formula = ~ x1)
 #' inf$compute_estimate()
@@ -400,8 +402,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 		#' @description Compute the hurdle negative-binomial asymptotic confidence
 		#'   interval for the treatment coefficient by the test chosen with
 		#'   \code{set_testing_type()} (Wald by default; the other types give the same
-		#'   interval as the matching \code{compute_<type>_confidence_interval()},
-		#'   v1.0.6-TODO-230), using the shared count-likelihood semantics documented in
+		#'   interval as the matching \code{compute_<type>_confidence_interval()}), using the shared count-likelihood semantics documented in
 		#'   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}.
 		#' @param alpha The significance level (default 0.05).
 		compute_asymp_confidence_interval = function(alpha = 0.05){
@@ -421,8 +422,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 		#' @description Compute the hurdle negative-binomial asymptotic two-sided
 		#'   p-value for the treatment coefficient by the test chosen with
 		#'   \code{set_testing_type()} (Wald by default; the other types give the same
-		#'   p-value as the matching \code{compute_<type>_two_sided_pval()},
-		#'   v1.0.6-TODO-230); see
+		#'   p-value as the matching \code{compute_<type>_two_sided_pval()}); see
 		#'   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}.
 		#' @param delta The null treatment effect (default 0).
 		compute_asymp_two_sided_pval = function(delta = 0){
@@ -450,7 +450,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 		#' @description Compute the hurdle negative-binomial gradient-test confidence
 		#'   interval by inverting the gradient test, whatever testing type is
 		#'   configured (before 1.0.6 it inverted the configured type, so by default
-		#'   it returned the Wald interval; v1.0.6-TODO-230). See
+		#'   it returned the Wald interval). See
 		#'   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}
 		#'   for related score, likelihood-ratio, and gradient methods.
 		#' @param alpha The significance level (default 0.05).
@@ -534,6 +534,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 			private$cached_values$s_beta_hat_T = NA_real_
 			private$cached_values$df = NA_real_
 			private$cached_values$full_coefficients = cond_coef
+			private$cached_values$summary_table = NULL
 			private$cached_values$beta_hat_T
 		},
 		#' @description Hurdle negative-binomial delete-one refits are unstable for
@@ -911,6 +912,12 @@ InferenceCountHurdleNegBin = define_inference_class(
 			private$cached_values$full_coefficients = b_full
 			private$cached_values$theta_hat = as.numeric(fit$mod$theta_hat)
 			private$cached_values$hurdle_coefficients = fit$mod$hurdle_b
+			# v1.0.7-TODO-137: the coefficient table get_summary() prints, with the
+			# same conditional: / hurdle: row labels as InferenceCountHurdlePoisson
+			# (treatment row "w"). Built before the separation flag below, which NAs
+			# the hurdle: rows of a separated hurdle part.
+			private$cached_values$summary_table = if (estimate_only) NULL else
+				hurdle_negbin_summary_table(fit, X_full, reduced$keep)
 			log_th = log(as.numeric(fit$mod$theta_hat))
 			if (isTRUE(is.finite(log_th))) private$cached_vc_params = log_th
 			# v1.0.6-TODO-159 (2): the same zero-part separation flag as the other
@@ -1006,6 +1013,55 @@ InferenceCountHurdleNegBin = define_inference_class(
 		}
 	)
 )
+
+# v1.0.7-TODO-137: get_summary()'s coefficient table for InferenceCountHurdleNegBin, labelled
+# as InferenceCountHurdlePoisson's (conditional:<name> for the zero-truncated count part,
+# hurdle:<name> for the logistic hurdle part, treatment row "w"; count columns dropped from
+# the fit are NA rows). Count SEs are from the inverse of the count part's observed
+# information (dispersion included), the hurdle SEs from the inverse of the hurdle part's
+# Fisher information; the treatment row's SE is exactly the Wald SE (sqrt(fit$ssq)), so the
+# table agrees with the Wald CI and p-value. The hurdle coefficients keep this class's
+# documented parameterization, P(Y > 0) = logit^{-1}(X^h gamma^h).
+hurdle_negbin_summary_table = function(fit, X_full, keep) {
+	mod = fit$mod
+	p = length(fit$b)
+	safe_inv_se = function(info, k) {
+		vc = tryCatch(solve(as.matrix(info)), error = function(e) NULL)
+		if (is.null(vc) || nrow(vc) < k) return(rep(NA_real_, k))
+		d = diag(vc)[seq_len(k)]
+		ifelse(is.finite(d) & d > 0, sqrt(d), NA_real_)
+	}
+	label = function(nm) ifelse(nm == "treatment", "w", nm)
+	cond_names = colnames(X_full)
+	cond_est = rep(NA_real_, length(cond_names))
+	cond_se = rep(NA_real_, length(cond_names))
+	cond_est[keep] = as.numeric(fit$b)
+	cond_se[keep] = safe_inv_se(mod$observed_information %||% mod$fisher_information, p)
+	j_full = keep[fit$j]
+	ssq = suppressWarnings(as.numeric(fit$ssq)[1L])
+	cond_se[j_full] = if (is.finite(ssq) && ssq > 0) sqrt(ssq) else NA_real_
+	hurdle_b = as.numeric(mod$hurdle_b)
+	hurdle_names = colnames(fit$X_hurdle)
+	if (length(hurdle_b) != length(hurdle_names)) {
+		hurdle_b = numeric(0)
+		hurdle_names = character(0)
+	}
+	hurdle_se = if (length(hurdle_b) && !is.null(mod$hurdle_fisher_information)) {
+		safe_inv_se(mod$hurdle_fisher_information, length(hurdle_b))
+	} else rep(NA_real_, length(hurdle_b))
+	est = c(cond_est, hurdle_b)
+	se = c(cond_se, hurdle_se)
+	tab = matrix(NA_real_, nrow = length(est), ncol = 4L, dimnames = list(
+		c(paste0("conditional:", label(cond_names)), paste0("hurdle:", label(hurdle_names))),
+		c("Value", "Std. Error", "z value", "Pr(>|z|)")
+	))
+	tab[, 1L] = est
+	tab[, 2L] = se
+	ok = is.finite(est) & is.finite(se) & se > 0
+	tab[ok, 3L] = est[ok] / se[ok]
+	tab[ok, 4L] = 2 * stats::pnorm(-abs(tab[ok, 3L]))
+	tab
+}
 
 # kNegBinPoissonBoundaryLogTheta in src/_negbin_boundary_convergence.h: from theta = 1e4 on, a
 # negative-binomial dispersion is treated as at its Poisson limit.

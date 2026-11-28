@@ -148,11 +148,7 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param alpha Numeric. Significance level (default 0.05).
 		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$shared()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
+			edi_asymp_ci_from_shared_s_and_df(private, alpha)
 		},
 		#' @description Compute the ordinal CLMM asymptotic two-sided p-value for the
 		#'   treatment coefficient using the fitted-model standard error. See
@@ -303,10 +299,15 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 				stop("compute_rand_two_sided_pval(type = \"score\") requires transform_responses = \"none\".", call. = FALSE)
 			if (!is.null(args_for_type))
 				stop("args_for_type is not used with type = \"score\".", call. = FALSE)
+			# The score method has also accepted an unnamed list of assignment vectors.
+			if (is.list(permutations) && is.null(names(permutations)) &&
+					all(vapply(permutations, function(x) is.atomic(x) && is.null(dim(x)), logical(1L)))) {
+				permutations = lapply(permutations, function(w) list(w = w))
+			}
+			permutations = normalize_randomization_permutations(permutations, private$n, r)
 			if (is.null(permutations)) permutations = private$generate_permutations(r)
 			w_mat = if (!is.null(permutations$w_mat)) permutations$w_mat else
-				vapply(permutations, function(p) as.numeric(if (is.list(p) && !is.null(p$w)) p$w else p), numeric(private$n))
-			w_mat = w_mat[, seq_len(min(as.integer(r), ncol(w_mat))), drop = FALSE]
+				vapply(permutations, function(p) as.numeric(p$w), numeric(private$n))
 			# Cached under a key that includes the statistic, so it never shares draws with the default.
 			cache_key = paste0("type=score|", private$build_randomization_distribution_cache_key(r, 0, "none", list(w_mat = w_mat)))
 			private$ensure_resampling_distribution_cache("rand")

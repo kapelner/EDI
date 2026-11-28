@@ -1,12 +1,13 @@
-#' Correctness gate for accepted deviations (TODO-8)
+# A candidate setting winning the timing race is necessary but not
+# sufficient: \code{local_machine_optimization.md}'s stated invariant is
+# "bit-identical estimates and CIs under every setting the tuner is
+# allowed to flip" (within solver tolerance). This file re-fits every
+# accepted deviation once under \emph{both} settings on identical
+# synthetic data and compares outputs; any disagreement discards the
+# deviation and \code{warning()}s about it loudly, per the plan text.
+#
+#' Correctness gate for accepted deviations
 #'
-#' A candidate setting winning the timing race is necessary but not
-#' sufficient: \code{local_machine_optimization.md}'s stated invariant is
-#' "bit-identical estimates and CIs under every setting the tuner is
-#' allowed to flip" (within solver tolerance). This file re-fits every
-#' accepted deviation once under \emph{both} settings on identical
-#' synthetic data and compares outputs; any disagreement discards the
-#' deviation and \code{warning()}s about it loudly, per the plan text.
 #'
 #' What is compared differs by axis, because what varies with the setting
 #' differs:
@@ -130,11 +131,8 @@ edi_tuning_verify_warm_start_deviation = function(dev, operation, tol = EDI_TUNI
 #' Verify one parallel-crossover deviation: does the point estimate agree
 #' across two independent fits?
 #'
-#' Builds two identical synthetic experiments (same seed, \code{crossover_n})
-#' and compares the point estimate of a fresh fit on each. It does not set
-#' or vary the core count: both fits run under whatever core setting is
-#' already active, so this checks only that the point estimate is
-#' reproducible, not that serial and \code{num_cores} runs agree.
+#' Compares point estimates from identical seeded experiments with one core
+#' and with the candidate core count. Restores the previous core setting.
 #'
 #' Deliberately does \strong{not} compare the resampling operation's CI --
 #' a forked worker uses a different RNG stream than the serial path, so
@@ -146,11 +144,17 @@ edi_tuning_verify_warm_start_deviation = function(dev, operation, tol = EDI_TUNI
 #' @noRd
 edi_tuning_verify_parallel_deviation = function(dev, tol = EDI_TUNING_CORRECTNESS_DEFAULT_TOLERANCE) {
 	seed = edi_tuning_default_seed(dev$class, dev$crossover_n)
-	des_a = edi_tuning_synthetic_experiment(dev$response_type, n = dev$crossover_n, seed = seed, class = dev$class)
-	des_b = edi_tuning_synthetic_experiment(dev$response_type, n = dev$crossover_n, seed = seed, class = dev$class)
+	prior_cores = get_num_cores()
+	prior_mirai = !is.null(get_global_mirai_cores())
+	on.exit(set_num_cores(prior_cores, force_mirai = prior_mirai), add = TRUE)
 	generator = get(dev$class, envir = asNamespace("EDI"), inherits = FALSE)
-	a = edi_tuning_safe_point_estimate(generator$new(des_a))
-	b = edi_tuning_safe_point_estimate(generator$new(des_b))
+	run_once = function(cores) {
+		set_num_cores(cores)
+		des = edi_tuning_synthetic_experiment(dev$response_type, n = dev$crossover_n, seed = seed, class = dev$class)
+		edi_tuning_safe_point_estimate(generator$new(des))
+	}
+	a = run_once(1L)
+	b = run_once(dev$num_cores)
 	list(agree = edi_tuning_values_agree(a, b, tol), value_from = a, value_to = b)
 }
 

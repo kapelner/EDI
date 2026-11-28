@@ -102,15 +102,279 @@ see its §5):
   on the model as fitted — with `w` in it, since `w` is part of the data
   — and every check re-runs on every randomization replicate. There is
   no tag, no tranche, and no cheaper execution path to dispatch to.
-- **`likelihood_tier = "none"` classes never disqualify.** Rank/exact
-  classes have essentially no parametric assumptions to violate; their
-  batteries are empty-or-advisory by construction, which is what lets
-  the sibling plan require one as the guaranteed non-empty-qualified-set
-  fallback.
+- ~~**`likelihood_tier = "none"` classes never disqualify.**~~ **Amended
+  2026-11-27 (owner) into the gating rule below.** Tier-"none" classes do
+  have checkable conditions (§2A), and some of them can fail; what never
+  fails is their randomization inference, and that holds for every class.
+- **What a check gates (amended 2026-11-27, owner).** A randomization test
+  of the sharp null is exact for *any* statistic that is a fixed function of
+  (y, X, w) computed the same way on every redraw: a misspecified model (e.g.
+  OLS on a nonlinear response) keeps the test valid and only costs power.
+  So each check declares what it gates:
+  - **Assumption checks** (every §2A check except the computability ones)
+    gate the **asymptotic outputs** only: Wald / score / LR / gradient
+    p-values and the CIs that invert them. On the randomization outputs a
+    crossed threshold is a `warning` (lost power; and for the randomization
+    CI, the inverted effect model, e.g. a constant shift, may not hold),
+    never a disqualification.
+  - **Computability checks** (`separation`, `statistic_computable` and
+    `statistic_deterministic` in §2A, plus SolverDiagnostics' convergence
+    and multiple-optima rows) gate **all** outputs, the
+    randomization ones included: a statistic that is NA on some redraws, or
+    depends on the optimizer's path, breaks the randomization test itself
+    (cf. v1.1.0-TODO-270).
+  - The sibling plan's guaranteed fallback is therefore any class's
+    randomization inference that passes the computability checks; a
+    tier-"none" class (no optimizer) always does.
+
+**User-settable thresholds (decided 2026-11-27, owner; [DECISION-v1.3.0-TODO-5a](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.3.0-TODO-5a)).**
+Each check's declared constant is only its default. The user overrides it
+on the diagnostics run, never on the inference classes:
+`ModelDiagnostics$new(des_obj, thresholds = list(<check_id> = <value>))`,
+with the same argument on the sibling's selection constructor and on any
+per-object entry point (e.g. `inf$compute_assumption_checks(thresholds = ...)`).
+The list has two levels: a top-level check id applies to every class in the
+run that declares that check (check ids are shared across classes by the
+hybrid registry), and a top-level class key, written as the class name
+without its `Inference` prefix, holds that class's exceptions:
+
+```r
+ModelDiagnostics$new(des_obj, thresholds = list(
+	calibration    = c(warning = 0.10, failure = 0.01), # both cutoffs, every class that runs it
+	link_linearity = 0.10,
+	IncidLogBinomial = list(link_boundary = 0.995) # this class only
+))
+```
+
+Check ids are lower snake_case (enforced when the registry is built) and
+class keys start with an upper-case letter, so a top-level key is never
+ambiguous. Precedence for one (class, check) cell: the class entry, then the
+check-wide entry, then the declared constant. Errors, all on exact match with no partial matching: an unknown
+check id; a class key that names no class in this run (e.g. one that does
+not apply to the response type); a check the named class does not declare.
+The report prints every overridden cell, its value and its source.
+
+- **Value form** (owner, 2026-11-27): a single number sets the `failure`
+  cutoff and leaves `warning` at its declared default; a named vector sets
+  either or both, `c(warning = 0.10, failure = 0.01)`. The names must be
+  exactly `warning` / `failure`; an unnamed vector of length 2 errors. Each
+  check declares its direction (a p-value check fails when *below* the
+  cutoff, a magnitude check such as separation or link boundary when
+  *above*), and a pair whose `warning` cutoff is more severe than its
+  `failure` cutoff in that direction errors.
+
+- **Every class has a row** (owner, 2026-11-27): the declared defaults
+  table (§2A) has a key for all 103 concrete classes, and the registry's
+  completeness test requires one for every class, so a new class without
+  checks fails the test instead of passing silently. (Earlier the same day a
+  missing key meant "no declared checks" for the tier-"none" classes; that
+  was superseded once every class got a row.)
+- **No global option** (owner, 2026-11-27): there is no
+  `options()` setting for thresholds, not even as a session default. The
+  `thresholds` argument and the declared constants are the only sources, so
+  the object is the record: the values are pre-specified, shown in the
+  report, and travel with the object to parallel workers and every
+  randomization replicate.
 
 Checks run across the same formula grid the sibling plan uses (`~w`,
 `~w + .`, `~w * .`, splines): an assumption can hold under one specification
 and fail under another, and the panel should show that per cell.
+
+## 2A. Declared default thresholds (decided 2026-11-27, owner)
+
+These are the declared constants that `thresholds` overrides (§2,
+[DECISION-v1.3.0-TODO-5a](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.3.0-TODO-5a)).
+Keys follow §2: the class name without `Inference`, then the check id.
+
+- **Direction.** A p-value check fails when the p-value is *below* its
+  cutoff. A magnitude check fails when the statistic is *above* it
+  (separation, link_boundary, influence, dependence_sensitivity,
+  quantile_crossing, quantile_ties, skew_vs_n, ties_share, zero_cells,
+  statistic_computable, statistic_deterministic) or, for the minimum
+  checks, *below* it (min_expected_cell, n_at_risk, sparse_categories,
+  n_pairs; variance_positive fails at or below 0). `warning = NA` means the
+  check has no warning level. Each check declares its direction in the registry.
+- **Gates (§2).** `separation`, `statistic_computable` and
+  `statistic_deterministic` are computability checks and gate every output; every other check gates the asymptotic outputs only and is a
+  `warning` on the randomization outputs.
+- **`failure = NA` means warning only:** the check is reported, can reach
+  `warning`, and can never disqualify. Used where the class's SEs are already
+  robust to the violation (quasi / robust Poisson, HurdlePoisson's robust
+  tests, HC and robust regression), and where a violation changes what the
+  estimate means but not the test's validity (the warning-only rows of the
+  tier-"none" block).
+- **Every p-value check defaults to `warning = 0.10, failure = 0.05`.**
+- **Every class has a key** (all 103 concrete classes, 2026-11-27); the
+  completeness test requires one for every class, so a new class without a
+  row fails it.
+- **Release split.** The six Incidence rows ship with the v1.3.0 pilot
+  (TODO-3); every other row is the default each family's battery ships with
+  in the v2.0.0 rollout (TODO-7). A row changes only by owner decision.
+
+```r
+p  = c(warning = 0.10, failure = 0.05)   # every p-value check
+pw = c(warning = 0.10, failure = NA)     # p-value check, warning only
+
+default_thresholds = list(
+
+	# ---- Incidence GLM (the v1.3.0 pilot) ----
+	# separation (mag): largest |coefficient|. failure = EDI_SEPARATION_THRESHOLD (1e6), so it agrees with
+	# the internal guard; warning at 10 on the link scale (quasi-separation).
+	# link_boundary (mag): largest fitted probability, log and identity links only.
+	IncidLogRegr                = list(separation = c(warning = 10, failure = 1e6), calibration = p, link_linearity = p),
+	IncidProbitRegr             = list(separation = c(warning = 10, failure = 1e6), calibration = p, link_linearity = p),
+	IncidLogBinomial            = list(separation = c(warning = 10, failure = 1e6), calibration = p, link_linearity = p, link_boundary = c(warning = 0.99, failure = 0.999)),
+	IncidBinomialIdentityRiskDiff = list(separation = c(warning = 10, failure = 1e6), calibration = p, link_linearity = p, link_boundary = c(warning = 0.99, failure = 0.999)),
+	IncidModifiedPoisson        = list(separation = c(warning = 10, failure = 1e6), calibration = p, link_linearity = p, link_boundary = c(warning = 0.99, failure = 0.999)),
+	IncidKKModifiedPoisson      = list(separation = c(warning = 10, failure = 1e6), calibration = p, link_linearity = p, link_boundary = c(warning = 0.99, failure = 0.999)),
+
+	# ---- Cox PH / stratified Cox ----
+	SurvivalCoxPHRegr           = list(proportional_hazards = p, functional_form = p),
+	SurvivalStratCoxPHRegr      = list(proportional_hazards = p, functional_form = p),
+	SurvivalKKLWACoxPHIVWC      = list(proportional_hazards = p, functional_form = p, component_heterogeneity = p),
+	SurvivalKKLWACoxPHOneLik    = list(proportional_hazards = p, functional_form = p),
+	SurvivalKKStratCoxPHIVWC    = list(proportional_hazards = p, functional_form = p, component_heterogeneity = p),
+	SurvivalKKStratCoxPHOneLik  = list(proportional_hazards = p, functional_form = p),
+
+	# ---- Poisson / quasi-Poisson / robust Poisson ----
+	CountPoisson                = list(overdispersion = p,  zero_inflation = p, functional_form = p),
+	CountQuasiPoisson           = list(overdispersion = pw, zero_inflation = p, functional_form = p),
+	CountRobustPoisson          = list(overdispersion = pw, zero_inflation = p, functional_form = p),
+	CountKKCondPoissonOneLik    = list(overdispersion = p,  zero_inflation = p, functional_form = p),
+
+	# ---- Negative binomial / zero-inflated / hurdle ----
+	CountNegBin                 = list(dispersion_adequacy = p, zero_inflation = p, functional_form = p),
+	CountZeroInflatedNegBin     = list(dispersion_adequacy = p, mixture_support = p, functional_form = p),
+	CountZeroInflatedPoisson    = list(overdispersion = p, mixture_support = p, functional_form = p),
+	CountHurdleNegBin           = list(dispersion_adequacy = p, mixture_support = p, functional_form = p),
+	CountHurdlePoisson          = list(overdispersion = pw, mixture_support = p, functional_form = p),  # robust tests by default (DECISION-v1.1.0-TODO-174)
+	CountKKHurdlePoissonIVWC    = list(overdispersion = p, mixture_support = p, functional_form = p, component_heterogeneity = p),
+	CountKKHurdlePoissonOneLik  = list(overdispersion = p, mixture_support = p, functional_form = p),
+
+	# ---- Ordinal regression ----
+	# parallel_lines = Brant; only the proportional-odds and adjacent-category members.
+	OrdinalPropOddsRegr         = list(parallel_lines = p, category_collapsibility = p),
+	OrdinalAdjCatLogitRegr      = list(parallel_lines = p, category_collapsibility = p),
+	OrdinalKKCondAdjCatLogitRegr = list(parallel_lines = p, category_collapsibility = p),
+	OrdinalCauchitRegr          = list(category_collapsibility = p, link_linearity = p),
+	OrdinalCloglogRegr          = list(category_collapsibility = p, link_linearity = p),
+	OrdinalOrderedProbitRegr    = list(category_collapsibility = p, link_linearity = p),
+	OrdinalStereotypeLogitRegr  = list(category_collapsibility = p, link_linearity = p),
+	OrdinalContRatioRegr        = list(category_collapsibility = p, link_linearity = p),   # never Brant
+
+	# ---- OLS / robust ----
+	# influence (mag): largest Cook's distance. Under HC / robust SEs heteroskedasticity is warning only.
+	ContinOLS                   = list(heteroskedasticity = p,  residual_structure = p, influence = c(warning = 0.5, failure = 1)),
+	ContinKKOLSIVWC             = list(heteroskedasticity = p,  residual_structure = p, influence = c(warning = 0.5, failure = 1), component_heterogeneity = p),
+	ContinKKOLSOneLik           = list(heteroskedasticity = p,  residual_structure = p, influence = c(warning = 0.5, failure = 1)),
+	ContinLin                   = list(heteroskedasticity = pw, residual_structure = p, influence = c(warning = 0.5, failure = 1)),
+	ContinRobustRegr            = list(heteroskedasticity = pw, residual_structure = p, influence = c(warning = 0.5, failure = NA)),
+	ContinKKRobustRegrIVWC      = list(heteroskedasticity = pw, residual_structure = p, influence = c(warning = 0.5, failure = NA), component_heterogeneity = p),
+	ContinKKRobustRegrOneLik    = list(heteroskedasticity = pw, residual_structure = p, influence = c(warning = 0.5, failure = NA)),
+
+	# ---- Beta / ZOIB / fractional logit ----
+	PropBetaRegr                = list(boundary_mass = p, precision_submodel = p),
+	PropZeroOneInflatedBetaRegr = list(boundary_mass = p, precision_submodel = p),
+	PropFractionalLogit         = list(boundary_mass = p, link_linearity = p),
+
+	# ---- GEE (quasi tier) ----
+	CountPoissonKKGEE           = list(working_correlation = p),
+	IncidKKGEE                  = list(working_correlation = p),
+	OrdinalKKGEE                = list(working_correlation = p),
+	PropKKGEE                   = list(working_correlation = p),
+
+	# ---- GLMM ----
+	ContinKKGLMM                = list(random_effect_distribution = p, variance_component = p),
+	CountKKGLMM                 = list(random_effect_distribution = p, variance_component = p),
+	OrdinalKKGLMM               = list(random_effect_distribution = p, variance_component = p),
+	OrdinalKKCLMM               = list(random_effect_distribution = p, variance_component = p),
+	OrdinalKKCLMMCauchit        = list(random_effect_distribution = p, variance_component = p),
+	OrdinalKKCLMMCloglog        = list(random_effect_distribution = p, variance_component = p),
+	OrdinalKKCLMMProbit         = list(random_effect_distribution = p, variance_component = p),
+	PropKKGLMM                  = list(random_effect_distribution = p, variance_component = p),
+	SurvivalGLMMWeibullFrailtyLoggammaIVWC   = list(random_effect_distribution = p, variance_component = p, cox_snell_fit = p, component_heterogeneity = p),
+	SurvivalGLMMWeibullFrailtyLoggammaOneLik = list(random_effect_distribution = p, variance_component = p, cox_snell_fit = p),
+	SurvivalGLMMWeibullFrailtyNormalIVWC     = list(random_effect_distribution = p, variance_component = p, cox_snell_fit = p, component_heterogeneity = p),
+	SurvivalGLMMWeibullFrailtyNormalOneLik   = list(random_effect_distribution = p, variance_component = p, cox_snell_fit = p),
+
+	# ---- Weibull parametric survival ----
+	SurvivalWeibullRegr         = list(cox_snell_fit = p, loglog_linearity = p),
+	SurvivalKKWeibullMarginal   = list(cox_snell_fit = p, loglog_linearity = p),
+
+	# ---- Dependent-censoring transform ----
+	# dependence_sensitivity (mag): relative change in the estimate across the dependence-parameter range.
+	SurvivalDepCensTransformRegr = list(dependence_sensitivity = c(warning = 0.10, failure = 0.25), transform_gof = p),
+
+	# ---- Conditional logistic, matched sets ----
+	IncidKKCondLogitIVWC        = list(within_set_balance = p, conditional_calibration = p, component_heterogeneity = p),
+	IncidKKCondLogitOneLik      = list(within_set_balance = p, conditional_calibration = p),
+	IncidKKCondLogitGLMMIVWC    = list(within_set_balance = p, conditional_calibration = p, component_heterogeneity = p),
+	IncidKKCondLogitGLMMOneLik  = list(within_set_balance = p, conditional_calibration = p),
+
+	# ---- Quantile regression, joint likelihood ----
+	# quantile_crossing (mag): share of observations whose fitted quantiles cross.
+	ContinKKQuantileRegrOneLik  = list(quantile_crossing = c(warning = 0.01, failure = 0.05), pinball_gof = p),
+	PropKKQuantileRegrOneLik    = list(quantile_crossing = c(warning = 0.01, failure = 0.05), pinball_gof = p),
+
+	# ---- Tier "none" (§3C): detections with real failure cutoffs (gate asymptotic outputs) ----
+	# component_heterogeneity (p): matched-pairs vs reservoir estimates differ (Cochran Q); every IVWC class.
+	# min_expected_cell / n_at_risk (min count, fail BELOW); quantile_ties = share of y tied at the fitted
+	# quantile (fails ABOVE); skew_vs_n = 25 * skewness^2 / n, Cochran's rule (fails ABOVE 1).
+	AllSimpleMeanDiffPooledVar  = list(equal_variance = p),
+	AllSimpleAverageDiff        = list(skew_vs_n = c(warning = 0.5, failure = 1)),
+	AllKKMeanDiffIVWC           = list(component_heterogeneity = p),
+	IncidWald                   = list(min_expected_cell = c(warning = 10, failure = 5)),
+	IncidRiskDiff               = list(min_expected_cell = c(warning = 10, failure = 5)),
+	SurvivalKMDiff              = list(n_at_risk = c(warning = 20, failure = 10), differential_censoring = p),
+	SurvivalRestrictedMeanDiff  = list(n_at_risk = c(warning = 20, failure = 10), differential_censoring = p),
+	ContinQuantileRegr          = list(quantile_ties = c(warning = 0.05, failure = 0.20)),
+	PropQuantileRegr            = list(quantile_ties = c(warning = 0.05, failure = 0.20)),
+	ContinKKQuantileRegrIVWC    = list(quantile_ties = c(warning = 0.05, failure = 0.20), component_heterogeneity = p),
+	PropKKQuantileRegrIVWC      = list(quantile_ties = c(warning = 0.05, failure = 0.20), component_heterogeneity = p),
+	# g-computation wrappers run their outcome model's checks (logit; proportional odds; fractional logit)
+	IncidGCompRiskDiff          = list(separation = c(warning = 10, failure = 1e6), calibration = p, link_linearity = p),
+	IncidGCompRiskRatio         = list(separation = c(warning = 10, failure = 1e6), calibration = p, link_linearity = p),
+	IncidKKGCompRiskDiff        = list(separation = c(warning = 10, failure = 1e6), calibration = p, link_linearity = p),
+	IncidKKGCompRiskRatio       = list(separation = c(warning = 10, failure = 1e6), calibration = p, link_linearity = p),
+	OrdinalGCompMeanDiff        = list(parallel_lines = p, category_collapsibility = p),
+	PropGCompMeanDiff           = list(boundary_mass = p, link_linearity = p),
+
+	# ---- Tier "none" (§3C): warning only (the test stays valid; the estimate's meaning or power changes) ----
+	# equal_shape (Fligner-Killeen p): Hodges-Lehmann reads as a shift only under equal shape.
+	# or_homogeneity (Breslow-Day / Tarone p): the common OR summarizes nothing when it fails.
+	# ties_share = share of tied observations (fails ABOVE); sparse_categories = smallest category count
+	# (fails BELOW); zero_cells = number of empty cells (warns ABOVE 0).
+	AllSimpleWilcox             = list(equal_shape = pw, ties_share = c(warning = 0.25, failure = NA)),
+	AllKKWilcoxIVWC             = list(equal_shape = pw, ties_share = c(warning = 0.25, failure = NA), component_heterogeneity = p),
+	OrdinalJonckheereTerpstraTest = list(ties_share = c(warning = 0.25, failure = NA), sparse_categories = c(warning = 10, failure = NA)),
+	OrdinalRidit                = list(ties_share = c(warning = 0.25, failure = NA), sparse_categories = c(warning = 10, failure = NA)),
+	OrdinalPairedSignTest       = list(ties_share = c(warning = 0.25, failure = NA)),   # share of zero differences
+	SurvivalLogRank             = list(differential_censoring = p, proportional_hazards = pw, ties_share = c(warning = 0.25, failure = NA)),
+	SurvivalGehanWilcox         = list(differential_censoring = p, ties_share = c(warning = 0.25, failure = NA)),
+	SurvivalKKRankRegrIVWC      = list(differential_censoring = p, ties_share = c(warning = 0.25, failure = NA), component_heterogeneity = p),
+	IncidCMH                    = list(or_homogeneity = pw),
+	IncidExactBinomial          = list(zero_cells = c(warning = 0, failure = NA)),
+	IncidExactFisher            = list(zero_cells = c(warning = 0, failure = NA)),
+	IncidExactZhang             = list(zero_cells = c(warning = 0, failure = NA)),
+	IncidMiettinenNurminenRiskDiff = list(zero_cells = c(warning = 0, failure = NA)),   # score-type: zero cells only warn
+	IncidNewcombeRiskDiff       = list(zero_cells = c(warning = 0, failure = NA)),
+	IncidKKNewcombeRiskDiff     = list(zero_cells = c(warning = 0, failure = NA), component_heterogeneity = p),  # heterogeneity only if it combines matched + reservoir: verify at implementation
+	IncidExtendedRobins         = list(or_homogeneity = pw),   # RBG variance holds for sparse or large strata
+
+	# ---- Tier "none" (§3C): further rows with failure cutoffs (gate asymptotic outputs) ----
+	# n_pairs = number of matched pairs (fails BELOW); variance_positive = the adjusted variance estimate
+	# (fails at or below 0; no warning level).
+	BaiAdjustedTKK14            = list(n_pairs = c(warning = 20, failure = 10), variance_positive = c(warning = NA, failure = 0)),
+	BaiAdjustedTKK21            = list(n_pairs = c(warning = 20, failure = 10), variance_positive = c(warning = NA, failure = 0)),
+	OrdinalPartialProportionalOddsRegr = list(parallel_lines = p, category_collapsibility = p),   # Brant on the PO-constrained covariates
+
+	# ---- Randomization-only user statistic: computability checks (gate ALL outputs) ----
+	# statistic_computable = share of redraws where the statistic is NA / non-finite (fails ABOVE 0);
+	# statistic_deterministic = largest |difference| between two calls on the same (y, X, w) (fails ABOVE 0).
+	RandCustom                  = list(statistic_computable = c(warning = NA, failure = 0), statistic_deterministic = c(warning = NA, failure = 0))
+	# Every class has a key; the completeness test requires one for every class.
+)
+```
 
 ## 3. Pilot batteries (v1.1.0)
 
@@ -173,7 +437,18 @@ once across the thirteen rows (6+4+7+6+8+7+3+4+12+2+1+4+2 = 66).
 | **Conditional logistic, matched-set** *(new family)* | `InferenceIncidKKCondLogitIVWC`, `InferenceIncidKKCondLogitOneLik`, `InferenceIncidKKCondLogitGLMMIVWC`, `InferenceIncidKKCondLogitGLMMOneLik` (4) | within-set covariate balance at the fitted model (not just at the design); a conditional-likelihood analogue of calibration, grouped by matched set rather than pooled Hosmer–Lemeshow |
 | **Quantile regression, joint likelihood** *(new family)* | `InferenceContinKKQuantileRegrOneLik`, `InferencePropKKQuantileRegrOneLik` (2) | quantile-crossing check (do fitted quantiles at adjacent τ preserve order); pinball-loss-based goodness-of-fit (Koenker & Bassett 1978). No classical residual-normality assumption applies — quantile regression is semi-parametric by construction, the same "several classical checks don't apply" caveat as OLS/robust, stated explicitly here so the panel never renders a misleading residual plot for these two classes |
 
-## 3C. None-tier catalogue (added 2026-09-10) — the 36 classes with no battery, and why
+## 3C. None-tier catalogue (added 2026-09-10) — the 36 classes with no likelihood, and why
+
+> **Amended 2026-11-27 (owner):** "no likelihood" is not "nothing to check".
+> Most of these classes now have rows in §2A: detections with real failure
+> cutoffs where a violation breaks their asymptotic p-values or CIs (pooled
+> variance, small cells, few at risk, differential censoring, quantile ties,
+> the g-comp wrappers' outcome model, IVWC component heterogeneity, skew),
+> and warning-only checks where it changes only the estimate's meaning or
+> the power (Wilcoxon shape, CMH OR homogeneity, log-rank PH, exact-test
+> zero cells, rank-test ties and sparse categories). Their randomization
+> inference is never disqualified by these (§2). The table's right-hand
+> column below is the 2026-09-10 reasoning, kept for the record.
 
 Documented explicitly rather than left as an assertion, since a class here
 must show up as a typed, verified `no_declared_checks` row (§2), not a
@@ -271,6 +546,10 @@ front-door workflow.
 - Rule 1: no check result, severity, or gate is a function of the
   treatment coefficient's magnitude or p-value (assert on a fixture
   where only `w`'s coefficient changes between two fits).
+- Gating (added 2026-11-27): an assumption check that crosses its
+  failure cutoff disqualifies the asymptotic outputs and leaves the
+  randomization p-value and CI qualified with a `warning`; a computability
+  failure (separation, non-convergence) disqualifies both.
 - Separation surfacing: the logistic battery's separation row agrees
   with the internal guard's determination on the same fit.
 - Failure isolation: one pathological (class × formula × check) cell
@@ -288,7 +567,7 @@ front-door workflow.
 
 ## TODOs
 
-- [ ] TODO-1: **Decision gate (ask the user, no code).** (a) Registry
+- [x] TODO-1: **Decision gate (ask the user, no code).** **Decided 2026-11-27 (owner):** see [DECISION-v1.3.0-TODO-5](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.3.0-TODO-5) (hybrid registry, typed result row, Incidence pilot approved, ok/warning/failure/NA severities, user-settable thresholds, passed only as the diagnostics run's `thresholds` argument (two-level list, no global option), [DECISION-v1.3.0-TODO-5a](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.3.0-TODO-5a); §2). (a) Registry
   field shape (per class vs. per component) and the typed check-result
   contract; (b) ratify the §3 pilot tranche; (c) severity taxonomy and
   what the HTML report does with each level; (d) ~~`blind` default shared
@@ -303,7 +582,7 @@ front-door workflow.
   registry field, typed result shape — **including the ratified
   per-check gate-threshold constant (§2; the `blindable` tag was
   dropped 2026-09-06)** —
-  discovery, and one rendering table with `SolverDiagnostics` rows
+  the `thresholds` override (§2), discovery, and one rendering table with `SolverDiagnostics` rows
   (coordinate with `public_diagnostics_api_spec.md`).
 - [ ] TODO-3: **Pilot battery: Incidence GLM family only** (cut from nine families on 2026-10-22, user decision). Classes (§3B): `InferenceIncidLogRegr`, `InferenceIncidProbitRegr`, `InferenceIncidLogBinomial`, `InferenceIncidModifiedPoisson`, `InferenceIncidKKModifiedPoisson`, `InferenceIncidBinomialIdentityRiskDiff`. Checks: separation (surfacing `EDI_SEPARATION_THRESHOLD` / `is_separated_coefficient_magnitude()`), calibration, link linearity, plus the boundary check for log and identity links; each with a known-violation recovery test. Release home: `release_v1_3_0.md → TODO-6`.
   - The other eight pilot families (Cox, Poisson, NB/ZINB/hurdle, ordinal, OLS/robust, Beta/ZOIB/fractional logit, GEE, GLMM) move to TODO-7's full-roster rollout (v2.0.0), each as its own sub-item with a known-violation recovery test.

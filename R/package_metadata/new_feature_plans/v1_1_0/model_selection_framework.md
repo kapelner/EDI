@@ -72,8 +72,9 @@
 >   2.0.0-shaped cost (§7). Whether response-type coverage alone still
 >   merits a 2.0.0 slot under this file's own release-line rule
 >   ("genuinely new functionality requiring large refactoring"), or fits
->   v1.4.0's response-and-data-extensions theme better, is an open
->   question this correction surfaces but does not resolve — see TODO-9.
+>   v1.4.0's response-and-data-extensions theme better, was an open
+>   question this correction surfaced. **Resolved 2026-11-27 (owner,
+>   DECISION-v2.0.0-TODO-6h): v1.4.0** (`release_v1_4_0.md → TODO-21`) — see TODO-9.
 >
 > (Global ordering: see `_master.md` 5AI.)
 
@@ -746,7 +747,7 @@ other (see the header's open question and TODO-9).
   plan already cites** — do not let either citation ship as prose in
   this plan file only.
 - [ ] TODO-9 *(narrowed 2026-09-06 — no longer "Design extensions";
-  release TBD, see the header's open question)*: **Response-type
+  release decided 2026-11-27: v1.4.0, `release_v1_4_0.md → TODO-21`, after Phase A)*: **Response-type
   coverage.** Roll out `ModelSelection` and the selection-inclusive
   randomization test to the response types not reached in the v1.1.0
   pilot (count, proportion, survival, ordinal): registry-driven per-tier
@@ -757,8 +758,8 @@ other (see the header's open question and TODO-9).
   every other design family already uses (nothing design-specific left
   to build for this item — design coverage moved to TODO-3/TODO-7 as
   part of Phase A). Whether that makes this a 1.4.0-shaped item (response
-  extensions) rather than a 2.0.0-shaped one is unresolved — see the
-  header.
+  extensions) rather than a 2.0.0-shaped one was unresolved; decided
+  2026-11-27 (owner, DECISION-v2.0.0-TODO-6h): v1.4.0.
 
 ## References
 

@@ -149,14 +149,15 @@ stop_bayesian_bootstrap_for_bai = function(self_obj = NULL) {
   )
 }
 
-#' Calls a class's own `design_compatibility_reason(des_obj)` predicate and,
-#' if it returns a non-`NA` reason, `stop()`s with that class's message text
-#' for the reason -- centralizing the "call the predicate, look up the
-#' message, stop()" boilerplate that would otherwise be duplicated verbatim
-#' in every `initialize()` that consults its own `design_compatibility_reason`
-#' (single source of truth with the discovery-time predicate; see
-#' `inference_class_design_compatibility_reason()` in inference_suite.R and
-#' fix_inference_hierarchy.md). Does nothing if compatible.
+# Calls a class's own `design_compatibility_reason(des_obj)` predicate and,
+# if it returns a non-`NA` reason, `stop()`s with that class's message text
+# for the reason -- centralizing the "call the predicate, look up the
+# message, stop()" boilerplate that would otherwise be duplicated verbatim
+# in every `initialize()` that consults its own `design_compatibility_reason`
+# (single source of truth with the discovery-time predicate; see
+# `inference_class_design_compatibility_reason()` in inference_suite.R and
+# fix_inference_hierarchy.md). Does nothing if compatible.
+#
 #'
 #' @param design_compatibility_reason_fn The class's own `design_compatibility_reason`
 #'   function (e.g. `private$design_compatibility_reason`), called unbound with `des_obj`.

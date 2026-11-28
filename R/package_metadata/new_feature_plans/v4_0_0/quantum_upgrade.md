@@ -916,6 +916,7 @@ outcome.
   Options: (a) vignette + hook only, (b) nothing, (c) full A1 + A3. Do not start the
   items below until the decision is recorded here. (Joins the Phase 0 decision batch;
   `gpu_optimizations.md → TODO-7`'s backend/dispatch answer should be read first.)
+  - Owner decision pending: [DECISION-v4.0.0-TODO-5b](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v4.0.0-TODO-5b).
 - [ ] TODO-2: `qubo_build_quadratic(Q, n_T, lambda)` + penalty bound + feasibility repair
   in `helper_optimal_*`; brute-force exactness test at `n ≤ 12` mirroring
   `test-design-optimal-milp-solvers.R`; Dinkelbach wrapper reuse for `"ratio"`.

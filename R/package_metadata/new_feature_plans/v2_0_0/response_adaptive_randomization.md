@@ -216,10 +216,11 @@ trajectory.
 
 ## TODOs
 
-- [ ] TODO-1: Decision — pursue at all; which rules in the first wave;
+- [x] TODO-1: Decision — pursue at all; which rules in the first wave;
   whether replay may see responses (contract change). **[Amended
   2026-09-16, user decision]: pursue, and pursue the `K`-arm
   generalization too, for v2.0.0 — see TODO-7..10.**
+  - Decided 2026-11-27 (owner): first wave = DBCD / ERADE (plan TODO-2) and Thompson / exploration sampling with burn-in and caps (TODO-3); replay may see responses (the contract change); after sequential inference; see [DECISION-v2.0.0-TODO-1e](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v2.0.0-TODO-1e).
 - [ ] TODO-2: DBCD / ERADE class.
 - [ ] TODO-3: Thompson / exploration-sampling class with burn-in and caps.
 - [ ] TODO-4: Replay-test contract extension; `AdaptiveWeighting`

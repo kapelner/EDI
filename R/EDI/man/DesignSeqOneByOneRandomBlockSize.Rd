@@ -52,12 +52,11 @@ formulas in \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}). Without
 the t distribution with \eqn{\sum_h (n_h - 1)} degrees of freedom, \eqn{n_h} the number
 of blocks in stratum \eqn{h}. Before EDI 1.0.6 a replicate deleted a
 whole stratum (2-4 replicates on typical data, so the jackknife was \code{NA}), and a
-design object saved before 1.0.6, which has no block record, still does
-(v1.0.6-TODO-165).
+design object saved before 1.0.6, which has no block record, still does.
 When any stratum holds fewer than 10 permuted-block units, the automatic unit is one subject
 within its stratum instead (\code{unit = "observation_within_block"}, the same stratified
 jackknife with subjects as units): with few blocks in a stratum the permuted-block
-jackknife-Wald test was too liberal (v1.0.7-TODO-122). An explicit
+jackknife-Wald test was too liberal. An explicit
 \code{unit = "permuted_block"} still deletes permuted blocks.
 }
 \examples{
@@ -143,6 +142,11 @@ Efron, B. (1971). "Forcing a sequential experiment to be balanced."
   <li><a href='../../EDI/html/Design.html#method-Design-unavailable_inference_classes_due_to_missing_packages'><code>Design$unavailable_inference_classes_due_to_missing_packages()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-warm_all_subject_data_cache'><code>Design$warm_all_subject_data_cache()</code></a></li>
 </ul>
+</details>
+<details><summary>+ inherited public methods from DesignFixedBlockedCluster</summary>
+<ul>
+  <li><a href='../../EDI/html/DesignFixedBlockedCluster.html#method-DesignFixedBlockedCluster-set_m'><code>DesignFixedBlockedCluster$set_m()</code></a></li>
+</ul>
 </details>}}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-DesignSeqOneByOneRandomBlockSize-initialize"></a>}}
@@ -163,7 +167,9 @@ Efron, B. (1971). "Forcing a sequential experiment to be balanced."
   verbose = FALSE,
   missingness_method = "impute",
   design_formula = ~.,
-  seed = NULL
+  seed = NULL,
+  sequential_imputation = c("incremental", "full"),
+  imputation_refit_proportion = 0.25
 )}
     \if{html}{\out{</div>}}
   }
@@ -191,6 +197,15 @@ should we include another dummy variable for its missingness? Default is \code{T
       \item{\code{missingness_method}}{How to handle missing values in covariates.}
       \item{\code{design_formula}}{A formula object.}
       \item{\code{seed}}{Integer seed for reproducibility.}
+      \item{\code{sequential_imputation}}{How missing covariate values are imputed as subjects arrive
+(with \code{missingness_method = "impute"}). \code{"incremental"} (default) imputes each new
+arrival with the forests of the last full imputation and refits them once \code{t} has grown
+by \code{imputation_refit_proportion}, using only subjects \code{1..t}: fast, but earlier
+subjects keep their imputed values between refits. \code{"full"} re-imputes all \code{t}
+rows at every arrival: exact but slow (about one random-forest imputation per arrival).
+This design's rule does not read the covariate model matrix, so it only stores the setting.}
+      \item{\code{imputation_refit_proportion}}{With \code{"incremental"}, refit the imputation forests once
+\code{t} has grown by this proportion since the last fit (default \code{0.25}). A number > 0.}
     }
     \if{html}{\out{</div>}}
   }

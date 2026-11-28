@@ -1,5 +1,5 @@
 #' @description Computes a PRW subsampling two-sided p-value for the treatment effect.
-#'   For the risk ratio the p-value is symmetric (v1.0.6-TODO-164): the share of usable
+#'   For the risk ratio the p-value is symmetric: the share of usable
 #'   pivot draws \eqn{\sqrt{b}(\log\widehat{RR}^* - \log\widehat{RR})} at least as large in absolute value
 #'   as \eqn{\sqrt{n}(\log\widehat{RR} - \log\delta)}, floored at \eqn{1/B}, because the small-sample
 #'   law of \eqn{\log\widehat{RR}^*} is skewed toward the observed effect and the equal-tailed rule doubled

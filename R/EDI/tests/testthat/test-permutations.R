@@ -101,6 +101,95 @@ test_that("Generated permutations support randomization p-values", {
 	expect_true(pval >= 0 && pval <= 1)
 })
 
+test_that("supplied permutations are validated by both randomization entry points", {
+	set.seed(42)
+	n <- 50L
+	x <- data.frame(x1 = rnorm(n))
+	des <- DesignFixedBernoulli$new(n = n, response_type = "continuous", verbose = FALSE)
+	des$add_all_subjects_to_experiment(x)
+	des$assign_w_to_all_subjects()
+	w <- des$get_w()
+	y <- 1 + x$x1 + w + rt(n, df = 3)
+	des$add_all_subject_responses(y)
+	stat <- function(y, w, dead) mean(y[w == 1], trim = .2) - mean(y[w == 0], trim = .2)
+	inf <- InferenceRandCustom$new(des, custom_randomization_statistic_function = stat)
+	set.seed(11)
+	r <- 31L
+	P <- replicate(r, rbinom(n, 1, .5))
+	ref <- apply(P, 2L, function(w_draw) stat(y, w_draw, NULL))
+	observed <- stat(y, w, NULL)
+	expected <- min(1, 2 * (1 + min(sum(ref >= observed), sum(ref <= observed))) / (r + 1))
+
+	for (perms in list(P, list(w_mat = P), cbind(P, P[, 1L]))) {
+		expect_equal(inf$compute_rand_two_sided_pval(r = r, permutations = perms, show_progress = FALSE), expected)
+		expect_equal(inf$approximate_randomization_distribution_beta_hat_T(
+			r = r, permutations = perms, show_progress = FALSE), ref)
+	}
+
+	missing_w <- P
+	missing_w[1, 1] <- NA_real_
+	for (entry in list(inf$compute_rand_two_sided_pval, inf$approximate_randomization_distribution_beta_hat_T)) {
+		check <- function(perms, message) expect_error(entry(r = r, permutations = perms, show_progress = FALSE), message)
+		check(list(W = P), "list with w_mat")
+		check(list(w_mat = P[, 1L]), "w_mat must be a matrix")
+		check(t(P), "must have 50 rows")
+		check(list(w_mat = P[1:40, ]), "must have 50 rows")
+		check(list(w_mat = P[, -1]), "at least r = 31 columns")
+		check(list(w_mat = P + 1), "only 0/1 assignments")
+		check(missing_w, "without missing values")
+		check(list(w_mat = P, m_mat = P[, -1]), "same dimensions")
+	}
+})
+
+test_that("response transforms validate their names and domains before randomization", {
+	n <- 20L
+	w <- rep(0:1, each = n / 2L)
+	y <- seq(0.05, 0.95, length.out = n)
+	stat <- function(y, w, dead) mean(y[w == 1]) - mean(y[w == 0])
+	make_inf <- function(y, response_type = "continuous") {
+		des <- DesignFixedBernoulli$new(n = n, response_type = response_type, verbose = FALSE)
+		des$add_all_subjects_to_experiment(data.frame(x = sin(seq_len(n))))
+		des$overwrite_all_subject_assignments(w)
+		des$add_all_subject_responses(y)
+		InferenceRandCustom$new(des, custom_randomization_statistic_function = stat)
+	}
+	bad <- make_inf(c(-0.5, 0, 1.5, y[-(1:3)]))
+	good <- make_inf(y)
+	set.seed(70)
+	P <- replicate(31L, sample(w))
+	delta <- 0.2
+	for (entry in list(bad$compute_rand_two_sided_pval, bad$approximate_randomization_distribution_beta_hat_T)) {
+		for (transform in list("bogus", "sqrt", "identity", "lo", NA_character_, NULL)) {
+			expect_error(entry(r = 31L, transform_responses = transform, permutations = P, show_progress = FALSE),
+				"transform_responses must be one of")
+		}
+		expect_error(entry(r = 31L, transform_responses = "log", permutations = P, show_progress = FALSE),
+			"strictly positive.*-0.5, 0")
+		expect_error(entry(r = 31L, transform_responses = "logit", permutations = P, show_progress = FALSE),
+			"responses in .* -0.5, 1.5")
+	}
+
+	for (transform in c("none", "log", "logit")) {
+		expected <- apply(P, 2L, function(w_draw) {
+			shift <- delta * (w_draw - w)
+			y_draw <- switch(transform, none = y + shift, log = y * exp(shift), logit = plogis(qlogis(y) + shift))
+			stat(y_draw, w_draw, NULL)
+		})
+		actual <- good$approximate_randomization_distribution_beta_hat_T(
+			r = 31L, delta = delta, transform_responses = transform, permutations = P, show_progress = FALSE)
+		expect_equal(actual, expected, tolerance = 1e-12)
+		observed <- stat(y, w, NULL)
+		expected_p <- min(1, 2 * (1 + min(sum(expected >= observed), sum(expected <= observed))) / 32)
+		expect_equal(good$compute_rand_two_sided_pval(r = 31L, delta = delta, transform_responses = transform,
+			permutations = P, show_progress = FALSE), expected_p)
+	}
+
+	count <- make_inf(rep(0:4, length.out = n), "count")
+	expect_true(is.finite(count$compute_rand_two_sided_pval(r = 31L, delta = delta, permutations = P, show_progress = FALSE)))
+	expect_error(count$compute_rand_two_sided_pval(r = 31L, delta = delta, transform_responses = "log",
+		permutations = P, show_progress = FALSE), "strictly positive.* 0")
+})
+
 test_that("KK21 stepwise randomization draws replay outcome-adaptive matching when not conditioning on ws", {
 	set.seed(5301)
 	n <- 48L

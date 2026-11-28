@@ -36,9 +36,7 @@
 #' scale of the conditional estimand). Standard errors are delta-method,
 #' against the joint covariance of \eqn{[\beta, \log\phi, \gamma_0, \gamma_1]}
 #' already returned by \code{fast_zero_one_inflated_beta_cpp}, using a
-#' numerical (central-difference) gradient of \eqn{\hat\tau} — see
-#' \code{marginal_estimand_report.md → TODO-4} for why analytic
-#' differentiation was not used. This is a pure post-fit transform of the same
+#' numerical (central-difference) gradient of \eqn{\hat\tau}. This is a pure post-fit transform of the same
 #' cached maximum-likelihood fit (no refit), so only Wald-via-delta-method
 #' inference is available under a marginal estimand (no likelihood-ratio/
 #' score/gradient test — see \code{set_estimand()}'s testing-type
@@ -86,27 +84,8 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 	),
 	metadata = list(likelihood_tier = "full"),
 	overrides = list(
-		public = c(
-			"compute_estimate", "compute_rand_two_sided_pval",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type", "compute_estimate_with_bootstrap_weights"
-		),
-		private = c(
-			"compute_treatment_estimate_during_randomization_inference",
-			"supports_likelihood_tests", "supports_reusable_bootstrap_worker",
-			"generate_mod", "get_likelihood_test_spec", "get_bootstrap_worker_spec",
-			"supports_lik_ratio_param_bootstrap", "simulate_under_lik_null",
-			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
-			"mark_jackknife_nonestimable_if_block_unsupported",
-			"create_bootstrap_worker_state", "load_bootstrap_sample_into_worker",
-			"compute_bootstrap_worker_estimate", "get_supported_testing_types_impl",
-			"get_supported_estimands_impl",
-			"get_standard_error", "get_degrees_of_freedom", "make_warm_fit_null_wrapper",
-			"compute_likelihood_test_two_sided_pval", "compute_score_two_sided_pval_impl",
-			"compute_gradient_two_sided_pval_impl", "compute_lik_ratio_two_sided_pval_impl",
-			"supports_bartlett_likelihood_ratio_approx", "get_bartlett_factor_approx",
-			"get_complexity_tier"
-		)
+		public = prop_beta_family_overrides$public,
+		private = c(prop_beta_family_overrides$private, "get_bootstrap_worker_spec")
 	),
 	public = list(
 		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
@@ -130,11 +109,12 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 		initialize = function(des_obj, model_formula = NULL, model_formula_zero_one = NULL, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "proportion")
-				assertFormula(model_formula_zero_one, null.ok = TRUE)
 			}
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
+				assertFormulaContext(model_formula_zero_one, as.data.frame(des_obj$get_X_imp()),
+					context = "model_formula_zero_one")
 			}
 			if (is.null(model_formula_zero_one)) {
 				model_formula_zero_one = if (is.null(model_formula)) ~ . else model_formula
@@ -211,15 +191,7 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 					return(private$compute_z_or_t_ci_from_s_and_df(alpha))
 				}
 			}
-			switch(
-				private$testing_type,
-				wald = private$compute_wald_confidence_interval_impl(alpha),
-				score = private$compute_score_confidence_interval_impl(alpha),
-				gradient = private$compute_gradient_confidence_interval_impl(alpha),
-				lik_ratio = private$compute_lik_ratio_confidence_interval_impl(alpha),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_confidence_interval_impl(alpha)
-			)
+			edi_likelihood_asymp_ci(private, alpha, private$compute_wald_confidence_interval_impl(alpha))
 		},
 		#' @description Wald two-sided p-value, dispatched by \code{testing_type}
 		#'   exactly as \code{compute_asymp_confidence_interval()}; see that
@@ -233,25 +205,20 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 					return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
 				}
 			}
-			switch(
-				private$testing_type,
-				wald = private$compute_wald_two_sided_pval_impl(delta),
-				score = private$compute_score_two_sided_pval_impl(delta),
-				gradient = private$compute_gradient_two_sided_pval_impl(delta),
-				lik_ratio = private$compute_lik_ratio_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_two_sided_pval_impl(delta)
-			)
+			edi_likelihood_asymp_pval(private, delta, private$compute_wald_two_sided_pval_impl(delta))
 		},
 		#' @description Weighted refit for the bootstrap contract. The
 		#'   subject/block-level weights (Bayesian-bootstrap or
 		#'   nonparametric-bootstrap draw weights) are expanded to row level via
-		#'   \code{private$expand_subject_or_block_weights_to_row_weights()}. This is
-		#'   \emph{not} a weighted joint maximum-likelihood fit of the
-		#'   zero/one-inflated beta model; the parts are refit separately:
+		#'   \code{private$expand_subject_or_block_weights_to_row_weights()}. The
+		#'   zero/one-inflated beta likelihood factorizes into a three-category
+		#'   multinomial part (zero / one / interior) and a beta part on the interior
+		#'   rows, so the parts are refit separately:
 		#'   \itemize{
-		#'     \item two weighted logistic regressions, of \eqn{1(y = 0)} and of
-		#'       \eqn{1(y = 1)}, on the zero/one design matrix;
+		#'     \item one weighted multinomial logit of the category (zero, one,
+		#'       interior) on the zero/one design matrix, with the interior as the
+		#'       reference category: the same softmax parameterization the joint fit
+		#'       uses;
 		#'     \item a weighted \code{betareg::betareg()} fit on the interior rows
 		#'       \eqn{0 < y < 1} only. If \pkg{betareg} is not installed, the fit
 		#'       errors, or its treatment coefficient is not finite, it falls back to
@@ -262,9 +229,10 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 		#'   coefficient of that interior-row fit, a log-odds-ratio
 		#'   \eqn{\hat\beta_T^{(w)}}. Under \code{estimand = "marginal_mean_diff"} it
 		#'   returns the g-computation marginal mean difference built from the
-		#'   three reweighted fits (when both logistic fits succeed). Because the
-		#'   parts are fit separately, even unit weights do not reproduce the joint
-		#'   MLE that \code{compute_estimate()} returns (see v1.2.0-TODO-250).
+		#'   reweighted fits (when the multinomial fit succeeds). With unit weights
+		#'   and the \pkg{betareg} interior fit, this reproduces (to optimizer
+		#'   tolerance) the joint MLE that \code{compute_estimate()} returns; the
+		#'   least-squares fallback does not.
 		#'   No standard error is computed; returns \code{NA_real_} when there are
 		#'   no interior rows or every fit fails.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
@@ -277,22 +245,16 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 			is_zero = as.numeric(y == 0)
 			is_one = as.numeric(y == 1)
 			is_mid = y > 0 & y < 1
-			zero_fit = tryCatch(
-				fast_logistic_regression_weighted_cpp(
-					X = X_zero_one,
-					y = is_zero,
-					weights = row_weights
-				),
+			# v1.0.7-TODO-98: the zero/one part is one weighted multinomial logit with
+			# the interior as reference (the softmax the joint likelihood and
+			# zoib_marginal_mean_diff_from_coefs() use), not two independent binary
+			# logits of 1(y = 0) and 1(y = 1) against everything else.
+			inflation_fit = tryCatch(
+				private$zoib_weighted_inflation_softmax_fit(X_zero_one, is_zero, is_one, row_weights),
 				error = function(e) NULL
 			)
-			one_fit = tryCatch(
-				fast_logistic_regression_weighted_cpp(
-					X = X_zero_one,
-					y = is_one,
-					weights = row_weights
-				),
-				error = function(e) NULL
-			)
+			zero_fit = if (!is.null(inflation_fit)) list(b = inflation_fit$b_zero) else NULL
+			one_fit = if (!is.null(inflation_fit)) list(b = inflation_fit$b_one) else NULL
 			if (!any(is_mid)) {
 				private$cached_values$beta_hat_T = NA_real_
 				private$cached_values$s_beta_hat_T = NA_real_
@@ -396,9 +358,7 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 		# component's own get_supported_estimands_impl()); overridden here to
 		# add "marginal_mean_diff" -- the g-computation mean difference on the
 		# response's natural (proportion) scale.
-		get_supported_estimands_impl = function(){
-			c("conditional", "marginal_mean_diff")
-		},
+		get_supported_estimands_impl = prop_beta_family_get_supported_estimands_impl,
 		# The zero/one submodel has the likelihood's reference-category softmax:
 		# alpha0/alpha1 are logits against the interior beta component, not two
 		# independent Bernoulli logits. Center first so large linear predictors
@@ -414,6 +374,60 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 				p1 = exp(eta1 - shift) / denom,
 				p_mid = exp(-shift) / denom
 			)
+		},
+		# v1.0.7-TODO-98: weighted ML fit of the zero/one part alone. The ZOIB
+		# likelihood factorizes into this three-category multinomial (zero / one /
+		# interior, interior = reference) and the beta likelihood of the interior
+		# rows, so this gives the same b_zero/b_one as the joint fit when the
+		# weights are all one. Newton-Raphson with step halving on the concave
+		# weighted log-likelihood; a category with no (weighted) rows sends its
+		# intercept toward -Inf, which the iteration cap keeps finite (its
+		# probability is then ~0, as it should be).
+		zoib_weighted_inflation_softmax_fit = function(X_zero_one, is_zero, is_one, weights, maxit = 100L, tol = 1e-10){
+			q = ncol(X_zero_one)
+			w = as.numeric(weights)
+			z0 = as.numeric(is_zero)
+			z1 = as.numeric(is_one)
+			zm = 1 - z0 - z1
+			loglik = function(b){
+				pr = private$zoib_softmax_probabilities(X_zero_one, b[seq_len(q)], b[q + seq_len(q)])
+				sum(w * (z0 * log(pmax(pr$p0, 1e-300)) + z1 * log(pmax(pr$p1, 1e-300)) + zm * log(pmax(pr$p_mid, 1e-300))))
+			}
+			b = rep(0, 2L * q)
+			# Intercept start from the weighted category frequencies (column 1 of
+			# build_component_matrix() is the intercept).
+			sw = sum(w)
+			f0 = max(sum(w * z0), 0.5) / sw
+			f1 = max(sum(w * z1), 0.5) / sw
+			fm = max(sum(w * zm), 0.5) / sw
+			b[1L] = log(f0 / fm)
+			b[q + 1L] = log(f1 / fm)
+			ll = loglik(b)
+			for (iter in seq_len(maxit)) {
+				pr = private$zoib_softmax_probabilities(X_zero_one, b[seq_len(q)], b[q + seq_len(q)])
+				g = c(crossprod(X_zero_one, w * (z0 - pr$p0)), crossprod(X_zero_one, w * (z1 - pr$p1)))
+				I00 = crossprod(X_zero_one, X_zero_one * (w * pr$p0 * (1 - pr$p0)))
+				I11 = crossprod(X_zero_one, X_zero_one * (w * pr$p1 * (1 - pr$p1)))
+				I01 = -crossprod(X_zero_one, X_zero_one * (w * pr$p0 * pr$p1))
+				info = rbind(cbind(I00, I01), cbind(t(I01), I11))
+				diag(info) = diag(info) + 1e-10
+				step = tryCatch(solve(info, g), error = function(e) NULL)
+				if (is.null(step) || any(!is.finite(step))) break
+				t_step = 1
+				repeat {
+					b_new = b + t_step * step
+					ll_new = loglik(b_new)
+					if (is.finite(ll_new) && ll_new >= ll - 1e-12) break
+					t_step = t_step / 2
+					if (t_step < 1e-8) { b_new = b; ll_new = ll; break }
+				}
+				converged = abs(ll_new - ll) < tol * (abs(ll) + tol) || max(abs(b_new - b)) < 1e-8
+				b = b_new
+				ll = ll_new
+				if (converged) break
+			}
+			if (any(!is.finite(b))) return(NULL)
+			list(b_zero = b[seq_len(q)], b_one = b[q + seq_len(q)], loglik = ll)
 		},
 		# Model-implied unconditional mean E[Y | x, w] for the ZOIB mixture.
 		# E[Y] = p1*1 + p_mid*mu + p0*0 (the zero mass contributes 0).

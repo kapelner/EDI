@@ -340,11 +340,7 @@ CountKKHurdlePoissonIVWCSource = list(
 		#'   interval semantics.
 		#' @param alpha The significance level (default 0.05); the interval has level 1 - alpha.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$shared()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
+			edi_asymp_ci_from_shared_s_and_df(private, alpha)
 		},
 		#' @description Compute the IVWC hurdle-Poisson asymptotic two-sided p-value
 		#'   from the combined treatment estimate and standard error; see
@@ -727,7 +723,7 @@ CountKKHurdlePoissonIVWCSource = list(
 #' maximum likelihood estimate, giving \code{NA} (reason
 #' \code{"kk_hurdle_count_mle_not_finite"}) with one warning of class
 #' \code{edi_hurdle_count_mle_not_finite_warning}. Randomization and bootstrap
-#' refits apply the same rules to their own data (v1.0.6-TODO-140). For this class the guards apply to the matched-pair component: when it fails
+#' refits apply the same rules to their own data. For this class the guards apply to the matched-pair component: when it fails
 #' them the estimate is the reservoir component's alone, as for any failed
 #' component, and \code{NA} only when there is no usable reservoir.
 #'
@@ -1614,7 +1610,7 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 #' design-conservative version is a separate testing type,
 #' \code{set_testing_type("lik_ratio_bartlett_approx_design_conservative")}: the
 #' larger of the model-only Bartlett p-value and the design Wald p-value, and the
-#' union of the two intervals (v1.0.6-TODO-225).
+#' union of the two intervals.
 #' When the model-based standard error is unavailable or non-finite (e.g. a
 #' boundary/separation fit) the Wald confidence interval and p-value are
 #' \code{NA}, with the reason recorded and an \code{edi_wald_unavailable_warning};
@@ -1640,7 +1636,7 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 #' maximum likelihood estimate, giving \code{NA} (reason
 #' \code{"kk_hurdle_count_mle_not_finite"}) with one warning of class
 #' \code{edi_hurdle_count_mle_not_finite_warning}. Randomization and bootstrap
-#' refits apply the same rules to their own data (v1.0.6-TODO-140).
+#' refits apply the same rules to their own data.
 #'
 #' @references
 #' Mullahy, J. (1986). "Specification and Testing of Some Modified Count
@@ -2064,13 +2060,26 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 			if (length(yT_v) == 0L) return(FALSE)
 			y_prop = yT_v / n_k_v
 			X = if (ncol(X_diff_v) > 0L) cbind(1, X_diff_v) else matrix(1, nrow = length(yT_v), ncol = 1L)
-			mod = tryCatch({
-				res = fast_logistic_regression_weighted_cpp(X = X, y = y_prop, weights = n_k_v)
-				list(b = res$b, ssq_b_1 = NA_real_, X_fit = X)
-			}, error = function(e) NULL)
+			mod = tryCatch(
+				fast_logistic_regression_weighted_cpp(X = X, y = y_prop, weights = n_k_v),
+				error = function(e) {
+					if (is_edi_control_condition(e)) stop(e)
+					NULL
+				}
+			)
 			if (is.null(mod) || length(mod$b) < 1L || !is.finite(mod$b[1L])) return(FALSE)
+			se = NA_real_
+			if (!estimate_only && all(is.finite(mod$b))) {
+				prob = plogis(drop(X %*% mod$b))
+				information = crossprod(X, X * (n_k_v * prob * (1 - prob)))
+				var_treat = tryCatch(chol2inv(chol(information))[1L, 1L], error = function(e) {
+					if (is_edi_control_condition(e)) stop(e)
+					NA_real_
+				})
+				if (is.finite(var_treat) && var_treat > 0) se = sqrt(var_treat)
+			}
 			private$cached_values$beta_hat_T = as.numeric(mod$b[1L])
-			private$cached_values$s_beta_hat_T = NA_real_
+			private$cached_values$s_beta_hat_T = se
 			private$cached_values$df = NA_real_
 			private$cached_values$likelihood_test_context = list(
 				fallback = "pairs_only", Z = X, y = as.numeric(yT_v), size = as.numeric(n_k_v), j_treat = 1L
@@ -2391,7 +2400,7 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 #' design-conservative version is the separate testing type
 #' \code{"lik_ratio_bartlett_approx_design_conservative"}: the larger of the
 #' model-only Bartlett p-value and the design Wald p-value, and the union of
-#' the two intervals (v1.0.6-TODO-225).
+#' the two intervals.
 #'
 #' \strong{Estimand.} \eqn{\beta_T}, the treatment coefficient in a
 #' log-linear (Poisson) mean model \eqn{E[Y \mid w, x] = \exp(\beta_0 +

@@ -34,8 +34,8 @@ InferenceExtLikelihoodTestMemoization = list(
 				# never overwrites the stored start.
 				fit = edi_fit_null_with_warm_retry(private, spec, cache_key, delta, start, accepts_start)
 				extract_start = spec$extract_start %||% function(fit_obj) {
-					fit_obj$params %||% fit_obj$b %||% {
-						co = fit_obj$coefficients
+					fit_obj[["params"]] %||% fit_obj[["b"]] %||% {
+						co = fit_obj[["coefficients"]]
 						if (is.numeric(co)) as.numeric(co) else NULL
 					}
 				}
@@ -80,8 +80,8 @@ InferenceExtLikelihoodTestMemoization = list(
 				fit_null = private$make_warm_fit_null_wrapper(spec, cache_key = warm_cache_key)
 				null_fit = tryCatch(fit_null(delta), error = function(e) { edi_note_lik_test_failure(private, testing_type, e); NULL })
 				null_params = if (!is.null(null_fit)) {
-					null_fit$params %||% null_fit$b %||% {
-						co = null_fit$coefficients
+					null_fit[["params"]] %||% null_fit[["b"]] %||% {
+						co = null_fit[["coefficients"]]
 						if (is.numeric(co)) as.numeric(co) else NULL
 					}
 				} else NULL

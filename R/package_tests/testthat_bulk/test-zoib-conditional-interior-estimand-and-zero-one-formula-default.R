@@ -66,4 +66,6 @@ test_that("model_formula_zero_one defaults to ~ . without model_formula and to m
 
 	inf_explicit = InferencePropZeroOneInflatedBetaRegr$new(f$des, model_formula = ~ x1, model_formula_zero_one = ~ x2)
 	expect_equal(inf_explicit$.__enclos_env__$private$model_formula_zero_one, ~ x2, ignore_attr = TRUE)
+	expect_error(InferencePropZeroOneInflatedBetaRegr$new(f$des, model_formula_zero_one = ~ bogus),
+		"model_formula_zero_one.*bogus")
 })

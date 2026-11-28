@@ -93,11 +93,10 @@ test_that("unweighted VGAM primary backend matches an independent vglm fit exact
 	actual_est <- suppressWarnings(fixture$inf$compute_estimate())
 	expect_equal(actual_est, ref$beta, tolerance = 1e-6)
 
-	df <- fixture$n - 1L
 	alpha <- 0.1
-	tcrit <- qt(1 - alpha / 2, df)
+	zcrit <- qnorm(1 - alpha / 2)
 	expected_ci <- stats::setNames(
-		ref$beta + c(-1, 1) * tcrit * ref$se,
+		ref$beta + c(-1, 1) * zcrit * ref$se,
 		paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
 	)
 	expect_equal(
@@ -105,7 +104,7 @@ test_that("unweighted VGAM primary backend matches an independent vglm fit exact
 		expected_ci, tolerance = 1e-4
 	)
 
-	expected_pval <- 2 * pt(-abs(ref$beta / ref$se), df)
+	expected_pval <- 2 * pnorm(-abs(ref$beta / ref$se))
 	expect_equal(
 		suppressWarnings(fixture$inf$compute_asymp_two_sided_pval()),
 		expected_pval, tolerance = 1e-4

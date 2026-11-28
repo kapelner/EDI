@@ -1855,8 +1855,8 @@ items), none sharing a TODO-1 decision gate with the others.
    `simulation_framework_visualization.md` — power/operating-
    characteristic curves for `SimulationFramework`;
    `edi_visualization_theme.md` — a shared `theme_edi()`/`edi_palette()`
-   foundation, whose own "Scheduling caveat" argues it may belong pulled
-   forward into v2.0.0 rather than shipped here, not resolved) plus six
+   foundation, pulled forward to v1.3.0 on 2026-11-26 (DECISION-v3.0.0-TODO-7;
+   plan now in `v1_3_0/`)) plus six
    new sections grafted onto existing plans (two already v3.0.0 —
    `bayesian_stan_primary_analysis_report.md` §4B/TODO-3,
    `finite_mixture_regression.md` §F/step 5 — and four otherwise still

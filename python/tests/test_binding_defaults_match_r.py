@@ -145,3 +145,21 @@ def test_cox_maxit_default_is_100_in_binding_stub_and_r(name):
     # The numpydoc block of the stub states the same default.
     doc = stub[sig.end():].split("\ndef ", 1)[0]
     assert "maxit : int, default 100" in doc
+
+
+@pytest.mark.parametrize(("name", "expected"), [
+    ("fast_logistic_regression", False),
+    ("fast_probit_regression", True),
+])
+def test_binary_cold_start_matches_r_and_stub(name, expected):
+    args = dict(_python_bindings()[name])
+    assert _norm(args["smart_cold_start"]) is expected
+    for suffix in ("_cpp", "_weighted_cpp"):
+        assert _norm(_r_exports()[name + suffix]["smart_cold_start"]) is expected
+
+    stub = STUB.read_text(encoding="utf-8")
+    sig = re.search(r"^def " + name + r"\((.*)\) -> ", stub, re.M)
+    assert sig is not None
+    assert f"smart_cold_start: bool = {expected}," in sig.group(1)
+    doc = stub[sig.end():].split("\ndef ", 1)[0]
+    assert f"smart_cold_start : bool, default {expected}" in doc

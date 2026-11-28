@@ -277,12 +277,24 @@ prioritized independently once Phase 1 exists.
 
 ## Implementation TODOs (decision gate only — no code)
 
-- [ ] TODO-1: **Decision batch.** Pursue this at all? If yes: confirm
+- [x] TODO-1: **Decision batch** — decided 2026-11-27 (owner,
+  `../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v3.0.0-TODO-1`): yes, as an
+  optional secondary family. **This overrides §2's and §6's backend recommendation:** first a
+  Stan-free phase 0 inside EDI (priors on EDI's own likelihoods, posterior mode + Laplace
+  approximation or importance sampling); then the Stan phases in a separate companion package
+  built on `rstan` / `StanHeaders` with `rstantools` (models precompiled into CRAN binaries,
+  every dependency on CRAN, EDI's build untouched). `cmdstanr` in EDI's `Suggests` (with
+  `Additional_repositories`) only if a second package is unwanted. §3's hand-written `.stan`
+  library and the continuous-then-incidence entry order are confirmed. Original question:
+  Pursue this at all? If yes: confirm
   `cmdstanr` as the backend (re-verify its CRAN/r-universe status and
   `instantiate`'s current approach first, per §6 — both can have changed);
   confirm the hand-written `.stan`-library authoring approach (§3);
   confirm response-type entry order for Phase 3 (§7).
-- [ ] TODO-2: If yes, write the real implementation plan for Phase 1 (MVP)
+- [ ] TODO-2a (added 2026-11-27, from the TODO-1 ruling): write and build the Stan-free phase 0
+  inside EDI (priors + posterior mode + Laplace / importance sampling on the existing C++
+  likelihoods), proven on continuous and incidence first.
+- [ ] TODO-2: If yes, write the real implementation plan for Phase 1 (MVP), for the companion package
   only — do not plan Phases 2–5 in detail until Phase 1's registry
   integration and result contract are proven out.
 - [ ] TODO-3 (added 2026-09-10): **Visualization** per §4B — `bayesplot`-

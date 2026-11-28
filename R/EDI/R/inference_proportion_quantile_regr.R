@@ -58,7 +58,9 @@ InferencePropQuantileRegr = define_inference_class(
 		"RandomizationCI",
 		"RandomizationBootstrapCI",
 		"BayesianBootstrap",
-		"Jackknife",
+		# No "Jackknife" (v1.0.7-TODO-156): the delete-1 jackknife is inconsistent for
+		# sample quantiles (Efron 1982, ch. 3; Shao & Tu 1995), so it is not offered.
+		# BCa still gets its acceleration from the NonparametricBootstrap jackknife.
 		"Wald"
 	),
 	public = list(

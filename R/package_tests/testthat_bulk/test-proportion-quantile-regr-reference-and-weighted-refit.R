@@ -77,11 +77,10 @@ test_that("compute_estimate_with_bootstrap_weights matches an independent weight
 	expect_equal(actual_est_full, actual_est, tolerance = 1e-6)
 	expect_equal(se_actual, unname(ref_w_summ$coefficients["w", "Std. Error"]), tolerance = 1e-6)
 
-	# unit weights reproduce an independent unit-weight rq fit (the weighted path uses rq's default solver)
-	ref_unit <- suppressWarnings(quantreg::rq(y_logit ~ w + x1, tau = 0.5, weights = rep(1, length(y))))
-	expect_equal(inf$compute_estimate_with_bootstrap_weights(rep(1, length(y))), unname(coef(ref_unit)["w"]), tolerance = 1e-6)
-	# the weighted calls above did not disturb the ordinary estimate, which matches the ordinary (fn) reference
+	# Unit weights reproduce the ordinary estimate with the same solver.
 	ref_fn <- suppressWarnings(quantreg::rq(y_logit ~ w + x1, tau = 0.5, method = "fn"))
+	est_unit <- inf$compute_estimate_with_bootstrap_weights(rep(1, length(y)))
+	expect_equal(est_unit, inf$compute_estimate(), tolerance = 1e-8)
 	expect_equal(inf$compute_estimate(estimate_only = TRUE), unname(coef(ref_fn)["w"]), tolerance = 1e-8)
 })
 
@@ -172,4 +171,30 @@ test_that("censored responses are rejected: by the proportion design API and by 
 	unlockBinding("any_censoring", f$des)
 	f$des$any_censoring <- function() TRUE
 	expect_error(InferencePropQuantileRegr$new(f$des, verbose = FALSE), "only available for uncensored responses")
+})
+
+
+test_that("weighted refits use each quantile class's configured solver", {
+	skip_if_not_installed("quantreg")
+	f <- prop_quantile_fixture()
+	cont_des <- DesignFixediBCRD$new(n = length(f$y), response_type = "continuous")
+	cont_des$add_all_subjects_to_experiment(data.frame(x1 = f$x1))
+	cont_des$overwrite_all_subject_assignments(f$w)
+	cont_des$add_all_subject_responses(qlogis(f$y))
+	wfit <- quantreg::rq.wfit
+	methods_used <- character()
+	local_mocked_bindings(rq.wfit = function(x, y, tau, weights, method, ...) {
+		methods_used <<- c(methods_used, method)
+		wfit(x, y, tau, weights, method, ...)
+	}, .package = "quantreg")
+	wts <- rep(1, length(f$y))
+	prop <- InferencePropQuantileRegr$new(f$des, model_formula = ~x1)
+	cont <- InferenceContinQuantileRegr$new(cont_des, model_formula = ~x1)
+	for (inf in list(prop, cont)) {
+		p <- inf$.__enclos_env__$private
+		p$current_bayesian_bootstrap_context <- p$build_bayesian_bootstrap_context()
+	}
+	expect_true(is.finite(prop$compute_estimate_with_bootstrap_weights(wts)))
+	expect_true(is.finite(cont$compute_estimate_with_bootstrap_weights(wts)))
+	expect_identical(methods_used, c("fn", "br"))
 })

@@ -98,7 +98,7 @@
 #' sequential designs alike; see \code{Inference$set_seed()} and
 #' \code{clear_randomization_cache()}. Under the design's own seed a fixed design's
 #' first redraw would be its realized allocation again, so that draw is skipped and the
-#' reference draws start with the next one (v1.2.0-TODO-263).
+#' reference draws start with the next one.
 #'
 #' \strong{Save and reload.} A seeded sequential design saved with
 #' \code{saveRDS()} keeps its seed, so after \code{readRDS()} the next
@@ -666,11 +666,9 @@ Design = R6::R6Class("Design",
 			private$check_version_compat()
 			private$draw_ws_raw(r)
 		},
-		#' @description Returns the capabilities this design \strong{instance} exposes
-		#'   (see \code{fix_design_hierarchy.md}, "Capability Model").
+		#' @description Returns the capabilities this design \strong{instance} exposes.
 		#'
-		#'   Deliberately instance-level, not a class-registry read (fix_design_hierarchy.md,
-		#'   TODO-28): \code{is_blocking_design()}/\code{is_matching_design()} depend on
+		#'   For this instance, \code{is_blocking_design()}/\code{is_matching_design()} depend on
 		#'   real construction-time state (e.g. \code{private$m}/\code{private$blocking_capable}),
 		#'   not just which components a class composes -- \code{DesignFixediBCRD}
 		#'   constructed with an unknown \code{n}, for instance, composes
@@ -775,7 +773,7 @@ Design = R6::R6Class("Design",
 			incompatible_inference_classes_due_to_design_structure_for_design(self)
 		},
 		#' @description Returns this design object's registry-backed randomization
-		#'   family (see \code{fix_design_hierarchy.md}, "Class Metadata"), e.g.
+		#'   family, for example
 		#'   \code{"kk14"}, \code{"bernoulli"}, \code{"rerandomization"}. Replaces
 		#'   class-identity (\code{inherits()}/\code{is()}) dispatch at call sites that
 		#'   need to distinguish design variants (see "Class-Identity Dispatch
@@ -802,9 +800,7 @@ Design = R6::R6Class("Design",
 		#'   \code{supports_resampling_replay()} below, which gate the narrower set of
 		#'   methods that actually do need to invoke the design's mechanism (a plain
 		#'   randomization test/CI, or a bootstrap randomization test that re-randomizes
-		#'   resampled data) and are therefore \code{FALSE} for \code{ObservationalDesign}
-		#'   specifically -- see \code{fix_design_hierarchy.md}, "Observational Design
-		#'   Migration" for the live bug that split fixes.
+		#'   resampled data) and are therefore \code{FALSE} for \code{ObservationalDesign}.
 		#'
 		#' @return 	TRUE if supported.
 		supports_resampling = function(){
@@ -818,13 +814,8 @@ Design = R6::R6Class("Design",
 		#'   unlike \code{supports_resampling()}, also \code{FALSE} for
 		#'   \code{ObservationalDesign} (no draw mechanism at all -- \eqn{w} is supplied
 		#'   by the user, so there is nothing to redraw); \code{TRUE} for every other
-		#'   concrete subclass. See \code{supports_resampling()}'s documentation for why
-		#'   this is a narrower, separate capability rather than reusing that one, and
-		#'   "Observational Design Migration" for the live bug this fixes
-		#'   (\code{ObservationalDesign} previously answered the old, unsplit
-		#'   \code{supports_resampling()} \code{TRUE}, silently passing the
-		#'   randomization-test eligibility assert before failing later and deeper,
-		#'   inside \code{draw_ws_raw()}'s throwing stub).
+		#'   concrete subclass. See \code{supports_resampling()} for procedures that
+		#'   resample observed assignments without drawing new ones.
 		#'
 		#' @return 	TRUE if a fresh randomization draw is supported.
 		supports_randomization_draw = function(){
@@ -1053,6 +1044,9 @@ Design = R6::R6Class("Design",
 		# model-matrix rebuild start from the design's current Ximp (the resampled rows of the
 		# original imputation) instead of re-running the missing-data step on Xraw.
 		rebuild_model_matrix_from_ximp = FALSE,
+		# v1.0.7-TODO-185: a sequential design with sequential_imputation = "incremental" keeps its last missRanger
+		# fit here (see edi_sequential_missranger()); NULL otherwise.
+		seq_imputation_state = NULL,
 		assignment_rule_reads_model_matrix = TRUE,
 		preallocate_Xraw = FALSE,
 		Xraw_preallocated = FALSE,
@@ -1148,6 +1142,7 @@ Design = R6::R6Class("Design",
 		verbose = NULL,
 		y_i_t_i = list(),	 #at what point during the experiment are the subjects recorded?
 		uses_covariates = FALSE, #does this design use the covariates to make assignments? The default is FALSE
+		no_covariates_left_warning_emitted = FALSE,
 		resample_assignment = function(){
 			n = private$n
 			i_b = sample_int_replace_cpp(n, n)
@@ -1206,8 +1201,29 @@ Design = R6::R6Class("Design",
 				} else if (private$missingness_method == "drop_column"){
 					cols_to_keep = which(!column_has_missingness)
 					private$Ximp = private$Ximp[, ..cols_to_keep]
+					if (!length(cols_to_keep) && isTRUE(private$uses_covariates) &&
+						!isTRUE(private$no_covariates_left_warning_emitted)) {
+						dropped_covariates = names(Xraw_current)[column_has_missingness]
+						warning(structure(list(
+							message = paste0(
+								'Missingness method "drop_column" removed all covariates used for assignment: ',
+								paste(dropped_covariates, collapse = ", "),
+								'. Consider setting missingness_method = "impute".'
+							),
+							call = NULL,
+							dropped_covariates = dropped_covariates
+						), class = c("edi_no_covariates_left_warning", "warning", "condition")))
+						private$no_covariates_left_warning_emitted = TRUE
+					}
 				} else {
 					# "impute": random-forest imputation (missRanger with missForest fallback)
+					if (isTRUE(private$verbose)) {
+						all_missing = edi_all_missing_covariates(Xraw_current, names(Xraw_current)[column_has_missingness])
+						if (length(all_missing)) {
+							warning("Covariates missing for every subject are unavailable for analysis after imputation: ",
+								paste(all_missing, collapse = ", "), ".", call. = FALSE)
+						}
+					}
 					#deal with include_is_missing_as_a_new_feature here
 					if (private$include_is_missing_as_a_new_feature){
 						missing_cols_idx = which(column_has_missingness)
@@ -1240,7 +1256,7 @@ Design = R6::R6Class("Design",
 					private$Ximp = tryCatch({
 											set.seed(impute_seed)
 											tryCatch(
-												suppressWarnings(missRanger(private$Ximp, verbose = FALSE, num.threads = self$num_cores)),
+												edi_sequential_missranger(self, private, impute_seed),
 												error = function(e){
 													set.seed(impute_seed)
 													suppressWarnings(missForest(private$Ximp, num.threads = self$num_cores)$ximp)
@@ -1402,4 +1418,45 @@ assert_overwritten_w_always = function(w, t){
 		stop("overwrite_all_subject_assignments: w must contain only 0 (control) or 1 (treated).", call. = FALSE)
 	}
 	invisible(NULL)
+}
+
+# v1.0.7-TODO-185: the "impute" step of covariate_impute_if_necessary_and_then_create_model_matrix().
+# A fixed design, or a sequential design built with sequential_imputation = "full", makes the historical
+# call: missRanger on all t current rows, every time. A sequential design with "incremental" (the default
+# since the owner ruling of 2026-11-27) keeps the forests of its last full fit and imputes only the newly
+# arrived rows from them (missRanger's predict method), keeping the earlier rows' imputed values; it refits
+# in full once t has grown by imputation_refit_proportion since the last full fit, or whenever the earlier
+# rows, the columns or the new rows' levels differ from what the forests were fit on. Only subjects 1..t
+# are ever used. The caller has already set the imputation seed.
+edi_sequential_missranger = function(self, private, impute_seed) {
+	incremental = inherits(self, "DesignSeqOneByOne") && identical(private$sequential_imputation, "incremental")
+	if (!incremental) {
+		private$seq_imputation_state = NULL
+		return(suppressWarnings(missRanger(private$Ximp, verbose = FALSE, num.threads = self$num_cores)))
+	}
+	Xin = private$Ximp
+	t_now = NROW(Xin)
+	st = private$seq_imputation_state
+	refit_at = ceiling(st$t_fit * (1 + private$imputation_refit_proportion))
+	if (!is.null(st) && t_now > st$t && t_now < refit_at && identical(names(Xin), st$names) &&
+			isTRUE(all.equal(as.data.frame(Xin[seq_len(st$t)]), st$Xin_prev, check.attributes = FALSE))) {
+		new_rows = as.data.frame(Xin[(st$t + 1L):t_now])
+		imp_new = tryCatch(
+			suppressWarnings(stats::predict(st$fit, newdata = new_rows, seed = impute_seed, verbose = 0L, num.threads = self$num_cores)),
+			error = function(e) NULL
+		)
+		if (!is.null(imp_new) && NROW(imp_new) == NROW(new_rows) && !anyNA(imp_new)) {
+			out = rbindlist(list(st$Ximp, as.data.table(imp_new)), use.names = TRUE)
+			private$seq_imputation_state = list(t = t_now, t_fit = st$t_fit, names = st$names,
+				Xin_prev = as.data.frame(Xin), Ximp = copy(out), fit = st$fit)
+			return(out)
+		}
+	}
+	private$seq_imputation_state = NULL
+	fit = suppressWarnings(missRanger(Xin, verbose = FALSE, num.threads = self$num_cores,
+		keep_forests = TRUE, data_only = FALSE))
+	out = as.data.table(fit$data)
+	private$seq_imputation_state = list(t = t_now, t_fit = t_now, names = names(Xin),
+		Xin_prev = as.data.frame(Xin), Ximp = copy(out), fit = fit)
+	out
 }

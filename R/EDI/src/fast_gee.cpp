@@ -19,6 +19,13 @@ using namespace Eigen;
 
 enum class GEEFamily { GAUSSIAN, BINOMIAL, POISSON };
 
+static GEEFamily parse_gee_family(const std::string& family) {
+    if (family == "gaussian") return GEEFamily::GAUSSIAN;
+    if (family == "binomial") return GEEFamily::BINOMIAL;
+    if (family == "poisson") return GEEFamily::POISSON;
+    throw std::invalid_argument("family_str must be 'gaussian', 'binomial', or 'poisson'.");
+}
+
 inline double gee_variance(double mu, GEEFamily family) {
     if (family == GEEFamily::BINOMIAL) return std::max(mu * (1.0 - mu), 1e-10);
     if (family == GEEFamily::POISSON)  return std::max(mu, 1e-10);
@@ -297,10 +304,7 @@ GEEResult fit_gee_pairs_singletons_grouped(
     const std::string& family_str, const double* weights,
     std::optional<Eigen::VectorXd> warm_start_beta,
     std::optional<Eigen::MatrixXd> warm_start_fisher_info, int maxit, double tol) {
-    // The legacy parser falls back to Gaussian. Validation is tracked in TODO-43.
-    GEEFamily family = GEEFamily::GAUSSIAN;
-    if (family_str == "binomial") family = GEEFamily::BINOMIAL;
-    else if (family_str == "poisson") family = GEEFamily::POISSON;
+    const GEEFamily family = parse_gee_family(family_str);
 
     const int n = static_cast<int>(y.size());
     std::vector<int> order(n);

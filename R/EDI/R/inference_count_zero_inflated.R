@@ -65,7 +65,7 @@
 #' which uses a sandwich covariance, stays calibrated in this setting.
 #' \code{set_likelihood_test_variance("robust")} recalibrates the score,
 #' gradient and likelihood-ratio tests and their intervals by the sandwich
-#' variance at the null-restricted fit (Kent 1982; Boos 1992; v1.1.0-TODO-174;
+#' variance at the null-restricted fit (Kent 1982; Boos 1992;
 #' the default stays model-based). Otherwise adjust for the prognostic
 #' covariates, or use
 #' \code{\link[EDI:InferenceCountZeroInflatedNegBin]{InferenceCountZeroInflatedNegBin}},
@@ -119,7 +119,7 @@
 #' parametric-bootstrap refit from a full-data fit whose zero part is on the
 #' ridge (a fitted zero-inflation logit of 10 or more in absolute value): such a
 #' refit could not move its zero part and stopped below the maximum, so it is
-#' cold-started like a fresh fit (v1.0.6-TODO-6, v1.0.6-TODO-103).
+#' cold-started like a fresh fit.
 #'
 #' \strong{Small samples with covariates in the zero-inflation formula.} At
 #' small \eqn{n} with continuous covariates in \code{model_formula_zero} (the
@@ -137,7 +137,7 @@
 #' different limits. In this setting use a treatment-only zero-inflation
 #' formula, \code{model_formula_zero = ~ 1} (the zero part always includes the
 #' treatment, so this fits an intercept and the treatment), and keep the
-#' covariates in the count part (v1.0.6-TODO-166).
+#' covariates in the count part.
 #'
 #' @references Lambert, D. (1992). "Zero-Inflated Poisson Regression, with an
 #'   Application to Defects in Manufacturing." \emph{Technometrics}, 34(1),
@@ -160,14 +160,14 @@
 #'   Poisson-specific).
 #'
 #' @examples
-#' seq_des = DesignSeqOneByOneBernoulli$new(n = 30, response_type = 'count')
-#' for (i in 1:30) {
+#' n = 100
+#' seq_des = DesignSeqOneByOneBernoulli$new(n = n, response_type = 'count')
+#' for (i in seq_len(n)) {
 #'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
 #' }
-#' # about 30% structural zeros in both arms, so the zero part is identified
-#' y = rpois(30, 3)
-#' y[rbinom(30, 1, 0.3) == 1] = 0L
-#' y[1:2] = 0L # a zero-inflated model needs zero counts
+#' # about 35% structural zeros in both arms, so the zero part is identified
+#' y = rpois(n, 5)
+#' y[rbinom(n, 1, 0.35) == 1] = 0L
 #' seq_des$add_all_subject_responses(y)
 #' inf = InferenceCountZeroInflatedPoisson$new(seq_des, model_formula_zero = ~ 1)
 #' inf$compute_estimate()
@@ -243,10 +243,9 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 		#'   score, gradient, likelihood-ratio and Bartlett-corrected
 		#'   likelihood-ratio give the same interval as the matching
 		#'   \code{compute_<type>_confidence_interval()} (before 1.0.6 every type
-		#'   returned Wald, v1.0.6-TODO-230); the default Wald interval is \code{NA},
+		#'   returned Wald); the default Wald interval is \code{NA},
 		#'   with the reason recorded and an \code{edi_wald_unavailable_warning}, when
-		#'   the model standard error is unavailable (no bootstrap is substituted,
-		#'   v1.0.6-TODO-225). Under a marginal estimand (Wald only), the
+		#'   the model standard error is unavailable (no bootstrap is substituted). Under a marginal estimand (Wald only), the
 		#'   delta-method interval computed by \code{compute_estimate()}. Calls
 		#'   \code{self$compute_estimate()} first (not \code{private$shared()}
 		#'   directly) so the estimand-aware cache is always current regardless
@@ -294,8 +293,7 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 #' count process, not the excess-zero-inflation mechanism}: it is not the
 #' effect on the unconditional mean \eqn{E[Y]}, which also depends on how
 #' treatment shifts the excess-zero probability. A marginal
-#' (unconditional-mean) estimand is not yet implemented for this class (see
-#' \code{marginal_estimand_report.md}). \code{likelihood_tier = "full"}:
+#' (unconditional-mean) estimand is not yet implemented for this class. \code{likelihood_tier = "full"}:
 #' Wald, gradient, score, and (bootstrap-calibrated) likelihood-ratio tests
 #' are all available for the count submodel's treatment coefficient, as for
 #' the Poisson variant.
@@ -385,8 +383,7 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 #' kept. It never warm-starts a randomization, bootstrap or parametric-bootstrap
 #' refit from a full-data fit whose zero part is on the ridge (a fitted
 #' zero-inflation logit of 10 or more in absolute value): such a refit could not
-#' move its zero part, so it is cold-started like a fresh fit (v1.0.6-TODO-6,
-#' v1.0.6-TODO-103).
+#' move its zero part, so it is cold-started like a fresh fit.
 #'
 #' @references Lambert, D. (1992). "Zero-Inflated Poisson Regression, with an
 #'   Application to Defects in Manufacturing." \emph{Technometrics}, 34(1),
@@ -400,14 +397,14 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 #'   for the Poisson (equidispersed) variant.
 #'
 #' @examples
-#' seq_des = DesignSeqOneByOneBernoulli$new(n = 40, response_type = 'count')
-#' for (i in 1:40) {
+#' n = 120
+#' seq_des = DesignSeqOneByOneBernoulli$new(n = n, response_type = 'count')
+#' for (i in seq_len(n)) {
 #'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
 #' }
-#' # overdispersed counts with about 30% structural zeros in both arms
-#' y = rnbinom(40, mu = 5, size = 2)
-#' y[rbinom(40, 1, 0.3) == 1] = 0L
-#' y[1:2] = 0L # a zero-inflated model needs zero counts
+#' # overdispersed counts with about 35% structural zeros in both arms
+#' y = rnbinom(n, mu = 8, size = 2)
+#' y[rbinom(n, 1, 0.35) == 1] = 0L
 #' seq_des$add_all_subject_responses(y)
 #' \donttest{
 #' inf = InferenceCountZeroInflatedNegBin$new(seq_des, model_formula = ~ x1, model_formula_zero = ~ 1)

@@ -76,7 +76,7 @@
 #' balance on).
 #' \code{greedy_design_search_cpp()}'s output is trusted unvalidated -- it guarantees
 #' exactly \code{n x r} valid \eqn{\{0,1\}} columns with \eqn{n_T} treated subjects per
-#' column by construction (see fix_design_hierarchy.md, "AllocationMatrixValidation").
+#' column by construction.
 #'
 #' @references Krieger, A. M., Azriel, D., and Kapelner, A. (2019). "Nearly random
 #'   designs with greatly improved balance." \emph{Biometrika}, 106(3), 695-701,

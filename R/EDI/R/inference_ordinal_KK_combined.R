@@ -339,21 +339,19 @@ InferenceOrdinalKKGEE = define_inference_class(
 #' w_i + x_i^\top \gamma) - b_{g(i)}}, for cutpoints \eqn{\alpha_1 < \cdots <
 #' \alpha_{K-1}}, treatment indicator \eqn{w_i}, covariates \eqn{x_i}, and a
 #' matched-pair random intercept \eqn{b_g \sim N(0, \sigma_b^2)} that is
-#' integrated out of the marginal likelihood (either by adaptive Gauss-Hermite
-#' quadrature when \code{use_rcpp = TRUE}, the default; see
-#' \code{\link{fast_ordinal_glmm_cpp}} for the quadrature order and optimizer
-#' details, or by \pkg{glmmTMB}'s Laplace approximation when \code{use_rcpp =
-#' FALSE}). \eqn{g(i)} is subject \eqn{i}'s matched-pair group id; reservoir
+#' integrated out of the marginal likelihood by adaptive Gauss-Hermite
+#' quadrature. The default native implementation is documented in
+#' \code{\link{fast_ordinal_glmm_cpp}}. Setting \code{use_rcpp = FALSE}
+#' uses \code{ordinal::clmm()} with 20 quadrature points. \eqn{g(i)} is
+#' subject \eqn{i}'s matched-pair group id; reservoir
 #' (unmatched) subjects each get their own singleton group, contributing no
 #' within-group correlation but still entering the joint likelihood. The
 #' treatment coefficient \eqn{\beta_T} is a log-odds-ratio: \eqn{\exp(\beta_T)}
 #' is the (conditional-on-\eqn{b_g}) odds ratio of being at or above any given
 #' response category. \code{likelihood_tier = "full"}: likelihood-ratio, score,
 #' Wald, and gradient tests are available when \code{use_rcpp = TRUE} and the
-#' fit converges; \code{use_rcpp = FALSE} disables likelihood-test support
-#' (\code{private$supports_likelihood_tests()} returns \code{FALSE}) because
-#' \pkg{glmmTMB}'s Laplace-approximate likelihood is not wired into this
-#' package's score/gradient/LR machinery. Validity requires the random-intercept
+#' fit converges. The R backend supports Wald inference.
+#' Validity requires the random-intercept
 #' structure to correctly capture the design's matching dependence, proportional
 #' odds (the treatment/covariate effect is constant across cutpoints), and
 #' correct specification of the fixed-effects formula.
@@ -431,28 +429,31 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 		#'   the formula from the design object is used and its pre-computed design matrix is
 		#'   reused. If a formula is provided, a new design matrix is constructed from the
 		#'   design's imputed covariates.
-		#' @param use_rcpp Logical. If \code{TRUE} (default), use internal Rcpp.
+		#' @param use_rcpp Logical. Use the native fit by default. If \code{FALSE},
+		#'   use \code{ordinal::clmm()}.
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
 				assertFlag(use_rcpp)
+				if (!use_rcpp && !check_package_installed("ordinal")) {
+					stop("Package 'ordinal' is required for InferenceOrdinalKKGLMM with use_rcpp = FALSE.",
+						call. = FALSE)
+				}
 			}
-			if (use_rcpp) private$skip_glmm_pkg_check = TRUE
+			private$skip_glmm_pkg_check = TRUE
 			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
 			private$init_kk_glmm_shared(des_obj)
 			private$use_rcpp = use_rcpp
 		},
 		#' @description Fits the cumulative-logit random-intercept mixed model by
-		#'   (adaptive-Gauss-Hermite- or Laplace-)approximate maximum likelihood and
+		#'   adaptive Gauss-Hermite quadrature and
 		#'   returns \eqn{\hat\beta_T}, the estimated treatment log-odds-ratio,
-		#'   conditional on the matched-pair random intercept. Caches the fitted
-		#'   model object, full parameter vector, and (when \code{estimate_only =
-		#'   FALSE}) the standard error and degrees of freedom for reuse by
-		#'   \code{compute_asymp_confidence_interval()},
-		#'   \code{compute_asymp_two_sided_pval()}, and likelihood-test methods; a
-		#'   fit that fails the kernel's projected-gradient convergence check,
+		#'   conditional on the matched-pair random intercept. Both backends cache
+		#'   the estimate and, when requested, the Wald standard error. The native
+		#'   backend also caches the fitted model and full parameter vector for
+		#'   likelihood tests. A native fit that fails the projected-gradient convergence check,
 		#'   produces non-finite parameters, reaches the upper random-effect variance
 		#'   boundary, exceeds \code{private$max_abs_reasonable_coef}, or lacks a
 		#'   finite positive treatment-coefficient variance is cached as nonestimable
@@ -543,7 +544,8 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 	private = list(
 		use_rcpp = TRUE,
 		glmm_response_type  = function() "ordinal",
-		glmm_family         = function() glmmTMB::cumulative(link = "logit"),
+		# Required by KKGLMM for its generic glmmTMB fitters.
+		glmm_family = function() stop("Ordinal KK GLMM uses ordinal::clmm() for R fits.", call. = FALSE),
 		glmm_group_id = function(){
 			group_id = private$m
 			if (is.null(group_id)) group_id = rep(NA_integer_, private$n)
@@ -558,7 +560,28 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 			isTRUE(private$use_rcpp)
 		},
 		shared = function(estimate_only = FALSE){
-			fit_kk_glmm(private, estimate_only)
+			if (private$use_rcpp) return(private$shared_rcpp(estimate_only))
+			if (!prepare_kk_glmm_fit(private, estimate_only)) return(invisible(NULL))
+			fit = weighted_ordinal_random_intercept_fit(
+				y = private$y,
+				predictors_df = private$glmm_predictors_df(),
+				group_id = private$glmm_group_id(),
+				row_weights = rep(1, private$n),
+				link = "logit", nAGQ = 20L, estimate_only = estimate_only
+			)
+			if (!is.finite(fit$beta)) {
+				private$cache_nonestimable_estimate("kk_glmm_clmm_fit_failed")
+				return(invisible(NULL))
+			}
+			private$cached_values$beta_hat_T = fit$beta
+			private$cached_values$df = Inf
+			if (!estimate_only) {
+				if (is.finite(fit$se) && fit$se > 0) {
+					private$cached_values$s_beta_hat_T = fit$se
+				} else {
+					private$cache_nonestimable_se("kk_glmm_clmm_standard_error_unavailable")
+				}
+			}
 		},
 		shared_rcpp = function(estimate_only = FALSE){
 			if (!prepare_kk_glmm_fit(private, estimate_only)) return(invisible(NULL))

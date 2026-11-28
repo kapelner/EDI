@@ -321,8 +321,7 @@ inference_stop_rand_ci_exact_zero_one = function(class_name) {
 			"compute_lik_ratio_bartlett_confidence_interval()) where the class provides them, the ",
 			"asymptotic/Wald CI (compute_asymp_confidence_interval()), or a bootstrap CI ",
 			"(compute_bootstrap_confidence_interval(), compute_rand_bootstrap_confidence_interval()). ",
-			"The randomization p-value at delta = 0 remains available. ",
-			"See TODO-119 in R/package_metadata/future_release_plans/release_v1_0_5.md."
+			"The randomization p-value at delta = 0 remains available."
 		))
 	))
 }
@@ -813,8 +812,10 @@ EDI_QUASI_ROBUST_CLASS_NAMES = c(
 	# literal (the roxygen @name InferenceCountLikelihood topic anchor moved
 	# onto that Source so existing cross-references stay valid) -- see
 	# inference_all_abstract_count_likelihood.R.
+	# InferenceKKPassThroughCompoundNoParamBootstrap removed (v1.1.0-TODO-272):
+	# the generator was deleted -- no package class inherited it; the KK
+	# migration golden tests rebuild it in a testthat helper.
 	"InferenceKKPassThroughCompound",
-	"InferenceKKPassThroughCompoundNoParamBootstrap",
 	"InferenceMLEorKMSummaryTable"
 )
 
@@ -836,7 +837,6 @@ EDI_INFERENCE_ABSTRACT_CLASS_NAMES = c(
 	"InferenceAsympLik",
 	"InferenceParamBootstrap",
 	"InferenceKKPassThroughCompound",
-	"InferenceKKPassThroughCompoundNoParamBootstrap",
 	"InferenceAsympLikStdModCache",
 	"InferenceAsympLikStdModCacheNoParamBootstrap",
 	"InferenceMLEorKMSummaryTable"
@@ -1231,7 +1231,7 @@ EDI_INFERENCE_LIKELIHOOD_PROPERTIES = local({
 	stereotype_np = paste(
 		"beta_T = 0: the category score parameters phi multiply beta, so they are not",
 		"identified when the effect is zero; the likelihood is flat in phi there and",
-		"Wald/score tests near zero effect are non-regular (multimodal_log_liks.md)."
+		"Wald/score tests near zero effect are non-regular."
 	)
 	zi_np = paste(
 		"Inflation probability -> 0: the inflation-part coefficients are not identified",
@@ -1714,16 +1714,17 @@ EDI_INFERENCE_ADDITIVE_DELTA_SHIFT_CLASSES = c(
 	"InferenceContinOLS", "InferenceContinLin", "InferenceContinKKOLSOneLik"
 )
 
-#' What treatment-effect quantity a concrete `Inference` generator's
-#' `compute_estimate()` reports (e.g. `"mean_difference"`, `"log_odds_ratio"`,
-#' `"log_hazard_ratio"`), for `InferenceSuite$run_all_inference()`'s Combined
-#' Evidence Metric to group classes by (see `inference_suite_inspect.md`'s
-#' "Combined Evidence Metric" section and `marginal_estimand_report.md`).
-#' Declare-only -- no switching capability; that is the separate `MarginalEstimand`
-#' component. Same safe-invoke-without-construction approach as
-#' `infer_inference_requires_blocking_design()` above (see that function's
-#' doc for why this is safe); default `NA_character_` (declaring a value is
-#' opt-in, not required) via `Inference$get_estimand_type()`.
+# What treatment-effect quantity a concrete `Inference` generator's
+# `compute_estimate()` reports (e.g. `"mean_difference"`, `"log_odds_ratio"`,
+# `"log_hazard_ratio"`), for `InferenceSuite$run_all_inference()`'s Combined
+# Evidence Metric to group classes by (see `inference_suite_inspect.md`'s
+# "Combined Evidence Metric" section and `marginal_estimand_report.md`).
+# Declare-only -- no switching capability; that is the separate `MarginalEstimand`
+# component. Same safe-invoke-without-construction approach as
+# `infer_inference_requires_blocking_design()` above (see that function's
+# doc for why this is safe); default `NA_character_` (declaring a value is
+# opt-in, not required) via `Inference$get_estimand_type()`.
+#
 #'
 #' @keywords internal
 #' @noRd
@@ -2000,7 +2001,6 @@ infer_inference_direct_components = function(name) {
 			"KKGEE"
 		),
 		InferenceKKPassThroughCompound = "KKCompound",
-		InferenceKKPassThroughCompoundNoParamBootstrap = "KKCompound",
 		InferenceCustomRand = "RandomizationCI",
 		InferenceAllSimpleAverageDiff = c(
 			"RandomizationCI",
@@ -2122,14 +2122,12 @@ infer_inference_direct_components = function(name) {
 		InferenceContinKKQuantileRegrOneLik = c(
 			"RandomizationBootstrapCI",
 			"BayesianBootstrap",
-			"Jackknife",
 			"Wald",
 			"KKQuantileRegrOneLik"
 		),
 		InferencePropKKQuantileRegrOneLik = c(
 			"RandomizationBootstrapCI",
 			"BayesianBootstrap",
-			"Jackknife",
 			"Wald",
 			"KKQuantileRegrOneLik"
 		),
@@ -2180,7 +2178,6 @@ infer_inference_direct_components = function(name) {
 			"RandomizationCI",
 			"RandomizationBootstrapCI",
 			"BayesianBootstrap",
-			"Jackknife",
 			"Wald",
 			"KKQuantileRegrIVWC"
 		),
@@ -2188,7 +2185,6 @@ infer_inference_direct_components = function(name) {
 			"RandomizationCI",
 			"RandomizationBootstrapCI",
 			"BayesianBootstrap",
-			"Jackknife",
 			"Wald",
 			"KKQuantileRegrIVWC"
 		),
@@ -2289,7 +2285,6 @@ infer_inference_direct_components = function(name) {
 			"RandomizationCI",
 			"RandomizationBootstrapCI",
 			"BayesianBootstrap",
-			"Jackknife",
 			"Wald"
 		),
 		# Updated 2026-08-19 (fix_inference_hierarchy.md "KK And IVWC
@@ -2377,7 +2372,6 @@ infer_inference_direct_components = function(name) {
 			"RandomizationCI",
 			"RandomizationBootstrapCI",
 			"BayesianBootstrap",
-			"Jackknife",
 			"Wald"
 		),
 		InferenceOrdinalJonckheereTerpstraTest = c(
@@ -2415,7 +2409,6 @@ infer_inference_direct_components = function(name) {
 			"Jackknife",
 			"Wald"
 		),
-		InferenceAbstractQuantileRandCI = "QuantileRandomizationCI",
 		InferenceCustomAsymp = c("Jackknife", "Wald", "RandomizationCI"),
 		InferenceCustomBoot = c("RandomizationCI", "NonparametricBootstrap"),
 		# Updated 2026-08-19 (fix_inference_hierarchy.md "Partial-Likelihood
@@ -2440,8 +2433,8 @@ infer_inference_direct_components = function(name) {
 		# `inherit = InferenceParamBootstrap`), never registered in this
 		# switch at all -- now composes registered components directly, so
 		# needs an explicit entry mirroring the factory call exactly.
-		# Resolved transitively into InferenceAbstractKKModifiedPoisson/
-		# InferenceIncidKKModifiedPoisson and InferenceIncidKKGCompAbstract
+		# Resolved transitively into InferenceIncidKKModifiedPoisson (which
+		# absorbed InferenceAbstractKKModifiedPoisson, v1.1.0-TODO-272) and InferenceIncidKKGCompAbstract
 		# (both plain-R6 descendants) via resolve_inference_components()'s
 		# parent-chain walk.
 		InferenceAbstractKKMarginalIncid = c(
@@ -2851,14 +2844,64 @@ EDI_INFERENCE_DESIGN_EXCLUDED_CAPABILITIES = list(
 	DesignSeqOneByOne = c("nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci")
 )
 
-get_design_excluded_inference_capabilities = function(des_obj) {
+# Class-name restrictions only (EDI_INFERENCE_DESIGN_EXCLUDED_CAPABILITIES):
+# these are the ones apply_inference_design_restrictions() stubs out at
+# construction.
+get_design_class_excluded_inference_capabilities = function(des_obj) {
 	if (identical(class(des_obj)[1L], "DesignSeqOneByOneBernoulli")) return(character())
 	ancestors = intersect(class(des_obj), names(EDI_INFERENCE_DESIGN_EXCLUDED_CAPABILITIES))
 	unique(as.character(unlist(EDI_INFERENCE_DESIGN_EXCLUDED_CAPABILITIES[ancestors], use.names = FALSE)))
 }
 
+# v1.0.7-TODO-139: capabilities the design instance itself refuses, asked of the
+# design rather than keyed on its class name. A design that cannot draw a fresh
+# assignment (supports_randomization_draw() FALSE: ObservationalDesign, the
+# abstract timing-family bases, a DesignFixedOptimal without a draw mechanism)
+# cannot run the randomization test/CI; one that cannot replay its mechanism on
+# resampled data (supports_resampling_replay() FALSE) cannot run the
+# randomization bootstrap (BRT). Before this, supports() said TRUE for these on
+# ObservationalDesign and the methods then refused. These are not stubbed: the
+# methods' own assert_design_supports_*() guards already give a clear refusal.
+# A design object without these methods (a test double) is treated as
+# supporting them, so the answer only ever narrows for real designs.
+get_design_mechanism_excluded_inference_capabilities = function(des_obj) {
+	if (is.null(des_obj)) return(character())
+	asks_false = function(method_name) {
+		fn = tryCatch(des_obj[[method_name]], error = function(e) NULL)
+		is.function(fn) && !isTRUE(tryCatch(fn(), error = function(e) TRUE))
+	}
+	excluded = character()
+	if (asks_false("supports_randomization_draw")) {
+		excluded = c(excluded, "randomization_test", "randomization_ci")
+	}
+	if (asks_false("supports_resampling_replay")) {
+		excluded = c(excluded, "randomization_bootstrap", "randomization_bootstrap_ci")
+	}
+	excluded
+}
+
+get_design_excluded_inference_capabilities = function(des_obj) {
+	unique(c(
+		get_design_class_excluded_inference_capabilities(des_obj),
+		get_design_mechanism_excluded_inference_capabilities(des_obj)
+	))
+}
+
+# The refusal stub's message: names the method, the design class, the reason
+# and the Bernoulli exception (v1.0.7-TODO-139; it used to say only "This method
+# is not supported for DesignSeqOneByOne designs.").
+inference_design_restriction_message = function(method_name, des_obj) {
+	sprintf(paste0(
+		"This method is not supported: %s() cannot run on a %s design. The nonparametric ",
+		"bootstrap and the randomization bootstrap resample subjects, which does not reproduce a ",
+		"sequential (DesignSeqOneByOne) design whose assignments depend on earlier subjects; ",
+		"DesignSeqOneByOneBernoulli is the only exception. Use asymptotic or randomization ",
+		"inference, and check $supports() before calling."),
+		method_name, class(des_obj)[1L])
+}
+
 apply_inference_design_restrictions = function(self, des_obj) {
-	excluded = get_design_excluded_inference_capabilities(des_obj)
+	excluded = get_design_class_excluded_inference_capabilities(des_obj)
 	if (!length(excluded)) return(invisible(NULL))
 	methods = public_methods_required_for_capabilities(excluded)
 	if ("nonparametric_bootstrap" %in% excluded) {
@@ -2875,7 +2918,7 @@ apply_inference_design_restrictions = function(self, des_obj) {
 	for (method_name in intersect(methods, names(self))) {
 		original = self[[method_name]]
 		if (!is.function(original)) next
-		unsupported = function(...) stop("This method is not supported for DesignSeqOneByOne designs.", call. = FALSE)
+		unsupported = eval(bquote(function(...) stop(.(inference_design_restriction_message(method_name, des_obj)), call. = FALSE)))
 		formals(unsupported) = formals(original)
 		# R6's clone() only re-locks a copied method binding when the function's
 		# OWN environment (pre-copy) is (somewhere in the class chain of) the

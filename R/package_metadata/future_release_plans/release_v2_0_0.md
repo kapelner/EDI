@@ -195,21 +195,11 @@ against; they are additive on the design factory but are treated as a
 
 ### New compute backends
 
-- `gpu_optimizations.md` (if its TODO-1 said yes) — GPU port of the
-  optimal-design search and the batched kernels; a backend/dispatch
-  architecture (`TODO-7`) that `quantum_upgrade.md` reuses.
-- `quantum_upgrade.md` (if its TODO-1 said (a) or full) — QUBO/annealer
-  solver hook on `DesignFixedOptimal` / `OptimalBlocks`, backend registry
-  with `qubo_backend = "none"` default, vendored `minorminer busclique`,
-  hardware detection. Its lightest option — a vignette plus a
-  `qubo_sampler` hook with no backend — is 1.x-sized and may be pulled
-  forward if decided; the backend architecture is 2.0.0.
-- `../new_research_ideas/quantum_greedy_design.md` (`DesignFixedGibbs`)
-  — gated on simulations; classical arm could ship earlier.
-- `npu_ai_engine_optimizations.md` — optional Apple ANE, Intel/AMD NPU, and
-  Qualcomm Hexagon/HTP prediction backend for low-precision dense operators,
-  with graph validation, explicit opt-in, and CPU fallback. Training and
-  inferential refits remain out of scope.
+Moved to v4.0.0 on 2026-11-27 (owner request): `gpu_optimizations.md`,
+`quantum_upgrade.md` and `npu_ai_engine_optimizations.md`, now in
+`../new_feature_plans/v4_0_0/` (`release_v4_0_0.md → TODO-5`). The research idea
+`../new_research_ideas/quantum_greedy_design.md` (`DesignFixedGibbs`) stays gated on
+its own simulations.
 
 ### New heterogeneous-effect inference architecture
 
@@ -272,9 +262,17 @@ live in `release_v4_0_0.md`. Nothing else in this release depends on them.
 
 ## Implementation TODOs (dependency order)
 
-- [ ] TODO-1: **Decision batch** for every gated 2.0.0 track; recorded in
+- [x] TODO-1: **Decision batch** for every gated 2.0.0 track (all eight gates ruled 2026-11-27; the compute-backend gates moved to v4.0.0); recorded in
   owning plans.
-  - Owner decision pending: [DECISION-v2.0.0-TODO-1](PENDING_DECISIONS.md#DECISION-v2.0.0-TODO-1) (the 2.0.0 decision batch for every gated track).
+  - Split 2026-11-27 (owner request) into one pending decision per gated plan (the GPU / quantum / NPU gates moved with the compute-backends track to v4.0.0: `release_v4_0_0.md → TODO-5`):
+    - Decided 2026-11-27 (owner): go: implement the multivariate response type (one `Design`, several named responses), Stages 0-3, then multivariate Levels 1-2; see [DECISION-v2.0.0-TODO-1a](COMPLETED_DECISIONS.md#DECISION-v2.0.0-TODO-1a).
+    - Decided 2026-11-27 (owner): go: implement the longitudinal / repeated-measures response type (substrate for cluster-robust GLMM / GEE and the multi-period designs); see [DECISION-v2.0.0-TODO-1b](COMPLETED_DECISIONS.md#DECISION-v2.0.0-TODO-1b).
+    - Decided 2026-11-27 (owner): go on the multi-arm track (`multi_arm_designs.md → TODO-1b, 1c, 2..5`); the K-arm KK matching question stays a research item, settled by simulating both K-way non-bipartite and recursive pairwise matching before its implementation; see [DECISION-v2.0.0-TODO-1c](COMPLETED_DECISIONS.md#DECISION-v2.0.0-TODO-1c).
+    - Decided 2026-11-27 (owner): go, with the plan's recommended answers: closed-interval bounds on level codes (as `rms::Ocens`); its canonical-form rules; native kernels with `rms::orm` / `tram::Polr` as test oracles only; first wave Tier 1 plus TODO-12 and TODO-17; refuse the parametric bootstrap under censoring; see [DECISION-v2.0.0-TODO-1d](COMPLETED_DECISIONS.md#DECISION-v2.0.0-TODO-1d).
+    - Decided 2026-11-27 (owner): first wave = DBCD / ERADE (plan TODO-2) and Thompson / exploration sampling with burn-in and caps (TODO-3); replay may see responses (the contract change); after sequential inference; see [DECISION-v2.0.0-TODO-1e](COMPLETED_DECISIONS.md#DECISION-v2.0.0-TODO-1e).
+    - Decided 2026-11-27 (owner): defer until the multivariate, longitudinal and censored-ordinal response types ship; the log-ratio-transform route is the starting point if pursued; see [DECISION-v2.0.0-TODO-1f](COMPLETED_DECISIONS.md#DECISION-v2.0.0-TODO-1f).
+    - Decided 2026-11-27 (owner): defer until the multivariate, longitudinal and censored-ordinal response types ship; see [DECISION-v2.0.0-TODO-1g](COMPLETED_DECISIONS.md#DECISION-v2.0.0-TODO-1g).
+    - Decided 2026-11-27 (owner): no: nominal is not implemented as a response type; do its TODO-1b instead (a one-vs-rest recode vignette section); see [DECISION-v2.0.0-TODO-1h](COMPLETED_DECISIONS.md#DECISION-v2.0.0-TODO-1h). Amended the same day: a true multinomial response type goes to v4.0.0 (`release_v4_0_0.md → TODO-6`).
 - [ ] TODO-2: **Audit-commissioned 2.0.0 plans** (owning plans written
   2026-08-27; each TODO-1 is a decision):
   - [ ] TODO-2a: `cluster_robust_inference_glmm_gee.md → TODO-1..5` —
@@ -309,9 +307,9 @@ live in `release_v4_0_0.md`. Nothing else in this release depends on them.
   - [ ] TODO-5b-iv: `modern_covariate_balancing_designs.md → TODO-1..6`
     incl. the two simulation studies (TODO-6 is the 2026-09-10 online-MIO
     addition).
-- [ ] TODO-6: **Compute backends** — GPU dispatch architecture first
-  (`gpu_optimizations.md → TODO-7`), quantum hook second, then the optional
-  `npu_ai_engine_optimizations.md → TODO-1..` graph/runtime adapter.
+- ~~TODO-6: Compute backends~~ — **moved to v4.0.0 (`release_v4_0_0.md → TODO-5`) on 2026-11-27**, owner
+  request, with its three go/no-go gates (DECISION-v4.0.0-TODO-5a/5b/5c); the plans moved to
+  `../new_feature_plans/v4_0_0/`.
 - [ ] TODO-6b: **Causal forest and Bayesian tree inference**
   `causal_forest_inference.md → Phase 0..6` — stabilize the HTE estimand and
   capability contract, ship the randomized-design forest path, then add
@@ -391,33 +389,9 @@ live in `release_v4_0_0.md`. Nothing else in this release depends on them.
   cross-referenced ("the natural place to retrofit the same interactivity
   onto `InferenceSuite`'s existing static HTML tables") — formally scoped
   here rather than left as an aspirational note.
-- [ ] TODO-6h: **`ModelSelection` Phase B — response-type coverage only**
-  (added 2026-09-02, user decision; narrowed 2026-09-05 when Phase A
-  moved to v1.1.0 → `TODO-17y`; **narrowed again 2026-09-06, user
-  question, to drop the design-extension part entirely**):
-  `model_selection_framework.md → TODO-9`. **This item no longer covers
-  matched-pair, cluster, or sequential matching-on-the-fly designs — that
-  design-family extension moved into `TODO-17y` (v1.1.0) on 2026-09-06.**
-  What's left is only the response types Phase A's pilot didn't reach
-  (count, proportion, survival, ordinal). **Two recorded findings, both
-  2026-09-05/06:** (1, 2026-09-05) the selection-inclusive randomization
-  test itself never needed `Design`-level fold/split substrate — it's a
-  client of the shipped custom-statistic hook (a blinded-selection
-  shortcut noted here was removed 2026-09-06, user — every replicate
-  re-runs the full pipeline);
-  its original v2.0.0 slating was inherited from TODO-6e's (sample
-  splitting's) fold problem, which it never shared. (2, 2026-09-06) The
-  one remaining piece that looked genuinely 2.0.0-shaped — CV folds for
-  matched/clustered/sequential designs — turns out to be a conflation of
-  the same kind: this plan's CV-fold need (avoid leakage across
-  already-linked units in a static, already-realized dataset) is weaker
-  than, and was never actually the same problem as, TODO-6e's need (a
-  subject subset that must itself be a valid design realization).
-  `resolve_resampling_unit()` already solves the former uniformly across
-  every design family, fixed or sequential — it was never blocked on
-  TODO-6e's substrate, and there is nothing left here to "build once"
-  with it.
-  - Owner decision pending: [DECISION-v2.0.0-TODO-6h](PENDING_DECISIONS.md#DECISION-v2.0.0-TODO-6h) (response-type coverage alone: keep a 2.0.0 slot, or move to v1.4.0?).
+- ~~TODO-6h: `ModelSelection` Phase B — response-type coverage only~~ — **moved to v1.4.0
+  (`release_v1_4_0.md → TODO-21`) on 2026-11-27**, owner decision; see
+  [DECISION-v2.0.0-TODO-6h](COMPLETED_DECISIONS.md#DECISION-v2.0.0-TODO-6h).
 - [ ] TODO-6l (added 2026-09-16, user decision): **Incidence randomization
   CI, risk-difference estimand family** — `rand_ci_for_incidence.md →
   TODO-1..7`. Independent of every other TODO in this list; additive, no

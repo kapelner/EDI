@@ -189,10 +189,6 @@ treatment assignment (e.g. imputation, bootstrap resampling).}
 \subsection{\code{ObservationalDesign$supports_randomization_draw()}}{
   Characterization: \code{FALSE} -- this design has no
   randomization mechanism to redraw \eqn{w} from (see class documentation).
-  Metadata-declared replacement for the old \code{draw_ws_raw()} throwing
-  stub (still present below as a fallback for any caller that reaches it
-  without checking this first -- see \code{fix_design_hierarchy.md},
-  "Observational Design Migration").
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{ObservationalDesign$supports_randomization_draw()}

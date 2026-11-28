@@ -36,10 +36,14 @@ PT = "R/package_tests"
 # file -> how its entries cite a TODO and name what they match.
 #   cite: "reason-lead" (a leading `v1.1 TODO-173:` in `reason`) or "tracked_in" (a column)
 #   key:  the columns that identify an entry in the report
+#   key_optional: (column, default values) pairs appended as `column=value` only when the value is not a default
 REMOVABLE = {
     f"{PT}/calibration/calibration_study_accepted.csv": {
         "cite": "reason-lead", "class": "inf_class", "design": "design",
-        "key": ("response_type", "design", "prob_T", "inf_class", "inf_procedure", "formula", "n", "metric")},
+        "key": ("response_type", "design", "prob_T", "inf_class", "inf_procedure", "formula", "n", "metric"),
+        # v1.0.7-TODO-180: `effect` (blank or "null" = a null cell) is shown only on non-null rows, so a power row
+        # gets its own label while every null row keeps the label (and finding id) it had before the column existed.
+        "key_optional": (("effect", ("", "null")),)},
     f"{PT}/calibration/calibration_fast_tier_accepted.csv": {
         "cite": "reason-lead", "class": "inference_class", "design": "design",
         "key": ("response_type", "design", "prob_T", "inference_class", "method", "formula", "n", "metric")},
@@ -153,7 +157,12 @@ def class_names(repo):
 
 
 def _entry_key(row, rule):
-    return " / ".join(str(row.get(k, "")) for k in rule["key"])
+    parts = [str(row.get(k, "")) for k in rule["key"]]
+    for col, defaults in rule.get("key_optional", ()):
+        val = str(row.get(col, "") or "")
+        if val not in defaults:
+            parts.append(f"{col}={val}")
+    return " / ".join(parts)
 
 
 def _trigger_check(row, rule, classes, designs):

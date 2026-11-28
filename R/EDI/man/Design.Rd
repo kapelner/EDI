@@ -102,7 +102,7 @@ the inference object's \code{set_seed()}, falling back to this design's
 sequential designs alike; see \code{Inference$set_seed()} and
 \code{clear_randomization_cache()}. Under the design's own seed a fixed design's
 first redraw would be its realized allocation again, so that draw is skipped and the
-reference draws start with the next one (v1.2.0-TODO-263).
+reference draws start with the next one.
 
 \strong{Save and reload.} A seeded sequential design saved with
 \code{saveRDS()} keeps its seed, so after \code{readRDS()} the next
@@ -717,11 +717,9 @@ interval upper bound.}
 \if{html}{\out{<a id="method-Design-capabilities"></a>}}
 \if{latex}{\out{\hypertarget{method-Design-capabilities}{}}}
 \subsection{\code{Design$capabilities()}}{
-  Returns the capabilities this design \strong{instance} exposes
-  (see \code{fix_design_hierarchy.md}, "Capability Model").
+  Returns the capabilities this design \strong{instance} exposes.
 
-  Deliberately instance-level, not a class-registry read (fix_design_hierarchy.md,
-  TODO-28): \code{is_blocking_design()}/\code{is_matching_design()} depend on
+  For this instance, \code{is_blocking_design()}/\code{is_matching_design()} depend on
   real construction-time state (e.g. \code{private$m}/\code{private$blocking_capable}),
   not just which components a class composes -- \code{DesignFixediBCRD}
   constructed with an unknown \code{n}, for instance, composes
@@ -860,7 +858,7 @@ interval upper bound.}
 \if{latex}{\out{\hypertarget{method-Design-randomization_family}{}}}
 \subsection{\code{Design$randomization_family()}}{
   Returns this design object's registry-backed randomization
-  family (see \code{fix_design_hierarchy.md}, "Class Metadata"), e.g.
+  family, for example
   \code{"kk14"}, \code{"bernoulli"}, \code{"rerandomization"}. Replaces
   class-identity (\code{inherits()}/\code{is()}) dispatch at call sites that
   need to distinguish design variants (see "Class-Identity Dispatch
@@ -896,9 +894,7 @@ interval upper bound.}
   \code{supports_resampling_replay()} below, which gate the narrower set of
   methods that actually do need to invoke the design's mechanism (a plain
   randomization test/CI, or a bootstrap randomization test that re-randomizes
-  resampled data) and are therefore \code{FALSE} for \code{ObservationalDesign}
-  specifically -- see \code{fix_design_hierarchy.md}, "Observational Design
-  Migration" for the live bug that split fixes.
+  resampled data) and are therefore \code{FALSE} for \code{ObservationalDesign}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Design$supports_resampling()}
@@ -921,13 +917,8 @@ interval upper bound.}
   unlike \code{supports_resampling()}, also \code{FALSE} for
   \code{ObservationalDesign} (no draw mechanism at all -- \eqn{w} is supplied
   by the user, so there is nothing to redraw); \code{TRUE} for every other
-  concrete subclass. See \code{supports_resampling()}'s documentation for why
-  this is a narrower, separate capability rather than reusing that one, and
-  "Observational Design Migration" for the live bug this fixes
-  (\code{ObservationalDesign} previously answered the old, unsplit
-  \code{supports_resampling()} \code{TRUE}, silently passing the
-  randomization-test eligibility assert before failing later and deeper,
-  inside \code{draw_ws_raw()}'s throwing stub).
+  concrete subclass. See \code{supports_resampling()} for procedures that
+  resample observed assignments without drawing new ones.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Design$supports_randomization_draw()}

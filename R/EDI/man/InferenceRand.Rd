@@ -33,7 +33,7 @@ For survival outcomes with left- or interval-censoring, a nonzero
   1, log risk ratio 0).
 }
 \references{
-Monte Carlo randomization p-value (v1.2.0-TODO-207; see \code{[PhipsonSmyth2010]}
+Monte Carlo randomization p-value (see \code{[PhipsonSmyth2010]}
   in REFERENCES.md): Phipson, B. and Smyth, G. K. (2010). Permutation P-values should never
   be zero: calculating exact P-values when permutations are randomly drawn.
   \emph{Statistical Applications in Genetics and Molecular Biology}, 9(1), Article 39,
@@ -127,19 +127,18 @@ Here \code{"none"} is an additive shift for every response type (unlike
 \code{"logit"} for proportion and \code{"log"} for count and survival responses).
 \code{"log"} multiplies the treated responses by \eqn{e^\delta}{exp(delta)}
 (counts are then rounded); \code{"logit"} adds \eqn{\delta} on the logit scale
-(see \code{zero_one_logit_clamp}). The value is not validated: the shared
-shift code treats any other string as an additive shift. With \code{delta = 0}
-no response is shifted, so the value does not change the result.}
+(see \code{zero_one_logit_clamp}). An explicit \code{"log"} requires strictly
+positive responses and \code{"logit"} requires responses in \eqn{[0, 1]}.
+With \code{delta = 0} validation still runs and the responses are left as observed.}
       \item{\code{show_progress}}{Show progress bar. Default TRUE.}
       \item{\code{permutations}}{Pre-computed permutations. Default NULL.
 \code{NULL} (the default) draws them from the design. Otherwise a list with
 element \code{w_mat}, a numeric \eqn{n \times r}{n x r} matrix of 0/1 assignment
 vectors (one column per draw, rows in subject order, 1 = treatment) with at least
 \code{r} columns, and optionally \code{m_mat}, a matching \eqn{n \times r}{n x r}
-matrix of block/match ids per draw (\code{NULL} otherwise). A bare matrix is not
-accepted. The draws are not validated (row count, 0/1 coding and column count are
-not checked), so they must come from the design's own randomization mechanism for
-the test to be valid.}
+matrix of block/match ids per draw (\code{NULL} otherwise). A bare assignment
+matrix is equivalent to \code{list(w_mat = ...)}. The first \code{r} columns
+are used. Supply assignments from the design's randomization mechanism for a valid test.}
       \item{\code{debug}}{If \code{TRUE}, return a list with the distribution values and
 per-iteration diagnostics including error messages, warning messages, counts of each,
 and summary proportions for iterations with errors, warnings, and illegal (non-finite)
@@ -219,9 +218,9 @@ Allowed values: \code{"none"} (the default), \code{"log"} and \code{"logit"}.
 responses, \code{"logit"} for proportion and \code{"log"} for count and survival.
 \code{"log"} multiplies the treated responses by \eqn{e^\delta}{exp(delta)}
 (counts are then rounded); \code{"logit"} adds \eqn{\delta} on the logit scale
-(see \code{zero_one_logit_clamp}). The value is not validated: the shared
-shift code treats any other string as an additive shift. With \code{delta = 0}
-no response is shifted, so the value does not change the result.}
+(see \code{zero_one_logit_clamp}). An explicit \code{"log"} requires strictly
+positive responses and \code{"logit"} requires responses in \eqn{[0, 1]}.
+With \code{delta = 0} validation still runs and the responses are left as observed.}
       \item{\code{na.rm}}{Drop non-finite draws. Non-finite reference statistics
 (draws whose statistic is \code{NA}, \code{NaN} or infinite) are always dropped
 silently and the p-value is computed over the finite draws only;
@@ -233,10 +232,9 @@ Details for the minimum number of finite draws required.}
 element \code{w_mat}, a numeric \eqn{n \times r}{n x r} matrix of 0/1 assignment
 vectors (one column per draw, rows in subject order, 1 = treatment) with at least
 \code{r} columns, and optionally \code{m_mat}, a matching \eqn{n \times r}{n x r}
-matrix of block/match ids per draw (\code{NULL} otherwise). A bare matrix is not
-accepted. The draws are not validated (row count, 0/1 coding and column count are
-not checked), so they must come from the design's own randomization mechanism for
-the test to be valid. Random draws are used as they are. A full enumeration of
+matrix of block/match ids per draw (\code{NULL} otherwise). A bare assignment
+matrix is equivalent to \code{list(w_mat = ...)}. The first \code{r} columns
+are used. Supply assignments from the design's randomization mechanism for a valid test. Random draws are used as they are. A full enumeration of
 the assignment space contains the realized allocation, which the rule below
 already counts once, so one column identical to the realized assignment is
 removed before counting (the p-value is then the exact enumeration p-value,
@@ -269,12 +267,12 @@ p-value of Phipson and Smyth (2010): with \eqn{B} independent draws from the
 design the test rejects a true sharp null with probability at most
 \eqn{\alpha}, and the p-value is never 0. (Before EDI 1.0.5 the rule was
 \eqn{b/B} with a floor of \eqn{2/B}, whose size was above \eqn{\alpha} by
-about \eqn{1/B}; v1.2.0-TODO-207.) A tie with \eqn{t} (within a relative
+about \eqn{1/B}.) A tie with \eqn{t} (within a relative
 tolerance) counts in both tails. The realized allocation is never counted
 twice: when the draws come from the design's own seed (no inference seed, or the
 same value), the first draw of that stream, which a seeded fixed design makes
 equal to its realized allocation, is skipped, and a supplied full enumeration has
-its copy removed (see \code{permutations}; v1.2.0-TODO-263). A later random draw
+its copy removed (see \code{permutations}). A later random draw
 that equals the realized allocation by chance is kept, as the rule requires.}
     }
     \if{html}{\out{</div>}}

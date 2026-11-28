@@ -98,3 +98,39 @@ test_that("a finite-but-unreasonable fit (is_modified_poisson_fit_reasonable() F
 
 	expect_true(is.na(f$priv$compute_treatment_estimate_during_randomization_inference()))
 })
+
+test_that("modified Poisson refits propagate timeouts and interrupts", {
+	f <- modpois_fixture()
+	f$inf$compute_estimate()
+	control <- structure(list(message = "refit timed out"), class = c("TimeoutException", "error", "condition"))
+	local_mocked_bindings(fast_poisson_regression_cpp = function(...) stop(control), .package = "EDI")
+	expect_error(f$priv$compute_treatment_estimate_during_randomization_inference(), class = "TimeoutException")
+	expect_error(f$inf$approximate_randomization_distribution_beta_hat_T(r = 19, show_progress = FALSE), class = "TimeoutException")
+	withr::local_options(list(EDI.ci_timeout_deadline = unname(proc.time()[["elapsed"]]) - 1))
+	expect_error(f$inf$compute_rand_confidence_interval(r = 19, show_progress = FALSE), "reached elapsed time limit")
+	control <- structure(list(message = "refit interrupted"), class = c("interrupt", "error", "condition"))
+	expect_error(f$priv$compute_treatment_estimate_during_randomization_inference(), class = "interrupt")
+})
+
+test_that("the estimate-only refit agrees with the full native fit on seeded draws", {
+	full_fit <- EDI:::fast_poisson_regression_cpp
+	f <- modpois_fixture()
+	f$inf$set_seed(698)
+	f$priv$reusable_bootstrap_worker_enabled <- FALSE
+	f$inf$compute_estimate()
+	draws <- f$inf$approximate_randomization_distribution_beta_hat_T(r = 19, show_progress = FALSE)
+
+	ref <- modpois_fixture()
+	ref$inf$set_seed(698)
+	ref$priv$reusable_bootstrap_worker_enabled <- FALSE
+	ref$inf$compute_estimate()
+	used_estimate_only <- FALSE
+	local_mocked_bindings(fast_poisson_regression_cpp = function(..., estimate_only = FALSE) {
+		used_estimate_only <<- used_estimate_only || estimate_only
+		full_fit(..., estimate_only = FALSE)
+	}, .package = "EDI")
+	full_draws <- ref$inf$approximate_randomization_distribution_beta_hat_T(r = 19, show_progress = FALSE)
+	expect_true(used_estimate_only)
+	expect_true(all(is.finite(full_draws)))
+	expect_equal(draws, full_draws, tolerance = 1e-8)
+})

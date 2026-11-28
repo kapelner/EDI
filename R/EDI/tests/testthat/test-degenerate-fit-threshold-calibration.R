@@ -59,7 +59,9 @@ test_that("a rare-but-real hurdle fit (a handful of positive counts, no separati
 		priv = inst$.__enclos_env__$private
 		fit = priv$cached_mod$mod
 		if (is.null(fit) || is.null(fit$vcov)) next
-		expect_false(zero_augmented_fit_is_degenerate(fit$vcov, as.numeric(fit$params)))
+		X = fit$X_fit
+		log_rates = drop(X %*% fit$params[seq_len(ncol(X))])
+		expect_false(zero_augmented_fit_is_degenerate(fit$vcov, log_rates))
 	}
 	expect_gte(checked, 5L)
 })

@@ -183,7 +183,7 @@ design_cluster_ids_for_inference = function(des_obj, des_priv, n) {
 	ids
 }
 
-#' Interim warning (TODO-103): classes whose Wald SE or likelihood-based
+#' Interim warning: classes whose Wald SE or likelihood-based
 #' (score / gradient / LR / Bartlett / parametric-bootstrap) procedures treat
 #' subjects as independent, used on a cluster-capable design.
 #'
@@ -239,7 +239,7 @@ edi_warn_cluster_independence_once = function(self, private, family = c("wald", 
 	invisible(TRUE)
 }
 
-#' Record why a swallowed likelihood-test computation failed (TODO-115).
+#' Record why a swallowed likelihood-test computation failed.
 #'
 #' Called from the \code{tryCatch} error handlers of the shared likelihood-test
 #' machinery so that \code{edi_warn_lik_test_unavailable_once()} can quote the
@@ -273,10 +273,11 @@ edi_lik_test_type_from_cache_key = function(cache_key) {
 	sub("_ci$", "", sub("^likelihood_test:", "", as.character(cache_key)[1L]))
 }
 
-#' TODO-177 (2026-11-07): TRUE when a null-refit warm start can be reused:
-#' a non-empty numeric vector with every element finite. An empty vector
-#' (\code{as.numeric(NULL$b)} from a failed refit) or a NaN / Inf start is
-#' never stored and never passed on.
+# TODO-177 (2026-11-07): TRUE when a null-refit warm start can be reused:
+# a non-empty numeric vector with every element finite. An empty vector
+# (\code{as.numeric(NULL$b)} from a failed refit) or a NaN / Inf start is
+# never stored and never passed on.
+#
 #'
 #' @keywords internal
 #' @noRd
@@ -284,8 +285,9 @@ edi_warm_start_usable = function(start) {
 	is.numeric(start) && length(start) > 0L && all(is.finite(start))
 }
 
-#' TODO-177 (2026-11-07): TRUE when a null refit may seed the next warm
-#' start: non-NULL and not reporting \code{converged = FALSE}.
+# TODO-177 (2026-11-07): TRUE when a null refit may seed the next warm
+# start: non-NULL and not reporting \code{converged = FALSE}.
+#
 #'
 #' @keywords internal
 #' @noRd
@@ -295,14 +297,15 @@ edi_null_refit_usable = function(fit) {
 	!isFALSE(conv)
 }
 
-#' TODO-177 (2026-11-07): one null-restricted refit for the warm-start
-#' wrappers (\code{make_warm_fit_null_wrapper}). An unusable start (see
-#' \code{edi_warm_start_usable}) is dropped. If a warm-started refit fails
-#' (error, NULL or \code{converged = FALSE}) it is retried once with
-#' \code{start = NULL}, which is what a fresh object does, so a failed or
-#' stale warm start cannot make \code{p(delta)} depend on the call history.
-#' When the first attempt succeeds the result is exactly the old one-attempt
-#' result. An error is recorded only when the final attempt has no fit.
+# TODO-177 (2026-11-07): one null-restricted refit for the warm-start
+# wrappers (\code{make_warm_fit_null_wrapper}). An unusable start (see
+# \code{edi_warm_start_usable}) is dropped. If a warm-started refit fails
+# (error, NULL or \code{converged = FALSE}) it is retried once with
+# \code{start = NULL}, which is what a fresh object does, so a failed or
+# stale warm start cannot make \code{p(delta)} depend on the call history.
+# When the first attempt succeeds the result is exactly the old one-attempt
+# result. An error is recorded only when the final attempt has no fit.
+#
 #'
 #' @keywords internal
 #' @noRd
@@ -328,7 +331,7 @@ edi_fit_null_with_warm_retry = function(private, spec, cache_key, delta, start, 
 	res$fit
 }
 
-#' General guard (TODO-115): a likelihood test (score / gradient / LR /
+#' General guard: a likelihood test (score / gradient / LR /
 #' Bartlett) came back NA although the Wald result for the same estimate is
 #' finite. Emits a classed warning \code{edi_lik_test_unavailable_warning}
 #' (fields \code{testing_type}, \code{reason}) at most once per inference
@@ -386,7 +389,7 @@ edi_warn_lik_test_unavailable_once = function(self, private, testing_type, delta
 	invisible(TRUE)
 }
 
-#' Make a Wald-interval substitution under a likelihood label visible (TODO-115).
+#' Make a Wald-interval substitution under a likelihood label visible.
 #'
 #' Called by \code{finalize_inverted_ci()} when an inverted score / gradient /
 #' LR / Bartlett interval is unusable and the Wald interval is returned in its
@@ -438,8 +441,16 @@ edi_warn_ci_wald_fallback_once = function(self, private, testing_type, reason) {
 	invisible(TRUE)
 }
 
-#' Explain a bootstrap p-value that is \code{NA} only because some replicates
-#' were non-finite (TODO-116 follow-up).
+# Explain a bootstrap p-value that is \code{NA} only because some replicates
+# were non-finite (TODO-116 follow-up).
+#
+# v1.0.6-TODO-155: \code{compute_rand_bootstrap_two_sided_pval()} (default
+# \code{na.rm = TRUE}) uses it too when called with \code{na.rm = FALSE}
+# (\code{rand_bootstrap = TRUE}: its own once-per-object flag and wording, as
+# na.rm = FALSE is not its default). The optional logical \code{valid} (one
+# entry per draw) replaces \code{is.finite(boot_distr)} for studentized draws,
+# which also need a finite positive standard error.
+#
 #'
 #' \code{compute_bootstrap_two_sided_pval()} and
 #' \code{compute_bayesian_bootstrap_two_sided_pval()} default to
@@ -451,12 +462,6 @@ edi_warn_ci_wald_fallback_once = function(self, private, testing_type, reason) {
 #' \code{na.rm = TRUE} would drop them. Never changes any returned value.
 #' Silent while a resampling operation is active.
 #'
-#' v1.0.6-TODO-155: \code{compute_rand_bootstrap_two_sided_pval()} (default
-#' \code{na.rm = TRUE}) uses it too when called with \code{na.rm = FALSE}
-#' (\code{rand_bootstrap = TRUE}: its own once-per-object flag and wording, as
-#' na.rm = FALSE is not its default). The optional logical \code{valid} (one
-#' entry per draw) replaces \code{is.finite(boot_distr)} for studentized draws,
-#' which also need a finite positive standard error.
 #'
 #' @keywords internal
 #' @noRd
@@ -488,7 +493,7 @@ edi_warn_bootstrap_nonfinite_na_once = function(self, private, boot_distr, fn = 
 	invisible(TRUE)
 }
 
-#' Warn once per object and type when a BCa CI or p-value is NA on the boundary (TODO-101)
+#' Warn once per object and type when a BCa CI or p-value is NA on the boundary
 #'
 #' Emits one classed warning (\code{edi_bootstrap_bca_boundary_warning}, fields
 #' \code{B}, \code{type}, \code{reason}, \code{what} = \code{"interval"} or
@@ -534,7 +539,7 @@ edi_warn_bca_boundary_once = function(self, private, B, type = "bca", reason, al
 }
 
 #' Warn once per object when a BCa CI or p-value is NA because the bias correction or
-#' acceleration is unstable (v1.0.6-TODO-70)
+#' acceleration is unstable
 #'
 #' \code{bca_ci_core()} / \code{bca_pval_core()} return NA with a reason ending in
 #' \code{unstable_bias_or_acceleration} when \eqn{|z_0| > 2.5}, \eqn{|a| > 1}, either is
@@ -566,8 +571,9 @@ edi_warn_bca_unstable_once = function(self, private, B, type = "bca", reason, wh
 	invisible(TRUE)
 }
 
-#' Number of subjects whose fitted constrained-binomial MLE sits on the
-#' parameter-space boundary (TODO-128 / TODO-179, v1.0.5)
+# Number of subjects whose fitted constrained-binomial MLE sits on the
+# parameter-space boundary (TODO-128 / TODO-179, v1.0.5)
+#
 #'
 #' Log link: \eqn{\eta = X\beta \ge -(10^{-8} + margin)} (fitted probability
 #' \eqn{\exp(\eta) = 1}); identity link: \eqn{\mu \ge 1 - (10^{-8} + margin)}
@@ -586,8 +592,9 @@ edi_binomial_mle_n_on_boundary = function(X_fit, b, link = c("log", "identity"),
 	as.integer(if (link == "log") sum(eta >= -edge) else sum(eta >= 1 - edge) + sum(eta <= edge))
 }
 
-#' Warn once per object when a constrained-binomial MLE sits on the
-#' parameter-space boundary (TODO-128, v1.0.5)
+# Warn once per object when a constrained-binomial MLE sits on the
+# parameter-space boundary (TODO-128, v1.0.5)
+#
 #'
 #' Called right after the full-data fit of \code{InferenceIncidLogBinomial}
 #' (log link: \eqn{\exp(X\beta) \le 1}, bound at \eqn{\eta = 0}) and
@@ -633,8 +640,9 @@ edi_warn_binomial_mle_boundary_once = function(self, private, X_fit, b, link = c
 	invisible(TRUE)
 }
 
-#' Number of subjects whose fitted logistic probability is numerically 0 or 1
-#' (v1.0.6-TODO-63)
+# Number of subjects whose fitted logistic probability is numerically 0 or 1
+# (v1.0.6-TODO-63)
+#
 #'
 #' Counts rows of \code{X_fit} with fitted probability
 #' \eqn{\mathrm{plogis}(X\beta)} below \code{eps} or above \code{1 - eps},
@@ -645,7 +653,7 @@ edi_warn_binomial_mle_boundary_once = function(self, private, X_fit, b, link = c
 #' .Machine$double.eps}, but the EDI fitters stop earlier (a fit separated on
 #' treatment alone ends near \eqn{|X\beta| \approx 23}), so a looser edge is
 #' used. Returns \code{NA_integer_} when the linear predictor cannot be formed.
-#' \code{link = "probit"} (v1.0.6-TODO-73) uses \eqn{\Phi(X\beta)} instead,
+#' \code{link = "probit"} uses \eqn{\Phi(X\beta)} instead,
 #' i.e. \eqn{|X\beta| \ge \Phi^{-1}(1 - eps)} (about 5.6 at the default; a
 #' probit fit separated on treatment alone ends near \eqn{|X\beta| \approx 7}).
 #'
@@ -660,8 +668,9 @@ edi_logistic_n_fitted_extreme = function(X_fit, b, eps = 1e-8, link = c("logit",
 	as.integer(sum(abs(eta) >= edge))
 }
 
-#' Exact check for (quasi-)complete separation of binary or fractional data
-#' (v1.0.6-TODO-173)
+# Exact check for (quasi-)complete separation of binary or fractional data
+# (v1.0.6-TODO-173)
+#
 #'
 #' \code{edi_logistic_n_fitted_extreme()} is a screen, not a test: one
 #' high-leverage subject can have a fitted probability within 1e-8 of 0 or 1
@@ -725,26 +734,28 @@ edi_binary_data_separated = function(X, y, tol = 1e-7) {
 	sqrt(sum((M %*% x - target)^2)) > scale_tol
 }
 
-#' Warn once per object when a logistic fit shows (quasi-)complete separation
-#' (v1.0.6-TODO-63)
+# Warn once per object when a logistic fit shows (quasi-)complete separation
+# (v1.0.6-TODO-63)
+#
+# Called right after a full-data logistic fit is accepted. If any fitted
+# probability is numerically 0 or 1 (see
+# \code{edi_logistic_n_fitted_extreme()}), the data are (quasi-)completely
+# separated: the MLE does not exist, the reported coefficient is wherever the
+# fitter stopped, and Wald standard errors, p-values and intervals are not
+# meaningful. This is the condition \code{glm()} reports as "fitted
+# probabilities numerically 0 or 1 occurred". Emits one classed warning
+# \code{edi_logistic_separation_warning} (fields \code{n_extreme},
+# \code{n}) at most once per inference object. Never changes any returned
+# value. Silent while a resampling operation is active, so resampling inner
+# loops never repeat it. \code{advice}, when given, replaces the default
+# "Consider ..." sentence (v1.0.6-TODO-72: the KK GEE classes, which have no
+# likelihood-ratio test and return NA Wald results under separation).
+# \code{link = "probit"} (v1.0.6-TODO-73, \code{InferenceIncidProbitRegr})
+# checks \eqn{\Phi(X\beta)} instead; the warning keeps the class
+# \code{edi_logistic_separation_warning} for every binary link (one class to
+# catch or suppress) and carries the link in its \code{link} field.
+#
 #'
-#' Called right after a full-data logistic fit is accepted. If any fitted
-#' probability is numerically 0 or 1 (see
-#' \code{edi_logistic_n_fitted_extreme()}), the data are (quasi-)completely
-#' separated: the MLE does not exist, the reported coefficient is wherever the
-#' fitter stopped, and Wald standard errors, p-values and intervals are not
-#' meaningful. This is the condition \code{glm()} reports as "fitted
-#' probabilities numerically 0 or 1 occurred". Emits one classed warning
-#' \code{edi_logistic_separation_warning} (fields \code{n_extreme},
-#' \code{n}) at most once per inference object. Never changes any returned
-#' value. Silent while a resampling operation is active, so resampling inner
-#' loops never repeat it. \code{advice}, when given, replaces the default
-#' "Consider ..." sentence (v1.0.6-TODO-72: the KK GEE classes, which have no
-#' likelihood-ratio test and return NA Wald results under separation).
-#' \code{link = "probit"} (v1.0.6-TODO-73, \code{InferenceIncidProbitRegr})
-#' checks \eqn{\Phi(X\beta)} instead; the warning keeps the class
-#' \code{edi_logistic_separation_warning} for every binary link (one class to
-#' catch or suppress) and carries the link in its \code{link} field.
 #'
 #' @keywords internal
 #' @noRd
@@ -774,8 +785,25 @@ edi_warn_logistic_separation_once = function(self, private, X_fit, b, eps = 1e-8
 	invisible(TRUE)
 }
 
-#' Warn once per object when the hardened refit drops a covariate
-#' (v1.0.6-TODO-92)
+# Warn once per object when the hardened refit drops a covariate
+# (v1.0.6-TODO-92)
+#
+# \code{reason} is \code{"coefficient_diverged"} (some coefficient of the
+# full-rank fit was non-finite or beyond \code{max_abs_reasonable_coef}, as
+# under (quasi-)complete separation; \code{diverged} names those columns,
+# which need not be the dropped ones: the loop drops covariates from the end
+# of the QR pivot until the fit is usable),
+# \code{"full_fit_unusable"} (the full-rank fit failed or was rejected by the
+# class's fit checks for another reason, e.g. no usable standard error),
+# \code{"treatment_only_fallback"} (every covariate was dropped after the
+# covariate-adjusted fit failed), or \code{"aliased_on_positive_rows"}
+# (zero-augmented count classes, v1.0.6-TODO-140: count-part covariates
+# aliased on the rows with a positive count, dropped as \code{glm} drops
+# aliased columns). Emits one classed warning
+# \code{edi_covariate_dropped_warning} (fields \code{dropped}, \code{reason},
+# \code{diverged}) at most once per inference object, never inside a
+# resampling operation, and never changes any returned value.
+#
 #'
 #' The hardened fitting paths (\code{fit_with_hardened_qr_column_dropping()}
 #' and the g-computation drop loops) first drop columns that are linearly
@@ -787,21 +815,6 @@ edi_warn_logistic_separation_once = function(self, private, X_fit, b, eps = 1e-8
 #' dummies or a strata column already in the design, and the dropped column
 #' carries no information the kept ones lack).
 #'
-#' \code{reason} is \code{"coefficient_diverged"} (some coefficient of the
-#' full-rank fit was non-finite or beyond \code{max_abs_reasonable_coef}, as
-#' under (quasi-)complete separation; \code{diverged} names those columns,
-#' which need not be the dropped ones: the loop drops covariates from the end
-#' of the QR pivot until the fit is usable),
-#' \code{"full_fit_unusable"} (the full-rank fit failed or was rejected by the
-#' class's fit checks for another reason, e.g. no usable standard error),
-#' \code{"treatment_only_fallback"} (every covariate was dropped after the
-#' covariate-adjusted fit failed), or \code{"aliased_on_positive_rows"}
-#' (zero-augmented count classes, v1.0.6-TODO-140: count-part covariates
-#' aliased on the rows with a positive count, dropped as \code{glm} drops
-#' aliased columns). Emits one classed warning
-#' \code{edi_covariate_dropped_warning} (fields \code{dropped}, \code{reason},
-#' \code{diverged}) at most once per inference object, never inside a
-#' resampling operation, and never changes any returned value.
 #'
 #' @keywords internal
 #' @noRd
@@ -841,7 +854,7 @@ edi_warn_covariate_dropped_once = function(self, private, dropped, reason = c("c
 	invisible(TRUE)
 }
 
-#' Covariate-drop warning for the g-computation drop loops (v1.0.6-TODO-92)
+#' Covariate-drop warning for the g-computation drop loops
 #'
 #' \code{fit} is the accepted fit from a g-computation
 #' \code{fit_*_with_sandwich()} loop, which records the QR-rank column names
@@ -868,7 +881,7 @@ edi_warn_gcomp_covariate_drop = function(self, private, X_full, fit, treatment_o
 	edi_warn_covariate_dropped_once(self, private, dropped, cls$reason, cls$diverged)
 }
 
-#' Reason and diverged columns for a hardened drop (v1.0.6-TODO-92)
+#' Reason and diverged columns for a hardened drop
 #'
 #' Reads the coefficients of the rejected full-rank fit (\code{b},
 #' \code{coefficients}, \code{beta} or \code{coef}) and reports
@@ -895,7 +908,7 @@ edi_classify_hardened_drop = function(fit, col_names, max_abs = NULL) {
 	list(reason = "coefficient_diverged", diverged = nms)
 }
 
-#' Resampling procedure that owns a failure reason (TODO-116)
+#' Resampling procedure that owns a failure reason
 #'
 #' Maps a resampling-failure reason string to the procedure it belongs to
 #' (\code{"bootstrap"}, \code{"bayesian_bootstrap"}, \code{"param_bootstrap"},
@@ -942,7 +955,7 @@ edi_resampling_procedure_for_reason = function(reason) {
 	NULL
 }
 
-#' Procedure name for a likelihood testing type (TODO-116)
+#' Procedure name for a likelihood testing type
 #'
 #' Returns \code{testing_type} when it names a likelihood test (score,
 #' gradient, lik_ratio, or a Bartlett-corrected LR) and \code{NULL} otherwise
@@ -1000,7 +1013,7 @@ edi_record_procedure_failure = function(self, private, reason, stage = c("se", "
 	invisible(NULL)
 }
 
-#' Forget a stale procedure failure before the procedure re-runs (TODO-116)
+#' Forget a stale procedure failure before the procedure re-runs
 #' @keywords internal
 #' @noRd
 edi_clear_procedure_failure = function(private, procedure) {
@@ -1012,8 +1025,9 @@ edi_clear_procedure_failure = function(private, procedure) {
 	invisible(NULL)
 }
 
-#' Warn that a public method is returning NA for a recorded reason
-#' (v1.0.6-TODO-67, the v1.0.6-TODO-54 rule)
+# Warn that a public method is returning NA for a recorded reason
+# (v1.0.6-TODO-67, the v1.0.6-TODO-54 rule)
+#
 #'
 #' Call it right where a public method records a reason
 #' (\code{cache_procedure_failure()} / \code{edi_record_procedure_failure()})
@@ -1044,7 +1058,7 @@ edi_warn_procedure_na = function(self, private, procedure, reason, detail = NULL
 }
 
 #' The NA a Wald confidence interval or p-value returns when its standard
-#' error is unavailable (v1.0.6-TODO-225)
+#' error is unavailable
 #'
 #' "If the user wants wald, we should always give wald": a Wald path whose
 #' standard error is missing returns \code{NA}, never another procedure (several
@@ -1076,15 +1090,16 @@ edi_wald_unavailable_na = function(self, private, alpha = NULL, reason = "wald_s
 	ci
 }
 
+# Sibling of \code{edi_wald_unavailable_na()} for the rank tests (log-rank,
+# Gehan-Wilcoxon) per DECISION-v1.0.6-TODO-380d: the asymptotic p-value is
+# \code{NA}, never the nonparametric bootstrap p-value (which stays its own
+# method). Records the reason under \code{procedure_failure_reason$rank_test}
+# and warns once per fit (class \code{edi_rank_test_unavailable_warning}, also
+# an \code{edi_procedure_na_warning}; silent inside resampling).
+#
 #' The NA an asymptotic rank-test p-value returns when its null variance or
-#' p-value is unavailable (v1.0.6-TODO-231)
+#' p-value is unavailable
 #'
-#' Sibling of \code{edi_wald_unavailable_na()} for the rank tests (log-rank,
-#' Gehan-Wilcoxon) per DECISION-v1.0.6-TODO-380d: the asymptotic p-value is
-#' \code{NA}, never the nonparametric bootstrap p-value (which stays its own
-#' method). Records the reason under \code{procedure_failure_reason$rank_test}
-#' and warns once per fit (class \code{edi_rank_test_unavailable_warning}, also
-#' an \code{edi_procedure_na_warning}; silent inside resampling).
 #'
 #' @keywords internal
 #' @noRd
@@ -1104,8 +1119,9 @@ edi_rank_test_unavailable_na = function(self, private, reason = "rank_test_asymp
 	NA_real_
 }
 
-#' The NA a point estimate returns when the fit cannot produce one
-#' (v1.0.7-TODO-181)
+# The NA a point estimate returns when the fit cannot produce one
+# (v1.0.7-TODO-181)
+#
 #'
 #' Sibling of \code{edi_wald_unavailable_na()} for \code{compute_estimate()}:
 #' warns on every call (class \code{edi_estimate_unavailable_warning}, also an
@@ -1123,7 +1139,7 @@ edi_estimate_unavailable_na = function(self, private, reason = NULL, detail = NU
 	NA_real_
 }
 
-#' Why a Wald standard error is unavailable (v1.0.7-TODO-181): the fit's
+#' Why a Wald standard error is unavailable: the fit's
 #' recorded non-estimable reason, else no residual degrees of freedom, else the
 #' generic \code{"wald_standard_error_unavailable"}.
 #'
@@ -1137,7 +1153,7 @@ edi_wald_se_na_reason = function(private) {
 	"wald_standard_error_unavailable"
 }
 
-#' Has a procedure already recorded a failure reason? (TODO-116)
+#' Has a procedure already recorded a failure reason?
 #' @keywords internal
 #' @noRd
 edi_has_procedure_failure = function(private, procedure) {

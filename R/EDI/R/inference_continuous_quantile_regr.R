@@ -10,14 +10,8 @@
 QuantileRegrSharedPrivate = list(
 	tau = 0.5,
 	fit_warm_keep = integer(0),
-	get_standard_error = function(){
-		if (is.null(private$cached_values$s_beta_hat_T)) private$shared()
-		private$cached_values$s_beta_hat_T
-	},
-	get_degrees_of_freedom = function(){
-		if (is.null(private$cached_values$df)) private$shared()
-		private$cached_values$df
-	},
+	get_standard_error = function() edi_cached_value_after_shared_fit(private, "s_beta_hat_T"),
+	get_degrees_of_freedom = function() edi_cached_value_after_shared_fit(private, "df"),
 	supports_reusable_bootstrap_worker = function(){
 		TRUE
 	},
@@ -67,7 +61,7 @@ QuantileRegrSharedPrivate = list(
 		}
 		reduced
 	},
-	fit_quantile_model = function(X_fit, estimate_only = FALSE){
+	fit_quantile_model = function(X_fit, estimate_only = FALSE, row_weights = NULL){
 		y_fit = private$quantile_fit_response()
 		if (estimate_only) {
 			fit = tryCatch(
@@ -86,12 +80,12 @@ QuantileRegrSharedPrivate = list(
 		# NA_character_ keeps quantreg's default solver (the continuous class).
 		if (is.na(private$quantile_full_method)) {
 			return(tryCatch(
-				suppressWarnings(quantreg::rq(y__ ~ . - 1, tau = private$tau, data = dat)),
+				suppressWarnings(quantreg::rq(y__ ~ . - 1, tau = private$tau, data = dat, weights = row_weights)),
 				error = function(e) NULL
 			))
 		}
 		tryCatch(
-			suppressWarnings(quantreg::rq(y__ ~ . - 1, tau = private$tau, data = dat, method = private$quantile_full_method)),
+			suppressWarnings(quantreg::rq(y__ ~ . - 1, tau = private$tau, data = dat, weights = row_weights, method = private$quantile_full_method)),
 			error = function(e) NULL
 		)
 	},
@@ -133,7 +127,25 @@ QuantileRegrSharedPrivate = list(
 		beta = if (!is.null(coef_vec) && length(coef_vec) >= j_treat) as.numeric(coef_vec[j_treat]) else NA_real_
 		private$cached_values$beta_hat_T = if (is.finite(beta)) beta else NA_real_
 		if (estimate_only) return(invisible(NULL))
-		se = .extract_se_from_rq_fit(fit, "treatment")
+		# v1.0.7-TODO-86: the same nid-then-iid rule as .extract_se_from_rq_fit(),
+		# with covariance = TRUE so the full coefficient covariance is cached for
+		# get_summary(); one summary.rq() call per rule, as before.
+		se = NA_real_
+		private$cached_values$full_vcov = NULL
+		for (se_type in c("nid", "iid")) {
+			s_fit = tryCatch(suppressWarnings(summary(fit, se = se_type, covariance = TRUE)), error = function(e) NULL)
+			ct = if (!is.null(s_fit)) s_fit$coefficients else NULL
+			se_try = if (!is.null(ct) && "treatment" %in% rownames(ct)) as.numeric(ct["treatment", "Std. Error"]) else NA_real_
+			if (is.finite(se_try) && se_try > 0 && se_try <= EDI_SEPARATION_THRESHOLD) {
+				se = se_try
+				V = s_fit$cov
+				if (is.matrix(V) && all(dim(V) == length(coef_names))) {
+					dimnames(V) = list(coef_names, coef_names)
+					private$cached_values$full_vcov = V
+				}
+				break
+			}
+		}
 		private$cached_values$s_beta_hat_T = if (is.finite(se) && se > 0) se else NA_real_
 		private$cached_values$df = nrow(X_fit) - ncol(X_fit)
 		if (!is.finite(private$cached_values$s_beta_hat_T)) private$cached_values$quantile_failure_reason = "quantile_sandwich_standard_error_unavailable"
@@ -153,12 +165,7 @@ QuantileRegrSharedPrivate = list(
 			private$cached_values$df = NA_real_
 			return(NA_real_)
 		}
-		dat = as.data.frame(X_fit)
-		dat$y__ = private$quantile_fit_response()
-		fit = tryCatch(
-			suppressWarnings(quantreg::rq(y__ ~ . - 1, tau = private$tau, data = dat, weights = row_weights)),
-			error = function(e) NULL
-		)
+		fit = private$fit_quantile_model(X_fit, row_weights = row_weights)
 		coef_vec = tryCatch(as.numeric(stats::coef(fit)), error = function(e) NULL)
 		if (is.null(coef_vec) || length(coef_vec) < j_treat || !is.finite(coef_vec[j_treat])) {
 			private$cached_values$beta_hat_T = NA_real_
@@ -168,6 +175,7 @@ QuantileRegrSharedPrivate = list(
 		}
 		private$cached_values$beta_hat_T = as.numeric(coef_vec[j_treat])
 		private$cached_values$full_coefficients = stats::setNames(coef_vec, colnames(X_fit))
+		private$cached_values$full_vcov = NULL
 		if (!estimate_only) {
 			coef_name = if (!is.null(colnames(X_fit)) && length(colnames(X_fit)) >= j_treat) colnames(X_fit)[j_treat] else NA_character_
 			se = if (!is.null(fit) && !is.na(coef_name)) .extract_se_from_rq_fit(fit, coef_name) else NA_real_
@@ -236,7 +244,9 @@ InferenceContinQuantileRegr = define_inference_class(
 		"RandomizationCI",
 		"RandomizationBootstrapCI",
 		"BayesianBootstrap",
-		"Jackknife",
+		# No "Jackknife" (v1.0.7-TODO-156): the delete-1 jackknife is inconsistent for
+		# sample quantiles (Efron 1982, ch. 3; Shao & Tu 1995), so it is not offered.
+		# BCa still gets its acceleration from the NonparametricBootstrap jackknife.
 		"Wald"
 	),
 	public = list(

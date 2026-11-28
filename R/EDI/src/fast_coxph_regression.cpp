@@ -537,6 +537,23 @@ CoxFitResult cox_fit(
     const std::string& optimization_alg,
     std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt)
 {
+    if (!strata_data.empty() &&
+        std::none_of(strata_data.begin(), strata_data.end(), [](const CoxData& data) {
+            return !data.unique_event_times.empty();
+        })) {
+        // Without events the partial likelihood is flat at every coefficient.
+        const int p = strata_data.front().p;
+        require_length(warm_start_beta, p, "warm_start_beta");
+        require_square_matrix(warm_start_fisher_info, p, "warm_start_fisher_info");
+        const double na = std::numeric_limits<double>::quiet_NaN();
+        CoxFitResult unavailable;
+        unavailable.beta.assign(p, na);
+        if (!estimate_only) {
+            unavailable.vcov = Eigen::MatrixXd::Constant(p, p, na);
+            unavailable.hess_mat = Eigen::MatrixXd::Constant(p, p, na);
+        }
+        return unavailable;
+    }
     if (optimization_alg == "lbfgs")
         return cox_lbfgs(strata_data, warm_start_beta, smart_cold_start, fixed_spec, estimate_only, maxit, tol, warm_start_fisher_info);
     return cox_newton_raphson(strata_data, warm_start_beta, smart_cold_start, fixed_spec, estimate_only, maxit, tol, warm_start_fisher_info);
@@ -1116,8 +1133,7 @@ Eigen::MatrixXd get_stratified_coxph_hessian_cpp(const Eigen::MatrixXd& X, const
 //'   samples only when censoring times share the accelerated clock. Note that \eqn{\delta}
 //'   is a log time-ratio while the returned \eqn{\hat\beta_T} is a log hazard ratio; the
 //'   two coincide only under a parametric link the Cox model does not supply (see
-//'   \code{InferenceSurvivalStratCoxPHRegr}'s refusal of the randomization CI and
-//'   \code{package_metadata/new_feature_plans/v1_0_5/randomization_ci_construction_audit.md}).
+//'   \code{\link[EDI:InferenceSurvivalStratCoxPHRegr]{InferenceSurvivalStratCoxPHRegr}}).
 //' @param num_cores Number of OpenMP threads to use for parallelizing across draws
 //'   (ignored, and draws run sequentially, when the package is built without OpenMP
 //'   support).

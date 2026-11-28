@@ -156,6 +156,8 @@ InferenceMixinKKGEEShared = list(
 					!private$should_use_design_randomization_for_incidence()) {
 				stop("Randomization tests are not supported for incidence. Use Zhang method.")
 			}
+			transform_responses = resolve_randomization_pval_transform(transform_responses, private)
+			permutations = normalize_randomization_permutations(permutations, private$n, r)
 			# v1.2.0-TODO-263: a supplied full enumeration holds the realized allocation; drop one copy.
 			enum = rand_drop_realized_from_enumeration(permutations, private$w, r)
 			permutations = enum$permutations; r = enum$r
@@ -165,16 +167,6 @@ InferenceMixinKKGEEShared = list(
 				private$sequential_mc_control_enabled(mc_control_for_perms) &&
 				as.integer(mc_control_for_perms$mc_batch_size) < as.integer(r)
 			if (is.null(permutations) && !defer_permutation_generation_for_mc) permutations = private$generate_permutations(r)
-			if (identical(transform_responses, "none")) {
-				transform_responses = switch(
-					private$des_obj_priv_int$response_type,
-					continuous = "none",
-					proportion = "logit",
-					count = "log",
-					survival = "log",
-					"none"
-				)
-			}
 			cache_key = private$build_randomization_distribution_cache_key(r, delta, transform_responses, permutations)
 			compute_randomization_pval_from_draws(self, private, r, delta, transform_responses,
 				show_progress, permutations, cache_key, zero_one_logit_clamp, alternative, cache_affine = FALSE)

@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# InferenceAbstractKKModifiedPoisson's coefficient-size predicate, failed-fit
+# InferenceIncidKKModifiedPoisson's (formerly InferenceAbstractKKModifiedPoisson's) coefficient-size predicate, failed-fit
 # cache, the harden-mode treatment-only retry in
 # shared(), and the get_standard_error()/get_degrees_of_freedom() accessors.
 # The sibling asymptotic reference test covers the ordinary fit only.

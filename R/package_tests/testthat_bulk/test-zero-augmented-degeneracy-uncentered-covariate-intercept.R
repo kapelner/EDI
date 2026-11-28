@@ -11,7 +11,6 @@
 # Tracked as v1.0.7-TODO-96; remove the skip() when it is fixed.
 
 test_that("ZIP marginal CI is finite and invariant to shifting an uncentered covariate", {
-	skip("v1.0.7-TODO-96: the degeneracy rule params[1] < -15 depends on covariate location")
 		set.seed(11)
 		n = 300L
 		des = DesignSeqOneByOneBernoulli$new(n = n, response_type = "count", verbose = FALSE)

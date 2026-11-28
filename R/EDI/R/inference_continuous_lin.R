@@ -188,14 +188,8 @@ InferenceContinLin = define_inference_class(
 	),
 	private = list(
 		cached_mod = NULL,
-		get_standard_error = function(){
-			if (is.null(private$cached_values$s_beta_hat_T)) private$shared()
-			private$cached_values$s_beta_hat_T
-		},
-		get_degrees_of_freedom = function(){
-			if (is.null(private$cached_values$df)) private$shared()
-			private$cached_values$df
-		},
+		get_standard_error = function() edi_cached_value_after_shared_fit(private, "s_beta_hat_T"),
+		get_degrees_of_freedom = function() edi_cached_value_after_shared_fit(private, "df"),
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -293,6 +287,11 @@ InferenceContinLin = define_inference_class(
 			reduced = private$reduce_design_matrix_preserving_treatment(X_full)
 			X_fit = reduced$X
 			j_treat = reduced$j_treat
+			# v1.0.7-TODO-86: the native QR reduction drops column names, which left
+			# get_summary()'s coefficient table without row names.
+			if (!is.null(X_fit) && is.null(colnames(X_fit)) && length(reduced$keep) == ncol(X_fit) && !is.null(colnames(X_full))) {
+				colnames(X_fit) = colnames(X_full)[reduced$keep]
+			}
 			if (is.null(X_fit) || !is.finite(j_treat) || nrow(X_fit) <= ncol(X_fit)){
 				private$cache_nonestimable_estimate("linear_model_design_unusable")
 				if (estimate_only) private$cached_values$lin_estimate_only_complete = TRUE

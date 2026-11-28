@@ -340,11 +340,12 @@ uncensored` rename halves the plumbing cost.
   TODO-2..3` (Wave 0 in one sweep with 5H, the `dead → uncensored`
   rename; Waves 1–3a after). TODO-1 joins the 1.1.0 Phase 0 decision
   batch.
-- [ ] TODO-1: **Decision — ask the user**: pursue competing risks at all;
+- [x] TODO-1: **Decision — ask the user**: pursue competing risks at all;
   confirm v1 scope = exact/right-censored only; confirm `event_type`
   storage shape and `cause =` as an inference-class argument; confirm
   splicing Wave 0 with the `dead → uncensored` rename; confirm `cmprsk`
   in `Suggests`.
+  - Decided 2026-11-27 (owner): go; see [DECISION-v1.4.0-TODO-1](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.4.0-TODO-1).
 - [ ] TODO-2: Wave 0 — `event_type` column on `Design` (default 1 for
   exact events), `add_*_response(..., event_type)`, factor-label
   bookkeeping, `get_effective_dead(cause = NULL)`, bootstrap/permutation

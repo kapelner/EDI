@@ -359,7 +359,7 @@ the types in its \code{get_supported_testing_types()}.}
   Bartlett-corrected likelihood-ratio tests are not affected. Only
   classes listed below support \code{"robust"}; the others accept
   \code{"model"} only. Supported: \code{InferenceCountHurdlePoisson},
-  \code{InferenceCountZeroInflatedPoisson} (v1.1.0-TODO-174).
+  \code{InferenceCountZeroInflatedPoisson}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAsympLik$set_likelihood_test_variance(

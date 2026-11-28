@@ -264,6 +264,7 @@ ModelResult fast_beta_regression_internal(const Eigen::Ref<const Eigen::MatrixXd
 
     res.b = params.head(p);
     res.dispersion = std::exp(params[p]); // phi
+    res.neg_ll = fit.value;
     res.XtWX = estimate_only ? Eigen::MatrixXd::Zero(p+1, p+1) : fun.hessian(params);
     res.converged = fit.converged;
     res.num_iter = fit.niter;

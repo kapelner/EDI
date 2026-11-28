@@ -1,4 +1,20 @@
 # Internal survival::coxph.fit adapters used by Cox inference classes.
+
+.edi_coxph_fit_with_convergence = function(expr, iter_max, quiet = FALSE){
+	ran_out = FALSE
+	fit = tryCatch(
+		withCallingHandlers(expr, warning = function(w) {
+			if (grepl("Ran out of iterations", conditionMessage(w), fixed = TRUE)) ran_out <<- TRUE
+			if (quiet) invokeRestart("muffleWarning")
+		}),
+		error = function(e) NULL
+	)
+	if (is.null(fit)) return(NULL)
+	# Null models use no iterations. coxph.fit can omit the warning at low caps.
+	fit$converged = !ran_out && ("coxph.null" %in% fit[["class"]] ||
+		isTRUE(length(fit$iter) == 1L && fit$iter < iter_max))
+	fit
+}
 .fit_survival_coxph_kernel = function(X, y, dead, strata = NULL, offset = NULL, estimate_only = FALSE){
 	X = as.matrix(X)
 	y = as.numeric(y)
@@ -17,20 +33,21 @@
 	if (is.null(colnames(X)) && ncol(X) > 0L) colnames(X) = paste0("x", seq_len(ncol(X)))
 	strata_arg = if (is.null(strata)) NULL else as.integer(strata)
 	offset_arg = if (is.null(offset)) NULL else as.numeric(offset)
-	fit = tryCatch(
-		suppressWarnings(survival::coxph.fit(
+	control = survival::coxph.control()
+	fit = .edi_coxph_fit_with_convergence(
+		survival::coxph.fit(
 			x = X,
 			y = survival::Surv(y, dead),
 			strata = strata_arg,
 			offset = offset_arg,
 			init = NULL,
-			control = survival::coxph.control(),
+			control = control,
 			weights = NULL,
 			method = "breslow",
 			rownames = as.character(seq_along(y)),
 			resid = FALSE
-		)),
-		error = function(e) NULL
+		),
+		iter_max = control$iter.max, quiet = TRUE
 	)
 	if (is.null(fit)) return(NULL)
 	b = as.numeric(fit$coefficients %||% numeric(0))
@@ -41,7 +58,7 @@
 	if (estimate_only) {
 		return(list(b = b, coefficients = b, vcov = NULL, var = NULL,
 			neg_ll = NA_real_, neg_loglik = NA_real_, neg_log_lik = NA_real_,
-			fisher_information = NULL, converged = TRUE))
+			fisher_information = NULL, converged = fit$converged))
 	}
 	vcov = if (ncol(X) > 0L) {
 		v = as.matrix(fit$var)
@@ -66,7 +83,7 @@
 		neg_loglik = neg_ll,
 		neg_log_lik = neg_ll,
 		fisher_information = fisher,
-		converged = TRUE
+		converged = fit$converged
 	)
 }
 
@@ -102,7 +119,7 @@
 		neg_loglik = fit$neg_loglik,
 		neg_log_lik = fit$neg_log_lik,
 		fisher_information = fisher,
-		converged = TRUE
+		converged = fit$converged
 	)
 }
 
@@ -228,9 +245,10 @@ CoxPartialLikelihoodSource = list(
 #' closed-form partial-likelihood score/information), fitting instead dispatches
 #' to \code{icenReg::ic_sp(model = "ph")}, a semiparametric NPMLE Cox fit whose
 #' standard errors come from \pkg{icenReg}'s own internal bootstrap (not a
-#' closed-form covariance) — only Wald inference (\code{testing_type = "wald"})
-#' is supported on that path; score/gradient/likelihood-ratio/Bartlett testing
-#' types raise an informative error for such data. This is a partial-likelihood
+#' closed-form covariance). On that path \code{get_supported_testing_types()}
+#' returns only \code{"wald"}. Use \code{set_testing_type("wald")} with the
+#' asymptotic methods. Direct score, gradient, likelihood-ratio, and Bartlett
+#' tests and intervals raise an error for such data. This is a partial-likelihood
 #' class (\code{likelihood_tier = "partial"}) supporting score, gradient, and
 #' likelihood-ratio tests, plus parametric likelihood-ratio bootstrap
 #' calibration (both only for the exact/right-censored path), in addition to
@@ -341,6 +359,15 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 			
 			
 			private$use_rcpp = use_rcpp
+		},
+		set_testing_type = function(testing_type = c("wald", "score", "gradient", "lik_ratio",
+				"lik_ratio_bartlett_approx", "lik_ratio_bartlett_exact", "lik_ratio_bartlett_approx_design_conservative")){
+			if (isTRUE(private$has_general_censoring) && private$normalize_testing_type(testing_type) != "wald") {
+				coxph_assert_partial_likelihood_available(private)
+			}
+			set_type = InferenceAsympLik$public_methods$set_testing_type
+			environment(set_type) = environment()
+			set_type(testing_type)
 		},
 		#' @description Computes the Cox PH treatment coefficient \eqn{\hat\beta_T}
 		#'   (log hazard ratio) — see class documentation for the fitting backend
@@ -464,9 +491,30 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 			invisible(TRUE)
 		},
 		supports_likelihood_tests = function(){
-			isTRUE(private$use_rcpp)
+			isTRUE(private$use_rcpp) && !isTRUE(private$has_general_censoring)
 		},
 		supports_lik_ratio_param_bootstrap = function() isTRUE(private$use_rcpp),
+		compute_likelihood_test_two_sided_pval = function(delta, testing_type, bartlett_B = NULL){
+			coxph_assert_partial_likelihood_available(private)
+			standard_model_likelihood_test_pval(self, private, delta, testing_type, bartlett_B)
+		},
+		invert_test_pval_confidence_interval = function(alpha, testing_type = private$testing_type,
+				bartlett_B = NULL, failure_testing_type = NULL){
+			coxph_assert_partial_likelihood_available(private)
+			edi_invert_test_pval_confidence_interval(self, private, alpha, testing_type, bartlett_B, failure_testing_type)
+		},
+		compute_gradient_confidence_interval_impl = function(alpha){
+			coxph_assert_partial_likelihood_available(private)
+			private$invert_gradient_ci_bisection(alpha)
+		},
+		compute_lik_ratio_confidence_interval_impl = function(alpha){
+			coxph_assert_partial_likelihood_available(private)
+			private$invert_lik_ratio_ci_newton(alpha)
+		},
+		stop_bartlett_unsupported = function(){
+			coxph_assert_partial_likelihood_available(private)
+			edi_stop_bartlett_unsupported(self)
+		},
 		# Explicit FALSE (not just the collision declaration above): without a
 		# body here, ParametricLikelihoodBootstrap's delegating version
 		# (supports_bartlett_likelihood_ratio_approx() = supports_lik_ratio_
@@ -865,6 +913,10 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 			"compute_bootstrap_worker_estimate",
 			"make_warm_fit_null_wrapper",
 			"compute_likelihood_test_two_sided_pval",
+			"invert_test_pval_confidence_interval",
+			"compute_gradient_confidence_interval_impl",
+			"compute_lik_ratio_confidence_interval_impl",
+			"stop_bartlett_unsupported",
 			"compute_score_two_sided_pval_impl",
 			"compute_gradient_two_sided_pval_impl",
 			"compute_lik_ratio_two_sided_pval_impl",
@@ -891,15 +943,18 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 	)
 )
 
-coxph_use_cached_wald = function(private) {
-	if (isTRUE(private$has_general_censoring) && private$testing_type != "wald") {
+coxph_assert_partial_likelihood_available = function(private) {
+	if (isTRUE(private$has_general_censoring)) {
 		stop(
-			"testing_type = '", private$testing_type, "' is not supported for left-/",
-			"interval-censored survival data (dispatched via icenReg::ic_sp(), which has ",
-			"no partial-likelihood score/gradient/likelihood-ratio machinery to reuse). ",
-			"Use testing_type = 'wald', which is supported."
+			'Cox partial-likelihood inference is not supported for left-/interval-censored survival data. ',
+			'Use set_testing_type("wald") with the asymptotic p-value and confidence interval methods.',
+			call. = FALSE
 		)
 	}
+}
+
+coxph_use_cached_wald = function(private) {
+	if (private$testing_type != "wald") coxph_assert_partial_likelihood_available(private)
 	if (private$testing_type == "wald") {
 		private$shared(estimate_only = FALSE)
 		if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {

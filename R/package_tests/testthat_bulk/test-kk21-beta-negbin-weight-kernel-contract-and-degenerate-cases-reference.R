@@ -57,3 +57,21 @@ test_that("both kernels return an empty (length-0) vector when p == 0", {
 	expect_length(f_beta(X0, d$y_prop), 0L)
 	expect_length(f_negbin(X0, d$y_count), 0L)
 })
+
+test_that("KK21 profiles the beta precision after clamping exact zero and one", {
+	d <- fx()
+	d$y_prop[1:2] <- c(0, 1)
+	y <- pmin(1 - 1e-10, pmax(1e-10, d$y_prop))
+	weights <- f_beta(d$X, d$y_prop)
+	expect_equal(weights, f_beta(d$X, y), tolerance = 1e-12)
+
+	X <- cbind(1, d$X[, 1])
+	beta <- glm.fit(X, y, family = quasibinomial())$coefficients
+	mu <- plogis(drop(X %*% beta))
+	phis <- exp(seq(-2, 7, by = 0.5))
+	loglik <- vapply(phis, function(phi) sum(dbeta(y, mu * phi, (1 - mu) * phi, log = TRUE)), numeric(1))
+	phi <- phis[which.max(loglik)]
+	expect_false(isTRUE(all.equal(phi, 10)))
+	vcov <- solve(crossprod(X, X * ((1 + phi) * mu * (1 - mu))))
+	expect_equal(weights[1L], abs(beta[2L]) / sqrt(vcov[2L, 2L]), tolerance = 1e-6)
+})

@@ -43,12 +43,16 @@ test_that("custom noise and full replication data survive nested response draws"
     make_estimand_fn = make_estimand,
     results_filename = file.path(folder, "results.csv"),
     continue_from_last_result_row = FALSE, verbose = FALSE)
-  sim$run()
-  report <- SimulationFrameworkReport$new(sim)
+  run <- withVisible(sim$run())
+  expect_false(run$visible)
+  expect_identical(run$value, sim)
+  report <- SimulationFrameworkReport$new(run$value)
   raw <- report$get_results()
   expect_length(report$get_errors(), 0L)
   expect_length(response_records, 4L)
   expect_length(estimand_records, 2L)
+  expect_true(all(vapply(estimand_records,
+    function(record) all(record$w %in% c(0L, 1L)), logical(1L))))
   expect_equal(nrow(raw), 8L)
   expect_identical(sort(unique(raw$rep)), 1:4)
   expect_identical(raw$simulation_mode, rep("crdg+catn+cte", 8L))

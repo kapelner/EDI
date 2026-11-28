@@ -53,11 +53,7 @@ ContinKKOLSIVWCSource = list(
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param alpha Numeric. Significance level (default 0.05).
 		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$shared()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
+			edi_asymp_ci_from_shared_s_and_df(private, alpha)
 		},
 		#' @description Computes the OLS asymptotic p-value using the shared
 		#'   Wald/asymptotic semantics documented in

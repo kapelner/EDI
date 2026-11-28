@@ -6,7 +6,7 @@
 #' \code{InferenceAsympLik}'s three CI-inversion engines --
 #' \code{invert_test_pval_confidence_interval()} (score / lik-ratio / Bartlett
 #' pval inversion via root-finding on a supplied \code{pval_fn}),
-#' \code{invert_gradient_ci_uniroot()} (gradient-test CI via the same
+#' \code{invert_gradient_ci_bisection()} (gradient-test CI via the same
 #' root-finding machinery), and \code{invert_lik_ratio_ci_newton()} (likelihood-ratio CI via
 #' the dedicated Newton-Raphson C++ inverter). All three seed from the Wald CI,
 #' invert a per-testing-type p-value function, and then validate/clamp the
@@ -84,71 +84,10 @@ InferenceExtCIInversion = list(
 		# (reason + procedure_failure_reason owner), never the p-value function
 		# inverted or when a Wald-fallback warning is issued.
 		invert_test_pval_confidence_interval = function(alpha, testing_type = private$testing_type, bartlett_B = NULL, failure_testing_type = NULL){
-			edi_warn_cluster_independence_once(self, private, "likelihood")
-			est = self$compute_estimate()
-			if (!is.finite(est)) return(c(NA_real_, NA_real_))
-
-			se = private$get_standard_error()
-			step = if (is.finite(se) && se > 0) se else max(abs(est), 1)
-			step = max(step, 1e-4)
-			wald_ci = private$compute_wald_confidence_interval_impl(alpha)
-			lower_seed = if (length(wald_ci) >= 1L && is.finite(wald_ci[[1L]])) wald_ci[[1L]] else NA_real_
-			upper_seed = if (length(wald_ci) >= 2L && is.finite(wald_ci[[2L]])) wald_ci[[2L]] else NA_real_
-
-			testing_type = private$normalize_testing_type(testing_type)
-			testing_type_for_note = testing_type
-			spec = private$get_likelihood_test_spec()
-			bartlett_types = c("lik_ratio_bartlett_approx", "lik_ratio_bartlett_exact")
-			pval_fn = if (!is.null(spec) && testing_type %in% c("score", "gradient", "lik_ratio", bartlett_types)) {
-				function(delta) {
-					private$get_memoized_likelihood_test_pval(
-						delta = delta,
-						testing_type = testing_type,
-						spec = spec,
-						warm_cache_key = if (identical(testing_type, "score")) {
-							"likelihood_test:score"
-						} else {
-							paste0(testing_type, "_ci")
-						},
-						bartlett_B = bartlett_B
-					)
-				}
-			} else {
-				# TODO-115: no likelihood specification -> Wald p-values are inverted under a
-				# likelihood label (the returned CI is Wald-based). Keep the value, say so.
-				if (is.null(spec) && !identical(testing_type, "wald")) {
-					edi_warn_ci_wald_fallback_once(self, private, testing_type, "get_likelihood_test_spec() returned NULL (the model fit exposes no likelihood specification), so Wald p-values were inverted")
-				}
-				function(delta) self$compute_asymp_two_sided_pval(delta)
-			}
-
-			# A likelihood-backed CI cannot be inverted when the test is unavailable
-			# at the fitted estimate.  In particular, some Cox score paths expose
-			# an explicit non-estimable standard error and otherwise pass NA values
-			# into the C++ root search, which may return an empty endpoint vector.
-			p_est = tryCatch(pval_fn(est), error = function(e) { edi_note_lik_test_failure(private, testing_type_for_note, e); NA_real_ })
-			if (!is.finite(p_est)) {
-				if (!identical(testing_type, "wald")) edi_warn_lik_test_unavailable_once(self, private, testing_type, est)
-				failure_type = if (identical(testing_type, "wald") && !is.null(edi_lik_test_procedure(failure_testing_type))) failure_testing_type else testing_type
-				edi_record_procedure_failure(self, private, paste0(failure_type, "_test_unavailable"), stage = "se") # TODO-116 (2026-10-22)
-				return(c(NA_real_, NA_real_))
-			}
-
-			ci_vals = pval_invert_ci_cpp(
-				pval_fn    = pval_fn,
-				est        = est,
-				alpha      = alpha,
-				step       = step,
-				lower_seed = lower_seed,
-				upper_seed = upper_seed,
-				max_bracket = edi_ci_inversion_max_bracket(private, step)
-			)
-
-			private$finalize_inverted_ci(ci_vals, alpha, est, wald_ci, "test_inversion_confidence_interval_unavailable", testing_type = testing_type_for_note,
-				procedure = edi_lik_test_procedure(testing_type) %||% edi_lik_test_procedure(failure_testing_type))
+			edi_invert_test_pval_confidence_interval(self, private, alpha, testing_type, bartlett_B, failure_testing_type)
 		},
 
-		invert_gradient_ci_uniroot = function(alpha){
+		invert_gradient_ci_bisection = function(alpha){
 			edi_warn_cluster_independence_once(self, private, "likelihood")
 			spec = private$get_likelihood_test_spec()
 			if (is.null(spec)) return(private$invert_test_pval_confidence_interval(alpha, failure_testing_type = "gradient"))
@@ -325,4 +264,72 @@ edi_ci_inversion_max_bracket = function(private, step) {
 	cap = private$likelihood_ci_max_abs %||% 10
 	if (!is.finite(cap) || !is.finite(step) || step <= 0 || cap <= step) return(1L)
 	as.integer(ceiling(log2(cap / step)) + 1L)
+}
+
+# The body of InferenceExtCIInversion's private invert_test_pval_confidence_interval(), as a function so a class that
+# overrides that method (InferenceSurvivalCoxPHRegr adds a precondition) can still run the shared inversion
+# without reading another generator's private methods (banned by test-static-cleanup-guardrails.R).
+edi_invert_test_pval_confidence_interval = function(self, private, alpha, testing_type = private$testing_type, bartlett_B = NULL, failure_testing_type = NULL){
+		edi_warn_cluster_independence_once(self, private, "likelihood")
+		est = self$compute_estimate()
+		if (!is.finite(est)) return(c(NA_real_, NA_real_))
+
+		se = private$get_standard_error()
+		step = if (is.finite(se) && se > 0) se else max(abs(est), 1)
+		step = max(step, 1e-4)
+		wald_ci = private$compute_wald_confidence_interval_impl(alpha)
+		lower_seed = if (length(wald_ci) >= 1L && is.finite(wald_ci[[1L]])) wald_ci[[1L]] else NA_real_
+		upper_seed = if (length(wald_ci) >= 2L && is.finite(wald_ci[[2L]])) wald_ci[[2L]] else NA_real_
+
+		testing_type = private$normalize_testing_type(testing_type)
+		testing_type_for_note = testing_type
+		spec = private$get_likelihood_test_spec()
+		bartlett_types = c("lik_ratio_bartlett_approx", "lik_ratio_bartlett_exact")
+		pval_fn = if (!is.null(spec) && testing_type %in% c("score", "gradient", "lik_ratio", bartlett_types)) {
+			function(delta) {
+				private$get_memoized_likelihood_test_pval(
+					delta = delta,
+					testing_type = testing_type,
+					spec = spec,
+					warm_cache_key = if (identical(testing_type, "score")) {
+						"likelihood_test:score"
+					} else {
+						paste0(testing_type, "_ci")
+					},
+					bartlett_B = bartlett_B
+				)
+			}
+		} else {
+			# TODO-115: no likelihood specification -> Wald p-values are inverted under a
+			# likelihood label (the returned CI is Wald-based). Keep the value, say so.
+			if (is.null(spec) && !identical(testing_type, "wald")) {
+				edi_warn_ci_wald_fallback_once(self, private, testing_type, "get_likelihood_test_spec() returned NULL (the model fit exposes no likelihood specification), so Wald p-values were inverted")
+			}
+			function(delta) self$compute_asymp_two_sided_pval(delta)
+		}
+
+		# A likelihood-backed CI cannot be inverted when the test is unavailable
+		# at the fitted estimate.  In particular, some Cox score paths expose
+		# an explicit non-estimable standard error and otherwise pass NA values
+		# into the C++ root search, which may return an empty endpoint vector.
+		p_est = tryCatch(pval_fn(est), error = function(e) { edi_note_lik_test_failure(private, testing_type_for_note, e); NA_real_ })
+		if (!is.finite(p_est)) {
+			if (!identical(testing_type, "wald")) edi_warn_lik_test_unavailable_once(self, private, testing_type, est)
+			failure_type = if (identical(testing_type, "wald") && !is.null(edi_lik_test_procedure(failure_testing_type))) failure_testing_type else testing_type
+			edi_record_procedure_failure(self, private, paste0(failure_type, "_test_unavailable"), stage = "se") # TODO-116 (2026-10-22)
+			return(c(NA_real_, NA_real_))
+		}
+
+		ci_vals = pval_invert_ci_cpp(
+			pval_fn    = pval_fn,
+			est        = est,
+			alpha      = alpha,
+			step       = step,
+			lower_seed = lower_seed,
+			upper_seed = upper_seed,
+			max_bracket = edi_ci_inversion_max_bracket(private, step)
+		)
+
+		private$finalize_inverted_ci(ci_vals, alpha, est, wald_ci, "test_inversion_confidence_interval_unavailable", testing_type = testing_type_for_note,
+			procedure = edi_lik_test_procedure(testing_type) %||% edi_lik_test_procedure(failure_testing_type))
 }

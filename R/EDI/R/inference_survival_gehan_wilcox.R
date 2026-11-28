@@ -128,7 +128,7 @@ InferenceSurvivalGehanWilcox = define_inference_class(
 		#' of the Peto-Prentice weighted martingale residual mean difference. When the SE
 		#' is unavailable the interval is \code{NA}, with the reason recorded and an
 		#' \code{edi_wald_unavailable_warning}; no bootstrap interval is substituted
-		#' (v1.0.6-TODO-225; call \code{compute_bootstrap_confidence_interval()} for one).
+		#' (call \code{compute_bootstrap_confidence_interval()} for one).
 		#'
 		#' @param  alpha  Significance level. Default is 0.05.
 		#'
@@ -169,7 +169,7 @@ InferenceSurvivalGehanWilcox = define_inference_class(
 		#' p-value is \code{NA}, with the reason recorded under
 		#' \code{procedure_failure_reason$rank_test} and an
 		#' \code{edi_rank_test_unavailable_warning}; no bootstrap p-value is
-		#' substituted (v1.0.6-TODO-231; call \code{compute_bootstrap_two_sided_pval()}
+		#' substituted (call \code{compute_bootstrap_two_sided_pval()}
 		#' for one).
 		#'
 		#' @param  delta  Null treatment effect to test against. Default is 0.

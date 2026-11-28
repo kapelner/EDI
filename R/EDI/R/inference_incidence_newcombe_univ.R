@@ -194,7 +194,7 @@ InferenceIncidNewcombeRiskDiff = define_inference_class(
 			at_floor = p_fn(alpha_floor)
 			at_ceiling = p_fn(alpha_ceiling)
 			is_lower_boundary = delta < private$cached_values$beta_hat_T
-			outside_at_floor = if (is_lower_boundary) at_floor >= 0 else at_floor <= 0
+			outside_at_floor = if (is_lower_boundary) at_floor > 0 else at_floor < 0
 			inside_at_ceiling = if (is_lower_boundary) at_ceiling <= 0 else at_ceiling >= 0
 			if (!is.finite(at_floor) || !is.finite(at_ceiling)) return(NA_real_)
 			if (outside_at_floor) return(alpha_floor)

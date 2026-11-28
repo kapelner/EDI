@@ -115,8 +115,8 @@ Inference = R6::R6Class("Inference",
 					class(self)[1L],
 					" does not support left- or interval-censored survival data (this Design ",
 					"has at least one subject with a finite y_R). This class only accepts exact ",
-					"and right-censored (y_R = Inf) responses -- see interval_censored_survival_response.md ",
-					"for which classes support the general case."
+					"and right-censored (y_R = Inf) responses. See ?InferenceSurvivalCoxPHRegr ",
+					"for a model that also accepts left- and interval-censored responses."
 				)
 			}
 			private$des_obj = des_obj
@@ -166,6 +166,24 @@ Inference = R6::R6Class("Inference",
 					as.data.frame(X_imp_analysis)[, integer(0), drop = FALSE]
 				}
 				
+				if (identical(des_obj$get_missingness_method(), "impute")) {
+					formula_vars = all.vars(model_formula)
+					required_vars = setdiff(formula_vars, ".")
+					check_vars = if ("." %in% formula_vars) names(X_imp_analysis) else required_vars
+					all_missing = edi_all_missing_covariates(X_imp_analysis, check_vars)
+					absent = setdiff(required_vars, names(X_imp_analysis))
+					if (length(absent)) {
+						all_missing = c(all_missing, edi_all_missing_covariates(des_obj$get_X_raw(), absent))
+					}
+					unavailable = intersect(required_vars, all_missing)
+					if (length(unavailable)) {
+						stop("model_formula references covariates missing for every subject and excluded from analysis after imputation: ",
+							paste(unavailable, collapse = ", "), ".", call. = FALSE)
+					}
+					if (length(all_missing)) {
+						X_imp_analysis = X_imp_analysis[, setdiff(names(X_imp_analysis), all_missing), drop = FALSE]
+					}
+				}
 				if (should_run_asserts()) {
 					assertFormulaContext(model_formula, X_imp_analysis, context = "model_formula")
 				}
@@ -1161,6 +1179,12 @@ Inference = R6::R6Class("Inference",
 					}
 					return(RUN_CHUNK(X))
 				}
+				# v1.0.7-TODO-74: user-written methods (a custom fit()) may call helpers
+				# defined in the global environment after the workers started; ship them.
+				user_globals = collect_user_global_dependencies(self)
+				if (length(user_globals)) {
+					export_list = c(export_list, user_globals[setdiff(names(user_globals), names(export_list))])
+				}
 				global_cl = get_global_fork_cluster()
 				global_mirai_cores = get_global_mirai_cores()
 				if (!is.null(global_cl)){
@@ -1195,8 +1219,9 @@ Inference = R6::R6Class("Inference",
 						chunk_seed = if (!is.null(seed_val)) seed_val + i else NULL
 						mirai::mirai({
 							if (!is.null(chunk_seed)) set.seed(chunk_seed)
+							if (length(user_globals)) list2env(user_globals, envir = globalenv())
 							RUN_CHUNK(chunk)
-						}, RUN_CHUNK = RUN_CHUNK, chunk = chunk, chunk_seed = chunk_seed)
+						}, RUN_CHUNK = RUN_CHUNK, chunk = chunk, chunk_seed = chunk_seed, user_globals = user_globals)
 					}
 					results = run_mirai_window(chunks, submit_chunk, min(n_cores, global_mirai_cores))
 					if (is.null(results)) {
@@ -1466,13 +1491,17 @@ Inference = R6::R6Class("Inference",
 			edi_warn_covariate_dropped_once(self, private, col_names[sort(dropped_idx)], cls$reason, cls$diverged)
 		},
 		fit_with_hardened_qr_column_dropping = function(X_full, fit_fun, fit_ok, required_cols = 1L, implicit_intercept = FALSE){
+			fit_error = function(e) {
+				if (is_edi_control_condition(e)) stop(e)
+				NULL
+			}
 			X_mat = as.matrix(X_full)
 			if (is.null(dim(X_mat))){
 				X_mat = matrix(X_mat, ncol = 1L)
 			}
 			if (!ncol(X_mat)){
 				return(list(
-					fit = tryCatch(fit_fun(X_mat), error = function(e) NULL),
+					fit = tryCatch(fit_fun(X_mat), error = fit_error),
 					X = X_mat,
 					keep = integer()
 				))
@@ -1525,7 +1554,7 @@ Inference = R6::R6Class("Inference",
 				fast_attempt = list(
 					fit = tryCatch({
 						if (fit_fun_accepts_keep) fit_fun(X_mat, keep_all) else fit_fun(X_mat)
-					}, error = function(e) NULL),
+					}, error = fit_error),
 					X = X_mat,
 					keep = keep_all
 				)
@@ -1539,7 +1568,7 @@ Inference = R6::R6Class("Inference",
 				list(
 					fit = tryCatch({
 						if (fit_fun_accepts_keep) fit_fun(X_try, keep) else fit_fun(X_try)
-					}, error = function(e) NULL),
+					}, error = fit_error),
 					X = X_try,
 					keep = keep
 				)
@@ -1594,6 +1623,31 @@ Inference = R6::R6Class("Inference",
 	)
 )
 
+# The shared compute_asymp_confidence_interval() body of the classes whose fit
+# lives in private$shared(): assert alpha, fit (cached), then the t/z interval
+# from s_beta_hat_T and the df. A missing SE gives c(NA, NA) here, unlike the
+# InferenceAsymp default, whose get_standard_error() stop()s, so this cannot
+# be pulled up into a base class (v1.1.0-TODO-272).
+edi_asymp_ci_from_shared_s_and_df = function(private, alpha){
+	if (should_run_asserts()) {
+		assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+	}
+	private$shared()
+	private$compute_z_or_t_ci_from_s_and_df(alpha)
+}
+
+# The matching compute_asymp_two_sided_pval() body: assert delta, fit
+# (cached), then the t/z p-value from s_beta_hat_T and the df. Only for
+# classes whose private$shared() returns early once s_beta_hat_T is cached,
+# so callers need no `if (is.null(s_beta_hat_T))` guard (v1.1.0-TODO-272).
+edi_asymp_pval_from_shared_s_and_df = function(private, delta){
+	if (should_run_asserts()) {
+		assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+	}
+	private$shared()
+	private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+}
+
 # Builds the coefficient summary printed by get_summary(). Never errors: every
 # unavailable piece (SE, df, names, vcov) degrades to NA or to a one-row
 # treatment summary.
@@ -1621,6 +1675,13 @@ edi_build_summary_table = function(self, private, est_ret = NULL){
 			dv = diag(V)
 			se = ifelse(is.finite(dv) & dv > 0, sqrt(dv), NA_real_)
 		}
+		# v1.0.7-TODO-86: the treatment row shows the Wald SE (s_beta_hat_T), so the
+		# table never disagrees with the CI, when that row is the estimate itself.
+		bt = suppressWarnings(as.numeric(cv$beta_hat_T))
+		if ("s_beta_hat_T" %in% names(cv) && length(bt) == 1L && isTRUE(all.equal(unname(cf[tn]), bt))) {
+			s_w = suppressWarnings(as.numeric(cv$s_beta_hat_T))
+			se[match(tn, names(cf))] = if (length(s_w) == 1L && is.finite(s_w) && s_w > 0) s_w else NA_real_
+		}
 		stat = cf / se
 		tab = cbind(cf, se, stat, pfun(stat))
 		dimnames(tab) = list(names(cf), cn)
@@ -1641,6 +1702,22 @@ edi_build_summary_table = function(self, private, est_ret = NULL){
 	tab
 }
 
+# v1.1.0-TODO-272 (class-architecture audit): the cached-shared-fit accessor
+# that InferenceContinLin, InferenceContinOLS and both quantile-regression
+# classes (via QuantileRegrSharedPrivate) use for private$get_standard_error()
+# and private$get_degrees_of_freedom(). Returns private$cached_values[[key]],
+# first calling private$shared() (with its defaults) once if that entry is
+# NULL. A plain helper rather than a component method: Lin/OLS reach Wald only
+# through ParametricLikelihoodBootstrap, Wald's own default accessors behave
+# differently (no shared() contract), and each host keeps its one-line method
+# so the `overrides` lists stay as they are.
+edi_cached_value_after_shared_fit = function(private, key){
+	# exact = FALSE keeps the `private$cached_values$<key>` (partial-matching
+	# list `$`) semantics of the inline copies this replaced.
+	if (is.null(private$cached_values[[key, exact = FALSE]])) private$shared()
+	private$cached_values[[key, exact = FALSE]]
+}
+
 # ---------------------------------------------------------------------------
 # v1.0.6-TODO-108: perfect predictors among the inference covariates.
 #
@@ -1657,7 +1734,7 @@ EDI_PERFECT_PREDICTOR_MIN_RESID_DF = 5L        # residual-df guard against satur
 EDI_PERFECT_PREDICTOR_REL_TOL = 1e-10          # RSS / TSS at or below this is "exact"
 EDI_PERFECT_PREDICTOR_MAX_SUBSET_FITS = 2000L  # cap on the minimal-set search
 
-#' Response transforms for the perfect-predictor check (v1.0.6-TODO-108)
+#' Response transforms for the perfect-predictor check
 #'
 #' One entry per transform: \code{rows} (rows with a usable value), \code{z}
 #' (the transform on those rows), \code{scale} (label for the warning) and, for
@@ -1705,7 +1782,7 @@ edi_perfect_predictor_targets = function(private, response_type){
 	)
 }
 
-#' Exact-fit test of one target on [1, w, X[, cols]] (v1.0.6-TODO-108)
+#' Exact-fit test of one target on [1, w, X[, cols]]
 #'
 #' Returns \code{NA} below the residual-df guard, \code{TRUE} for an exact fit
 #' (and, for survival, every censored row's fitted log time inside its interval),
@@ -1735,7 +1812,7 @@ edi_perfect_predictor_is_exact = function(target, X, w, cols){
 	TRUE
 }
 
-#' Find perfect-predictor columns of X (v1.0.6-TODO-108)
+#' Find perfect-predictor columns of X
 #'
 #' Returns \code{NULL} when the check cannot run (too few residual degrees of
 #' freedom for every transform), else a list with \code{drop} (column indices,
@@ -1786,7 +1863,7 @@ edi_find_perfect_predictors = function(targets, X, w){
 }
 
 
-#' Run the perfect-predictor check on an Inference object (v1.0.6-TODO-108)
+#' Run the perfect-predictor check on an Inference object
 #'
 #' Called once at the end of \code{Inference$initialize()} and, while the state
 #' is \code{"pending"} (too few responses for the residual-df guard), lazily from
@@ -1857,7 +1934,7 @@ edi_perfect_predictor_check = function(self, private, lazy = FALSE){
 	invisible(NULL)
 }
 
-#' Remove perfect-predictor columns from a component matrix (v1.0.6-TODO-108)
+#' Remove perfect-predictor columns from a component matrix
 #'
 #' Classes that build extra covariate matrices from the design's imputed
 #' covariates and their own component formulas (hurdle, zero-inflated,

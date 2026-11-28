@@ -178,3 +178,42 @@ test_that("Cox likelihood-ratio bootstrap agrees with fresh workers across simul
 		expect_equal(p_reused, p_fresh, tolerance = 1e-8)
 	}
 })
+
+test_that("stratified Cox retries with an all-rows unstratified cache after failed informative-row fits", {
+	f <- make_cox_cache_fixture(stratified = TRUE)
+	priv <- f$priv
+	x <- priv$get_X()
+	priv$dead[x[, "stratum"] == 1] <- 0
+	for (method in c("fit_rcpp_stratified", "fit_rcpp_unstratified")) {
+		unlockBinding(method, priv)
+		priv[[method]] <- function(...) NULL
+	}
+	original_prebuilt <- EDI:::fast_coxph_regression_prebuilt_cpp
+	attempts <- list()
+	testthat::local_mocked_bindings(fast_coxph_regression_prebuilt_cpp = function(data, ...) {
+		attempts[[length(attempts) + 1L]] <<- data
+		if (identical(data, priv$strat_cox_data_cache)) return(list(converged = FALSE))
+		original_prebuilt(data, ...)
+	}, .package = "EDI")
+
+	est <- f$inf$compute_estimate()
+	ctx <- priv$cached_values$likelihood_test_context
+	expect_lt(length(priv$strat_cox_informative_rows_cache), length(priv$y))
+	expect_gte(length(priv$strat_cox_informative_rows_cache), 4L)
+	expect_length(attempts, 2L)
+	expect_false(identical(attempts[[1L]], attempts[[2L]]))
+	expect_false(ctx$stratified)
+	expect_null(ctx$strata)
+	expect_equal(ctx$y, as.numeric(priv$y))
+	expect_equal(ctx$dead, as.numeric(priv$dead))
+	ref <- survival::coxph(survival::Surv(priv$y, priv$dead) ~ priv$w + x[, "x1"], ties = "breslow")
+	expect_equal(est, unname(coef(ref)[1L]), tolerance = 1e-6)
+	expect_equal(ctx$full_neg_loglik, as.numeric(-logLik(ref)), tolerance = 1e-6)
+
+	priv$generate_mod()
+	expect_identical(attempts[[4L]], attempts[[2L]])
+	priv$y <- rev(priv$y)
+	priv$generate_mod()
+	expect_false(identical(attempts[[6L]], attempts[[4L]]))
+	expect_equal(priv$cached_values$likelihood_test_context$y, as.numeric(priv$y))
+})

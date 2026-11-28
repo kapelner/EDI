@@ -43,11 +43,7 @@ InferenceMLEorKMSummaryTable = R6::R6Class("InferenceMLEorKMSummaryTable",
 		#'
 		#' @return 	A (1 - alpha)-sized frequentist confidence interval for the treatment effect
 		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$shared()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
+			edi_asymp_ci_from_shared_s_and_df(private, alpha)
 		},
 		#' @description Compute a two-sided p-value for model-summary-table
 		#'   inference by using the cached treatment estimate and standard error from

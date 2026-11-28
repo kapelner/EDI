@@ -153,6 +153,20 @@ class Hygiene(unittest.TestCase):
         self.assertEqual(ah.citation_of({"tracked_in": "todo:R/x/plan_a.md:TODO-4"}, t)[:2], ("plan_a.md", "4"))
         self.assertIsNone(ah.citation_of({"tracked_in": "commit:abc1234"}, t))
 
+    def test_calibration_effect_in_key_only_for_power_rows(self):
+        # v1.0.7-TODO-180: a null row keeps its pre-`effect` label; a power row with the same keys gets its own.
+        rule = ah.REMOVABLE[f"{PT}/calibration/calibration_study_accepted.csv"]
+        base = {"response_type": "continuous", "design": "DesignFixediBCRD", "prob_T": "0.2",
+                "inf_class": "InferenceContinQuantileRegr", "inf_procedure": "wald", "formula": "~.", "n": "200",
+                "metric": "coverage"}
+        old_label = " / ".join(base[k] for k in rule["key"])
+        self.assertEqual(ah._entry_key(dict(base), rule), old_label)
+        self.assertEqual(ah._entry_key(dict(base, effect="null"), rule), old_label)
+        self.assertEqual(ah._entry_key(dict(base, effect=""), rule), old_label)
+        power = ah._entry_key(dict(base, effect="power20"), rule)
+        self.assertNotEqual(power, old_label)
+        self.assertTrue(power.endswith("effect=power20"))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

@@ -8,8 +8,9 @@
 # get_inference_procedure_validity(). Nothing here keeps its own copy of a
 # regime, rate, rule or reference: every value is read from the registry.
 
-#' Note attached to the `measured` element until measured calibration values
-#' ship (v1.0.7 TODO-16, was v1.0.5 TODO-196).
+# Note attached to the `measured` element until measured calibration values
+# ship (v1.0.7 TODO-16, was v1.0.5 TODO-196).
+#
 #' @keywords internal
 #' @noRd
 EDI_PROCEDURE_VALIDITY_MEASURED_NOTE = paste(
@@ -19,13 +20,14 @@ EDI_PROCEDURE_VALIDITY_MEASURED_NOTE = paste(
 	"reported."
 )
 
-#' Hook for v1.0.7 TODO-16's measured values. Returns `NULL` (nothing shipped) or,
-#' once the measured table exists, a data.frame of the measured size / coverage /
-#' bias rows (with campaign id and EDI commit) for the requested triples.
-#' `design` here is the registry design key (class name, optional `@prob_T=`
-#' suffix), `n_eff` the realised effective n or `NA`. Only this function needs to
-#' change when the measured table lands; the callers below pass its result
-#' through as the `measured` element.
+# Hook for v1.0.7 TODO-16's measured values. Returns `NULL` (nothing shipped) or,
+# once the measured table exists, a data.frame of the measured size / coverage /
+# bias rows (with campaign id and EDI commit) for the requested triples.
+# `design` here is the registry design key (class name, optional `@prob_T=`
+# suffix), `n_eff` the realised effective n or `NA`. Only this function needs to
+# change when the measured table lands; the callers below pass its result
+# through as the `measured` element.
+#
 #' @keywords internal
 #' @noRd
 edi_procedure_validity_measured = function(design, class, procedure, n_eff = NA_real_) {

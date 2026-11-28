@@ -297,3 +297,60 @@ InferenceCustomBoot = define_inference_class(
 #' @return A two-sided p-value (a single-tail p-value when \code{alternative} is not \code{"two.sided"}).
 NULL
 
+
+# v1.0.7-TODO-74: global-environment objects that user-written methods of an
+# inference object need. A persistent fork cluster (or mirai daemon) holds a
+# copy of the session's global environment taken when it started, and R
+# serializes a reference to `.GlobalEnv`, not its contents, so a helper the user
+# defined later (a statistic called from a custom `fit()`) is missing on the
+# workers and every worker fit errors. This returns those objects as a named list
+# so `par_lapply()` can export them. A method counts as user-written when its
+# enclosing chain reaches `.GlobalEnv` before any namespace (EDI's own methods
+# stop at the EDI namespace). The names are every symbol in the method (an
+# over-approximation; extra names cost only their export) that is bound in
+# `.GlobalEnv`; global functions found this way are scanned too, so a helper that
+# calls another helper works. Returns an empty list when nothing is needed.
+collect_user_global_dependencies = function(obj){
+	if (!is.environment(obj)) return(list())
+	reaches_global = function(env){
+		while (is.environment(env) && !identical(env, emptyenv())) {
+			if (identical(env, globalenv())) return(TRUE)
+			if (isNamespace(env) || identical(env, baseenv())) return(FALSE)
+			env = parent.env(env)
+		}
+		FALSE
+	}
+	fn_symbols = function(fn){
+		syms = all.names(body(fn))
+		fmls = formals(fn)
+		if (length(fmls)) syms = c(syms, unlist(lapply(fmls, function(a) if (is.language(a)) all.names(a) else character(0)), use.names = FALSE))
+		unique(syms)
+	}
+	envs = list(obj)
+	priv = obj$.__enclos_env__$private
+	if (is.environment(priv)) envs = c(envs, list(priv))
+	queue = list()
+	for (e in envs) {
+		for (nm in ls(e, all.names = TRUE)) {
+			if (bindingIsActive(nm, e)) next
+			f = get(nm, envir = e, inherits = FALSE)
+			if (is.function(f) && !is.primitive(f) && reaches_global(environment(f))) queue = c(queue, list(f))
+		}
+	}
+	if (!length(queue)) return(list())
+	gl = globalenv()
+	out = list()
+	seen = character(0)
+	while (length(queue)) {
+		f = queue[[1L]]; queue = queue[-1L]
+		for (s in fn_symbols(f)) {
+			if (s %in% seen) next
+			seen = c(seen, s)
+			if (!exists(s, envir = gl, inherits = FALSE)) next
+			val = get(s, envir = gl, inherits = FALSE)
+			out[[s]] = val
+			if (is.function(val) && !is.primitive(val) && reaches_global(environment(val))) queue = c(queue, list(val))
+		}
+	}
+	out
+}

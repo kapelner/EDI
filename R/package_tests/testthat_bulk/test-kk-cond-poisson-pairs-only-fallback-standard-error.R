@@ -10,7 +10,6 @@
 # Tracked as v1.0.7-TODO-91; remove the skip() when it is fixed.
 
 test_that("KK cond-Poisson pairs-only fallback reports the finite conditional-logit model SE", {
-	skip("v1.0.7-TODO-91: try_pairs_only() always sets s_beta_hat_T = NA")
 		set.seed(2)
 		n = 60L
 		des = DesignSeqOneByOneKK14$new(n = n, response_type = "count", verbose = FALSE)

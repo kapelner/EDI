@@ -2,9 +2,11 @@
 
 > **Depends on:** nothing structurally — a pure `ggplot2` theme object plus
 > a shared color-palette helper, no new statistical machinery. **Release
-> target: v3.0.0** (per user decision 2026-09-10, added with the rest of
-> this session's visualization brainstorm) — **see the scheduling caveat
-> below; this item is a poor fit for "ships last" among its siblings.**
+> target: v1.3.0** (`release_v1_3_0.md → TODO-8`; owner decision 2026-11-26,
+> DECISION-v3.0.0-TODO-7, pulled forward from v3.0.0 per the scheduling caveat
+> below, together with the retrofit of the existing `InferenceSuite` plots).
+> Originally v3.0.0 (user decision 2026-09-10, with the rest of that
+> session's visualization brainstorm).
 > (Global ordering: see `_master.md`.)
 
 Written 2026-09-10 (from this session's visualization brainstorm — the one
@@ -85,7 +87,10 @@ not resolved here.
 
 ## TODOs
 
-- [ ] TODO-1: **Decision gate** — `theme_minimal()` vs. `theme_bw()` base;
+- [x] TODO-1: **Decision gate** — decided 2026-11-26 (owner, DECISION-v3.0.0-TODO-7):
+  `theme_minimal()` base (what `InferenceSuite` already uses) and an Okabe-Ito
+  colorblind-safe arm / flag palette; `base_size` stays ggplot2's default unless the
+  retrofit shows a reason. Original question: `theme_minimal()` vs. `theme_bw()` base;
   default `base_size`; the flag/significance color (should probably not be
   a plain "red," given colorblind-accessibility conventions — pick a
   palette with an accessibility citation, e.g. Okabe-Ito, rather than an
@@ -94,7 +99,10 @@ not resolved here.
   functions, documented as the house style.
 - [ ] TODO-3: **Retrofit** onto every plotting function in every plan
   listed above, in whatever order those plans actually ship (not
-  necessarily the order listed here).
+  necessarily the order listed here). First, in the same v1.3.0 change: the
+  existing `InferenceSuite` CI forest plot and box plot (`inference_suite.R`).
+  Add a test or pre-push lint that fails on hard-coded colors / themes in
+  package plotting code.
 - [ ] TODO-4: **Documentation** — a short vignette section on the house
   visual style, referenced from every plan's own visualization section
   instead of each redescribing color/style choices independently.

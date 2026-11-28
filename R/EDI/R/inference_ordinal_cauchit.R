@@ -120,7 +120,7 @@ InferenceOrdinalCauchitRegr = R6::R6Class("InferenceOrdinalCauchitRegr",
 					if (is.null(res) || length(res$b) == 0 || is.na(res$b[1])) return(NULL)
 					list(b = res$b, ssq_b_j = res$ssq_b_j, params = res$params, neg_loglik = res$neg_loglik, observed_information = res$observed_information)
 				}
-			})
+			}, link = "cauchit")
 		},
 		build_design_matrix = function(){
 			ordinal_cumlink_design_matrix(private)

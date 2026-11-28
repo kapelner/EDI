@@ -187,6 +187,34 @@ test_that("an accepted row overrides the rate-derived level and is labelled", {
 	expect_identical(s$rule_coverage[s$n == 50], "accepted")
 })
 
+# v1.0.7-TODO-180: an accepted row with a power effect re-levels that power cell's coverage test (the `effect`
+# column, default "null"), and only that one: the null cell with the same keys keeps its rate-derived level.
+test_that("an accepted row with a power effect re-levels that power cell's coverage only", {
+	spec = data.frame(inf_procedure = "wald", n = 200, effect_label = c("null", "power20"), rej = 150L, cov_miss = 450L,
+		reps = 3000L, stringsAsFactors = FALSE)   # coverage 0.85 in both cells
+	base = synthetic_gate(spec)
+	expect_null(base$status, info = paste(base$res, collapse = "\n"))
+	pw0 = read_csv_fast(file.path(base$out, "power_summary.csv"), stringsAsFactors = FALSE, colClasses = c(formula = "character"))
+	expect_true(pw0$fail_coverage)
+	acc = data.frame(response_type = "continuous", design = "DesignFixedBernoulli", prob_T = 0.5, inf_class = "InferenceContinLin",
+		inf_procedure = "wald", formula = "~.", n = 200, effect = "power20", metric = "coverage", accepted_level = 0.80,
+		reason = "test", stringsAsFactors = FALSE)
+	g = synthetic_gate(spec, accepted = acc)
+	expect_null(g$status, info = paste(g$res, collapse = "\n"))
+	pw = read_csv_fast(file.path(g$out, "power_summary.csv"), stringsAsFactors = FALSE, colClasses = c(formula = "character"))
+	expect_identical(pw$rule_coverage, "accepted")
+	expect_equal(pw$coverage_null, 0.80)
+	expect_false(pw$fail_coverage)
+	s = summary_of(g)
+	expect_true(s$fail_coverage)
+	expect_false(identical(s$rule_coverage, "accepted"))
+	# The same row with effect "null" (the default) touches the null cell, not the power cell.
+	g2 = synthetic_gate(spec, accepted = transform(acc, effect = "null"))
+	expect_identical(summary_of(g2)$rule_coverage, "accepted")
+	pw2 = read_csv_fast(file.path(g2$out, "power_summary.csv"), stringsAsFactors = FALSE, colClasses = c(formula = "character"))
+	expect_true(pw2$fail_coverage)
+})
+
 test_that("unknown-rate cells: the cap below the campaign's largest n, the regular level at it, with the TODO note", {
 	spec = data.frame(inf_procedure = "wald", inf_class = "InferenceCountZeroInflatedPoisson", response_type = "count",
 		n = c(50, 200, 1000), rej = 270L, reps = 3000L)   # size 0.09

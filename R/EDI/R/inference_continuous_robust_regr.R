@@ -87,6 +87,12 @@ InferenceContinRobustRegr = define_inference_class(
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
+			if (identical(private$cached_values$nonestimable_reason, "robust_regression_fit_unavailable")) {
+				backend = if (private$use_rcpp) "the C++ robust regression backend" else
+					sprintf('MASS::rlm(method = "%s")', private$rlm_method)
+				return(edi_estimate_unavailable_na(self, private,
+					detail = paste0("No usable fit was found by ", backend, ".")))
+			}
 			private$cached_values$beta_hat_T
 		},
 		#' @description Recomputes the robust-regression treatment estimate under
@@ -174,11 +180,7 @@ InferenceContinRobustRegr = define_inference_class(
 		#' @param alpha The confidence level in the computed confidence
 		#'   interval is 1 - \code{alpha}. The default is 0.05.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			private$shared()
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
+			edi_asymp_ci_from_shared_s_and_df(private, alpha)
 		},
 		#' @description Computes a two-sided Wald p-value testing \eqn{H_0:
 		#'   \beta_T = \code{delta}}, from the same M/MM-estimator standard error
@@ -188,11 +190,7 @@ InferenceContinRobustRegr = define_inference_class(
 		#'   asymptotic two-sided p-value contract this delegates to.
 		#' @param delta The null difference to test against. Default is zero.
 		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared()
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		}
 	),
 	private = list(
@@ -262,9 +260,13 @@ InferenceContinRobustRegr = define_inference_class(
 			private$shared(estimate_only = FALSE)
 			private$cached_values$df
 		},
-		set_failed_fit_cache = function(){
-			private$cached_values$beta_hat_T = NA_real_
-			private$cached_values$s_beta_hat_T = NA_real_
+		set_failed_fit_cache = function(reason = NULL){
+			if (is.null(reason)) {
+				private$cached_values$beta_hat_T = NA_real_
+				private$cached_values$s_beta_hat_T = NA_real_
+			} else {
+				private$cache_nonestimable_estimate(reason)
+			}
 			private$cached_values$df = NA_real_
 		},
 		get_ci_fit_controls = function(){
@@ -335,7 +337,7 @@ InferenceContinRobustRegr = define_inference_class(
 					}
 				)
 				if (is.null(attempt$fit)){
-					private$set_failed_fit_cache()
+					private$set_failed_fit_cache("robust_regression_fit_unavailable")
 					return(invisible(NULL))
 				}
 				
@@ -361,7 +363,7 @@ InferenceContinRobustRegr = define_inference_class(
 				j_treat = 2L
 				fit = private$fit_rlm_model(X_fit, estimate_only = estimate_only, warm_start = fit_controls$warm_start)
 				if (is.null(fit)) {
-					private$set_failed_fit_cache()
+					private$set_failed_fit_cache("robust_regression_fit_unavailable")
 					return(invisible(NULL))
 				}
 				private$set_fit_warm_start(
@@ -388,6 +390,8 @@ InferenceContinRobustRegr = define_inference_class(
 			se_now = private$cached_values$s_beta_hat_T
 			if (is.finite(se_now) && se_now <= se_floor) {
 				private$cache_nonestimable_se("model_standard_error_unavailable")
+			} else {
+				robust_regr_cache_full_coefficients(private, X_fit, j_treat, beta_hat, fit)
 			}
 		},
 		compute_fast_rand_bootstrap_distr = function(y0_full, rand_bootstrap_draws, delta, transform_responses, zero_one_logit_clamp = .Machine$double.eps){
@@ -436,3 +440,35 @@ InferenceContinRobustRegr = define_inference_class(
 	),
 	metadata = list(likelihood_tier = "quasi")
 )
+
+# v1.0.7-TODO-86: cache the named coefficient vector and covariance of a robust
+# regression fit so get_summary() prints every coefficient row. Both backends
+# use summary.rlm's default "XXinv" covariance, stddev^2 * (X'X)^{-1} on the
+# unweighted design: MASS directly via summary(); the C++ backend returns only
+# the treatment variance ssq_b_j, so stddev^2 = ssq_b_j / [(X'X)^{-1}]_jj.
+# Any failure leaves the one-row treatment summary in place.
+robust_regr_cache_full_coefficients = function(private, X_fit, j_treat, beta_hat, fit) {
+	private$cached_values$full_coefficients = NULL
+	private$cached_values$full_vcov = NULL
+	p = ncol(X_fit)
+	nms = colnames(X_fit)
+	if (is.null(nms) || length(nms) != p || length(beta_hat) != p) return(invisible(FALSE))
+	if (!nzchar(nms[1L])) nms[1L] = "(Intercept)"
+	if (anyNA(nms) || any(!nzchar(nms)) || anyDuplicated(nms) || nms[j_treat] != "treatment") return(invisible(FALSE))
+	V = tryCatch({
+		if (private$use_rcpp) {
+			XtX_inv = solve(crossprod(X_fit))
+			ssq = as.numeric(fit$ssq_b_j)
+			if (length(ssq) == 1L && is.finite(ssq) && XtX_inv[j_treat, j_treat] > 0) ssq / XtX_inv[j_treat, j_treat] * XtX_inv else NULL
+		} else {
+			st = summary(fit)
+			st$stddev^2 * st$cov.unscaled
+		}
+	}, error = function(e) NULL)
+	private$cached_values$full_coefficients = stats::setNames(as.numeric(beta_hat), nms)
+	if (is.matrix(V) && all(dim(V) == p)) {
+		dimnames(V) = list(nms, nms)
+		private$cached_values$full_vcov = V
+	}
+	invisible(TRUE)
+}

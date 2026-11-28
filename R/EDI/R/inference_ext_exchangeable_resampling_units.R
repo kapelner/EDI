@@ -436,14 +436,14 @@ InferenceExtExchangeableResamplingUnits = list(
 	)
 )
 
-#' Degenerate-draw rule for ratio estimands in subsampling / m-out-of-n (v1.0.6-TODO-164).
+#' Degenerate-draw rule for ratio estimands in subsampling / m-out-of-n.
 #'
 #' At the small sizes subsampling and the m-out-of-n bootstrap draw at (\code{b = m =
 #' floor(n^0.7)} by default), a draw in which a treatment arm has no events (or, for a
 #' logit-scale estimand, only events; for a count, a zero total) has no finite log ratio:
 #' the fitter stops near \eqn{\pm 20} and the draw is an atom, not a sample from the law the
 #' pivot estimates. Kept, such atoms land in the tail the test uses and put a floor of about
-#' twice their fraction under the p-value (v1.0.6-TODO-137). This returns the rule for the
+#' twice their fraction under the p-value. This returns the rule for the
 #' calling class, or \code{NULL} when the class keeps every finite draw:
 #' \describe{
 #'   \item{\code{arm}}{\code{function(y, w)}: \code{TRUE} when the draw's responses
@@ -503,12 +503,12 @@ edi_ratio_resampling_degenerate_rule = function(self, private){
 }
 
 #' Minimum usable fraction of the B draws for the generic subsampling / m-out-of-n pivot of a
-#' class with a degenerate-draw rule (v1.0.6-TODO-164). Same value and reasoning as the
+#' class with a degenerate-draw rule. Same value and reasoning as the
 #' g-computation risk ratio's \code{min_fraction_usable_samples} default (owner decision
 #' 2026-11-19): degenerate draws pile up in the data sets with an extreme estimate, so a
 #' stricter cap (0.95) returned \code{NA} on most data sets a test should reject. It is the
 #' default of the public methods' \code{min_fraction_usable_samples} (user-settable since
-#' v1.0.6-TODO-204).
+#' ).
 #'
 #' @keywords internal
 #' @noRd
@@ -538,12 +538,12 @@ edi_mark_degenerate_resampling_draw = function(self, private, operation, theta, 
 	theta
 }
 
-#' The pivot-level cap (v1.0.6-TODO-164): \code{NULL} when the draws are acceptable, else the
+#' The pivot-level cap: \code{NULL} when the draws are acceptable, else the
 #' failure list (\code{ok = FALSE}, a reason and a warning detail) for the generic subsampling /
 #' m-out-of-n centered pivots. Applies only to classes with a degenerate-draw rule; there a
 #' failed fit (\code{NA}) and a degenerate draw (\code{NaN}) both count as unusable. Takes the
 #' draw counts (stored on the cached pivot) so the check runs on every call, whatever
-#' \code{min_fraction} the cached pivot was first built with (v1.0.6-TODO-204).
+#' \code{min_fraction} the cached pivot was first built with.
 #'
 #' @keywords internal
 #' @noRd
@@ -566,7 +566,7 @@ edi_ratio_resampling_usable_fraction_failure = function(self, private, family, n
 	)
 }
 
-#' Reused-worker version of \code{edi_mark_degenerate_resampling_draw()} (v1.0.6-TODO-164).
+#' Reused-worker version of \code{edi_mark_degenerate_resampling_draw()}.
 #'
 #' Called from \code{compute_bootstrap_worker_estimate()} with the worker that just estimated
 #' the draw, so the fit rule (non-convergence, separation) can read the worker's fit. Acts only

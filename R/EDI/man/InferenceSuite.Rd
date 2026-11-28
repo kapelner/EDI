@@ -140,6 +140,7 @@ validity guarantee and is not a supported use of this metric.
 }
 \examples{
 \donttest{
+set.seed(1)
 seq_des = DesignSeqOneByOneBernoulli$new(n = 20, response_type = "continuous")
 for (i in 1:20) {
   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x = rnorm(1)))
@@ -149,9 +150,11 @@ seq_des$add_all_subject_responses(rnorm(20))
 suite = InferenceSuite$new(seq_des)
 suite$applicable_design_classes
 
-# Fit and compare every applicable class (Wald and randomization only, with
-# 99 draws, to keep the example short; omit `methods` and `r` for every method):
-results = suite$run_all_inference(screen = TRUE, methods = c("wald", "rand"), r = 99)
+# Compare Wald tests for two applicable estimators.
+results = suite$run_all_inference(
+  classes = c("InferenceAllSimpleAverageDiff", "InferenceContinOLS"),
+  methods = "wald", plots = FALSE
+)
 results$results_table
 }
 }
@@ -529,10 +532,13 @@ value listed.
 For each class, only sentinels the class has \emph{any} CI or
 p-value capability for (among the requested \code{methods}) get a
 row; for a typed sentinel, one row per \code{type} that class
-actually supports (intersected with any requested type subset) --
-a class with zero applicable sentinels, or a typed sentinel with
-zero resulting types, still gets exactly one row with
-\code{method}/\code{type = NA_character_} (mirrors the
+actually supports (intersected with any requested type subset).
+A requested \code{type} that no inference class accepts for that
+sentinel (a typo such as \code{"percentil"}) is an error naming the
+valid types; a valid type this class lacks gives no row for it. A
+class with zero applicable sentinels still gets exactly one row with
+\code{method}/\code{type = NA_character_} and a \code{message}
+saying no requested procedure applies (mirrors the
 pre-\code{methods} "no capability" row) rather than being silently
 dropped. A class contributing more than one applicable-sentinel row
 is disambiguated in \code{results}/\code{results_table} by
@@ -540,10 +546,12 @@ is disambiguated in \code{results}/\code{results_table} by
 (or with a \code{"[<formula>]"} tag too under simultaneous
 \code{formulas} fan-out) names. Unlike the removed cascade,
 \code{ci_method}/\code{pval_method} on a given row now always
-match that row's own \code{method} (or are \code{NA} if this class
-lacks that half of the sentinel's capability, \strong{including}
-when \code{type} is valid on one side but not the other) --
-there is no fallback to a different sentinel within one row.}
+match that row's own \code{method}, or are \code{NA} when that
+side was not run: this class lacks or refuses that half of the
+sentinel's capability for this design, \strong{including} when
+\code{type} is valid on one side but not the other. Such a row's
+\code{message} says which side was not run and why. There is no
+fallback to a different sentinel within one row.}
       \item{\code{basic_bootstrap}}{\code{FALSE} (default). Convenience flag: when
 \code{TRUE}, restricts every typed sentinel (\code{"bootstrap"}/
 \code{"bayes_boot"}/\code{"rand_bootstrap"}) to just that class's
@@ -568,7 +576,8 @@ during root-finding, by far the dominant cost of a full
 cut total runtime dramatically. \code{ci_a}/\code{ci_b}/\code{ci_method}
 stay present but always \code{NA} in \code{results_table} (stable
 schema either way) and are omitted entirely from the live/print/HTML
-display tables when \code{FALSE}. Set \code{TRUE} to compute CIs as
+display tables when \code{FALSE}. A sentinel, or a typed sentinel's
+\code{type}, that has only a CI for a class gets no row then. Set \code{TRUE} to compute CIs as
 before.}
       \item{\code{output_dir}}{Directory for the \code{html}/\code{pdf}/
 \code{save_results_as_JSON} output files. Default \code{"~"}

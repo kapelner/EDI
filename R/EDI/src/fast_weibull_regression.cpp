@@ -675,8 +675,7 @@ edi::ResultMap fast_weibull_regression_left_interval_censoring_internal(
 #ifndef EDI_CORE_ONLY
 //' @title Compute Weibull Regression Score (General Censoring)
 //' @description Score vector for the Weibull AFT log-likelihood extended to
-//'   left-, right-, and interval-censored responses (see TODO-3 in
-//'   interval_censored_survival_response.md). Each subject is either exact
+//'   left-, right-, and interval-censored responses. Each subject is either exact
 //'   (\code{y[i]} finite, \code{y_L[i]} and \code{y_R[i]} \code{NA}) or censored
 //'   (\code{y[i]} \code{NA}, \code{y_L[i]} finite, \code{y_R[i]} finite or \code{Inf}).
 //' @param X A numeric matrix of predictors.
@@ -742,8 +741,7 @@ Eigen::MatrixXd get_weibull_regression_general_hessian_cpp(const Eigen::Map<Eige
 
 //' @title Fast Weibull AFT Regression, General Censoring (C++)
 //' @description Weibull Accelerated Failure Time model fitting extended to
-//'   left-, right-, and interval-censored responses (TODO-3 in
-//'   interval_censored_survival_response.md). Zero-regression by
+//'   left-, right-, and interval-censored responses. Zero-regression by
 //'   construction: exact/right-censored-only input uses the same likelihood
 //'   contributions as the corresponding \code{survival::Surv()} response.
 //' @param X A numeric matrix of predictors.

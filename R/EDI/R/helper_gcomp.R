@@ -130,17 +130,18 @@ gcomp_cache_failed_standardized_effects = function(cached_values, inference_read
 	)
 }
 
+# Treats the weights as frequency weights, as a nonparametric bootstrap resample's
+# multiplicities would be: bread \eqn{\sum_i w_i \mu_i(1-\mu_i) x_i x_i^\top}, meat
+# \eqn{\sum_i w_i (y_i - \mu_i)^2 x_i x_i^\top}. The weights are first rescaled to
+# mean one over all rows, so the result does not depend on their overall scale and
+# unit weights reproduce the unweighted HC0 sandwich that
+# \code{gcomp_logistic_post_fit_cpp()} / \code{gcomp_fractional_logit_post_fit_cpp()}
+# compute (v1.0.6-TODO-88: the Bayesian-bootstrap studentized path needs a per-draw
+# standard error).
+#
 #' Weighted Huber-White (HC0) sandwich covariance of a logistic / fractional-logit
 #' working model fitted with bootstrap row weights.
 #'
-#' Treats the weights as frequency weights, as a nonparametric bootstrap resample's
-#' multiplicities would be: bread \eqn{\sum_i w_i \mu_i(1-\mu_i) x_i x_i^\top}, meat
-#' \eqn{\sum_i w_i (y_i - \mu_i)^2 x_i x_i^\top}. The weights are first rescaled to
-#' mean one over all rows, so the result does not depend on their overall scale and
-#' unit weights reproduce the unweighted HC0 sandwich that
-#' \code{gcomp_logistic_post_fit_cpp()} / \code{gcomp_fractional_logit_post_fit_cpp()}
-#' compute (v1.0.6-TODO-88: the Bayesian-bootstrap studentized path needs a per-draw
-#' standard error).
 #'
 #' @return The \eqn{p \times p} covariance matrix (named like \code{coef_hat}), or
 #'   \code{NULL} when it cannot be formed.
@@ -172,20 +173,21 @@ gcomp_weighted_logistic_sandwich_vcov = function(X_fit, y, coef_hat, row_weights
 	vcov_mat
 }
 
+# The KK-pair analogue of \code{gcomp_weighted_logistic_sandwich_vcov()}: bread
+# \eqn{(\sum_i w_i \mu_i(1-\mu_i) x_i x_i^\top)^{-1}}, meat
+# \eqn{\sum_g s_g s_g^\top} with cluster score
+# \eqn{s_g = \sum_{i \in g} \sqrt{w_i} (y_i - \mu_i) x_i}, no small-sample factor.
+# The square root makes the meat linear in the weight when it is constant within a
+# cluster (\eqn{w_g s_g s_g^\top}, as for the pair-level Bayesian/nonparametric
+# bootstrap weights): a cluster drawn k times adds k copies of its outer product,
+# the frequency-weight convention of \code{gcomp_weighted_logistic_sandwich_vcov()}.
+# The weights are rescaled to mean one over all rows, so unit weights reproduce
+# \code{gcomp_logistic_cluster_post_fit_cpp()}'s covariance (v1.0.6-TODO-100: the
+# Bayesian-bootstrap studentized path needs a per-draw standard error).
+#
 #' Weighted cluster-robust sandwich covariance of a logistic working model fitted
 #' with bootstrap row weights.
 #'
-#' The KK-pair analogue of \code{gcomp_weighted_logistic_sandwich_vcov()}: bread
-#' \eqn{(\sum_i w_i \mu_i(1-\mu_i) x_i x_i^\top)^{-1}}, meat
-#' \eqn{\sum_g s_g s_g^\top} with cluster score
-#' \eqn{s_g = \sum_{i \in g} \sqrt{w_i} (y_i - \mu_i) x_i}, no small-sample factor.
-#' The square root makes the meat linear in the weight when it is constant within a
-#' cluster (\eqn{w_g s_g s_g^\top}, as for the pair-level Bayesian/nonparametric
-#' bootstrap weights): a cluster drawn k times adds k copies of its outer product,
-#' the frequency-weight convention of \code{gcomp_weighted_logistic_sandwich_vcov()}.
-#' The weights are rescaled to mean one over all rows, so unit weights reproduce
-#' \code{gcomp_logistic_cluster_post_fit_cpp()}'s covariance (v1.0.6-TODO-100: the
-#' Bayesian-bootstrap studentized path needs a per-draw standard error).
 #'
 #' @return The \eqn{p \times p} covariance matrix (named like \code{coef_hat}), or
 #'   \code{NULL} when it cannot be formed.
@@ -220,15 +222,16 @@ gcomp_weighted_logistic_cluster_sandwich_vcov = function(X_fit, y, coef_hat, row
 	vcov_mat
 }
 
+# v1.0.6-TODO-138: a replicate's fit is accepted only when IRLS reports convergence
+# and \code{private$coefficients_are_usable()} accepts the coefficients. The attempts
+# run in order: the chained warm start of the previous accepted replicate
+# (\code{chain_beta}, when its length matches), the full-data fit's warm start, then a
+# cold start; an attempt identical to an earlier one is skipped. Before this, the KK
+# class cached a diverged fit (\eqn{|b| \approx 10^9} after 100 IRLS steps) as the next
+# replicate's warm start, and every later replicate of the chain diverged too.
+#
 #' Weighted logistic refit for a g-computation resampling replicate, with retries.
 #'
-#' v1.0.6-TODO-138: a replicate's fit is accepted only when IRLS reports convergence
-#' and \code{private$coefficients_are_usable()} accepts the coefficients. The attempts
-#' run in order: the chained warm start of the previous accepted replicate
-#' (\code{chain_beta}, when its length matches), the full-data fit's warm start, then a
-#' cold start; an attempt identical to an earlier one is skipped. Before this, the KK
-#' class cached a diverged fit (\eqn{|b| \approx 10^9} after 100 IRLS steps) as the next
-#' replicate's warm start, and every later replicate of the chain diverged too.
 #'
 #' @param private The calling inference object's private environment.
 #' @param X_fit,y_fit,w_fit Design rows, responses and positive weights to fit.
@@ -276,16 +279,17 @@ gcomp_weighted_logistic_fit_with_retries = function(private, X_fit, y_fit, w_fit
 	list(fit = NULL, last = last)
 }
 
+# Shared by the KK and non-KK incidence g-computation classes (v1.0.7-TODO-54,
+# code-duplication audit decision \code{code-duplication-da35f9c8f}); they differ only in
+# the fitted-probability clamp and the post-fit covariance (HC0 for the non-KK class,
+# KK-pair cluster-robust for the KK class), passed in as \code{clip_eps} and
+# \code{post_fit}. Each fit warm-starts from the object's warm-start cache. A fit whose
+# coefficients are unusable, whose IRLS weights degenerate, or whose post-fit step fails
+# is retried without the covariate \code{gcomp_select_covariate_to_drop()} picks, until
+# only intercept and treatment remain.
+#
 #' Logistic g-computation fit with a covariate-drop retry loop and a sandwich covariance.
 #'
-#' Shared by the KK and non-KK incidence g-computation classes (v1.0.7-TODO-54,
-#' code-duplication audit decision \code{code-duplication-da35f9c8f}); they differ only in
-#' the fitted-probability clamp and the post-fit covariance (HC0 for the non-KK class,
-#' KK-pair cluster-robust for the KK class), passed in as \code{clip_eps} and
-#' \code{post_fit}. Each fit warm-starts from the object's warm-start cache. A fit whose
-#' coefficients are unusable, whose IRLS weights degenerate, or whose post-fit step fails
-#' is retried without the covariate \code{gcomp_select_covariate_to_drop()} picks, until
-#' only intercept and treatment remain.
 #'
 #' @param private The calling inference object's private environment.
 #' @param X_full The normalized full design (intercept, treatment, covariates).
@@ -396,15 +400,17 @@ gcomp_fit_logistic_with_sandwich = function(private, X_full, estimate_only, clip
 	}
 }
 
-#' Records the accepted logistic working-model fit's convergence and separation flags
-#' (v1.0.6-TODO-137).
+# Records the accepted logistic working-model fit's convergence and separation flags
+# (v1.0.6-TODO-137).
+#
+# Called from both g-computation classes' \code{shared()} once a fit is accepted. Stores
+# \code{converged} (the IRLS flag; \code{NA} when the fitter does not report one) and
+# \code{n_extreme}, the number of subjects whose fitted probability is numerically 0 or 1
+# (\code{edi_logistic_n_fitted_extreme()}, the criterion of the v1.0.6-TODO-63
+# separation warning). No returned value changes;
+# \code{gcomp_rr_resample_is_degenerate()} reads them on a subsample / m-out-of-n worker.
+#
 #'
-#' Called from both g-computation classes' \code{shared()} once a fit is accepted. Stores
-#' \code{converged} (the IRLS flag; \code{NA} when the fitter does not report one) and
-#' \code{n_extreme}, the number of subjects whose fitted probability is numerically 0 or 1
-#' (\code{edi_logistic_n_fitted_extreme()}, the criterion of the v1.0.6-TODO-63
-#' separation warning). No returned value changes;
-#' \code{gcomp_rr_resample_is_degenerate()} reads them on a subsample / m-out-of-n worker.
 #'
 #' @keywords internal
 #' @noRd
@@ -414,7 +420,7 @@ gcomp_record_fit_diagnostics = function(private, X_fit, coefficients, converged 
 	invisible(NULL)
 }
 
-#' Is a risk-ratio subsample / m-out-of-n resample degenerate? (v1.0.6-TODO-137)
+#' Is a risk-ratio subsample / m-out-of-n resample degenerate?
 #'
 #' \code{worker_priv} is the private environment of the reused worker after it has
 #' computed the estimate on the draw. The draw is degenerate when
@@ -450,12 +456,13 @@ gcomp_rr_resample_is_degenerate = function(worker_priv){
 	isTRUE(!is.null(n_extreme) && !is.na(n_extreme) && n_extreme > 0L)
 }
 
+# One body for the subsampling and m-out-of-n families (v1.0.7-TODO-54, code-duplication
+# audit decision \code{code-duplication-d593b90a9}); \code{family} picks the draw method,
+# the size argument (\code{b} or \code{m}), the failure-reason prefix and the procedure
+# tag. The pivot itself is \code{private$compute_rr_resampling_pivot()}.
+#
 #' Log-scale PRW subsampling / m-out-of-n p-value and confidence interval for a risk ratio.
 #'
-#' One body for the subsampling and m-out-of-n families (v1.0.7-TODO-54, code-duplication
-#' audit decision \code{code-duplication-d593b90a9}); \code{family} picks the draw method,
-#' the size argument (\code{b} or \code{m}), the failure-reason prefix and the procedure
-#' tag. The pivot itself is \code{private$compute_rr_resampling_pivot()}.
 #'
 #' @keywords internal
 #' @noRd
@@ -473,8 +480,9 @@ gcomp_rr_resampling_label = function(family){
 	if (identical(family, "subsampling")) "subsampling" else "m-out-of-n bootstrap"
 }
 
-#' Warning detail when too few risk-ratio subsampling / m-out-of-n draws are usable
-#' (v1.0.6-TODO-137).
+# Warning detail when too few risk-ratio subsampling / m-out-of-n draws are usable
+# (v1.0.6-TODO-137).
+#
 #'
 #' @keywords internal
 #' @noRd
@@ -550,13 +558,14 @@ gcomp_rr_resampling_confidence_interval = function(self, private, family, alpha,
 	ci
 }
 
+# One copy for \code{InferenceIncidGCompAbstract} and \code{InferenceIncidKKGCompAbstract}
+# (v1.0.7-TODO-54, code-duplication audit decision \code{code-duplication-db001874c}):
+# the default null value, the log-scale bootstrap / Bayesian-bootstrap risk-ratio
+# intervals, the risk-ratio jackknife-Wald methods and the log-scale subsampling /
+# m-out-of-n pivot. Both classes add this list to their R6 \code{private} list.
+#
 #' Private risk-ratio / null-value methods shared by the incidence g-computation classes.
 #'
-#' One copy for \code{InferenceIncidGCompAbstract} and \code{InferenceIncidKKGCompAbstract}
-#' (v1.0.7-TODO-54, code-duplication audit decision \code{code-duplication-db001874c}):
-#' the default null value, the log-scale bootstrap / Bayesian-bootstrap risk-ratio
-#' intervals, the risk-ratio jackknife-Wald methods and the log-scale subsampling /
-#' m-out-of-n pivot. Both classes add this list to their R6 \code{private} list.
 #'
 #' @keywords internal
 #' @noRd
@@ -1040,4 +1049,22 @@ gcomp_incid_fit_and_cache_effects = function(self, private, estimate_only) {
 	if (!estimate_only) {
 		private$cached_values$s_beta_hat_T = if (identical(private$get_estimand_type(), "RD")) effects$se_rd else effects$rr * effects$se_log_rr
 	}
+}
+
+#' Covariate Names with an x1..xp Fallback
+#'
+#' Shared body of \code{private$get_covariate_names} in InferenceIncidGCompAbstract,
+#' InferenceOrdinalGCompMeanDiff and InferencePropGCompMeanDiff (v1.1.0-TODO-272):
+#' the column names of the covariate matrix, or \code{x1, ..., xp} when it has none.
+#'
+#' @param X covariate matrix (\code{private$get_X()}).
+#' @keywords internal
+#' @noRd
+gcomp_covariate_names = function(X){
+	p = ncol(X)
+	x_names = colnames(X)
+	if (is.null(x_names)){
+		x_names = paste0("x", seq_len(p))
+	}
+	x_names
 }

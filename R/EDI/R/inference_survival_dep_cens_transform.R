@@ -41,7 +41,7 @@ SurvivalDepCensTransformSource = list(
 		#'   unavailable for this model. The joint dependent-censoring likelihood
 		#'   takes no observation weights, and the weighted Cox fit formerly used in
 		#'   its place estimates a log hazard ratio under independent censoring, a
-		#'   different quantity from this class's log time ratio (v1.0.6-TODO-176).
+		#'   different quantity from this class's log time ratio.
 		#' @param subject_or_block_weights Subject-, block-, cluster-, or matched-set
 		#'   bootstrap weights (unused).
 		#' @param estimate_only Unused; accepted for the shared signature.

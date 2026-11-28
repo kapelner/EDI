@@ -359,6 +359,14 @@ InferencePropGCompMeanDiff = define_inference_class(
 			}
 			edi_assert_bootstrap_reimpute_not_requested(private, reimpute_missing_vals_each_resample,
 				missing(reimpute_missing_vals_each_resample), "InferencePropGCompMeanDiff")
+			# The generic CI and p-value methods call this sampler without screening arguments.
+			old_bootstrap_screening = private$bootstrap_screening_control
+			if (!is.null(old_bootstrap_screening)) {
+				if (missing(boundary_tol)) boundary_tol = old_bootstrap_screening$boundary_tol
+				if (missing(max_boundary_mass)) max_boundary_mass = old_bootstrap_screening$max_boundary_mass
+				if (missing(sep_tol)) sep_tol = old_bootstrap_screening$sep_tol
+				if (missing(min_group_n)) min_group_n = old_bootstrap_screening$min_group_n
+			}
 			if (is.null(max_resample_attempts)) max_resample_attempts = private$max_resample_attempts
 			if (should_run_asserts()) {
 				assertCount(max_resample_attempts, positive = TRUE)
@@ -372,7 +380,6 @@ InferencePropGCompMeanDiff = define_inference_class(
 				assertCount(min_group_n, positive = TRUE)
 			}
 			private$shared(estimate_only = TRUE)
-			old_bootstrap_screening = private$bootstrap_screening_control
 			private$bootstrap_screening_control = list(
 				boundary_tol = boundary_tol,
 				max_boundary_mass = max_boundary_mass,
@@ -615,13 +622,7 @@ InferencePropGCompMeanDiff = define_inference_class(
 			)
 		},
 		get_covariate_names = function(){
-			X = private$get_X()
-			p = ncol(X)
-			x_names = colnames(X)
-			if (is.null(x_names)){
-				x_names = paste0("x", seq_len(p))
-			}
-			x_names
+			gcomp_covariate_names(private$get_X())
 		},
 		set_failed_fit_cache = function(){
 			private$cached_values$summary_table = NULL
@@ -681,8 +682,6 @@ InferencePropGCompMeanDiff = define_inference_class(
 			private$set_fit_warm_start(coef_hat, "beta", fisher = mod$fisher_information)
 			
 			if (estimate_only){
-				private$gcomp_design_colnames = colnames(X_fit)
-				private$gcomp_design_j_treat = j_treat
 				return(list(
 					X = X_fit,
 					j_treat = j_treat,
@@ -690,28 +689,29 @@ InferencePropGCompMeanDiff = define_inference_class(
 					estimate_only = TRUE
 				))
 			}
-			mu_hat = inv_logit(X_fit %*% coef_hat)
-			mu_hat = pmin(pmax(as.numeric(mu_hat), .Machine$double.eps), 1 - .Machine$double.eps)
-			
-			post_fit = tryCatch(
-				gcomp_fractional_logit_post_fit_cpp(
-					X_fit = X_fit,
-					y = as.numeric(private$y),
-					coef_hat = coef_hat,
-					mu_hat = mu_hat,
-					j_treat = j_treat
-				),
-				error = function(e) NULL
-			)
-			if (is.null(post_fit)){
-				return(NULL)
-			}
+			vcov_robust = post_fit = NULL
 			coef_names = colnames(X_fit)
 			names(coef_hat) = coef_names
-			vcov_robust = post_fit$vcov
-			colnames(vcov_robust) = rownames(vcov_robust) = coef_names
-			private$gcomp_design_colnames = coef_names
-			private$gcomp_design_j_treat = j_treat
+			if (length(private$variance_fallback_methods) > 0L) {
+				mu_hat = inv_logit(X_fit %*% coef_hat)
+				mu_hat = pmin(pmax(as.numeric(mu_hat), .Machine$double.eps), 1 - .Machine$double.eps)
+				post_fit = tryCatch(
+					gcomp_fractional_logit_post_fit_cpp(
+						X_fit = X_fit,
+						y = as.numeric(private$y),
+						coef_hat = coef_hat,
+						mu_hat = mu_hat,
+						j_treat = j_treat
+					),
+					error = function(e) {
+						if (is_edi_control_condition(e)) stop(e)
+						NULL
+					}
+				)
+				if (is.null(post_fit)) return(NULL)
+				vcov_robust = post_fit$vcov
+				colnames(vcov_robust) = rownames(vcov_robust) = coef_names
+			}
 			return(list(
 				X = X_fit,
 				j_treat = j_treat,
@@ -1086,21 +1086,31 @@ InferencePropGCompMeanDiff = define_inference_class(
 			}
 			X_full = private$build_named_design_matrix()
 			fit = private$fit_fractional_logit_with_sandwich(X_full, estimate_only = estimate_only)
-			if (!is.null(fit)) {
-				private$gcomp_design_colnames = setdiff(colnames(fit$X), c("(Intercept)", "treatment"))
-				private$gcomp_design_j_treat = 2L
-			}
 			effects = if (!is.null(fit)) private$compute_standardized_effects(fit) else NULL
+			has_point_estimate = !is.null(effects) && private$effects_are_usable(effects, estimate_only = TRUE)
+			retry_variance = has_point_estimate && !estimate_only && length(private$variance_fallback_methods) > 0L &&
+				!private$effects_are_usable(effects)
 			treatment_only_fallback = FALSE
-			if (private$harden && (is.null(fit) || is.null(effects) || !private$effects_are_usable(effects, estimate_only)) && ncol(X_full) > 2L){
-				fit = private$fit_fractional_logit_with_sandwich(X_full[, 1:2, drop = FALSE], estimate_only = estimate_only)
-				treatment_only_fallback = TRUE
-				effects = if (!is.null(fit)) private$compute_standardized_effects(fit) else NULL
+			if (private$harden && ncol(X_full) > 2L && (!has_point_estimate || retry_variance)) {
+				initial_fisher = private$fit_warm_start_fisher
+				fallback_fit = private$fit_fractional_logit_with_sandwich(X_full[, 1:2, drop = FALSE], estimate_only = estimate_only)
+				fallback_effects = if (!is.null(fallback_fit)) private$compute_standardized_effects(fallback_fit) else NULL
+				if (!is.null(fallback_effects) &&
+					private$effects_are_usable(fallback_effects, estimate_only = estimate_only || !has_point_estimate)) {
+					fit = fallback_fit
+					effects = fallback_effects
+					has_point_estimate = TRUE
+					treatment_only_fallback = TRUE
+				} else if (has_point_estimate) {
+					private$set_fit_warm_start(fit$coefficients, "beta", fisher = initial_fisher)
+				}
 			}
-			if (is.null(fit) || is.null(effects) || !private$effects_are_usable(effects, estimate_only)){
+			if (!has_point_estimate) {
 				private$set_failed_fit_cache()
 				return(invisible(NULL))
 			}
+			private$gcomp_design_colnames = setdiff(colnames(fit$X), c("(Intercept)", "treatment"))
+			private$gcomp_design_j_treat = fit$j_treat
 			# v1.0.6-TODO-92: the treatment-only fallback drops every covariate; say so
 			# (drops inside the hardened QR fit warn from fit_with_hardened_qr_column_dropping()).
 			if (treatment_only_fallback) edi_warn_covariate_dropped_once(self, private, setdiff(colnames(X_full), colnames(fit$X)), "treatment_only_fallback")
@@ -1119,6 +1129,12 @@ InferencePropGCompMeanDiff = define_inference_class(
 			if (!estimate_only) {
 				private$cached_values$beta_hat_T = effects$md
 				private$cached_values$s_beta_hat_T = effects$se_md
+				if (!private$effects_are_usable(effects)) {
+					reason = "variance_cascade_exhausted"
+					private$cache_nonestimable_se(reason)
+					edi_warn_procedure_na(self, private, procedure = "the g-computation standard error",
+						reason = reason, detail = "No configured variance method produced a positive finite variance.")
+				}
 			}
 		}
 	),

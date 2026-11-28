@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# InferenceExtCIInversion's invert_gradient_ci_uniroot() (inference_ext_ci_inversion.R, spliced into
+# InferenceExtCIInversion's invert_gradient_ci_bisection() (inference_ext_ci_inversion.R, spliced into
 # InferenceAsympLik -- the only host, reached here through InferenceIncidLogRegr, one of its 13
 # direct subclasses) has two distinct nonestimable guards, neither of which had a test reference
 # anywhere:
@@ -21,13 +21,13 @@ lik_priv <- function(n = 40L, seed = 2L) {
 	list(inf = inf, priv = inf$.__enclos_env__$private)
 }
 
-test_that("invert_gradient_ci_uniroot caches 'gradient_test_unavailable' when the gradient p-value at the estimate is non-finite", {
+test_that("invert_gradient_ci_bisection caches 'gradient_test_unavailable' when the gradient p-value at the estimate is non-finite", {
 	f <- lik_priv()
 	p <- f$priv
 	unlockBinding("get_memoized_likelihood_test_pval", p)
 	p$get_memoized_likelihood_test_pval <- function(...) NA_real_
 
-	ci <- p$invert_gradient_ci_uniroot(0.05)
+	ci <- p$invert_gradient_ci_bisection(0.05)
 	expect_true(all(is.na(ci)))
 	# 2026-10-22 (TODO-116 lik-test stage): recorded as a gradient procedure failure; the Wald
 	# state is kept and the object stays estimable.
@@ -35,11 +35,11 @@ test_that("invert_gradient_ci_uniroot caches 'gradient_test_unavailable' when th
 	expect_false(f$inf$is_nonestimable())
 })
 
-test_that("invert_gradient_ci_uniroot caches 'gradient_ci_inversion_failed' when pval_invert_ci_cpp() errors", {
+test_that("invert_gradient_ci_bisection caches 'gradient_ci_inversion_failed' when pval_invert_ci_cpp() errors", {
 	f <- lik_priv(seed = 3L)
 	local_mocked_bindings(pval_invert_ci_cpp = function(...) stop("forced failure"), .package = "EDI")
 
-	ci <- f$priv$invert_gradient_ci_uniroot(0.05)
+	ci <- f$priv$invert_gradient_ci_bisection(0.05)
 	expect_length(ci, 2L)
 	# 2026-10-22 (TODO-116 lik-test stage): recorded as a gradient procedure failure; the Wald
 	# state is kept and the object stays estimable.

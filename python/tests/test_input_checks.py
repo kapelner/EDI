@@ -400,6 +400,21 @@ def test_wrong_length_raises_through_real_kernels(checks_on):
         edi_kernels.fast_lbeta(np.ones(3), np.ones(2))
 
 
+@pytest.mark.parametrize(
+    ("kernel", "message"),
+    [
+        ("fast_pchisq_upper", "'statistic', 'df' must have the same length"),
+        ("fast_lbeta", "'a', 'b' must have the same length"),
+    ],
+)
+def test_core_fast_math_rejects_mismatched_vector_lengths(kernel, message):
+    from edi_kernels import _core
+
+    fn = getattr(_core, kernel)
+    with pytest.raises(ValueError, match=message):
+        fn(np.ones(2), np.ones(3))
+
+
 def test_nan_raises_through_real_kernels_unless_checks_off():
     y = Y86.copy()
     y[2] = np.nan

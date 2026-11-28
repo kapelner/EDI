@@ -2,6 +2,18 @@
 
 > **Release:** v1.1.0-TODO-272 (`../../future_release_plans/release_v1_1_0.md`). Owner request 2026-11-26.
 >
+> **Implemented 2026-11-26 (Phases 0-3 and 5; Phase 4 is the owner's review after four runs).** Files:
+> `.github/workflows/audit-class-architecture.yml`, `.github/scripts/audits/class_architecture.py`,
+> `.github/scripts/audits/class_architecture_export.R`, `.github/prompts/audit_class_architecture{.md,.schema.json}`,
+> `R/package_metadata/audits/class_architecture_rules.json`, `.github/scripts/test_audit_class_architecture.py`
+> (25 tests), and the pre-push gate `R/EDI/tests/testthat/test-class-architecture-paired-overrides.R` with its CSV.
+> Verified locally: the unit tests, the shared module checks (`test_audit_common.py`, `test_audit_status.py`), and
+> an end-to-end `audit_run.py prepare` + `finish` on the real repo and graph (fake agent output; a bug test run in R
+> against the installed EDI and kept because it failed, two others rejected because they errored). Not yet run on
+> GitHub. The thresholds are provisional until the owner rules on
+> [DECISION-v1.1.0-TODO-272b](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-272b).
+> Differences from the design below are listed under "As built".
+>
 > **Related:**
 > - `../v1_0_6/audit_jobs_framework.md`: the framework this audit plugs into (`audit.yml`, `audit_common.py`,
 >   the `audit-notes` state branch, decisions and dismissals). Part 4's table gets a row for this audit.
@@ -101,8 +113,8 @@ class). One verdict per finding:
   testthat test that fails on the branch; the finish stage runs it under `pkgload::load_all(compile = FALSE)` and
   keeps the finding only if the test fails. The test is reported, never committed.
 
-Optional Phase 5: a rotating Opus pass, one subtree per run (survival, KK, ordinal, count, proportion, designs;
-1/6 rotation via `_rotation.py`), given that subtree's graph and asked for at most 2 restructurings with the same
+Optional Phase 5: a rotating Opus pass, one subtree per run (survival, KK, ordinal, count, proportion, incidence,
+continuous, designs, base; 1/9 rotation via `_rotation.py`), given that subtree's graph and asked for at most 2 restructurings with the same
 `refactor` fields.
 
 ### Output
@@ -125,33 +137,103 @@ Optional Phase 5: a rotating Opus pass, one subtree per run (survival, KK, ordin
 - `.github/workflows/audit-class-architecture.yml`
 - `.github/scripts/audits/class_architecture.py`, `.github/scripts/audits/class_architecture_export.R`
 - `.github/prompts/audit_class_architecture.md`, `.github/prompts/audit_class_architecture.schema.json`
-- `R/package_metadata/audits/class_architecture_rules.yml` (thresholds; the coupled pairs are in `R/EDI/tests/testthat/class_architecture_paired_overrides.csv`)
+- `R/package_metadata/audits/class_architecture_rules.json` (thresholds; the coupled pairs are in `R/EDI/tests/testthat/class_architecture_paired_overrides.csv`)
 - `.github/scripts/test_audit_class_architecture.py` (unit tests of the checks on a small fixture graph)
 - `audit.yml`: the prepare-stage EDI load input
 - a row in `../v1_0_6/audit_jobs_framework.md` Part 4
 
+## As built (2026-11-26)
+
+- **EDI is installed, not loaded over a cached `.so`.** `audit.yml` already has `install_edi` for the prepare stage, so
+  the caller sets `install_edi: true` (export) and `finish_install_edi: true` (bug tests): two installs a run in CI,
+  no new framework input. A cached `.so` stays a possible speed-up.
+- **The export is ~11-15 s and 6.8 MB** (installed EDI 1.0.5: 167 classes, 29,553 method slots, 1,994 distinct
+  bodies). Each distinct body is stored once in `texts`; component methods repeat in every class that uses them.
+  Lazy-component stubs are resolved to the real method with `load_inference_component()`, in the exporter and in
+  the pre-push test (a stub's body calls only the installer, so judging the stub would be wrong).
+- **Rules are JSON, not YAML** (`class_architecture_rules.json`): the audit framework is stdlib-only Python, which
+  has no YAML parser.
+- **Found while measuring, and handled:**
+  - R6 adds `clone()` to every cloneable generator: 147 of the first 166 redundant-override hits. Ignored
+    (`ignore_methods`).
+  - jsonlite's `auto_unbox` writes a one-element list as a bare string; read naively, a call list `"x"` became the
+    set of its characters and the paired rule flagged 4 false positives. The exporter writes lists and the module
+    reads every list field through `_aslist()`.
+  - Classes that components are built from (`source_name = "X"` in `contracts_mixins.R`, or
+    `inference_component_source_parts(X)`) have no subclasses by design: never "thin abstract"; a mixin that is a
+    component source is never "single-host". The class registry file is not a splice.
+  - Guarded calls (`is.function(private$x)`, `has_private_method("x")`, as in the wiring test) are optional, not
+    contract requirements.
+  - A child override that calls `super$<same>()` still uses the parent's version: it does not count toward
+    "defeat-parent".
+  - Pull-up candidates whose only common ancestor is the root (`Inference`, `Design`) with fewer than 3 classes are
+    left to the code-duplication audit (`pull_up_root_min_classes`), as are classes with no common ancestor.
+  - Redundant overrides are grouped per (class, ancestor): the `InferenceAsympLikStdModCache*` classes re-splice
+    whole method lists they already inherit, one cause each.
+- **Frozen IVWC classes are never candidates, but the paired rule still checks them.** The 2026-10-12 bug was in an
+  IVWC class; the rule is about correctness, like the pre-push test, which checks every class.
+- **Phase 0 counts (installed EDI 1.0.5, provisional thresholds):** 75 candidates: 33 pull-up, 12 no-op override (all
+  `initialize`), 9 defeat-parent, 7 redundant-override, 7 large-class, 3 component-set, 2 thin-abstract, 1
+  deep-chain (13 levels under `InferenceRandBootstrapCI`, deepest `InferenceKKPassThroughCompound`), 1
+  stop-override, 0 mined-pair. At 64 candidates a run the backlog clears in two weekly runs. Paired rule: 0
+  violations. Five mechanical mixin-contract findings, each checked against the source: `InferenceMixinKKGLMMShared`
+  lists `compute_standard_error_from_information_matrix` and `InferenceMixinKKPassThrough` lists
+  `object_has_private_method` but neither mixin calls them; `InferenceMixinKKGLMMShared` calls
+  `clear_nonestimable_state`, `InferenceMixinKKPassThrough` calls `supports_likelihood_tests` and
+  `InferenceMixinKKGEEShared` calls nine randomization helpers, none of them in the contracts. The existing
+  `test-mixin-contracts.R` checks only the registry's shape, so these were not caught.
+- **Tuned after the first full local run (2026-11-26, owner: "run this ci locally ... then we can tune it"):** reading
+  all 75 candidates showed three checks misreading deliberate patterns, so three filters were added (tests in
+  `test_audit_class_architecture.py`): (1) pull-up skips a method that is not written in any of the classes' own
+  sources, i.e. one shared list spliced into each (28 of 33, e.g. `get_strata_keys`, written once in
+  `design_blocking_abstract.R` and spliced into 12 design classes); (2) defeat-parent skips a parent method that is a
+  bare `stop()`, an abstract-method stub (8 of 9, e.g. `Inference$compute_estimate`, `DesignFixed$draw_ws_raw`); (3)
+  no-op override skips an `initialize` with its own roxygen block, kept for the class's constructor help page (all
+  12). Result: 27 candidates (7 redundant-override, 7 large-class, 5 pull-up, 3 component-set, 2 thin-abstract, 1
+  each defeat-parent, deep-chain, stop-override). The large-class limit stays 40.
+- **Second tuning, after a local Claude verdict pass (2026-11-27, owner):** 22 verdicts (14 intentional, 8 refactor,
+  0 bug) plus 2 Opus proposals for the proportion subtree. All 7 redundant overrides and the 1 stop() override were
+  judged intentional, so: (4) redundant-override skips a copy that is spliced in or carries its own roxygen block
+  (a documented abstract stub); (5) stop-override skips a stop() whose message says the method must be implemented
+  (an abstract contract). 27 -> 19 candidates. Pull-up (5 of 5 refactor) and thin-abstract (2 of 2) were the most
+  useful checks. The Opus pass found that `InferencePropBetaRegr` applies its 2026-11-18 exact-length warm-start
+  guard at one of five sites (line 244, `compute_estimate_with_bootstrap_weights`); the randomization refit,
+  `simulate_under_lik_null` and the likelihood-test `fit_null` take `ws_args$start_beta` at any length.
+- **Subtrees widened (2026-11-27, owner: "what about incidence and continuous?"):** the first six patterns left 48
+  of 153 non-IVWC classes in no subtree (17 incidence, 4 continuous, 27 shared base classes: `Inference`, `InferenceAsymp*`,
+  `InferenceRand*`, the bootstrap/jackknife/custom classes, `InferenceAll*`). Added `incidence` (`^InferenceIncid`),
+  `continuous` (`^InferenceContin`) and `base`, a catch-all (`"rest": true`, `subtree_members()`) that takes every
+  class no pattern matches: the shared R6 base classes (27 today, incl. the two `SimulationFramework*`) and any class
+  added later. Every non-frozen R6 class is now in some subtree by construction (test
+  `test_real_subtrees_cover_every_class`). Rotation is 1/9 (each subtree every nine weeks). The audit covers the R6
+  class graph only: R/EDI/src has one C++ inheritance (`UnweightedOrdinalRegression : FixedOrdinalRegression`) and
+  no virtual methods, so there is no C++ class structure to audit; Pattern-1 mixins are lists, judged by the mixin
+  hygiene checks, not by a subtree.
+- **Batches:** at most 64 units a run (8 Sonnet batches of 8) plus the week's subtree, which always gets its own Opus
+  batch.
+
 ## Phases
 
-- [ ] **Phase 0: measure.** Write the exporter, run it once on `main`, and report: class count, depth
-  distribution, and the raw count each check would flag at the starting thresholds. Owner picks thresholds before
-  any Claude stage is wired. Also time the export with a warm `.so` cache (target: under 2 minutes).
-- [ ] **Phase 1: mechanical audit.** Stage 2 checks, the issue, the
+- [x] **Phase 0: measure.** Done 2026-11-26 (see "As built"; export 11-15 s, no warm-cache timing needed since EDI
+  is installed). Thresholds wired provisionally, owner to confirm (DECISION-v1.1.0-TODO-272b).
+- [x] **Phase 1: mechanical audit.** Stage 2 checks, the issue, the
   graph diff, the skip rule, unit tests on a fixture graph. No Claude yet.
-- [ ] **Phase 2: verdicts.** Stage 3 with Sonnet, the prompt and schema, decisions and dismissals.
-- [ ] **Phase 3: bug confirmation.** The finish stage runs each `bug` verdict's test and drops it if the test
+- [x] **Phase 2: verdicts.** Stage 3 with Sonnet, the prompt and schema, decisions and dismissals.
+- [x] **Phase 3: bug confirmation.** The finish stage runs each `bug` verdict's test and drops it if the test
   passes.
 - [ ] **Phase 4: first month review.** After four runs, the owner reviews the verdict mix; drop or retune any check
   whose findings are almost all `intentional`.
-- [ ] **Phase 5 (optional): Opus subtree rotation.**
+- [x] **Phase 5 (optional): Opus subtree rotation.**
 
 ## Open questions for the owner
 
 1. ~~Should the paired-override rules also run in pre-push?~~ Decided 2026-11-26 (owner): yes; see
    [DECISION-v1.1.0-TODO-272](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-272). Done:
    `R/EDI/tests/testthat/test-class-architecture-paired-overrides.R`. The hand-kept pairs therefore live in
-   `R/EDI/tests/testthat/class_architecture_paired_overrides.csv` (not in `class_architecture_rules.yml`, which keeps
+   `R/EDI/tests/testthat/class_architecture_paired_overrides.csv` (not in `class_architecture_rules.json`, which keeps
    the thresholds); the weekly audit reads that CSV and adds the mined pairs.
-2. Thresholds (chain depth, repeated component-set size, large-class method counts): set after Phase 0.
+2. Thresholds: wired provisionally after Phase 0; owner decision pending:
+   [DECISION-v1.1.0-TODO-272b](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-272b).
 
 ## Done when
 

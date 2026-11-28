@@ -22,14 +22,14 @@
 #'     units, one subject grouped by its stratum (\code{"observation_within_block"})
 #'     instead: with few blocks in a stratum the permuted-block jackknife-Wald test
 #'     rejected a true null too often (about 0.06 at a nominal 0.05 with 3-9 blocks in
-#'     the smallest stratum, against 0.05-0.055 deleting single subjects; v1.0.7-TODO-122);
+#'     the smallest stratum, against 0.05-0.055 deleting single subjects);
 #'   \item \code{\link[EDI:DesignFixedBlocking]{DesignFixedBlocking}}: one subject,
 #'     grouped by its stratum (\code{"observation_within_block"});
 #'   \item \code{\link[EDI:ObservationalDesignBlocks]{ObservationalDesignBlocks}}: one whole
 #'     block (\code{"block"}, right for matched sets and clusters) when there are at least
 #'     5 blocks; with fewer, one subject grouped by its block as a stratum
 #'     (\code{"observation_within_block"}), since leave-one-block-out would have too few
-#'     units (v1.0.6-TODO-165);
+#'     units;
 #'   \item other blocking designs: one whole block (\code{"block"});
 #'   \item all other designs: one subject (\code{"observation"}).
 #' }
@@ -73,7 +73,7 @@
 #' ordinary unstratified bias \eqn{(N - 1)(\bar\theta - \hat\theta)}, which also counts the
 #' spread of the outcome between strata. For a linear estimator (a difference in means)
 #' both are 0; for a nonlinear one with strongly different strata the bias correction can
-#' be too large (v1.0.6-TODO-165). The jackknife-Wald test and interval are centred at the
+#' be too large. The jackknife-Wald test and interval are centred at the
 #' bias-corrected estimate.
 #' The strata are fixed by the design and treatment is randomized within them, so only
 #' the within-stratum spread of the replicates enters the variance. A stratum with a
@@ -83,14 +83,14 @@
 #' unstratified units and, since EDI 1.0.6, the t distribution with
 #' \eqn{\sum_h (n_h - 1)} degrees of freedom (the degrees of freedom of the stratified
 #' variance) for the stratified units \code{"permuted_block"} and
-#' \code{"observation_within_block"} (v1.0.6-TODO-165: on SPBR with about 31 degrees of
+#' \code{"observation_within_block"} (on SPBR with about 31 degrees of
 #' freedom the normal-reference 95\% interval covered 0.930 and the t interval 0.943).
 #' They are \code{NA} when the variance has fewer than 4 degrees of freedom
 #' (\eqn{G - 1}, or \eqn{\sum_h (n_h - 1)} for the stratified units).
 #'
 #' Before EDI 1.0.6 the automatic unit on SPBR and \code{DesignFixedBlocking} was the
 #' block, which on these designs is the stratum, so a replicate deleted a whole stratum
-#' and the jackknife had only 2-4 units (v1.0.6-TODO-1).
+#' and the jackknife had only 2-4 units.
 #'
 #' \strong{BCa acceleration.} The BCa bootstrap interval and p-value of the nonparametric
 #' bootstrap take their acceleration from the same jackknife. On the stratified units it is
@@ -587,10 +587,13 @@ edi_warn_jackknife_na = function(self, private, method, fallback_reason = "jackk
 		private$cached_values$jackknife_na_specific_reason = why
 	}
 	detail = switch(why,
+		# v1.0.7-TODO-156: separation is one possible cause, not the only one.
 		jackknife_extreme_summary = paste0("The jackknife bias exceeds twice its standard error, or the jackknife ",
-			"estimate or standard error is extreme; this is typical when the full-data fit is at or near separation ",
-			"(e.g. one arm almost entirely in one outcome category), where no finite estimate is trustworthy."),
-		jackknife_extreme_finite_estimates = "Some leave-one-unit-out estimates are extreme (near separation).",
+			"estimate or standard error is extreme, so the jackknife summary is not trustworthy. Possible causes: ",
+			"a full-data fit at or near separation (e.g. one arm almost entirely in one outcome category), a few ",
+			"highly influential units, or an estimator that is not smooth enough for the delete-1 jackknife."),
+		jackknife_extreme_finite_estimates = paste0("Some leave-one-unit-out estimates are extreme (e.g. near ",
+			"separation, or a highly influential unit)."),
 		jackknife_full_data_separation = paste0("The full-data fit is (quasi-)completely separated (fitted ",
 			"probabilities numerically 0 or 1), so the estimate and every leave-one-unit-out estimate are where the ",
 			"fitter stopped, and the jackknife bias and standard error are not meaningful. Use a randomization test ",

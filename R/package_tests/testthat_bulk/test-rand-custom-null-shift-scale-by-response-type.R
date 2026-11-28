@@ -14,7 +14,7 @@ library(EDI)
 # A custom statistic that reproduces a built-in class's statistic must now give
 # that class's draws, p-values and survival CI.
 
-rand_custom_shift_fixture = function(response_type, seed = 5L, n = 60L) {
+rand_custom_shift_fixture = function(response_type, seed = 5L, n = 60L, positive_counts = FALSE) {
 	set.seed(seed)
 	X = data.frame(x1 = rnorm(n))
 	d = DesignFixedBernoulli$new(n = n, response_type = response_type, verbose = FALSE)
@@ -27,7 +27,9 @@ rand_custom_shift_fixture = function(response_type, seed = 5L, n = 60L) {
 		cz = et > fu
 		d$add_all_subject_responses(ys = ifelse(cz, NA, et), y_Ls = ifelse(cz, fu, NA), y_Rs = ifelse(cz, Inf, NA))
 	} else if (response_type == "count") {
-		d$add_all_subject_responses(rpois(n, exp(1 + 0.5 * w)))
+		y = rpois(n, exp(1 + 0.5 * w))
+		if (positive_counts) y = pmax(1L, y)
+		d$add_all_subject_responses(y)
 	} else if (response_type == "proportion") {
 		d$add_all_subject_responses(plogis(rnorm(n, 0.5 * w)))
 	} else {
@@ -64,7 +66,8 @@ for (response_type in names(rand_custom_shift_cases)) local({
 	case = rand_custom_shift_cases[[rt]]
 	test_that(paste0("InferenceRandCustom nonzero-delta draws and p-values match the built-in class on ", rt), {
 		if (rt == "survival") skip_if_not_installed("survival")
-		fx = rand_custom_shift_fixture(rt)
+		# An explicit log transform requires strictly positive responses.
+		fx = rand_custom_shift_fixture(rt, positive_counts = rt == "count")
 		b = case$builtin()$new(fx$des)
 		cu = InferenceRandCustom$new(fx$des, custom_randomization_statistic_function = case$stat(fx$x1))
 		expect_equal(cu$compute_estimate(), b$compute_estimate(), tolerance = case$tol)
@@ -85,6 +88,44 @@ for (response_type in names(rand_custom_shift_cases)) local({
 			b$compute_rand_two_sided_pval(r = 49L, delta = 0.3, show_progress = FALSE)
 		)
 	})
+})
+
+test_that("the default custom count shift preserves zeros and rounds each multiplicative step", {
+	fx = rand_custom_shift_fixture("count")
+	y = fx$des$get_y()
+	y[1L] = 0L
+	fx$des$add_all_subject_responses(y)
+	w = fx$des$get_w()
+	delta = 0.6
+	stat = function(y, w, dead) mean(y[w == 1]) - mean(y[w == 0])
+	inf = InferenceRandCustom$new(fx$des, custom_randomization_statistic_function = stat)
+	set.seed(38)
+	draws = replicate(30L, sample(w))
+	null_counts = round(y / exp(delta * w))
+	reference = apply(draws, 2L, function(assignment) {
+		stat(round(null_counts * exp(delta * assignment)), assignment, NULL)
+	})
+	observed = stat(y, w, NULL)
+	expected = min(1, 2 * (1 + min(sum(reference >= observed), sum(reference <= observed))) / (length(reference) + 1))
+	expect_equal(inf$compute_rand_two_sided_pval(
+		r = ncol(draws), delta = delta, permutations = draws, show_progress = FALSE
+	), expected)
+	expect_error(inf$compute_rand_two_sided_pval(
+		r = ncol(draws), delta = delta, transform_responses = "log", permutations = draws, show_progress = FALSE
+	), "strictly positive responses.*Offending response values: 0")
+})
+
+test_that("custom count and proportion randomization CIs explain the estimand-scale refusal", {
+	topics = c(count = "InferenceCountPoisson", proportion = "InferencePropFractionalLogit")
+	for (response_type in names(topics)) {
+		fx = rand_custom_shift_fixture(response_type)
+		stat = function(y, w, dead) mean(y[w == 1]) - mean(y[w == 0])
+		inf = InferenceRandCustom$new(fx$des, custom_randomization_statistic_function = stat)
+		expect_error(
+			inf$compute_rand_confidence_interval(r = 41L, show_progress = FALSE),
+			paste0("InferenceRandCustom with ", response_type, " responses: .*raw response scale.*[?]", topics[[response_type]])
+		)
+	}
 })
 
 test_that("InferenceRandCustom survival randomization CI matches the built-in Weibull class", {

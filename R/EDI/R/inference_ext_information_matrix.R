@@ -7,7 +7,7 @@
 #' likelihood-backed inference. The information preference
 #' (\code{set_information_preference()}) drives the score (Rao) test and score
 #' CI only; Wald standard errors always use the observed information
-#' (v1.0.6-TODO-156, owner decision 2026-11-19, Efron and Hinkley 1978). Requires code{get_likelihood_test_spec()} and
+#' (owner decision 2026-11-19, Efron and Hinkley 1978). Requires code{get_likelihood_test_spec()} and
 #' code{get_default_information_source()} private methods, as well as
 #' code{information_preference} and code{information_source_used} private
 #' fields, all provided by the host class.
@@ -38,10 +38,10 @@ InferenceExtInformationMatrix = list(
 				tryCatch({
 					if (!is.null(spec$fisher_information)) {
 						spec$fisher_information(fit)
-					} else if (!is.null(fit$fisher_information)) {
-						fit$fisher_information
-					} else if (identical(fit$information_type %||% "", "fisher") && !is.null(fit$information)) {
-						fit$information
+					} else if (!is.null(fit[["fisher_information"]])) {
+						fit[["fisher_information"]]
+					} else if (identical(fit[["information_type"]] %||% "", "fisher") && !is.null(fit[["information"]])) {
+						fit[["information"]]
 					} else {
 						NULL
 					}
@@ -52,10 +52,10 @@ InferenceExtInformationMatrix = list(
 				tryCatch({
 					if (!is.null(spec$observed_information)) {
 						spec$observed_information(fit)
-					} else if (!is.null(fit$observed_information)) {
-						fit$observed_information
-					} else if (identical(fit$information_type %||% "", "observed") && !is.null(fit$information)) {
-						fit$information
+					} else if (!is.null(fit[["observed_information"]])) {
+						fit[["observed_information"]]
+					} else if (identical(fit[["information_type"]] %||% "", "observed") && !is.null(fit[["information"]])) {
+						fit[["information"]]
 					} else {
 						NULL
 					}
@@ -67,7 +67,7 @@ InferenceExtInformationMatrix = list(
 					if (!is.null(spec$information)) {
 						spec$information(fit)
 					} else {
-						fit$information
+						fit[["information"]]
 					}
 				}, error = function(e) NULL)
 			}

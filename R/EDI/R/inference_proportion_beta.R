@@ -1,3 +1,43 @@
+# Shared by InferencePropBetaRegr (below) and
+# InferencePropZeroOneInflatedBetaRegr (inference_proportion_zero_one_inflated_beta.R,
+# collated after this file), which composed the same components and declared the
+# same overrides inline (v1.1.0-TODO-272 class-architecture audit). ZOIB adds
+# "get_bootstrap_worker_spec" to the private overrides. Override names are used
+# as sets by define_inference_class(), so their order does not matter. The
+# `components =` vectors stay literal in each define_inference_class() call:
+# test-registry-component-drift.R reads them statically from the source.
+prop_beta_family_overrides = list(
+	public = c(
+		"compute_estimate", "compute_rand_two_sided_pval",
+		"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
+		"get_supported_testing_types", "set_testing_type", "compute_estimate_with_bootstrap_weights"
+	),
+	private = c(
+		"compute_treatment_estimate_during_randomization_inference",
+		"supports_likelihood_tests", "supports_reusable_bootstrap_worker",
+		"generate_mod", "get_likelihood_test_spec",
+		"supports_lik_ratio_param_bootstrap", "simulate_under_lik_null",
+		"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
+		"mark_jackknife_nonestimable_if_block_unsupported",
+		"create_bootstrap_worker_state", "load_bootstrap_sample_into_worker",
+		"compute_bootstrap_worker_estimate", "get_supported_testing_types_impl",
+		"get_standard_error", "get_degrees_of_freedom", "make_warm_fit_null_wrapper",
+		"compute_likelihood_test_two_sided_pval", "compute_score_two_sided_pval_impl",
+		"compute_gradient_two_sided_pval_impl", "compute_lik_ratio_two_sided_pval_impl",
+		"supports_bartlett_likelihood_ratio_approx", "get_bartlett_factor_approx",
+		"get_complexity_tier", "get_supported_estimands_impl"
+	)
+)
+
+# Shared private get_supported_estimands_impl for both classes: every class
+# composing MarginalEstimand supports only "conditional" by default; these two
+# add the g-computation marginal mean difference on the response's natural
+# (proportion) scale. See each class's private list for why only
+# "marginal_mean_diff" is wired.
+prop_beta_family_get_supported_estimands_impl = function(){
+	c("conditional", "marginal_mean_diff")
+}
+
 #' Beta Regression Inference for Proportion Responses
 #'
 #' Fits Ferrari and Cribari-Neto's (2004) beta regression for proportion
@@ -121,28 +161,7 @@ InferencePropBetaRegr = define_inference_class(
 		"MarginalEstimand"
 	),
 	metadata = list(likelihood_tier = "full"),
-	overrides = list(
-		public = c(
-			"compute_estimate", "compute_rand_two_sided_pval",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
-			"get_supported_testing_types", "set_testing_type", "compute_estimate_with_bootstrap_weights"
-		),
-		private = c(
-			"compute_treatment_estimate_during_randomization_inference",
-			"supports_likelihood_tests", "supports_reusable_bootstrap_worker",
-			"generate_mod", "get_likelihood_test_spec",
-			"supports_lik_ratio_param_bootstrap", "simulate_under_lik_null",
-			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
-			"mark_jackknife_nonestimable_if_block_unsupported",
-			"create_bootstrap_worker_state", "load_bootstrap_sample_into_worker",
-			"compute_bootstrap_worker_estimate", "get_supported_testing_types_impl",
-			"get_standard_error", "get_degrees_of_freedom", "make_warm_fit_null_wrapper",
-			"compute_likelihood_test_two_sided_pval", "compute_score_two_sided_pval_impl",
-			"compute_gradient_two_sided_pval_impl", "compute_lik_ratio_two_sided_pval_impl",
-			"supports_bartlett_likelihood_ratio_approx", "get_bartlett_factor_approx",
-			"get_complexity_tier", "get_supported_estimands_impl"
-		)
-	),
+	overrides = prop_beta_family_overrides,
 	public = list(
 		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize inference for the beta regression model
@@ -235,13 +254,7 @@ InferencePropBetaRegr = define_inference_class(
 						n_params = ncol(X_fit) + 1L
 						ws_args = private$get_backend_warm_start_args(n_params)
 						start_params = ws_args$start_params
-						start_beta = if (!is.null(start_params) && length(start_params) >= ncol(X_fit)) {
-							start_params[seq_len(ncol(X_fit))]
-						} else {
-							ws_args$start_beta
-						}
-						# See generate_mod(): a start sized for another column set is no warm start.
-						if (length(start_beta) != ncol(X_fit)) start_beta = NULL
+						start_beta = private$beta_regr_warm_start_beta(ws_args, ncol(X_fit))
 						start_phi = if (!is.null(start_params) && length(start_params) >= n_params) {
 							exp(start_params[n_params])
 						} else {
@@ -335,9 +348,7 @@ InferencePropBetaRegr = define_inference_class(
 		# enter the mean), unlike the ZOIB mixture family (TODO-4) where the
 		# marginal mean also has to fold in separate zero/one-inflation
 		# submodels.
-		get_supported_estimands_impl = function(){
-			c("conditional", "marginal_mean_diff")
-		},
+		get_supported_estimands_impl = prop_beta_family_get_supported_estimands_impl,
 		# Standard error of beta_hat_T under the current estimand. Under
 		# "conditional", prefers the information-matrix-based SE when
 		# available; under a marginal estimand, always the delta-method SE
@@ -402,20 +413,7 @@ InferencePropBetaRegr = define_inference_class(
 			}
 			n_params = ncol(X) + 1L
 			ws_args = private$get_backend_warm_start_args(n_params)
-			# ws_args$start_beta is drawn from either the "beta"-type cache
-			# (length ncol(X)) or, via %||% fallback, the "params"-type cache
-			# (length ncol(X)+1, coefficients with log(phi) appended) -- the
-			# cross-call warm start this function itself writes below via
-			# set_fit_warm_start(..., "params", ...). fast_beta_regression_cpp's
-			# warm_start_beta argument requires exactly ncol(X) (no phi), so the
-			# "params" case must be sliced down to its coefficient prefix; same
-			# fix as compute_estimate_with_bootstrap_weights() above.
-			start_params = ws_args$start_params
-			start_beta = if (!is.null(start_params) && length(start_params) >= ncol(X)) {
-				start_params[seq_len(ncol(X))]
-			} else {
-				ws_args$start_beta
-			}
+			start_beta = private$beta_regr_warm_start_beta(ws_args, ncol(X))
 			# v1.0.6-TODO-135: under estimand = "marginal_mean_diff" the statistic is
 			# the g-computation mean difference (below), and the reused worker computes
 			# it through compute_estimate(), which refits phi; refit phi here too so the
@@ -465,17 +463,8 @@ InferencePropBetaRegr = define_inference_class(
 			j      = spec$j
 			
 			# Parametric bootstrap: use observed fit as anchor for the full fit.
-			# ws_args$start_beta can fall back to the "params"-type cache
-			# (coefficients + log(phi), length ncol(X_fit)+1); slice it down to
-			# the coefficient prefix before using it as warm_start_beta, same
-			# fix as compute_treatment_estimate_during_randomization_inference().
 			ws_args = private$get_backend_warm_start_args(ncol(X_fit) + 1L)
-			start_beta_full = ws_args$start_params
-			start_beta_full = if (!is.null(start_beta_full) && length(start_beta_full) >= ncol(X_fit)) {
-				start_beta_full[seq_len(ncol(X_fit))]
-			} else {
-				ws_args$start_beta
-			}
+			start_beta_full = private$beta_regr_warm_start_beta(ws_args, ncol(X_fit))
 			full_res = tryCatch(
 				fast_beta_regression_cpp(
 					X = X_fit, y = y_sim,
@@ -525,15 +514,7 @@ InferencePropBetaRegr = define_inference_class(
 				full_fit = private$cached_mod,
 				fit_null = function(delta, start = NULL){
 					ws_args = private$get_backend_warm_start_args(ncol(X_fit) + 1L)
-					# Same ws_args$start_beta length hazard as the other call sites
-					# above: fall back to the "params" cache's coefficient prefix,
-					# not the raw (possibly phi-appended) vector.
-					ws_start_beta = ws_args$start_params
-					ws_start_beta = if (!is.null(ws_start_beta) && length(ws_start_beta) >= ncol(X_fit)) {
-						ws_start_beta[seq_len(ncol(X_fit))]
-					} else {
-						ws_args$start_beta
-					}
+					ws_start_beta = private$beta_regr_warm_start_beta(ws_args, ncol(X_fit))
 					res = fast_beta_regression_cpp(
 						X_fit, y,
 						fixed_idx = j_treat, fixed_values = delta,
@@ -584,16 +565,9 @@ InferencePropBetaRegr = define_inference_class(
 				fit_fun = function(X_fit){
 					n_params = ncol(X_fit) + 1L
 					ws_args = private$get_backend_warm_start_args(n_params)
-					# The lookup is keyed on n_params = ncol(X_fit) + 1, so a cached
-					# coefficient vector from a fit with ONE MORE column (the parent's
-					# full design, when QR dropped a column on a resampled draw) comes
-					# back as start_beta with the wrong length. The kernel rejects it,
-					# the fit returns NULL, and the hardened QR loop then drops a real
-					# covariate (2026-11-18: a leave-one-block-out jackknife draw fitted
-					# x only, not x + s, so the worker estimate was off by 1e-3).
-					# Only a start of exactly ncol(X_fit) is a warm start here.
-					start_beta = ws_args$start_beta
-					if (length(start_beta) != ncol(X_fit)) start_beta = NULL
+					# No "params" prefix here (unchanged behavior): only an exact-length
+					# start_beta is used; see beta_regr_warm_start_beta().
+					start_beta = private$beta_regr_warm_start_beta(ws_args, ncol(X_fit), use_params_prefix = FALSE)
 					if (estimate_only) {
 						res = fast_beta_regression_cpp(
 							X_fit, y_san,
@@ -634,41 +608,25 @@ InferencePropBetaRegr = define_inference_class(
 					X = attempt$X,
 					j_treat = which(attempt$keep == 2L)
 				)
-				# 2026-08-24 (marginal_estimand_report.md TODO-9): stash the
-				# exact fitting design matrix and the mean-submodel coefficient
-				# covariance (attempt$fit$fisher_information is sized to the
-				# mean coefficients only -- see the ssq_b_2 = vcov[2,2] use
-				# above, not the joint [b, log_phi] vector) so the
-				# marginal-estimand g-computation path (private$compute_
-				# marginal_estimand_estimate()) is a pure post-fit transform,
-				# no refit -- same convention as InferenceIncidLogRegr/
-				# InferenceCountPoisson's mod$X/mod$vcov.
+				# Keep the fitting design and mean-coefficient covariance for
+				# marginal g-computation without refitting the model.
 				attempt$fit$X = attempt$X
 				attempt$fit$vcov = if (!is.null(attempt$fit$fisher_information)) {
 					tryCatch({
-						# fisher_information is sized to the JOINT [b, log_phi]
-						# parameter vector (verified: ncol/nrow == length(b) + 1),
-						# but mod$b is the mean-submodel coefficients alone --
-						# invert the full joint information matrix (correct;
-						# inverting the mean-only submatrix directly would ignore
-						# b/log_phi correlation) and then take only the
-						# length(b) x length(b) leading block, matching mod$b's
-						# order/length exactly.
 						fi = attempt$fit$fisher_information
-						# rcond() is a portable, BLAS/LAPACK-build-independent proxy
-						# for "too close to singular to trust the inverse" --
-						# relying on solve() alone to throw is not: whether a
-						# near-singular matrix throws or silently returns a
-						# finite-but-meaningless inverse depends on the LAPACK
-						# backend (observed 2026-09-22: this class's own degenerate
-						# fixture -- constant response, constant covariate --
-						# solves cleanly on one R build and throws on another).
-						p_b = length(attempt$fit$b)
-						if (!is.finite(rcond(fi)) || rcond(fi) < sqrt(.Machine$double.eps)) {
-							NULL
-						} else {
-							v = solve(fi)[seq_len(p_b), seq_len(p_b), drop = FALSE]
-							if (all(is.finite(v))) v else NULL
+						diagonal = diag(fi)
+						# Check conditioning after removing parameter units. Invert the
+						# joint [b, log_phi] information before taking the mean block
+						# so the covariance accounts for the fitted precision.
+						if (all(is.finite(diagonal) & diagonal > 0)) {
+							scaled_information = stats::cov2cor(fi)
+							reciprocal_condition = rcond(scaled_information)
+							if (is.finite(reciprocal_condition) && reciprocal_condition >= sqrt(.Machine$double.eps)) {
+								mean_indices = seq_along(attempt$fit$b)
+								v = solve(scaled_information)[mean_indices, mean_indices, drop = FALSE] /
+									tcrossprod(sqrt(diagonal[mean_indices]))
+								if (all(is.finite(v))) v else NULL
+							}
 						}
 					}, error = function(e) NULL)
 				} else NULL
@@ -677,14 +635,31 @@ InferencePropBetaRegr = define_inference_class(
 			}
 			attempt$fit
 		},
-		build_design_matrix = function(){
-			X_cov = private$get_X()
-			if (is.null(X_cov) || ncol(X_cov) == 0) {
-				X = cbind(`(Intercept)` = 1, treatment = private$w)
+		# The mean-coefficient warm start for a fit on n_coef columns, from
+		# ws_args = get_backend_warm_start_args(n_coef + 1). That lookup can return
+		# the "params" cache (coefficients with log(phi) appended, length n_coef + 1),
+		# which is sliced to its coefficient prefix (use_params_prefix = TRUE), or a
+		# "beta" cache of length n_coef + 1: the coefficients of a fit with ONE MORE
+		# column (the parent's full design when QR dropped a column on a resampled
+		# draw, whose warm-start writes are blocked). fast_beta_regression_cpp()
+		# stops on a warm_start_beta that is not exactly ncol(X) long, so any other
+		# length is no warm start (NULL). Without that guard a leave-one-block-out
+		# jackknife draw fitted x only, not x + s (2026-11-18, generate_mod()), and a
+		# bootstrap-randomization draw that made a rare covariate constant errored
+		# in the randomization refit, the likelihood-test null fit and the
+		# parametric null simulation (v1.1.0-TODO-272).
+		beta_regr_warm_start_beta = function(ws_args, n_coef, use_params_prefix = TRUE){
+			start_params = ws_args$start_params
+			start_beta = if (isTRUE(use_params_prefix) && !is.null(start_params) && length(start_params) >= n_coef) {
+				start_params[seq_len(n_coef)]
 			} else {
-				X = cbind(`(Intercept)` = 1, treatment = private$w, X_cov)
+				ws_args$start_beta
 			}
-			X
+			if (length(start_beta) != n_coef) return(NULL)
+			start_beta
+		},
+		build_design_matrix = function(){
+			intercept_treatment_covariate_design_matrix(private$get_X(), private$w)
 		}
 	)
 )

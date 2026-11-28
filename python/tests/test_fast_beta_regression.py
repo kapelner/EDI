@@ -9,12 +9,7 @@ binding layer itself (argument marshaling, defaults, dict field conversion)
 and the EDI_CORE_ONLY compiled path (this extension links fetched Eigen +
 LBFGSpp, not the R build's RcppEigen/RcppNumerical).
 
-Note: res["neg_loglik"] is always NaN for this kernel, same root cause as
-fast_neg_bin -- ModelResult's neg_ll field is never populated in
-R/EDI/src/fast_beta_regression.cpp (R's own $neg_loglik is computed
-separately and never flows through the ModelResult struct the Python
-binding reads from). Not a binding bug; this test does not assert on it.
-res["dispersion"] carries the real value (R's $phi).
+res["dispersion"] carries R's $phi.
 
 The expected values below were computed once via:
     EDI:::fast_beta_regression_cpp(X, y, estimate_only = FALSE)
@@ -50,6 +45,7 @@ def _synthetic_data():
 #   EDI:::fast_beta_regression_cpp(X, y, estimate_only = FALSE)
 R_B = np.array([0.156834383591728, 0.635923722518058, 0.191089027510867])
 R_DISPERSION = 8.75339119583672  # R's $phi
+R_NEG_LOGLIK = -95.516475061820216
 
 
 def test_matches_r_fixture():
@@ -62,6 +58,7 @@ def test_matches_r_fixture():
     assert res["converged"] is True
     assert res["b"] == pytest.approx(R_B, abs=ATOL, rel=RTOL)
     assert res["dispersion"] == pytest.approx(R_DISPERSION, abs=ATOL, rel=RTOL)
+    assert res["neg_loglik"] == pytest.approx(R_NEG_LOGLIK, abs=ATOL, rel=RTOL)
 
 
 def test_result_shape_and_types():
@@ -79,3 +76,4 @@ def test_estimate_only_true_still_returns_b():
     res = fast_beta_regression(X, y, estimate_only=True)
 
     assert res["b"] == pytest.approx(R_B, abs=1e-6, rel=1e-6)
+    assert res["neg_loglik"] == pytest.approx(R_NEG_LOGLIK, abs=ATOL, rel=RTOL)

@@ -30,8 +30,7 @@ jackknife-Wald results would be \code{NA}), so the automatic unit is one subject
 blocks acting as strata (\code{unit = "observation_within_block"}; the stratified
 jackknife of Wolter 2007, Sec. 4.5, formulas in
 \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}), with the t reference on
-\eqn{\sum_h (n_h - 1)} degrees of freedom. Either unit can be requested explicitly
-(v1.0.6-TODO-165).
+\eqn{\sum_h (n_h - 1)} degrees of freedom. Either unit can be requested explicitly.
 
 \strong{No auto-derived n.} Unlike plain \code{ObservationalDesign}, \code{n} is not a
 constructor argument here at all -- it is always \code{length(m)}, since a block
@@ -115,6 +114,11 @@ des$assign_w_to_all_subjects(w_precomputed = c(1, 0, 1, 0, 1, 0))
   <li><a href='../../EDI/html/Design.html#method-Design-transform_y'><code>Design$transform_y()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-unavailable_inference_classes_due_to_missing_packages'><code>Design$unavailable_inference_classes_due_to_missing_packages()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-warm_all_subject_data_cache'><code>Design$warm_all_subject_data_cache()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from DesignFixedBlockedCluster</summary>
+<ul>
+  <li><a href='../../EDI/html/DesignFixedBlockedCluster.html#method-DesignFixedBlockedCluster-set_m'><code>DesignFixedBlockedCluster$set_m()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}

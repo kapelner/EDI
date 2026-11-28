@@ -2,11 +2,14 @@
 #'
 #' Provides \code{compute_rand_confidence_interval()} via Zhang's combined
 #' test-inversion method for both Bernoulli (\eqn{m = 0}) and KK
-#' matching-on-the-fly designs (\eqn{m > 0}). Composed into exactly one class
-#' (\code{InferenceAbstractQuantileRandCI}) as a factory component.
+#' matching-on-the-fly designs (\eqn{m > 0}).
 #'
-#' Registered as the \code{QuantileRandomizationCI} component and composed into
-#' \code{InferenceAbstractQuantileRandCI}, its only host.
+#' Registered as the \code{QuantileRandomizationCI} component. It has no direct
+#' host class: it reaches \code{InferenceContinKKQuantileRegrIVWC} and
+#' \code{InferencePropKKQuantileRegrIVWC} as a dependency of the
+#' \code{KKQuantileRegrIVWC} component (the former single host,
+#' \code{InferenceAbstractQuantileRandCI}, had no subclasses and was deleted
+#' under v1.1.0-TODO-272).
 #' The capability flag \code{private$quantile_rand_ci} is set to \code{TRUE}.
 #'
 #' @keywords internal

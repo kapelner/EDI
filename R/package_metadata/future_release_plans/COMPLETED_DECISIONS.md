@@ -12,15 +12,32 @@ added. Before reopening or re-arguing a choice, check this file. Order: releases
 TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-11-26.
+Last updated 2026-11-27.
 
 ## Summary
 
 | Decision | TODO | Ruling in one line | Date |
 |---|---|---|---|
+| [DECISION-v4.0.0-TODO-3](#DECISION-v4.0.0-TODO-3) | [v4.0.0-TODO-3](release_v4_0_0.md) | go: schedule parametric joint multivariate models (plan TODO-5) for v4.0.0, after Levels 1-2 ship | 2026-11-26 |
+| [DECISION-v3.0.0-TODO-16](#DECISION-v3.0.0-TODO-16) | [v3.0.0-TODO-16](release_v3_0_0.md) | continuous treatments: yes, parametric-only first; second wave = design-known dose-density weighting (estimated GPS only for observational designs) | 2026-11-26 |
+| [DECISION-v3.0.0-TODO-11](#DECISION-v3.0.0-TODO-11) | [v3.0.0-TODO-11](release_v3_0_0.md) | inference plots: prioritized subset first (proving batch, then count / ordinal / beta, survival after the KM-plot plan, the rest last); no IVWC plots; refresh the roster | 2026-11-26 |
+| [DECISION-v3.0.0-TODO-7](#DECISION-v3.0.0-TODO-7) | [v3.0.0-TODO-7](release_v3_0_0.md) | `theme_edi()` / `edi_palette()` pulled forward to v1.3.0 (v1.3.0-TODO-8) with the `InferenceSuite` retrofit, `theme_minimal()` base, Okabe-Ito palette and a no-hard-coded-colors check | 2026-11-26 |
+| [DECISION-v3.0.0-TODO-1](#DECISION-v3.0.0-TODO-1) | [v3.0.0-TODO-1](release_v3_0_0.md) | Bayesian: yes; Stan-free Laplace phase 0 inside EDI first, then the Stan phases in a companion package on `rstan` + `rstantools` (precompiled, all-CRAN); `cmdstanr` in Suggests only as fallback | 2026-11-27 |
+| [DECISION-v2.0.0-TODO-6h](#DECISION-v2.0.0-TODO-6h) | [v2.0.0-TODO-6h](release_v2_0_0.md) | `ModelSelection` Phase B (response-type coverage) moved to v1.4.0 (v1.4.0-TODO-21), after Phase A | 2026-11-27 |
 | [DECISION-v2.0.0-TODO-6f](#DECISION-v2.0.0-TODO-6f) | [v2.0.0-TODO-6f](release_v2_0_0.md) | e-value safe testing shelved (no mid-stream candidate addition in EDI) | 2026-09-09 |
 | [DECISION-v2.0.0-TODO-6g](#DECISION-v2.0.0-TODO-6g) | [v2.0.0-TODO-6g](release_v2_0_0.md) | ModelDiagnostics contract and pilot ship in 1.x (in-sample checks need no fold substrate) | 2026-09-05 |
 | [DECISION-v2.0.0-TODO-6i](#DECISION-v2.0.0-TODO-6i) | [v2.0.0-TODO-6i](release_v2_0_0.md) | ModelDiagnostics pilot cut to the Incidence GLM family; the other eight families move to v2.0.0 | 2026-10-22 |
+| [DECISION-v2.0.0-TODO-1h](#DECISION-v2.0.0-TODO-1h) | [v2.0.0-TODO-1](release_v2_0_0.md) | No: nominal is not implemented as a response type; do its TODO-1b instead (a one-vs-rest recode vignette section); amended 2026-11-27: a true multinomial (nominal) response type goes to v4.0.0 (v4.0.0-TODO-6) | 2026-11-27 |
+| [DECISION-v2.0.0-TODO-1g](#DECISION-v2.0.0-TODO-1g) | [v2.0.0-TODO-1](release_v2_0_0.md) | Defer until the multivariate, longitudinal and censored-ordinal response types ship | 2026-11-27 |
+| [DECISION-v2.0.0-TODO-1f](#DECISION-v2.0.0-TODO-1f) | [v2.0.0-TODO-1](release_v2_0_0.md) | Defer until the multivariate, longitudinal and censored-ordinal response types ship; the log-ratio-transform route is the starting point if pursued | 2026-11-27 |
+| [DECISION-v2.0.0-TODO-1e](#DECISION-v2.0.0-TODO-1e) | [v2.0.0-TODO-1](release_v2_0_0.md) | First wave = DBCD / ERADE (plan TODO-2) and Thompson / exploration sampling with burn-in and caps (TODO-3); replay may see responses (the contract change); after sequential inference | 2026-11-27 |
+| [DECISION-v2.0.0-TODO-1d](#DECISION-v2.0.0-TODO-1d) | [v2.0.0-TODO-1](release_v2_0_0.md) | Go, with the plan's recommended answers: closed-interval bounds on level codes (as `rms::Ocens`); its canonical-form rules; native kernels with `rms::orm` / `tram::Polr` as test oracles only; first wave Tier 1 plus TODO-12 and TODO-17; refuse the parametric bootstrap under censoring | 2026-11-27 |
+| [DECISION-v2.0.0-TODO-1c](#DECISION-v2.0.0-TODO-1c) | [v2.0.0-TODO-1](release_v2_0_0.md) | Go on the multi-arm track (`multi_arm_designs.md → TODO-1b, 1c, 2..5`); the K-arm KK matching question stays a research item, settled by simulating both K-way non-bipartite and recursive pairwise matching before its implementation | 2026-11-27 |
+| [DECISION-v2.0.0-TODO-1b](#DECISION-v2.0.0-TODO-1b) | [v2.0.0-TODO-1](release_v2_0_0.md) | Go: implement the longitudinal / repeated-measures response type (substrate for cluster-robust GLMM / GEE and the multi-period designs) | 2026-11-27 |
+| [DECISION-v2.0.0-TODO-1a](#DECISION-v2.0.0-TODO-1a) | [v2.0.0-TODO-1](release_v2_0_0.md) | Go: implement the multivariate response type (one `Design`, several named responses), Stages 0-3, then multivariate Levels 1-2 | 2026-11-27 |
+| [DECISION-v1.4.0-TODO-1](#DECISION-v1.4.0-TODO-1) | [v1.4.0-TODO-1](release_v1_4_0.md) | go on all five: competing risks, cure fraction, interval-censored second wave, semi-continuous first wave, Weibull frailty beyond pairs via a BinaryMatch opt-in | 2026-11-27 |
+| [DECISION-v1.3.0-TODO-5a](#DECISION-v1.3.0-TODO-5a) | [v1.3.0-TODO-5](release_v1_3_0.md) | thresholds overridden only on the diagnostics run (`ModelDiagnostics$new(..., thresholds =)`, check-wide plus per-class keys); no global option; defaults in plan §2A (p-value checks 0.10 / 0.05) | 2026-11-27 |
+| [DECISION-v1.3.0-TODO-5](#DECISION-v1.3.0-TODO-5) | [v1.3.0-TODO-5](release_v1_3_0.md) | hybrid registry (shared check lists, per-class field, resolved per class); typed result row; Incidence GLM pilot approved; SolverDiagnostics' ok/warning/failure/NA scale; every threshold user-settable | 2026-11-27 |
 | [DECISION-v1.2.0-TODO-258](#DECISION-v1.2.0-TODO-258) | [v1.2.0-TODO-258](release_v1_2_0.md) | one rerandomization kernel, documented default change, bundled with the RNG streams change | 2026-11-20 |
 | [DECISION-v1.2.0-TODO-263](#DECISION-v1.2.0-TODO-263) | [v1.2.0-TODO-263](release_v1_2_0.md) | (a) drop the replayed draw: a seeded design's replay of the realized allocation is skipped, a full enumeration's copy removed | 2026-11-23 |
 | [DECISION-v1.2.0-TODO-207](#DECISION-v1.2.0-TODO-207) | [v1.2.0-TODO-207](release_v1_2_0.md) | randomization p-values: (b+1)/(B+1) per tail, two-sided doubled and capped at 1 | 2026-11-23 |
@@ -48,7 +65,11 @@ Last updated 2026-11-26.
 | [DECISION-v1.1.0-TODO-15c](#DECISION-v1.1.0-TODO-15c) | [v1.1.0-TODO-15c](release_v1_1_0.md) | full hard `dead` -> `uncensored` rename, no compat alias | 2026-08-19 |
 | [DECISION-v1.1.0-TODO-1a](#DECISION-v1.1.0-TODO-1a) | [v1.1.0-TODO-1](release_v1_1_0.md) | Cox-family randomization CI: refuse, like the stratified class | 2026-09-06 |
 | [DECISION-v1.0.7-TODO-190](#DECISION-v1.0.7-TODO-190) | [v1.0.7-TODO-190](release_v1_0_7.md#todo-190) | new bootstrap flag `reimpute_missing_vals_each_resample`, default FALSE (resamples keep the original imputation) | 2026-11-26 |
+| [DECISION-v1.0.7-TODO-185](#DECISION-v1.0.7-TODO-185) | [v1.0.7-TODO-185](release_v1_0_7.md#todo-185) | incremental imputation is the sequential designs' default; `sequential_imputation` / `imputation_refit_proportion` (0.25) constructor arguments | 2026-11-27 |
+| [DECISION-v1.0.7-TODO-180](#DECISION-v1.0.7-TODO-180) | [v1.0.7-TODO-180](release_v1_0_7.md#todo-180) | (a) accept: the small-arm quantile Wald cells get accepted rows citing their TODO (also covers v1.0.7-TODO-163); quantreg "nid" SE unchanged | 2026-11-27 |
+| [DECISION-v1.0.7-TODO-169](#DECISION-v1.0.7-TODO-169) | [v1.0.7-TODO-169](release_v1_0_7.md#todo-169) | (a): the calibration study gives `InferenceOrdinalCauchitRegr` (and, extended the same day, `InferenceOrdinalKKCLMMCauchit`) latent-Cauchy data (`CAL_DGP_BY_CLASS`); no package change | 2026-11-27 |
 | [DECISION-v1.0.7-TODO-102](#DECISION-v1.0.7-TODO-102) | [v1.0.7-TODO-102](release_v1_0_7.md#todo-102) | trials above 5,000 rows subsampled to 2,000; control vs first other arm; percentile bootstrap; explained NAs are nonestimable | 2026-11-26 |
+| [DECISION-v1.0.7-TODO-23](#DECISION-v1.0.7-TODO-23) | [v1.0.7-TODO-23](release_v1_0_7.md#todo-23) | (a): the calibration study gives `InferenceIncidLogBinomial` log-link incidence data (`CAL_DGP_BY_CLASS`, dgp `incidence_log`); no package change | 2026-11-27 |
 | [DECISION-v1.0.6-TODO-429](#DECISION-v1.0.6-TODO-429) | [v1.0.7-TODO-179](release_v1_0_7.md#todo-179) | StereotypeLogit asymp_ci / asymp_pval become known failures of the worker-count sweep (reported, not asserted); cause still open | 2026-11-25 |
 | [DECISION-v1.0.6-TODO-427](#DECISION-v1.0.6-TODO-427) | [v1.0.6-TODO-234](release_v1_0_6.md#todo-234) | accept both benchmark slowdowns (OrderedProbit fit, OLS rand p-value) and allowlist the rows | 2026-11-24 |
 | [DECISION-v1.0.6-TODO-410](#DECISION-v1.0.6-TODO-410) | [v1.0.6-TODO-228](release_v1_0_6.md#todo-228) | keep the L-BFGS Newton finish everywhere, accept the 1.3x-3x cost, allowlist the slowed benchmark rows (confirmed after a same-day revision was withdrawn) | 2026-11-23 |
@@ -215,7 +236,145 @@ Last updated 2026-11-26.
 | [DECISION-v1.0.5-TODO-1c](#DECISION-v1.0.5-TODO-1c) | [v1.0.5-TODO-1](release_v1_0_5.md) | waive reusable_bootstrap.md TODO-2/TODO-3 for v1.0.5 | 2026-11-10 |
 | [DECISION-v1.0.5-TODO-1d](#DECISION-v1.0.5-TODO-1d) | [v1.0.5-TODO-1](release_v1_0_5.md) | "completed, default kept" meets plan TODO-6; TODO-1 closed | 2026-11-10 |
 
+## v4.0.0
+
+<a id="DECISION-v4.0.0-TODO-3"></a>
+### DECISION-v4.0.0-TODO-3: Go or no-go on parametric joint multivariate models?
+
+- **TODO:** [v4.0.0-TODO-3](release_v4_0_0.md): **Parametric joint multivariate models**
+  (`multivariate_response_modeling.md → TODO-5`).
+- **Question:** schedule Level 3 of the multivariate plan (fully parametric joint models: SUR / MANOVA, copulas for
+  mixed response types, multivariate GLMM with shared latent effects, joint longitudinal-survival models, on new C++
+  likelihood cores), or drop it and stop at Levels 1-2 (marginal models + joint sandwich covariance, and joint
+  randomization inference, both v2.0.0)?
+- **Ruling:** go: schedule `multivariate_response_modeling.md → TODO-5` for v4.0.0. 2026-11-26, owner. The plan's
+  ordering still holds: it starts after Levels 1-2 (TODO-2..4, v2.0.0) and the one-`Design` named-response
+  architecture have shipped, and should sit on the shared C++ backend (v4.0.0-TODO-1) if that lands first.
+- **Why:** No reason recorded.
+- **Rejected:** no-go (multivariate support stops at marginal models plus sandwich / randomization joint inference);
+  deferring the decision to the start of v4.0.0 planning (the agent's suggestion).
+- **Revisit if:** Levels 1-2 show the parametric models add little (e.g. SUR's gain is only efficiency with unequal
+  regressors), or the shared C++ backend is dropped.
+- **Raised:** in the release file's original scoping (no date recorded); ruled 2026-11-26.
+
+## v3.0.0
+
+<a id="DECISION-v3.0.0-TODO-16"></a>
+### DECISION-v3.0.0-TODO-16: Continuous treatments: pursue at all, and with which first-landing scope?
+
+- **TODO:** [v3.0.0-TODO-16](release_v3_0_0.md): `continuous_treatments.md → TODO-1`.
+- **Question:** (1) support a real-valued treatment `w` (dose-response) at all; (2) first landing parametric-only,
+  or parametric plus generalized propensity score (GPS) adjustment together?
+- **Ruling:** (1) yes; (2) parametric-only first. The plan's second wave changes from an estimated GPS (Hirano &
+  Imbens 2004) to weighting by the design's own known dose density, for covariate-adaptive continuous designs; an
+  estimated GPS is kept only for observational designs. Prove the parametric estimand on 2-3 families (OLS,
+  Poisson, incidence GLM) and gate the extension to the other regression classes on the known-ADRF coverage
+  simulation (plan TODO-7). 2026-11-26, owner (option (a) of the agent's suggestion).
+- **Why:** No reason recorded beyond the suggestion the owner accepted: the gap is real (two literature audits hit
+  it with no home for it), randomized doses with randomization inference that redraws from the design are exact
+  and build on EDI's strengths, and in a randomized design the dose distribution is known (in the MVP design it
+  does not depend on X), so an estimated GPS adds variance and a second model without improving validity.
+- **Rejected:** parametric + GPS together; not pursuing it; deferring the decision.
+- **Revisit if:** observational continuous-dose designs become a priority (then the estimated GPS / doubly robust
+  waves come back), or the parametric first landing fails its coverage simulation.
+- **Raised:** 2026-09-11 (release file); ruled 2026-11-26.
+
+<a id="DECISION-v3.0.0-TODO-11"></a>
+### DECISION-v3.0.0-TODO-11: Inference plots: all 19 families / 102 classes, or a prioritized subset first?
+
+- **TODO:** [v3.0.0-TODO-11](release_v3_0_0.md): `inference_plots.md → TODO-1`.
+- **Question:** build the per-family result plots (what a paper would show for each model) for all 19 families at
+  once, or a prioritized subset first?
+- **Ruling:** (b) a prioritized subset first, in this order: (1) the proving batch of the plan's TODO-2: OLS / robust
+  regression, the incidence GLMs, and one exact / closed-form family; (2) the most-used families: count GLMs
+  (Poisson, NegBin, zero-inflated and hurdle, with the component breakdown), the ordinal cumulative-link models and
+  proportion beta regression; (3) survival, only after `survival_curve_visualization.md` lands (plan TODO-3);
+  (4) quantile regression, GEE, GLMM and the rank / distribution-free families last. Two trims: no result plots for
+  the legacy IVWC classes (superseded by OneLik and kept out of public examples), and refresh the class roster
+  against the registry before building (the plan's "102 concrete classes" is from 2026-09; 88 public inference
+  classes is the current count). 2026-11-26, owner (the agent's suggestion).
+- **Why:** No reason recorded beyond the suggestion the owner accepted: the plan itself says to prove the pattern
+  on a few families before scaling, most classes share a family template, and the survival plots are gated anyway.
+- **Rejected:** all 19 families at once; deferring the decision.
+- **Revisit if:** the proving batch shows a family template does not carry over, or users ask for a later family
+  sooner.
+- **Raised:** 2026-09-11 (release file); ruled 2026-11-26.
+
+<a id="DECISION-v3.0.0-TODO-7"></a>
+### DECISION-v3.0.0-TODO-7: When does the shared visualization theme ship: v3.0.0, or before the v2.0.0 diagnostics plots?
+
+- **TODO:** [v3.0.0-TODO-7](release_v3_0_0.md): **Decide `edi_visualization_theme.md`'s scheduling**.
+- **Question:** ship `theme_edi()` / `edi_palette()` as an ordinary v3.0.0 item, or pull it forward so the plotting
+  systems are built on it instead of retrofitted later?
+- **Ruling:** (b), pulled forward to **v1.3.0** ([v1.3.0-TODO-8](release_v1_3_0.md)), before or with the
+  `ModelDiagnostics` pilot, together with: the retrofit of the existing `InferenceSuite` plots (the CI forest plot and
+  box plot in `inference_suite.R`, which hard-code `scale_color_manual()` and `theme_minimal()`); the plan's TODO-1
+  details settled as `theme_minimal()` as the base (what `InferenceSuite` already uses, so nothing changes
+  visually) and a colorblind-safe arm / flag palette (Okabe-Ito); and a test or lint that fails when a plotting
+  function hard-codes colors instead of using `edi_palette()`. The plan moved to `new_feature_plans/v1_3_0/`.
+  2026-11-26, owner (the agent's suggestion).
+- **Why:** No reason recorded beyond the suggestion the owner accepted: the theme is a foundation the plotting
+  systems should be built on; plotting already exists (`InferenceSuite`) and the `ModelDiagnostics` pilot moved up
+  to v1.3.0 (DECISION-v2.0.0-TODO-6i), so a v3.0.0 theme would mean a growing retrofit; the item itself is small.
+- **Rejected:** (a) ship it in v3.0.0; pulling it forward only to just before the v2.0.0 plots; deferring.
+- **Revisit if:** v1.3.0's scope has to shrink (the theme can then ship in the first release that adds a plot).
+- **Raised:** 2026-09-10 (release file: "Not decided here"); ruled 2026-11-26.
+
+<a id="DECISION-v3.0.0-TODO-1"></a>
+### DECISION-v3.0.0-TODO-1: Post-2.0.0 decision batch: pursue Bayesian-Stan, and on which backend and approach?
+
+- **TODO:** [v3.0.0-TODO-1](release_v3_0_0.md): **Decision batch** (`bayesian_stan_primary_analysis_report.md →
+  TODO-1`; finite mixture regression's gate was already decided by design on 2026-09-10).
+- **Question:** add a parametric Bayesian primary analysis (priors, model-based posterior probabilities, Bayes
+  factors, hierarchical borrowing) at all; and if so on which Stan backend, with which model-authoring approach and
+  response-type order?
+- **Ruling:** yes, as an optional, clearly secondary family, in two steps. 2026-11-27, owner.
+  1. **Phase 0, inside EDI, no Stan:** priors on EDI's existing likelihoods (it already has C++ log-likelihoods,
+     gradients and Hessians for every likelihood class): posterior mode (penalized fit) plus a Laplace
+     approximation, or importance sampling from it, giving credible intervals and P(effect > 0) / P(effect > MCID)
+     with no new dependency and no CRAN risk. Prove it on one or two families (continuous, incidence) first.
+  2. **Stan phases (the plan's Phases 1-5) in a separate companion package** (working name `EDIbayes`) that
+     hard-depends on `rstan` / `StanHeaders` through the `rstantools` skeleton, so its `.stan` models are compiled
+     when the package is built and CRAN's Windows / macOS binaries ship them precompiled (users need no toolchain or
+     CmdStan). Every dependency stays on CRAN, and EDI's own build, check time and CRAN status are untouched.
+     Fallback, only if a second package is unwanted: `cmdstanr` in EDI's `Suggests` with `Additional_repositories:
+     https://stan-dev.r-universe.dev` and conditional use (CRAN allows non-CRAN packages only in Suggests /
+     Enhances, and never tests those paths).
+  - Model authoring: the plan's hand-written `.stan` library, one file per response type and canonical likelihood
+    (no brms-style code generation, no brms adapter). Entry order: continuous and incidence first, then count,
+    proportion, ordinal and survival. Hierarchical borrowing (Phase 4) keeps its own decision gate.
+- **Why:** owner's questions in the discussion: "isn't it safer to use rstan?" and "cran expects us to use cran
+  packages, no?" CRAN requires strong dependencies (Depends / Imports / LinkingTo) to come from CRAN or Bioconductor,
+  and `cmdstanr` is distributed from r-universe; `rstan` with `rstantools` is CRAN-native and ships precompiled
+  models, but its heavy Stan compiles belong outside EDI's own build. The Stan-free phase 0 covers most of the
+  regulatory use (a declared model, a prior, a posterior probability) at no dependency cost.
+- **Rejected:** Stan via `cmdstanr` in EDI's `Suggests` as the primary route (second-class on CRAN, users must
+  install a toolchain and CmdStan); `rstan` inside EDI (heavy compiles in EDI's build and check); programmatic
+  `.stan` generation or a `brms` adapter (plan §3); not pursuing it; deferring the batch.
+- **Revisit if:** `cmdstanr` reaches CRAN with precompiled-model support (re-check at implementation time), or the
+  Laplace phase 0 proves inaccurate for the posteriors that matter (strongly non-normal, small n).
+- **Raised:** release file scoping, 2026-09-10; ruled 2026-11-27.
+
 ## v2.0.0
+
+<a id="DECISION-v2.0.0-TODO-6h"></a>
+### DECISION-v2.0.0-TODO-6h: `ModelSelection` remaining response types: keep a 2.0.0 slot, or move to v1.4.0?
+
+- **TODO:** [v2.0.0-TODO-6h](release_v2_0_0.md): **`ModelSelection` Phase B — response-type coverage only**
+  (`model_selection_framework.md → TODO-9`), now [v1.4.0-TODO-21](release_v1_4_0.md).
+- **Question:** the only work left in Phase B is wiring `ModelSelection` and the selection-inclusive randomization
+  test to count, proportion, survival and ordinal outcomes (Phase A and every design family are v1.1.0-TODO-17y).
+  Keep it as a v2.0.0 item, or move it to v1.4.0's response-and-data-extensions release?
+- **Ruling:** (b) move it to v1.4.0 (`release_v1_4_0.md → TODO-21`). 2026-11-27, owner. Gated on Phase A
+  (v1.1.0-TODO-17y) shipping first.
+- **Why:** No reason recorded. (Agent's reasoning offered: the 2.0.0 slot came only from a supposed dependency on
+  sample splitting's fold substrate that the plan's 2026-09-06 correction showed it never had; what is left is
+  mechanical wiring to existing criteria and scoring rules, which fits v1.4.0's theme.)
+- **Rejected:** (a) keep it in v2.0.0. The agent's extra ordering note (build the survival part with or after
+  v1.4.0's `dead` -> `uncensored` / `event_type` survival changes) was not adopted as part of the ruling; the TODO
+  records it as a suggestion.
+- **Revisit if:** Phase A slips past v1.4.0.
+- **Raised:** 2026-09-06 (open question in both release files); ruled 2026-11-27.
 
 <a id="DECISION-v2.0.0-TODO-6f"></a>
 ### DECISION-v2.0.0-TODO-6f: Pursue the e-value / safe-testing plan (`e_value_safe_testing.md`)?
@@ -246,6 +405,193 @@ Last updated 2026-11-26.
 - **Ruling:** (b) the pilot was cut to the Incidence GLM family (v1.3.0); this v2.0.0 item owns the other eight pilot families, each with its own known-violation recovery test, 2026-10-22, owner (user decision)
 - **Why:** No reason recorded.
 - **Rejected:** (a) the nine-family pilot.
+
+<a id="DECISION-v2.0.0-TODO-1h"></a>
+### DECISION-v2.0.0-TODO-1h: Nominal responses: implement at all?
+
+- **TODO:** [v2.0.0-TODO-1](release_v2_0_0.md) (the 2.0.0 decision batch, split 2026-11-27); plan gate `nominal_response_type_report.md → TODO-1` ([plan](../new_feature_plans/v1_4_0/nominal_response_type_report.md)).
+- **Context:** The report's recorded recommendation is "no": the evidence that nominal outcomes are common in randomized experiments was much weaker than first asserted (feasibility moderate-to-hard). v2.0.0-TODO-4: nominal goes ahead only if this overturns that. If "no", its TODO-1b writes a one-vs-rest recode vignette section instead.
+- **Ruling:** no: nominal is not implemented as a response type; do its TODO-1b instead (a one-vs-rest recode vignette section). 2026-11-27, owner (the agent's recommendation, accepted for all eight v2.0.0 gates at once).
+- **Why:** No reason recorded beyond the recommendation the owner accepted.
+- **Options that were on the table:** (a) no, and do TODO-1b (one-vs-rest recode vignette); (b) go.
+- **Amended:** Amended 2026-11-27 (owner): "Add true multinomial response to v4.0.0." A real `nominal` response type (unordered, K >= 3 categories) with a multinomial model is scheduled for v4.0.0 (`release_v4_0_0.md → TODO-6`); the "no" above stands for v2.0.0, and the one-vs-rest recode vignette (TODO-1b) stays as the interim guidance.
+- **Raised:** release file scoping, 2026-08-27 (as part of DECISION-v2.0.0-TODO-1); split out and ruled 2026-11-27.
+
+<a id="DECISION-v2.0.0-TODO-1g"></a>
+### DECISION-v2.0.0-TODO-1g: Rank / choice responses: implement at all?
+
+- **TODO:** [v2.0.0-TODO-1](release_v2_0_0.md) (the 2.0.0 decision batch, split 2026-11-27); plan gate `rank_choice_response_type_report.md → TODO-1` ([plan](../new_feature_plans/v2_0_0/rank_choice_response_type_report.md)).
+- **Context:** A niche response shape; the plan lists a recommended first-wave set if pursued.
+- **Ruling:** defer until the multivariate, longitudinal and censored-ordinal response types ship. 2026-11-27, owner (the agent's recommendation, accepted for all eight v2.0.0 gates at once).
+- **Why:** No reason recorded beyond the recommendation the owner accepted.
+- **Options that were on the table:** (a) go now; (b) defer until the multivariate, longitudinal and censored-ordinal types ship; (c) no-go.
+- **Raised:** release file scoping, 2026-08-27 (as part of DECISION-v2.0.0-TODO-1); split out and ruled 2026-11-27.
+
+<a id="DECISION-v2.0.0-TODO-1f"></a>
+### DECISION-v2.0.0-TODO-1f: Compositional responses: implement at all?
+
+- **TODO:** [v2.0.0-TODO-1](release_v2_0_0.md) (the 2.0.0 decision batch, split 2026-11-27); plan gate `compositional_response_type_report.md → TODO-1` ([plan](../new_feature_plans/v2_0_0/compositional_response_type_report.md)).
+- **Context:** A niche response shape; the plan recommends the log-ratio-transform route first if pursued.
+- **Ruling:** defer until the multivariate, longitudinal and censored-ordinal response types ship; the log-ratio-transform route is the starting point if pursued. 2026-11-27, owner (the agent's recommendation, accepted for all eight v2.0.0 gates at once).
+- **Why:** No reason recorded beyond the recommendation the owner accepted.
+- **Options that were on the table:** (a) go now; (b) defer until the multivariate, longitudinal and censored-ordinal types ship; (c) no-go.
+- **Raised:** release file scoping, 2026-08-27 (as part of DECISION-v2.0.0-TODO-1); split out and ruled 2026-11-27.
+
+<a id="DECISION-v2.0.0-TODO-1e"></a>
+### DECISION-v2.0.0-TODO-1e: Response-adaptive randomization: which rules in the first wave, and may replay see responses?
+
+- **TODO:** [v2.0.0-TODO-1](release_v2_0_0.md) (the 2.0.0 decision batch, split 2026-11-27); plan gate `response_adaptive_randomization.md → TODO-1` ([plan](../new_feature_plans/v2_0_0/response_adaptive_randomization.md)).
+- **Context:** Already decided 2026-09-16 (user): pursue, including the K-arm generalization (TODO-7..10). Still open from its TODO-1: the first-wave rules and the replay contract change (replay seeing responses, needed for any response-adaptive rule). Runs after sequential inference (v2.0.0-TODO-5).
+- **Ruling:** first wave = DBCD / ERADE (plan TODO-2) and Thompson / exploration sampling with burn-in and caps (TODO-3); replay may see responses (the contract change); after sequential inference. 2026-11-27, owner (the agent's recommendation, accepted for all eight v2.0.0 gates at once).
+- **Why:** No reason recorded beyond the recommendation the owner accepted.
+- **Options that were on the table:** (a) first wave = the plan's TODO-2 (DBCD / ERADE) and TODO-3 (Thompson / exploration sampling with burn-in and caps), and allow replay to see responses; (b) a different first wave; (c) defer.
+- **Raised:** release file scoping, 2026-08-27 (as part of DECISION-v2.0.0-TODO-1); split out and ruled 2026-11-27.
+
+<a id="DECISION-v2.0.0-TODO-1d"></a>
+### DECISION-v2.0.0-TODO-1d: Censored ordinal responses: go/no-go, bounds convention, native kernels vs delegation, first wave?
+
+- **TODO:** [v2.0.0-TODO-1](release_v2_0_0.md) (the 2.0.0 decision batch, split 2026-11-27); plan gate `censored_ordinal_response_models.md → TODO-1 (a)-(f)` ([plan](../new_feature_plans/v2_0_0/censored_ordinal_response_models.md)).
+- **Context:** v2.0.0-TODO-6m. The plan recommends: closed-interval bounds on level codes (matching `rms::Ocens`); canonical-form rules as in its "Proposed Semantics"; native kernels with `rms::orm` / `tram::Polr` as test oracles only; first wave Tier 1 plus TODO-12 and TODO-17; refuse the parametric bootstrap under censoring. Depends on v1.4.0's censoring track and the multivariate Stage 0 storage refactor.
+- **Ruling:** go, with the plan's recommended answers: closed-interval bounds on level codes (as `rms::Ocens`); its canonical-form rules; native kernels with `rms::orm` / `tram::Polr` as test oracles only; first wave Tier 1 plus TODO-12 and TODO-17; refuse the parametric bootstrap under censoring. 2026-11-27, owner (the agent's recommendation, accepted for all eight v2.0.0 gates at once).
+- **Why:** No reason recorded beyond the recommendation the owner accepted.
+- **Options that were on the table:** (a) go with the plan's recommended answers; (b) go with different answers to (b)-(f); (c) no-go; (d) defer.
+- **Raised:** release file scoping, 2026-08-27 (as part of DECISION-v2.0.0-TODO-1); split out and ruled 2026-11-27.
+
+<a id="DECISION-v2.0.0-TODO-1c"></a>
+### DECISION-v2.0.0-TODO-1c: Multi-arm (K-arm) designs: go on the track, and how to treat the K-arm KK matching research question?
+
+- **TODO:** [v2.0.0-TODO-1](release_v2_0_0.md) (the 2.0.0 decision batch, split 2026-11-27); plan gate `multi_arm_designs.md → TODO-1b / TODO-1c (and its "primary open research question")` ([plan](../new_feature_plans/v1_1_0/multi_arm_designs.md)).
+- **Context:** v2.0.0-TODO-3 runs `multi_arm_designs.md → TODO-1b, 1c, 2, 3, 4, 5`. The plan names one primary open research question: how KK matching generalizes to K arms (K-way non-bipartite matching vs recursive pairwise matching, which only balances the two arms a pair is split across); it says to prototype both by simulation first. RAR's K-arm part (v2.0.0-TODO-2c) also depends on this track.
+- **Ruling:** go on the multi-arm track (`multi_arm_designs.md → TODO-1b, 1c, 2..5`); the K-arm KK matching question stays a research item, settled by simulating both K-way non-bipartite and recursive pairwise matching before its implementation. 2026-11-27, owner (the agent's recommendation, accepted for all eight v2.0.0 gates at once).
+- **Why:** No reason recorded beyond the recommendation the owner accepted.
+- **Options that were on the table:** (a) go on the track and keep the K-arm KK question as a research item resolved by simulation before its implementation; (b) go but drop K-arm KK; (c) no-go; (d) defer.
+- **Raised:** release file scoping, 2026-08-27 (as part of DECISION-v2.0.0-TODO-1); split out and ruled 2026-11-27.
+
+<a id="DECISION-v2.0.0-TODO-1b"></a>
+### DECISION-v2.0.0-TODO-1b: Longitudinal / repeated-measures response type: implement at all?
+
+- **TODO:** [v2.0.0-TODO-1](release_v2_0_0.md) (the 2.0.0 decision batch, split 2026-11-27); plan gate `longitudinal_repeated_measures_response_type_report.md → TODO-1` ([plan](../new_feature_plans/v2_0_0/longitudinal_repeated_measures_response_type_report.md)).
+- **Context:** v2.0.0-TODO-4 orders it first because it is the substrate for cluster-robust GLMM / GEE (v2.0.0-TODO-2a) and the multi-period design tier.
+- **Ruling:** go: implement the longitudinal / repeated-measures response type (substrate for cluster-robust GLMM / GEE and the multi-period designs). 2026-11-27, owner (the agent's recommendation, accepted for all eight v2.0.0 gates at once).
+- **Why:** No reason recorded beyond the recommendation the owner accepted.
+- **Options that were on the table:** (a) go; (b) no-go; (c) defer.
+- **Raised:** release file scoping, 2026-08-27 (as part of DECISION-v2.0.0-TODO-1); split out and ruled 2026-11-27.
+
+<a id="DECISION-v2.0.0-TODO-1a"></a>
+### DECISION-v2.0.0-TODO-1a: Multivariate response type (one `Design`, several named responses): confirm the go-ahead?
+
+- **TODO:** [v2.0.0-TODO-1](release_v2_0_0.md) (the 2.0.0 decision batch, split 2026-11-27); plan gate `multivariate_response_type_report.md → TODO-1` ([plan](../new_feature_plans/v2_0_0/multivariate_response_type_report.md)).
+- **Context:** The owner flagged it important (2026-09-20) and chose the one-`Design` architecture, but never explicitly authorized implementation. Stages 0-3 here, then `multivariate_response_modeling.md` Levels 1-2 (v2.0.0-TODO-4).
+- **Ruling:** go: implement the multivariate response type (one `Design`, several named responses), Stages 0-3, then multivariate Levels 1-2. 2026-11-27, owner (the agent's recommendation, accepted for all eight v2.0.0 gates at once).
+- **Why:** No reason recorded beyond the recommendation the owner accepted.
+- **Options that were on the table:** (a) go; (b) no-go; (c) defer.
+- **Raised:** release file scoping, 2026-08-27 (as part of DECISION-v2.0.0-TODO-1); split out and ruled 2026-11-27.
+
+## v1.4.0
+
+<a id="DECISION-v1.4.0-TODO-1"></a>
+### DECISION-v1.4.0-TODO-1: The v1.4.0 Phase 0 decisions for the gated survival / censoring items
+
+- **TODO:** [v1.4.0-TODO-1](release_v1_4_0.md): **Phase 0 decisions** for this release's gated items.
+- **Questions:** `competing_risks_response.md → TODO-1`, `cure_fraction_survival_inference.md → TODO-1`, the
+  interval-censored second wave (`interval_censored_survival_response_type_report.md → TODO-1`; gates
+  v1.4.0-TODO-6), `semi_continuous_response_type_report.md → TODO-1` (gates the semi-continuous half of
+  v1.4.0-TODO-8), and `full_glmm_for_weibull_frailty.md`'s TODO-0 Design question.
+- **Ruling:** go on all five. 2026-11-27, owner ("rule all 5 as go").
+  1. **Competing risks:** pursue Waves 0-2, Wave 3 via `cmprsk` delegation (`cmprsk` in `Suggests`; it is on CRAN),
+     Wave 4 optional; v1 scope exact / right-censored only; the plan's `event_type` storage shape and `cause =` as
+     an inference-class argument; Wave 0 spliced with the `dead` -> `uncensored` rename (v1.4.0-TODO-2).
+  2. **Cure fraction:** pursue, after competing risks; default estimand `"latency"`; wave 1 by `flexsurvcure`
+     delegation (`Suggests`), the native kernel later; the promotion-time variant deferred to a later wave.
+  3. **Interval-censored second wave:** pursue (v1.4.0-TODO-6): the semiparametric NPMLE / Turnbull path,
+     `InferenceSurvivalStratCoxPHRegr`'s icenReg strata delegation, and the engines listed as blocked in
+     `interval_censored_survival_response.md`'s Tier 2 / 3 sections. (The agent had suggested deferring this one;
+     the owner chose go.) Coordinate with the 2026-11-19 research-triage suggestion to compute Turnbull statistics
+     with icenReg's EMICM instead of `interval::icfit()`.
+  4. **Semi-continuous outcomes:** implement the first wave, `InferenceContinHurdleLogNormal` and
+     `InferenceContinHurdleGamma` on the zero-augmented hurdle base, after the censoring track (v1.4.0-TODO-8);
+     `InferenceContinTobit` stays a second-wave project sharing the censoring plumbing.
+  5. **Weibull frailty beyond pairs:** the plan's recommended route: generalize both frailty families to arbitrary
+     strata size and make them reachable through an opt-in on `DesignFixedBinaryMatch` that relaxes its
+     `pair_sizes != 2L` guard (the plan's TODO-8); a new k-way matching Design class stays out of scope.
+- **Why:** No reason recorded beyond the plans' own recommendations (for 1, 2, 4 and 5, which the agent also
+  recommended).
+- **Rejected:** deferring the interval-censored second wave (agent's suggestion); for the frailty question,
+  landing only the inference-class change without any Design opt-in.
+- **Raised:** release file scoping (no date recorded); ruled 2026-11-27.
+
+## v1.3.0
+
+<a id="DECISION-v1.3.0-TODO-5a"></a>
+### DECISION-v1.3.0-TODO-5a: `ModelDiagnostics`: where does a user override a check's threshold (diagnostics constructor, inference-class constructor, or a global option)?
+
+- **TODO:** [v1.3.0-TODO-5](release_v1_3_0.md): **`ModelDiagnostics` — contract** (`model_diagnostics_framework.md →
+  TODO-1, 2`, §2).
+- **Context:** [DECISION-v1.3.0-TODO-5](#DECISION-v1.3.0-TODO-5) makes every check's threshold user-settable; the owner
+  asked where the override goes.
+- **Ruling (2026-11-27, owner):** an argument of the diagnostics run only,
+  `ModelDiagnostics$new(des_obj, thresholds = list(<check_id> = <value>))`, also on the selection sibling's constructor
+  and any per-object entry point (e.g. `inf$compute_assumption_checks(thresholds = ...)`). **No global `options()`
+  setting.** Checks not named keep their declared default. Two-level list: a top-level check id applies to every class
+  that declares it; a top-level class key, the class name without `Inference`
+  (`IncidLogBinomial = list(link_boundary = 0.995)`), holds that class's exceptions and wins over the check-wide
+  value. Check ids are lower snake_case and class keys start upper-case, so keys never collide. Unknown check ids
+  (a typo such as `calibraton`), class keys naming no class in the run, and checks a named class does not declare all
+  error rather than fall back to the default; the report prints each overridden cell with its source. Value form: a single number sets the `failure` cutoff
+  (`warning` keeps its default); a named vector sets either or both, `calibration = c(warning = 0.10, failure = 0.01)`;
+  the names must be exactly `warning` / `failure`, and a `warning` cutoff more severe than `failure` (in the check's
+  declared direction) errors. Every class has a key in the declared defaults (all 103, owner 2026-11-27; this superseded a
+  same-day "missing key = no checks" rule), and the completeness test requires one for every class. **Default values (owner, 2026-11-27):**
+  the table in `model_diagnostics_framework.md` §2A, for all 66 classes with checks; every p-value check defaults to
+  `warning = 0.10, failure = 0.05`; `failure = NA` means warning only (never disqualifies), used where the class's SEs
+  already cover the violation. `InferenceRandCustom` gets two computability checks that gate every output
+  (`statistic_computable`: no NA redraws; `statistic_deterministic`: same value on repeat calls).
+- **Why:** No reason recorded for dropping the option (the owner first asked for a construction-time session default,
+  then ruled it out). The argument keeps the object the record: values are pre-specified, shown in the report, and
+  travel to parallel workers and randomization replicates.
+- **Rejected:** an argument on each inference-class constructor (~140 constructors that do not run diagnostics); a
+  global option, either read at check time or read once at construction as a session default.
+- **Raised:** 2026-11-27, owner question while ruling DECISION-v1.3.0-TODO-5; ruled the same day.
+
+<a id="DECISION-v1.3.0-TODO-5"></a>
+### DECISION-v1.3.0-TODO-5: `ModelDiagnostics` contract decision gate (registry shape, result contract, severities, pilot families)
+
+- **TODO:** [v1.3.0-TODO-5](release_v1_3_0.md): **`ModelDiagnostics` — contract** (`model_diagnostics_framework.md →
+  TODO-1, 2, 4, 5, 6`).
+- **Ruling (2026-11-27, owner):**
+  - **(a) Registry shape and result contract: hybrid, as suggested.** Shared check lists are defined once as constants;
+    each class's `assumption_checks` field names a list and may add or remove checks; the registry resolves this into
+    one table per class when it is built (the `EDI_INFERENCE_LIKELIHOOD_PROPERTIES` pattern, so its completeness test
+    carries over). A check returns one typed row: `check_id`, `class`, `formula_cell`, `status` (`ok` / `flagged` /
+    `not_applicable` / `error`), `statistic`, `p_value`, `threshold` (the declared constant, or the user's value),
+    `severity`, an optional `plot`, and a fixed label key; no free text. `error` is how one failing check is isolated
+    without aborting the panel.
+  - **(b) Pilot: approved** as the Incidence GLM family only (v1.3.0-TODO-6): `InferenceIncidLogRegr`,
+    `InferenceIncidProbitRegr`, `InferenceIncidLogBinomial`, `InferenceIncidModifiedPoisson`,
+    `InferenceIncidKKModifiedPoisson`, `InferenceIncidBinomialIdentityRiskDiff`; checks: separation (surfacing
+    `EDI_SEPARATION_THRESHOLD` / `is_separated_coefficient_magnitude()`), calibration, link linearity, and the boundary
+    check for the log and identity links.
+  - **(c) Severity: SolverDiagnostics' scale** (`"ok" | "warning" | "failure" | NA`, `public_diagnostics_api_spec.md`),
+    so both kinds of row share one report table. `failure` = the threshold was crossed (the selection sibling
+    disqualifies on it; `likelihood_tier = "none"` classes never reach it); `warning` is shown but does not disqualify;
+    `ok` rows collapse by default; `NA` = not applicable or errored. `failure` rows are highlighted and route to the
+    plan §5 honest exits, never to the switched-to model's naive p-value. **Amendment (owner):** the user can set the
+    threshold of each check if desired; the declared constant is only the default. Where the override is passed is
+    [DECISION-v1.3.0-TODO-5a](#DECISION-v1.3.0-TODO-5a).
+  - (d) blinding: moot since 2026-09-06; (e) release placement: decided 2026-09-05.
+  - **Amendment (owner, 2026-11-27): what a check gates.** A misspecified model keeps a randomization test of the
+    sharp null valid (it only costs power), so assumption checks gate the asymptotic outputs only (Wald / score / LR /
+    gradient p-values and CIs) and are a `warning` on the randomization outputs; computability checks (`separation`,
+    SolverDiagnostics' convergence / multiple-optima rows) gate everything. This replaces the 2026-09-02 rule
+    "`likelihood_tier = "none"` classes never disqualify": tier-"none" classes now get §2A rows, with real failure
+    cutoffs for pooled-variance equality, smallest expected cell, number at risk, differential censoring, quantile
+    ties, the g-comp wrappers' outcome-model checks, IVWC component heterogeneity (every IVWC class) and skewness
+    against n, and warning-only rows for Wilcoxon shape, CMH odds-ratio homogeneity, log-rank PH, exact-test zero
+    cells, and rank-test ties and sparse categories (`model_diagnostics_framework.md` §2, §2A, §3C).
+- **Why:** No reason recorded (the owner took the suggestions for (a) and (c), adding user-settable thresholds).
+- **Rejected:** per-class-only and per-component-only declaration; a four-level scale with a separate "advisory"
+  level; fixed, non-overridable thresholds.
+- **Raised:** 2026-10-20 (moved to v1.3.0 by user decision); ruled 2026-11-27.
 
 ## v1.2.0
 
@@ -751,6 +1097,77 @@ Last updated 2026-11-26.
 - **Why:** No reason recorded.
 - **Rejected:** keeping today's mix (re-imputation on rank-deficient draws only).
 
+<a id="DECISION-v1.0.7-TODO-185"></a>
+### DECISION-v1.0.7-TODO-185: Sequential designs with missing covariates: make the incremental imputation the default?
+
+- **TODO:** [v1.0.7-TODO-185](release_v1_0_7.md#todo-185): **Sequential designs are ~350x slower when covariates have missing values.**
+- **Question:** Atkinson, KK14, KK21 and KK21stepwise re-ran `missRanger` on all t enrolled subjects at every arrival
+  once t > p + 2. No bit-identical speedup exists, because the imputation at t depends on all t rows. An opt-in
+  incremental mode was built: impute new arrivals from the last full fit's forests and refit on a growth schedule.
+- **Options on the table:** (a) keep re-imputing all rows ("full") as the default, incremental opt-in; (b) incremental as
+  the default; (c) (b), exposed as design constructor arguments rather than a global option.
+- **Ruling:** 2026-11-27, owner: (c). `sequential_imputation = c("incremental", "full")` (default `"incremental"`) and
+  `imputation_refit_proportion = 0.25` (refit once t has grown 25% since the last fit; a number > 0) are constructor
+  arguments of every `DesignSeqOneByOne*` design; the global `options(EDI.sequential_imputation*)` path is removed.
+- **Why:** No reason recorded.
+- **Rejected:** "full" as the default; global options.
+- **Evidence at the time:** 50 STAR subjects (28% missing): ~60 s full vs ~10 s incremental, 0 of 50 assignments
+  changed; `indo_rct` (n = 602, 3.3% missing): 28.2 / 26.6 s vs 8.5 / 9.1 s (Atkinson / KK14), 23 and 38 of 602
+  assignments changed.
+
+<a id="DECISION-v1.0.7-TODO-180"></a>
+### DECISION-v1.0.7-TODO-180: ContinQuantileRegr `~.` Wald undercovers (~0.90) with 40 treated because the quantreg "nid" SE is ~13% small: accept, or change the SE?
+
+- **TODO:** [v1.0.7-TODO-180](release_v1_0_7.md#todo-180): **`InferenceContinQuantileRegr`: Wald CI undercovers the true estimand at power20, n = 200, prob_T 0.2.**
+  Also decides [v1.0.7-TODO-163](release_v1_0_7.md#todo-163) (`InferencePropQuantileRegr` Wald size 0.059 at
+  FixedBernoulli@0.2, n = 1000, `~.`; same SE helper).
+- **Question:** the quantreg Powell "nid" Wald SE (`.extract_se_from_rq_fit()`, shared by both quantile classes) is
+  ~13% too small with ~40 treated and covariates (FixediBCRD@0.2 n = 200 `~.`: coverage 0.904 power20 / 0.910 null,
+  SD/SE 1.15; prob_T 0.5: 0.950, SD/SE 1.00; `~1`: 0.944). The truth is not the cause (pure shift DGP). The null
+  cells pass only at the relaxed n = 200 level; the power cells' largest n is 200, where the rate check holds them to
+  0.95.
+- **Options on the table:** (a) accept the cells with rows in `calibration_study_accepted.csv` citing the TODO;
+  (b) switch the Wald SE to "iid" or Bofinger "nid" (coverage only 0.90 -> 0.92); (c) the "ker" SE (covers at
+  prob_T 0.2, conservative everywhere: 0.976 / 0.986); (d) a small-arm SE correction (needs its own study).
+- **Ruling:** 2026-11-27, owner: (a), accept the cells. Covers v1.0.7-TODO-163 too. Accepted rows added: the four
+  TODO-180 power20 coverage cells (FixediBCRD, FixedGreedy, FixedGreedyDOptimal, SeqOneByOneiBCRD, all @0.2, n = 200,
+  `~.`, wald) citing v1.0.7-TODO-180, and the TODO-163 cell (FixedBernoulli@0.2, n = 1000, `~.`, wald, size and
+  coverage) citing v1.0.7-TODO-163. `analyze_calibration_study.R` now honours accepted rows on power cells (new
+  `effect` column, default "null"). No R/EDI change.
+- **Why:** No reason recorded.
+- **Rejected:** (b) switching the SE to "iid" or Bofinger "nid"; (c) the "ker" SE; (d) a small-arm SE correction.
+- **Revisit if:** a later campaign shows the prob_T 0.2 quantile Wald cells failing their accepted levels, or the SE
+  helper is changed for another reason.
+
+<a id="DECISION-v1.0.7-TODO-169"></a>
+### DECISION-v1.0.7-TODO-169: Cauchit `~.` likelihood tests oversized only because the study feeds it latent-logistic data: give it cauchit data, accept the rows, or add robust tests?
+
+- **TODO:** [v1.0.7-TODO-169](release_v1_0_7.md#todo-169): **`InferenceOrdinalCauchitRegr`: score / LR / gradient oversized, confirmed at n = 50, 200 and 1000.**
+- **Question:** the calibration study drew every ordinal response from a latent-logistic model (`cal_gen_y()`:
+  `eta + rlogis(n)` cut at -1, 0, 1), so the cauchit model was misspecified; with covariates (`~.`) its model-based
+  variance is then too small even under the sharp null (Rosenblum and van der Laan 2009). The class itself is correct
+  (matches `ordinal::clm(link = "cauchit")` rejection for rejection).
+- **Options on the table:** (a) give the cauchit class latent-Cauchy calibration data through a new `CAL_DGP_BY_CLASS`
+  entry (no package change; the study then no longer measures the class under link misspecification); (b) keep the
+  logistic data and accept the `~.` rows in `calibration_study_accepted.csv` citing the TODO, with a roxygen note;
+  (c) add robust (sandwich) score / LR / gradient tests to the ordinal cumulative-link classes (v1.1.0-TODO-174
+  machinery), opt-in, as a v1.1.0 feature.
+- **Evidence at the time:** FixediBCRD@0.2 n = 1000 `~.`, 1000 replicates: logistic data Wald / score / LR / gradient
+  0.073 / 0.066 / 0.075 / 0.076 (sandwich score 0.049); Cauchy data 0.049 / 0.048 / 0.051 / 0.051. FixedBinaryMatch
+  n = 200 `~.`: logistic 0.084 / 0.077 / 0.089 / 0.093, Cauchy 0.042 / 0.044 / 0.048 / 0.050. Robust / model Wald
+  chi-square ratio 0.88-0.89 at n = 1000-3000 on logistic data, 1.00 on Cauchy data: a constant variance shortfall,
+  not a non-regularity.
+- **Ruling:** 2026-11-27, owner: (a). `CAL_DGP_BY_CLASS` maps `InferenceOrdinalCauchitRegr` to a new dgp
+  `ordinal_cauchit` (`calibration_fast_tier_common.R`), so the class is calibrated against data from its own model.
+  No R/EDI change.
+- **Why:** No reason recorded.
+- **Rejected:** (b) accept the `~.` rows; (c) robust likelihood tests for the ordinal classes as a v1.1.0 item.
+- **Related:** [DECISION-v1.0.7-TODO-23](#DECISION-v1.0.7-TODO-23) (log-binomial class given
+  logistic data) is the same pattern; it was still pending at this ruling and was ruled the same way later that day.
+- **Extended 2026-11-27 (owner):** the ruling also covers `InferenceOrdinalKKCLMMCauchit`, mapped to the same
+  `ordinal_cauchit` dgp in `CAL_DGP_BY_CLASS` (the harness generates no pair or random effect for KK classes, so no
+  KK-specific variant is needed).
+
 <a id="DECISION-v1.0.7-TODO-102"></a>
 ### DECISION-v1.0.7-TODO-102: Real-data crash corpus: keep the four case-construction choices the first build made?
 
@@ -769,6 +1186,29 @@ Last updated 2026-11-26.
   explained NAs as `na`.
 - **Evidence at the time:** first full run 2026-11-26: 161 trials, 2,371 cases; 450 explained NAs, 299 silent NAs, 107
   timed-out cases, 0 errors.
+
+<a id="DECISION-v1.0.7-TODO-23"></a>
+### DECISION-v1.0.7-TODO-23: Log-binomial `~.` likelihood tests oversized because the study feeds it logistic data: give it log-link data, or accept the rows?
+
+- **TODO:** [v1.0.7-TODO-23](release_v1_0_7.md#todo-23): **`InferenceIncidLogBinomial`: score test oversized at n = 1000.**
+- **Question:** the study drew incidence from a logistic model (`cal_gen_y()`, `plogis(-0.5 + eta)`), so the log-link
+  `~.` model was misspecified and its MLE sat on the exp(X b) <= 1 boundary in about 99% of n = 1000 fits: a
+  non-regular estimator, with score, LR and gradient oversized and worse as n grows. The kernel fits are correct
+  (they match a `constrOptim` refit).
+- **Options on the table:** (a) a log-link DGP for the log-binomial class via a new `CAL_DGP_BY_CLASS` entry (no package
+  change; the study then no longer measures the class under link misspecification); (b) keep the logistic data and
+  accept the `~.` score / LR / gradient rows at n = 200 and 1000 with new levels and a roxygen note; (c) a
+  boundary-aware or robust test (the sandwich does not help: 0.22-0.25), research for v1.1.0.
+- **Evidence at the time:** `~.` score / LR / gradient on logistic data: FixedBernoulli@0.5 n = 1000 0.318 / 0.215 /
+  0.192 (200 reps); FixedBlocking@0.2 n = 1000 0.242 / 0.180 / 0.128 (150); FixedBernoulli@0.5 n = 200 0.130 / 0.090 /
+  0.061 (300). On log-link data (own seeds, FixedBernoulli@0.5 n = 1000, 200 reps) 0.055 / 0.050 / 0.055, Wald 0.052.
+- **Ruling:** 2026-11-27, owner: (a), log-link data. `CAL_DGP_BY_CLASS` maps `InferenceIncidLogBinomial` to a new dgp
+  `incidence_log` (`calibration_fast_tier_common.R`). No R/EDI change.
+- **Why:** same fix as v1.0.7-TODO-169 ([DECISION-v1.0.7-TODO-169](#DECISION-v1.0.7-TODO-169)). No reason recorded
+  beyond that.
+- **Rejected:** (b) accept the `~.` rows with new levels; (c) a boundary-aware or robust test.
+- **Follow-up:** the cap the implementation needs at n = 50 power50 / power80 is
+  [DECISION-v1.0.7-TODO-23b](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-23b) (pending).
 
 ## v1.0.6
 

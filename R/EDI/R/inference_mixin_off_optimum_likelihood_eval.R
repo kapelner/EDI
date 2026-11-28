@@ -85,7 +85,7 @@ InferenceMixinOffOptimumLikelihoodEval = list(
 		# Convenience combining the two evaluators into a single scalar
 		# Firth/Jeffreys-penalized negative log-likelihood,
 		# neg_loglik(theta) - 0.5 * log|I(theta)|. Returns Inf (rather than
-		# erroring) when the information matrix is singular or otherwise
+		# erroring) when the information matrix is not positive definite or otherwise
 		# produces a non-finite log-determinant, so this can be handed
 		# directly to an optimizer -- including a derivative-free one --
 		# without a separate feasibility check at every candidate theta.
@@ -96,8 +96,11 @@ InferenceMixinOffOptimumLikelihoodEval = list(
 			neg_loglik = private$evaluate_neg_loglik_at(theta, spec = spec)
 			information = private$evaluate_information_at(theta, spec = spec, source = source)
 			log_det = tryCatch(
-				as.numeric(determinant(as.matrix(information), logarithm = TRUE)$modulus),
-				error = function(e) NA_real_
+				2 * sum(log(diag(chol(as.matrix(information))))),
+				error = function(e) {
+					if (is_edi_control_condition(e)) stop(e)
+					NA_real_
+				}
 			)
 			if (!is.finite(log_det)) {
 				return(Inf)

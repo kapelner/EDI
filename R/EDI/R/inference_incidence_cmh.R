@@ -119,7 +119,12 @@ InferenceIncidCMH = define_inference_class(
 		#' @return A new \code{InferenceIncidCMH} object.
 		initialize = function(des_obj, model_formula = NULL, se_est_num_vectors = 5000L, verbose = FALSE){
 			stop_if_design_incompatible(private$design_compatibility_reason, des_obj, list(
-				cmh_requires_equal_block_sizes = "InferenceIncidCMH requires equal block sizes for blocking designs."
+				cmh_requires_equal_block_sizes = "InferenceIncidCMH requires equal block sizes for blocking designs.",
+				cmh_requires_randomization_draw = paste0(
+					"InferenceIncidCMH needs a design that can draw fresh assignments for its ",
+					"standard error on a non-blocking design (", class(des_obj)[1L],
+					" has no randomization mechanism, supports_randomization_draw() is FALSE). ",
+					"Use a blocking design or another incidence inference class.")
 			))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "incidence")
@@ -150,6 +155,14 @@ InferenceIncidCMH = define_inference_class(
 				if (length(block_sizes) > 1L && any(block_sizes != block_sizes[1L])) {
 					return("cmh_requires_equal_block_sizes")
 				}
+			} else if (!isTRUE(des_obj$supports_randomization_draw())) {
+				# v1.0.7-TODO-139: off a blocking design the standard error (and so
+				# every CI/p-value) is a Monte Carlo average over fresh draws of w
+				# from the design (get_standard_error()). A design with no draw
+				# mechanism (ObservationalDesign) cannot supply them, so the class
+				# is incompatible there rather than listed and then failing inside
+				# draw_ws_raw().
+				return("cmh_requires_randomization_draw")
 			}
 			NA_character_
 		},

@@ -11,14 +11,13 @@
 # Tracked as v1.0.7-TODO-89; remove the skip() when it is fixed.
 
 test_that("Cox R fallback kernel reports convergence only when survival::coxph.fit converged", {
-	skip("v1.0.7-TODO-89: .fit_survival_coxph_kernel() hard-codes converged = TRUE")
-		# Each event subject has the strictly largest covariate in its risk set, so the
-		# Breslow partial loglik increases toward 0 as beta -> Inf (monotone likelihood).
-		X = matrix(c(4, 3, 2, 1), ncol = 1, dimnames = list(NULL, "x1"))
-		y = c(1, 2, 3, 4)
-		dead = c(1, 1, 1, 1)
-		ctrl = survival::coxph.control()
-		ref = suppressWarnings(survival::coxph.fit(
+	# Each event subject has the strictly largest covariate in its risk set, so the
+	# Breslow partial loglik increases toward 0 as beta -> Inf (monotone likelihood).
+	X = matrix(c(4, 3, 2, 1), ncol = 1, dimnames = list(NULL, "x1"))
+	y = c(1, 2, 3, 4)
+	dead = c(1, 1, 1, 1)
+	ctrl = survival::coxph.control()
+	ref = suppressWarnings(survival::coxph.fit(
 			x = X,
 			y = survival::Surv(y, dead),
 			strata = NULL,
@@ -29,9 +28,13 @@ test_that("Cox R fallback kernel reports convergence only when survival::coxph.f
 			method = "breslow",
 			rownames = as.character(seq_along(y)),
 			resid = FALSE
-		))
-		ref_converged = as.numeric(ref$iter) < ctrl$iter.max
-		fit = EDI:::.fit_survival_coxph_kernel(X, y, dead)
-		fit_converged = isTRUE(fit$converged)
-		expect_identical(fit_converged, ref_converged)
+	))
+	ref_converged = as.numeric(ref$iter) < ctrl$iter.max
+	fit = EDI:::.fit_survival_coxph_kernel(X, y, dead)
+	fit_converged = isTRUE(fit$converged)
+	expect_identical(fit_converged, ref_converged)
+	expect_false(EDI:::.fit_survival_coxph_kernel(X, y, dead, estimate_only = TRUE)$converged)
+	X_fixed = cbind(fixed = c(0, 1, 0, 1), X)
+	expect_false(EDI:::.fit_survival_coxph_fixed_kernel(X_fixed, y, dead)$converged)
+	expect_true(EDI:::.fit_survival_coxph_fixed_kernel(X, y, dead)$converged)
 })

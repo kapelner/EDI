@@ -82,10 +82,12 @@ convention rather than inventing a new visual language each.
   size/coverage calibration-check plots, and an operating-characteristic
   comparison view for `SimulationFramework`, grounded directly in
   `SimulationFrameworkReport$summarize()`'s existing output columns.
-- `edi_visualization_theme.md` (new) — a shared `theme_edi()`/
+- `edi_visualization_theme.md` — a shared `theme_edi()`/
   `edi_palette()` foundation for every plotting subsystem above and
-  below. **Read that file's own "Scheduling caveat" section before
-  treating it as an ordinary v3.0.0 item** — it argues for being pulled
+  below. **Moved to v1.3.0 on 2026-11-26 (DECISION-v3.0.0-TODO-7,
+  `release_v1_3_0.md → TODO-8`, plan now in `../new_feature_plans/v1_3_0/`);
+  the remaining v3.0.0 visualization items use it.** Originally: read that file's own "Scheduling caveat" section before
+  treating it as an ordinary v3.0.0 item — it argues for being pulled
   forward alongside `release_v2_0_0.md → TODO-6i/6j/6k` rather than
   shipping after them and needing a retrofit; not resolved here.
 - `bayesian_stan_primary_analysis_report.md → TODO-3` (§4B) — `bayesplot`-
@@ -185,7 +187,7 @@ convention rather than inventing a new visual language each.
 ## Implementation TODOs (dependency order; tentative — no decision batch taken yet)
 
 - [ ] TODO-1: **Decision batch**
-  - Owner decision pending: [DECISION-v3.0.0-TODO-1](PENDING_DECISIONS.md#DECISION-v3.0.0-TODO-1) (pursue Bayesian-Stan, and with which backend, approach and entry order?).
+  - Decided 2026-11-27 (owner): Bayesian yes; a Stan-free Laplace phase 0 inside EDI first, then the Stan phases in a companion package on `rstan` + `rstantools` (precompiled models, all-CRAN dependencies); see [DECISION-v3.0.0-TODO-1](COMPLETED_DECISIONS.md#DECISION-v3.0.0-TODO-1).
 - [ ] TODO-2: `finite_mixture_regression.md`'s own "Implementation
   Sequencing" step 1 — audit per-family density-evaluator availability.
 - [ ] TODO-3: Build the generic EM driver + `InferenceMixinFiniteMixtureEM`
@@ -201,9 +203,9 @@ convention rather than inventing a new visual language each.
 - [ ] TODO-6 (added 2026-09-10): `finite_mixture_regression.md`'s
   "Implementation Sequencing" step 5 — visualization, proven on the same
   three families as step 2 before extending with step 3.
-- [ ] TODO-7 (added 2026-09-10): **Decide `edi_visualization_theme.md`'s
+- [x] TODO-7 (added 2026-09-10; done 2026-11-26): **Decide `edi_visualization_theme.md`'s
   scheduling**
-  - Owner decision pending: [DECISION-v3.0.0-TODO-7](PENDING_DECISIONS.md#DECISION-v3.0.0-TODO-7) (ship in v3.0.0, or before / alongside the v2.0.0 TODO-6i/6j/6k plots?).
+  - Decided 2026-11-26 (owner): pulled forward to v1.3.0 (`release_v1_3_0.md → TODO-8`) with the `InferenceSuite` retrofit; the plan moved to `../new_feature_plans/v1_3_0/edi_visualization_theme.md`; see [DECISION-v3.0.0-TODO-7](COMPLETED_DECISIONS.md#DECISION-v3.0.0-TODO-7).
 - [ ] TODO-8 (added 2026-09-10): `survival_curve_visualization.md →
   TODO-1..7`.
 - [ ] TODO-9 (added 2026-09-10): `simulation_framework_visualization.md →
@@ -217,7 +219,7 @@ convention rather than inventing a new visual language each.
   dependent on each other or on anything else in this file.
 - [ ] TODO-11 (added 2026-09-11): `inference_plots.md → TODO-1` — decision
   gate.
-  - Owner decision pending: [DECISION-v3.0.0-TODO-11](PENDING_DECISIONS.md#DECISION-v3.0.0-TODO-11) (all 19 families / 102 classes, or a prioritized subset first?).
+  - Decided 2026-11-26 (owner): a prioritized subset first (proving batch, then count / ordinal / beta, survival after `survival_curve_visualization.md`, the rest last; no IVWC plots; refresh the roster); see [DECISION-v3.0.0-TODO-11](COMPLETED_DECISIONS.md#DECISION-v3.0.0-TODO-11).
 - [ ] TODO-12 (added 2026-09-11): `inference_plots.md → TODO-2` — build
   the reporting layer + a proving batch of 2-3 families before scaling to
   the rest.
@@ -237,7 +239,7 @@ convention rather than inventing a new visual language each.
 - [ ] TODO-16 (added 2026-09-11): `continuous_treatments.md → TODO-1` —
   decision gate. Genuinely independent of every other item and TODO in
   this file.
-  - Owner decision pending: [DECISION-v3.0.0-TODO-16](PENDING_DECISIONS.md#DECISION-v3.0.0-TODO-16) (pursue at all, and parametric-only or parametric + GPS first?).
+  - Decided 2026-11-26 (owner): yes, parametric-only first; second wave is design-known dose-density weighting, estimated GPS only for observational designs; see [DECISION-v3.0.0-TODO-16](COMPLETED_DECISIONS.md#DECISION-v3.0.0-TODO-16).
 - [ ] TODO-17 (added 2026-09-11): `continuous_treatments.md → TODO-2` —
   the `treatment_type` root-owned-state type relaxation on `w`
   (`EDI/R/design_fixed_abstract.R:173`, `EDI/R/design_abstract.R:423`,

@@ -244,23 +244,11 @@ InferenceIncidGCompAbstract = R6::R6Class("InferenceIncidGCompAbstract",
 		prob_clip_eps = .Machine$double.eps,
 		max_abs_reasonable_coef = 25,
 		build_design_matrix = function(){
-			X_cov = private$get_X()
-			if (is.null(X_cov) || ncol(X_cov) == 0) {
-				X = cbind(`(Intercept)` = 1, treatment = private$w)
-			} else {
-				X = cbind(`(Intercept)` = 1, treatment = private$w, X_cov)
-			}
-			X
+			intercept_treatment_covariate_design_matrix(private$get_X(), private$w)
 		},
 		get_estimand_type = function() stop(class(self)[1], " must implement get_estimand_type()."),
 		get_covariate_names = function(){
-			X = private$get_X()
-			p = ncol(X)
-			x_names = colnames(X)
-			if (is.null(x_names)){
-				x_names = paste0("x", seq_len(p))
-			}
-			x_names
+			gcomp_covariate_names(private$get_X())
 		},
 		set_failed_fit_cache = function(inference_ready = TRUE){
 			private$cached_values = gcomp_cache_failed_standardized_effects(

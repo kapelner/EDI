@@ -86,6 +86,14 @@ create_model_matrix_from_features = function(formula, data){
 	drop_linearly_dependent_cols(mm)$M
 }
 
+edi_all_missing_covariates = function(data, columns){
+	columns = intersect(columns, names(data))
+	columns[vapply(columns, function(name) {
+		values = data[[name]]
+		length(values) > 0L && all(is.na(values))
+	}, logical(1))]
+}
+
 drop_linearly_dependent_cols = function(M){
 	M = as.matrix(M)
 	js = seq_len(ncol(M))
@@ -195,4 +203,25 @@ edi_build_component_matrix = function(private, model_formula, selected_colnames,
 	X_fit = cbind(1, private$w, as.matrix(X_cov))
 	colnames(X_fit)[1:2] = c("(Intercept)", treatment_name)
 	X_fit
+}
+
+#' Intercept + Treatment (+ Covariates) Design Matrix
+#'
+#' Shared body of \code{private$build_design_matrix} for classes whose design is
+#' an intercept column, a treatment column and, when present, the covariate matrix
+#' (v1.1.0-TODO-272). Used by InferenceCountQuasiPoisson, InferenceIncidGCompAbstract,
+#' InferenceIncidRiskDiff, InferenceOrdinalGCompMeanDiff and InferencePropBetaRegr.
+#'
+#' @param X_cov covariate matrix (\code{private$get_X()}); \code{NULL} or zero columns
+#'   gives the two-column design.
+#' @param w treatment vector (\code{private$w}).
+#' @keywords internal
+#' @noRd
+intercept_treatment_covariate_design_matrix = function(X_cov, w){
+	if (is.null(X_cov) || ncol(X_cov) == 0) {
+		X = cbind(`(Intercept)` = 1, treatment = w)
+	} else {
+		X = cbind(`(Intercept)` = 1, treatment = w, X_cov)
+	}
+	X
 }

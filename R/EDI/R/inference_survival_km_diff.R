@@ -23,7 +23,7 @@
 #' (\code{$compute_asymp_confidence_interval()}, \code{$compute_asymp_two_sided_pval()})
 #' return \code{NA}, with the reason recorded and an
 #' \code{edi_wald_unavailable_warning} on each call; before EDI 1.0.6 they fell back to a
-#' nonparametric bootstrap (v1.0.6-TODO-225). The
+#' nonparametric bootstrap. The
 #' jackknife-Wald methods are unreliable for a median and are often \code{NA},
 #' with an \code{edi_km_jackknife_na_warning} giving the reason; prefer the
 #' bootstrap. A convenience method,
@@ -94,7 +94,7 @@ InferenceSurvivalKMDiff = define_inference_class(
 		#' @description Uses the shared randomization two-sided p-value contract; see
 		#'   \code{\link[EDI:InferenceRand]{InferenceRand}}.
 		#'   When a median is not reached the p-value is \code{NA} with an
-		#'   \code{edi_km_median_not_reached_warning} on every call (v1.0.7-TODO-182).
+		#'   \code{edi_km_median_not_reached_warning} on every call.
 		#'   Every argument is passed to, and documented in,
 		#'   \code{\link[EDI:InferenceRand]{InferenceRand}}\code{$compute_rand_two_sided_pval()}.
 		#' @param r Number of randomization draws.
@@ -193,7 +193,7 @@ InferenceSurvivalKMDiff = define_inference_class(
 		#' result is \code{NA_real_} with nonestimability reason
 		#' \code{"bayesian_bootstrap_too_few_finite_estimates"}. It also requires
 		#' at least \code{min_fraction_usable_samples} (default 95\%) of the \code{B}
-		#' draws to be finite (v1.0.6-TODO-2); below that the result is \code{NA_real_}
+		#' draws to be finite; below that the result is \code{NA_real_}
 		#' with reason \code{"bayesian_bootstrap_too_few_valid_replicates_fraction"}. Set
 		#' \code{na.rm = FALSE} to retain the generic fail-on-any-nonfinite policy.
 		#'
@@ -250,7 +250,7 @@ InferenceSurvivalKMDiff = define_inference_class(
 		#' \code{edi_km_median_not_reached_warning} (see the class description). When
 		#' both medians are reached but a Brookmeyer-Crowley bound is \code{NA}, the
 		#' interval is \code{NA} too, with an \code{edi_wald_unavailable_warning} (no
-		#' bootstrap is substituted, v1.0.6-TODO-225). On left- or interval-censored
+		#' bootstrap is substituted). On left- or interval-censored
 		#' data, which have no analytic standard error, this is the nonparametric
 		#' bootstrap interval (see the class description).
 		#'
@@ -306,7 +306,7 @@ InferenceSurvivalKMDiff = define_inference_class(
 		#' because each arm's interval changes shape with its level. \code{NA} (with an
 		#' \code{edi_km_median_not_reached_warning}) when a median is not reached, and
 		#' \code{NA} with an \code{edi_wald_unavailable_warning} under the same
-		#' conditions as the confidence interval (v1.0.6-TODO-225); the bootstrap p-value
+		#' conditions as the confidence interval; the bootstrap p-value
 		#' on left- or interval-censored data.
 		#'
 		#' @param delta The null difference to test against. Default is 0.

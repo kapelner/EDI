@@ -1,6 +1,8 @@
-# Host-side public methods shared by the two retained KK compound bases below
-# (not a component: these are the bases' own `initialize` and bootstrap-weight
-# estimator, passed to define_inference_class() as the host `public =`).
+# Host-side public methods of the retained KK compound base below (not a
+# component: the base's own `initialize` and bootstrap-weight estimator, passed
+# to define_inference_class() as the host `public =`). The KK migration golden
+# tests also rebuild the deleted sibling InferenceKKPassThroughCompoundNoParamBootstrap
+# from this list (see the note on InferenceKKPassThroughCompound below).
 #' Internal Base Class for KK Matching-on-the-Fly Designs
 #'
 #' @name InferenceKKPassThroughCompound
@@ -37,15 +39,19 @@ kk_passthrough_compound_host_public = list(
 		}
 )
 
-# Retained legacy ladder generators (fix_inference_hierarchy.md "Static
+# Retained legacy ladder generator (fix_inference_hierarchy.md "Static
 # Cleanup" / "Ban raw component splicing", 2026-08-23): assembled through
 # define_inference_class() -- the same factory every migrated class uses --
 # instead of the former compose_inference_mixins() result spliced in by hand
-# as `$public`/`$private`. The host-side methods shared by both sibling bases
-# live once in `kk_passthrough_compound_host_public` above (host methods, not
-# a component). These bases are kept only as the `inherit =` target of
-# InferenceAbstractQuantileRandCI and of the KK migration golden tests'
-# legacy generators; zero concrete registered classes descend from them.
+# as `$public`/`$private`. Its host-side methods live in
+# `kk_passthrough_compound_host_public` above (host methods, not a component).
+# Zero concrete registered classes descend from it. Its sibling
+# InferenceKKPassThroughCompoundNoParamBootstrap (inherit = InferenceAsympLik,
+# same component, host methods and overrides) was deleted under
+# v1.1.0-TODO-272: nothing in the package inherited it, and the KK migration
+# golden tests that used it as their legacy `inherit =` parent now rebuild it
+# verbatim in helper-legacy-kk-passthrough-compound-no-param-bootstrap.R (in
+# tests/testthat and R/package_tests/testthat_bulk).
 InferenceKKPassThroughCompound = define_inference_class(
 	classname = "InferenceKKPassThroughCompound",
 	inherit = InferenceParamBootstrap,
@@ -53,31 +59,6 @@ InferenceKKPassThroughCompound = define_inference_class(
 	public = kk_passthrough_compound_host_public,
 	private = list(
 		is_a_kk_passthrough_compound = function() TRUE
-	),
-	overrides = list(
-		public = c(
-			"initialize", "approximate_bootstrap_distribution_beta_hat_T",
-			"compute_estimate_with_bootstrap_weights"
-		),
-		private = "compute_basic_match_data"
-	)
-)
-
-#' Internal Base Class for KK Designs Without Parametric LR Bootstrap
-#'
-#' @name InferenceKKPassThroughCompoundNoParamBootstrap
-#' @description Internal method. Parallel branch for KK matching-on-the-fly
-#' designs that should not expose the parametric LR bootstrap API.
-#'
-#' @keywords internal
-#' @noRd
-InferenceKKPassThroughCompoundNoParamBootstrap = define_inference_class(
-	classname = "InferenceKKPassThroughCompoundNoParamBootstrap",
-	inherit = InferenceAsympLik,
-	components = "KKCompound",
-	public = kk_passthrough_compound_host_public,
-	private = list(
-		is_a_kk_passthrough_compound_no_param_bootstrap = function() TRUE
 	),
 	overrides = list(
 		public = c(

@@ -78,7 +78,8 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 		#' @param nonparallel Names of covariates (not including \code{"treatment"},
 		#'   which is always fit as a parallel/proportional term) allowed a separate
 		#'   coefficient at each cumulative threshold, relaxing the proportional-odds
-		#'   assumption for those covariates specifically.
+		#'   assumption for those covariates specifically. Unknown covariate names
+		#'   raise an error.
 		#' @param model_formula Optional formula for covariate adjustment. If \code{NULL} (default),
 		#'   the formula from the design object is used and its pre-computed design matrix is
 		#'   reused. If a formula is provided, a new design matrix is constructed from the
@@ -98,6 +99,12 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 			if ("treatment" %in% nonparallel) {
 				warning("'treatment' in `nonparallel` is ignored: the treatment effect is always fit as a single parallel (proportional-odds) term.", call. = FALSE)
 				nonparallel = setdiff(nonparallel, "treatment")
+			}
+			if (length(nonparallel)) {
+				unknown = setdiff(nonparallel, colnames(private$ppo_covariate_matrix()))
+				if (length(unknown)) {
+					stop("Unknown covariates in `nonparallel`: ", paste(unknown, collapse = ", "), call. = FALSE)
+				}
 			}
 			private$nonparallel = unique(nonparallel)
 		},
@@ -276,7 +283,7 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 			t1 = proc.time()[["elapsed"]]
 			private$cached_values$beta_hat_T = fit$beta
 			private$cached_values$s_beta_hat_T = fit$se
-			private$cached_values$df = private$n - 1
+			private$cached_values$df = NA_real_
 			cache_time = round(proc.time()[["elapsed"]] - t1, 6)
 
 			t2 = proc.time()[["elapsed"]]
@@ -339,11 +346,11 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 						estimate_fit = private$fit_partial_proportional_odds(require_se = FALSE)
 						if (!is.null(estimate_fit) && is.finite(estimate_fit$beta)) {
 							private$cached_values$beta_hat_T = estimate_fit$beta
-							private$cached_values$df = private$n - 1
+							private$cached_values$df = NA_real_
 							private$cache_nonestimable_se("ppor_standard_error_unavailable")
 						} else {
 							private$cache_nonestimable_estimate("ppor_fit_unavailable")
-							private$cached_values$df = private$n - 1
+							private$cached_values$df = NA_real_
 						}
 					} else {
 						private$cache_nonestimable_estimate("ppor_fit_unavailable")
@@ -353,7 +360,7 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 
 				private$cached_values$beta_hat_T = fit$beta
 				private$cached_values$s_beta_hat_T = fit$se
-				private$cached_values$df = private$n - 1
+				private$cached_values$df = NA_real_
 				if (!estimate_only && !private$has_finite_se()) {
 					private$cache_nonestimable_se("ppor_standard_error_unavailable")
 				} else {

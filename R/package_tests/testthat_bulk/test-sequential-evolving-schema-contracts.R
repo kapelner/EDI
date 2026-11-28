@@ -110,7 +110,7 @@ test_that("missing attributes in the first sequential arrival do not create extr
   # default open schema, with its earlier value padded as missing.
   des$add_one_subject_to_experiment_and_assign(data.frame(score = 7.0, site = "B", x = 2.0))
   expect_equal(as.data.frame(des$get_X_raw()),
-    data.frame(x = c(1, 2), site = c("A", "B"), score = c(NA_real_, 7)))
+    data.frame(x = c(1, 2), score = c(NA_real_, 7), site = c("A", "B")))
   expect_identical(des$get_t(), 2L)
   expect_length(des$get_w(), 2L)
 })
@@ -128,4 +128,23 @@ test_that("a closed first-arrival schema warns before rejecting later missing at
     "allow_new_cols = TRUE", fixed = TRUE)
   expect_equal(as.data.frame(des$get_X_raw()), before)
   expect_identical(des$get_t(), 2L)
+})
+
+test_that("first-arrival covariate order survives missingness in both getters", {
+  set.seed(948L)
+  n <- 18L
+  X <- data.frame(a = rnorm(n), b = rnorm(n), c = rnorm(n))
+  X[1L, c("a", "c")] <- NA_real_
+  enroll <- function(X) {
+    des <- DesignSeqOneByOneAtkinson$new(n = n, response_type = "continuous", seed = 11L,
+      verbose = FALSE, include_is_missing_as_a_new_feature = FALSE)
+    for (i in seq_len(n)) des$add_one_subject_to_experiment_and_assign(X[i, , drop = FALSE])
+    des
+  }
+  des <- enroll(X)
+  previous_order <- enroll(X[, c("b", "a", "c"), drop = FALSE])
+  expect_identical(names(des$get_X_raw()), names(X))
+  expect_identical(colnames(des$get_X()), names(X))
+  expect_equal(as.data.frame(des$get_X_raw()), X)
+  expect_identical(des$get_w(), previous_order$get_w())
 })

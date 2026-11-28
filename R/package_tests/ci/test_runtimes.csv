@@ -650,8 +650,8 @@ R/package_tests/testthat_bulk/test-kk-mean-diff-ivwc-asymp-ci-and-pval-reference
 R/package_tests/testthat_bulk/test-kk-mean-diff-ivwc-fast-randomization-distr-and-bootstrap-type-bug-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-kk-mean-diff-ivwc-shared-extreme-imbalance-branches-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-kk-mean-diff-ivwc-shared-se-degenerate-variance-fallback-branches-reference.R,correctness,1,measured_with_30_percent_headroom
-R/package_tests/testthat_bulk/test-kk-modified-poisson-abstract-build-design-matrix-not-implemented-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-kk-modified-poisson-asymp-sandwich-inference-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-kk-modified-poisson-build-design-matrix-delegates-reference.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-kk-modified-poisson-likelihood-spec-harden-retry-and-guards-reference.R,correctness,1.8,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-kk-modified-poisson-randomization-estimate-refit-no-covariates-and-fit-failure-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-kk-modified-poisson-set-failed-fit-cache-exact-reason-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -2466,8 +2466,8 @@ R/package_tests/testthat_bulk/test-kk-mean-diff-ivwc-asymp-ci-and-pval-reference
 R/package_tests/testthat_bulk/test-kk-mean-diff-ivwc-fast-randomization-distr-and-bootstrap-type-bug-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-mean-diff-ivwc-shared-extreme-imbalance-branches-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-mean-diff-ivwc-shared-se-degenerate-variance-fallback-branches-reference.R,coverage,240,bootstrap
-R/package_tests/testthat_bulk/test-kk-modified-poisson-abstract-build-design-matrix-not-implemented-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-modified-poisson-asymp-sandwich-inference-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-kk-modified-poisson-build-design-matrix-delegates-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-modified-poisson-likelihood-spec-harden-retry-and-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-modified-poisson-randomization-estimate-refit-no-covariates-and-fit-failure-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-kk-modified-poisson-set-failed-fit-cache-exact-reason-reference.R,coverage,240,bootstrap

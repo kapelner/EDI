@@ -324,14 +324,8 @@ InferenceContinOLS = define_inference_class(
 			}
 			list(A = A, c = cc)
 		},
-		get_standard_error = function(){
-			if (is.null(private$cached_values$s_beta_hat_T)) private$shared()
-			private$cached_values$s_beta_hat_T
-		},
-		get_degrees_of_freedom = function(){
-			if (is.null(private$cached_values$df)) private$shared()
-			private$cached_values$df
-		},
+		get_standard_error = function() edi_cached_value_after_shared_fit(private, "s_beta_hat_T"),
+		get_degrees_of_freedom = function() edi_cached_value_after_shared_fit(private, "df"),
 		# TODO-103: on cluster-randomized designs replace the homoskedastic
 		# independent-subjects SE with a CR2 (Bell-McCaffrey) cluster-robust SE
 		# (Satterthwaite df, G - 1 fallback). No-op when the design has no usable cluster ids.
@@ -343,6 +337,12 @@ InferenceContinOLS = define_inference_class(
 			private$cached_values$s_beta_hat_T = sqrt(cr$ssq)
 			private$cached_values$df = cr$df
 			private$cached_values$cluster_robust_se_applied = TRUE
+			# v1.0.7-TODO-86: the summary table's SEs follow the CR2 covariance too.
+			V = cr$vcov
+			if (is.matrix(V) && nrow(V) == ncol(X_fit) && ncol(V) == ncol(X_fit) && !is.null(private$cached_values$full_coefficients)) {
+				dimnames(V) = list(colnames(X_fit), colnames(X_fit))
+				private$cached_values$full_vcov = V
+			}
 			invisible(TRUE)
 		},
 		shared = function(estimate_only = FALSE){
@@ -359,6 +359,7 @@ InferenceContinOLS = define_inference_class(
 					private$cached_values$beta_hat_T = as.numeric(res$b[2])
 					private$cached_values$s_beta_hat_T = if (is.finite(res$ssq_b_2)) sqrt(res$ssq_b_2) else NA_real_
 					private$cached_values$df = nrow(X_full) - ncol(X_full)
+					ols_cache_full_coefficients(private, X_full, res)
 					private$apply_cluster_robust_se(X_full, 2L, as.numeric(res$b))
 					private$cached_values$likelihood_test_context = list(X = X_full, j_treat = 2L, full_fit = res)
 					private$cached_mod = res
@@ -392,6 +393,7 @@ InferenceContinOLS = define_inference_class(
 
 			private$cached_values$s_beta_hat_T = if (is.finite(attempt$fit$ssq_b_2)) sqrt(attempt$fit$ssq_b_2) else NA_real_
 			private$cached_values$df = nrow(attempt$X) - ncol(attempt$X)
+			ols_cache_full_coefficients(private, attempt$X, attempt$fit)
 			private$apply_cluster_robust_se(attempt$X, 2L, as.numeric(attempt$fit$b))
 			
 			private$cached_values$likelihood_test_context = list(
@@ -438,8 +440,38 @@ InferenceContinOLS = define_inference_class(
 	)
 )
 
+# v1.0.7-TODO-86: cache the named coefficient vector and the homoskedastic
+# covariance sigma2_hat * (X'X)^{-1} of an OLS fit on X_fit, so get_summary()
+# (edi_build_summary_table) prints every coefficient row, not only treatment.
+# Columns dropped by hardening are absent from X_fit and so from the table.
+# On failure (no names, singular X'X) the entries are cleared and the summary
+# falls back to its one-row treatment table.
+ols_cache_full_coefficients = function(private, X_fit, fit) {
+	private$cached_values$full_coefficients = NULL
+	private$cached_values$full_vcov = NULL
+	b = as.numeric(fit$b)
+	nms = colnames(X_fit)
+	if (is.null(nms) || length(b) != ncol(X_fit) || anyNA(nms)) return(invisible(FALSE))
+	names(b) = nms
+	private$cached_values$full_coefficients = b
+	sig2 = suppressWarnings(as.numeric(fit$sigma2_hat))
+	XtX = fit$XtX
+	if (length(sig2) == 1L && is.finite(sig2) && is.matrix(XtX) && all(dim(XtX) == length(b))) {
+		XtX_inv = tryCatch(solve(XtX), error = function(e) NULL)
+		if (is.matrix(XtX_inv)) {
+			V = sig2 * XtX_inv
+			dimnames(V) = list(nms, nms)
+			private$cached_values$full_vcov = V
+		}
+	}
+	invisible(TRUE)
+}
+
 weighted_linear_bootstrap_estimate = function(private, X_fit, j_treat, row_weights,
 		estimate_only, as_response, validate_design = FALSE) {
+	# a reweighted fit invalidates the full-data coefficient table (v1.0.7-TODO-86)
+	private$cached_values$full_coefficients = NULL
+	private$cached_values$full_vcov = NULL
 	keep = is.finite(row_weights) & row_weights > 0 & is.finite(private$y)
 	if ((validate_design && (is.null(X_fit) || !is.finite(j_treat))) || !any(keep)) {
 		private$cached_values$beta_hat_T = NA_real_

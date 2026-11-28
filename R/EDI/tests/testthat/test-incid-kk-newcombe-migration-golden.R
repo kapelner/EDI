@@ -13,12 +13,16 @@ library(EDI)
 # `InferenceRandCI` (not `InferenceRand`) so the incidence Zhang exact
 # randomization dispatch the old ladder had is preserved — same decision and
 # rationale as the `InferenceIncidRiskDiff` migration.
+# v1.1.0-TODO-272: `InferenceKKPassThroughCompoundNoParamBootstrap` is no longer a
+# package class; `LegacyKKPassThroughCompoundNoParamBootstrap` below is its verbatim
+# rebuild, injected by with_legacy_kk_passthrough_compound_no_param_bootstrap()
+# (helper-legacy-kk-passthrough-compound-no-param-bootstrap.R).
 make_kk_newcombe_legacy_generator = function() {
-	R6::R6Class(
+	with_legacy_kk_passthrough_compound_no_param_bootstrap(R6::R6Class(
 		"InferenceIncidKKNewcombeRiskDiffLegacy",
 		lock_objects = FALSE,
 		parent_env = asNamespace("EDI"),
-		inherit = EDI:::InferenceKKPassThroughCompoundNoParamBootstrap,
+		inherit = LegacyKKPassThroughCompoundNoParamBootstrap,
 		public = list(
 			initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
 				if (EDI:::should_run_asserts()) {
@@ -108,7 +112,7 @@ make_kk_newcombe_legacy_generator = function() {
 				private$cached_values$df = NA_real_
 			}
 		)
-	)
+	))
 }
 
 # v1.0.6-TODO-10 (2026-11-17): the design seed was 20260817L. KK14's match test

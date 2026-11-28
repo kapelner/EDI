@@ -34,20 +34,35 @@ paired_override_called_names = function(f) {
 			nm = fn[[3L]]
 			if (is.name(nm) || is.character(nm)) called <<- c(called, as.character(nm))
 		}
-		for (part in as.list(e)) walk(part)
+		parts = as.list(e)
+		for (i in seq_along(parts)) if (is.call(parts[[i]])) walk(parts[[i]])
 		invisible(NULL)
 	}
 	walk(body(f))
 	unique(called)
 }
 
+# A lazy component puts a stub on the generator (attribute `inference_lazy_component_stub`) that installs
+# the real method on first call; its body calls only the installer, so judge the real method instead.
+paired_override_resolve = function(f, slot, method) {
+	comp = attr(f, "inference_lazy_component_stub", exact = TRUE)
+	if (is.null(comp) || !exists("load_inference_component", envir = asNamespace("EDI"), inherits = FALSE)) return(f)
+	impl = tryCatch(EDI:::load_inference_component(comp, class_name = "<paired-override-test>"), error = function(e) NULL)
+	real = if (is.null(impl)) NULL else impl[[slot]][[method]]
+	if (is.function(real)) real else f
+}
+
 paired_override_nearest = function(gen, method) {
 	depth = 0L
 	g = gen
 	while (!is.null(g)) {
+		slot = "private"
 		f = g$private_methods[[method]]
-		if (is.null(f)) f = g$public_methods[[method]]
-		if (is.function(f)) return(list(classname = g$classname, depth = depth, f = f))
+		if (is.null(f)) {
+			slot = "public"
+			f = g$public_methods[[method]]
+		}
+		if (is.function(f)) return(list(classname = g$classname, depth = depth, f = paired_override_resolve(f, slot, method)))
 		depth = depth + 1L
 		g = g$get_inherit()
 	}
@@ -85,6 +100,20 @@ test_that("every inherited coupled method computes the statistic its class redef
 	}
 	violations = paired_override_violations(generators, rules)
 	expect_identical(violations, character(), info = paste(violations, collapse = "\n"))
+})
+
+test_that("a lazy-component stub is judged by the method it installs", {
+	stub = function(...) NULL
+	body(stub) = quote({
+		install_lazy_inference_component(self, private, class(self)[1L], "Wald")
+		private[["compute_bootstrap_worker_estimate"]](...)
+	})
+	attr(stub, "inference_lazy_component_stub") = "Wald"
+	real = paired_override_resolve(stub, "private", "compute_bootstrap_worker_estimate")
+	expect_false(identical(real, stub))
+	expect_true("compute_bootstrap_worker_estimate_via_compute_treatment_estimate" %in% paired_override_called_names(real))
+	plain = function() 1
+	expect_identical(paired_override_resolve(plain, "private", "x"), plain)
 })
 
 test_that("the paired-override check flags an inherited coupled method that ignores the statistic", {

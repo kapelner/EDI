@@ -101,25 +101,22 @@ test_that("variance_fallback_methods is validated against the known strategy set
 	expect_silent(InferencePropGCompMeanDiff$new(des, variance_fallback_methods = character(0), verbose = FALSE))
 })
 
-test_that("an empty variance_fallback_methods list makes the full (estimate_only=FALSE) fit non-estimable, not just its variance", {
-	# effects_are_usable() requires a finite, positive se_md for the non-estimate-only
-	# path, so a fit with no computable variance is treated as an unusable fit
-	# overall (point estimate included), not merely an NA variance around a
-	# retained estimate -- despite the constructor docs describing this option as
-	# only affecting variance ("always returns NA variance rather than erroring").
-	# The estimate_only=TRUE path is unaffected since it never calls effects_are_usable
-	# with a variance requirement.
-	f <- prop_gcomp_asymp_fixture(99, variance_fallback_methods = character(0))
-	est <- f$inf$compute_estimate(estimate_only = FALSE)
-	expect_true(is.na(est))
-	expect_true(is.na(f$inf$get_standard_error()))
-	expect_true(all(is.na(f$inf$compute_asymp_confidence_interval(0.05))))
-	expect_true(is.na(f$inf$compute_wald_two_sided_pval(0)))
-
-	f2 <- prop_gcomp_asymp_fixture(99, variance_fallback_methods = character(0))
-	ref <- prop_gcomp_hc0_sandwich_reference(f2)
-	fast_est <- f2$inf$compute_estimate(estimate_only = TRUE)
-	expect_equal(fast_est, ref$md, tolerance = 1e-7)
+test_that("an empty variance cascade preserves the adjusted mean difference", {
+	for (estimate_first in c(FALSE, TRUE)) {
+		f <- prop_gcomp_asymp_fixture(99, variance_fallback_methods = character(0))
+		inf <- f$inf
+		ref <- prop_gcomp_hc0_sandwich_reference(f)
+		if (estimate_first) expect_equal(inf$compute_estimate(estimate_only = TRUE), ref$md, tolerance = 1e-7)
+		expect_warning(est <- inf$compute_estimate(), "variance_cascade_exhausted")
+		expect_equal(est, ref$md, tolerance = 1e-7)
+		expect_false(inf$is_nonestimable("estimate"))
+		expect_true(inf$is_nonestimable("se"))
+		expect_identical(inf$get_nonestimable_reason(), "variance_cascade_exhausted")
+		expect_identical(inf$get_standard_error(), NA_real_)
+		expect_true(all(is.na(inf$compute_asymp_confidence_interval())))
+		expect_true(is.na(inf$compute_wald_two_sided_pval(0)))
+		expect_identical(inf$compute_estimate(), est)
+	}
 })
 
 test_that("model_based-only fallback matches an independent Fisher-information (non-robust) delta-method reference", {

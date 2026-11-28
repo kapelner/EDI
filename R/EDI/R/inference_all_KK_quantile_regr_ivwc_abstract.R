@@ -9,7 +9,8 @@
 # Static leaf source (2026-08-18 migration, fix_inference_hierarchy.md "KK And
 # IVWC Estimators"): this file previously defined
 # `InferenceAbstractKKQuantileRegrIVWC` R6-inheriting from the hybrid
-# `InferenceAbstractQuantileRandCI` (itself already `define_inference_class(
+# `InferenceAbstractQuantileRandCI` (deleted under v1.1.0-TODO-272; it was
+# already `define_inference_class(
 # inherit = InferenceKKPassThroughCompoundNoParamBootstrap, components =
 # "QuantileRandomizationCI")` -- a partially migrated class that still
 # R6-inherits the old ladder). This class's own `super$initialize()` chain
@@ -25,9 +26,8 @@
 # genuinely supports both design families -- preserved as-is. Registered as
 # the `KKQuantileRegrIVWC` component with `dependencies = c("KKCompound",
 # "QuantileRandomizationCI")` (the latter is what actually supplies
-# `compute_rand_confidence_interval()` post-migration; docs on
-# `InferenceExtQuantileRandCI` calling itself "composed into exactly one
-# host" are now stale -- see contracts_mixins.R for the up-to-date list).
+# `compute_rand_confidence_interval()` post-migration; see contracts_mixins.R
+# for the up-to-date dependency list).
 # Free-function helper (same pattern as .compute_kk_basic_match_data_cached
 # in helper_matching.R): factored out of the Source's own initialize so that
 # InferenceContinKKQuantileRegrIVWC and InferencePropKKQuantileRegrIVWC --
@@ -155,13 +155,9 @@ KKQuantileRegrIVWCSource = list(
 		#'
 		#' @return 	A (1 - alpha)-sized frequentist confidence interval for the treatment effect
 		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			if (is.null(private$cached_values$s_beta_hat_T)){
-				private$shared()
-			}
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
+			# shared() returns at once when s_beta_hat_T is cached, so the old
+			# is.null(s_beta_hat_T) guard here was redundant (v1.1.0-TODO-272).
+			edi_asymp_ci_from_shared_s_and_df(private, alpha)
 		},
 		#' @description Computes a 2-sided p-value based on asymptotic normality of the quantile regression estimator.
 		#'
@@ -169,13 +165,7 @@ KKQuantileRegrIVWCSource = list(
 		#'
 		#' @return 	The approximate frequentist p-value
 		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			if (is.null(private$cached_values$s_beta_hat_T)){
-				private$shared()
-			}
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		}
 	),
 	private = list(

@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# InferenceAbstractKKModifiedPoisson's compute_treatment_estimate_during_randomization_inference()
+# InferenceIncidKKModifiedPoisson's (formerly InferenceAbstractKKModifiedPoisson's) compute_treatment_estimate_during_randomization_inference()
 # (inference_incidence_KK_marginal.R, reached here through InferenceIncidKKModifiedPoisson) had no
 # test reference anywhere.
 #

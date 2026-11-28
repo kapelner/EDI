@@ -43,7 +43,7 @@ InferenceExtParamBootstrapEstimate = list(
 			# fit; a refit can expose several (e.g. adjacent-category logit returns `b` = slopes only
 			# AND `params` = thresholds + slopes), and reading `b[j]` on a refit when j indexes
 			# `params` returned NA (few covariates) or a different covariate's slope (many).
-			coef = if (!is.null(field) && !is.na(field) && !is.null(fit[[field]])) fit[[field]] else fit$b %||% fit$params %||% fit$coefficients
+			coef = if (!is.null(field) && !is.na(field) && !is.null(fit[[field]])) fit[[field]] else fit[["b"]] %||% fit[["params"]] %||% fit[["coefficients"]]
 			coef = suppressWarnings(as.numeric(coef))
 			j = as.integer(j)
 			if (!length(coef) || length(j) != 1L || !is.finite(j) || j < 1L || length(coef) < j) return(NA_real_)

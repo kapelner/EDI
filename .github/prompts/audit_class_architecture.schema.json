@@ -1,0 +1,86 @@
+{
+  "type": "object",
+  "required": [
+    "units_checked",
+    "findings"
+  ],
+  "properties": {
+    "units_checked": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "ids of every candidate (or subtree) you reached a verdict on"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "unit",
+          "verdict",
+          "text",
+          "evidence"
+        ],
+        "properties": {
+          "unit": {
+            "type": "string",
+            "description": "the candidate id (arch-...) or subtree id (subtree-...) from the batch file"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "intentional",
+              "refactor",
+              "bug"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "description": "one to three sentences: why it is right as it is, the restructuring, or the bug"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "file:line references you relied on"
+          },
+          "target": {
+            "type": "string",
+            "description": "refactor: where the code should live (a parent class, a component, a new abstract class)"
+          },
+          "moves": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "refactor: the methods that move"
+          },
+          "affected": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "refactor: every class whose behavior or definition the change touches"
+          },
+          "tests": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "refactor: existing test files that would cover the move"
+          },
+          "test_code": {
+            "type": "string",
+            "description": "bug: the body of a testthat test (no test_that wrapper) that FAILS on the current code"
+          },
+          "failure_contains": {
+            "type": "string",
+            "description": "bug: text that must appear in the failure message (required when the test uses expect_error or similar)"
+          }
+        }
+      }
+    }
+  }
+}

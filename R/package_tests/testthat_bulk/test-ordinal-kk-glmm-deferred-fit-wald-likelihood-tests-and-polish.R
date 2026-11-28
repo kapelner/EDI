@@ -2,7 +2,7 @@ library(testthat)
 library(EDI)
 
 # docs-claims audit, finding docs-claims-d78c189b0 (InferenceOrdinalKKGLMM, R/EDI/R/inference_ordinal_KK_combined.R):
-#   - use_rcpp = FALSE fits via glmmTMB Laplace and supports_likelihood_tests() returns FALSE;
+#   - use_rcpp = FALSE fits via ordinal::clmm and supports_likelihood_tests() returns FALSE;
 #   - LR, score, Wald and gradient tests are available when use_rcpp = TRUE and the fit converges;
 #   - the constructor defers the fit to the first compute_estimate();
 #   - Newton polish runs only when the projected-score tolerance fails, and is kept only if it does not raise the NLL;
@@ -100,13 +100,16 @@ test_that("effectively constant bootstrap weights return compute_estimate() with
 	}
 })
 
-test_that("use_rcpp = FALSE fits via glmmTMB and disables likelihood tests", {
-	skip_if_not_installed("glmmTMB")
+test_that("use_rcpp = FALSE fits via ordinal::clmm and supports Wald inference", {
+	skip_if_not_installed("ordinal")
 	inf <- InferenceOrdinalKKGLMM$new(f0$des, use_rcpp = FALSE, verbose = FALSE)
 	p <- inf$.__enclos_env__$private
 	expect_false(p$supports_likelihood_tests())
 	expect_null(p$get_likelihood_test_spec())
-	skip("v1.0.7-TODO-117: use_rcpp = FALSE calls glmmTMB::cumulative(), which glmmTMB (1.1.14) does not export, so every fit errors and the estimate is NA")
-	utils::capture.output(est <- suppressWarnings(suppressMessages(inf$compute_estimate())))
-	expect_true(is.finite(est))
+	expect_equal(inf$compute_estimate(estimate_only = TRUE), unname(coef(ref_clmm)["w"]), tolerance = 1e-8)
+	expect_null(p$cached_values$s_beta_hat_T)
+	expect_equal(inf$compute_estimate(), unname(coef(ref_clmm)["w"]), tolerance = 1e-8)
+	expect_equal(p$cached_values$s_beta_hat_T, sqrt(vcov(ref_clmm)["w", "w"]), tolerance = 1e-8)
+	expect_true(all(is.finite(inf$compute_asymp_confidence_interval())))
+	expect_true(is.finite(inf$compute_asymp_two_sided_pval()))
 })

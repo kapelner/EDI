@@ -1,4 +1,4 @@
-#' @references Monte Carlo randomization p-value (v1.2.0-TODO-207; see \code{[PhipsonSmyth2010]}
+#' @references Monte Carlo randomization p-value (see \code{[PhipsonSmyth2010]}
 #'   in REFERENCES.md): Phipson, B. and Smyth, G. K. (2010). Permutation P-values should never
 #'   be zero: calculating exact P-values when permutations are randomly drawn.
 #'   \emph{Statistical Applications in Genetics and Molecular Biology}, 9(1), Article 39,

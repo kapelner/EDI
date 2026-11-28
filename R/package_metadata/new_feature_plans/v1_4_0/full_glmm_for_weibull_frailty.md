@@ -204,6 +204,8 @@ k-way matching as its own future plan. This document recommends the former
 (TODO-8) as in-scope for v1.1.0 — it is small (relax one validation, no new
 randomization kernel) — and treats a brand-new k-way-matching Design class
 as explicitly **out of scope**, deferred to its own plan.
+**Decided 2026-11-27 (owner, [DECISION-v1.4.0-TODO-1](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.4.0-TODO-1)):
+the recommended route — the `DesignFixedBinaryMatch` opt-in (TODO-8); no new k-way matching Design class.**
 
 ## Mathematical basis for the Loggamma generalization
 

@@ -99,8 +99,9 @@ marginal-plus-sandwich and randomization approaches cannot give.
   assumed.
 - Should sit on the shared C++ backend work already in `release_v4_0_0.md` if
   that lands first, so the numerical cores are written once.
-- Gate: a separate go/no-go decision at the start of v4.0.0 planning; scope
-  here is a placeholder, not a commitment.
+- Gate: decided 2026-11-26 (owner): go, scheduled for v4.0.0 after Levels 1-2
+  ship (`COMPLETED_DECISIONS.md#DECISION-v4.0.0-TODO-3`). The candidate list above
+  is still a scope to refine, not a commitment to every model.
 
 ## Implementation TODOs
 
@@ -108,4 +109,4 @@ marginal-plus-sandwich and randomization approaches cannot give.
 - [ ] TODO-2 (v2.0.0, Level 1): influence-function accessor on `Inference` classes, rolled out by response family; `InferenceJointMarginal` with joint covariance, global Wald, O'Brien, max-T adjusted p-values and simultaneous CIs; missing-data policy; survival/censored IF conventions.
 - [ ] TODO-3 (v2.0.0, Level 2): joint randomization draws (same `w` across K responses), Westfall-Young step-down and a global joint test; per-design-family validation of the null controlled.
 - [ ] TODO-4 (v2.0.0): `SimulationFramework` vector `betaT` within a replication and family-wise summaries; results-table integration; Level 1 vs Level 2 vs Holm power/FWER tests.
-- [ ] TODO-5 (v4.0.0, Level 3): go/no-go decision, then parametric joint models (SUR/MANOVA, copula, multivariate GLMM) with new C++ cores, ideally on the shared backend.
+- [ ] TODO-5 (v4.0.0, Level 3): go/no-go decided 2026-11-26 (owner: go); then parametric joint models (SUR/MANOVA, copula, multivariate GLMM) with new C++ cores, ideally on the shared backend.

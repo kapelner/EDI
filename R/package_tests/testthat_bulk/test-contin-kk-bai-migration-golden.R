@@ -17,16 +17,20 @@ library(EDI)
 # is absent from the source -- the legacy generator below therefore also
 # omits it, which is verbatim-faithful in behavior. Real classname fixtures
 # (see the count-KK golden for why "...Legacy" suffixes break dispatch).
+# v1.1.0-TODO-272: `InferenceKKPassThroughCompoundNoParamBootstrap` is no longer a
+# package class; `LegacyKKPassThroughCompoundNoParamBootstrap` below is its verbatim
+# rebuild, injected by with_legacy_kk_passthrough_compound_no_param_bootstrap()
+# (helper-legacy-kk-passthrough-compound-no-param-bootstrap.R).
 make_bai_legacy_generator = function(classname, distance_fn) {
 	src = EDI:::BaiAdjustedTSource
-	R6::R6Class(
+	with_legacy_kk_passthrough_compound_no_param_bootstrap(R6::R6Class(
 		classname,
 		lock_objects = FALSE,
 		parent_env = asNamespace("EDI"),
-		inherit = EDI:::InferenceKKPassThroughCompoundNoParamBootstrap,
+		inherit = LegacyKKPassThroughCompoundNoParamBootstrap,
 		public = src$public,
 		private = c(src$private, list(distance = distance_fn))
-	)
+	))
 }
 
 bai_golden_design = function(generator, n = 24L, seed = 20260817L) {

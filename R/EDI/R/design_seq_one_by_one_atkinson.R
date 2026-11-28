@@ -68,6 +68,14 @@ DesignSeqOneByOneAtkinson = define_design_class(
 		#' @param missingness_method How to handle missing values in covariates.
 		#' @param design_formula A formula object.
 		#' @param seed Integer seed for reproducibility.
+		#' @param sequential_imputation How missing covariate values are imputed as subjects arrive
+		#'   (with \code{missingness_method = "impute"}). \code{"incremental"} (default) imputes each new
+		#'   arrival with the forests of the last full imputation and refits them once \code{t} has grown
+		#'   by \code{imputation_refit_proportion}, using only subjects \code{1..t}: fast, but earlier
+		#'   subjects keep their imputed values between refits. \code{"full"} re-imputes all \code{t}
+		#'   rows at every arrival: exact but slow (about one random-forest imputation per arrival).
+		#' @param imputation_refit_proportion With \code{"incremental"}, refit the imputation forests once
+		#'   \code{t} has grown by this proportion since the last fit (default \code{0.25}). A number > 0.
 		#'
 		#' @return 			A new `DesignSeqOneByOneAtkinson` object
 		#'
@@ -79,9 +87,11 @@ DesignSeqOneByOneAtkinson = define_design_class(
 						verbose = FALSE,
 				missingness_method = "impute",
 				design_formula = ~ .,
-				seed = NULL
+				seed = NULL,
+				sequential_imputation = c("incremental", "full"),
+				imputation_refit_proportion = 0.25
 			) {
-			super$initialize(response_type, 0.5, include_is_missing_as_a_new_feature, n, verbose, missingness_method, design_formula, seed = seed)
+			super$initialize(response_type, 0.5, include_is_missing_as_a_new_feature, n, verbose, missingness_method, design_formula, seed = seed, sequential_imputation = sequential_imputation, imputation_refit_proportion = imputation_refit_proportion)
 			private$uses_covariates = TRUE
 		},
 		#' @description Draw the next subject's treatment assignment via Atkinson's

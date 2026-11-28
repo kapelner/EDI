@@ -117,14 +117,27 @@ IncidenceProbitLikelihoodSource = list(
 				X_cov = X_data[, intersect(X_cols, colnames(X_data)), drop = FALSE]
 				X = cbind(1, treatment = private$w, X_cov)
 			}
-			res = fast_probit_regression_cpp(
-				X = X, y = as.numeric(private$y),
-				warm_start_beta = private$get_fit_warm_start_for_length("beta", ncol(X)),
-				smart_cold_start = private$smart_cold_start_default,
-				warm_start_fisher_info = private$get_fit_warm_start_fisher(ncol(X)),
-				estimate_only = TRUE,
-				optimization_alg = private$optimization_alg
-			)
+			fit_observed = function(warm_beta, warm_fisher){
+				fast_probit_regression_cpp(
+					X = X, y = as.numeric(private$y),
+					warm_start_beta = warm_beta,
+					smart_cold_start = private$smart_cold_start_default,
+					warm_start_fisher_info = warm_fisher,
+					estimate_only = TRUE,
+					optimization_alg = private$optimization_alg
+				)
+			}
+			warm_beta = private$get_fit_warm_start_for_length("beta", ncol(X))
+			warm_fisher = private$get_fit_warm_start_fisher(ncol(X))
+			res = fit_observed(warm_beta, warm_fisher)
+			# v1.0.7-TODO-187: retry without the stored Fisher (the state a fresh
+			# object has), then cold; see InferenceIncidLogRegr's identical step.
+			if (!isTRUE(private$is_probit_fit_reasonable(res)) && !is.null(warm_fisher)){
+				res = fit_observed(warm_beta, NULL)
+			}
+			if (!isTRUE(private$is_probit_fit_reasonable(res)) && !is.null(warm_beta)){
+				res = fit_observed(NULL, NULL)
+			}
 			if (!isTRUE(private$is_probit_fit_reasonable(res))){
 				return(NA_real_)
 			}

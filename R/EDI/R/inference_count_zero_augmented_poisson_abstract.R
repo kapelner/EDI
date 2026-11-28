@@ -1,20 +1,21 @@
+# Internal base class for non-KK zero-inflated and hurdle Poisson regression
+# models fit using the \pkg{glmmTMB} fitter. The reported treatment effect is the
+# treatment coefficient from the conditional count component, on the log-rate
+# scale, \strong{conditional on the response coming from the count process, not
+# the structural/excess-zero mechanism}: it is not, and should not be read as,
+# the effect on the unconditional mean \eqn{E[Y]}, which also depends on how
+# treatment shifts the zero-inflation/hurdle probability. A design where
+# treatment shifts only the excess-zero probability, with no change in the
+# conditional count rate, will report a null treatment coefficient here even
+# though \eqn{E[Y]} changed. A marginal (unconditional-mean) estimand is not
+# yet implemented for the negative-binomial variants (see \code{marginal_estimand_report.md}).
+#
 #' Zero-Augmented Poisson Inference for Count Responses
 #'
-#' Internal base class for non-KK zero-inflated and hurdle Poisson regression
-#' models fit using the \pkg{glmmTMB} fitter. The reported treatment effect is the
-#' treatment coefficient from the conditional count component, on the log-rate
-#' scale, \strong{conditional on the response coming from the count process, not
-#' the structural/excess-zero mechanism}: it is not, and should not be read as,
-#' the effect on the unconditional mean \eqn{E[Y]}, which also depends on how
-#' treatment shifts the zero-inflation/hurdle probability. A design where
-#' treatment shifts only the excess-zero probability, with no change in the
-#' conditional count rate, will report a null treatment coefficient here even
-#' though \eqn{E[Y]} changed. A marginal (unconditional-mean) estimand is not
-#' yet implemented for the negative-binomial variants (see \code{marginal_estimand_report.md}).
 #'
 #' Count-part covariates aliased on the subjects with a positive count are
 #' dropped before every fit, the same as what \code{\link[stats]{glm}} does with
-#' aliased columns (v1.0.6-TODO-140; see
+#' aliased columns (see
 #' \code{zero_augmented_drop_aliased_count_cols()} and the concrete classes'
 #' "Aliased count-part covariates" paragraph). The treatment is never dropped.
 #'
@@ -82,11 +83,10 @@ ZeroAugmentedCountLikelihoodSource = list(
 		#'   interval for the conditional treatment coefficient by the test chosen
 		#'   with \code{set_testing_type()} (score, gradient, likelihood-ratio or
 		#'   Bartlett-corrected likelihood-ratio inversion: the same interval as the
-		#'   matching \code{compute_<type>_confidence_interval()}, v1.0.6-TODO-230).
+		#'   matching \code{compute_<type>_confidence_interval()}).
 		#'   The default Wald interval is \code{NA}, with
 		#'   the reason recorded and an \code{edi_wald_unavailable_warning}, when a
-		#'   stable model standard error is unavailable (no bootstrap is substituted,
-		#'   v1.0.6-TODO-225). See
+		#'   stable model standard error is unavailable (no bootstrap is substituted). See
 		#'   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}.
 		#' @param alpha The significance level (default 0.05).
 		compute_asymp_confidence_interval = function(alpha = 0.05){
@@ -115,11 +115,10 @@ ZeroAugmentedCountLikelihoodSource = list(
 		#' @description Compute the zero-augmented count-model asymptotic two-sided
 		#'   p-value for the conditional treatment coefficient by the test chosen with
 		#'   \code{set_testing_type()} (the same p-value as the matching
-		#'   \code{compute_<type>_two_sided_pval()}, v1.0.6-TODO-230). The default
+		#'   \code{compute_<type>_two_sided_pval()}). The default
 		#'   Wald p-value is \code{NA}, with
 		#'   the reason recorded and an \code{edi_wald_unavailable_warning}, when a
-		#'   stable model standard error is unavailable (no bootstrap is substituted,
-		#'   v1.0.6-TODO-225). See
+		#'   stable model standard error is unavailable (no bootstrap is substituted). See
 		#'   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}.
 		#' @param delta The null treatment effect (default 0).
 		compute_asymp_two_sided_pval = function(delta = 0){
@@ -316,7 +315,12 @@ ZeroAugmentedCountLikelihoodSource = list(
 			cached_mod = NULL,
 			za_X_cov_all = NULL,
 			za_Xzi_cov_all = NULL,
-			record_zero_augmented_fit_summary = function(fit, X_full, Xzi_full, X_fit, Xzi_fit, is_hurdle = FALSE){
+			# v1.0.7-TODO-137: se_vcov is the covariance the Wald path uses (the
+			# sandwich for the Poisson variants), so the summary's SE column is the
+			# Wald SE rather than the model-based fit$vcov; se_treat (the Wald
+			# treatment SE, NA when the Wald path has none) then fills the
+			# conditional treatment row exactly. Both NULL keep the fit$vcov SEs.
+			record_zero_augmented_fit_summary = function(fit, X_full, Xzi_full, X_fit, Xzi_fit, is_hurdle = FALSE, se_vcov = NULL, se_treat = NULL){
 				cond_full_names = colnames(X_full)
 				aux_full_names = colnames(Xzi_full)
 				cond_fit_names = colnames(X_fit)
@@ -340,7 +344,7 @@ ZeroAugmentedCountLikelihoodSource = list(
 				)
 				se_all = rep(NA_real_, length(coef_all))
 				vcov_fit = tryCatch({
-					vc = fit$vcov %||% solve(as.matrix(fit$fisher_information))
+					vc = se_vcov %||% fit$vcov %||% solve(as.matrix(fit$fisher_information))
 					as.matrix(vc)
 				}, error = function(e) NULL)
 				if (!is.null(vcov_fit) && nrow(vcov_fit) >= length(cond_fit_names) + length(aux_fit_names)) {
@@ -350,6 +354,11 @@ ZeroAugmentedCountLikelihoodSource = list(
 					se_cond[match(cond_fit_names, cond_full_names)] = se_fit[seq_along(cond_fit_names)]
 					se_aux[match(aux_fit_names, aux_full_names)] = se_fit[length(cond_fit_names) + seq_along(aux_fit_names)]
 					se_all = c(se_cond, se_aux)
+				}
+				if (!is.null(se_treat)) {
+					j_w = match("w", names(cond_full))
+					se_t = suppressWarnings(as.numeric(se_treat)[1L])
+					if (!is.na(j_w)) se_all[j_w] = if (is.finite(se_t) && se_t > 0) se_t else NA_real_
 				}
 				
 				summary_table = matrix(NA_real_, nrow = length(coef_all), ncol = 4L)
@@ -407,17 +416,23 @@ ZeroAugmentedCountLikelihoodSource = list(
 				return(NA_real_)
 			}
 			se = private$compute_standard_error_from_information_matrix()
-			if (is.finite(se)) return(se)
+			if (is.finite(se)) {
+				za_sync_summary_treatment_se(private, se)
+				return(se)
+			}
 			private$cached_values$s_beta_hat_T
 		},
 		get_degrees_of_freedom = function(){
 			private$shared(estimate_only = FALSE)
 			private$cached_values$df %||% NA_real_
 		},
-		safe_zero_augmented_vcov_se = function(fit, j_treat = 2L){
+		safe_zero_augmented_vcov_se = function(fit, j_treat = 2L, X_fit = NULL){
 			v = tryCatch({
 				vc = fit$vcov
 				params_fit = as.numeric(fit$params %||% NA_real_)
+				log_rates = if (!is.null(X_fit) && length(params_fit) >= ncol(X_fit)) {
+					drop(X_fit %*% params_fit[seq_len(ncol(X_fit))])
+				}
 				# 2026-10-22: a zero-INFLATED fit whose zero-inflation block alone
 				# is unidentified (e.g. the zi treatment coefficient running to
 				# -Inf because one arm has no excess zeros) used to have its whole
@@ -429,7 +444,7 @@ ZeroAugmentedCountLikelihoodSource = list(
 				degenerate = is.null(vc) || length(dim(vc)) != 2L ||
 					nrow(vc) < j_treat || ncol(vc) < j_treat ||
 					zero_augmented_data_has_no_mle(private$y, identical(private$za_description(), "Hurdle Poisson")) ||
-					zero_augmented_fit_is_degenerate(as.matrix(vc), params_fit)
+					zero_augmented_fit_is_degenerate(as.matrix(vc), log_rates)
 				# cpp patch 07 (TODO-4 ZINB note): on a singular free information block the
 				# kernel returns a pseudo-inverse covariance whose NON-identified
 				# coordinates are NaN rows/columns. Then only the count(+theta) sub-block
@@ -450,7 +465,7 @@ ZeroAugmentedCountLikelihoodSource = list(
 						idx = seq_len(p_cond)
 						# theta is pinned (NaN row) at the Poisson boundary, so leave it out.
 						if (grepl("Negative Binomial", private$za_description(), fixed = TRUE) && !isTRUE(fit$dispersion_at_poisson_boundary)) idx = c(idx, n_par)
-						degenerate = zero_augmented_fit_is_degenerate(as.matrix(vc)[idx, idx, drop = FALSE], params_fit)
+						degenerate = zero_augmented_fit_is_degenerate(as.matrix(vc)[idx, idx, drop = FALSE], log_rates)
 					}
 				}
 				if (degenerate) {
@@ -579,7 +594,8 @@ ZeroAugmentedCountLikelihoodSource = list(
 					any(!is.finite(bread))) {
 				return(NULL)
 			}
-			if (zero_augmented_fit_is_degenerate(bread, params)) {
+			log_rates = drop(X_fit %*% params[seq_len(ncol(X_fit))])
+			if (zero_augmented_fit_is_degenerate(bread, log_rates)) {
 				private$cached_values$fit_degenerate = TRUE
 				return(NULL)
 			}
@@ -1299,22 +1315,31 @@ ZeroAugmentedCountLikelihoodSource = list(
 					j_treat = 2L,
 					is_hurdle = FALSE
 				)
+				# v1.0.7-TODO-137: the Wald SE first, so the summary shows it.
+				se = NULL
+				if (!estimate_only) {
+					se = private$zero_augmented_sandwich_se(fit, X_fit, Xzi_fit, j_treat = 2L, is_hurdle = FALSE)
+					if (!is.finite(se) || se <= 0) {
+						se = private$safe_zero_augmented_vcov_se(fit, j_treat = 2L, X_fit = X_fit)
+					}
+				}
 				private$record_zero_augmented_fit_summary(
 					fit = fit,
 					X_full = X_full,
 					Xzi_full = Xzi_full,
 					X_fit = X_fit,
 					Xzi_fit = Xzi_fit,
-					is_hurdle = FALSE
+					is_hurdle = FALSE,
+					se_treat = se
 				)
+				# v1.0.7-TODO-137: an estimate-only fit has no Wald SE, so cache no
+				# table; get_summary() then refits with SEs instead of showing SEs
+				# that disagree with the Wald CI.
+				if (estimate_only) private$cached_values$summary_table = NULL
 				# v1.0.6-TODO-103: separated zero part -> NA zero rows + one warning.
 				edi_zero_augmented_flag_zero_part_separation(self, private, fit, X_fit, Xzi_fit, is_hurdle = FALSE, is_zinb = TRUE)
 				out$beta_hat_T = beta_hat_T
 				if (!estimate_only) {
-					se = private$zero_augmented_sandwich_se(fit, X_fit, Xzi_fit, j_treat = 2L, is_hurdle = FALSE)
-					if (!is.finite(se) || se <= 0) {
-						se = private$safe_zero_augmented_vcov_se(fit, j_treat = 2L)
-					}
 					out$ssq_b_j = if (is.finite(se) && se > 0) se^2 else NA_real_
 				}
 				out$params = as.numeric(fit$params)
@@ -1412,14 +1437,30 @@ ZeroAugmentedCountLikelihoodSource = list(
 					j_treat = 2L,
 					is_hurdle = is_hurdle
 				)
+				# v1.0.7-TODO-137: the Wald (sandwich) SE and its covariance first, so
+				# the summary's SE column is the one the Wald CI / p-value use.
+				se = NULL
+				vcov_wald = NULL
+				if (!estimate_only) {
+					se = private$zero_augmented_sandwich_se(fit, X_fit, Xzi_fit, j_treat = 2L, is_hurdle = is_hurdle)
+					if (is.finite(se) && se > 0) {
+						vcov_wald = private$zero_augmented_poisson_sandwich_vcov_full(fit, X_fit, Xzi_fit, is_hurdle = is_hurdle)
+					} else {
+						se = private$safe_zero_augmented_vcov_se(fit, j_treat = 2L, X_fit = X_fit)
+					}
+				}
 				private$record_zero_augmented_fit_summary(
 					fit = fit,
 					X_full = X_full,
 					Xzi_full = Xzi_full,
 					X_fit = X_fit,
 					Xzi_fit = Xzi_fit,
-					is_hurdle = is_hurdle
+					is_hurdle = is_hurdle,
+					se_vcov = vcov_wald,
+					se_treat = se
 				)
+				# v1.0.7-TODO-137: see the ZINB branch above.
+				if (estimate_only) private$cached_values$summary_table = NULL
 				# v1.0.6-TODO-103: separated zero part -> NA zero rows + one warning.
 				edi_zero_augmented_flag_zero_part_separation(self, private, fit, X_fit, Xzi_fit, is_hurdle = is_hurdle)
 				out$beta_hat_T = beta_hat_T
@@ -1434,10 +1475,6 @@ ZeroAugmentedCountLikelihoodSource = list(
 				# own compute_estimate() comment documents.
 				fit$beta_hat_T = beta_hat_T
 				if (!estimate_only) {
-					se = private$zero_augmented_sandwich_se(fit, X_fit, Xzi_fit, j_treat = 2L, is_hurdle = is_hurdle)
-					if (!is.finite(se) || se <= 0) {
-						se = private$safe_zero_augmented_vcov_se(fit, j_treat = 2L)
-					}
 					out$ssq_b_j = if (is.finite(se) && se > 0) se^2 else NA_real_
 					fit$ssq_b_j = out$ssq_b_j
 				}
@@ -1768,21 +1805,21 @@ InferenceCountZeroAugmentedPoissonAbstract = define_inference_class(
 # Poisson likelihood only improves as lambda -> 0 (no MLE; the optimizer stops at
 # an arbitrary boundary point with absurd coefficient SEs). Judged on the fit's
 # own model-based covariance: it must have a strictly positive diagonal and be
-# well conditioned, and the conditional intercept must not sit at the
-# lambda ~ 0 boundary. Calibrated 2026-09-22
+# well conditioned, and at least one fitted count rate must be above the
+# lambda ~ 0 boundary when the linear predictors are available. Calibrated 2026-09-22
 # (test-degenerate-fit-threshold-calibration.R): across a spectrum of
 # increasing hurdle-side separation, legitimate fits' rcond clustered at
 # 1e-3..1e-2 and degenerate fits' at 1e-11..1e-15 with no observed case in
 # between (a 6-8 order-of-magnitude gap around the 1e-10 threshold); a
 # rare-but-real fit (few positive counts, both treatment arms represented)
 # stayed >= 6e-4/-1.2 respectively, far from either threshold.
-zero_augmented_fit_is_degenerate = function(vcov, params) {
+zero_augmented_fit_is_degenerate = function(vcov, log_rates = NULL) {
 	vcov = as.matrix(vcov)
 	if (!length(vcov) || any(!is.finite(vcov))) return(TRUE)
 	if (any(diag(vcov) <= .Machine$double.eps)) return(TRUE)
 	rc = tryCatch(rcond(vcov), error = function(e) NA_real_)
 	if (!is.finite(rc) || rc < 1e-10) return(TRUE)
-	length(params) >= 1L && is.finite(params[1L]) && params[1L] < -15
+	length(log_rates) > 0L && all(is.finite(log_rates)) && max(log_rates) < -15
 }
 
 # TRUE when a HURDLE fit has no MLE by construction: every positive count equals 1,
@@ -2398,6 +2435,22 @@ edi_zero_augmented_flag_zero_part_separation = function(self, private, fit, X_fi
 }
 
 # Keep a usable point estimate when the model standard error is unavailable.
+# v1.0.7-TODO-137: put the Wald treatment SE into the cached summary's
+# conditional treatment row (z and p recomputed), so get_summary() agrees with
+# the Wald CI when that SE came from a fallback the table was not built from.
+za_sync_summary_treatment_se = function(private, se) {
+	st = private$cached_values$summary_table
+	if (!is.matrix(st) || !("conditional:w" %in% rownames(st))) return(invisible(NULL))
+	se = suppressWarnings(as.numeric(se)[1L])
+	if (!is.finite(se) || se <= 0) return(invisible(NULL))
+	est = st["conditional:w", 1L]
+	st["conditional:w", 2L] = se
+	st["conditional:w", 3L] = est / se
+	st["conditional:w", 4L] = 2 * stats::pnorm(-abs(est / se))
+	private$cached_values$summary_table = st
+	invisible(NULL)
+}
+
 za_cached_conditional_estimate = function(private, estimate_only) {
 	mod = private$cached_mod
 	if (!is.null(mod)) {

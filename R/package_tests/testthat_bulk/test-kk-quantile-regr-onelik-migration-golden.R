@@ -23,8 +23,15 @@ library(EDI)
 # NOTE: the "abstract" layer is reconstructed as a real R6 generator below,
 # same reasoning and same lazy-`inherit=`-evaluation constraint as the IVWC
 # golden's legacy generators (see that file's header comment).
+# v1.1.0-TODO-272: `InferenceAbstractQuantileRandCI` is no longer a package
+# class, so its tier is rebuilt inline with `EDI:::define_inference_class()`
+# (see the IVWC golden's header comment).
+# v1.1.0-TODO-272: `InferenceKKPassThroughCompoundNoParamBootstrap` is no longer a
+# package class; `LegacyKKPassThroughCompoundNoParamBootstrap` below is its verbatim
+# rebuild, injected by with_legacy_kk_passthrough_compound_no_param_bootstrap()
+# (helper-legacy-kk-passthrough-compound-no-param-bootstrap.R).
 make_contin_kk_quantile_regr_one_lik_legacy_generator = function() {
-	R6::R6Class(
+	with_legacy_kk_passthrough_compound_no_param_bootstrap(R6::R6Class(
 		"InferenceContinKKQuantileRegrOneLik",
 		lock_objects = FALSE,
 		parent_env = asNamespace("EDI"),
@@ -32,7 +39,21 @@ make_contin_kk_quantile_regr_one_lik_legacy_generator = function() {
 			"InferenceAbstractKKQuantileRegrOneLikLegacy",
 			lock_objects = FALSE,
 			parent_env = asNamespace("EDI"),
-			inherit = EDI:::InferenceAbstractQuantileRandCI,
+			inherit = EDI:::define_inference_class(
+				# Former InferenceAbstractQuantileRandCI (deleted
+				# v1.1.0-TODO-272), rebuilt verbatim as the legacy middle tier.
+				classname = "InferenceAbstractQuantileRandCI",
+				inherit = LegacyKKPassThroughCompoundNoParamBootstrap,
+				components = "QuantileRandomizationCI",
+				public = list(
+					initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+						super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+					}
+				),
+				private = list(
+					is_a_quantile_rand_ci = function() TRUE
+				)
+			),
 			public = EDI:::KKQuantileRegrOneLikSource$public,
 			private = EDI:::KKQuantileRegrOneLikSource$private
 		),
@@ -48,11 +69,11 @@ make_contin_kk_quantile_regr_one_lik_legacy_generator = function() {
 			},
 			compute_estimate = function(estimate_only = FALSE) super$compute_estimate()
 		)
-	)
+	))
 }
 
 make_prop_kk_quantile_regr_one_lik_legacy_generator = function() {
-	R6::R6Class(
+	with_legacy_kk_passthrough_compound_no_param_bootstrap(R6::R6Class(
 		"InferencePropKKQuantileRegrOneLik",
 		lock_objects = FALSE,
 		parent_env = asNamespace("EDI"),
@@ -60,7 +81,21 @@ make_prop_kk_quantile_regr_one_lik_legacy_generator = function() {
 			"InferenceAbstractKKQuantileRegrOneLikLegacy",
 			lock_objects = FALSE,
 			parent_env = asNamespace("EDI"),
-			inherit = EDI:::InferenceAbstractQuantileRandCI,
+			inherit = EDI:::define_inference_class(
+				# Former InferenceAbstractQuantileRandCI (deleted
+				# v1.1.0-TODO-272), rebuilt verbatim as the legacy middle tier.
+				classname = "InferenceAbstractQuantileRandCI",
+				inherit = LegacyKKPassThroughCompoundNoParamBootstrap,
+				components = "QuantileRandomizationCI",
+				public = list(
+					initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+						super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+					}
+				),
+				private = list(
+					is_a_quantile_rand_ci = function() TRUE
+				)
+			),
 			public = EDI:::KKQuantileRegrOneLikSource$public,
 			private = EDI:::KKQuantileRegrOneLikSource$private
 		),
@@ -82,7 +117,7 @@ make_prop_kk_quantile_regr_one_lik_legacy_generator = function() {
 			},
 			compute_estimate = function(estimate_only = FALSE) super$compute_estimate()
 		)
-	)
+	))
 }
 
 kk_quantile_regr_one_lik_golden_design = function(response_type, seed = 20260817L, n = 24L) {

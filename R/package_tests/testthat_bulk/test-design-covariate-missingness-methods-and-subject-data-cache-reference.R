@@ -32,13 +32,16 @@ run_build <- function(des) {
 	priv
 }
 
-test_that("missingness_method = 'error' names every column with missing values", {
-	# Fixed designs build lazily; the first matrix consumer raises the error.
-	des_error <- miss_design("error")
-	expect_error(des_error$get_X(), "Missing values detected in covariate\\(s\\): a, d")
-	clean <- miss_covariates(); clean$a[is.na(clean$a)] <- 0; clean$d[is.na(clean$d)] <- "u"
-	des <- miss_design("error", X = clean)
-	expect_equal(des$get_missingness_method(), "error")
+test_that("fixed enrollment names subjects and missing columns before storing the batch", {
+	des <- DesignFixedBernoulli$new(response_type = "continuous", missingness_method = "error")
+	before <- list(n = des$get_n(), t = des$get_t(), X = as.data.frame(des$get_X_raw()), w = des$get_w())
+	expect_error(des$add_all_subjects_to_experiment(miss_covariates()),
+		"subject 2 \\(a\\); subject 4 \\(d\\); subject 5 \\(a\\)")
+	expect_identical(list(n = des$get_n(), t = des$get_t(), X = as.data.frame(des$get_X_raw()), w = des$get_w()), before)
+	clean <- miss_covariates(24L); clean$a[is.na(clean$a)] <- 0; clean$d[is.na(clean$d)] <- "u"
+	des$add_all_subjects_to_experiment(clean)
+	expect_equal(des$get_n(), nrow(clean))
+	expect_equal(des$get_t(), nrow(clean))
 	expect_false(anyNA(run_build(des)$Ximp))
 })
 
@@ -99,6 +102,51 @@ test_that("drop_column removes exactly the columns with missing values, then con
 	expect_false(anyNA(priv$Ximp))
 	expect_equal(colnames(priv$X), "b")
 	expect_equal(unname(priv$X[, "b"]), miss_covariates()$b, tolerance = 1e-12)
+})
+
+test_that("drop_column warns once when all assignment covariates are removed", {
+	set.seed(84)
+	n <- 12L
+	x <- data.frame(x1 = seq_len(n), x2 = sin(seq_len(n)))
+	x$x1[2L] <- x$x2[3L] <- NA_real_
+
+	check_design <- function(gen, x, expected_columns, expect_loss_warning, ...) {
+		des <- gen$new(n = n, response_type = "continuous", missingness_method = "drop_column", verbose = FALSE, ...)
+		warnings <- list()
+		X <- withCallingHandlers({
+			if (identical(gen, DesignSeqOneByOneKK14)) {
+				for (i in seq_len(n)) des$add_one_subject_to_experiment_and_assign(x[i, , drop = FALSE])
+			} else {
+				des$add_all_subjects_to_experiment(x)
+				des$assign_w_to_all_subjects()
+			}
+			des$get_X()
+			des$get_X()
+		}, edi_no_covariates_left_warning = function(w) {
+			warnings[[length(warnings) + 1L]] <<- w
+			invokeRestart("muffleWarning")
+		})
+
+		expect_equal(dim(X), c(n, length(expected_columns)))
+		expect_identical(colnames(X), expected_columns)
+		w <- des$get_w()
+		expect_length(w, n)
+		expect_true(all(w %in% c(0, 1)))
+		if (expect_loss_warning) {
+			expect_length(warnings, 1L)
+			expect_identical(warnings[[1L]]$dropped_covariates, c("x1", "x2"))
+			expect_match(conditionMessage(warnings[[1L]]), 'x1, x2.*missingness_method = "impute"')
+		} else {
+			expect_length(warnings, 0L)
+		}
+	}
+
+	x_partial <- transform(x, x3 = cos(seq_len(n)))
+	check_design(DesignFixedRerandomization, x, NULL, TRUE, prop_acceptable = 0.5)
+	check_design(DesignFixedRerandomization, x_partial, "x3", FALSE, prop_acceptable = 0.5)
+	check_design(DesignSeqOneByOneKK14, x, NULL, TRUE)
+	check_design(DesignSeqOneByOneKK14, x_partial, "x3", FALSE)
+	check_design(DesignFixedBernoulli, x, NULL, FALSE)
 })
 
 test_that("impute fills every NA, preserves observed values, and drops constant columns from the model matrix", {
@@ -162,4 +210,27 @@ test_that("compute_all_subject_data caches the matrix work per t but always retu
 	expect_equal(as.numeric(d2$y_all), y * 10)
 	expect_identical(d2$X_all, d1$X_all)
 	expect_identical(d2$X_all_scaled, d1$X_all_scaled)
+})
+
+test_that("inference formulas report all-missing covariates before constructing the model matrix", {
+	n <- 24L
+	x <- data.frame(x1 = seq_len(n), x2 = rep(c(1, 3, 2), n / 3L), x3 = NA_real_)
+	x$x2[3L] <- NA_real_
+	des <- miss_design(method = "impute", X = x)
+	des$add_all_subject_responses(sin(seq_len(n)))
+	for (gen in list(InferenceContinOLS, InferenceContinLin)) {
+		expect_error(gen$new(des, model_formula = ~x1 + x3),
+			"model_formula.*missing for every subject.*imputation: x3")
+		expect_error(gen$new(des, model_formula = ~x3),
+			"model_formula.*missing for every subject.*imputation: x3")
+		expect_error(gen$new(des, model_formula = ~x4), "not present in the available covariates: x4")
+		expect_true(is.finite(gen$new(des, model_formula = ~x1 + x2)$compute_estimate()))
+		expect_true(is.finite(gen$new(des, model_formula = ~.)$compute_estimate()))
+	}
+	expect_true(all(is.na(des$get_X_raw()[["x3"]])))
+	expect_false("x3" %in% colnames(des$get_X()))
+	priv <- des$.__enclos_env__$private
+	priv$verbose <- TRUE
+	priv$model_matrix_stale <- TRUE
+	expect_warning(des$get_X(), "Covariates missing for every subject.*imputation: x3")
 })

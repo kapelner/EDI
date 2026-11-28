@@ -491,8 +491,8 @@ $lr), $used_worker_path, and $used_deterministic_mode.
 
 Sets private$active_resampling_operation = "param_boot" for the
 replicate loop only and restores the caller's value on exit
-(v1.0.6-TODO-131), so the callers' own top-level code stays outside
-the flag and its procedure-NA warnings can fire (v1.0.6-TODO-148).
+so the callers' own top-level code stays outside
+the flag and its procedure-NA warnings can fire.
 Simulate a bootstrap dataset under the fitted null likelihood and return
 a minimal spec list for refitting.
 

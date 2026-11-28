@@ -810,7 +810,14 @@ default.
 
 ## TODOs
 
-- [ ] TODO-1: **Decision gate** (ask the user, no code) — pursue all 19
+- [x] TODO-1: **Decision gate** — decided 2026-11-26 (owner): a prioritized subset
+  first (`../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v3.0.0-TODO-11`). Order:
+  (1) TODO-2's proving batch (OLS / robust, incidence GLM, one exact / closed-form family);
+  (2) count GLMs (Poisson, NegBin, zero-inflated, hurdle), ordinal cumulative-link, proportion
+  beta; (3) survival, after `survival_curve_visualization.md` (TODO-3); (4) quantile, GEE, GLMM,
+  rank / distribution-free. No result plots for the legacy IVWC classes; refresh the class
+  roster against the registry before building (88 public inference classes as of 2026-11).
+  Original question: pursue all 19
   families/102 classes, or triage to a prioritized subset first? Given the
   volume, a real implementation plan should almost certainly batch by
   family rather than attempt all 19 in one sitting (the same lesson

@@ -24,7 +24,7 @@
 #' unavailable or non-finite, \code{$compute_asymp_confidence_interval()} and
 #' \code{$compute_asymp_two_sided_pval()} return \code{NA}, with the reason
 #' recorded and an \code{edi_wald_unavailable_warning}; before EDI 1.0.6 they
-#' fell back to a nonparametric bootstrap (v1.0.6-TODO-225). On left- or
+#' fell back to a nonparametric bootstrap. On left- or
 #' interval-censored data, which have no analytic standard error, they return
 #' the nonparametric bootstrap interval and p-value.
 #' Randomization confidence intervals are not supported (the RMST-difference
@@ -227,7 +227,7 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 		#'   documentation). \code{NA} (reason recorded, with an
 		#'   \code{edi_wald_unavailable_warning}) if that standard error is
 		#'   unavailable or non-finite; no bootstrap is substituted
-		#'   (v1.0.6-TODO-225). On left- or interval-censored data, which have no
+		#'  . On left- or interval-censored data, which have no
 		#'   analytic standard error, the nonparametric bootstrap interval.
 		#'
 		#' @param alpha The confidence level in the computed confidence
@@ -262,7 +262,7 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 		#'   estimate and its Greenwood-based standard error — see class
 		#'   documentation. \code{NA} (reason recorded, with an
 		#'   \code{edi_wald_unavailable_warning}) if that standard error is
-		#'   unavailable (v1.0.6-TODO-225); the nonparametric bootstrap p-value on
+		#'   unavailable; the nonparametric bootstrap p-value on
 		#'   left- or interval-censored data.
 		#'
 		#' @param delta The null difference to test against. For any

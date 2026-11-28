@@ -1,4 +1,8 @@
+#ifdef EDI_CORE_ONLY
+#include <Eigen/Dense>
+#else
 #include <RcppEigen.h>
+#endif
 #include "RNG.h"
 #include <vector>
 #include <array>
@@ -8,24 +12,7 @@
 
 // [[Rcpp::depends(RcppEigen)]]
 
-using namespace Rcpp;
-
-namespace {
-
-inline bool kk_is_success(double y_i) {
-	return R_finite(y_i) && y_i != 0.0;
-}
-
-// bounded_rand is now defined once in RNG.h (namespace edi_rng); ADL
-// resolves the unqualified calls below since rng is edi_rng::RRng&.
-
-} // namespace
-
-// Portable core: identical logic to bootstrap_m_indices_cpp below, but takes
-// the seed as an explicit parameter instead of drawing it from R's RNG
-// internally. The function body has no R dependency, but this file is not
-// EDI_CORE_ONLY-safe: it includes <RcppEigen.h> unconditionally and has no
-// EDI_CORE_ONLY guard (unlike bootstrap_indices.cpp).
+// The portable core takes an explicit seed. Only the R adapter draws from R's RNG.
 Eigen::MatrixXi bootstrap_m_indices_internal(
 	const Eigen::Ref<const Eigen::VectorXi>& m_vec,
 	const Eigen::Ref<const Eigen::VectorXi>& i_reservoir,
@@ -68,6 +55,15 @@ Eigen::MatrixXi bootstrap_m_indices_internal(
 	}
 	return result;
 }
+
+#ifndef EDI_CORE_ONLY
+using namespace Rcpp;
+
+namespace {
+inline bool kk_is_success(double y_i) {
+	return R_finite(y_i) && y_i != 0.0;
+}
+} // namespace
 
 //' @note Seeded from one R::unif_rand() draw into edi_rng::RRng (RNG.h), a
 //'   portable re-implementation of R's own Mersenne-Twister generator -- a
@@ -318,3 +314,5 @@ List match_stats_from_indices_cpp(
 
 	return match_data;
 }
+
+#endif // EDI_CORE_ONLY

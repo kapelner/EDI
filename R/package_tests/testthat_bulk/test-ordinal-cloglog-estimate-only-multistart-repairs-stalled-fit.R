@@ -11,7 +11,6 @@
 # Tracked as v1.0.7-TODO-93; remove the skip() when it is fixed.
 
 test_that("cloglog full-data multistart repairs a stalled primary fit on the estimate-only path", {
-	skip("v1.0.7-TODO-93: the estimate-only kernel returns no neg_loglik, so the multistart is a no-op")
 		set.seed(20261118)
 		n = 300
 		w = rbinom(n, 1, 0.5)

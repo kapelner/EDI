@@ -20,7 +20,8 @@
 # `KKQuantileRegrIVWCSource` in inference_all_KK_quantile_regr_ivwc_abstract.R
 # (see that file's header comment for the full rationale) -- this file
 # previously defined `InferenceAbstractKKQuantileRegrOneLik` R6-inheriting
-# the hybrid `InferenceAbstractQuantileRandCI`. Registered as the
+# the hybrid `InferenceAbstractQuantileRandCI` (deleted under
+# v1.1.0-TODO-272). Registered as the
 # `KKQuantileRegrOneLik` component with `dependencies = c("KKCompound",
 # "RandomizationCI")` (no `ParametricLikelihoodBootstrap`: despite
 # the "combined-likelihood"/"OneLik" naming, this class has no real

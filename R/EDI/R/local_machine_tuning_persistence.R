@@ -1,17 +1,18 @@
+# \code{local_machine_optimization.md} TODO-5: the per-user config file,
+# the hardware fingerprint, conversion of raw per-axis benchmark deviations
+# into setter-shaped policy diffs, and a \strong{merge-aware} apply path.
+# The apply path is merge-aware for a reason worth stating up front: the
+# existing \code{set_*_dispatch_policy()} setters merge via
+# \code{utils::modifyList()}, which for a \emph{named atomic vector} element
+# (every \code{inference_class_overrides} table) replaces the whole vector
+# rather than merging into it -- so naively passing a one-class diff through
+# a setter would silently wipe every other shipped override. Everything here
+# that applies a diff prepends the diff's entries onto the current table and
+# keeps the rest (first-match-wins semantics in every dispatcher, so
+# prepending is what makes the diff take effect).
+#
 #' Persistence layer for \code{tune_EDI_for_this_machine()}
 #'
-#' \code{local_machine_optimization.md} TODO-5: the per-user config file,
-#' the hardware fingerprint, conversion of raw per-axis benchmark deviations
-#' into setter-shaped policy diffs, and a \strong{merge-aware} apply path.
-#' The apply path is merge-aware for a reason worth stating up front: the
-#' existing \code{set_*_dispatch_policy()} setters merge via
-#' \code{utils::modifyList()}, which for a \emph{named atomic vector} element
-#' (every \code{inference_class_overrides} table) replaces the whole vector
-#' rather than merging into it -- so naively passing a one-class diff through
-#' a setter would silently wipe every other shipped override. Everything here
-#' that applies a diff prepends the diff's entries onto the current table and
-#' keeps the rest (first-match-wins semantics in every dispatcher, so
-#' prepending is what makes the diff take effect).
 #'
 #' @keywords internal
 #' @noRd
@@ -49,12 +50,13 @@ edi_tuning_config_path = function() {
 	file.path(edi_tuning_config_dir(), EDI_TUNING_CONFIG_FILENAME)
 }
 
+# Every field is wrapped so an unreadable source yields \code{NA}, never an
+# error -- this is descriptive provenance, not a gate. Used for the
+# load-time "hardware appears to have changed, consider re-running" message
+# (TODO-9) and for \code{get_local_EDI_optimization()}'s display.
+#
 #' A best-effort fingerprint of the machine a tuning run happened on
 #'
-#' Every field is wrapped so an unreadable source yields \code{NA}, never an
-#' error -- this is descriptive provenance, not a gate. Used for the
-#' load-time "hardware appears to have changed, consider re-running" message
-#' (TODO-9) and for \code{get_local_EDI_optimization()}'s display.
 #'
 #' The \code{edi_*}-prefixed fields record EDI's own compile-time choices,
 #' not the host machine's hardware -- pulled from \code{edi_build_info_cpp()}
@@ -290,17 +292,18 @@ edi_tuning_warm_start_diff_from_deviations = function(deviations_by_operation, n
 	if (length(out) == 0L) NULL else out
 }
 
+# Per TODO-1(d) (user decision 2026-08-17) the preferred core count is
+# \strong{recorded, never auto-applied} at load. And there is currently no
+# runtime table for per-family crossover thresholds at all
+# (\code{get_parallel_dispatch_policy()} is a serial blocklist only), so
+# this diff has nothing to be applied \emph{to} yet -- it is stored for
+# \code{get_local_EDI_optimization()}'s display and for the parallel
+# heuristics to consume once such a knob exists. \code{preferred_num_cores}
+# is the \code{num_cores} value whose crossover wins had the largest mean
+# relative improvement (ties -> the smaller core count).
+#
 #' Parallel crossover deviations -> a recorded-only parallel diff
 #'
-#' Per TODO-1(d) (user decision 2026-08-17) the preferred core count is
-#' \strong{recorded, never auto-applied} at load. And there is currently no
-#' runtime table for per-family crossover thresholds at all
-#' (\code{get_parallel_dispatch_policy()} is a serial blocklist only), so
-#' this diff has nothing to be applied \emph{to} yet -- it is stored for
-#' \code{get_local_EDI_optimization()}'s display and for the parallel
-#' heuristics to consume once such a knob exists. \code{preferred_num_cores}
-#' is the \code{num_cores} value whose crossover wins had the largest mean
-#' relative improvement (ties -> the smaller core count).
 #'
 #' @keywords internal
 #' @noRd
@@ -410,7 +413,7 @@ edi_tuning_apply_policy_diffs = function(diffs) {
 	invisible(applied)
 }
 
-#' The policy surfaces the tuner must never touch (TODO-6)
+#' The policy surfaces the tuner must never touch
 #'
 #' Two things are deliberately \strong{untunable}, and the reason is
 #' correctness, not performance: (1) the bootstrap confidence-interval
@@ -518,29 +521,30 @@ edi_tuning_skip_requested = function() {
 	nzchar(v) && !(v %in% c("0", "false", "no"))
 }
 
-#' Import this machine's saved tuning at package load (TODO-9)
+# Called from \code{.onLoad()} after the single-threaded-by-default
+# \code{set_package_threads(1L)} call. Rules (all from the plan's
+# "Load-time import" section):
+# \itemize{
+# \item \strong{Fail open, quietly.} No file -> do nothing, say nothing.
+#   Unreadable/corrupt file, unknown \code{schema_version}, or a diff the
+#   setters reject -> ignore the file \emph{entirely} (every policy reset to
+#   its shipped default, so a half-applied diff can never leave a mixed
+#   state) and emit one \code{packageStartupMessage} asking the user to
+#   re-run \code{tune_EDI_for_this_machine()}. Never errors at load time.
+# \item \strong{Fingerprint mismatch} (logical core count or CPU model
+#   differs from the saved one): still apply -- the saved policies are
+#   probably better than nothing -- but \code{packageStartupMessage} that
+#   the hardware appears to have changed and suggest re-running.
+# \item \strong{Version skew} needs nothing special: diffs reference classes
+#   by the same regex-pattern keys the tables use, so a pattern matching a
+#   class that no longer exists is inert, and classes added since tuning
+#   fall through to shipped defaults.
+# \item The parallel diff is \strong{recorded-only} -- the apply path never
+#   touches the active core count (TODO-1(d), user decision 2026-08-17).
+# }
+#
+#' Import this machine's saved tuning at package load
 #'
-#' Called from \code{.onLoad()} after the single-threaded-by-default
-#' \code{set_package_threads(1L)} call. Rules (all from the plan's
-#' "Load-time import" section):
-#' \itemize{
-#' \item \strong{Fail open, quietly.} No file -> do nothing, say nothing.
-#'   Unreadable/corrupt file, unknown \code{schema_version}, or a diff the
-#'   setters reject -> ignore the file \emph{entirely} (every policy reset to
-#'   its shipped default, so a half-applied diff can never leave a mixed
-#'   state) and emit one \code{packageStartupMessage} asking the user to
-#'   re-run \code{tune_EDI_for_this_machine()}. Never errors at load time.
-#' \item \strong{Fingerprint mismatch} (logical core count or CPU model
-#'   differs from the saved one): still apply -- the saved policies are
-#'   probably better than nothing -- but \code{packageStartupMessage} that
-#'   the hardware appears to have changed and suggest re-running.
-#' \item \strong{Version skew} needs nothing special: diffs reference classes
-#'   by the same regex-pattern keys the tables use, so a pattern matching a
-#'   class that no longer exists is inert, and classes added since tuning
-#'   fall through to shipped defaults.
-#' \item The parallel diff is \strong{recorded-only} -- the apply path never
-#'   touches the active core count (TODO-1(d), user decision 2026-08-17).
-#' }
 #'
 #' @param quiet If \code{TRUE}, suppress the startup messages (the status
 #'   is still returned). \code{.onLoad()} passes \code{FALSE}.

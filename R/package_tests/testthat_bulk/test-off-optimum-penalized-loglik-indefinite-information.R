@@ -10,7 +10,6 @@
 # Tracked as v1.0.7-TODO-92; remove the skip() when it is fixed.
 
 test_that("penalized neg-loglik is infeasible (Inf) when the information matrix is indefinite", {
-	skip("v1.0.7-TODO-92: determinant()$modulus drops the sign, so an indefinite information gives a finite value")
 		mixin = EDI:::InferenceMixinOffOptimumLikelihoodEval
 		env = new.env(parent = asNamespace("EDI"))
 		priv = lapply(mixin$private, function(f) {
@@ -27,4 +26,9 @@ test_that("penalized neg-loglik is infeasible (Inf) when the information matrix 
 		# log|I| is undefined for an indefinite information matrix (det = -6);
 		# the documented contract is to return Inf for an infeasible penalty.
 		expect_equal(val, Inf)
+		# Two negative eigenvalues give a positive determinant but still invalidate the penalty.
+		spec$information_at = function(theta, source = "observed") diag(c(-2, -3))
+		expect_equal(priv$evaluate_penalized_neg_loglik_at(c(0.5, 0.5), spec, "observed"), Inf)
+		spec$information_at = function(theta, source = "observed") diag(c(2, 3))
+		expect_equal(priv$evaluate_penalized_neg_loglik_at(c(0.5, 0.5), spec, "observed"), 0.5 - log(6) / 2)
 })

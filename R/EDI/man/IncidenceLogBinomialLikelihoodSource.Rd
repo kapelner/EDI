@@ -30,7 +30,7 @@ Asymptotic confidence interval for \eqn{\beta_T} under the
   the inverse Fisher information is then too small and the interval too
   narrow, so \code{NA} bounds are returned with a classed warning
   \code{edi_wald_mle_boundary_unavailable} pointing to the
-  likelihood-ratio interval (v1.0.5 TODO-179). Other testing types are
+  likelihood-ratio interval. Other testing types are
   unchanged.
 
 Asymptotic two-sided p-value for \eqn{H_0: \beta_T =

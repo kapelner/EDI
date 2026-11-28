@@ -84,6 +84,13 @@ FAST_PATH_MICROBENCH_REPS = 5000L
 FAST_PATH_THRESHOLD_MS = 0.01
 
 # --- Data Generation Helper ---
+generate_benchmark_ordinal_outcomes = function(eta) {
+    p_le_1 = plogis(-1 - eta)
+    p_le_2 = plogis(1 - eta)
+    probs = cbind(p_le_1, p_le_2 - p_le_1, 1 - p_le_2)
+    apply(probs, 1, function(p) sample(1:3, 1, prob = p))
+}
+
 generate_data = function(n = 200, p = 5, family = "logistic") {
     X = matrix(rnorm(n * p), n, p); X[, 1] = 1 
     beta = rnorm(p) * 0.5
@@ -104,13 +111,7 @@ generate_data = function(n = 200, p = 5, family = "logistic") {
     } else if (family %in% c("weibull", "cox", "strat_cox", "dep_cens")) {
         res$y = rexp(n, exp(eta)); res$dead = rbinom(n, 1, 0.8)
     } else if (family %in% c("ordinal", "adj_cat", "continuation", "stereotype", "glmm_ordinal")) {
-        p1 = 1 / (1 + exp(eta - 1))
-        p2 = 1 / (1 + exp(eta + 1)) - p1
-        p3 = 1 - p1 - p2
-        probs = cbind(p1, p2, p3)
-        probs = t(apply(probs, 1, function(x) pmax(x, 1e-6)))
-        probs = probs / rowSums(probs)
-        res$y = apply(probs, 1, function(p) sample(1:3, 1, prob = p))
+        res$y = generate_benchmark_ordinal_outcomes(eta)
     } else {
         res$y = as.numeric(eta + rnorm(n, 0, 0.5))
     }
@@ -297,13 +298,7 @@ generate_kk_ordinal_pairs_data = function(n_pairs = 200, p = 4) {
     w = rep(c(1, 0), n_pairs)
     group_id = rep(seq_len(n_pairs), each = 2)
     eta = 0.4 * w + X_cov %*% beta_x + b_pair[group_id]
-    p1 = 1 / (1 + exp(eta - 1))
-    p2 = 1 / (1 + exp(eta + 1)) - p1
-    p3 = 1 - p1 - p2
-    probs = cbind(p1, p2, p3)
-    probs = t(apply(probs, 1, function(x) pmax(x, 1e-6)))
-    probs = probs / rowSums(probs)
-    y = apply(probs, 1, function(pr) sample(1:3, 1, prob = pr))
+    y = generate_benchmark_ordinal_outcomes(eta)
     # X has NO intercept column; treatment is the first column (fast_ordinal_clmm_cpp/
     # fast_ordinal_glmm_cpp both expect j_T = 0L, matching the KK ordinal R6 classes'
     # own convention -- see inference_ordinal_KK_clmm_abstract.R / inference_ordinal_KK_combined.R).

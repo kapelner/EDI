@@ -30,19 +30,27 @@ EDI_MIXIN_CONTRACTS = list(
 	InferenceMixinKKGEEShared = list(
 		file = "inference_mixin_kk_gee_shared.R",
 		private_methods = c(
+			"assert_design_supports_randomization_draw", "assert_no_incidence_only_randomization_args",
+			"build_randomization_distribution_cache_key",
 			"cache_nonestimable_estimate", "cache_nonestimable_se", "clear_nonestimable_state",
+			"compute_exact_two_sided_pval_rand", "compute_two_sided_pval_with_sequential_mc",
+			"compute_two_sided_randomization_pval_from_t0s",
 			"compute_z_or_t_ci_from_s_and_df", "compute_z_or_t_two_sided_pval_from_s_and_df",
-			"create_design_matrix", "expand_subject_or_block_weights_to_row_weights",
+			"create_design_matrix", "ensure_resampling_distribution_cache",
+			"expand_subject_or_block_weights_to_row_weights",
 			"fit_with_hardened_qr_column_dropping", "gee_family", "gee_response_type",
-			"get_fit_warm_start_fisher", "get_fit_warm_start_for_length",
-			"get_fit_warm_start_weights", "set_fit_warm_start", "shared_gee_dispatch"
+			"generate_permutations", "get_fit_warm_start_fisher", "get_fit_warm_start_for_length",
+			"get_fit_warm_start_weights", "get_randomization_distribution_prefix",
+			"normalize_exact_inference_args", "sequential_mc_control_enabled",
+			"set_fit_warm_start", "shared_gee_dispatch",
+			"should_use_design_randomization_for_incidence", "should_use_zhang_incidence_randomization"
 		),
 		private_state = c("any_censoring", "cached_values", "harden", "n", "w", "y")
 	),
 	InferenceMixinKKGLMMShared = list(
 		file = "inference_mixin_kk_glmm_shared.R",
 		private_methods = c(
-			"cache_nonestimable_estimate", "compute_standard_error_from_information_matrix",
+			"cache_nonestimable_estimate", "clear_nonestimable_state",
 			"compute_z_or_t_ci_from_s_and_df", "compute_z_or_t_two_sided_pval_from_s_and_df",
 			"create_design_matrix", "expand_subject_or_block_weights_to_row_weights",
 			"fit_with_hardened_qr_column_dropping", "glmm_family", "glmm_response_type",
@@ -56,7 +64,7 @@ EDI_MIXIN_CONTRACTS = list(
 			"assert_valid_bootstrap_type", "cache_nonestimable_estimate",
 			"effective_parallel_cores",
 			"expand_subject_or_block_weights_to_row_weights", "get_X", "has_private_method",
-			"object_has_private_method", "par_lapply"
+			"par_lapply", "supports_likelihood_tests"
 		),
 		private_state = c("cached_values", "des_obj_priv_int", "has_match_structure", "n")
 	),
@@ -80,9 +88,6 @@ EDI_MIXIN_CONTRACTS = list(
 EDI_MIXIN_COMPOSITIONS = list(
 	InferenceKKPassThroughCompound = c(
 		"InferenceMixinKKPassThrough", "InferenceMixinKKPassThroughCompound"
-	),
-	InferenceKKPassThroughCompoundNoParamBootstrap = c(
-		"InferenceMixinKKPassThrough", "InferenceMixinKKPassThroughCompound"
 	)
 )
 
@@ -90,19 +95,11 @@ EDI_MIXIN_ALLOWED_COLLISIONS = list(
 	InferenceKKPassThroughCompound = list(
 		private = "compute_basic_match_data",
 		public = character()
-	),
-	InferenceKKPassThroughCompoundNoParamBootstrap = list(
-		private = "compute_basic_match_data",
-		public = character()
 	)
 )
 
 EDI_MIXIN_ALLOWED_OVERRIDES = list(
 	InferenceKKPassThroughCompound = list(
-		private = character(),
-		public = c("approximate_bootstrap_distribution_beta_hat_T", "compute_estimate_with_bootstrap_weights")
-	),
-	InferenceKKPassThroughCompoundNoParamBootstrap = list(
 		private = character(),
 		public = c("approximate_bootstrap_distribution_beta_hat_T", "compute_estimate_with_bootstrap_weights")
 	)
@@ -2413,7 +2410,7 @@ EDI_COMPONENT_SPECS = list(
 			"assert_valid_bootstrap_type", "cache_nonestimable_estimate",
 			"effective_parallel_cores",
 			"expand_subject_or_block_weights_to_row_weights", "get_X", "has_private_method",
-			"object_has_private_method", "par_lapply", "supports_likelihood_tests"
+			"par_lapply", "supports_likelihood_tests"
 		),
 		optional_public_methods = character(),
 		optional_private_methods = c("compute_fast_bootstrap_distr", "compute_weighted_estimate_ivwc"),
@@ -2844,7 +2841,7 @@ load_inference_component = function(component_name, class_name = "<global>", ns 
 #' Re-bind already-installed lazy-component methods on a freshly cloned
 #' \code{Inference} object to that clone's own \code{self}/\code{private}
 #'
-#' Since 2026-10-22 (v1.0.5-TODO-125) this is a no-op for methods already
+#' Since 2026-10-22 this is a no-op for methods already
 #' bound to one of the clone's own enclosing environments (kept for one
 #' release), and only repoints the remaining ones as described below:
 #' \code{install_lazy_inference_component()} now closes each installed
@@ -3401,13 +3398,14 @@ r6_inherited_private_names = function(inherit) {
 	unique(collected)
 }
 
+# Walks `inherit` up through `get_inherit()` to the root generator and returns
+# the names of that root's non-function private entries (its state fields).
+# Used by \code{validate_inference_class_definition()} to enforce that no
+# component redeclares root-owned state (fix_inference_hierarchy.md, Source
+# Invariant 15). Returns \code{character()} when there is no parent.
+#
 #' Private state fields declared by the root of an R6 inheritance chain
 #'
-#' Walks `inherit` up through `get_inherit()` to the root generator and returns
-#' the names of that root's non-function private entries (its state fields).
-#' Used by \code{validate_inference_class_definition()} to enforce that no
-#' component redeclares root-owned state (fix_inference_hierarchy.md, Source
-#' Invariant 15). Returns \code{character()} when there is no parent.
 #' @noRd
 r6_root_private_state_names = function(inherit) {
 	if (is.null(inherit)) return(character())

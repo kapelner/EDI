@@ -246,10 +246,11 @@ high it can be deferred without loss.
   release slot after the same-day thematic split: `release_v1_4_0.md →
   TODO-4` (after competing risks). TODO-1 joins the 1.1.0 Phase 0
   decision batch.
-- [ ] TODO-1: **Decision — ask the user**: pursue at all; default estimand
+- [x] TODO-1: **Decision — ask the user**: pursue at all; default estimand
   (`"latency"` recommended); route 1 (native kernel) in the first wave or
   delegation only; include the promotion-time variant; `flexsurvcure` in
   `Suggests`.
+  - Decided 2026-11-27 (owner): go; see [DECISION-v1.4.0-TODO-1](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.4.0-TODO-1).
 - [ ] TODO-2: `InferenceSurvivalMixtureCureWeibull` via `flexsurvcure`
   delegation: class shell, `cure_formula`/`latency_formula`, estimand
   switch, Wald/bootstrap/randomization contracts, Maller-Zhou follow-up

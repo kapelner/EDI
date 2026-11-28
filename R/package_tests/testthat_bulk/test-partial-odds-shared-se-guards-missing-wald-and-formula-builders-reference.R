@@ -3,8 +3,8 @@ library(EDI)
 
 # InferenceOrdinalPartialProportionalOddsRegr's control layer: ppo_fit_is_usable(),
 # has_finite_se(), the shared() state machine (full success, estimate-only success,
-# SE-unavailable and fit-unavailable branches, df = n - 1), missing_asymp_ci/pval
-# under harden TRUE/FALSE, the Wald entry points (t critical values with n - 1 df,
+# SE-unavailable and fit-unavailable branches, normal reference (df = NA)), missing_asymp_ci/pval
+# under harden TRUE/FALSE, the Wald entry points (normal critical values,
 # alias identity), get_standard_error / get_degrees_of_freedom and the two formula
 # builders. The backend fits are stubbed so each branch is driven deterministically.
 
@@ -45,12 +45,12 @@ test_that("has_finite_se reads the cached SE: positive and finite only", {
 	for (v in list(0, -1, NA_real_, Inf)) { p$cached_values$s_beta_hat_T <- v; expect_false(p$has_finite_se()) }
 })
 
-test_that("shared(): a fit with beta and SE caches estimate, SE and df = n - 1 and clears nonestimable state", {
+test_that("shared(): a fit with beta and SE caches estimate, SE and normal reference (df = NA) and clears nonestimable state", {
 	f <- ppo_fx()
 	seen <- NULL
 	stub_fit(f, function(require_se = FALSE) { seen <<- c(seen, require_se); list(beta = 0.6, se = 0.2) })
 	f$p$shared(FALSE)
-	expect_equal(c(f$p$cached_values$beta_hat_T, f$p$cached_values$s_beta_hat_T, f$p$cached_values$df), c(0.6, 0.2, f$n - 1))
+	expect_equal(c(f$p$cached_values$beta_hat_T, f$p$cached_values$s_beta_hat_T, f$p$cached_values$df), c(0.6, 0.2, NA_real_))
 	expect_false(f$inf$is_nonestimable("any"))
 	expect_identical(seen, TRUE)                                           # SE required for a full request
 	f$p$shared(FALSE)                                                      # cached: no second fit
@@ -68,7 +68,7 @@ test_that("shared(): estimate succeeds without an SE -> estimate kept, SE flagge
 	stub_fit(f, function(require_se = FALSE) if (require_se) NULL else list(beta = 0.4, se = NA_real_))
 	f$p$shared(FALSE)
 	expect_equal(f$p$cached_values$beta_hat_T, 0.4)
-	expect_equal(f$p$cached_values$df, f$n - 1)
+	expect_equal(f$p$cached_values$df, NA_real_)
 	expect_true(f$inf$is_nonestimable("se"))
 	expect_false(f$inf$is_nonestimable("estimate"))
 	expect_identical(f$inf$get_nonestimable_reason(), "ppor_standard_error_unavailable")
@@ -86,7 +86,7 @@ test_that("shared(): no usable fit -> estimate nonestimable with ppor_fit_unavai
 	f$p$shared(FALSE)
 	expect_true(f$inf$is_nonestimable("estimate"))
 	expect_identical(f$inf$get_nonestimable_reason(), "ppor_fit_unavailable")
-	expect_equal(f$p$cached_values$df, f$n - 1)
+	expect_equal(f$p$cached_values$df, NA_real_)
 	expect_true(is.na(f$p$cached_values$beta_hat_T))
 	g <- ppo_fx()
 	stub_fit(g, function(require_se = FALSE) list(beta = NA_real_, se = 1))
@@ -94,16 +94,15 @@ test_that("shared(): no usable fit -> estimate nonestimable with ppor_fit_unavai
 	expect_identical(g$inf$get_nonestimable_reason(), "ppor_fit_unavailable")
 })
 
-test_that("Wald p-value and CI use t(n - 1) with the model SE; asymptotic and Wald entry points are identical", {
+test_that("Wald p-value and CI use the normal reference with the model SE; asymptotic and Wald entry points are identical", {
 	f <- ppo_fx()
 	stub_fit(f, function(require_se = FALSE) list(beta = 0.6, se = 0.2))
-	df <- f$n - 1
-	expect_equal(f$inf$compute_asymp_two_sided_pval(0.1), 2 * pt(-abs((0.6 - 0.1) / 0.2), df), tolerance = 1e-10)
-	expect_equal(as.numeric(f$inf$compute_asymp_confidence_interval(0.1)), 0.6 + c(-1, 1) * qt(0.95, df) * 0.2, tolerance = 1e-10)
+	expect_equal(f$inf$compute_asymp_two_sided_pval(0.1), 2 * pnorm(-abs((0.6 - 0.1) / 0.2)), tolerance = 1e-10)
+	expect_equal(as.numeric(f$inf$compute_asymp_confidence_interval(0.1)), 0.6 + c(-1, 1) * qnorm(0.95) * 0.2, tolerance = 1e-10)
 	expect_equal(f$inf$compute_wald_two_sided_pval(0.1), f$inf$compute_asymp_two_sided_pval(0.1))
 	expect_equal(f$inf$compute_wald_confidence_interval(0.1), f$inf$compute_asymp_confidence_interval(0.1))
 	expect_equal(f$p$get_standard_error(), 0.2)
-	expect_equal(f$p$get_degrees_of_freedom(), df)
+	expect_equal(f$p$get_degrees_of_freedom(), NA_real_)
 	expect_error(f$inf$compute_asymp_confidence_interval(alpha = 0))
 	expect_error(f$inf$compute_asymp_two_sided_pval(delta = "a"))
 })

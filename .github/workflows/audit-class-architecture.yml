@@ -1,0 +1,55 @@
+# Class-architecture audit (weekly, Saturday 07:07 UTC; owner request 2026-11-26, v1.1.0-TODO-272).
+# Plan: R/package_metadata/new_feature_plans/v1_1_0/class_architecture_audit.md.
+# Prepare installs EDI from the commit (install_edi) and exports the R6 class graph
+# (.github/scripts/audits/class_architecture_export.R: parents, resolved components, Pattern-1 mixins,
+# the methods each level defines); the module runs the checks (coupled overrides, pull-up candidates,
+# redundant and no-op overrides, parents whose method almost every child overrides, stop() overrides,
+# thin abstracts, deep chains, repeated component sets, large classes, mixin contract drift).
+# Claude (Sonnet, batches of 8, at most 8 batches): one verdict per candidate with no verdict yet and
+# not dismissed: intentional, refactor or bug. Plus one Opus agent a run for one subtree of the class
+# tree (1/9 rotation by week: survival, KK, ordinal, count, proportion, incidence, continuous,
+# designs, base = every other class), at most 2 restructurings. A bug verdict carries a test; finish installs EDI
+# (finish_install_edi) and keeps the bug only if the test fails as claimed.
+# Reports in ONE issue (label `audit-class-architecture`); bug and refactor verdicts are decisions with
+# `class-architecture-d<hex>` ids, dismissed in R/package_metadata/audits/DISMISSED_DECISIONS.md.
+# Nothing is edited. Skipped (no Claude) when no R code under R/EDI/R changed since the last run
+# (scripts/significant_changes.py) and nothing is waiting.
+# State: class-architecture/ on the audit-notes branch (verdicts.json, subtree_proposals.json,
+# graph_summary.json, manifest.json).
+# The hand-kept coupled pairs (R/EDI/tests/testthat/class_architecture_paired_overrides.csv) are also
+# a pre-push gate: test-class-architecture-paired-overrides.R (DECISION-v1.1.0-TODO-272).
+# Needs the ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN secret; without one, every batch is reported
+# NOT RUN and the candidates stay waiting.
+
+name: audit · weekly · class-architecture
+
+on:
+  schedule:
+    - cron: "7 7 * * 6"     # weekly, Saturday 07:07 UTC
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: "auto (candidates waiting for a verdict + this week's subtree), all (same, even with no code change), none (detection only)"
+        type: choice
+        options: [auto, all, none]
+        default: auto
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write     # prepare reads run data; finish deletes the bot's PR runs (audit_run.py drop_bot_pr_runs)
+    uses: ./.github/workflows/audit.yml
+    with:
+      audit: class-architecture
+      scope: ${{ inputs.scope || 'auto' }}
+      install_edi: true
+      finish_install_edi: true
+      prepare_timeout: 90
+      finish_timeout: 120
+    secrets: inherit

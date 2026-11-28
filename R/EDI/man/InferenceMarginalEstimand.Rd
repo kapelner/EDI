@@ -9,8 +9,7 @@ Component scaffold providing \code{set_estimand()}/
 reported treatment coefficient is conditional on a latent mixture
 component -- e.g. the interior beta submodel in zero/one-inflated beta
 regression, or the count-process submodel in zero-augmented/hurdle
-Poisson -- rather than the unconditional response mean \eqn{E[Y]}. See
-\code{marginal_estimand_report.md} for the full design discussion.
+Poisson -- rather than the unconditional response mean \eqn{E[Y]}.
 
 Mirrors the \code{testing_type} switch (\code{InferenceAsympLik}) on its
 own, orthogonal axis: default \code{"conditional"} (today's behavior,
@@ -21,20 +20,9 @@ them via their own \code{get_supported_estimands_impl()} override (the
 same override pattern already used for
 \code{get_supported_testing_types_impl()}).
 
-\strong{Scope note (2026-08-18):} this component provides only the
-get/set/supported-values switch and the cache-key helper. It does not
-itself compute any marginal estimate -- no class currently composes it.
-Wiring a class's own \code{compute_estimate()} to consult
-\code{self$get_estimand()} and, for a marginal estimand, call into a
-family-specific model-implied mean function plus a shared
-g-computation-average/delta-method-gradient helper, is
-\code{marginal_estimand_report.md → TODO-4/5/9} -- deliberately deferred
-until their target classes (still on the legacy deep-hierarchy ladder as
-of this writing) migrate to the shallow hierarchy under
-\code{fix_inference_hierarchy.md}'s Full-Likelihood Estimators remainder.
-\code{compute_estimate()} itself stays 100 percent class-owned either way
--- this component never overrides or wraps it, so no
-\code{allowed_host_overrides} declaration is needed.
+Each inference class computes its own estimate. For an example of a
+class that supports marginal inference, see
+\code{\link[EDI:InferencePropZeroOneInflatedBetaRegr]{InferencePropZeroOneInflatedBetaRegr}}.
 }
 \keyword{internal}
 \section{Methods}{
@@ -66,10 +54,7 @@ canonical values (\code{"conditional"}, \code{"marginal_mean_diff"},
     \if{html}{\out{</div>}}
   }
   \subsection{Details}{
-    If this object also composes \code{LikelihoodTests} (checked
-  via \code{self$supports("likelihood_tests")}, the sanctioned
-  capability query -- see
-  \code{marginal_estimand_report.md → TODO-6}), switching to a
+    For classes with likelihood tests, switching to a
   non-\code{"conditional"} estimand shrinks the set of supported
   testing types to \code{"wald"} only. If the currently configured
   \code{testing_type} is no longer in that shrunk set, this errors

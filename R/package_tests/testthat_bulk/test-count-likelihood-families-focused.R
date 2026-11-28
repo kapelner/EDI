@@ -477,13 +477,16 @@ test_that("InferenceCountHurdlePoisson matches pscl::hurdle(dist = 'poisson') co
 		expect_equal(dim(failed_joint$information), c(2L * length(full_model_names), 2L * length(full_model_names)))
 		expect_identical(failed_joint$recovered_by, "independent_full_model_components")
 	}
-	se_model = summary_table["conditional:w", "Std. Error"]
+	# v1.0.7-TODO-137: the summary table now shows the Wald (sandwich) SE, so the
+	# model-based SE is read from the fit's inverse-information vcov.
+	se_model = sqrt(as.matrix(priv$cached_mod$vcov)[2L, 2L])
 	se_pscl = sqrt(stats::vcov(fit)["count_w", "count_w"])
 	expect_rel_close(se_model, se_pscl, 1e-3, "HurdlePoisson model SE vs pscl")
 	# The reported (sandwich) SE is a different estimator of the same quantity;
 	# bound it relative to the model SE rather than demanding equality.
 	se_reported = priv$get_standard_error()
 	expect_true(is.finite(se_reported) && se_reported > 0)
+	expect_equal(unname(summary_table["conditional:w", "Std. Error"]), se_reported, tolerance = 1e-10)
 	expect_gt(se_reported / se_model, 0.5)
 	expect_lt(se_reported / se_model, 2)
 	# Hurdle-part treatment coefficient: EDI's Rcpp hurdle likelihood places
@@ -525,11 +528,13 @@ test_that("InferenceCountZeroInflatedPoisson matches pscl::zeroinfl(dist = 'pois
 	expect_rel_close(est, unname(stats::coef(fit)["count_w"]), 1e-4, "ZIP estimate vs pscl")
 	summary_table = priv$cached_values$summary_table
 	expect_true(is.matrix(summary_table) && "conditional:w" %in% rownames(summary_table))
-	se_model = summary_table["conditional:w", "Std. Error"]
+	# v1.0.7-TODO-137: see the HurdlePoisson test above.
+	se_model = sqrt(as.matrix(priv$cached_mod$vcov)[2L, 2L])
 	se_pscl = sqrt(stats::vcov(fit)["count_w", "count_w"])
 	expect_rel_close(se_model, se_pscl, 1e-3, "ZIP model SE vs pscl")
 	se_reported = priv$get_standard_error()
 	expect_true(is.finite(se_reported) && se_reported > 0)
+	expect_equal(unname(summary_table["conditional:w", "Std. Error"]), se_reported, tolerance = 1e-10)
 	expect_gt(se_reported / se_model, 0.5)
 	expect_lt(se_reported / se_model, 2)
 	expect_rel_close(summary_table["zero:w", "Value"], unname(stats::coef(fit)["zero_w"]), 1e-3, "ZIP zero-part w vs pscl")

@@ -148,6 +148,24 @@ DesignFixedBlockedCluster = define_design_class(
 		}
 	),
 	private = list(
+		# Randomization always stratifies on strata_cols, so recorded block ids must give the
+		# same partition of the subjects (relabelling is fine); otherwise block-aware
+		# inference reading get_block_ids() would analyse other strata (v1.0.7-TODO-101).
+		# Called by set_m() and add_all_subject_matched_pair_ids() of the blocking component.
+		assert_block_ids_match_randomization_strata = function(m, caller){
+			if (is.null(private$Xraw) || nrow(private$Xraw) != length(m)) {
+				stop(caller, "() on DesignFixedBlockedCluster needs all subjects added first, with one block id per ",
+					"subject: randomization is stratified on strata_cols, so the ids are checked against those strata.")
+			}
+			strata_keys = private$get_strata_keys()
+			if (!identical(match(m, unique(m)), match(strata_keys, unique(strata_keys)))) {
+				stop(caller, "() on DesignFixedBlockedCluster: the block ids disagree with the strata formed from ",
+					"strata_cols (", paste(private$strata_cols, collapse = ", "), "), which the randomization uses. ",
+					"Block-aware inference would then analyse different strata from the ones the allocation was drawn ",
+					"in. Leave the block ids to the design, or change strata_cols.")
+			}
+			invisible(TRUE)
+		},
 		draw_ws_raw = function(r = 100){
 			private$maybe_set_seed()
 			if (should_run_asserts()) {
@@ -188,10 +206,12 @@ DesignFixedBlockedCluster = define_design_class(
 #'   \code{strata_cols}, whatever \code{set_m()} stored. The stored ids are what
 #'   \code{$get_block_ids()} (and block-aware inference that reads it) then report,
 #'   so ids that differ from the \code{strata_cols} blocks make the analysis strata
-#'   disagree with the randomization strata; there is normally no reason to call it
-#'   here. It can be called only while no block ids are stored yet: the first
-#'   \code{$get_block_ids()} call stores the covariate-derived ids, and
-#'   \code{set_m()} errors after that.
+#'   disagree with the randomization strata. So on this class \code{set_m()} errors
+#'   unless all subjects have been added and \code{m} gives the same partition of the
+#'   subjects as the \code{strata_cols} blocks (a relabelling of them); there is
+#'   normally no reason to call it here. It can be called only while no block ids are
+#'   stored yet: the first \code{$get_block_ids()} call stores the covariate-derived
+#'   ids, and \code{set_m()} errors after that.
 #' @param m A non-negative-integer vector of block ids, one per subject.
 #' @return Invisibly returns \code{self}.
 NULL

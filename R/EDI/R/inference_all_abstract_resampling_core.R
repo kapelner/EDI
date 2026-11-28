@@ -1,7 +1,6 @@
 #' Shared resampling support for inference components
 #'
-#' Internal component source for `ResamplingCore` (v1.0.5 TODO-97, Option A,
-#' 2026-10-22). It holds the helpers that several resampling components call:
+#' Internal source for helpers shared by several resampling components:
 #' the resampling-draw contract lookup and distribution cache shared by the
 #' randomization, nonparametric-bootstrap and Bayesian-bootstrap paths; the
 #' jackknife-unit validators shared by the jackknife and bootstrap paths; the

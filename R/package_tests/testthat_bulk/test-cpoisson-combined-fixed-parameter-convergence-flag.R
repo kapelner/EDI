@@ -11,7 +11,6 @@
 # Tracked as v1.0.7-TODO-90; remove the skip() when it is fixed.
 
 test_that("combined cond-Poisson restricted fit reports convergence at the restricted optimum", {
-	skip("v1.0.7-TODO-90: the convergence norm includes the fixed parameters' gradient")
 		set.seed(1)
 		yT_v = c(3, 5, 2, 4)
 		n_k_v = c(5, 7, 6, 6)
@@ -19,9 +18,15 @@ test_that("combined cond-Poisson restricted fit reports convergence at the restr
 		y_r = c(1, 2, 3, 4, 2, 5)
 		w_r = c(0, 0, 0, 1, 1, 1)
 		X_r = matrix(numeric(0), nrow = 6L, ncol = 0L)
-		fit = EDI:::fast_cpoisson_combined_with_var_cpp(yT_v, n_k_v, X_diff_v, y_r, w_r, X_r, fixed_idx = 2L, fixed_values = 1)
-		b0_ref = log(sum(y_r) / sum(exp(1 * w_r)))
-		expect_equal(as.numeric(fit$params[1]), b0_ref, tolerance = 1e-6)
-		expect_equal(as.numeric(fit$params[2]), 1)
-		expect_true(isTRUE(fit$converged))
+		b0_ref = log(sum(y_r) / sum(exp(w_r)))
+		for (estimate_only in c(FALSE, TRUE)) {
+			fit = EDI:::fast_cpoisson_combined_with_var_cpp(
+				yT_v, n_k_v, X_diff_v, y_r, w_r, X_r,
+				fixed_idx = 2L, fixed_values = 1, estimate_only = estimate_only
+			)
+			expect_equal(as.numeric(fit$params[1]), b0_ref, tolerance = 1e-6)
+			expect_equal(as.numeric(fit$params[2]), 1)
+			expect_true(isTRUE(fit$converged))
+			expect_lt(fit$gradient_norm, 1e-8)
+		}
 })

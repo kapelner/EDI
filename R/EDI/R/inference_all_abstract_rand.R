@@ -1,3 +1,53 @@
+validate_randomization_transform = function(transform_responses, private, allow_zero_counts = FALSE){
+	if (identical(transform_responses, private$cached_values$validated_randomization_transform) &&
+			!is.null(transform_responses)) return(transform_responses)
+	if (!is.character(transform_responses) || length(transform_responses) != 1L ||
+			!transform_responses %in% c("none", "log", "logit")) {
+		stop('transform_responses must be one of "none", "log", or "logit".', call. = FALSE)
+	}
+	if (transform_responses == "none") return(transform_responses)
+
+	y = private$y
+	if (transform_responses == "log") {
+		invalid = if (allow_zero_counts) y < 0 else y <= 0
+		domain = if (allow_zero_counts) "non-negative count responses" else "strictly positive responses"
+	} else {
+		invalid = y < 0 | y > 1
+		domain = "responses in [0, 1]"
+	}
+	bad_values = unique(y[which(invalid)])
+	if (length(bad_values)) {
+		stop('transform_responses = "', transform_responses, '" requires ', domain,
+			". Offending response values: ", paste(utils::head(bad_values, 6L), collapse = ", "),
+			if (length(bad_values) > 6L) ", ..." else "", ".", call. = FALSE)
+	}
+	transform_responses
+}
+
+# Nested distribution calls use the p-value method's already resolved transform.
+# CI inversion also supplies an additive shift to its private, pre-transformed copy.
+with_validated_randomization_transform = function(private, transform_responses, code){
+	previous = private$cached_values$validated_randomization_transform
+	private$cached_values$validated_randomization_transform = transform_responses
+	on.exit(private$cached_values$validated_randomization_transform <- previous)
+	force(code)
+}
+
+resolve_randomization_pval_transform = function(transform_responses, private){
+	transform_responses = validate_randomization_transform(transform_responses, private)
+	if (transform_responses != "none") return(transform_responses)
+
+	response_type = private$des_obj_priv_int$response_type
+	transform_responses = switch(response_type,
+		proportion = "logit",
+		count = "log",
+		survival = "log",
+		"none"
+	)
+	# The default count shift multiplies integer counts and preserves zeros.
+	validate_randomization_transform(transform_responses, private, allow_zero_counts = response_type == "count")
+}
+
 compute_randomization_pval_from_draws = function(self, private, r, delta, transform_responses,
 		show_progress, permutations, cache_key, zero_one_logit_clamp, alternative, cache_affine = TRUE) {
 	private$ensure_resampling_distribution_cache("rand")
@@ -163,6 +213,52 @@ rand_drop_realized_from_enumeration = function(permutations, w, r){
 	list(permutations = permutations, r = r - 1L, dropped = TRUE)
 }
 
+normalize_randomization_permutations = function(permutations, n, r){
+	if (is.null(permutations)) return(NULL)
+	if (is.matrix(permutations)) permutations = list(w_mat = permutations)
+	check_assignments = function(w){
+		if ((!is.numeric(w) && !is.logical(w)) || anyNA(w) || any(w != 0 & w != 1)) {
+			stop("permutations must contain only 0/1 assignments without missing values.", call. = FALSE)
+		}
+	}
+	if (is.list(permutations) && "w_mat" %in% names(permutations)) {
+		w_mat = permutations[["w_mat"]]
+		if (!is.matrix(w_mat)) stop("permutations$w_mat must be a matrix.", call. = FALSE)
+		if (nrow(w_mat) != n) stop("permutations$w_mat must have ", n, " rows.", call. = FALSE)
+		if (ncol(w_mat) < r) stop("permutations$w_mat must have at least r = ", r, " columns.", call. = FALSE)
+		check_assignments(w_mat)
+		m_mat = permutations[["m_mat"]]
+		if (!is.null(m_mat) && (!is.matrix(m_mat) || !identical(dim(m_mat), dim(w_mat)))) {
+			stop("permutations$m_mat must be a matrix with the same dimensions as permutations$w_mat.", call. = FALSE)
+		}
+		if (ncol(w_mat) > r) {
+			indices = seq_len(r)
+			permutations["w_mat"] = list(w_mat[, indices, drop = FALSE])
+			if (!is.null(m_mat)) permutations["m_mat"] = list(m_mat[, indices, drop = FALSE])
+		}
+		return(permutations)
+	}
+
+	# Existing callers also pass a list of individual draws with w and optional m_vec.
+	is_draw = function(draw) is.list(draw) && "w" %in% names(draw)
+	if (!is.list(permutations) || !length(permutations) ||
+			!all(vapply(permutations, is_draw, logical(1L)))) {
+		stop("permutations must be an assignment matrix, a list with w_mat, or a list of draws with w.", call. = FALSE)
+	}
+	if (length(permutations) < r) stop("permutations must contain at least r = ", r, " draws.", call. = FALSE)
+	for (draw in permutations) {
+		w = draw[["w"]]
+		if (!is.null(dim(w)) || length(w) != n) {
+			stop("Each permutation w must be a vector with ", n, " assignments.", call. = FALSE)
+		}
+		check_assignments(w)
+		if (!is.null(draw[["m_vec"]]) && length(draw[["m_vec"]]) != n) {
+			stop("Each permutation m_vec must have ", n, " match IDs.", call. = FALSE)
+		}
+	}
+	permutations[seq_len(r)]
+}
+
 rand_tie_tolerance = function(t0s, t){
 	scale = max(abs(t), abs(t0s[is.finite(t0s)]), 0)
 	EDI_TIE_REL_TOL * scale
@@ -213,19 +309,18 @@ InferenceRand = R6::R6Class("InferenceRand",
 		#'   \code{"logit"} for proportion and \code{"log"} for count and survival responses).
 		#'   \code{"log"} multiplies the treated responses by \eqn{e^\delta}{exp(delta)}
 		#'   (counts are then rounded); \code{"logit"} adds \eqn{\delta} on the logit scale
-		#'   (see \code{zero_one_logit_clamp}). The value is not validated: the shared
-		#'   shift code treats any other string as an additive shift. With \code{delta = 0}
-		#'   no response is shifted, so the value does not change the result.
+		#'   (see \code{zero_one_logit_clamp}). An explicit \code{"log"} requires strictly
+		#'   positive responses and \code{"logit"} requires responses in \eqn{[0, 1]}.
+		#'   With \code{delta = 0} validation still runs and the responses are left as observed.
 		#' @param show_progress  		Show progress bar. Default TRUE.
 		#' @param permutations  		Pre-computed permutations. Default NULL.
 		#'   \code{NULL} (the default) draws them from the design. Otherwise a list with
 		#'   element \code{w_mat}, a numeric \eqn{n \times r}{n x r} matrix of 0/1 assignment
 		#'   vectors (one column per draw, rows in subject order, 1 = treatment) with at least
 		#'   \code{r} columns, and optionally \code{m_mat}, a matching \eqn{n \times r}{n x r}
-		#'   matrix of block/match ids per draw (\code{NULL} otherwise). A bare matrix is not
-		#'   accepted. The draws are not validated (row count, 0/1 coding and column count are
-		#'   not checked), so they must come from the design's own randomization mechanism for
-		#'   the test to be valid.
+		#'   matrix of block/match ids per draw (\code{NULL} otherwise). A bare assignment
+		#'   matrix is equivalent to \code{list(w_mat = ...)}. The first \code{r} columns
+		#'   are used. Supply assignments from the design's randomization mechanism for a valid test.
 		#' @param debug  				If \code{TRUE}, return a list with the distribution values and
 		#'   per-iteration diagnostics including error messages, warning messages, counts of each,
 		#'   and summary proportions for iterations with errors, warnings, and illegal (non-finite)
@@ -241,6 +336,7 @@ InferenceRand = R6::R6Class("InferenceRand",
 		#'   \code{[zero_one_logit_clamp, 1 - zero_one_logit_clamp]} before taking the logit,
 		#'   so exact 0 and 1 values stay finite. Default \code{.Machine$double.eps}.
 		approximate_randomization_distribution_beta_hat_T = function(r = 501, delta = 0, transform_responses = "none", show_progress = TRUE, permutations = NULL, debug = FALSE, zero_one_logit_clamp = .Machine$double.eps){
+			transform_responses = validate_randomization_transform(transform_responses, private)
 			# v1.0.6-TODO-131: restore the caller's operation (not NULL) so a nested call keeps an outer one.
 			prev_resampling_operation = private$active_resampling_operation
 			private$active_resampling_operation = "rand"
@@ -267,6 +363,7 @@ InferenceRand = R6::R6Class("InferenceRand",
 				private$assert_design_supports_randomization_draw("Randomization inference")
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE); assertCount(r, positive = TRUE); assertFlag(debug)
 			}
+			permutations = normalize_randomization_permutations(permutations, private$n, r)
 			mc_control_for_perms = private$randomization_mc_control
 			defer_permutation_generation_for_mc =
 				is.null(permutations) &&
@@ -282,7 +379,7 @@ InferenceRand = R6::R6Class("InferenceRand",
 				fast_distr = tryCatch(
 					private$compute_fast_randomization_distr(setup$y_delta, permutations, delta, transform_responses, zero_one_logit_clamp),
 					error = function(e) {
-						if (should_run_asserts()) stop(e)
+						if (is_edi_control_condition(e) || should_run_asserts()) stop(e)
 						warning_key = "fast_randomization_path_warning_emitted"
 						if (!isTRUE(private$cached_values[[warning_key]])) {
 							warning(sprintf("%s fast randomization path failed; using the worker fallback: %s", class(self)[1], conditionMessage(e)), call. = FALSE)
@@ -360,7 +457,10 @@ InferenceRand = R6::R6Class("InferenceRand",
 								)
 								# Compute estimate
 								list(val = private$compute_randomization_worker_estimate(worker_state))
-							}, error = function(e) list(val = NA_real_, error = conditionMessage(e))),
+							}, error = function(e) {
+								if (is_edi_control_condition(e)) stop(e)
+								list(val = NA_real_, error = conditionMessage(e))
+							}),
 							warning = function(w) { iter_warns <<- c(iter_warns, conditionMessage(w)); invokeRestart("muffleWarning") }
 						)
 						list(
@@ -378,7 +478,10 @@ InferenceRand = R6::R6Class("InferenceRand",
 								worker_des = if (!is.null(des_template)) setup$get_template()$duplicate() else NULL
 								worker_inf = if (!is.null(inf_template)) self$duplicate(verbose = FALSE, make_fork_cluster = FALSE) else NULL
 								private$run_randomization_iteration(worker_des, worker_inf, if (use_perms) idx else NULL, permutations, delta, transform_responses, setup$y_delta, setup$base_template_y, setup$base_template_dead, debug = TRUE, zero_one_logit_clamp = zero_one_logit_clamp)
-							}, error = function(e) list(val = NA_real_, error = conditionMessage(e))),
+							}, error = function(e) {
+								if (is_edi_control_condition(e)) stop(e)
+								list(val = NA_real_, error = conditionMessage(e))
+							}),
 							warning = function(w) { iter_warns <<- c(iter_warns, conditionMessage(w)); invokeRestart("muffleWarning") }
 						)
 						list(
@@ -427,11 +530,13 @@ InferenceRand = R6::R6Class("InferenceRand",
 					actual_rand_cores = 1L
 				}
 			}
-			beta_hat_T_diff_ws = unlist(private$par_lapply(1:r, function(idx) {
+			# v1.0.7-TODO-74: each draw returns list(val, error) so a draw that errored
+			# (in a worker or not) is not lost as an anonymous NA; see the warning below.
+			draw_results = private$par_lapply(1:r, function(idx) {
 				suppressWarnings({
 					worker_des = if (!is.null(des_template)) des_template$duplicate() else NULL
 					worker_inf = if (!is.null(inf_template)) inf_template$duplicate(make_fork_cluster = FALSE) else NULL
-					private$run_randomization_iteration(worker_des, worker_inf, if(use_perms) idx else NULL, permutations, delta, transform_responses, setup$y_delta, setup$base_template_y, setup$base_template_dead, zero_one_logit_clamp = zero_one_logit_clamp)
+					private$run_randomization_iteration(worker_des, worker_inf, if(use_perms) idx else NULL, permutations, delta, transform_responses, setup$y_delta, setup$base_template_y, setup$base_template_dead, debug = TRUE, zero_one_logit_clamp = zero_one_logit_clamp)
 				})
 			}, n_cores = actual_rand_cores, show_progress = show_progress,
 			export_list = list(
@@ -442,8 +547,21 @@ InferenceRand = R6::R6Class("InferenceRand",
 				setup = setup,
 				use_perms = use_perms,
 				zero_one_logit_clamp = zero_one_logit_clamp
-			)))
-			if (!is.numeric(beta_hat_T_diff_ws)) beta_hat_T_diff_ws = as.numeric(beta_hat_T_diff_ws)
+			))
+			beta_hat_T_diff_ws = vapply(draw_results, function(res) {
+				v = if (is.list(res)) res$val else res
+				if (length(v) == 0L) NA_real_ else as.numeric(v)[1L]
+			}, numeric(1))
+			draw_errors = unlist(lapply(draw_results, function(res) if (is.list(res)) res$error else NULL), use.names = FALSE)
+			# v1.0.7-TODO-74: when every draw failed and at least one raised an error,
+			# say why instead of handing back a vector of NA (a fit() helper missing on
+			# the workers once looked exactly like an unstable estimator).
+			if (length(draw_errors) && r > 0L && !any(is.finite(beta_hat_T_diff_ws))) {
+				warning(sprintf(
+					"%s: all %d randomization draws failed; %d raised an error. First error: %s",
+					class(self)[1], as.integer(r), length(draw_errors), draw_errors[1L]
+				), call. = FALSE)
+			}
 			beta_hat_T_diff_ws
 		},
 		#' @description Whether \code{compute_rand_two_sided_pval()} is actually
@@ -492,9 +610,9 @@ InferenceRand = R6::R6Class("InferenceRand",
 		#'   responses, \code{"logit"} for proportion and \code{"log"} for count and survival.
 		#'   \code{"log"} multiplies the treated responses by \eqn{e^\delta}{exp(delta)}
 		#'   (counts are then rounded); \code{"logit"} adds \eqn{\delta} on the logit scale
-		#'   (see \code{zero_one_logit_clamp}). The value is not validated: the shared
-		#'   shift code treats any other string as an additive shift. With \code{delta = 0}
-		#'   no response is shifted, so the value does not change the result.
+		#'   (see \code{zero_one_logit_clamp}). An explicit \code{"log"} requires strictly
+		#'   positive responses and \code{"logit"} requires responses in \eqn{[0, 1]}.
+		#'   With \code{delta = 0} validation still runs and the responses are left as observed.
 		#' @param na.rm 				Drop non-finite draws. Non-finite reference statistics
 		#'   (draws whose statistic is \code{NA}, \code{NaN} or infinite) are always dropped
 		#'   silently and the p-value is computed over the finite draws only;
@@ -506,10 +624,9 @@ InferenceRand = R6::R6Class("InferenceRand",
 		#'   element \code{w_mat}, a numeric \eqn{n \times r}{n x r} matrix of 0/1 assignment
 		#'   vectors (one column per draw, rows in subject order, 1 = treatment) with at least
 		#'   \code{r} columns, and optionally \code{m_mat}, a matching \eqn{n \times r}{n x r}
-		#'   matrix of block/match ids per draw (\code{NULL} otherwise). A bare matrix is not
-		#'   accepted. The draws are not validated (row count, 0/1 coding and column count are
-		#'   not checked), so they must come from the design's own randomization mechanism for
-		#'   the test to be valid. Random draws are used as they are. A full enumeration of
+		#'   matrix of block/match ids per draw (\code{NULL} otherwise). A bare assignment
+		#'   matrix is equivalent to \code{list(w_mat = ...)}. The first \code{r} columns
+		#'   are used. Supply assignments from the design's randomization mechanism for a valid test. Random draws are used as they are. A full enumeration of
 		#'   the assignment space contains the realized allocation, which the rule below
 		#'   already counts once, so one column identical to the realized assignment is
 		#'   removed before counting (the p-value is then the exact enumeration p-value,
@@ -542,12 +659,12 @@ InferenceRand = R6::R6Class("InferenceRand",
 		#'   design the test rejects a true sharp null with probability at most
 		#'   \eqn{\alpha}, and the p-value is never 0. (Before EDI 1.0.5 the rule was
 		#'   \eqn{b/B} with a floor of \eqn{2/B}, whose size was above \eqn{\alpha} by
-		#'   about \eqn{1/B}; v1.2.0-TODO-207.) A tie with \eqn{t} (within a relative
+		#'   about \eqn{1/B}.) A tie with \eqn{t} (within a relative
 		#'   tolerance) counts in both tails. The realized allocation is never counted
 		#'   twice: when the draws come from the design's own seed (no inference seed, or the
 		#'   same value), the first draw of that stream, which a seeded fixed design makes
 		#'   equal to its realized allocation, is skipped, and a supplied full enumeration has
-		#'   its copy removed (see \code{permutations}; v1.2.0-TODO-263). A later random draw
+		#'   its copy removed (see \code{permutations}). A later random draw
 		#'   that equals the realized allocation by chance is kept, as the rule requires.
 		#' @details For survival outcomes with left- or interval-censoring, a nonzero
 		#'   \code{delta} shifts the censoring bounds \code{y_L} and \code{y_R} of the
@@ -572,6 +689,7 @@ InferenceRand = R6::R6Class("InferenceRand",
 		#' @return 	Randomization p-value.
 		compute_rand_two_sided_pval = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
 			alternative = match.arg(alternative, c("two.sided", "greater", "less"))
+			if (inherits(self, "InferenceRandCustom")) assertInt(r, lower = 10L)
 			# v1.0.6-TODO-42 / v1.0.6-TODO-64: nonzero delta is refused on incidence however the
 			# statistic is supplied (built-in, custom R function or custom C++); the
 			# R-function form used to be exempt.
@@ -590,6 +708,8 @@ InferenceRand = R6::R6Class("InferenceRand",
 					stop("Randomization tests are not supported for incidence. Use Zhang method.")
 				}
 			}
+			transform_responses = resolve_randomization_pval_transform(transform_responses, private)
+			permutations = normalize_randomization_permutations(permutations, private$n, r)
 			# v1.2.0-TODO-263: a supplied full enumeration holds the realized allocation; drop one copy.
 			enum = rand_drop_realized_from_enumeration(permutations, private$w, r)
 			permutations = enum$permutations; r = enum$r
@@ -609,16 +729,6 @@ InferenceRand = R6::R6Class("InferenceRand",
 			if (defer_permutation_generation_for_mc) {
 				restore_draw_rng = private$seed_global_rng_for_draws()
 				on.exit(restore_draw_rng(), add = TRUE)
-			}
-			if (identical(transform_responses, "none")) {
-				transform_responses = switch(
-					private$des_obj_priv_int$response_type,
-					continuous = "none",
-					proportion = "logit",
-					count = "log",
-					survival = "log",
-					"none"
-				)
 			}
 			permutation_signature = if (is.null(permutations)) NULL else private$stable_signature(permutations)
 			cache_key = private$build_randomization_distribution_cache_key(
@@ -866,7 +976,10 @@ InferenceRand = R6::R6Class("InferenceRand",
 							zero_one_logit_clamp = zero_one_logit_clamp
 						)
 						as.numeric(estimate_draw(worker_state))[1L]
-					}, error = function(e) NA_real_)
+					}, error = function(e) {
+						if (is_edi_control_condition(e)) stop(e)
+						NA_real_
+					})
 				}
 				check_deadline()
 				out
@@ -964,7 +1077,10 @@ InferenceRand = R6::R6Class("InferenceRand",
 					)
 					est = tryCatch(
 						w_priv$compute_treatment_estimate_during_randomization_inference(estimate_only = TRUE),
-						error = function(e) NA_real_
+						error = function(e) {
+							if (is_edi_control_condition(e)) stop(e)
+							NA_real_
+						}
 					)
 					if (is.function(worker$is_nonestimable) &&
 					    isTRUE(worker$is_nonestimable("estimate"))) {
@@ -1059,13 +1175,15 @@ InferenceRand = R6::R6Class("InferenceRand",
 			target = if (is.null(batch_size)) as.integer(r) else min(as.integer(r), have + as.integer(batch_size))
 			if (have < target) {
 				idx = seq.int(have + 1L, target)
-				new_t0s = self$approximate_randomization_distribution_beta_hat_T(
-					r = length(idx),
-					delta = delta,
-					transform_responses = transform_responses,
-					show_progress = isTRUE(show_progress) && target >= r && have == 0L,
-					permutations = private$subset_permutations(permutations, idx),
-					zero_one_logit_clamp = zero_one_logit_clamp
+				new_t0s = with_validated_randomization_transform(private, transform_responses,
+					self$approximate_randomization_distribution_beta_hat_T(
+						r = length(idx),
+						delta = delta,
+						transform_responses = transform_responses,
+						show_progress = isTRUE(show_progress) && target >= r && have == 0L,
+						permutations = private$subset_permutations(permutations, idx),
+						zero_one_logit_clamp = zero_one_logit_clamp
+					)
 				)
 				cached = c(cached, new_t0s)
 				if (!is.null(cache_key)) private$set_cached_resampling_distribution("rand", cache_key, cached)
@@ -1532,7 +1650,11 @@ InferenceRand = R6::R6Class("InferenceRand",
 			iter_error = NULL
 			estimate = tryCatch(
 				thread_inf_obj$.__enclos_env__$private$compute_treatment_estimate_during_randomization_inference(estimate_only = TRUE),
-				error = function(e) { iter_error <<- conditionMessage(e); NA_real_ }
+				error = function(e) {
+					if (is_edi_control_condition(e)) stop(e)
+					iter_error <<- conditionMessage(e)
+					NA_real_
+				}
 			)
 			if (is.function(thread_inf_obj$is_nonestimable) &&
 			    isTRUE(thread_inf_obj$is_nonestimable("estimate"))) {

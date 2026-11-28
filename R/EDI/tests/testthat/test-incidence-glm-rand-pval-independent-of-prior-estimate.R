@@ -1,0 +1,42 @@
+# v1.0.7-TODO-187: the incidence GLM randomization p-value (LogRegr, ProbitRegr,
+# ModifiedPoisson) must not depend on whether compute_estimate() ran first. On
+# quasi-separated data the full fit stores a near-singular Fisher warm start,
+# and the observed-statistic refit started from it blew past the
+# reasonableness cap, so the p-value was NA only after a prior estimate.
+
+incid_rand_history_inf = function(cls, X, w, y){
+	des = DesignFixedBernoulli$new(n = nrow(X), response_type = "incidence")
+	des$add_all_subjects_to_experiment(X)
+	des$assign_w_to_all_subjects(w_precomputed = w)
+	des$add_all_subject_responses(ys = y)
+	cls$new(des, verbose = FALSE)
+}
+
+incid_rand_history_data = function(){
+	set.seed(1)
+	n = 80
+	X = data.frame(x1 = rnorm(n), x2 = rnorm(n), x3 = rbinom(n, 1, 0.5))
+	w = rep(0:1, n / 2)
+	y = as.numeric(w == 0)
+	y[sample(which(w == 1 & X$x1 > 0), 1)] = 1
+	list(X = X, w = w, y = y)
+}
+
+for (cls_name in c("InferenceIncidLogRegr", "InferenceIncidProbitRegr", "InferenceIncidModifiedPoisson")) {
+	test_that(paste0(cls_name, ": rand p-value is the same with and without a prior compute_estimate()"), {
+		d = incid_rand_history_data()
+		cls = get(cls_name)
+		fresh = incid_rand_history_inf(cls, d$X, d$w, d$y)
+		set.seed(1)
+		p_fresh = suppressWarnings(fresh$compute_rand_two_sided_pval(r = 19))
+
+		estimated_first = incid_rand_history_inf(cls, d$X, d$w, d$y)
+		suppressWarnings(estimated_first$compute_estimate())
+		set.seed(1)
+		p_after = suppressWarnings(estimated_first$compute_rand_two_sided_pval(r = 19))
+
+		expect_true(is.finite(p_fresh))
+		expect_true(is.finite(p_after))
+		expect_equal(p_after, p_fresh)
+	})
+}

@@ -687,8 +687,8 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 		#'
 		#' Sets private$active_resampling_operation = "param_boot" for the
 		#' replicate loop only and restores the caller's value on exit
-		#' (v1.0.6-TODO-131), so the callers' own top-level code stays outside
-		#' the flag and its procedure-NA warnings can fire (v1.0.6-TODO-148).
+		#' so the callers' own top-level code stays outside
+		#' the flag and its procedure-NA warnings can fire.
 		run_param_bootstrap_replicates = function(spec, delta, null_fit, B, max_attempts_per_replicate, show_progress = FALSE, allow_worker_reuse = TRUE){
 			prev_resampling_operation = private$active_resampling_operation
 			private$active_resampling_operation = "param_boot"

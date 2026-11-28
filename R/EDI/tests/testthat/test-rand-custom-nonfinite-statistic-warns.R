@@ -60,3 +60,23 @@ test_that("a finite custom statistic does not warn", {
 	expect_no_warning(pv <- o$compute_rand_two_sided_pval(r = 51, show_progress = FALSE))
 	expect_true(is.finite(pv))
 })
+
+test_that("custom randomization p-values and intervals require at least ten draws", {
+	d = nonfinite_stat_fixture()
+	o = InferenceRandCustom$new(d, custom_randomization_statistic_function = function(y, w, dead) mean(y[w == 1]))
+	expect_error(o$compute_rand_two_sided_pval(r = 9, show_progress = FALSE), "'r'.*>= 10")
+	expect_error(o$compute_rand_confidence_interval(r = 9, show_progress = FALSE), "'r'.*>= 10")
+	expect_true(is.finite(o$compute_rand_two_sided_pval(r = 10, show_progress = FALSE)))
+})
+
+test_that("a finite observed custom statistic warns when too few reference draws are finite", {
+	d = nonfinite_stat_fixture()
+	observed = as.numeric(d$get_w())
+	o = InferenceRandCustom$new(d, custom_randomization_statistic_function = function(y, w, dead) {
+		if (identical(as.numeric(w), observed)) mean(y[w == 1]) else NA_real_
+	})
+	o$set_seed(51)
+	expect_warning(p <- o$compute_rand_two_sided_pval(r = 200, show_progress = FALSE),
+		"Only [0-9]+ of 200 null-distribution draws.*at least 20")
+	expect_true(is.na(p))
+})

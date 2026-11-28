@@ -7,8 +7,7 @@
 #' g-computation mean-difference/ratio functional is impractical to derive
 #' and verify by hand for a multi-part mixture likelihood; the numerical
 #' gradient is checked against a real fitted model's finite-difference
-#' behavior before being trusted (see \code{marginal_estimand_report.md ->
-#' TODO-4}).
+#' behavior.
 #'
 #' @param f A function of a single numeric vector argument, returning a
 #'   numeric scalar.
@@ -175,7 +174,7 @@ cache_delta_method_marginal_estimate = function(private_env, mod, model_function
 
 #' Randomization statistic on a marginal estimand's scale
 #'
-#' @description v1.0.6-TODO-135: a class whose
+#' @description A class whose
 #' \code{compute_treatment_estimate_during_randomization_inference()} refits the
 #' model on a permuted (or bootstrap-randomization) assignment must return the
 #' statistic on the scale of \code{compute_estimate()}, which under a marginal

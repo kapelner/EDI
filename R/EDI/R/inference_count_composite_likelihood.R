@@ -35,7 +35,7 @@ CountCompositeLikelihoodSource = list(
 				return(invisible(NULL))
 			}
 			
-			private$cached_values$beta_hat_T = model_output$beta_hat_T %||% model_output$b[2]
+			private$cached_values$beta_hat_T = as.numeric(model_output$beta_hat_T %||% model_output$b[2L])[1L]
 			
 			if (!is.null(model_output$b)) {
 				private$set_fit_warm_start(

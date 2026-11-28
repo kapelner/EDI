@@ -185,6 +185,14 @@ DesignSeqOneByOneKK21stepwise = R6::R6Class("DesignSeqOneByOneKK21stepwise",
 		#'   simulation the approximation is very close). If \code{FALSE}, each draw replays
 		#'   the entire sequential design, refitting the stepwise weights at every step;
 		#'   this is exact but much slower. See the class documentation for details.
+		#' @param sequential_imputation How missing covariate values are imputed as subjects arrive
+		#'   (with \code{missingness_method = "impute"}). \code{"incremental"} (default) imputes each new
+		#'   arrival with the forests of the last full imputation and refits them once \code{t} has grown
+		#'   by \code{imputation_refit_proportion}, using only subjects \code{1..t}: fast, but earlier
+		#'   subjects keep their imputed values between refits. \code{"full"} re-imputes all \code{t}
+		#'   rows at every arrival: exact but slow (about one random-forest imputation per arrival).
+		#' @param imputation_refit_proportion With \code{"incremental"}, refit the imputation forests once
+		#'   \code{t} has grown by this proportion since the last fit (default \code{0.25}). A number > 0.
 		#' @param ... Extra arguments passed to the \code{DesignSeqOneByOneKK21} superclass.
 		#' @return  A new `DesignSeqOneByOneKK21stepwise` object
 		#'
@@ -209,13 +217,15 @@ DesignSeqOneByOneKK21stepwise = R6::R6Class("DesignSeqOneByOneKK21stepwise",
 			missingness_method = "impute",
 			design_formula = ~ .,
 			condition_on_ws_for_rand_tests = TRUE,
+			sequential_imputation = c("incremental", "full"),
+			imputation_refit_proportion = 0.25,
 			...
 		){
 			if (should_run_asserts()) {
 				assertFlag(condition_on_ws_for_rand_tests)
 			}
 			private$condition_on_ws_for_rand_tests = condition_on_ws_for_rand_tests
-			super$initialize(response_type, include_is_missing_as_a_new_feature, n, verbose, lambda, t_0_pct, morrison, p, num_boot, count_use_speedup, proportion_use_speedup, survival_use_speedup_for_no_censoring, ordinal_use_speedup, missingness_method, design_formula, ...)
+			super$initialize(response_type, include_is_missing_as_a_new_feature, n, verbose, lambda, t_0_pct, morrison, p, num_boot, count_use_speedup, proportion_use_speedup, survival_use_speedup_for_no_censoring, ordinal_use_speedup, missingness_method, design_formula, sequential_imputation = sequential_imputation, imputation_refit_proportion = imputation_refit_proportion, ...)
 		}
 	),
 	private = list(

@@ -911,6 +911,7 @@ plumbing once §3/§4 land.
     `DesignFixedFactorial` signed-encoding seam identified in §2 — already
     fixed as its own earlier hotfix — automatically inherits this change too
     (it never had its own `get_w()` override).
+  - Decided 2026-11-27 (owner): go on the multi-arm track (`multi_arm_designs.md → TODO-1b, 1c, 2..5`); the K-arm KK matching question stays a research item, settled by simulating both K-way non-bipartite and recursive pairwise matching before its implementation; see [DECISION-v2.0.0-TODO-1c](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v2.0.0-TODO-1c).
   - [ ] TODO-1b: switch `private$w`'s storage type from `numeric` to
     `integer` (§3d) — still not done; independent of TODO-1a and can land
     separately.

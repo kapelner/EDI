@@ -17,7 +17,7 @@
 #' all return \code{NA}, with the reason recorded and an
 #' \code{edi_wald_unavailable_warning}; no bootstrap interval or p-value is
 #' substituted (they fell back to the bootstrap before EDI 1.0.6,
-#' v1.0.6-TODO-225). Call \code{$compute_bootstrap_confidence_interval()} for a
+#' ). Call \code{$compute_bootstrap_confidence_interval()} for a
 #' bootstrap interval.
 #'
 #' \strong{Small samples.} With unequal allocation (\code{prob_T = 0.2}, about
@@ -133,7 +133,7 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 		#'   G-Comp mean difference using the delta-method standard error (see
 		#'   class documentation); \code{NA} with an
 		#'   \code{edi_wald_unavailable_warning} if that standard error is
-		#'   unavailable (v1.0.6-TODO-225). Identical to \code{$compute_wald_confidence_interval()}.
+		#'   unavailable. Identical to \code{$compute_wald_confidence_interval()}.
 		#' @param alpha The significance level (default 0.05).
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			edi_warn_cluster_independence_once(self, private, "wald")
@@ -154,7 +154,7 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 		#'   \mathrm{md} = \code{delta}} using the delta-method standard error (see
 		#'   class documentation); \code{NA} with an
 		#'   \code{edi_wald_unavailable_warning} if that standard error is
-		#'   unavailable (v1.0.6-TODO-225). Identical to \code{$compute_wald_two_sided_pval()}.
+		#'   unavailable. Identical to \code{$compute_wald_two_sided_pval()}.
 		#' @param delta The null treatment effect (default 0).
 		compute_asymp_two_sided_pval = function(delta = 0){
 			edi_warn_cluster_independence_once(self, private, "wald")
@@ -253,22 +253,10 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 			as.numeric(res$md)
 		},
 		build_design_matrix = function(){
-			X_cov = private$get_X()
-			if (is.null(X_cov) || ncol(X_cov) == 0) {
-				X = cbind(`(Intercept)` = 1, treatment = private$w)
-			} else {
-				X = cbind(`(Intercept)` = 1, treatment = private$w, X_cov)
-			}
-			X
+			intercept_treatment_covariate_design_matrix(private$get_X(), private$w)
 		},
 		get_covariate_names = function(){
-			X = private$get_X()
-			p = ncol(X)
-			x_names = colnames(X)
-			if (is.null(x_names)){
-				x_names = paste0("x", seq_len(p))
-			}
-			x_names
+			gcomp_covariate_names(private$get_X())
 		},
 		shared = function(estimate_only = FALSE){
 			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))

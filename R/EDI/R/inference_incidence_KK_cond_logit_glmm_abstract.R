@@ -545,19 +545,33 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 			coef_free = numeric(0)
 			converged = TRUE
 			if (ncol(Z_free) > 0L) {
-				g = tryCatch(suppressWarnings(stats::glm.fit(
-					x = Z_free, y = a$y, weights = a$wt, start = start_free, offset = offset,
+				# v1.0.7-TODO-21 (2026-11-27): glm.fit's `converged` is not enough.
+				# Started near a (quasi-)separated profile, IRLS can jump to
+				# |coef| ~ 1e15; binomial()'s clamped mu then makes its deviance
+				# stationary and it reports converged = TRUE although the exact
+				# neg_loglik is ~1e15. Such a fit seeded every later null refit of
+				# the CI search (warm start) and was memoized at delta = 0, so the
+				# LR / score p-value computed after the CI was 0. A fit counts only
+				# when it is a stationary point of the exact likelihood; otherwise
+				# glm.fit's own cold start is tried and replaces it when usable.
+				run_glm = function(st) tryCatch(suppressWarnings(stats::glm.fit(
+					x = Z_free, y = a$y, weights = a$wt, start = st, offset = offset,
 					family = stats::binomial(), control = stats::glm.control(maxit = 100L)
 				)), error = function(e) NULL)
-				if (is.null(g) && !is.null(start_free)) {
-					g = tryCatch(suppressWarnings(stats::glm.fit(
-						x = Z_free, y = a$y, weights = a$wt, offset = offset,
-						family = stats::binomial(), control = stats::glm.control(maxit = 100L)
-					)), error = function(e) NULL)
+				fit_ok = function(g) {
+					if (is.null(g) || !isTRUE(g$converged) || any(!is.finite(g$coefficients))) return(FALSE)
+					eta_g = as.numeric(Z_free %*% g$coefficients) + offset
+					score_g = crossprod(Z_free, a$wt * (a$y - stats::plogis(eta_g)))
+					all(is.finite(score_g)) && max(abs(score_g)) <= 1e-4 * max(1, sum(a$wt))
+				}
+				g = run_glm(start_free)
+				if (!is.null(start_free) && !fit_ok(g)) {
+					g_cold = run_glm(NULL)
+					if (is.null(g) || fit_ok(g_cold)) g = g_cold
 				}
 				if (is.null(g)) return(NULL)
 				coef_free = as.numeric(g$coefficients)
-				converged = isTRUE(g$converged)
+				converged = fit_ok(g)
 			}
 			params = if (fixed) append(coef_free, delta, after = j - 1L) else coef_free
 			names(params) = colnames(Z)

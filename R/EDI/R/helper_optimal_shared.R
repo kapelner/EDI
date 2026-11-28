@@ -35,9 +35,8 @@ validate_optimal_design_objective_args = function(objective, interest, prior_pre
 		"subset"
 	} else if (is.matrix(interest)) {
 		stop(paste0(
-			"Contrast-matrix interest (general D_A) arrives with Stage 2 of the ",
-			"DesignFixedGreedyDOptimal plan (see fix_design_hierarchy.md); currently ",
-			'supported: "treatment", "all", a one-sided formula, or covariate names.'
+			"Contrast-matrix interest (general D_A) is unavailable. ",
+			'Use "treatment", "all", a one-sided formula, or covariate names. See ?DesignFixedGreedyDOptimal.'
 		))
 	} else {
 		stop('interest must be "treatment", "all", a one-sided formula, or a character vector of covariate names.')

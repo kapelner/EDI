@@ -1,8 +1,30 @@
 .cloglog_full_data_multistart = function(X, y, primary_fit, estimate_only){
 	params = as.numeric(primary_fit$params)
-	n_alpha = length(sort(unique(as.numeric(y)))) - 1L
+	levels = sort(unique(as.numeric(y)))
+	n_alpha = length(levels) - 1L
 	j_treat = n_alpha + 1L
-	primary_nll = suppressWarnings(as.numeric(primary_fit$neg_loglik)[1L])
+	y_index = match(as.numeric(y), levels)
+	fit_nll = function(fit){
+		nll = as.numeric(fit[["neg_loglik"]])[1L]
+		if (is.finite(nll)) return(nll)
+		params = as.numeric(fit[["params"]])
+		if (n_alpha < 1L || length(params) != n_alpha + ncol(X) || any(!is.finite(params))) return(Inf)
+		alpha = params[seq_len(n_alpha)]
+		if (is.unsorted(alpha, strictly = TRUE)) return(Inf)
+		eta = drop(X %*% params[-seq_len(n_alpha)])
+		bounds = c(-Inf, alpha, Inf)
+		# Match the native objective's CDF and category probability floor.
+		cloglog_cdf = function(z) {
+			prob = 1 - exp(-exp(z))
+			prob[which(z < -37)] = 0
+			prob[which(z > 5)] = 1
+			prob
+		}
+		upper = cloglog_cdf(bounds[y_index + 1L] + eta)
+		lower = cloglog_cdf(bounds[y_index] + eta)
+		-sum(log(pmax(upper - lower, 1e-12)))
+	}
+	primary_nll = fit_nll(primary_fit)
 	if (!length(params) || j_treat > length(params) || !is.finite(primary_nll)) return(primary_fit)
 
 	starts = list(
@@ -22,16 +44,20 @@
 			),
 			error = function(e) NULL
 		)
-		nll = suppressWarnings(as.numeric(candidate$neg_loglik)[1L])
+		nll = fit_nll(candidate)
 		if (!is.null(candidate) && length(candidate$b) && is.finite(candidate$b[1L]) &&
 			is.finite(nll) && nll < best_nll - 1e-6) {
 			best = candidate
+			best$neg_loglik = nll
 			best_nll = nll
 		}
 	}
 	if (is.null(best)) return(primary_fit)
-	if (estimate_only) return(best)
 
+	# The candidate fits stop at the estimate-only kernel's tolerance; the variance refit below
+	# polishes the winner further. Run it in both modes so an estimate-only fit (bootstrap and
+	# jackknife workers) returns the same beta_T as the full fit on the same data (it differed
+	# by about 1e-4 on flat likelihoods). It runs only when a restart beat the primary fit.
 	refit = tryCatch(
 		ordinal_fit_scaled(fast_ordinal_cloglog_regression_with_var_cpp, linpred_sign = 1,
 			X, y, warm_start_params = best$params,
@@ -39,10 +65,12 @@
 		),
 		error = function(e) NULL
 	)
-	refit_nll = suppressWarnings(as.numeric(refit$neg_loglik)[1L])
-	if (!is.null(refit) && length(refit$b) && is.finite(refit$b[1L]) &&
+	refit_nll = fit_nll(refit)
+	refit_ok = !is.null(refit) && length(refit$b) && is.finite(refit$b[1L]) &&
 		is.finite(refit$ssq_b_j) && refit$ssq_b_j > 0 &&
-		is.finite(refit_nll) && refit_nll < primary_nll - 1e-6) refit else primary_fit
+		is.finite(refit_nll) && refit_nll < primary_nll - 1e-6
+	if (refit_ok) return(refit)
+	if (estimate_only) best else primary_fit
 }
 
 # Interim class (documentation demoted to plain comments): only consumed via
@@ -295,7 +323,7 @@ InferenceOrdinalCloglogRegr = R6::R6Class("InferenceOrdinalCloglogRegr",
 					res = .cloglog_full_data_multistart(X_fit, private$y, res, FALSE)
 					list(b = res$b, ssq_b_j = res$ssq_b_j, params = res$params, neg_loglik = res$neg_loglik, observed_information = res$observed_information)
 				}
-			}, negate = TRUE)
+			}, negate = TRUE, link = "cloglog")
 		},
 		build_design_matrix = function(){
 			ordinal_cumlink_design_matrix(private)

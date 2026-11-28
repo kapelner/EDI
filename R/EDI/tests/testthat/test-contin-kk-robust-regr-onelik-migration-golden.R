@@ -15,16 +15,20 @@ library(EDI)
 # "ContinKKRobustRegrOneLik")`. The legacy generator below reproduces the
 # pre-migration class via real R6 inheritance on
 # `InferenceKKPassThroughCompoundNoParamBootstrap` (no raw splice needed).
+# v1.1.0-TODO-272: `InferenceKKPassThroughCompoundNoParamBootstrap` is no longer a
+# package class; `LegacyKKPassThroughCompoundNoParamBootstrap` below is its verbatim
+# rebuild, injected by with_legacy_kk_passthrough_compound_no_param_bootstrap()
+# (helper-legacy-kk-passthrough-compound-no-param-bootstrap.R).
 make_contin_kk_robust_regr_one_lik_legacy_generator = function() {
 	src = EDI:::ContinKKRobustRegrOneLikSource
-	R6::R6Class(
+	with_legacy_kk_passthrough_compound_no_param_bootstrap(R6::R6Class(
 		"InferenceContinKKRobustRegrOneLik",
 		lock_objects = FALSE,
 		parent_env = asNamespace("EDI"),
-		inherit = EDI:::InferenceKKPassThroughCompoundNoParamBootstrap,
+		inherit = LegacyKKPassThroughCompoundNoParamBootstrap,
 		public = src$public,
 		private = src$private
-	)
+	))
 }
 
 contin_kk_robust_regr_one_lik_golden_design = function(n = 24L, seed = 20260817L) {

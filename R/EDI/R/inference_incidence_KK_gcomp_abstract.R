@@ -343,7 +343,7 @@ InferenceIncidKKGCompAbstract = R6::R6Class("InferenceIncidKKGCompAbstract",
 # `InferenceAbstractKKMarginalIncid` (inference_incidence_KK_marginal_abstract.R)
 # are left completely untouched -- both remain real R6 generators, because
 # `InferenceAbstractKKMarginalIncid` is also the parent of
-# `InferenceAbstractKKModifiedPoisson`/`InferenceIncidKKModifiedPoisson`
+# `InferenceIncidKKModifiedPoisson` (formerly via InferenceAbstractKKModifiedPoisson)
 # (inference_incidence_KK_marginal.R), a separate estimator family not being
 # migrated in this change. Only the two concrete leaves
 # (`InferenceIncidKKGCompRiskDiff`/`RiskRatio`, both previously empty

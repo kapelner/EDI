@@ -13,7 +13,8 @@
 #   re-run on fresh replicates and fail only if those alone reject (at 0.01 / the
 #   number of flagged tests). --final marks the campaign complete, so pending
 #   confirmations become verdicts. A row of --accepted re-tests its cell against
-#   the accepted level instead of the schedule's, in both stages.
+#   the accepted level instead of the schedule's, in both stages; its `effect` column
+#   (default "null") picks a null cell or a power cell's coverage test.
 #   Level (v1.0.5 TODO-200, new_feature_plans/v1_0_5/calibration_rate_derived_gate.md; cal_gate_levels() in
 #   calibration_study_stats.R): finite-sample procedures (exact, rand, rand_score) 0.05 / 0.95 at every n; asymptotic
 #   procedures with a known order a > 0 (registry, inference_convergence_expectation()) size
@@ -183,11 +184,18 @@ s$unit_done <- unit_complete(s)
 s$cell_done <- cell_complete(s)
 s <- set_context(s, gate_context(s, max_n_null), c("size", "coverage"))
 s$accepted <- rep("", nrow(s))
+# An accepted row names its cell's effect (effect_label): "null" (the default, also for a file without the column, as
+# in campaigns pinned before it existed) re-levels a null cell here; a power effect (e.g. power20) re-levels that
+# power cell's coverage test below.
+acc <- NULL
 if (file.exists(accepted_path)) {
 	acc <- read_csv_fast(accepted_path, stringsAsFactors = FALSE, colClasses = c(formula = "character"))
 	acc$formula[is.na(acc$formula)] <- ""
+	if (!("effect" %in% names(acc))) acc$effect <- rep("null", nrow(acc))
+	acc$effect[is.na(acc$effect) | !nzchar(acc$effect)] <- "null"
 	for (i in seq_len(nrow(acc))) {
 		a <- acc[i, ]
+		if (a$effect != "null") next
 		hit <- s$response_type == a$response_type & s$design == a$design & s$prob_T == a$prob_T &
 			s$inf_class == a$inf_class & s$inf_procedure == a$inf_procedure & s$formula == a$formula & s$n == a$n
 		if (!any(hit)) next
@@ -238,6 +246,15 @@ max_n_power <- if (have_plan) cal_plan_largest_n(plan, FALSE) else max_of(pw$n_n
 pw$unit_done <- unit_complete(pw)
 pw$cell_done <- cell_complete(pw)
 pw <- set_context(pw, gate_context(pw, max_n_power), "coverage")
+# Accepted rows with a power effect: same cell match as the null rows above plus the effect; only coverage is gated here.
+if (!is.null(acc)) for (i in which(acc$effect != "null" & acc$metric == "coverage")) {
+	a <- acc[i, ]
+	hit <- pw$response_type == a$response_type & pw$design == a$design & pw$prob_T == a$prob_T &
+		pw$inf_class == a$inf_class & pw$inf_procedure == a$inf_procedure & pw$formula == a$formula & pw$n == a$n &
+		pw$effect_label == a$effect
+	pw$coverage_null[hit] <- a$accepted_level
+	pw$rule_coverage[hit] <- "accepted"
+}
 pw <- apply_rate_check(pw, "coverage", pw$coverage, "rule_coverage", "coverage_null", CAL_GATE_NOMINAL[["coverage"]], function(v, nom) v < nom)
 pw$p_coverage <- ifelse(pw$n_ci >= MIN_FINITE, stats::pbinom(pw$cov, pw$n_ci, pw$coverage_null), NA_real_)
 # Two-stage gate (user decision 2026-11-09). Bonferroni over the campaign's ~10^5

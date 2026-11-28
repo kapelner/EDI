@@ -87,3 +87,34 @@ test_that("valid, well-formed classes-and-params arguments construct without err
 		inference_types_and_params = list(asymp_ci = list(), asymp_pval = list(delta = 0))
 	))
 })
+
+test_that("alpha and sd_noise are validated at construction", {
+	for (bad_alpha in list(0, 1, 1.5, NA_real_, Inf, c(0.05, 0.1), "0.05")) {
+		expect_error(mk(alpha = bad_alpha), "alpha must be a finite numeric scalar", fixed = TRUE)
+	}
+	for (bad_sd in list(-1, NA_real_, Inf, c(0, 1), "0")) {
+		expect_error(mk(sd_noise = bad_sd), "sd_noise must be a finite nonnegative numeric scalar", fixed = TRUE)
+	}
+	expect_no_error(mk(alpha = 0.05, sd_noise = 0))
+})
+
+test_that("planning preserves the original design constructor error", {
+	bad_design <- list(DesignFixediBCRD = list(foo = 1))
+	make_sim <- function(designs, stop_on_error) {
+		mk(
+			design_classes_and_params = designs,
+			inference_classes_and_params = list(InferenceAllSimpleAverageDiff = list()),
+			inference_types_and_params = list(asymp_pval = list()),
+			stop_on_error = stop_on_error, num_cores = 1L
+		)
+	}
+
+	expect_error(make_sim(bad_design, TRUE)$run(), "unused argument (foo = 1)", fixed = TRUE)
+	sim <- make_sim(c(bad_design, list(DesignFixedBernoulli = list())), FALSE)
+	expect_no_error(sim$run())
+	report <- SimulationFrameworkReport$new(sim)
+	planning_errors <- Filter(function(e) identical(e$stage, "design_planning"), report$get_errors())
+	expect_length(planning_errors, 1L)
+	expect_match(planning_errors[[1L]]$error_message, "unused argument (foo = 1)", fixed = TRUE)
+	expect_gt(nrow(report$get_results()), 0L)
+})

@@ -946,8 +946,7 @@ get_stratified_coxph_hessian_cpp <- function(X, y, dead, strata, beta) {
 #'   samples only when censoring times share the accelerated clock. Note that \eqn{\delta}
 #'   is a log time-ratio while the returned \eqn{\hat\beta_T} is a log hazard ratio; the
 #'   two coincide only under a parametric link the Cox model does not supply (see
-#'   \code{InferenceSurvivalStratCoxPHRegr}'s refusal of the randomization CI and
-#'   \code{package_metadata/new_feature_plans/v1_0_5/randomization_ci_construction_audit.md}).
+#'   \code{\link[EDI:InferenceSurvivalStratCoxPHRegr]{InferenceSurvivalStratCoxPHRegr}}).
 #' @param num_cores Number of OpenMP threads to use for parallelizing across draws
 #'   (ignored, and draws run sequentially, when the package is built without OpenMP
 #'   support).
@@ -1123,7 +1122,8 @@ get_cpoisson_combined_hessian_cpp <- function(yT_v_r, n_k_v_r, X_diff_v_r, y_r_r
 #'   \code{c(beta_0, beta_T, beta_xs)} vector), \code{converged} (logical),
 #'   \code{num_iter} (Newton iterations run), \code{hit_iteration_cap} (logical;
 #'   \code{TRUE} when the fit stopped at \code{maxit} without converging),
-#'   \code{gradient_norm} (the gradient norm at the last iteration), and,
+#'   \code{gradient_norm} (the free-parameter gradient norm at the last
+#'   evaluation), and,
 #'   unless \code{estimate_only = TRUE}: \code{ssq_b_j} (the variance of
 #'   \eqn{\hat\beta_T}), \code{score} (the score vector at the fitted
 #'   parameters), \code{observed_information}/\code{fisher_information}/
@@ -2172,23 +2172,10 @@ fast_qnorm_vec_cpp <- function(p) {
 #' Fast Log Standard Normal CDF, Vectorized (C++ Backend)
 #'
 #' Computes \eqn{\log \Phi(x)}, the log of the standard normal cumulative
-#' distribution function, elementwise over \code{x}, via the complementary
-#' error function kernel \code{fast_erfc} (\eqn{\Phi(x) = \tfrac{1}{2}
-#' \mathrm{erfc}(-x/\sqrt{2})}, with the log taken directly), avoiding R's own
-#' \code{\link[stats]{pnorm}} dispatch overhead. Faster than base R's
-#' \code{\link[stats]{pnorm}(x, log.p = TRUE)} — measured at 2.49x on a
-#' length-5000 vector (see the
-#' \href{https://github.com/kapelner/EDI/blob/main/R/benchmark/benchmark_model_fits_R.html}{"Utility
-#' / Math Kernel Performance" benchmark report}). Used internally inside the
-#' package's probit regression and other likelihood kernels that need a
-#' normal log-CDF, e.g. for censored/truncated Gaussian contributions.
-#'
-#' The tails are clamped rather than computed: for \code{x <= -8} the result is
-#' the constant \code{-35.0496} (about \eqn{\log(6 \times 10^{-16})}) and for
-#' \code{x >= 8} it is \code{-6.661e-16}. Below \code{-8} the output therefore
-#' does not track the true \eqn{\log \Phi(x)} (e.g. \eqn{\log \Phi(-10)
-#' \approx -53.2}); use \code{\link[stats]{pnorm}(x, log.p = TRUE)} when the far
-#' lower tail matters.
+#' distribution function, elementwise over \code{x}, using the complementary
+#' error function. An asymptotic Mills-ratio expansion keeps the far lower
+#' tail finite after the ordinary CDF underflows. The upper tail is evaluated
+#' with \code{log1p} to retain precision as the CDF approaches one.
 #'
 #' @param x Numeric vector of arguments.
 #' @return A numeric vector of \eqn{\log \Phi(x)} values, the same length as
@@ -3945,7 +3932,7 @@ get_restricted_mean_se_diff <- function(y, dead, w) {
 #' @param noise_mat Optional numeric matrix (n x nsim) added to the resampled times;
 #'   \code{NULL} or a zero-length matrix means no noise.
 #' @param num_cores Number of OpenMP threads.
-#' @param rmst_tau Optional user RMST horizon (v1.0.5-TODO-108). \code{NA} (default) keeps the
+#' @param rmst_tau Optional user RMST horizon. \code{NA} (default) keeps the
 #'   shared horizon \code{min(arm maxima)}; a finite value uses
 #'   \code{min(rmst_tau, arm maxima)} (equivalent to right-truncating at tau).
 #'   Ignored when \code{do_rmst} is FALSE.
@@ -4037,8 +4024,7 @@ fast_weibull_regression_cpp <- function(X, y, dead, warm_start_params = NULL, sm
 
 #' @title Compute Weibull Regression Score (General Censoring)
 #' @description Score vector for the Weibull AFT log-likelihood extended to
-#'   left-, right-, and interval-censored responses (see TODO-3 in
-#'   interval_censored_survival_response.md). Each subject is either exact
+#'   left-, right-, and interval-censored responses. Each subject is either exact
 #'   (\code{y[i]} finite, \code{y_L[i]} and \code{y_R[i]} \code{NA}) or censored
 #'   (\code{y[i]} \code{NA}, \code{y_L[i]} finite, \code{y_R[i]} finite or \code{Inf}).
 #' @param X A numeric matrix of predictors.
@@ -4076,8 +4062,7 @@ get_weibull_regression_general_hessian_cpp <- function(X, y, y_L, y_R, params) {
 
 #' @title Fast Weibull AFT Regression, General Censoring (C++)
 #' @description Weibull Accelerated Failure Time model fitting extended to
-#'   left-, right-, and interval-censored responses (TODO-3 in
-#'   interval_censored_survival_response.md). Zero-regression by
+#'   left-, right-, and interval-censored responses. Zero-regression by
 #'   construction: exact/right-censored-only input uses the same likelihood
 #'   contributions as the corresponding \code{survival::Surv()} response.
 #' @param X A numeric matrix of predictors.

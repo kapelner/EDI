@@ -70,7 +70,8 @@ A list with components \code{b}/\code{params} (the fitted
   \code{c(beta_0, beta_T, beta_xs)} vector), \code{converged} (logical),
   \code{num_iter} (Newton iterations run), \code{hit_iteration_cap} (logical;
   \code{TRUE} when the fit stopped at \code{maxit} without converging),
-  \code{gradient_norm} (the gradient norm at the last iteration), and,
+  \code{gradient_norm} (the free-parameter gradient norm at the last
+  evaluation), and,
   unless \code{estimate_only = TRUE}: \code{ssq_b_j} (the variance of
   \eqn{\hat\beta_T}), \code{score} (the score vector at the fitted
   parameters), \code{observed_information}/\code{fisher_information}/

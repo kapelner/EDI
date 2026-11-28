@@ -22,6 +22,16 @@ ridit_delong_se = function(y, w, reference = "control"){
 	se
 }
 
+ridit_screened_bootstrap_draw = function(draw, w, max_attempts){
+	for (attempt in seq_len(max_attempts)) {
+		result = draw()
+		w_draw = w[result$i_b]
+		usable = any(w_draw == 0L, na.rm = TRUE) && any(w_draw == 1L, na.rm = TRUE)
+		if (usable) break
+	}
+	list(draw = result, usable = usable)
+}
+
 #' Ridit Analysis for Ordinal Responses
 #'
 #' Performs Ridit analysis (Relative to an Identified Distribution unit) for
@@ -232,11 +242,7 @@ InferenceOrdinalRidit = define_inference_class(
 		#' @param delta The null value (centered at 0, so delta=0 means Ridit=0.5).
 		#' @return The p-value.
 		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			private$shared()
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		}
 	),
 	private = list(
@@ -299,32 +305,27 @@ InferenceOrdinalRidit = define_inference_class(
 			)
 
 		},
+		bootstrap_sample_indices = function(n, bootstrap_type = NULL){
+			draw = function() private$des_obj_priv_int$draw_bootstrap_indices(bootstrap_type)
+			if (private$is_KK) return(draw())
+			ridit_screened_bootstrap_draw(draw, private$w, private$max_resample_attempts)$draw
+		},
 		compute_fast_bootstrap_distr = function(B, ...){
 			# KK designs use design-aware resampling not available via these args; fall back to R loop.
 			if (private$is_KK) return(NULL)
 			# Simple (non-KK) bootstrap: args = (n, y, dead, w)
 			args = list(...)
-			max_resample_attempts = private$max_resample_attempts
 			n = args[[1]]
 			y = args[[2]]
-			dead = args[[3]]
 			w = args[[4]]
-			# Generate bootstrap indices
-			# compute_ridit_bootstrap_parallel_cpp() takes 1-based rows; a leading -1 marks a failed replicate.
+			draw = function() list(i_b = sample.int(n, n, replace = TRUE))
+			# The native sampler takes 1-based rows and uses -1 for an exhausted draw.
 			indices_mat = matrix(-1L, nrow = n, ncol = B)
-			for (b in 1:B) {
-				attempt = 1
-				repeat {
-					i_b = sample(n, n, replace = TRUE)
-					w_b = w[i_b]
-					if (any(w_b == 1, na.rm = TRUE) && any(w_b == 0, na.rm = TRUE)) {
-						indices_mat[, b] = i_b
-						break
-					}
-					attempt = attempt + 1
-					if (attempt > max_resample_attempts) break
-				}
+			for (b in seq_len(B)) {
+				screened = ridit_screened_bootstrap_draw(draw, w, private$max_resample_attempts)
+				if (screened$usable) indices_mat[, b] = screened$draw$i_b
 			}
+
 			compute_ridit_bootstrap_parallel_cpp(
 				as.integer(w),
 				as.integer(y),
@@ -343,6 +344,7 @@ InferenceOrdinalRidit = define_inference_class(
 		private = c(
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
+			"bootstrap_sample_indices",
 			"supports_reusable_bootstrap_worker", "create_bootstrap_worker_state",
 			"load_bootstrap_sample_into_worker", "compute_bootstrap_worker_estimate"
 		)

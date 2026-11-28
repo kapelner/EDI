@@ -69,9 +69,9 @@ block structure in the resampling scheme, analogous to the cluster-level bootstr
     \emph{Introduction to Variance Estimation}, 2nd ed., Sec. 4.5; formulas in
     \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}). A block of one subject
     contributes nothing. The jackknife-Wald test and interval use the t distribution
-    with \eqn{\sum_h (n_h - 1)} degrees of freedom (v1.0.6-TODO-165). Before EDI 1.0.6
+    with \eqn{\sum_h (n_h - 1)} degrees of freedom. Before EDI 1.0.6
     a replicate deleted a whole block, which left only as many replicates as blocks
-    (v1.0.6-TODO-1).
+ .
   \item \strong{Not block-aware:} the regression-type classes (OLS, Lin, robust,
     quantile, GLM, ordinal, survival regressions, ...) add \emph{no} block fixed
     effects automatically; the blocks enter the model only if the blocking column is
@@ -180,6 +180,11 @@ Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd,
   <li><a href='../../EDI/html/Design.html#method-Design-transform_y'><code>Design$transform_y()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-unavailable_inference_classes_due_to_missing_packages'><code>Design$unavailable_inference_classes_due_to_missing_packages()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-warm_all_subject_data_cache'><code>Design$warm_all_subject_data_cache()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from DesignFixedBlockedCluster</summary>
+<ul>
+  <li><a href='../../EDI/html/DesignFixedBlockedCluster.html#method-DesignFixedBlockedCluster-set_m'><code>DesignFixedBlockedCluster$set_m()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}

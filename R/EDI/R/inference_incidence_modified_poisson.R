@@ -154,25 +154,46 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 				X_cov = X_data[, intersect(X_cols, colnames(X_data)), drop = FALSE]
 				X = cbind(1, treatment = private$w, X_cov)
 			}
-			res = tryCatch(
-				fast_poisson_regression_cpp(
-					X = X, y = as.numeric(private$y),
-					warm_start_beta = private$get_fit_warm_start_for_length("beta", ncol(X)),
-					smart_cold_start = private$smart_cold_start_default,
-					warm_start_fisher_info = private$get_fit_warm_start_fisher(ncol(X))
-				),
-				error = function(e) NULL
-			)
+			fit_observed = function(warm_beta, warm_fisher){
+				tryCatch(
+					fast_poisson_regression_cpp(
+						X = X, y = as.numeric(private$y),
+						warm_start_beta = warm_beta,
+						smart_cold_start = private$smart_cold_start_default,
+						warm_start_fisher_info = warm_fisher,
+						estimate_only = TRUE
+					),
+					error = function(e) {
+						if (is_edi_control_condition(e)) stop(e)
+						NULL
+					}
+				)
+			}
+			fit_usable = function(res){
+				!is.null(res) && is.finite(res$b[2]) &&
+					isTRUE(private$is_modified_poisson_fit_reasonable(res, X, 2L))
+			}
+			warm_beta = private$get_fit_warm_start_for_length("beta", ncol(X))
+			warm_fisher = private$get_fit_warm_start_fisher(ncol(X))
+			res = fit_observed(warm_beta, warm_fisher)
+			# v1.0.7-TODO-187: retry without the stored Fisher (the state a fresh
+			# object has), then cold; see InferenceIncidLogRegr's identical step.
+			if (!fit_usable(res) && !is.null(warm_fisher)) res = fit_observed(warm_beta, NULL)
+			if (!fit_usable(res) && !is.null(warm_beta)) res = fit_observed(NULL, NULL)
 
-				if (is.null(res) || !is.finite(res$b[2])){
-					return(NA_real_)
-				}
-				if (!isTRUE(private$is_modified_poisson_fit_reasonable(res, X, 2L))){
-					return(NA_real_)
-				}
-				private$set_fit_warm_start(res$b, "beta", fisher = res$XtWX)
-				as.numeric(res$b[2])
-			},
+			if (!fit_usable(res)){
+				return(NA_real_)
+			}
+			# The estimate-only kernel omits XtWX. Keep the Fisher warm start
+			# for chained refits, using the same floor and cap as the full fit.
+			fisher = NULL
+			if (isTRUE(private$fit_warm_start_enabled)) {
+				mu = pmax(exp(pmin(as.numeric(X %*% res$b), 700)), 1e-10)
+				fisher = crossprod(X, X * mu)
+			}
+			private$set_fit_warm_start(res$b, "beta", fisher = fisher)
+			as.numeric(res$b[2])
+		},
 		supports_reusable_bootstrap_worker = function(){
 			TRUE
 		},
@@ -189,7 +210,10 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 				b = edi_reasonable_glm_coefficients(mod, j_treat, private$max_abs_reasonable_coef)
 				if (is.null(b)) return(FALSE)
 				if (!is.null(X_fit)) {
-					eta = tryCatch(as.numeric(as.matrix(X_fit) %*% b), error = function(e) NA_real_)
+					eta = tryCatch(as.numeric(as.matrix(X_fit) %*% b), error = function(e) {
+						if (is_edi_control_condition(e)) stop(e)
+						NA_real_
+					})
 					if (any(!is.finite(eta))) return(FALSE)
 					if (any(abs(eta) > private$max_abs_reasonable_linear_predictor)) return(FALSE)
 				}
@@ -221,7 +245,10 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 				mu = as.numeric(res$mu)
 				resid = as.numeric(private$y) - mu
 				if (length(resid) != nrow(X_fit) || any(!is.finite(resid))) return(res)
-				bread = tryCatch(solve(res$fisher_information), error = function(e) NULL)
+				bread = tryCatch(solve(res$fisher_information), error = function(e) {
+					if (is_edi_control_condition(e)) stop(e)
+					NULL
+				})
 				if (is.null(bread)) return(res)
 				meat = crossprod(X_fit * resid)
 				var_robust = bread %*% meat %*% bread
@@ -244,7 +271,10 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 					X = X_fit, y = y_sim,
 					smart_cold_start = private$smart_cold_start_default
 				),
-				error = function(e) NULL
+				error = function(e) {
+					if (is_edi_control_condition(e)) stop(e)
+					NULL
+				}
 			)
 			if (is.null(full_fit_b) || length(full_fit_b$b) < j || !is.finite(full_fit_b$b[j])) return(NULL)
 			list(
@@ -258,7 +288,10 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 							fixed_idx = j, fixed_values = d,
 							smart_cold_start = TRUE
 						),
-						error = function(e) NULL
+						error = function(e) {
+							if (is_edi_control_condition(e)) stop(e)
+							NULL
+						}
 					)
 				},
 				neg_loglik = function(fit){
@@ -431,13 +464,12 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 #' }
 #' @inheritSection InferenceContinOLS Blocking designs
 #' @section Subsampling and m-out-of-n:
-#' (v1.0.6-TODO-164.) At the default size \eqn{b = m = \lfloor n^{0.7} \rfloor} a draw can be
+#' At the default size \eqn{b = m = \lfloor n^{0.7} \rfloor} a draw can be
 #' \emph{degenerate}: a treatment arm with no events. Its log risk ratio then sits where the fitter stopped (about \eqn{\pm 20}),
 #' not in the sampling law the pivot estimates, so the draw is \code{NaN} in
 #' \code{approximate_subsampling_distribution_beta_hat_T()} and
 #' \code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()} (also with \code{debug = TRUE})
-#' and is not used. If fewer than \code{min_fraction_usable_samples} (default 0.8, user-settable since
-#' v1.0.6-TODO-204) of the \code{B} draws are usable (degenerate and failed draws both count against
+#' and is not used. If fewer than \code{min_fraction_usable_samples} (default 0.8) of the \code{B} draws are usable (degenerate and failed draws both count against
 #' it), the subsampling / m-out-of-n p-value or interval is \code{NA} with reason
 #' \code{"subsampling_too_few_usable_draws_fraction"} or \code{"m_out_of_n_too_few_usable_draws_fraction"}
 #' and one \code{edi_procedure_na_warning}. The p-value is symmetric: the share of usable pivot draws

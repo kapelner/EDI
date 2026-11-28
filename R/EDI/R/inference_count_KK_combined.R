@@ -310,7 +310,13 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		},
 		shared = function(estimate_only = FALSE){
 			fit_kk_glmm(private, estimate_only)
-			if (!estimate_only) .inflate_kk_onelik_standard_error_with_jackknife(private, self)
+			if (!estimate_only) {
+				.inflate_kk_onelik_standard_error_with_jackknife(private, self)
+				# v1.0.7-TODO-137: the glmmTMB (use_rcpp = FALSE) summary table carries
+				# glmmTMB's model SE; show the Wald SE (the larger of model and
+				# jackknife) in its treatment row so get_summary() matches the Wald CI.
+				kk_glmm_sync_summary_treatment_se(private)
+			}
 		},
 		shared_rcpp = function(estimate_only = FALSE){
 			if (!prepare_kk_glmm_fit(private, estimate_only)) return(invisible(NULL))
@@ -548,3 +554,19 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		)
 	)
 )
+
+# v1.0.7-TODO-137: write the Wald treatment SE (private$cached_values$s_beta_hat_T, after
+# the jackknife inflation) into the cached summary table's "w" row, recomputing its z
+# value and p-value, so get_summary() shows the SE the Wald CI and p-value use.
+kk_glmm_sync_summary_treatment_se = function(private) {
+	st = private$cached_values$summary_table
+	if (!is.matrix(st) || !("w" %in% rownames(st)) || ncol(st) < 4L) return(invisible(NULL))
+	se = suppressWarnings(as.numeric(private$cached_values$s_beta_hat_T %||% NA_real_)[1L])
+	if (!is.finite(se) || se <= 0) return(invisible(NULL))
+	est = st["w", 1L]
+	st["w", 2L] = se
+	st["w", 3L] = est / se
+	st["w", 4L] = 2 * stats::pnorm(-abs(est / se))
+	private$cached_values$summary_table = st
+	invisible(NULL)
+}

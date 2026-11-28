@@ -282,14 +282,6 @@ test_that("mixin composition declares dependencies and intended overrides", {
 			"compute_estimate_with_bootstrap_weights"
 		)
 	))
-	expect_silent(EDI:::assert_valid_mixin_composition(
-		target_name = "InferenceKKPassThroughCompoundNoParamBootstrap",
-		mixin_names = EDI:::EDI_MIXIN_COMPOSITIONS$InferenceKKPassThroughCompoundNoParamBootstrap,
-		public_overrides = c(
-			"approximate_bootstrap_distribution_beta_hat_T",
-			"compute_estimate_with_bootstrap_weights"
-		)
-	))
 	expect_error(
 		EDI:::assert_valid_mixin_composition(
 			target_name = "BadCompound",

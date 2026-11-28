@@ -158,10 +158,12 @@ Middleton, J. A., and Aronow, P. M. (2015). "Unbiased estimation of the
   \code{strata_cols}, whatever \code{set_m()} stored. The stored ids are what
   \code{$get_block_ids()} (and block-aware inference that reads it) then report,
   so ids that differ from the \code{strata_cols} blocks make the analysis strata
-  disagree with the randomization strata; there is normally no reason to call it
-  here. It can be called only while no block ids are stored yet: the first
-  \code{$get_block_ids()} call stores the covariate-derived ids, and
-  \code{set_m()} errors after that.
+  disagree with the randomization strata. So on this class \code{set_m()} errors
+  unless all subjects have been added and \code{m} gives the same partition of the
+  subjects as the \code{strata_cols} blocks (a relabelling of them); there is
+  normally no reason to call it here. It can be called only while no block ids are
+  stored yet: the first \code{$get_block_ids()} call stores the covariate-derived
+  ids, and \code{set_m()} errors after that.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{DesignFixedBlockedCluster$set_m(m)}

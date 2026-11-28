@@ -36,10 +36,14 @@ test_that("suite preserves null defaults and suppresses replicate progress", {
                list(pval = .15, method = "bootstrap"))
   expect_identical(calls$pv, list(delta = 1, type = "studentized", progress = FALSE))
   before <- calls
+  # v1.0.7-TODO-131: a type with no CI (no p-value) on this side is not run, so it
+  # reports an NA method and says why, instead of naming the sentinel as attempted.
   expect_equal(EDI:::run_all_inference_call_ci_for_method(inf, .1, "bootstrap", "studentized"),
-               list(lower = NA_real_, upper = NA_real_, method = "bootstrap"))
+               list(lower = NA_real_, upper = NA_real_, method = NA_character_,
+                    skipped = "type 'studentized' has no CI for this class"))
   expect_equal(EDI:::run_all_inference_call_pval_for_method(inf, "bootstrap", "percentile"),
-               list(pval = NA_real_, method = "bootstrap"))
+               list(pval = NA_real_, method = NA_character_,
+                    skipped = "type 'percentile' has no p-value for this class"))
   expect_identical(calls, before)
 })
 
@@ -75,17 +79,24 @@ test_that("unsupported suite requests never call alternative procedures", {
     supports_rand_pval_for_incidence = function() FALSE,
     compute_rand_two_sided_pval = function(...) stop("must not be called"),
     compute_score_two_sided_pval = function(...) stop("must not cascade"))
-  for (method in c("unrecognized", "wald", "lik_ratio_bartlett_exact", "lik_ratio_bartlett_approx")) {
-    expect_equal(EDI:::run_all_inference_call_ci_for_method(inf, .05, method),
-      list(lower = NA_real_, upper = NA_real_, method = NA_character_))
-    expect_equal(EDI:::run_all_inference_call_pval_for_method(inf, method),
-      list(pval = NA_real_, method = NA_character_))
-  }
-  expect_equal(EDI:::run_all_inference_call_pval_for_method(inf, "rand"),
-    list(pval = NA_real_, method = NA_character_))
-  inf$get_supported_testing_types <- function() stop("unavailable type metadata")
-  expect_equal(EDI:::run_all_inference_call_pval_for_method(inf, "lik_ratio_bartlett_exact"),
-    list(pval = NA_real_, method = NA_character_))
-  expect_equal(EDI:::run_all_inference_call_ci_for_method(inf, .05, "lik_ratio_bartlett_exact"),
+  # An unknown sentinel has nothing to skip; a known one that is not run here
+  # carries the reason in `skipped` (v1.0.7-TODO-131).
+  expect_equal(EDI:::run_all_inference_call_ci_for_method(inf, .05, "unrecognized"),
     list(lower = NA_real_, upper = NA_real_, method = NA_character_))
+  expect_equal(EDI:::run_all_inference_call_pval_for_method(inf, "unrecognized"),
+    list(pval = NA_real_, method = NA_character_))
+  expect_skipped_side <- function(res, pattern) {
+    expect_true(is.na(res$method))
+    expect_true(all(is.na(unlist(res[intersect(c("lower", "upper", "pval"), names(res))]))))
+    expect_match(res$skipped, pattern)
+  }
+  for (method in c("wald", "lik_ratio_bartlett_exact", "lik_ratio_bartlett_approx")) {
+    pattern <- if (method == "wald") "does not offer wald" else "no Bartlett correction"
+    expect_skipped_side(EDI:::run_all_inference_call_ci_for_method(inf, .05, method), pattern)
+    expect_skipped_side(EDI:::run_all_inference_call_pval_for_method(inf, method), pattern)
+  }
+  expect_skipped_side(EDI:::run_all_inference_call_pval_for_method(inf, "rand"), "not available for this incidence design")
+  inf$get_supported_testing_types <- function() stop("unavailable type metadata")
+  expect_skipped_side(EDI:::run_all_inference_call_pval_for_method(inf, "lik_ratio_bartlett_exact"), "no Bartlett correction")
+  expect_skipped_side(EDI:::run_all_inference_call_ci_for_method(inf, .05, "lik_ratio_bartlett_exact"), "no Bartlett correction")
 })

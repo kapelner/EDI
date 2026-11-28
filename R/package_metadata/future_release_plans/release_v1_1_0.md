@@ -997,8 +997,8 @@ ticked in their **owning plans**; this list is the release index.
   the rejection-sampled conditional randomization test
   (`selective_inference_post_selection.md → TODO-7`, unblocked by this
   item). Only the remaining response types (count, proportion, survival,
-  ordinal) are left to TODO-9 (its release placement: owner decision
-  pending, [DECISION-v2.0.0-TODO-6h](PENDING_DECISIONS.md#DECISION-v2.0.0-TODO-6h)).
+  ordinal) are left to TODO-9, now `release_v1_4_0.md → TODO-21` (owner decision
+  2026-11-27, [DECISION-v2.0.0-TODO-6h](COMPLETED_DECISIONS.md#DECISION-v2.0.0-TODO-6h)).
   **Additive:** a new workflow object beside `InferenceSuite`; no default
   of any existing class changes. Consumes TODO-17z's check results (now `release_v1_3_0.md → TODO-5..6`)
   as assumption gates once both exist; with 17z in v1.2.0 the optional gate
@@ -2381,7 +2381,18 @@ ticked in their **owning plans**; this list is the release index.
     `EDI_MIXIN_ALLOWED_COLLISIONS` entries, contract drift); repeated component sets; large classes.
   - Report only: one issue (label `audit-class-architecture`), decisions `class-architecture-d<hex>`, no PR. Does not
     repeat the pre-push wiring tests.
-  - Start with the plan's Phase 0 (export the graph once, count what each check would flag, owner sets thresholds).
+  - Status 2026-11-26 (agent): implemented (plan Phases 0-3 and 5; see the plan's "As built"). Weekly
+    `audit-class-architecture.yml`, module `.github/scripts/audits/class_architecture.py`, exporter
+    `class_architecture_export.R`, prompt + schema, `R/package_metadata/audits/class_architecture_rules.json`, 25 unit
+    tests; end-to-end `audit_run.py` prepare + finish verified locally on the real graph. Not yet run on GitHub. Phase
+    0 counts: 75 candidates, 0 paired-rule violations, 5 mechanical mixin-contract findings (unused or missing
+    `EDI_MIXIN_CONTRACTS` entries in `InferenceMixinKKGLMMShared`, `InferenceMixinKKPassThrough`,
+    `InferenceMixinKKGEEShared`). Left: Phase 4, the owner's review after four runs.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-272b](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-272b) (keep the provisional thresholds, or retune before the first scheduled run?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-272c](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-272c) (Beta / ZOIB: pin InferenceRandCI's randomization p-value like FractionalLogit?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-272d](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-272d) (make the InferenceAsymp CI default return NA on a missing SE so 14 duplicate overrides can go?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-272e](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-272e) (move InferenceNonParamBootstrap's 9 public m-out-of-n / subsampling wrappers into the Ext lists, though it reorders its help page?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-272f](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-272f) (33 public methods documented on no help page: make some private, document them, or keep the allowlist?).
   - Decided 2026-11-26 (owner): (b) paired-override rules also run in pre-push (done: `test-class-architecture-paired-overrides.R`, rules in `R/EDI/tests/testthat/class_architecture_paired_overrides.csv`); see [DECISION-v1.1.0-TODO-272](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-272).
   - Done when: the plan's Phases 0-4 are ticked.
 

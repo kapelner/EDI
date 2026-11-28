@@ -77,10 +77,22 @@ test_that("observational matching fixes pair IDs and accepts supplied exposure",
   des <- ObservationalDesignMatching$new("continuous", n = 8, seed = 97)
   expect_equal(des$get_matching_cluster_ids(), rep(1:4, each = 2))
   des$add_all_subjects_to_experiment(data.frame(x = seq_len(8)))
+  expect_error(des$assign_w_to_all_subjects(w_precomputed = c(0, 0, 1, 1, 0, 1, 0, 1)),
+               "offending pair IDs: 1, 2")
   w <- rep(c(0, 1), 4)
   des$assign_w_to_all_subjects(w_precomputed = w)
   expect_equal(des$get_w(), w)
   expect_equal(des$get_matching_cluster_ids(), rep(1:4, each = 2))
+})
+
+test_that("fixed binary matching validates supplied assignments by pair ID", {
+  des <- DesignFixedBinaryMatch$new("continuous", n = 6, m = c(10, 20, 30, 10, 20, 30))
+  des$add_all_subjects_to_experiment(data.frame(x = seq_len(6)))
+  expect_error(des$assign_w_to_all_subjects(w_precomputed = c(1, 0, 0, 1, 0, 1)),
+               "offending pair IDs: 10, 20")
+  w <- c(1, 0, 1, 0, 1, 0)
+  des$assign_w_to_all_subjects(w_precomputed = w)
+  expect_equal(des$get_w(), w)
 })
 
 test_that("optimal-block constructor validates method and block feasibility", {

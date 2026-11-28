@@ -112,7 +112,7 @@ ContinKKOLSOneLikLikelihoodSource = list(
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			edi_stacked_likelihood_ci(private, alpha, private$fit_combined(),
 				score = private$invert_test_pval_confidence_interval(alpha),
-				gradient = private$invert_gradient_ci_uniroot(alpha),
+				gradient = private$invert_gradient_ci_bisection(alpha),
 				lik_ratio = private$invert_lik_ratio_ci_newton(alpha))
 		},
 		#' @description Two-sided p-value for \eqn{H_0: \beta_T = \code{delta}} vs.

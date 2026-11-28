@@ -27,6 +27,22 @@
 #' same draws, as on a fixed design. With \code{seed = NULL} (the default) every
 #' assignment draws from the session's stream, as before.
 #'
+#' @section Missing covariate values:
+#' With \code{missingness_method = "impute"}, a design whose assignment rule reads the
+#' covariate model matrix (Atkinson, KK14, KK21, KK21stepwise) imputes the covariates of
+#' the subjects enrolled so far before each assignment, once there are more subjects than
+#' covariates plus two; only subjects \code{1..t} are used at arrival \code{t}. With
+#' \code{sequential_imputation = "incremental"} (the default) the design keeps the forests of
+#' its last full random-forest imputation (\code{missRanger}), imputes each newly arrived
+#' subject from them, keeps earlier subjects' imputed values, and refits in full once \code{t}
+#' has grown by \code{imputation_refit_proportion} (default 0.25) since the last fit, or when the
+#' columns or factor levels change. \code{sequential_imputation = "full"} re-imputes all
+#' \code{t} rows at every arrival: exact but about one imputation per arrival, which made these
+#' designs very slow on data with missing covariates (v1.0.7-TODO-185). The two settings give
+#' different imputed values and so can give different assignments; with complete covariates
+#' they are identical. Stratified designs (Pocock-Simon, SPBR, RandomBlockSize) read only the
+#' raw strata and never impute per arrival.
+#'
 #' @keywords internal
 #' @examples
 #' # DesignSeqOneByOne is abstract and cannot be instantiated directly;
@@ -54,6 +70,17 @@ DesignSeqOneByOne = R6::R6Class("DesignSeqOneByOne",
 		#'   to draw from the session's stream. With a seed, each assignment is drawn
 		#'   under a seed derived from (\code{seed}, subject index) and the session's
 		#'   stream is restored afterwards; see the "Seed and reproducibility" section.
+		#' @param sequential_imputation How a design whose rule reads the covariate model matrix
+		#'   imputes missing covariate values as subjects arrive (with \code{missingness_method =
+		#'   "impute"}). \code{"incremental"} (the default) imputes each new arrival with the forests
+		#'   of the last full imputation and refits them once \code{t} has grown by
+		#'   \code{imputation_refit_proportion}: fast, using only subjects \code{1..t}, but earlier
+		#'   subjects keep their imputed values between refits. \code{"full"} re-imputes all \code{t}
+		#'   rows at every arrival: exact but slow (about one random-forest imputation per arrival).
+		#'   Designs whose rule does not read the model matrix only store it.
+		#' @param imputation_refit_proportion With \code{sequential_imputation = "incremental"}, refit
+		#'   the imputation forests once \code{t} has grown by this proportion since the last fit
+		#'   (default \code{0.25}: 25\%). A number greater than 0.
 		#' @param ... Extra arguments passed to the \code{Design} superclass.
 		initialize = function(
 				response_type,
@@ -64,9 +91,18 @@ DesignSeqOneByOne = R6::R6Class("DesignSeqOneByOne",
 				missingness_method = "impute",
 				design_formula = ~ .,
 				seed = NULL,
+				sequential_imputation = c("incremental", "full"),
+				imputation_refit_proportion = 0.25,
 				...
 			) {
 			super$initialize(response_type, prob_T, include_is_missing_as_a_new_feature, n, verbose, missingness_method, design_formula, seed = seed, ...)
+			# v1.0.7-TODO-185 (owner ruling 2026-11-27): constructor arguments, always validated.
+			if (identical(sequential_imputation, c("incremental", "full"))) sequential_imputation = "incremental"
+			assertChoice(sequential_imputation, c("incremental", "full"))
+			assertNumber(imputation_refit_proportion, finite = TRUE)
+			if (imputation_refit_proportion <= 0) stop("imputation_refit_proportion must be a number greater than 0.", call. = FALSE)
+			private$sequential_imputation = sequential_imputation
+			private$imputation_refit_proportion = imputation_refit_proportion
 			# v1.0.6-TODO-123: no set.seed() here any more. A seeded sequential design
 			# seeds each assignment from (seed, t) inside add_one_subject_to_experiment_and_assign(),
 			# so construction leaves the caller's stream alone.
@@ -88,6 +124,9 @@ DesignSeqOneByOne = R6::R6Class("DesignSeqOneByOne",
 				if (nrow(x_new) != 1){
 					stop("You can only add one subject at a time.")
 				}
+			}
+			if (identical(private$missingness_method, "error")) {
+				assert_complete_enrollment_covariates(x_new, private$t + 1L)
 			}
 			# The opt-in preallocated path has already established the schema on
 			# subject 1. Identical names/classes and compatible factor levels let
@@ -128,6 +167,7 @@ DesignSeqOneByOne = R6::R6Class("DesignSeqOneByOne",
 			# other incomplete covariates.
 			j_non_strata_with_NAs = j_with_NAs & !(names(x_new) %in% private$strata_cols)
 			if (any(j_non_strata_with_NAs) & private$t == 0){
+				private$first_subject_covariate_order = names(x_new)
 				# Drop missing attributes, not subject rows: data.table's single
 				# bracket argument selects rows even when these are column indices.
 				x_new = x_new[, which(!j_non_strata_with_NAs), with = FALSE]
@@ -174,6 +214,12 @@ DesignSeqOneByOne = R6::R6Class("DesignSeqOneByOne",
 									logical =   NA_real_, #just let it be zero or one
 									integer =   NA_real_  #I don't want to take the risk on a decimal popping up somewhere
 								)]
+							}
+							# Place newly observed first-row attributes in their original
+							# positions. Columns introduced later retain their arrival order.
+							if (!is.null(private$first_subject_covariate_order)) {
+								first_cols = intersect(private$first_subject_covariate_order, names(private$Xraw))
+								data.table::setcolorder(private$Xraw, first_cols)
 							}
 						}
 						new_xnew_cols = setdiff(colnames_Xraw, colnames_xnew)
@@ -295,6 +341,9 @@ DesignSeqOneByOne = R6::R6Class("DesignSeqOneByOne",
 		}
 	),
 	private = list(
+		# v1.0.7-TODO-185: see initialize(); read by edi_sequential_missranger() in design_abstract.R.
+		sequential_imputation = "incremental",
+		imputation_refit_proportion = 0.25,
 		equal_block_sizes = FALSE,
 		# v1.0.6-TODO-219: coerce one new subject's value to the type its column was stored with,
 		# or stop naming the column when the value would be lost (non-missing in, NA out).
@@ -331,6 +380,7 @@ DesignSeqOneByOne = R6::R6Class("DesignSeqOneByOne",
 		# the add path that a later rollback could see is a new column added to Xraw by reference
 		# (allow_new_cols), so Xraw is deep-copied only when x_new's columns differ. In-place row
 		# fills of a preallocated Xraw land past t and are overwritten by the next add.
+		first_subject_covariate_order = NULL,
 		subject_state_field_names = NULL,
 		snapshot_subject_state = function(x_new){
 			nms = private$subject_state_field_names

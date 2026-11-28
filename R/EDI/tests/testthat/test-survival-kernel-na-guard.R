@@ -67,3 +67,14 @@ test_that("survival kernels still produce correct results on finite input", {
 	expect_true(is.finite(EDI:::get_survival_stat_diff(y, dead, w, "median")))
 	expect_true(is.finite(EDI:::get_restricted_mean_se_for_group(y, dead)))
 })
+
+test_that("survival statistic kernels reject unknown statistic names", {
+	y = c(1, 2, 3, 4)
+	dead = rep(1L, 4L)
+	w = c(0L, 1L, 0L, 1L)
+	message = "requested_stat must be 'median' or 'restricted_mean'"
+	expect_error(EDI:::get_survival_stat_for_group(y, dead, "mean"), message, fixed = TRUE)
+	expect_error(EDI:::get_survival_stat_diff(y, dead, w, "mean"), message, fixed = TRUE)
+	expect_error(EDI:::compute_survival_stat_diff_rand_bootstrap_serial_cpp(
+		y, dead, matrix(1:4, 4L), matrix(w, 4L), 0, "mean"), message, fixed = TRUE)
+})

@@ -104,9 +104,9 @@ Allowed values: \code{"none"} (the default), \code{"log"} and \code{"logit"}.
 responses, \code{"logit"} for proportion and \code{"log"} for count and survival.
 \code{"log"} multiplies the treated responses by \eqn{e^\delta}{exp(delta)}
 (counts are then rounded); \code{"logit"} adds \eqn{\delta} on the logit scale
-(see \code{zero_one_logit_clamp}). The value is not validated: the shared
-shift code treats any other string as an additive shift. With \code{delta = 0}
-no response is shifted, so the value does not change the result.}
+(see \code{zero_one_logit_clamp}). An explicit \code{"log"} requires strictly
+positive responses and \code{"logit"} requires responses in \eqn{[0, 1]}.
+With \code{delta = 0} validation still runs and the responses are left as observed.}
       \item{\code{na.rm}}{Drop non-finite draws. They are always dropped (\code{na.rm = FALSE} does not keep
 them); at least \eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} finite draws are
 required, otherwise \code{NA}. See \code{InferenceRand$compute_rand_two_sided_pval()}.}
@@ -116,10 +116,9 @@ required, otherwise \code{NA}. See \code{InferenceRand$compute_rand_two_sided_pv
 element \code{w_mat}, a numeric \eqn{n \times r}{n x r} matrix of 0/1 assignment
 vectors (one column per draw, rows in subject order, 1 = treatment) with at least
 \code{r} columns, and optionally \code{m_mat}, a matching \eqn{n \times r}{n x r}
-matrix of block/match ids per draw (\code{NULL} otherwise). A bare matrix is not
-accepted. The draws are not validated (row count, 0/1 coding and column count are
-not checked), so they must come from the design's own randomization mechanism for
-the test to be valid.}
+matrix of block/match ids per draw (\code{NULL} otherwise). A bare assignment
+matrix is equivalent to \code{list(w_mat = ...)}. The first \code{r} columns
+are used. Supply assignments from the design's randomization mechanism for a valid test.}
       \item{\code{type}}{\code{NULL} (default) or \code{"Zhang"}, the only accepted value.
 \code{NULL} computes the p-value from the randomization draws. \code{"Zhang"}
 instead returns the Zhang exact combined test (see
@@ -281,11 +280,7 @@ Each such event emits a \code{message()} and increments the private field
 early-stopped bisection's conclusion, spends a short additional full-precision
 re-bisection to correct it -- a final high-precision confirmation pass that
 catches sequential-Monte-Carlo early-stopping noise the cheap bisection has no
-way to notice on its own; see
-\code{high_precision_confirm_and_refine_ci_bound()}'s own comment for the full
-rationale and \code{R/package_metadata/new_feature_plans/} for the deeper,
-not-yet-implemented redesign (anytime-valid confidence sequences) this pass is
-a pragmatic stopgap for.
+way to notice on its own.
 For left- or interval-censored survival data, each null shift moves the
 treated subjects' censoring bounds \code{y_L} and \code{y_R} as it moves
 exact times (multiplicatively on the default \code{"log"} scale; bounds of 0

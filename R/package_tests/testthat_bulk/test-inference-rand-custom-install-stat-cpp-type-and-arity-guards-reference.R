@@ -4,9 +4,7 @@ library(EDI)
 # InferenceRandCustom's private install_stat_cpp() (inference_rand_custom.R) has three distinct
 # validation guards not exercised by test-inference-rand-custom.R (which only covers the source-string
 # arity check and the bare-externalptr-missing-signature error):
-#   1. custom_randomization_statistic_cpp is none of a character source string, a plain R function, or
-#      an externalptr at all (e.g. a numeric) -- "must be a C++ source string, a compiled Rcpp function,
-#      or an RcppXPtrUtils::cppXPtr() external pointer, not a <class>." (the final `else` arm).
+#   1. An unsupported input type fails with its class and length.
 #   2. A plain R function (not a source string, not an externalptr) with the wrong number of arguments
 #      -- reuses the same "must accept 2 arguments... got N." message as the externalptr arity check,
 #      but a genuinely different code branch (the function-arity check at the end of install_stat_cpp(),
@@ -19,7 +17,7 @@ library(EDI)
 make_rand_custom_design = function(n = 20, seed = 1) {
 	set.seed(seed)
 	des = DesignFixedBernoulli$new(n = n, response_type = "continuous", verbose = FALSE)
-	des$add_all_subjects_to_experiment(data.frame(x = seq_len(n)))
+	des$add_all_subjects_to_experiment(data.frame(x = sin(seq_len(n))))
 	des$overwrite_all_subject_assignments(rep(c(0, 1), each = n / 2))
 	des$add_all_subject_responses(c(seq_len(n / 2), seq_len(n / 2) + 2))
 	des
@@ -29,11 +27,11 @@ test_that("a value that is neither a source string, a function, nor an externalp
 	des <- make_rand_custom_design()
 	expect_error(
 		InferenceRandCustom$new(des, custom_randomization_statistic_cpp = 42),
-		"custom_randomization_statistic_cpp must be a C\\+\\+ source string, a compiled Rcpp function, or an RcppXPtrUtils::cppXPtr\\(\\) external pointer, not a numeric\\."
+		"Received class numeric of length 1.", fixed = TRUE
 	)
 	expect_error(
 		InferenceRandCustom$new(des, custom_randomization_statistic_cpp = list(1, 2)),
-		"not a list\\."
+		"Received class list of length 2.", fixed = TRUE
 	)
 })
 
@@ -59,4 +57,24 @@ test_that("a well-formed externalptr (carries a recorded signature) with the wro
 		InferenceRandCustom$new(des, custom_randomization_statistic_cpp = xptr_one_arg),
 		"custom_randomization_statistic_cpp must accept 2 arguments \\(y, w\\) or 3 arguments \\(y, w, dead\\); got 1\\."
 	)
+})
+
+test_that("custom-statistic source lines are joined before compilation and stored for workers", {
+	des <- make_rand_custom_design()
+	seen <- character()
+	local_mocked_bindings(cached_cpp_compile = function(code) {
+		seen <<- c(seen, code)
+		function(y, w) mean(y[w == 1]) - mean(y[w == 0])
+	}, .package = "EDI")
+	lines <- c("double stat(NumericVector y, IntegerVector w) {", "  return 1;", "}")
+	source <- paste(lines, collapse = "\n")
+	a <- InferenceRandCustom$new(des, custom_randomization_statistic_cpp = lines)
+	b <- InferenceRandCustom$new(des, custom_randomization_statistic_cpp = source)
+	expect_identical(seen, rep(source, 2L))
+	expect_identical(a$.__enclos_env__$private$compiled_cpp_stat_src, source)
+	perms <- list(w_mat = replicate(25L, sample(des$get_w())))
+	expect_identical(a$compute_rand_two_sided_pval(r = 25L, permutations = perms, show_progress = FALSE),
+		b$compute_rand_two_sided_pval(r = 25L, permutations = perms, show_progress = FALSE))
+	expect_error(InferenceRandCustom$new(des, custom_randomization_statistic_cpp = character()), "nonempty")
+	expect_error(InferenceRandCustom$new(des, custom_randomization_statistic_cpp = c(lines, NA_character_)), "without NA")
 })

@@ -9,6 +9,7 @@
 
 #include <pybind11/pybind11.h>
 #include <pybind11/eigen.h>
+#include <stdexcept>
 #include "fast_gamma_functions.h"
 #include "fast_erfc.h"
 #include "_helper_functions_core.h"
@@ -41,6 +42,9 @@ void bind_fast_math(py::module_& m) {
 
     m.def("fast_pchisq_upper", [](const Eigen::Ref<const Eigen::VectorXd>& statistic,
                                    const Eigen::Ref<const Eigen::VectorXd>& df) {
+        if (statistic.size() != df.size()) {
+            throw std::invalid_argument("'statistic', 'df' must have the same length");
+        }
         Eigen::VectorXd out(statistic.size());
         for (Eigen::Index i = 0; i < statistic.size(); ++i) out[i] = fast_pchisq_upper(statistic[i], df[i]);
         return out;
@@ -95,6 +99,9 @@ void bind_fast_math(py::module_& m) {
 
     m.def("fast_lbeta", [](const Eigen::Ref<const Eigen::VectorXd>& a,
                             const Eigen::Ref<const Eigen::VectorXd>& b) {
+        if (a.size() != b.size()) {
+            throw std::invalid_argument("'a', 'b' must have the same length");
+        }
         Eigen::VectorXd out(a.size());
         for (Eigen::Index i = 0; i < a.size(); ++i) out[i] = fast_lbeta(a[i], b[i]);
         return out;
@@ -151,14 +158,9 @@ void bind_fast_math(py::module_& m) {
     m.def("fast_log_pnorm", [](const Eigen::Ref<const Eigen::VectorXd>& x) {
         return vectorize1([](double v) { return fast_log_pnorm(v); }, x);
     }, py::arg("x"),
-    "Log standard normal CDF log(Phi(x)), evaluated elementwise via the\n"
-    "complementary error function kernel fast_erfc\n"
-    "(Phi(x) = 0.5*erfc(-x/sqrt(2))), in a form stable for large negative x\n"
-    "(where Phi(x) underflows in ordinary arithmetic long before the true\n"
-    "log-probability does). Matches scipy.stats.norm.logcdf only for |x| < 8 (clamped to -35.0496 for x <= -8 and -6.661e-16 for x >= 8). Used internally\n"
-    "inside EDI's probit regression and other likelihood kernels that need a\n"
-    "numerically stable normal log-CDF, e.g. for censored/truncated Gaussian\n"
-    "contributions.\n\n"
+    "Log standard normal CDF log(Phi(x)), evaluated elementwise. The far\n"
+    "lower tail uses a Mills-ratio expansion to avoid CDF underflow. The\n"
+    "upper tail uses log1p to retain precision as the CDF approaches one.\n\n"
     "Parameters\n----------\nx : array_like\n    Arguments.\n\n"
     "Returns\n-------\nndarray\n    log(Phi(x)), same shape as x.");
 

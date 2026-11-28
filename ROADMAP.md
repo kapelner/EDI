@@ -916,13 +916,13 @@ own report.
 
 ### Backends and bindings
 
-- **[Compute backends](R/package_metadata/new_feature_plans/v2_0_0/gpu_optimizations.md)** —
+- **[Compute backends](R/package_metadata/new_feature_plans/v4_0_0/gpu_optimizations.md)** —
   the GPU dispatch architecture first, the
-  [quantum QUBO-export hook](R/package_metadata/new_feature_plans/v1_1_0/quantum_upgrade.md)
+  [quantum QUBO-export hook](R/package_metadata/new_feature_plans/v4_0_0/quantum_upgrade.md)
   second (see the README's "Why `EDI` targets the CPU" section for why
   both are optional accelerators for specific workloads, not the fitting
   path), then an optional
-  [NPU graph/runtime adapter](R/package_metadata/new_feature_plans/v2_0_0/npu_ai_engine_optimizations.md).
+  [NPU graph/runtime adapter](R/package_metadata/new_feature_plans/v4_0_0/npu_ai_engine_optimizations.md).
 - *The shared C++ inference backend and additional language bindings moved
   to v4.0.0 on 2026-09-19; see below.*
 
@@ -974,7 +974,7 @@ simulation benchmark added 2026-09-11; see
   ([Kaplan-Meier curves](R/package_metadata/new_feature_plans/v3_0_0/survival_curve_visualization.md),
   [`SimulationFramework` power/OC curves](R/package_metadata/new_feature_plans/v3_0_0/simulation_framework_visualization.md),
   a shared
-  [`theme_edi()` foundation](R/package_metadata/new_feature_plans/v3_0_0/edi_visualization_theme.md))
+  [`theme_edi()` foundation](R/package_metadata/new_feature_plans/v1_3_0/edi_visualization_theme.md))
   plus new visualization sections grafted onto six existing plans
   (Bayesian posterior plots, mixture-model plots, a group-sequential
   boundary chart, a response-adaptive-randomization trajectory plot, HTE/

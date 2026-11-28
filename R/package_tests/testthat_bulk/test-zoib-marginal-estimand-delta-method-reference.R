@@ -9,9 +9,10 @@ library(EDI)
 #      marginal_estimand_delta_se() helper (central-difference gradient).
 #  (b) compute_estimate_with_bootstrap_weights()'s marginal overwrite (lines
 #      ~325-337): a DIFFERENT estimator -- three separate weighted fits
-#      (two weighted logistic regressions for the zero/one submodels via
-#      fast_logistic_regression_weighted_cpp, one weighted betareg/lm.wfit
-#      for the mid-interval beta submodel) -- combined via the same
+#      (one weighted multinomial logit for the zero/one/interior category,
+#      interior as reference, since v1.0.7-TODO-98 -- previously two independent
+#      binary logits, which mismatched the softmax below -- and one weighted
+#      betareg/lm.wfit for the mid-interval beta submodel) -- combined via the same
 #      zoib_marginal_mean_diff_from_coefs() g-computation formula, but on
 #      genuinely different fitted coefficients than (a). This file verifies
 #      each against its own independent reference.
@@ -118,7 +119,8 @@ test_that("marginal_mean_diff estimate is invariant to conditional/marginal esti
 	expect_equal(est_after_switch, est_direct, tolerance = 1e-10)
 })
 
-test_that("compute_estimate_with_bootstrap_weights under marginal_mean_diff uses a genuinely different (three-separate-fits) estimator, verified independently", {
+test_that("compute_estimate_with_bootstrap_weights under marginal_mean_diff uses a genuinely different (separate-fits) estimator, verified independently", {
+	skip_if_not_installed("nnet")
 	seq_des = simulate_zoib_design(13L, n = 150L)
 	inf = InferencePropZeroOneInflatedBetaRegr$new(seq_des)
 	inf$set_estimand("marginal_mean_diff")
@@ -134,8 +136,15 @@ test_that("compute_estimate_with_bootstrap_weights under marginal_mean_diff uses
 	y = as.numeric(priv$y)
 	is_zero = as.numeric(y == 0); is_one = as.numeric(y == 1); is_mid = y > 0 & y < 1
 
-	zero_fit_ind = glm(is_zero ~ X_zero_one[, -1, drop = FALSE], family = binomial(), weights = w)
-	one_fit_ind  = glm(is_one  ~ X_zero_one[, -1, drop = FALSE], family = binomial(), weights = w)
+	# v1.0.7-TODO-98: independent reference for the zero/one part is a weighted
+	# multinomial logit (nnet::multinom) with the interior as reference category.
+	category = factor(ifelse(is_zero == 1, "zero", ifelse(is_one == 1, "one", "mid")),
+		levels = c("mid", "zero", "one"))
+	mn_fit_ind = nnet::multinom(category ~ X_zero_one[, -1, drop = FALSE], weights = w,
+		trace = FALSE, maxit = 1000L, reltol = 1e-14, abstol = 1e-14)
+	mn_coef = coef(mn_fit_ind)
+	zero_coef_ind = as.numeric(mn_coef["zero", ])
+	one_coef_ind = as.numeric(mn_coef["one", ])
 	# Mirrors the source's own betareg-then-lm.wfit-on-logit cascade (source
 	# lines ~271-297): with this data and the package's start=list(phi=10),
 	# betareg's optimizer hits a non-finite initial value and errors, so the
@@ -154,9 +163,9 @@ test_that("compute_estimate_with_bootstrap_weights under marginal_mean_diff uses
 	expect_true(is.null(beta_fit_ind))  # documents the fallback actually triggers on this fixture
 
 	ind_est = independent_zoib_marginal_diff_from_coefs(
-		b_beta_ind, coef(zero_fit_ind), coef(one_fit_ind), X, X_zero_one
+		b_beta_ind, zero_coef_ind, one_coef_ind, X, X_zero_one
 	)
-	expect_equal(boot_est, ind_est, tolerance = 1e-6)
+	expect_equal(boot_est, ind_est, tolerance = 1e-5)
 
 	# This is a distinct estimator from the joint-MLE conditional-path fit --
 	# confirm it does NOT trivially collapse to the same joint-MLE marginal

@@ -81,7 +81,7 @@ OrdinalOrderedProbitLikelihoodSource = list(
 					if (is.null(res) || length(res$b) == 0 || is.na(res$b[1])) return(NULL)
 					list(b = res$b, ssq_b_j = res$ssq_b_j, params = res$params, neg_loglik = res$neg_loglik, observed_information = res$observed_information)
 				}
-			})
+			}, link = "probit")
 		},
 		build_design_matrix = function(){
 			ordinal_cumlink_design_matrix(private)
@@ -493,8 +493,44 @@ ordinal_cumlink_likelihood_test_spec = function(private, fit_fn, score_fn, hessi
 	)
 }
 
+# v1.0.7-TODO-124 (2026-11-27): TRUE when a full cumulative-link fit sits on a
+# separation boundary, so its parameters must not seed later refits. For each
+# subject the cumulative probabilities at the two cutpoints that bound its
+# observed category, F(alpha_k + linpred_sign * x'beta), are checked; one within
+# `tol` of 0 or 1 means the fit is running off to infinity (complete or
+# quasi-complete separation). A null refit warm-started there stays stuck: on a
+# quasi-separated n = 32 fixture the probit and cloglog null fits stopped at
+# neg_loglik 387 from the full-fit start against 24 from a cold start, and the
+# logit one returned NaN. `linpred_sign` is -1 for the logit / probit / cauchit
+# solvers and +1 for cloglog (see ordinal_fit_scaled()). The heavy-tailed cauchit
+# link practically never crosses `tol`, and its null refits recovered from the
+# boundary start in that check, so it keeps its full start.
+#' @keywords internal
+#' @noRd
+ordinal_cumlink_start_on_boundary = function(params, X, y, link, linpred_sign, tol = 1e-10) {
+	params = as.numeric(params)
+	p = ncol(X)
+	n_alpha = length(params) - p
+	if (n_alpha < 1L || !all(is.finite(params))) return(TRUE)
+	k = match(as.numeric(y), sort(unique(as.numeric(y))))
+	if (anyNA(k) || length(k) != nrow(X) || max(k) > n_alpha + 1L) return(FALSE)
+	cdf = switch(link,
+		logit = stats::plogis,
+		probit = stats::pnorm,
+		cauchit = stats::pcauchy,
+		cloglog = function(g) -expm1(-exp(g)),
+		stop("unknown cumulative link: ", link, call. = FALSE)
+	)
+	alpha = params[seq_len(n_alpha)]
+	eta = linpred_sign * as.numeric(X %*% params[n_alpha + seq_len(p)])
+	upper = k <= n_alpha
+	lower = k >= 2L
+	cum_p = cdf(c(alpha[k[upper]] + eta[upper], alpha[k[lower] - 1L] + eta[lower]))
+	any(!is.finite(cum_p)) || any(pmin(cum_p, 1 - cum_p) < tol)
+}
+
 ordinal_cumlink_generate_mod = function(private, estimate_only, fit_fun, negate = FALSE,
-		require_convergence = FALSE, cast_context = FALSE) {
+		require_convergence = FALSE, cast_context = FALSE, link = "logit") {
 	X_full = private$build_design_matrix()
 	attempt = private$fit_with_hardened_qr_column_dropping(implicit_intercept = TRUE,
 		X_full = X_full,
@@ -521,7 +557,19 @@ ordinal_cumlink_generate_mod = function(private, estimate_only, fit_fun, negate 
 			)
 		}
 		treatment = if (negate) -attempt$fit$b[1] else attempt$fit$b[1]
-		list(b = c(0, treatment), ssq_b_2 = attempt$fit$ssq_b_j)
+		# v1.0.7-TODO-124 (2026-11-27): hand the full native start (alphas then
+		# betas) and its information matrix to standard_model_cache_shared(),
+		# which stores the warm start from this return value. Returning only
+		# b = c(0, treatment) made it overwrite the full start set above with a
+		# length-2 "beta" start that no later "params" refit could use.
+		# A start on a separation boundary is not handed on (see
+		# ordinal_cumlink_start_on_boundary()); the cache then keeps the old
+		# unusable length-2 start, so those fits cold-start exactly as before.
+		on_boundary = ordinal_cumlink_start_on_boundary(attempt$fit$params, attempt$X, private$y,
+			link = link, linpred_sign = if (negate) 1 else -1)
+		if (on_boundary) return(list(b = c(0, treatment), ssq_b_2 = attempt$fit$ssq_b_j))
+		list(b = c(0, treatment), ssq_b_2 = attempt$fit$ssq_b_j,
+			params = attempt$fit$params, fisher_information = attempt$fit$observed_information)
 	} else {
 		private$cached_values$likelihood_test_context = NULL
 		NULL

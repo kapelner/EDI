@@ -768,7 +768,7 @@ cannot help:
   any practical win at `n` in the hundreds more likely comes from a
   quantum-*inspired* classical solver; the second needs fault-tolerant
   hardware that does not exist. See
-  [`quantum_upgrade.md`](R/package_metadata/new_feature_plans/v1_1_0/quantum_upgrade.md)
+  [`quantum_upgrade.md`](R/package_metadata/new_feature_plans/v4_0_0/quantum_upgrade.md)
   for the mapping, qubit-count estimates, and the planned optional
   QUBO-export hook.
 
@@ -784,7 +784,7 @@ statistics — mean differences, fixed-design OLS, rank sums — at B well beyon
 GPU implementation could beat a multi-core CPU. Inside the n < 1,000,
 B < 2,000 regime, launch and transfer overhead still dominates, so this is a
 future direction, not a limitation of the current design. See
-[`gpu_optimizations.md`](R/package_metadata/new_feature_plans/v2_0_0/gpu_optimizations.md)
+[`gpu_optimizations.md`](R/package_metadata/new_feature_plans/v4_0_0/gpu_optimizations.md)
 for the ranked candidates and the backend/dispatch design an optional GPU
 path would need.
 

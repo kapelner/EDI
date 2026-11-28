@@ -61,6 +61,11 @@ DESIGN_BLOCKING_STRUCTURE_PUBLIC = list(
 			if (should_run_asserts()) {
 				assertIntegerish(m, lower = 1, any.missing = FALSE, len = private$t)
 			}
+			# A design whose draws stratify on its own covariates (DesignFixedBlockedCluster)
+			# refuses ids that disagree with those strata (v1.0.7-TODO-101).
+			if (private$has_private_method("assert_block_ids_match_randomization_strata")) {
+				private$assert_block_ids_match_randomization_strata(m, "add_all_subject_matched_pair_ids")
+			}
 			private$m = as.integer(m)
 			invisible(self)
 		},
@@ -82,6 +87,11 @@ DESIGN_BLOCKING_STRUCTURE_PUBLIC = list(
 					stop("set_m() can only be called when the strata have not yet been set (private$m is not NULL).")
 				}
 				assertIntegerish(m, lower = 0, any.missing = FALSE, min.len = 1)
+			}
+			# A design whose draws stratify on its own covariates (DesignFixedBlockedCluster)
+			# refuses ids that disagree with those strata (v1.0.7-TODO-101).
+			if (private$has_private_method("assert_block_ids_match_randomization_strata")) {
+				private$assert_block_ids_match_randomization_strata(m, "set_m")
 			}
 			private$m = as.integer(m)
 			invisible(self)

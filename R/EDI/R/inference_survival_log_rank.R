@@ -110,8 +110,7 @@ InferenceSurvivalLogRank = define_inference_class(
 		},
 		#' @description Computes the treatment-effect estimate on the martingale-residual mean-difference scale.
 		#'   Under left-/interval-censored data, dispatched instead through
-		#'   \code{interval::ictest()}'s Sun's-scores log-rank test (TODO-7,
-		#'   interval_censored_survival_response.md); its \code{estimate} field
+		#'   \code{interval::ictest()}'s Sun's-scores log-rank test; its \code{estimate} field
 		#'   (mean score difference between groups) is on the same "difference of
 		#'   group-mean scores" scale as the right-censored martingale-residual
 		#'   difference this method otherwise returns.
@@ -143,7 +142,7 @@ InferenceSurvivalLogRank = define_inference_class(
 		#' normality of the martingale-residual mean-difference estimate.
 		#' When the estimated standard error is unavailable the interval is \code{NA},
 		#' with the reason recorded and an \code{edi_wald_unavailable_warning}; no
-		#' bootstrap interval is substituted (v1.0.6-TODO-225; call
+		#' bootstrap interval is substituted (call
 		#' \code{compute_bootstrap_confidence_interval()} for one).
 		#' @param alpha Significance level.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
@@ -170,12 +169,12 @@ InferenceSurvivalLogRank = define_inference_class(
 		},
 		#' @description Computes the standard two-sided log-rank p-value for a zero treatment effect.
 		#'   Under left-/interval-censored data, this is \code{interval::ictest()}'s
-		#'   own p-value (TODO-7) rather than a re-derived chi-squared statistic.
+		#'   own p-value rather than a re-derived chi-squared statistic.
 		#'   When the log-rank null variance (or the interval-censored p-value) is
 		#'   unavailable the p-value is \code{NA}, with the reason recorded under
 		#'   \code{procedure_failure_reason$rank_test} and an
 		#'   \code{edi_rank_test_unavailable_warning}; no bootstrap p-value is
-		#'   substituted (v1.0.6-TODO-231; call \code{compute_bootstrap_two_sided_pval()}
+		#'   substituted (call \code{compute_bootstrap_two_sided_pval()}
 		#'   for one).
 		#' @param delta Null treatment effect to test against. Only \code{0} is supported.
 		compute_asymp_log_rank_two_sided_pval_for_treatment_effect = function(delta = 0){

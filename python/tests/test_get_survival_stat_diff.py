@@ -20,7 +20,7 @@ import math
 import numpy as np
 import pytest
 
-from edi_kernels import get_survival_stat_diff
+from edi_kernels import _core, get_survival_stat_diff
 
 ATOL = 1e-9
 RTOL = 1e-9
@@ -87,3 +87,8 @@ def test_rmst_difference_uses_one_common_truncation_horizon():
 def test_empty_group_returns_nan():
     w_all_treat = np.ones_like(W)
     assert math.isnan(get_survival_stat_diff(Y, DEAD, w_all_treat, "median"))
+
+
+def test_core_rejects_unknown_requested_stat():
+    with pytest.raises(ValueError, match="requested_stat must be 'median' or 'restricted_mean'"):
+        _core.get_survival_stat_diff(Y, DEAD, W, "mean")

@@ -307,7 +307,7 @@ cal_study_run_rep <- function(response_type, design_label, n_nominal, effect_lab
 	for (dgp in unique(dgps)) {
 		set.seed(cal_study_seed(response_type, n, rep))
 		X <- cal_study_gen_X(n)
-		po <- cal_study_potential_outcomes(response_type, X, cal_dgp_effect(effect, dgp), dgp = dgp)
+		po <- cal_study_potential_outcomes(response_type, X, cal_dgp_effect(effect, dgp, study = TRUE), dgp = dgp)
 		des <- cal_study_run_design(design_label, response_type, X, po)
 		# Covariate balance of this replicate's assignment (calibration_study_balance.R), from the first DGP's run:
 		# every DGP reuses X, and only a response-adaptive design (KK21) assigns differently under another DGP.

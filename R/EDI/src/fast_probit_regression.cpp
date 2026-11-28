@@ -13,8 +13,8 @@ using namespace Rcpp;
 
 namespace {
 
-// Log-scale pnorm: falls back to fast_log_pnorm's wider-range series for |x| > 6
-// where direct log(erfc) loses precision.
+// Use the shared log-CDF for extreme predictors, where taking the log of
+// the CDF directly can lose precision.
 inline double log_pnorm_lower(double x) {
     if (x > -6.0 && x < 6.0) return std::log(0.5 * fast_erfc(-x * kSqrt1_2));
     return fast_log_pnorm(x);

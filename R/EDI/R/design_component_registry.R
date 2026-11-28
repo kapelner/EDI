@@ -1,11 +1,12 @@
+# Implements the "Component Registry" section of \code{fix_design_hierarchy.md}:
+# \code{DesignComponent()} contracts, registration, dependency resolution, and
+# parser-backed body-reference validation, mirroring \code{InferenceComponent()}
+# (\code{contracts_mixins.R}) but scoped to what the simpler \code{Design} component
+# contract needs -- no lazy loading, no likelihood tiers, no \code{super$} category
+# (Design components are pure state + method bundles, not deep-inheritance mixins).
+#
 #' Design Component Registry
 #'
-#' Implements the "Component Registry" section of \code{fix_design_hierarchy.md}:
-#' \code{DesignComponent()} contracts, registration, dependency resolution, and
-#' parser-backed body-reference validation, mirroring \code{InferenceComponent()}
-#' (\code{contracts_mixins.R}) but scoped to what the simpler \code{Design} component
-#' contract needs -- no lazy loading, no likelihood tiers, no \code{super$} category
-#' (Design components are pure state + method bundles, not deep-inheritance mixins).
 #'
 #' Components registered here are self-contained literal state + method bundles.
 #' Concrete designs opt into them through \code{define_design_class()}; structural
@@ -389,7 +390,7 @@ populate_design_component_registry = function(ns = environment(populate_design_c
 		# error names only arguments the class takes (v1.0.6-TODO-36).
 		optional_public_methods = "initialize",
 		requires_private_methods = "has_private_method",
-		optional_private_methods = "get_or_compute_block_ids",
+		optional_private_methods = c("get_or_compute_block_ids", "assert_block_ids_match_randomization_strata"),
 		provides_capabilities = "blocking",
 		allowed_host_overrides = list(public = character(), private = blocking_state)
 	))

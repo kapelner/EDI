@@ -24,6 +24,13 @@ statistic and fail the argument check) and no \code{// [[Rcpp::export]]} line of
 your own (the function would be exported twice and the compile fails). Put helper
 logic in a lambda inside the statistic.
 
+Supply the source as one string or a character vector of lines. You can also
+supply a function compiled with \code{Rcpp::cppFunction()} or an external
+pointer from \code{RcppXPtrUtils::cppXPtr()} with a recorded Eigen signature.
+With generated assignments or assignments supplied as a matrix,
+\code{compute_rand_two_sided_pval()} evaluates all three statistic forms
+in the calling R process, including when \code{num_cores} is greater than one.
+
 Only a randomization test and randomization confidence interval are
 available -- there is no package point-estimator, Wald path, or bootstrap
 machinery on this class, so no other action needs disabling.
@@ -37,12 +44,12 @@ statistic must respond to the shift (be monotone in \eqn{\delta}); if the test
 rejects every \eqn{\delta} tried the CI errors instead of returning a rejected
 band.
 
-Draws on which the statistic returns \code{NA}, \code{NaN} or an infinite
-value are dropped silently (whatever \code{na.rm} is) and the p-value is
-computed over the finite draws; at least
-\eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} finite draws are
-required, otherwise the p-value is \code{NA}. See
-\code{InferenceRand$compute_rand_two_sided_pval()}.
+Use \code{r >= 10} for the randomization p-value or confidence interval.
+Non-finite reference statistics are dropped regardless of \code{na.rm}.
+The p-value uses the finite draws and requires at least
+\eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} of them. If fewer
+are available, the p-value returns \code{NA} and warns with both counts.
+See \code{InferenceRand$compute_rand_two_sided_pval()}.
 
 \strong{The p-value rule.} With \eqn{B} finite draws, \eqn{b_{\ge}}{b_ge} of them at
 least and \eqn{b_{\le}}{b_le} at most the observed statistic, the observed allocation
@@ -84,7 +91,7 @@ on the scale of this class's raw-scale estimate); on those types use the
 p-value, at \code{delta = 0} or at a chosen \code{delta}.
 }
 \references{
-Monte Carlo randomization p-value (v1.2.0-TODO-207; see \code{[PhipsonSmyth2010]}
+Monte Carlo randomization p-value (see \code{[PhipsonSmyth2010]}
   in REFERENCES.md): Phipson, B. and Smyth, G. K. (2010). Permutation P-values should never
   be zero: calculating exact P-values when permutations are randomly drawn.
   \emph{Statistical Applications in Genetics and Molecular Biology}, 9(1), Article 39,
@@ -116,11 +123,8 @@ Monte Carlo randomization p-value (v1.2.0-TODO-207; see \code{[PhipsonSmyth2010]
 }
 \if{html}{\out{<details><summary>+ inherited public methods from InferenceCustomRand</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceCustomRand.html#method-InferenceCustomRand-approximate_randomization_distribution_beta_hat_T'><code>InferenceCustomRand$approximate_randomization_distribution_beta_hat_T()</code></a></li>
   <li><a href='../../EDI/html/InferenceCustomRand.html#method-InferenceCustomRand-compute_estimate'><code>InferenceCustomRand$compute_estimate()</code></a></li>
-  <li><a href='../../EDI/html/InferenceCustomRand.html#method-InferenceCustomRand-compute_rand_confidence_interval'><code>InferenceCustomRand$compute_rand_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/InferenceCustomRand.html#method-InferenceCustomRand-compute_rand_two_sided_pval'><code>InferenceCustomRand$compute_rand_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceCustomRand.html#method-InferenceCustomRand-supports_rand_pval_for_incidence'><code>InferenceCustomRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from Inference</summary>
@@ -151,6 +155,17 @@ Monte Carlo randomization p-value (v1.2.0-TODO-207; see \code{[PhipsonSmyth2010]
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRand</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-approximate_randomization_distribution_beta_hat_T'><code>InferenceRand$approximate_randomization_distribution_beta_hat_T()</code></a></li>
+  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceRandCI</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_confidence_interval'><code>InferenceRandCI$compute_rand_confidence_interval()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}

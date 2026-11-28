@@ -163,11 +163,15 @@ or permutation function is exposed in Python.
 
 ### Fixed
 
+- `fast_log_pnorm` now evaluates both tails of the normal log-CDF
+  (v1.0.7-TODO-60).
 - Likelihood kernels that use the shared L-BFGS / Newton wrapper (NegBin,
   Poisson, probit, beta, ZINB and others) and the Poisson and probit IRLS
   kernels use a scale-aware convergence rule, so ill-conditioned or large-scale
   designs no longer stop early or report a correct fit as unconverged
   (v1.0.6-TODO-117, v1.0.6-TODO-118).
+- `fast_beta_regression` now returns the fitted negative log-likelihood in
+  `neg_loglik`, including in estimate-only mode (v1.0.7-TODO-123).
 - `fast_neg_bin` now returns the negative log-likelihood (`neg_loglik`, equal to
   -`logLik` from R's `fast_neg_bin_cpp`) and the fitted means `mu = exp(X b)`;
   both were previously `nan` / empty (v1.0.6-TODO-134).
@@ -224,6 +228,10 @@ or permutation function is exposed in Python.
   (v1.0.6-TODO-229).
 
 ### Documentation
+
+- Clarified that `smart_cold_start` defaults to `False` for
+  `fast_logistic_regression` and `True` for `fast_probit_regression`.
+  Each default matches the corresponding R kernel.
 
 - `fast_gaussian_lmm`, `fast_poisson_glmm`, `fast_logistic_glmm` and
   `fast_hurdle_poisson_glmm`: the docstrings said `X` has "no intercept

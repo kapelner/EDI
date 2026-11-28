@@ -26,26 +26,8 @@ stopifnot(max(rel_err_r_q) < 2e-9)
 cat("PASS: fast_qnorm matches Boost.Math and R::qnorm5 to within 2e-9 relative error\n\n")
 
 # ---- fast_log_pnorm vs Boost.Math and R::pnorm5 ----------------------------
-# fast_log_pnorm (pre-existing in fast_erfc.h, unchanged by this work) is by
-# design a *clamped* approximation outside |x| >= 8 (returns a fixed
-# constant rather than a proper tail asymptotic, mirroring pnorm_fast's own
-# clamp) - the same domain test-fast-probit-cdf.R already validates
-# (seq(-7.9, 7.9, ...)). Testing far outside that domain (e.g. x = -40) is
-# not a fair correctness check: boost's cdf() itself underflows to exactly
-# 0 there (log -> -Inf) and the clamp constant necessarily diverges the
-# further x moves past +-8, by design, not defect. This matches the two
-# real call sites this session wires it into (fast_probit_regression.cpp's
-# log_pnorm_lower/upper), which only reach the fast_log_pnorm fallback for
-# |x| >= 6 and operate on realistic regression linear predictors, never
-# anywhere near |x| = 40. Absolute error (not relative) is the right
-# criterion within the validated domain: log(Phi(x)) -> 0 in the upper
-# tail, where a relative-error denominator would spuriously blow up.
-# Excludes the exact +-8 clamp boundary itself: fast_log_pnorm's hardcoded
-# clamp constants (-6.661e-16, -35.0496) are pre-existing approximations of
-# log(Phi(+-8)) that carry their own small imprecision (~0.036 absolute, at
-# x=-8 only) unrelated to this session's work - strictly inside (-8, 8) the
-# function is accurate to ~1e-14 (verified separately). This mirrors
-# test-fast-probit-cdf.R's own existing choice of a 7.9 grid boundary.
+# Compare with Boost where its ordinary CDF can be logged directly. The
+# R test suite checks the log-CDF farther into the lower tail.
 x_grid <- c(seq(-7.99, -6, length.out = 400L), seq(-6, 6, length.out = 2000L), seq(6, 7.99, length.out = 400L))
 res_p <- fast_log_pnorm_vs_boost_cpp(x_grid)
 abs_err_boost_p <- abs(res_p$fast - res_p$boost)

@@ -144,6 +144,11 @@ Kapelner, A., and Krieger, A. M. (2014). "Matching on-the-fly: Sequential
   <li><a href='../../EDI/html/Design.html#method-Design-unavailable_inference_classes_due_to_missing_packages'><code>Design$unavailable_inference_classes_due_to_missing_packages()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-warm_all_subject_data_cache'><code>Design$warm_all_subject_data_cache()</code></a></li>
 </ul>
+</details>
+<details><summary>+ inherited public methods from DesignFixedBlockedCluster</summary>
+<ul>
+  <li><a href='../../EDI/html/DesignFixedBlockedCluster.html#method-DesignFixedBlockedCluster-set_m'><code>DesignFixedBlockedCluster$set_m()</code></a></li>
+</ul>
 </details>}}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-DesignSeqOneByOneKK14-get_matching_cluster_ids"></a>}}
@@ -211,7 +216,9 @@ own match vector.}
   p = NULL,
   missingness_method = "impute",
   design_formula = ~.,
-  seed = NULL
+  seed = NULL,
+  sequential_imputation = c("incremental", "full"),
+  imputation_refit_proportion = 0.25
 )}
     \if{html}{\out{</div>}}
   }
@@ -237,6 +244,14 @@ reserved for future use.}
       \item{\code{missingness_method}}{How to handle missing values in covariates.}
       \item{\code{design_formula}}{A formula object.}
       \item{\code{seed}}{Integer seed for reproducibility.}
+      \item{\code{sequential_imputation}}{How missing covariate values are imputed as subjects arrive
+(with \code{missingness_method = "impute"}). \code{"incremental"} (default) imputes each new
+arrival with the forests of the last full imputation and refits them once \code{t} has grown
+by \code{imputation_refit_proportion}, using only subjects \code{1..t}: fast, but earlier
+subjects keep their imputed values between refits. \code{"full"} re-imputes all \code{t}
+rows at every arrival: exact but slow (about one random-forest imputation per arrival).}
+      \item{\code{imputation_refit_proportion}}{With \code{"incremental"}, refit the imputation forests once
+\code{t} has grown by this proportion since the last fit (default \code{0.25}). A number > 0.}
     }
     \if{html}{\out{</div>}}
   }

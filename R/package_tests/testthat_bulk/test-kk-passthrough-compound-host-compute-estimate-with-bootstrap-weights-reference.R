@@ -15,7 +15,8 @@ library(EDI)
 # "zero concrete registered classes descend from them" through the normal R6 ladder anymore -- every
 # migrated concrete KK class supplies its own compute_estimate_with_bootstrap_weights instead), but they
 # remain real, directly-constructible, registered classes (confirmed:
-# EDI:::InferenceKKPassThroughCompoundNoParamBootstrap$new() succeeds), so this is live, reachable,
+# InferenceKKPassThroughCompoundNoParamBootstrap$new() succeeded; that class was deleted under
+# v1.1.0-TODO-272 and is now rebuilt verbatim by a testthat helper), so this is live, reachable,
 # non-dead code, just never exercised. Reached by constructing the base class directly on a real KK14
 # design, installing a
 # Bayesian-bootstrap context via the same build_bayesian_bootstrap_context()/current_bayesian_bootstrap_
@@ -37,7 +38,14 @@ fx <- function(seed, n = 40L, cls = "InferenceKKPassThroughCompoundNoParamBootst
 	w <- des$get_w()
 	y <- rnorm(n) + 0.8 * w
 	des$add_all_subject_responses(y)
-	inf <- get(cls, envir = asNamespace("EDI"), inherits = FALSE)$new(des, verbose = FALSE)
+	# v1.1.0-TODO-272: InferenceKKPassThroughCompoundNoParamBootstrap is no longer a package
+	# class; its verbatim rebuild comes from helper-legacy-kk-passthrough-compound-no-param-bootstrap.R.
+	generator <- if (identical(cls, "InferenceKKPassThroughCompoundNoParamBootstrap")) {
+		legacy_kk_passthrough_compound_no_param_bootstrap_generator()
+	} else {
+		get(cls, envir = asNamespace("EDI"), inherits = FALSE)
+	}
+	inf <- generator$new(des, verbose = FALSE)
 	priv <- inf$.__enclos_env__$private
 	priv$compute_basic_match_data()
 	priv$compute_reservoir_and_match_statistics()

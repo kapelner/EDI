@@ -255,7 +255,7 @@ call, and per bisection step of the rand CI.  Default \code{201}.}
       \item{\code{pval_epsilon}}{Numeric.  Bisection convergence tolerance for
 randomisation-based CIs (\code{compute_rand_confidence_interval}).
 Default \code{0.02}.}
-      \item{\code{sd_noise}}{Numeric \eqn{> 0}. Standard deviation of independent
+      \item{\code{sd_noise}}{Numeric \eqn{\ge 0}. Standard deviation of independent
 Gaussian noise added to each subject's outcome.  Default \code{1}.}
       \item{\code{n_ordinal_levels}}{Positive integer. Number of ordinal categories when
 \code{response_type = "ordinal"}. Default \code{4L}.}
@@ -438,10 +438,8 @@ restarts.}
 during a simulation path aborts the run immediately. If \code{FALSE},
 the framework records the error, skips the failing path, and continues
 with the remaining replications / design / inference combinations.
-\code{SimulationFramework} itself has no method that returns the
-captured errors: after \code{$run()}, build a report with
-\code{SimulationFrameworkReport$new(sim)} and call its
-\code{$get_errors()}, which returns one list per captured error (cell,
+After \code{$run()}, call \code{SimulationFrameworkReport$new(sim)$get_errors()}
+to retrieve one list per captured error (cell,
 replication, design / inference path, stage and message).}
       \item{\code{save_to_disk_every_n_rep}}{Positive integer. Results are flushed to
 the on-disk staging file only once every this many replications, and
@@ -474,8 +472,7 @@ Default \code{TRUE}.}
 \subsection{\code{SimulationFramework$run()}}{
   Execute the configured simulation replications, run each
   requested design and inference method, and collect estimates/p-values/CIs
-  and errors inside this object. It does not return a report: pass the
-  object to
+  and errors inside this object. Pass the framework to
   \code{\link[EDI:SimulationFrameworkReport]{SimulationFrameworkReport}}\code{$new()}
   to summarize the results or read the errors.
   \subsection{Usage}{
@@ -484,8 +481,7 @@ Default \code{TRUE}.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    The \code{SimulationFramework} object itself (invisibly), not a
-  \code{SimulationFrameworkReport}.
+    The \code{SimulationFramework} object itself (invisibly).
   }
 }
 

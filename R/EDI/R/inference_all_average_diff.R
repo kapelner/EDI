@@ -147,14 +147,8 @@ SimpleMeanDifferenceSource = list(
 			private$cached_values$beta_hat_T
 		},
 		max_resample_attempts = 50L,
-		get_standard_error = function(){
-			if (is.null(private$cached_values$s_beta_hat_T)) private$shared()
-			private$cached_values$s_beta_hat_T
-		},
-		get_degrees_of_freedom = function(){
-			if (is.null(private$cached_values$df)) private$shared()
-			private$cached_values$df
-		},
+		get_standard_error = function() edi_cached_value_after_shared_fit(private, "s_beta_hat_T"),
+		get_degrees_of_freedom = function() edi_cached_value_after_shared_fit(private, "df"),
 		compute_fast_bootstrap_distr = function(B, ...) {
 			if (private$is_KK) return(NULL)
 			args = list(...)

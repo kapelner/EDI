@@ -136,14 +136,30 @@ IncidenceLogisticLikelihoodSource = list(
 				X_cov = X_data[, intersect(X_cols, colnames(X_data)), drop = FALSE]
 				X = cbind(1, treatment = private$w, X_cov)
 			}
-			res = fast_logistic_regression_cpp(
-				X = X, y = as.numeric(private$y),
-				warm_start_beta = private$get_fit_warm_start_for_length("beta", ncol(X)),
-				smart_cold_start = private$smart_cold_start_default,
-				warm_start_fisher_info = private$get_fit_warm_start_fisher(ncol(X)),
-				estimate_only = TRUE,
-				optimization_alg = private$optimization_alg
-			)
+			fit_observed = function(warm_beta, warm_fisher){
+				fast_logistic_regression_cpp(
+					X = X, y = as.numeric(private$y),
+					warm_start_beta = warm_beta,
+					smart_cold_start = private$smart_cold_start_default,
+					warm_start_fisher_info = warm_fisher,
+					estimate_only = TRUE,
+					optimization_alg = private$optimization_alg
+				)
+			}
+			warm_beta = private$get_fit_warm_start_for_length("beta", ncol(X))
+			warm_fisher = private$get_fit_warm_start_fisher(ncol(X))
+			res = fit_observed(warm_beta, warm_fisher)
+			# v1.0.7-TODO-187: the Fisher matrix a prior compute_estimate() stores
+			# can be near-singular (separated data), and starting from it pushes
+			# the refit past the reasonableness cap, so the randomization p-value
+			# was NA only when the estimate had been computed first. Retry without
+			# that Fisher (the state a fresh object has), then from a cold start.
+			if (!isTRUE(private$is_logistic_fit_reasonable(res)) && !is.null(warm_fisher)){
+				res = fit_observed(warm_beta, NULL)
+			}
+			if (!isTRUE(private$is_logistic_fit_reasonable(res)) && !is.null(warm_beta)){
+				res = fit_observed(NULL, NULL)
+			}
 			if (!isTRUE(private$is_logistic_fit_reasonable(res))){
 				return(NA_real_)
 			}
@@ -495,13 +511,12 @@ IncidenceLogisticLikelihoodSource = list(
 #' }
 #' @inheritSection InferenceContinOLS Blocking designs
 #' @section Subsampling and m-out-of-n:
-#' (v1.0.6-TODO-164.) At the default size \eqn{b = m = \lfloor n^{0.7} \rfloor} a draw can be
+#' At the default size \eqn{b = m = \lfloor n^{0.7} \rfloor} a draw can be
 #' \emph{degenerate}: a treatment arm with no events or only events, or a (quasi-)separated fit (a fitted probability numerically 0 or 1). Its log odds ratio then sits where the fitter stopped (about \eqn{\pm 20}),
 #' not in the sampling law the pivot estimates, so the draw is \code{NaN} in
 #' \code{approximate_subsampling_distribution_beta_hat_T()} and
 #' \code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()} (also with \code{debug = TRUE})
-#' and is not used. If fewer than \code{min_fraction_usable_samples} (default 0.8, user-settable since
-#' v1.0.6-TODO-204) of the \code{B} draws are usable (degenerate and failed draws both count against
+#' and is not used. If fewer than \code{min_fraction_usable_samples} (default 0.8) of the \code{B} draws are usable (degenerate and failed draws both count against
 #' it), the subsampling / m-out-of-n p-value or interval is \code{NA} with reason
 #' \code{"subsampling_too_few_usable_draws_fraction"} or \code{"m_out_of_n_too_few_usable_draws_fraction"}
 #' and one \code{edi_procedure_na_warning}. The p-value is symmetric: the share of usable pivot draws
@@ -634,15 +649,7 @@ InferenceIncidLogRegr = define_inference_class(
 					return(private$compute_z_or_t_ci_from_s_and_df(alpha))
 				}
 			}
-			switch(
-				private$testing_type,
-				wald = private$compute_wald_confidence_interval_impl(alpha),
-				score = private$compute_score_confidence_interval_impl(alpha),
-				gradient = private$compute_gradient_confidence_interval_impl(alpha),
-				lik_ratio = private$compute_lik_ratio_confidence_interval_impl(alpha),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_confidence_interval_impl(alpha)
-			)
+			edi_likelihood_asymp_ci(private, alpha, private$compute_wald_confidence_interval_impl(alpha))
 		},
 		#' @description Wald two-sided p-value, dispatched by
 		#'   \code{testing_type} exactly as
@@ -658,15 +665,7 @@ InferenceIncidLogRegr = define_inference_class(
 					return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
 				}
 			}
-			switch(
-				private$testing_type,
-				wald = private$compute_wald_two_sided_pval_impl(delta),
-				score = private$compute_score_two_sided_pval_impl(delta),
-				gradient = private$compute_gradient_two_sided_pval_impl(delta),
-				lik_ratio = private$compute_lik_ratio_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta),
-				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_two_sided_pval_impl(delta)
-			)
+			edi_likelihood_asymp_pval(private, delta, private$compute_wald_two_sided_pval_impl(delta))
 		}
 	),
 	private = list(

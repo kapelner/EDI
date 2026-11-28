@@ -88,13 +88,9 @@ test_that("converged stereotype fit advertises wald/score/gradient/lik_ratio and
 test_that("with 3+ categories a fit whose only covariate is dropped (collinear with treatment) is non-estimable as treatment-only", {
 	skip_on_cran()
 	inf <- InferenceOrdinalStereotypeLogitRegr$new(stereotype_small_fixture(1L), model_formula = ~ xdup, verbose = FALSE)
-	expect_true(is.na(inf$compute_estimate()))
+	expect_warning(est <- inf$compute_estimate(), class = "edi_estimate_unavailable_warning")
+	expect_true(is.na(est))
 	expect_true(inf$is_nonestimable())
-	# Observed reason on this data: "stereotype_treatment_only_fit_at_loading_boundary" (5 of 8
-	# seeds tried; the other 3 give the documented reason). generate_mod() only assigns the
-	# documented reason after the hardened refit returns a usable treatment-only fit; when that
-	# refit is rejected at a loading boundary the boundary reason wins instead.
-	skip("v1.0.7-TODO-111: all-covariates-dropped fit reports stereotype_treatment_only_fit_at_loading_boundary, not the documented stereotype_treatment_only_fit_not_identified")
 	expect_identical(inf$.__enclos_env__$private$cached_values$nonestimable_reason,
 		"stereotype_treatment_only_fit_not_identified")
 })
@@ -107,4 +103,20 @@ test_that("compute_lik_ratio_bartlett_two_sided_pval() returns a valid p-value o
 	inf$set_seed(5L)
 	pv <- inf$compute_lik_ratio_bartlett_two_sided_pval(delta = 0, B = 9)
 	expect_true(is.finite(pv) && pv >= 0 && pv <= 1)
+})
+
+
+test_that("a cached treatment-only failure explains every unavailable public result", {
+	inf <- InferenceOrdinalStereotypeLogitRegr$new(stereotype_small_fixture(), model_formula = ~1)
+	calls <- list(
+		inf$compute_estimate,
+		inf$compute_asymp_two_sided_pval,
+		inf$compute_asymp_confidence_interval,
+		function() inf$compute_rand_two_sided_pval(r = 19, show_progress = FALSE)
+	)
+	for (call in calls) {
+		expect_warning(out <- call(), "stereotype_treatment_only_fit_not_identified",
+			class = "edi_estimate_unavailable_warning")
+		expect_true(all(is.na(out)))
+	}
 })

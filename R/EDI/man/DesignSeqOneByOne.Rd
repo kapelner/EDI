@@ -35,6 +35,24 @@ same draws, as on a fixed design. With \code{seed = NULL} (the default) every
 assignment draws from the session's stream, as before.
 }
 
+\section{Missing covariate values}{
+
+With \code{missingness_method = "impute"}, a design whose assignment rule reads the
+covariate model matrix (Atkinson, KK14, KK21, KK21stepwise) imputes the covariates of
+the subjects enrolled so far before each assignment, once there are more subjects than
+covariates plus two; only subjects \code{1..t} are used at arrival \code{t}. With
+\code{sequential_imputation = "incremental"} (the default) the design keeps the forests of
+its last full random-forest imputation (\code{missRanger}), imputes each newly arrived
+subject from them, keeps earlier subjects' imputed values, and refits in full once \code{t}
+has grown by \code{imputation_refit_proportion} (default 0.25) since the last fit, or when the
+columns or factor levels change. \code{sequential_imputation = "full"} re-imputes all
+\code{t} rows at every arrival: exact but about one imputation per arrival, which made these
+designs very slow on data with missing covariates (v1.0.7-TODO-185). The two settings give
+different imputed values and so can give different assignments; with complete covariates
+they are identical. Stratified designs (Pocock-Simon, SPBR, RandomBlockSize) read only the
+raw strata and never impute per arrival.
+}
+
 \examples{
 # DesignSeqOneByOne is abstract and cannot be instantiated directly;
 # construct a concrete subclass instead, e.g.:
@@ -126,6 +144,8 @@ seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
   missingness_method = "impute",
   design_formula = ~.,
   seed = NULL,
+  sequential_imputation = c("incremental", "full"),
+  imputation_refit_proportion = 0.25,
   ...
 )}
     \if{html}{\out{</div>}}
@@ -149,6 +169,17 @@ does not provide a stopping rule.}
 to draw from the session's stream. With a seed, each assignment is drawn
 under a seed derived from (\code{seed}, subject index) and the session's
 stream is restored afterwards; see the "Seed and reproducibility" section.}
+      \item{\code{sequential_imputation}}{How a design whose rule reads the covariate model matrix
+imputes missing covariate values as subjects arrive (with \code{missingness_method =
+"impute"}). \code{"incremental"} (the default) imputes each new arrival with the forests
+of the last full imputation and refits them once \code{t} has grown by
+\code{imputation_refit_proportion}: fast, using only subjects \code{1..t}, but earlier
+subjects keep their imputed values between refits. \code{"full"} re-imputes all \code{t}
+rows at every arrival: exact but slow (about one random-forest imputation per arrival).
+Designs whose rule does not read the model matrix only store it.}
+      \item{\code{imputation_refit_proportion}}{With \code{sequential_imputation = "incremental"}, refit
+the imputation forests once \code{t} has grown by this proportion since the last fit
+(default \code{0.25}: 25\%). A number greater than 0.}
       \item{\code{...}}{Extra arguments passed to the \code{Design} superclass.}
     }
     \if{html}{\out{</div>}}

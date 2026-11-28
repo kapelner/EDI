@@ -109,6 +109,11 @@ des$assign_w_to_all_subjects(w_precomputed = c(1, 0, 0, 1, 1, 0))
   <li><a href='../../EDI/html/Design.html#method-Design-unavailable_inference_classes_due_to_missing_packages'><code>Design$unavailable_inference_classes_due_to_missing_packages()</code></a></li>
   <li><a href='../../EDI/html/Design.html#method-Design-warm_all_subject_data_cache'><code>Design$warm_all_subject_data_cache()</code></a></li>
 </ul>
+</details>
+<details><summary>+ inherited public methods from DesignFixedBlockedCluster</summary>
+<ul>
+  <li><a href='../../EDI/html/DesignFixedBlockedCluster.html#method-DesignFixedBlockedCluster-set_m'><code>DesignFixedBlockedCluster$set_m()</code></a></li>
+</ul>
 </details>}}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-ObservationalDesignMatching-get_matching_cluster_ids"></a>}}
@@ -153,7 +158,7 @@ own match vector.}
   documentation). As with every \code{ObservationalDesign}, \eqn{w} itself is
   supplied afterward via
   \code{assign_w_to_all_subjects(w_precomputed = ...)}, in the same paired
-  subject order.
+  subject order, with exactly one treated subject per pair.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{ObservationalDesignMatching$new(

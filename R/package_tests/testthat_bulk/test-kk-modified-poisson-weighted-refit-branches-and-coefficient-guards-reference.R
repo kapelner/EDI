@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# InferenceIncidKKModifiedPoisson (abstract InferenceAbstractKKModifiedPoisson):
+# InferenceIncidKKModifiedPoisson (absorbed InferenceAbstractKKModifiedPoisson, v1.1.0-TODO-272):
 # compute_estimate_with_bootstrap_weights() branches (effectively-constant weights,
 # zero/invalid weights, NA when the design matrix is missing, agreement with a
 # weighted Poisson glm), and the small guards coefficients_are_usable() and

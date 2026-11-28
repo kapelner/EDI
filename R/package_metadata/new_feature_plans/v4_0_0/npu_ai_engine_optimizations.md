@@ -274,6 +274,7 @@ compilation time “outside” the benchmark.
 
 ### Phase 0: characterize real shapes and time fractions
 
+- Owner decision pending (whether to pursue this adapter at all): [DECISION-v4.0.0-TODO-5c](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v4.0.0-TODO-5c).
 - [ ] **TODO-1: Instrument prediction shapes.** Record `n`, `p`, output/head
   count `q`, counterfactual count, dtype, bytes converted, reuse count, and time
   in matrix multiply, links, reductions, covariance, R allocation, and copying.

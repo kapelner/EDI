@@ -100,6 +100,9 @@ InferenceIncidWald = define_inference_class(
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
+			if (!any(private$w == 1) || !any(private$w == 0)) {
+				private$compute_incidence_wald_components()
+			}
 		}
 	),
 	private = list(
@@ -122,6 +125,7 @@ InferenceIncidWald = define_inference_class(
 			n_c = length(y_c)
 			if (n_t == 0L || n_c == 0L) {
 				private$cached_values$incidence_wald_se = NA_real_
+				private$cache_nonestimable_estimate("incidence_wald_empty_arm")
 				return(invisible(NULL))
 			}
 			p_t = mean(y_t)

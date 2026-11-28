@@ -1,6 +1,7 @@
-#' TRUE when both arms are non-empty and each is constant (finite values), the
-#' case where stats::wilcox.test(conf.int = TRUE) cannot invert the rank-sum test
-#' (v1.0.6-TODO-23).
+# TRUE when both arms are non-empty and each is constant (finite values), the
+# case where stats::wilcox.test(conf.int = TRUE) cannot invert the rank-sum test
+# (v1.0.6-TODO-23).
+#
 #' @keywords internal
 #' @noRd
 wilcox_each_arm_constant = function(yT, yC){
@@ -10,7 +11,7 @@ wilcox_each_arm_constant = function(yT, yC){
 }
 
 #' Classed warning for the Wilcoxon CI that does not exist when each arm is
-#' constant (v1.0.6-TODO-23).
+#' constant.
 #' @keywords internal
 #' @noRd
 # When every observation in both arms is tied (after shifting yT by the null delta),
@@ -327,10 +328,7 @@ SimpleWilcoxSource = list(
 			as.numeric(diffs[idx])
 		},
 		compute_fast_bootstrap_distr = function(B, ...) NULL,
-		get_standard_error = function(){
-			if (is.null(private$cached_values$s_beta_hat_T)) private$shared()
-			private$cached_values$s_beta_hat_T
-		},
+		get_standard_error = function() edi_cached_value_after_shared_fit(private, "s_beta_hat_T"),
 		get_degrees_of_freedom = function(){
 			NA_real_
 		},

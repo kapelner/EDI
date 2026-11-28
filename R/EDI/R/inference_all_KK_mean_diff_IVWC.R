@@ -76,13 +76,9 @@ KKMeanDifferenceIVWCSource = list(
 		# @return  A (1 - alpha)-sized frequentist confidence interval for the treatment effect
 		#
 		compute_asymp_confidence_interval = function(alpha = 0.05){
-			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			}
-			if (is.null(private$cached_values$s_beta_hat_T)){
-				private$shared()
-			}
-			private$compute_z_or_t_ci_from_s_and_df(alpha)
+			# shared() returns at once when s_beta_hat_T is cached, so the old
+			# is.null(s_beta_hat_T) guard here was redundant (v1.1.0-TODO-272).
+			edi_asymp_ci_from_shared_s_and_df(private, alpha)
 		},
 		# @description Computes a two-sided \strong{Wald} p-value for the compound
 		# IVWC mean-difference estimator \eqn{\hat\beta_T} testing
@@ -102,13 +98,7 @@ KKMeanDifferenceIVWCSource = list(
 		# @return  The approximate frequentist p-value
 		#
 		compute_asymp_two_sided_pval = function(delta = 0){
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			if (is.null(private$cached_values$s_beta_hat_T)){
-				private$shared()
-			}
-			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		},
 		# Randomization CI is provided by RandomizationCI.
 		NULL

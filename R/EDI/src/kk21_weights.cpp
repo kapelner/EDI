@@ -615,7 +615,7 @@ NumericVector kk21_beta_weights_cpp(const NumericMatrix& X,
 
 	// Convert to Eigen
 	Eigen::MatrixXd X_map = as<Eigen::MatrixXd>(X);
-	Eigen::VectorXd y_vec = as<Eigen::VectorXd>(y);
+	const Eigen::VectorXd y_vec = as<Eigen::VectorXd>(y).array().min(1.0 - 1e-10).max(1e-10).matrix();
 
 	for (int j = 0; j < p; ++j) {
 		double tstat = univariate_beta_tstat(y_vec, X_map.col(j));
@@ -626,7 +626,7 @@ NumericVector kk21_beta_weights_cpp(const NumericMatrix& X,
 			// Fall back to continuous weights on logit transform
 			Eigen::VectorXd y_logit(n);
 			for (int i = 0; i < n; ++i) {
-				double yi = std::max(1e-10, std::min(1.0 - 1e-10, y_vec[i]));
+				const double yi = y_vec[i];
 				y_logit[i] = std::log(yi / (1.0 - yi));
 			}
 
@@ -948,7 +948,7 @@ static double multivariate_beta_tstat(
 
 // Helper: Multivariate negative binomial regression returning t-statistic for coefficient at index coef_idx
 // Design matrix X should include intercept as first column
-static double multivariate_negbin_tstat(
+static std::optional<double> multivariate_negbin_tstat(
 	const Eigen::MatrixXd& X,
 	const Eigen::VectorXd& y,
 	int coef_idx = 1,
@@ -957,7 +957,7 @@ static double multivariate_negbin_tstat(
 ) {
 	int n = X.rows();
 	int p = X.cols();
-	if (n < p + 1 || p < 2) return -1.0;
+	if (n < p + 1 || p < 2) return std::nullopt;
 
 	Eigen::VectorXd beta = Eigen::VectorXd::Zero(p);
 
@@ -982,7 +982,7 @@ static double multivariate_negbin_tstat(
 			Eigen::VectorXd XtWz = weighted_crossprod_rhs(X, w, z);
 
 			Eigen::LDLT<Eigen::MatrixXd> ldlt(XtWX);
-			if (ldlt.info() != Eigen::Success) return -1.0;
+			if (ldlt.info() != Eigen::Success) return std::nullopt;
 
 			Eigen::VectorXd beta_new = ldlt.solve(XtWz);
 			if ((beta - beta_new).norm() < tol) {
@@ -1013,13 +1013,13 @@ static double multivariate_negbin_tstat(
 	w = (mu.array() / (1.0 + mu.array() / theta)).max(1e-10).matrix();
 
 	Eigen::MatrixXd XtWX = weighted_crossprod(X, w);
-	if (coef_idx >= p) return -1.0;
+	if (coef_idx >= p) return std::nullopt;
 	const double var_k = compute_diagonal_inverse_entry(XtWX, coef_idx + 1);
-	if (!R_finite(var_k) || var_k <= 0) return -1.0;
-	double se = std::sqrt(var_k);
-	if (!std::isfinite(se) || se <= 0) return -1.0;
+	if (!R_finite(var_k) || var_k <= 0) return std::nullopt;
 
-	return std::fabs(beta(coef_idx) / se);
+	const double score = std::fabs(beta(coef_idx) / std::sqrt(var_k));
+	if (!R_finite(score)) return std::nullopt;
+	return score;
 }
 
 template <typename ScoreCandidate>
