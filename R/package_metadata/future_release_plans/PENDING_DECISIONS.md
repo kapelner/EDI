@@ -37,7 +37,6 @@ Last updated 2026-11-27.
 | [DECISION-v1.0.7-TODO-159](#DECISION-v1.0.7-TODO-159) | [v1.0.7-TODO-159](release_v1_0_7.md#todo-159) | Weibull `~1` model-based tests oversized from omitted covariates: accept the rows as inherent, or add robust tests? |
 | [DECISION-v1.0.7-TODO-156](#DECISION-v1.0.7-TODO-156) | [v1.0.7-TODO-156](release_v1_0_7.md#todo-156) | Quantile classes: confirm dropping the jackknife (agent's call), or keep it with a quantile-specific NA reason? |
 | [DECISION-v1.0.7-TODO-137](#DECISION-v1.0.7-TODO-137) | [v1.0.7-TODO-137](release_v1_0_7.md#todo-137) | Hurdle summaries: which sign convention for the `hurdle:` rows (P(Y = 0) as HurdlePoisson prints, or P(Y > 0) as both help pages say)? |
-| [DECISION-v1.0.7-TODO-23b](#DECISION-v1.0.7-TODO-23b) | [v1.0.7-TODO-23](release_v1_0_7.md#todo-23) | Log-link calibration data at n = 50: keep the 0.9 probability cap in the power50 / power80 cells, or shrink the effects there? |
 | [DECISION-v1.0.7-TODO-22](#DECISION-v1.0.7-TODO-22) | [v1.0.7-TODO-22](release_v1_0_7.md#todo-22) | KK risk-difference IVWC Wald test oversized at n = 50 on all KK designs: adjust the component variances, or accept the rows? |
 | [DECISION-v1.0.6-TODO-409a](#DECISION-v1.0.6-TODO-409a) | [v1.0.6-TODO-227](release_v1_0_6.md#todo-227) | Calibration planner: keep halving a dead unit's shards below 4 replicates, or rely on the 180-minute timeout alone? |
 | [DECISION-v1.0.6-TODO-409b](#DECISION-v1.0.6-TODO-409b) | [v1.0.6-TODO-227](release_v1_0_6.md#todo-227) | Calibration planner: after three dead 1-replicate shards, abandon the whole unit or only those replicates? |
@@ -123,10 +122,17 @@ Last updated 2026-11-27.
     and fix the two pages; the allowlist empties except the CMH pair.
   - (b) document all 33 (internal ones marked as advanced/internal) on their source classes; no API change.
   - (c) keep the allowlist as is; the test still blocks any new undocumented public method.
-- **Also open:** the linker falls back to linking by name (nearest R6 ancestor that documents the method, else a
-  component source class) when no page documents the exact function, e.g. an undocumented class-specific override.
-  That covers about 220 pairs that would otherwise stay unlinked, but the link can show the parent's text for an
-  override that behaves differently. Keep the fallback, or link exact matches only?
+- **Update 2026-11-28:** the by-name fallback now links only when the target has the same code or the class's
+  method is a thin wrapper around it (`r6_thin_wrapper_calls()` in `R/fast_roxygenize.R`): 68 of 224 links kept,
+  156 dropped (152 now allowlisted with the target named), including wrong ones such as DesignSeqOneByOneKK21's
+  `is_blocking_design` pointing at `Design`'s FALSE version. The thin-wrapper rule also accepts a call to a pinned
+  private copy of the target, or to the same private method the target only forwards to; the strict rule
+  (formals and body identical, or a direct `super$` / `$public_methods$` call) keeps 0 of the 224. Open: keep the
+  wider wrapper rule, or strict? Ext-list inline docs now render on the host page (e.g.
+  `InferenceContinKKQuantileRegrIVWC$compute_rand_confidence_interval`). Component `*Source` lists still drop
+  inline docs (e.g. the DepCens bootstrap CI trio); extending the same mechanism to them is a possible follow-up.
+  The linked-methods test still counts a method as linked if any link with its name exists, so it would not catch
+  a wrong-target link.
 - **Recommendation (agent):** (a) for the 19 aliases and 3 assert guards, after confirming no outside callers (none
   in vignettes, inst or python/); document the 9 now; the two broken pages as their own bug TODO. Keep the fallback.
 - **Raised:** 2026-11-27, by the help-page agent for v1.1.0-TODO-272.
@@ -155,9 +161,16 @@ Last updated 2026-11-27.
   - (b) move the bodies and turn their docs into `@R6method` blocks in the Ext files. Same methods, bodies and text;
     the help page's method index and section order change; docs sit apart from bodies; needs a pinned-roxygen
     regen of `man/InferenceNonParamBootstrap.Rd` and a drift check.
-  - (c) move bodies with inline docs: the help page loses all 9 methods' docs ("Undocumented R6 methods"). Not viable.
-- **Recommendation (agent):** (a); (b) buys one-file-per-feature at the cost of a reordered help page and split
-  docs/bodies.
+  - (c) move bodies with inline docs, as is: since 2026-11-28 `R/fast_roxygenize.R` renders an Ext list's inline
+    method docs on its host's page, so the 9 sections survive byte-identical (measured in a throwaway regen). But
+    roxygen treats `@details` and `@references` as class-level, so the 8 `@details` paragraphs (55 lines now in the
+    class description) and the Bickel 1997 / Bickel-Sakov 2008 / Politis-Romano-Wolf 1999 references would be
+    dropped, and `get_supported_bootstrap_{pval,ci}_types` move from index positions 1-2 to 10-11.
+  - (d) as (c), but lift those `@details` / `@references` lines into `InferenceNonParamBootstrap`'s class header
+    (where they render today), and splice the two Ext lists after the `get_supported_*` accessors. Expected Rd diff:
+    none or the two accessors reordered; one file per feature; those paragraphs sit apart from their methods.
+    Needs a pinned-roxygen regen and a drift check.
+- **Recommendation (agent, updated 2026-11-28):** (d) if one file per feature matters, else (a), which costs nothing.
 - **Raised:** 2026-11-27, by the refactor agent for the audit's large-class verdict on `InferenceNonParamBootstrap`.
 
 <a id="DECISION-v1.1.0-TODO-272d"></a>
@@ -454,26 +467,6 @@ Last updated 2026-11-27.
   `tests/testthat/test-count-get-summary-treatment-se-matches-wald.R` (n = 120, `~ x1 + x2`, seed 1).
 - **Recommendation (agent):** (b): one convention, the documented one, with the smallest change.
 - **Raised:** 2026-11-27, by the agent fixing v1.0.7-TODO-137.
-
-<a id="DECISION-v1.0.7-TODO-23b"></a>
-### DECISION-v1.0.7-TODO-23b: Log-link calibration data at n = 50: keep the 0.9 probability cap in the power50 / power80 cells, or shrink the effects there?
-
-- **TODO:** [v1.0.7-TODO-23](release_v1_0_7.md#todo-23): **`InferenceIncidLogBinomial`: score test oversized at n = 1000.**
-- **Context:** implementing [DECISION-v1.0.7-TODO-23](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-23) (log-link data
-  for the log-binomial class), the agent chose `incidence_log`: P(y = 1) = min(exp(-1.2 + 0.2 eta), 0.9), with the
-  study's incidence effects scaled by 3.114 so the class's power cells sit near 20 / 50 / 80% (log risk ratio
-  0.21 / 0.38 / 0.54 at n = 200). The local alternatives at n = 50 need log risk ratios 0.75 (power50) and 1.07
-  (power80), which no log-link model with prognostic covariates can carry below probability 1: the cap binds for 12%
-  and 66% of treated subjects there (0.25% at n = 50 power20, at most 1.2% at n = 200, never under the null). Those
-  two cells are then not log-link data, and their truths reflect the cap (`~.` 0.70 / 0.91 vs log risk ratio 0.75 / 1.07).
-- **Options:**
-  (a) Keep the cap (as implemented): power near target at every n; the two n = 50 cells measure the class on capped
-  data, where the log-link MLE is often at the boundary (as v1.0.7-TODO-7 / v1.1.0-TODO-178 already cover at n = 50).
-  (b) Shrink the effect for this dgp at n = 50 only (e.g. a log risk ratio <= 0.4 there): data stay log-link, but the
-  class's n = 50 power cells sit well below 50 / 80%.
-  (c) Drop the n = 50 power50 / power80 cells for this class (null and power20 kept).
-- **Recommendation (agent):** (a); the null cells, which are what v1.0.7-TODO-23 is about, are unaffected.
-- **Raised:** 2026-11-27, by the agent implementing DECISION-v1.0.7-TODO-23.
 
 <a id="DECISION-v1.0.7-TODO-22"></a>
 ### DECISION-v1.0.7-TODO-22: KK risk-difference IVWC Wald test oversized at n = 50 (all KK designs): adjust the component variances, or accept the rows?

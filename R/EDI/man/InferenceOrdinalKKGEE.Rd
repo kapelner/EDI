@@ -193,7 +193,6 @@ Touloumis, A. (2015). "R Package multgee: A Generalized
 <details><summary>+ inherited public methods from InferenceRand</summary>
 <ul>
   <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-approximate_randomization_distribution_beta_hat_T'><code>InferenceRand$approximate_randomization_distribution_beta_hat_T()</code></a></li>
-  <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-compute_rand_two_sided_pval'><code>InferenceRand$compute_rand_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceRand.html#method-InferenceRand-supports_rand_pval_for_incidence'><code>InferenceRand$supports_rand_pval_for_incidence()</code></a></li>
 </ul>
 </details>

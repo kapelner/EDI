@@ -577,9 +577,8 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     the logit baseline's 4.343, and the log risk ratio moves 0.2 per unit effect (new `CAL_DGP_STUDY_EFFECT_SCALE`; the
     pre-push / fast-tier sign effect uses 2.3, RR 2, since 3.114 put the sign replicate's gradient CI endpoint on the
     boundary and failed the endpoint check). The cap binds only at n = 50 power50 /
-    power80 (12% / 66% of treated subjects); owner decision pending:
-    [DECISION-v1.0.7-TODO-23b](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-23b) (keep the cap there, or shrink the n = 50
-    effects). The class's 48 rows of `calibration_study_truths.csv` were recomputed
+    power80 (12% / 66% of treated subjects); decided 2026-11-28 (owner): keep the cap;
+    see [DECISION-v1.0.7-TODO-23b](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-23b). The class's 48 rows of `calibration_study_truths.csv` were recomputed
     (`calibrate_study_truths.R --only InferenceIncidLogBinomial`; no other row changed): `~.` truths now equal the log
     risk ratio (n = 200 power50: 0.376 vs 0.375). Not mapped: `InferenceIncidModifiedPoisson` / `KKModifiedPoisson`
     (Poisson working model with sandwich SEs, no exp(X b) <= 1 constraint, no calibration flag), the G-computation
@@ -1452,7 +1451,7 @@ itself still needs a look.
 <a id="todo-60"></a>
 <!-- pre-split-id: 1.0.6/224; 2026-11-25 -->
 
-- [ ] TODO-60 (added 2026-11-19, owner; `source-comment-rot-d77150edf`): **`fast_log_pnorm` is a constant for every
+- [x] TODO-60 (added 2026-11-19, owner; `source-comment-rot-d77150edf`): **`fast_log_pnorm` is a constant for every
   x <= -8.** It returns -35.0496 there (and -6.661e-16 for x >= 8), with no asymptotic lower tail; log Phi(-10) is
   about -53.2. Censored-normal likelihoods that call it (`fast_survival_models_optim.cpp`) get no gradient far into
   the lower tail.
@@ -1460,6 +1459,14 @@ itself still needs a look.
     series, or `R::pnorm(x, 0, 1, 1, 1)` where R is available); this overlaps v1.1.0-TODO-50's erfcx item
     (`normal-cdf-quantile#43925959437.1`), so take whichever lands first.
   - Done when: |fast_log_pnorm(x) - pnorm(x, log.p = TRUE)| < 1e-12 relative on x in [-40, 8], with a test.
+  - Done 2026-11-28 (agent, owner request): the fix landed in e8054fe8 (`fast_erfc.h:94-106`: `log1p` for x >= 0,
+    `log(0.5*erfc)` down to -20, then the Mills-ratio series in log space). It is compiled into the current `EDI.so` and
+    the installed build, and `tests/testthat/test-dep-cens-transform-fast-pnorm.R` (relative error < 1e-12 on [-40, 8],
+    monotone, +/-Inf) passes 10/10 under `load_all(compile = FALSE)`. This also does the `fast_log_pnorm` half of
+    v1.1.0-TODO-22's tail-branch item; `pnorm_fast` is still open there. No probit-specific tail test was added: probing
+    one found a separate bug, the probit L-BFGS path (`optimization_alg = "lbfgs"`) ending at `neg_ll = NaN`,
+    `converged = FALSE` and a wrong slope (0.924 vs glm 0.676) when misfits sit far in the tails, while IRLS matches glm.
+    Likely cause (not verified): the generalized residual divides by `1 - pnorm_fast(eta)`, which is 0 beyond about 8.3.
 
 <a id="todo-61"></a>
 <!-- pre-split-id: 1.0.6/225; 2026-11-25 -->

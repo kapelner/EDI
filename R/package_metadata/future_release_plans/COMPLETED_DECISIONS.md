@@ -70,6 +70,7 @@ Last updated 2026-11-27.
 | [DECISION-v1.0.7-TODO-169](#DECISION-v1.0.7-TODO-169) | [v1.0.7-TODO-169](release_v1_0_7.md#todo-169) | (a): the calibration study gives `InferenceOrdinalCauchitRegr` (and, extended the same day, `InferenceOrdinalKKCLMMCauchit`) latent-Cauchy data (`CAL_DGP_BY_CLASS`); no package change | 2026-11-27 |
 | [DECISION-v1.0.7-TODO-102](#DECISION-v1.0.7-TODO-102) | [v1.0.7-TODO-102](release_v1_0_7.md#todo-102) | trials above 5,000 rows subsampled to 2,000; control vs first other arm; percentile bootstrap; explained NAs are nonestimable | 2026-11-26 |
 | [DECISION-v1.0.7-TODO-23](#DECISION-v1.0.7-TODO-23) | [v1.0.7-TODO-23](release_v1_0_7.md#todo-23) | (a): the calibration study gives `InferenceIncidLogBinomial` log-link incidence data (`CAL_DGP_BY_CLASS`, dgp `incidence_log`); no package change | 2026-11-27 |
+| [DECISION-v1.0.7-TODO-23b](#DECISION-v1.0.7-TODO-23b) | [v1.0.7-TODO-23](release_v1_0_7.md#todo-23) | (a): keep the 0.9 probability cap in the log-link data at n = 50 power50 / power80 | 2026-11-28 |
 | [DECISION-v1.0.6-TODO-429](#DECISION-v1.0.6-TODO-429) | [v1.0.7-TODO-179](release_v1_0_7.md#todo-179) | StereotypeLogit asymp_ci / asymp_pval become known failures of the worker-count sweep (reported, not asserted); cause still open | 2026-11-25 |
 | [DECISION-v1.0.6-TODO-427](#DECISION-v1.0.6-TODO-427) | [v1.0.6-TODO-234](release_v1_0_6.md#todo-234) | accept both benchmark slowdowns (OrderedProbit fit, OLS rand p-value) and allowlist the rows | 2026-11-24 |
 | [DECISION-v1.0.6-TODO-410](#DECISION-v1.0.6-TODO-410) | [v1.0.6-TODO-228](release_v1_0_6.md#todo-228) | keep the L-BFGS Newton finish everywhere, accept the 1.3x-3x cost, allowlist the slowed benchmark rows (confirmed after a same-day revision was withdrawn) | 2026-11-23 |
@@ -1208,7 +1209,31 @@ Last updated 2026-11-27.
   beyond that.
 - **Rejected:** (b) accept the `~.` rows with new levels; (c) a boundary-aware or robust test.
 - **Follow-up:** the cap the implementation needs at n = 50 power50 / power80 is
-  [DECISION-v1.0.7-TODO-23b](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-23b) (pending).
+  [DECISION-v1.0.7-TODO-23b](#DECISION-v1.0.7-TODO-23b) (ruled 2026-11-28: keep the cap).
+
+<a id="DECISION-v1.0.7-TODO-23b"></a>
+### DECISION-v1.0.7-TODO-23b: Log-link calibration data at n = 50: keep the 0.9 probability cap in the power50 / power80 cells, or shrink the effects there?
+
+- **TODO:** [v1.0.7-TODO-23](release_v1_0_7.md#todo-23): **`InferenceIncidLogBinomial`: score test oversized at n = 1000.**
+- **Context:** implementing [DECISION-v1.0.7-TODO-23](#DECISION-v1.0.7-TODO-23) (log-link data
+  for the log-binomial class), the agent chose `incidence_log`: P(y = 1) = min(exp(-1.2 + 0.2 eta), 0.9), with the
+  study's incidence effects scaled by 3.114 so the class's power cells sit near 20 / 50 / 80% (log risk ratio
+  0.21 / 0.38 / 0.54 at n = 200). The local alternatives at n = 50 need log risk ratios 0.75 (power50) and 1.07
+  (power80), which no log-link model with prognostic covariates can carry below probability 1: the cap binds for 12%
+  and 66% of treated subjects there (0.25% at n = 50 power20, at most 1.2% at n = 200, never under the null). Those
+  two cells are then not log-link data, and their truths reflect the cap (`~.` 0.70 / 0.91 vs log risk ratio 0.75 / 1.07).
+- **Options:**
+  (a) Keep the cap (as implemented): power near target at every n; the two n = 50 cells measure the class on capped
+  data, where the log-link MLE is often at the boundary (as v1.0.7-TODO-7 / v1.1.0-TODO-178 already cover at n = 50).
+  (b) Shrink the effect for this dgp at n = 50 only (e.g. a log risk ratio <= 0.4 there): data stay log-link, but the
+  class's n = 50 power cells sit well below 50 / 80%.
+  (c) Drop the n = 50 power50 / power80 cells for this class (null and power20 kept).
+- **Recommendation at the time (agent):** (a); the null cells, which are what v1.0.7-TODO-23 is about, are unaffected.
+- **Raised:** 2026-11-27, by the agent implementing DECISION-v1.0.7-TODO-23.
+- **Ruling:** 2026-11-28, owner: (a), keep the 0.9 cap as implemented. No change to `incidence_log` or the effects.
+- **Why:** No reason recorded.
+- **Rejected:** (b) shrink the n = 50 effects for this dgp; (c) drop the n = 50 power50 / power80 cells.
+- **Revisit if:** a campaign flags the class's n = 50 power50 / power80 cells for coverage against the capped truths.
 
 ## v1.0.6
 

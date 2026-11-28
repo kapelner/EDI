@@ -1306,7 +1306,8 @@ ticked in their **owning plans**; this list is the release index.
   - **TODO-17:** CMH design variance in closed form for complete, Bernoulli
     and blocked designs (Monte Carlo kept for sequential designs).
   - **TODO-22:** accuracy fixes at the same speed: `pnorm_fast` /
-    `fast_log_pnorm` tail branch, shifted one-pass variances, stable
+    `fast_log_pnorm` tail branch (the `fast_log_pnorm` half done by
+    v1.0.7-TODO-60 on 2026-11-28; `pnorm_fast` still open), shifted one-pass variances, stable
     `fast_dnbinom_mu`, exact `qnorm` in Wilson/Newcombe.
   - **TODO-24:** feasible / consistent starting values and glm2-style
     step-halving.
