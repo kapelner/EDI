@@ -1,268 +1,170 @@
 {
- "rd-d03f518a8": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
+ "rd-d048e37bb": {
+  "first_seen": "2026-11-28T16:05:00+00:00",
+  "key": "example-weak",
+  "last_seen": "2026-11-28T16:05:00+00:00",
+  "text": "`InferenceOrdinalPartialProportionalOddsRegr.Rd` (example-weak): The page has no @examples at all (R/EDI/R/inference_ordinal_partial_proportional_odds.R:1-59 has no @examples tag). The class's distinguishing feature, the `nonparallel` argument, is never demonstrated. Sibling pages (e.g. InferenceOrdinalPropOddsRegr) have examples. An example could build a small ordinal design, construct the class with `nonparallel = 'x1'` and call `$compute_estimate()`.",
+  "unit": "R/EDI/man/InferenceOrdinalPartialProportionalOddsRegr.Rd"
+ },
+ "rd-d0e504412": {
+  "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "param-mismatch",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferenceIncidMiettinenNurminenRiskDiff.Rd` (param-mismatch): The `model_formula` @param says it is an \"Optional formula for covariate adjustment\" and that a new design matrix is built from it, but the class is documented as \"intentionally unadjusted\". The code only passes `model_formula` to `super$initialize`. The estimate, CI and p-value come from `get_counts()`, which uses only `private$w` and `private$y`, so no covariate adjustment ever happens (inference_incidence_miettinen_nurminen_univ.R:9, 64-67, 80-84, 187-200). The text should say the formula is accepted but ignored by the estimate.",
-  "unit": "R/EDI/man/InferenceIncidMiettinenNurminenRiskDiff.Rd"
+  "last_seen": "2026-11-28T16:05:00+00:00",
+  "text": "`InferenceIncidWald.Rd` (param-mismatch): The @param model_formula of initialize() says it gives covariate adjustment and builds a new design matrix from the design's covariates. The class description (inference_incid_wald.R:13-14) says covariates are ignored. The estimator and SE are plain arm proportions (inference_incid_wald.R:115-132), so a supplied formula cannot change the result.",
+  "unit": "R/EDI/man/InferenceIncidWald.Rd"
  },
- "rd-d04a3b2d0": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
-  "key": "return-mismatch",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`fast_logistic_regression_weighted_cpp.Rd` (return-mismatch): The @return list omits two components the function returns: `min_eigenvalue_information` and `num_step_halvings` (R/EDI/src/fast_logistic_regression.cpp:628-640). The roxygen @return is at R/EDI/R/helper_glm_fit.R:677-694.",
-  "unit": "R/EDI/man/fast_logistic_regression_weighted_cpp.Rd"
- },
- "rd-d0a75a6ee": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
-  "key": "unclear",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferenceOrdinalCauchitRegr.Rd` (unclear): The description calls \\beta_T \"the treatment log-odds coefficient on the cauchit scale (proportional-odds-style shift common to all categories)\". With a Cauchy link, \\beta_T is a shift on the Cauchy-quantile (cauchit) scale, not a log odds ratio. The model formula given on the same page has no log-odds interpretation, and the page itself says the effect-size interpretation is less familiar (inference_ordinal_cauchit.R:214-221). \"Log-odds\" is misleading here.",
-  "unit": "R/EDI/man/InferenceOrdinalCauchitRegr.Rd"
- },
- "rd-d0d8301bf": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
-  "key": "unclear",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferenceSuite.Rd` (unclear): The `methods` argument text refers to an internal ticket, \"(TODO-22)\", that means nothing to a reader of the help page. Similarly, the `@return` text says \"per user request, 2026-08-19\" and \"2026-08-21\", which are development-history notes and not behaviour. The `@param methods` text is at R/EDI/R/inference_suite.R:4781, and the `@return` text is at lines 5039-5040.\n  - now: \u201cor (TODO-22) a named list, \\code{sentinel} to a character vector of requested \\code{type} values, or \\code{NULL},\u201d\n  - suggested: \u201cor a named list mapping each \\code{sentinel} to a character vector of requested \\code{type} values, or \\code{NULL},\u201d",
-  "unit": "R/EDI/man/InferenceSuite.Rd"
- },
- "rd-d12d733d0": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
-  "key": "other",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferenceSurvivalStratCoxPHRegr.Rd` (other): The roxygen for compute_rand_confidence_interval says it computes a randomization-based CI by inverting the class-specific randomization p-value. The method body only calls stop() (inference_survival_strat_cox.R:307-309), and the class description (lines 134-136) says randomization CIs are not supported. The method description contradicts both.\n  - now: \u201cCompute a randomization-based confidence interval for the stratified Cox treatment effect by inverting the class-specific randomization p-value.\u201d\n  - suggested: \u201cRandomization confidence intervals are not supported for the stratified Cox model: calling this method always signals an error, because the log-hazard-ratio estimator units are not commensurate with the randomization CI bisection's log-time-ratio null search.\u201d",
-  "unit": "R/EDI/man/InferenceSurvivalStratCoxPHRegr.Rd"
- },
- "rd-d18ce37dd": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
+ "rd-d103690ac": {
+  "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "grammar",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`fast_beta_regression_with_var_cpp.Rd` (grammar): The \\value sentence has a second \"and\" in its list: \"..., \\code{converged} (logical), and \\code{information_invertible} (...), and \\code{fisher_information} (...)\". The first \"and\" should go. The text comes from C++ //' comments through R/RcppExports.R:621-628 (editable = false), so this needs a human edit in the C++ source, not a scripted fix.",
-  "unit": "R/EDI/man/fast_beta_regression_with_var_cpp.Rd"
+  "last_seen": "2026-11-28T16:05:00+00:00",
+  "text": "`InferenceRand.Rd` (grammar): In the @param permutations text, the enumeration condition reads \"all have the realized number of treated units, number choose(n, n_T) and m_mat is NULL\" (inference_all_abstract_rand.R:483-485). It is ungrammatical and a list item is missing. It probably means: \"all have the realized number of treated units, there are choose(n, n_T) of them, and m_mat is NULL\".",
+  "unit": "R/EDI/man/InferenceRand.Rd"
  },
- "rd-d1961ba4a": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
+ "rd-d17237806": {
+  "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "unclear",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferenceIncidRiskDiff.Rd` (unclear): The description of `compute_estimate_with_bootstrap_weights` (inference_incidence_risk_diff.R:150-158) has two stacked parentheticals: '(using the native OLS kernel ... fallback) (nonparametric-bootstrap replicate weights or Bayesian-bootstrap Dirichlet weights, ...)'. It is unclear which weights the second one qualifies. It should be restructured, for example by moving the native-kernel/fallback remark to the end of the sentence.",
-  "unit": "R/EDI/man/InferenceIncidRiskDiff.Rd"
+  "last_seen": "2026-11-28T16:05:00+00:00",
+  "text": "`InferenceCountZeroInflatedNegBin.Rd` (unclear): The class description points readers to `marginal_estimand_report.md` for the missing marginal estimand (inference_count_zero_inflated.R:363). That is an internal development file that users of the installed package cannot open, so the reference leads nowhere. Say plainly that only the conditional estimand is supported, as the `compute_estimate` description at lines 510-512 already does.",
+  "unit": "R/EDI/man/InferenceCountZeroInflatedNegBin.Rd"
  },
- "rd-d1e771906": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
+ "rd-d1cf0f2d1": {
+  "first_seen": "2026-11-28T16:05:00+00:00",
+  "key": "unclear",
+  "last_seen": "2026-11-28T16:05:00+00:00",
+  "text": "`DesignFixedBinaryMatch.Rd` (unclear): The class details say 'pre-computed \\code{w} vectors injected via \\code{m} never require' nbpMatching. But `m` is the vector of matched-pair identifiers, not a set of `w` vectors, and the later paragraph correctly calls it a 'pre-computed m'. Precomputed `w` is passed through `w_precomputed`. See R/EDI/R/design_fixed_binary_match.R:26-28 and :178. Reword to say that an explicitly supplied `m` (or pre-computed `w` vectors) never needs nbpMatching.\n  - now: \u201c(\\pkg{nbpMatching}, a Suggests-only dependency; loading is deferred until matching is actually needed, so pre-computed \\code{w} vectors injected via \\code{m} never require it)\u201d\n  - suggested: \u201c(\\pkg{nbpMatching}, a Suggests-only dependency; loading is deferred until matching is actually needed, so an explicit pairing supplied via \\code{m} never requires it)\u201d",
+  "unit": "R/EDI/man/DesignFixedBinaryMatch.Rd"
+ },
+ "rd-d3948520b": {
+  "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "param-mismatch",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferenceIncidNewcombeRiskDiff.Rd` (param-mismatch): The `model_formula` param is documented as 'Optional formula for covariate adjustment' whose design matrix is reused or rebuilt. The class documentation says the class is unadjusted and the estimate is the plain risk difference p_T - p_C. The counts come only from `w` and `y` (`get_counts`, inference_incidence_newcombe_univ.R:219-229), and no covariate adjustment happens, so the description of the argument is misleading.\n  - now: \u201cOptional formula for covariate adjustment.\u201d\n  - suggested: \u201cOptional formula accepted for interface consistency; it is ignored because this class is unadjusted.\u201d",
-  "unit": "R/EDI/man/InferenceIncidNewcombeRiskDiff.Rd"
+  "last_seen": "2026-11-28T16:05:00+00:00",
+  "text": "`InferenceSurvivalRestrictedMeanDiff.Rd` (param-mismatch): The @description of compute_asymp_two_sided_pval says a non-zero delta 'raises an error', but the code only calls stop('TO-DO') when should_run_asserts() is TRUE; otherwise it returns NA_real_ (inference_survival_rmst.R:293-297). The @param delta text 'For any treatment effect at all this is set to zero (the default)' is also garbled.",
+  "unit": "R/EDI/man/InferenceSurvivalRestrictedMeanDiff.Rd"
  },
- "rd-d2abf56ca": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
-  "key": "unclear",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`fast_ordinal_cauchit_regression_cpp.Rd` (unclear): The cold-start threshold formula tan(pi(k/K - 1/2)) conflicts with the 0-based k used above it. The code uses (k+1)/K (fast_ordinal_cauchit_regression.cpp:85-88). Source is C++ comments, so this is not editable here.",
-  "unit": "R/EDI/man/fast_ordinal_cauchit_regression_cpp.Rd"
+ "rd-d47f65c07": {
+  "first_seen": "2026-11-28T16:05:00+00:00",
+  "key": "return-mismatch",
+  "last_seen": "2026-11-28T16:05:00+00:00",
+  "text": "`fast_ordinal_glmm_cpp.Rd` (return-mismatch): The `\\value` list leaves out `num_iter`, even though the same text names `num_iter` as a field in the exception case. The C++ returns it at R/EDI/src/fast_ordinal_glmm.cpp:405 and :554. It should be listed with the other components.",
+  "unit": "R/EDI/man/fast_ordinal_glmm_cpp.Rd"
  },
- "rd-d3404f44b": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
-  "key": "unclear",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`ContinKKRobustRegrIVWCSource.Rd` (unclear): The sentence \"\\strong{Legacy class.} Not fully tested in comprehensive_tests.R.\" is written directly after the @seealso links (inference_continuous_KK_robust_regr_ivwc.R:38-43, with no blank roxygen line or section tag). It therefore renders inside the See Also section instead of in the description or details. Move it into @details or a @section.",
+ "rd-d57f552c5": {
+  "first_seen": "2026-11-28T16:05:00+00:00",
+  "key": "param-mismatch",
+  "last_seen": "2026-11-28T16:05:00+00:00",
+  "text": "`ContinKKRobustRegrIVWCSource.Rd` (param-mismatch): The `acc` param says that when NULL a 'data-adaptive default is chosen at fit time'. resolve_rlm_control() (inference_continuous_KK_robust_regr_ivwc.R:198-201) uses fixed values: 1e-4 when start_with_ols = TRUE, otherwise 1e-3. They do not depend on the data.\n  - now: \u201cConvergence tolerance for `MASS::rlm`. If `NULL`, a data-adaptive default is chosen at fit time.\u201d\n  - suggested: \u201cConvergence tolerance for `MASS::rlm`. If `NULL`, 1e-4 is used when `start_with_ols = TRUE` and 1e-3 otherwise.\u201d",
   "unit": "R/EDI/man/ContinKKRobustRegrIVWCSource.Rd"
  },
- "rd-d3b495bae": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
+ "rd-d69343de6": {
+  "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "unclear",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferenceContinKKQuantileRegrOneLik.Rd` (unclear): The two `@references` entries (Kapelner & Krieger 2014 and Koenker 2005) are on consecutive lines with no blank line between them (R/EDI/R/inference_continuous_KK_quantile_regr_one_lik.R:27-30). They render as one run-on paragraph: \"...(KK14 in REFERENCES.md). Koenker, R. (2005)...\". Separate them with a blank `#'` line or a semicolon.",
-  "unit": "R/EDI/man/InferenceContinKKQuantileRegrOneLik.Rd"
+  "last_seen": "2026-11-28T16:05:00+00:00",
+  "text": "`InferenceIncidKKCondLogitOneLik.Rd` (unclear): The compute_rand_two_sided_pval description points to 'the class-header note above' about preflighting the observed combined-likelihood statistic. The class description (R/EDI/R/inference_incidence_KK_cond_logit.R:609-660) has no such note, so the reference is dangling. Either add the preflight note to the class description or state the behaviour in the method description.",
+  "unit": "R/EDI/man/InferenceIncidKKCondLogitOneLik.Rd"
  },
- "rd-d4585805d": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
+ "rd-d89367d10": {
+  "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "unclear",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferenceSurvivalGLMMWeibullFrailtyNormalOneLik.Rd` (unclear): The description says to see InferenceSurvivalGLMMWeibullFrailtyNormalOneLik for the frailty-distribution details, but this page is that class, so the link is circular (inference_survival_GLMM_weibull_frailty_normal.R:896-900). The page also has no description of the frailty distribution beyond one phrase, so the reader is sent nowhere.",
-  "unit": "R/EDI/man/InferenceSurvivalGLMMWeibullFrailtyNormalOneLik.Rd"
+  "last_seen": "2026-11-28T16:05:00+00:00",
+  "text": "`fast_ordinal_cloglog_regression_with_var_cpp.Rd` (unclear): The inherited section \"Fixed parameters, warm starts, and optimization\" says optimization runs \"for up to maxit iterations ... until ... falls below tol\", but this function has no maxit or tol arguments (RcppExports.R:2707). The cauchit sibling page explains this (RcppExports.R:2536-2538: fixed at 100 and 1e-6), but this page does not, so a reader looks for arguments that do not exist. The text is generated from C++ comments, so I did not propose a sentence fix.",
+  "unit": "R/EDI/man/fast_ordinal_cloglog_regression_with_var_cpp.Rd"
  },
- "rd-d46a02fe4": {
-  "first_seen": "2026-11-18T00:07:35+00:00",
-  "key": "unclear",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferenceCountHurdlePoisson.Rd` (unclear): The page says the hurdle submodel is \"fit jointly with the count submodel\" (inference_count_hurdle.R:4-5). The 'Separated hurdle part' paragraph (lines 91-93) says the likelihood factorizes and the count-part estimate does not depend on the hurdle part. Both cannot be read literally; the first should say the two parts share one likelihood that factorizes, or that they are fit separately.\n  - now: \u201cThe hurdle likelihood factorizes, so the count-part treatment estimate does not depend on the hurdle part and is kept.\u201d\n  - suggested: \u201cThe hurdle likelihood factorizes, so the count-part treatment estimate does not depend on the hurdle part and is kept.\u201d",
-  "unit": "R/EDI/man/InferenceCountHurdlePoisson.Rd"
- },
- "rd-d7a86f4e9": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
-  "key": "unclear",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`fast_ordinal_probit_regression_cpp.Rd` (unclear): The cold-start thresholds are given as Phi^{-1}(k/K), but k was defined as 0-based, so k = 0 would give -Inf. The code uses qnorm((k+1)/K) (fast_ordinal_probit_regression.cpp:88-91). The cauchit page has the same issue with tan(pi(k/K - 1/2)) (cauchit_legacy_alpha uses (k+1)/K). The formula should say (k+1)/K, or state that k runs from 1 to K-1. Source is C++ comments, so this is not editable here.",
-  "unit": "R/EDI/man/fast_ordinal_probit_regression_cpp.Rd"
- },
- "rd-d834548f8": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
-  "key": "unclear",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferenceOrdinalKKGLMM.Rd` (unclear): The description says the GEE sibling InferenceOrdinalKKGEE is \"documented above\". A help page has no fixed order relative to other pages, so \"above\" points nowhere. The page already links the sibling, so \"above\" should go. See R/EDI/R/inference_ordinal_KK_combined.R:365-367.\n  - now: \u201cThis differs from the GEE sibling \\code{\\link[EDI:InferenceOrdinalKKGEE]{InferenceOrdinalKKGEE}} (documented above) in estimand and inference basis: the GLMM's \\eqn{\\beta_T} is a subject-specific (conditional) log-odds-ratio with model-likelihood-based inference, while the GEE's is a population-averaged (marginal) log-odds-ratio with sandwich-based inference; the two need not numerically agree even on the same data, and the correct choice depends on whether a subject-specific/conditional or population-averaged/marginal treatment effect is of interest.\u201d\n  - suggested: \u201cThis differs from the GEE sibling \\code{\\link[EDI:InferenceOrdinalKKGEE]{InferenceOrdinalKKGEE}} in estimand and inference basis: the GLMM's \\eqn{\\beta_T} is a subject-specific (conditional) log-odds-ratio with model-likelihood-based inference, while the GEE's is a population-averaged (marginal) log-odds-ratio with sandwich-based inference; the two need not numerically agree even on the same data, and the correct choice depends on whether a subject-specific/conditional or population-averaged/marginal treatment effect is of interest.\u201d",
-  "unit": "R/EDI/man/InferenceOrdinalKKGLMM.Rd"
- },
- "rd-d8a21ca9d": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
-  "key": "unclear",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferenceSurvivalGLMMWeibullFrailtyNormalIVWC.Rd` (unclear): The description says to see InferenceSurvivalGLMMWeibullFrailtyNormalIVWC for the frailty-distribution details, but this page is that class, so the link points back to itself and leads nowhere (inference_survival_GLMM_weibull_frailty_normal.R:769-773). It probably should link to a page that actually holds those details, or the sentence should state them.",
-  "unit": "R/EDI/man/InferenceSurvivalGLMMWeibullFrailtyNormalIVWC.Rd"
- },
- "rd-d8f503e67": {
-  "first_seen": "2026-11-19T13:45:04+00:00",
-  "key": "unclear",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferenceNonParamBootstrap.Rd` (unclear): The class section says nonparametric bootstrap is unsupported for DesignSeqOneByOne and all subclasses except DesignSeqOneByOneBernoulli (lines 21-25). The `bootstrap_type` parameter doc lists DesignSeqOneByOneSPBR, a DesignSeqOneByOne subclass, as a legal design for \"within_blocks\" and \"resample_blocks\" (lines 500-507). The two statements contradict each other. Either SPBR is supported and the class section needs an exception, or the SPBR mention is stale.",
-  "unit": "R/EDI/man/InferenceNonParamBootstrap.Rd"
- },
- "rd-d932884e7": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
-  "key": "unclear",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferenceIncidCMH.Rd` (unclear): The `compute_rand_two_sided_pval` @description (inference_incidence_cmh.R:63-78) is developer migration history. It covers old-ladder behaviour, a stale pin, and a test file name, and it never says what the method returns. Users of the help page cannot tell what the method does. It should be replaced with a short user-facing description. The text can stay in a code comment.",
-  "unit": "R/EDI/man/InferenceIncidCMH.Rd"
- },
- "rd-d932884e7-2": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
-  "key": "unclear",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferenceIncidCMH.Rd` (unclear): The `initialize` @description (inference_incidence_cmh.R:104-107) says it prepares a \"stratum-adjusted test\". The class details (lines 3-4, 10-25) and the code (get_standard_error, lines 157-218) show a simple mean-difference estimate with a randomization-based standard error and a Wald-type z/t inference. No stratum-adjusted CMH test is run, so the description does not match what the class does.",
-  "unit": "R/EDI/man/InferenceIncidCMH.Rd"
- },
- "rd-d954483b0": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
-  "key": "example-weak",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferenceOrdinalCauchitRegr.Rd` (example-weak): The Cauchit page has no @examples section at all (inference_ordinal_cauchit.R:212-245), although the sibling ordinal pages, such as InferenceOrdinalAdjCatLogitRegr, show a constructed object and `compute_estimate()`. There is no example of the class on its own page.",
-  "unit": "R/EDI/man/InferenceOrdinalCauchitRegr.Rd"
- },
- "rd-d96bee3e6": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
-  "key": "unclear",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferencePropQuantileRegr.Rd` (unclear): The description says the asymptotic CI/p-value paths use the asymptotic normal (Wald) approximation, then says the same paths use a t-reference with n - p degrees of freedom rather than a plain normal reference. The two statements contradict each other (inference_proportion_quantile_regr.R:17-24). The code calls compute_z_or_t_ci_from_s_and_df (lines 134 and 144).",
-  "unit": "R/EDI/man/InferencePropQuantileRegr.Rd"
- },
- "rd-d9b05a60a": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
-  "key": "example-weak",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`DesignSeqOneByOneKK21stepwise.Rd` (example-weak): The class example (design_seq_one_by_one_KK21_stepwise.R:88-90) adds a single burn-in subject. The forward-stepwise weight computation and the `condition_on_ws_for_rand_tests` option that define this class are never exercised.",
-  "unit": "R/EDI/man/DesignSeqOneByOneKK21stepwise.Rd"
- },
- "rd-d9f1e5345": {
-  "first_seen": "2026-11-19T13:45:04+00:00",
-  "key": "unclear",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferenceRandBootstrap.Rd` (unclear): The zero_one_logit_clamp text says 'when logging', but for proportion responses the clamp is applied before taking the logit, not a log. The same wording appears in InferenceRandCI.Rd and InferenceRandBootstrapCI.Rd. The sibling InferenceRand page gives the accurate text: 'clamped to [zero_one_logit_clamp, 1 - zero_one_logit_clamp] before taking the logit' (inference_all_abstract_rand.R:101-104). Suggested text for the bootstrap pages: 'Clamping distance from the 0/1 boundaries used by the \"logit\" response transform, so exact 0 and 1 values stay finite. Default .Machine$double.eps.' Locations: inference_all_abstract_rand_bootstrap.R:244 and 461; inference_all_abstract_rand_bootstrap_ci.R:68; inference_all_abstract_rand_ci.R:75.",
-  "unit": "R/EDI/man/InferenceRandBootstrap.Rd"
- },
- "rd-da3a45627": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
-  "key": "example-weak",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferenceOrdinalRidit.Rd` (example-weak): The @examples block builds the design and the InferenceOrdinalRidit object but only prints `infer`. It never calls compute_estimate(), get_ridit_scores() or compute_asymp_confidence_interval(), so it shows none of the ridit contrast or DeLong inference the page describes (R/EDI/R/inference_ordinal_ridit.R:62-76).",
-  "unit": "R/EDI/man/InferenceOrdinalRidit.Rd"
- },
- "rd-da6ebd5db": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
-  "key": "example-weak",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferenceIncidKKCondLogitIVWC.Rd` (example-weak): The page has no @examples section (inference_incidence_KK_cond_logit.R:972-1010). The class is only shown through the \\value text of its rand-method templates, so a reader sees no construction or estimate call.",
-  "unit": "R/EDI/man/InferenceIncidKKCondLogitIVWC.Rd"
- },
- "rd-db28e8c69": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
-  "key": "unclear",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferenceIncidKKCondLogitIVWC.Rd` (unclear): The page calls the IVWC formula \"the classical fixed-effects inverse-variance meta-analysis pooling formula (see Cochrane Handbook / DerSimonian-Laird)\". DerSimonian-Laird is the random-effects method, which adds a between-study variance term. The pooling shown here (w* = s_r^2/(s_r^2+s_m^2), combined variance s_m^2 s_r^2/(s_m^2+s_r^2)) is the fixed-effects one, so the citation points readers to the wrong method (inference_incidence_KK_cond_logit.R:990).",
-  "unit": "R/EDI/man/InferenceIncidKKCondLogitIVWC.Rd"
- },
- "rd-db38f0e3b": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
-  "key": "unclear",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferenceOrdinalKKGEE.Rd` (unclear): The class description says Bayesian-bootstrap inference is temporarily unavailable (lines 21-25), and the components list omits BayesianBootstrap (lines 61-66). The `compute_estimate_with_bootstrap_weights` description (lines 89-103) says it is \"used by the Bayesian bootstrap\" and documents an approximating fallback fit. A reader cannot tell whether this method is reachable. State that it is internal or only used by other resampling paths, or remove the Bayesian-bootstrap claim.",
-  "unit": "R/EDI/man/InferenceOrdinalKKGEE.Rd"
- },
- "rd-db3e5e698": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
+ "rd-d8971cf45": {
+  "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "return-mismatch",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`fast_ordinal_regression_weighted_cpp.Rd` (return-mismatch): The @return says vcov and ssq_b_j are \"NA/omitted\" when the information matrix is not invertible. The with_var and fixed-link pages say ssq_b_j is NaN and vcov is NULL. The page also leaves out the converged-dependent details and the fields hit_iteration_cap, gradient_norm and min_eigenvalue_information, which the sibling with_var pages list. I could not check this against the C++ body of the logit weighted function. Source is the C++ comment, so this is not editable here.",
-  "unit": "R/EDI/man/fast_ordinal_regression_weighted_cpp.Rd"
+  "last_seen": "2026-11-28T16:05:00+00:00",
+  "text": "`fast_stereotype_logit_cpp.Rd` (return-mismatch): The `\\value` list names b, alpha, scores_raw, params, neg_loglik, converged and fisher_information. The returned list also holds `num_iter`, `hit_iteration_cap`, `gradient_norm` and `min_eigenvalue_information`. See R/EDI/src/fast_stereotype_logit.cpp:800-809 and :835-848. These four fields are undocumented. The roxygen comes from C++ comments, so it needs a human edit in the .cpp.",
+  "unit": "R/EDI/man/fast_stereotype_logit_cpp.Rd"
  },
- "rd-dc25cc206": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
-  "key": "example-weak",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`DesignSeqOneByOneKK21.Rd` (example-weak): The class example (design_seq_one_by_one_KK21.R:102-105) builds a design with n = 6 and adds one subject. That subject is in the burn-in, so it is randomized. The example never reaches the outcome-weighted matching, `get_covariate_weights()` or `get_iteration_weights()`, which are what the page is about.",
+ "rd-d89eb3601": {
+  "first_seen": "2026-11-28T16:05:00+00:00",
+  "key": "unclear",
+  "last_seen": "2026-11-28T16:05:00+00:00",
+  "text": "`fast_ordinal_glmm_cpp.Rd` (unclear): The `smart_cold_start` text says cutpoints start 'evenly at 0 (all log-differences zero)'. The C++ sets alpha_1 = 0 and every log-difference to 0, so the cutpoints are 0, 1, 2, ... (evenly spaced by 1), not all at 0. See R/EDI/src/fast_ordinal_glmm.cpp:315-316 ('alpha_1 = 0, log_diffs = 0 (evenly spaced by 1)'). The roxygen comes from C++ comments, so it needs a human edit in the .cpp.\n  - now: \u201cinitialize cutpoints evenly at 0 (all log-differences zero)\u201d\n  - suggested: \u201cinitialize the first cutpoint at 0 and the rest evenly spaced by 1 (all log-differences zero)\u201d",
+  "unit": "R/EDI/man/fast_ordinal_glmm_cpp.Rd"
+ },
+ "rd-d8c1c0eef": {
+  "first_seen": "2026-11-28T16:05:00+00:00",
+  "key": "param-mismatch",
+  "last_seen": "2026-11-28T16:05:00+00:00",
+  "text": "`dot-init_kk_quantile_regr_ivwc.Rd` (param-mismatch): The page documents a free function, `.init_kk_quantile_regr_ivwc(self, private, super, des_obj, model_formula, tau, transform_y_fn, verbose, smart_cold_start_default)`, but the roxygen block (R/EDI/R/inference_all_KK_quantile_regr_ivwc_abstract.R:1-8) still describes an \"abstract base class\" whose subclasses override a `transform_y_fn` private$m field. The function is a helper that each leaf class's own initialize calls (lines 31-41), and it stores `transform_y_fn` in `private$transform_y_fn_list` (line 52). None of the nine arguments has an `@param`. The page never says what the function does: it validates `tau`, checks for quantreg, sets `private$tau`, calls `super$initialize`, then `private$init_kk_passthrough`, and for KK designs copies `private$m` and computes the basic match data. It also has no `@return`, although the function returns `invisible(NULL)` (line 66).",
+  "unit": "R/EDI/man/dot-init_kk_quantile_regr_ivwc.Rd"
+ },
+ "rd-d8c4c6964": {
+  "first_seen": "2026-11-28T16:05:00+00:00",
+  "key": "return-mismatch",
+  "last_seen": "2026-11-28T16:05:00+00:00",
+  "text": "`DesignSeqOneByOneKK21.Rd` (return-mismatch): get_iteration_weights() is documented as returning a list with one weight vector per assignment call, but the code stores each vector by subject index (`private$iteration_weights[[private$t]] = ...`, design_seq_one_by_one_KK21.R:312). The list is therefore padded with NULL entries for every subject without weights (burn-in and KK14-fallback steps). Its length is the last weighted t, not the number of weighted assignments.",
   "unit": "R/EDI/man/DesignSeqOneByOneKK21.Rd"
  },
- "rd-dc270a50d": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
+ "rd-d937e804c": {
+  "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "unclear",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferenceCountHurdleNegBin.Rd` (unclear): The page says the hurdle submodel is \"fit jointly with the count submodel\" (inference_count_hurdle.R:283-285), but the 'Separated hurdle part' paragraph (lines 347-348) says \"The hurdle part is fit separately from the count part\". The two statements contradict each other. Reword one of them, for example to say the two parts share one likelihood that factorizes.\n  - now: \u201cThe hurdle part is fit separately from the count part, so the count-part treatment estimate does not depend on it and is kept.\u201d\n  - suggested: \u201cThe hurdle part is fit separately from the count part, so the count-part treatment estimate does not depend on it and is kept.\u201d",
-  "unit": "R/EDI/man/InferenceCountHurdleNegBin.Rd"
+  "last_seen": "2026-11-28T16:05:00+00:00",
+  "text": "`fast_ordinal_cauchit_regression_with_var_cpp.Rd` (unclear): The non-convergence wording differs between sibling pages. The cauchit pages say \"vcov is NULL\" (RcppExports.R:2561 and 2515-2516). The cloglog and probit with_var pages say vcov is \"omitted\" (RcppExports.R:2699 and 2938). Both describe the same behaviour, which is probably NULL. Also, the section text says optimization stops when \"the gradient norm falls below tol\" for cauchit (RcppExports.R:2482), but \"the parameter/gradient change falls below tol\" for cloglog and probit (RcppExports.R:2622 and 2864). I could not verify the C++ convergence rule, so one wording is likely wrong. The text is generated from C++ comments, so I did not propose a sentence fix.",
+  "unit": "R/EDI/man/fast_ordinal_cauchit_regression_with_var_cpp.Rd"
  },
- "rd-dc6316a14": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
-  "key": "return-mismatch",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`fast_cpoisson_combined_with_var_cpp.Rd` (return-mismatch): The @return text lists the returned components but leaves out `num_iter`, `hit_iteration_cap` and `gradient_norm`. The C++ returns all three in both the full result and the estimate-only result (src/fast_cpoisson_combined.cpp:385-387 and 416-418). The Details section mentions \"iteration diagnostics\" for estimate-only mode without naming them. This page's text comes from C++ comments, so it is not editable here; the fix belongs in the //' block at src/fast_cpoisson_combined.cpp:475-530.",
-  "unit": "R/EDI/man/fast_cpoisson_combined_with_var_cpp.Rd"
+ "rd-d99255bb7": {
+  "first_seen": "2026-11-28T16:05:00+00:00",
+  "key": "other",
+  "last_seen": "2026-11-28T16:05:00+00:00",
+  "text": "`wilson_score_interval_cpp.Rd` (other): The help page is only a title. It has no description, no @param for x, n and alpha, and no @return. Neighbouring pages such as mn_ci_cpp (RcppExports.R:4915-4921) document these. This page comes from C++ //' comments, so it is reported but no sentence fix is proposed.",
+  "unit": "R/EDI/man/wilson_score_interval_cpp.Rd"
  },
- "rd-dc6614af5": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
+ "rd-da4625288": {
+  "first_seen": "2026-11-28T16:05:00+00:00",
+  "key": "unclear",
+  "last_seen": "2026-11-28T16:05:00+00:00",
+  "text": "`fast_ordinal_probit_regression_with_var_cpp.Rd` (unclear): The inherited section mentions maxit and tol, but this function has no such arguments (RcppExports.R:2945). The page does not say they are fixed internally, unlike the cauchit sibling (RcppExports.R:2536-2538). The text is generated from C++ comments, so I did not propose a sentence fix.",
+  "unit": "R/EDI/man/fast_ordinal_probit_regression_with_var_cpp.Rd"
+ },
+ "rd-da64d4c7e": {
+  "first_seen": "2026-11-28T16:05:00+00:00",
+  "key": "unclear",
+  "last_seen": "2026-11-28T16:05:00+00:00",
+  "text": "`InferenceSurvivalKMDiff.Rd` (unclear): The @param delta of compute_asymp_log_rank_two_sided_pval_for_treatment_effect reads 'For any treatment effect at all this is set to zero (the default)', which is hard to follow. It should say that only delta = 0 is supported. The non-zero check runs only when should_run_asserts() is TRUE (inference_survival_km_diff.R:313-318).\n  - now: \u201cFor any treatment effect at all this is set to zero (the default).\u201d\n  - suggested: \u201cOnly zero (the default) is supported: the test is for any treatment effect at all.\u201d",
+  "unit": "R/EDI/man/InferenceSurvivalKMDiff.Rd"
+ },
+ "rd-da71572b9": {
+  "first_seen": "2026-11-28T16:05:00+00:00",
+  "key": "unclear",
+  "last_seen": "2026-11-28T16:05:00+00:00",
+  "text": "`InferenceRand.Rd` (unclear): The class description says \"the realized allocation is never also one of the reference draws\". The @param permutations and alternative text in compute_rand_two_sided_pval says the opposite for random draws: \"A later random draw that equals the realized allocation by chance is kept, as the rule requires\" (inference_all_abstract_rand.R:514-515). Only the design-seed stream's first draw and a copy in a full enumeration are removed. Suggest: \"the realized allocation is never counted twice\", as in InferenceRandCI.\n  - now: \u201cso they are exact and never 0; the realized allocation is never also one of the reference draws; see compute_rand_two_sided_pval().\u201d\n  - suggested: \u201cso they are exact and never 0; the realized allocation is never counted twice; see compute_rand_two_sided_pval().\u201d",
+  "unit": "R/EDI/man/InferenceRand.Rd"
+ },
+ "rd-db7b28895": {
+  "first_seen": "2026-11-28T16:05:00+00:00",
+  "key": "other",
+  "last_seen": "2026-11-28T16:05:00+00:00",
+  "text": "`Design.Rd` (other): The text '(a design-*structure* requirement' has literal asterisks. Markdown is not enabled, so the Rd page prints 'design-*structure*' as is (Design.Rd:838). Use \\emph{structure} or plain text.",
+  "unit": "R/EDI/man/Design.Rd"
+ },
+ "rd-dc6646277": {
+  "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "param-mismatch",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferenceCountKKGLMM.Rd` (param-mismatch): The Wald CI and p-value methods are documented as using the \"model-based GLMM standard error\" (inference_count_KK_combined.R:160-163, 171-172). The class details (lines 28-37) say the Wald SE is the larger of the model SE and the delete-one jackknife SE. The shared fit applies that inflation (`.inflate_kk_onelik_standard_error_with_jackknife` at line 316), and both Wald methods use it. The method text contradicts the class text and the code.\n  - now: \u201cusing the model-based GLMM standard error.\u201d\n  - suggested: \u201cusing the Wald standard error described in the class details (the larger of the model-based and jackknife standard errors).\u201d",
-  "unit": "R/EDI/man/InferenceCountKKGLMM.Rd"
+  "last_seen": "2026-11-28T16:05:00+00:00",
+  "text": "`InferenceIncidExtendedRobins.Rd` (param-mismatch): The `model_formula` param says \"Optional formula for covariate adjustment\", but the class is unadjusted (simple mean-difference estimate, block-stratified SE). The initialize body only passes it to `super$initialize` (inference_incidence_extended_robins.R:108). The sister class InferenceIncidCMH documents the same argument as accepted for interface consistency and ignored (inference_incidence_cmh.R:112-115).\n  - now: \u201cOptional formula for covariate adjustment.\u201d\n  - suggested: \u201cOptional formula, accepted for interface consistency with the covariate-adjusted classes; it is ignored because this class is unadjusted.\u201d",
+  "unit": "R/EDI/man/InferenceIncidExtendedRobins.Rd"
  },
- "rd-dc6614af5-2": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
-  "key": "param-mismatch",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferenceCountKKGLMM.Rd` (param-mismatch): The `compute_asymp_confidence_interval` and `compute_asymp_two_sided_pval` descriptions (inference_count_KK_combined.R:197-201, 217-221) say they dispatch to Wald or likelihood-ratio and \"default to Wald if the testing type is neither\". The code (lines 208-215, 226-) also dispatches to the score and gradient tests. Any other testing type calls stop(\"Unsupported testing_type ...\") and does not fall back to Wald.",
-  "unit": "R/EDI/man/InferenceCountKKGLMM.Rd"
- },
- "rd-dca7083f5": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
+ "rd-dded7ea41": {
+  "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "unclear",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`InferenceAllKKWilcoxIVWC.Rd` (unclear): The paragraph `\\strong{Legacy class.} Not fully tested in comprehensive_tests.R.` is written after the `@references` tag with no tag of its own (R/EDI/R/inference_all_KK_wilcox_ivwc.R:536-545). roxygen therefore folds it into the References section, as man/InferenceAllKKWilcoxIVWC.Rd:158 shows. It reads as part of the citation list, not as a class note. Put it in the description or details, before `@references`.",
-  "unit": "R/EDI/man/InferenceAllKKWilcoxIVWC.Rd"
+  "last_seen": "2026-11-28T16:05:00+00:00",
+  "text": "`InferenceIncidWald.Rd` (unclear): The initialize() description (inference_incid_wald.R:83-87) says it prepares summaries 'used by InferenceIncidWald and related InferenceIncidRiskDiff methods'. It links the class to itself, and nothing in the code shows RiskDiff using these summaries. It is unclear what 'related methods' means.",
+  "unit": "R/EDI/man/InferenceIncidWald.Rd"
  },
- "rd-dcf604bfa": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
+ "rd-debee22c7": {
+  "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "unclear",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`SimulationFramework.Rd` (unclear): The class details define power as the proportion of p-values below alpha, and say it equals the type-I error rate when betaT = 0. The report code never reports power for betaT = 0. It computes power only for non-zero effects and reports a separate size and size_pval for betaT = 0 (simulation_framework_report.R:149-170, and the @return of summarize()). The two pages describe the metrics inconsistently.\n  - now: \u201c\\strong{power}: proportion of p-values \\eqn{< \\alpha}; equals the empirical type-I error rate when \\code{betaT = 0}.\u201d\n  - suggested: \u201c\\strong{power}: proportion of p-values \\eqn{< \\alpha} when \\code{betaT != 0}; when \\code{betaT = 0} the same proportion is reported as \\strong{size} (the empirical type-I error rate).\u201d",
-  "unit": "R/EDI/man/SimulationFramework.Rd"
+  "last_seen": "2026-11-28T16:05:00+00:00",
+  "text": "`InferenceIncidMiettinenNurminenRiskDiff.Rd` (unclear): The details say the small-sample correction factor is applied to 'the naive Wald variance used elsewhere (e.g. in $compute_estimate_with_bootstrap_weights())'. The method's own description (inference_incidence_miettinen_nurminen_univ.R:103-105) and code (line 132) say that path never computes a variance and sets the SE to NA. The example therefore contradicts the method page, and it is unclear which naive Wald variance is meant.",
+  "unit": "R/EDI/man/InferenceIncidMiettinenNurminenRiskDiff.Rd"
  },
- "rd-def7a0a93": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
-  "key": "return-mismatch",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`fast_ordinal_probit_regression_cpp.Rd` (return-mismatch): Same problem as the cloglog page. The @return says neg_loglik, the information matrices, vcov and ssq_b_j appear only \"and the fit converged\". The shared code returns them whenever estimate_only = FALSE; only vcov (NULL) and ssq_b_j (NaN) depend on convergence (ordinal_fixed_link_internal.h:152-172). The returned hit_iteration_cap, gradient_norm and min_eigenvalue_information are not listed (ordinal_fixed_link_internal.h:124-126, 160-162). The text also says ssq_b_j is \"set to NA\" when non-finite, but the code sets NaN (ordinal_fixed_link_internal.h:144-145). The page's own with_var text says NaN. Source is the C++ //' comment (fast_ordinal_probit_regression.cpp:174-188), so this is not editable here.",
-  "unit": "R/EDI/man/fast_ordinal_probit_regression_cpp.Rd"
- },
- "rd-df8541896": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
-  "key": "return-mismatch",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`fast_logistic_regression_with_var_cpp.Rd` (return-mismatch): The @return list omits the returned component `min_eigenvalue_information` (R/EDI/src/fast_logistic_regression.cpp:690-708). The roxygen @return is at R/EDI/R/helper_glm_fit.R:2040-2051.",
-  "unit": "R/EDI/man/fast_logistic_regression_with_var_cpp.Rd"
- },
- "rd-dfe341a7f": {
-  "first_seen": "2026-11-21T15:16:27+00:00",
-  "key": "return-mismatch",
-  "last_seen": "2026-11-21T15:16:27+00:00",
-  "text": "`fast_ordinal_cloglog_regression_cpp.Rd` (return-mismatch): The @return says the extra fields (neg_loglik, observed_information, vcov, ssq_b_j and so on) appear only when estimate_only = FALSE \"and the fit converged\". The shared fit code returns them whenever estimate_only = FALSE (ordinal_fixed_link_internal.h:152-172). Only vcov (NULL) and ssq_b_j (NaN) depend on convergence. The estimate_only = TRUE list also contains hit_iteration_cap, gradient_norm and min_eigenvalue_information (ordinal_fixed_link_internal.h:124-126), which the @return omits. The cauchit page lists them. Source is the C++ //' comment (fast_ordinal_cloglog_regression.cpp), so this is not editable here.",
-  "unit": "R/EDI/man/fast_ordinal_cloglog_regression_cpp.Rd"
+ "rd-debf4fadf": {
+  "first_seen": "2026-11-28T16:05:00+00:00",
+  "key": "example-weak",
+  "last_seen": "2026-11-28T16:05:00+00:00",
+  "text": "`InferenceSurvivalStratCoxPHRegr.Rd` (example-weak): The page is about auto-stratification on low-cardinality covariates (inference_survival_strat_cox.R:119-130). The example (lines 147-154) supplies only a continuous covariate `x1 = rnorm(1)`, so no stratification covariate is found. The fit then falls back to the plain unstratified Cox model, and the example never shows the class's own feature. Adding a low-cardinality covariate (for example `site = sample(c('a','b'), 1)`) would show the stratified fit.",
+  "unit": "R/EDI/man/InferenceSurvivalStratCoxPHRegr.Rd"
  }
 }
