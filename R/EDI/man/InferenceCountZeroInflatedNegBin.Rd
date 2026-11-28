@@ -236,8 +236,6 @@ Lambert, D. (1992). "Zero-Inflated Poisson Regression, with an
 }
 \if{html}{\out{<details><summary>+ inherited public methods from InferenceCountZeroAugmentedPoissonAbstract</summary>
 <ul>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_asymp_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_asymp_two_sided_pval()</code></li>
   <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_estimate_with_bootstrap_weights()</code></li>
   <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_jackknife_bias_estimate()</code></li>
   <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_jackknife_estimate()</code></li>
@@ -250,6 +248,8 @@ Lambert, D. (1992). "Zero-Inflated Poisson Regression, with an
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>

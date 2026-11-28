@@ -23,6 +23,10 @@ Last updated 2026-11-29.
 | [DECISION-v4.0.0-TODO-5b](#DECISION-v4.0.0-TODO-5b) | [v4.0.0-TODO-5](release_v4_0_0.md) | Quantum optimization hook: implement at all? |
 | [DECISION-v4.0.0-TODO-5a](#DECISION-v4.0.0-TODO-5a) | [v4.0.0-TODO-5](release_v4_0_0.md) | GPU backends: implement at all? |
 | [DECISION-v1.3.0-TODO-5e](#DECISION-v1.3.0-TODO-5e) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm the effect statistics and default `min_effect` values of the p-value checks (plan §2B) |
+| [DECISION-v1.1.0-TODO-273b](#DECISION-v1.1.0-TODO-273b) | [v1.1.0-TODO-273](release_v1_1_0.md) | Plan-consistency audit: weekly with a 1/8 rotation, or a monthly full pass? Which models? |
+| [DECISION-v1.1.0-TODO-273a](#DECISION-v1.1.0-TODO-273a) | [v1.1.0-TODO-273](release_v1_1_0.md) | Plan-consistency audit: report in an issue only, or also open a PR applying the mechanical fixes? |
+| [DECISION-v1.1.0-TODO-272h](#DECISION-v1.1.0-TODO-272h) | [v1.1.0-TODO-272](release_v1_1_0.md) | 27 classes' constructors (`initialize()` from a component or mixin) are documented on no help page: document them, or allowlist? |
+| [DECISION-v1.1.0-TODO-272g](#DECISION-v1.1.0-TODO-272g) | [v1.1.0-TODO-272](release_v1_1_0.md) | Should a class's help page link to `Inference`'s abstract `stop()` contract for a method the class implements? |
 | [DECISION-v1.1.0-TODO-272f](#DECISION-v1.1.0-TODO-272f) | [v1.1.0-TODO-272](release_v1_1_0.md) | 33 public methods are documented on no help page: make some private, document them, or keep the allowlist? |
 | [DECISION-v1.1.0-TODO-272e](#DECISION-v1.1.0-TODO-272e) | [v1.1.0-TODO-272](release_v1_1_0.md) | Move `InferenceNonParamBootstrap`'s 9 public m-out-of-n / subsampling wrappers into the Ext lists, though it reorders the class's help page? |
 | [DECISION-v1.1.0-TODO-272d](#DECISION-v1.1.0-TODO-272d) | [v1.1.0-TODO-272](release_v1_1_0.md) | Make the InferenceAsymp CI default return NA (instead of erroring) on a missing SE, so 14 duplicate `compute_asymp_confidence_interval` overrides can be deleted? |
@@ -113,6 +117,79 @@ Last updated 2026-11-29.
 - **Raised:** 2026-11-29 by Claude while writing up DECISION-v1.3.0-TODO-5c.
 
 ## v1.1.0
+
+<a id="DECISION-v1.1.0-TODO-273b"></a>
+### DECISION-v1.1.0-TODO-273b: Plan-consistency audit: weekly with a 1/8 rotation, or a monthly full pass? Which models?
+
+- **TODO:** [v1.1.0-TODO-273](release_v1_1_0.md): **Weekly plan-consistency audit.** Plan:
+  `../new_feature_plans/v1_1_0/plan_consistency_audit.md`.
+- **Context:** the corpus is large: about 21,000 lines of release and decision files plus 224 plan files (about
+  84,000 lines), with about 300 of those files changed since 2026-11-01. The mechanical stage is free and runs on
+  everything every time; only the Claude stage costs money.
+- **Options:**
+  - (a) Weekly (proposed slot Thursday 10:07 UTC, free in the current schedule): clusters changed since their last
+    verdict + a 1/8 rotation of the rest, capped by `max_batches`; Opus for the current and next release, Sonnet
+    after. Contradictions are caught within a week of the edit that causes them; the whole corpus is re-read about
+    every two months.
+  - (b) Monthly full pass (one week-of-month slot): every cluster each time, all Sonnet. Simpler, no verdict cache
+    needed, but a contradiction can sit for a month, and each run is much larger.
+  - (c) Weekly, all Sonnet: cheaper than (a); weaker on the long, dense clusters of the current release.
+- **Cost estimate (agent, 2026-11-29; plan "Models and cost"; guesses until Phase 0 measures a real batch):** 448
+  open TODOs, so about 448 clusters, 6 per agent. (a) about $20-35 a week ($85-150 a month) with a 16-batch cap;
+  (b) about $75-115 a month; (c) about $15-25 a week ($65-100 a month). A full pass costs about $90-150.
+- **Recommendation (agent, 2026-11-29):** (a), with the final caps set from Phase 0's measured cluster count and
+  cost estimate.
+- **Raised:** 2026-11-29, agent, while writing the plan at the owner's request.
+
+<a id="DECISION-v1.1.0-TODO-273a"></a>
+### DECISION-v1.1.0-TODO-273a: Plan-consistency audit: report in an issue only, or also open a PR applying the mechanical fixes?
+
+- **TODO:** [v1.1.0-TODO-273](release_v1_1_0.md): **Weekly plan-consistency audit.** Plan:
+  `../new_feature_plans/v1_1_0/plan_consistency_audit.md`.
+- **Context:** most findings are judgment calls (which side of a contradiction is current), so they belong in a
+  report. A few mechanical ones have one right fix: a summary-table row missing for a pending section, sections out of
+  the ordering rule, a stale anchor after a decision moved from pending to completed.
+- **Options:**
+  - (a) Issue only (the class-architecture / code-duplication shape). Nothing edits the plans; the owner or an agent
+    fixes findings by hand.
+  - (b) Issue plus one PR (the `todo-status` shape) that applies only the M1/M2 decision-file fixes. Less hand work,
+    but the PR conflicts whenever another session edits the decision files first, which happens often; the next run
+    rebuilds it.
+  - (c) Issue plus a PR that also marks stale text "superseded" where `current_side` is clear. Most hand work
+    saved, highest risk of a wrong edit to planning text.
+- **Recommendation (agent, 2026-11-29):** (a) for the first four runs (Phase 4 review), then reconsider (b) with
+  the measured M1/M2 counts.
+- **Raised:** 2026-11-29, agent, while writing the plan at the owner's request.
+
+<a id="DECISION-v1.1.0-TODO-272h"></a>
+### DECISION-v1.1.0-TODO-272h: 27 classes' constructors (`initialize()` from a component or mixin) are documented on no help page: document them, or allowlist?
+
+- **TODO:** [v1.1.0-TODO-272](release_v1_1_0.md): **Weekly class-architecture audit.**
+- **Context:** `test-rd-component-methods-linked.R` now checks that each help-page link points at a section describing
+  the function the class actually runs (shared rule in `R/r6_method_link_rules.R`, used by `R/fast_roxygenize.R` and
+  the test). 27 classes (e.g. InferenceIncidLogRegr, InferenceOrdinalPropOddsRegr, InferenceSurvivalKKLWACoxPHIVWC)
+  linked `initialize()` to `Inference$initialize`, which has different arguments; the class's own constructor comes
+  from a component or mixin with no roxygen section. Those links are now dropped and the 27 are allowlisted, so users
+  have no help text for these classes' `$new()` arguments. Same for 16 `is_blocking_design` / `is_matching_design`
+  links on BlockingStructure / MatchingStructure hosts, which used to point at `Design`'s `function() FALSE`.
+- **Options:** (a) document the components' `initialize()` (an `@R6method` block, or an own-page section on each
+  class) and the two design predicates; the allowlist rows go. (b) keep them allowlisted.
+- **Recommendation (agent):** (a).
+- **Raised:** 2026-11-29, by the Rd link-target test agent.
+
+<a id="DECISION-v1.1.0-TODO-272g"></a>
+### DECISION-v1.1.0-TODO-272g: Should a class's help page link to `Inference`'s abstract `stop()` contract for a method the class implements?
+
+- **TODO:** [v1.1.0-TODO-272](release_v1_1_0.md): **Weekly class-architecture audit.**
+- **Context:** the link-target rule accepts a link when the target's method is an abstract `stop()` contract on an R6
+  ancestor ("subclasses override this"). About 140 links use this: `Inference$compute_estimate`,
+  `compute_asymp_confidence_interval`, `compute_asymp_two_sided_pval`. Where an exact page exists (e.g.
+  InferenceAsympLik for InferenceCountNegBin) the class still links to the contract instead.
+- **Options:** (a) keep the exception (current): users reach the contract text; the rule has one more case.
+  (b) strict: drop these links; about 140 more methods become unlinked and need allowlist rows or their own docs.
+  Either way, preferring an exact page over the contract when one exists could be a follow-up.
+- **Recommendation (agent):** (a), with the exact-page preference as a follow-up.
+- **Raised:** 2026-11-29, by the Rd link-target test agent.
 
 <a id="DECISION-v1.1.0-TODO-272f"></a>
 ### DECISION-v1.1.0-TODO-272f: 33 public methods are documented on no help page: make some private, document them, or keep the allowlist?

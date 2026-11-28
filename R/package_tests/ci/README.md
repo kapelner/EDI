@@ -164,7 +164,8 @@ Not a required check.
   skips a catalog row (factorials, crossovers, wide or counting-process outcomes).
   Trial-specific fixes are in its `RDC_OVERRIDES`.
 - Statuses per call: `ok`, `warning`, `na` (a silent NA), `nonestimable` (EDI
-  refused or explained its NA), `error`, `timeout` (the case exceeded 60 s).
+  refused or explained its NA), `error`, `timeout` (the case exceeded the
+  `--timeout` limit, 120 s by default).
 - Gate: `real_data_crash_corpus_baseline.csv`, one row per (dataset, outcome,
   class, call). A shard fails on a new `error` or `timeout`, on a new `na` where the
   baseline had a value, or on a baseline `error` / `na` / `timeout` row whose `todo`

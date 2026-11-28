@@ -11,7 +11,7 @@
 #     --classes A,B          inference classes (default: every applicable class)
 #     --response-types t,u   outcome response types (the CI shards by these)
 #     --out FILE             results CSV (default real_data_crash_corpus_results.csv)
-#     --timeout SECS         per-case wall-clock limit (default 60)
+#     --timeout SECS         per-case wall-clock limit (default 120; v1.0.7-TODO-184)
 #     --r N, --B N           randomization redraws / bootstrap resamples (default 49 / 49)
 #     --subsample-above N    subsample trials above N rows (default 5000) ...
 #     --n-max N              ... to N rows, per arm, seeded (default 2000)
@@ -68,7 +68,7 @@ CRASH_REFUSAL_PATTERN <- paste(c("not (supported|available|estimable|applicable|
 
 parse_args <- function(argv) {
 	opt <- list(datasets = NULL, classes = NULL, response_types = NULL, out = "real_data_crash_corpus_results.csv",
-		timeout = 60, r = 49L, B = 49L, n_max = 2000L, subsample_above = 5000L, cores = 1L, shard = NULL, compare = NULL, write_baseline = NULL, from_results = NULL,
+		timeout = 120, r = 49L, B = 49L, n_max = 2000L, subsample_above = 5000L, cores = 1L, shard = NULL, compare = NULL, write_baseline = NULL, from_results = NULL,
 		summary = Sys.getenv("GITHUB_STEP_SUMMARY", ""))
 	i <- 1L
 	while (i <= length(argv)) {

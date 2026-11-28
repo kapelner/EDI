@@ -1233,3 +1233,24 @@ edi_bartlett_unsupported_na = function(self, private, testing_type, len = 1L) {
 	))
 	rep(NA_real_, len)
 }
+
+#' Whether a direct Bartlett method should return the unsupported NA up front.
+#'
+#' TRUE only when the class runs likelihood tests at all but has no factor of
+#' this kind. A class whose likelihood tests are switched off for this fit (for
+#' example Cox on left-/interval-censored data, \code{supports_likelihood_tests()}
+#' FALSE) keeps its own, more specific refusal, raised further down the call
+#' (v1.0.7-TODO-138).
+#'
+#' @keywords internal
+#' @noRd
+edi_bartlett_refuse_up_front = function(private, testing_type) {
+	flag = if (identical(testing_type, "lik_ratio_bartlett_exact")) {
+		private$supports_bartlett_likelihood_ratio_exact
+	} else {
+		private$supports_bartlett_likelihood_ratio_approx
+	}
+	if (isTRUE(flag())) return(FALSE)
+	lik_ok = tryCatch(isTRUE(private$supports_likelihood_tests()), error = function(e) TRUE)
+	lik_ok
+}

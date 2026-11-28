@@ -248,44 +248,13 @@ record_r6_documented_methods = function(x, method_names, ext = character()) {
 	invisible()
 }
 
-# The function a public method really runs: lazy component stubs carry no
-# srcref, so follow their component name to the registry entry's source object.
-resolve_r6_component_function = function(fn, method_name, env, depth = 0L, slot = "public") {
-	while (is.function(fn) && depth < 10L) {
-		component_name = attr(fn, "inference_lazy_component_stub", exact = TRUE)
-		if (is.null(component_name)) return(fn)
-		registry = get0("EDI_INFERENCE_COMPONENTS", envir = env, inherits = TRUE)
-		if (!is.environment(registry) || !exists(component_name, envir = registry, inherits = FALSE)) return(NULL)
-		meta = get(component_name, envir = registry, inherits = FALSE)
-		source = if (is.character(meta$source_name)) get0(meta$source_name, envir = env, inherits = TRUE) else NULL
-		fn = if (inherits(source, "R6ClassGenerator")) {
-			source[[paste0(slot, "_methods")]][[method_name]]
-		} else if (is.list(source)) {
-			source[[slot]][[method_name]]
-		} else {
-			NULL
-		}
-		depth = depth + 1L
-	}
-	if (is.function(fn)) fn else NULL
-}
-
-r6_method_srcref_key = function(fn) {
-	ref = if (is.function(fn)) utils::getSrcref(fn) else NULL
-	if (is.null(ref)) return(NA_character_)
-	paste0(utils::getSrcFilename(ref), ":", utils::getSrcLocation(ref))
-}
-
-# The function behind public method `name` of generator `gen` (own level
-# first, then up the R6 parent chain), lazy stubs resolved.
-r6_generator_public_function = function(gen, name, slot = "public") {
-	while (inherits(gen, "R6ClassGenerator")) {
-		fn = gen[[paste0(slot, "_methods")]][[name]]
-		if (!is.null(fn)) return(resolve_r6_component_function(fn, name, gen$parent_env, slot = slot))
-		gen = gen$get_inherit()
-	}
-	NULL
-}
+# resolve_r6_component_function(), r6_method_srcref_key(),
+# r6_generator_public_function(), r6_same_function_code() and
+# r6_thin_wrapper_calls() -- the rule for "this page describes the function
+# this class runs" -- live in r6_method_link_rules.R, which
+# R/EDI/tests/testthat/test-rd-component-methods-linked.R sources too, so the
+# test checks every generated link against the same rule that chose it.
+source("r6_method_link_rules.R")
 
 r6_generator_public_names = function(gen) {
 	out = character()
@@ -328,7 +297,8 @@ r6_component_method_owner = function(gen, name, chain) {
 		# else an inference component's source class (InferenceAsymp,
 		# InferenceRand, ...) -- but only when that page describes what this
 		# class actually runs: the same code (identical formals and body), or
-		# this class's method is a thin wrapper that calls it. A same-named
+		# this class's method is a thin wrapper that calls it, or the ancestor's
+		# method is an abstract stop() contract (r6_page_describes()). A same-named
 		# method doing something else (e.g. the Zhang quantile rand CI vs.
 		# InferenceRandCI's generic one) is left unlinked rather than linked to
 		# the wrong text.
@@ -338,7 +308,7 @@ r6_component_method_owner = function(gen, name, chain) {
 		for (cand in unique(c(in_chain, sources))) {
 			cand_entry = get(cand, envir = .fast_roxygenize_r6_index, inherits = FALSE)
 			cand_fn = r6_generator_public_function(cand_entry$generator, name)
-			if (r6_same_function_code(fn, cand_fn) || r6_thin_wrapper_calls(fn, name, gen, cand, cand_fn)) {
+			if (r6_page_describes(fn, name, gen, cand, cand_fn)) {
 				return(cand)
 			}
 		}
@@ -352,70 +322,6 @@ r6_component_method_owner = function(gen, name, chain) {
 	}, logical(1))]
 	if (length(defining)) return(defining[[1L]])
 	owners[[1L]]
-}
-
-r6_same_function_code = function(a, b) {
-	is.function(a) && is.function(b) && identical(formals(a), formals(b)) &&
-		identical(deparse(body(a)), deparse(body(b)))
-}
-
-r6_body_statements = function(fn) {
-	b = body(fn)
-	if (is.call(b) && identical(b[[1L]], as.name("{"))) as.list(b)[-1L] else list(b)
-}
-
-# `e` is a call of the form `<obj>$<name>(...)`: returns <obj>, else NULL.
-r6_dollar_call_object = function(e, name = NULL) {
-	if (!is.call(e) || !is.call(e[[1L]]) || !identical(e[[1L]][[1L]], as.name("$"))) return(NULL)
-	if (!is.null(name) && !identical(e[[1L]][[3L]], as.name(name))) return(NULL)
-	e[[1L]][[2L]]
-}
-
-# TRUE when `fn` (class `gen`'s method `name`) is a thin wrapper that runs
-# `cand_fn` (class `cand`'s method of that name): its body holds at most three
-# top-level statements and one of them calls the target's code, as
-#   super$<name>(...)                 (super resolving to the same code),
-#   <cand>$public_methods$<name>(...),
-#   private$<m>(...)                  where the class's private <m> is the same
-#                                     code as the target (a pinned copy), or
-#                                     the target's whole body, argument checks
-#                                     aside, is one call to private$<m>(...)
-#                                     (both delegate to it).
-r6_thin_wrapper_calls = function(fn, name, gen, cand, cand_fn) {
-	if (!is.function(fn) || !is.function(cand_fn)) return(FALSE)
-	stmts = r6_body_statements(fn)
-	if (length(stmts) > 3L) return(FALSE)
-	parent = gen$get_inherit()
-	super_fn = if (inherits(parent, "R6ClassGenerator")) r6_generator_public_function(parent, name) else NULL
-	# The target's argument checks (`if (should_run_asserts()) ...`) are not
-	# what it does, so a target like InferenceAsymp's
-	# compute_wald_confidence_interval (checks + one private$..._impl() call)
-	# counts as a one-call delegate.
-	cand_stmts = Filter(function(s) {
-		!(is.call(s) && identical(s[[1L]], as.name("if")) && identical(s[[2L]], quote(should_run_asserts())))
-	}, r6_body_statements(cand_fn))
-	cand_obj = if (length(cand_stmts) == 1L) r6_dollar_call_object(cand_stmts[[1L]]) else NULL
-	cand_delegate = if (identical(cand_obj, as.name("private"))) as.character(cand_stmts[[1L]][[1L]][[3L]]) else NA_character_
-	calls_target = function(e) {
-		if (!is.call(e)) return(FALSE)
-		obj = r6_dollar_call_object(e)
-		if (!is.null(obj)) {
-			callee = as.character(e[[1L]][[3L]])
-			if (identical(callee, name) && identical(obj, as.name("super")) && r6_same_function_code(super_fn, cand_fn)) return(TRUE)
-			if (identical(callee, name) && is.call(obj) && identical(obj[[1L]], as.name("$")) &&
-				identical(obj[[2L]], as.name(cand)) && identical(obj[[3L]], as.name("public_methods"))) return(TRUE)
-			if (identical(obj, as.name("private"))) {
-				if (identical(callee, cand_delegate)) return(TRUE)
-				if (r6_same_function_code(r6_generator_public_function(gen, callee, slot = "private"), cand_fn)) return(TRUE)
-			}
-		}
-		for (i in seq_along(e)) {
-			# Skip empty arguments (x[, 1]): binding one to `e` would error.
-			if (!identical(e[[i]], quote(expr = )) && calls_target(e[[i]])) return(TRUE)
-		}
-		FALSE
-	}
-	any(vapply(stmts, calls_target, logical(1)))
 }
 
 r6_documenting_classes_by_name = function(name) {
@@ -703,11 +609,29 @@ add_component_method_links = function(r6data, inherited, current_package) {
 		!is.null(e) && e$own_page && name %in% e$documented
 	}
 	# R6 parent-chain entries whose parent page has no section for the method.
+	# Roxygen lists a method as inherited whenever the class has no section of
+	# its own for it, also when the class runs a different function (a
+	# component or mixin method, or an override in another file, that the
+	# filters above keep off its page). An entry whose parent section does not
+	# describe what the class runs (r6_page_describes(), e.g. Design's
+	# `is_blocking_design = function() FALSE` for a blocking design, or
+	# Inference's erroring set_estimand() for a MarginalEstimand class) is
+	# dropped here; the missing-methods pass below re-links it to the page that
+	# does describe it, if any.
+	keep = rep(TRUE, nrow(rows))
 	for (i in seq_len(nrow(rows))) {
-		if (!identical(rows$package[i], current_package) || documents(rows$classname[i], rows$name[i])) next
+		if (!identical(rows$package[i], current_package)) next
+		if (documents(rows$classname[i], rows$name[i])) {
+			parent_entry = get(rows$classname[i], envir = .fast_roxygenize_r6_index, inherits = FALSE)
+			parent_fn = r6_generator_public_function(parent_entry$generator, rows$name[i])
+			fn = r6_generator_public_function(gen, rows$name[i])
+			if (!r6_page_describes(fn, rows$name[i], gen, rows$classname[i], parent_fn)) keep[i] = FALSE
+			next
+		}
 		owner = r6_component_method_owner(gen, rows$name[i], chain)
 		if (!is.na(owner)) rows$classname[i] = owner
 	}
+	rows = rows[keep, , drop = FALSE]
 	# Public methods on neither the class's own page nor its inherited list.
 	missing = setdiff(r6_generator_public_names(gen), c(own, rows$name))
 	for (name in missing) {
@@ -715,7 +639,8 @@ add_component_method_links = function(r6data, inherited, current_package) {
 		if (is.na(owner)) next
 		rows = rbind(rows, data.frame(package = current_package, classname = owner, name = name, stringsAsFactors = FALSE))
 	}
-	if (nrow(rows) == 0L) return(inherited)
+	# Every entry dropped above: an empty list, not roxygen's original one.
+	if (nrow(rows) == 0L) return(if (any(!keep)) roxygen2:::rd_r6_inherited() else inherited)
 	extra = sort(setdiff(unique(rows$classname), chain))
 	# Roxygen's own order: groups root-first, names ascending within a group.
 	group_order = c(rev(chain), extra)

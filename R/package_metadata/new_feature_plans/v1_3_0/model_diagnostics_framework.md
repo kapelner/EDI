@@ -119,7 +119,11 @@ see its §5):
     and multiple-optima rows) gate **all** outputs, the
     design-based and exact ones included: a statistic that is NA on some redraws, or
     depends on the optimizer's path, breaks the randomization test itself
-    (cf. v1.1.0-TODO-270).
+    (cf. v1.1.0-TODO-270). Their data come from the actual randomization
+    run (decided 2026-11-29, owner; [DECISION-v1.3.0-TODO-5i](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.3.0-TODO-5i)):
+    the NA count is read from the run's cached redraws, and the determinism
+    check re-evaluates 5 of the run's assignment vectors against their
+    cached values. ModelDiagnostics draws no redraws of its own.
   - The sibling plan's guaranteed fallback is therefore any class's
     randomization inference that passes the computability checks; a
     tier-"none" class (no optimizer) always does.
@@ -452,8 +456,8 @@ missing here, or listed here and used nowhere, fails the completeness test.
 | Check id | Kind | Gate | Statistic / test | Effect statistic, default `min_effect` | Reference |
 |---|---|---|---|---|---|
 | `separation` | mag ↑ | all | largest absolute coefficient on the link scale; the internal `is_separated_coefficient_magnitude()` guard | — | `EDI_SEPARATION_THRESHOLD` |
-| `statistic_computable` | mag ↑ | all | number of randomization redraws whose statistic is NA or non-finite (proposed: read from the redraw vector the randomization run already caches, `private$cached_values$t0s_rand`; data source still open) | — | — |
-| `statistic_deterministic` | mag ↑ | all | largest absolute difference between two evaluations of the statistic on the same data (the observed data and k = 5 redraws, each computed twice), above a 1e-8 relative tolerance | — | — |
+| `statistic_computable` | mag ↑ | all | number of redraws whose statistic is NA or non-finite in the actual randomization run (its cached redraw vector, `private$cached_values$t0s_rand`); no separate redraws. Before that run exists the row is `not_applicable` ("computed with the randomization run") | — | — |
+| `statistic_deterministic` | mag ↑ | all | largest absolute difference, above a 1e-8 relative tolerance, between the statistic re-evaluated on the observed data and on k = 5 of the run's own assignment vectors and the values the run cached for them. These 5 re-evaluations are the only extra fits the computability checks cost. Catches start- or warm-start-dependent optimizers (they drift on nearly every redraw); a rare nondeterminism (e.g. 1 evaluation in 1,000) can escape it | — | — |
 | `calibration` | p | model | Hosmer–Lemeshow over risk deciles | largest absolute observed − predicted probability over deciles, 0.05 | Hosmer & Lemeshow 1980 † |
 | `conditional_calibration` | p | model | Hosmer–Lemeshow-type statistic grouped within matched sets | as `calibration`, within sets, 0.05 | † (to define) |
 | `link_linearity` | p | model | LR test of the model against one with a natural spline on each continuous covariate | largest change in fitted mean (probability for binary / ordinal / proportion), 0.05 | † |

@@ -292,7 +292,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#'   factor. Default 99.
 		compute_lik_ratio_bartlett_approx_two_sided_pval = function(delta = 0, B = 99){
 			# v1.0.7-TODO-138: say why instead of running into an unexplained NA.
-			if (!isTRUE(private$supports_bartlett_likelihood_ratio_approx())) {
+			if (edi_bartlett_refuse_up_front(private, "lik_ratio_bartlett_approx")) {
 				return(edi_bartlett_unsupported_na(self, private, "lik_ratio_bartlett_approx", 1L))
 			}
 			private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta, B = B)
@@ -316,7 +316,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
 			}
-			if (!isTRUE(private$supports_bartlett_likelihood_ratio_approx())) {
+			if (edi_bartlett_refuse_up_front(private, "lik_ratio_bartlett_approx")) {
 				return(edi_bartlett_unsupported_na(self, private, "lik_ratio_bartlett_approx", 2L))
 			}
 			private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha, B = B)
@@ -335,7 +335,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#' @param delta Null treatment effect. Default 0.
 		compute_lik_ratio_bartlett_exact_two_sided_pval = function(delta = 0){
 			# v1.0.7-TODO-138: say why instead of running into an unexplained NA.
-			if (!isTRUE(private$supports_bartlett_likelihood_ratio_exact())) {
+			if (edi_bartlett_refuse_up_front(private, "lik_ratio_bartlett_exact")) {
 				return(edi_bartlett_unsupported_na(self, private, "lik_ratio_bartlett_exact", 1L))
 			}
 			private$compute_lik_ratio_bartlett_exact_two_sided_pval_impl(delta)
@@ -351,7 +351,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
 			}
-			if (!isTRUE(private$supports_bartlett_likelihood_ratio_exact())) {
+			if (edi_bartlett_refuse_up_front(private, "lik_ratio_bartlett_exact")) {
 				return(edi_bartlett_unsupported_na(self, private, "lik_ratio_bartlett_exact", 2L))
 			}
 			private$compute_lik_ratio_bartlett_exact_confidence_interval_impl(alpha)

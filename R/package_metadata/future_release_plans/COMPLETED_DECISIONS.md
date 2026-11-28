@@ -36,6 +36,7 @@ Last updated 2026-11-27.
 | [DECISION-v2.0.0-TODO-1b](#DECISION-v2.0.0-TODO-1b) | [v2.0.0-TODO-1](release_v2_0_0.md) | Go: implement the longitudinal / repeated-measures response type (substrate for cluster-robust GLMM / GEE and the multi-period designs) | 2026-11-27 |
 | [DECISION-v2.0.0-TODO-1a](#DECISION-v2.0.0-TODO-1a) | [v2.0.0-TODO-1](release_v2_0_0.md) | Go: implement the multivariate response type (one `Design`, several named responses), Stages 0-3, then multivariate Levels 1-2 | 2026-11-27 |
 | [DECISION-v1.4.0-TODO-1](#DECISION-v1.4.0-TODO-1) | [v1.4.0-TODO-1](release_v1_4_0.md) | go on all five: competing risks, cure fraction, interval-censored second wave, semi-continuous first wave, Weibull frailty beyond pairs via a BinaryMatch opt-in | 2026-11-27 |
+| [DECISION-v1.3.0-TODO-5i](#DECISION-v1.3.0-TODO-5i) | [v1.3.0-TODO-5](release_v1_3_0.md) | computability data come from the actual randomization run (NA count from its cached redraws; determinism re-evaluates 5 of its assignments); no screening redraws | 2026-11-29 |
 | [DECISION-v1.3.0-TODO-5h](#DECISION-v1.3.0-TODO-5h) | [v1.3.0-TODO-5](release_v1_3_0.md) | small n: effect ≥ 2 × `min_effect` but not significant is an "underpowered" warning, never a failure; `variance_component` becomes a magnitude check warning at the zero boundary; `dependence_sensitivity` measured in SE units | 2026-11-29 |
 | [DECISION-v1.3.0-TODO-5g](#DECISION-v1.3.0-TODO-5g) | [v1.3.0-TODO-5](release_v1_3_0.md) | no Python port of `ModelDiagnostics`; per-replicate check cost is budgeted in the selection sibling | 2026-11-29 |
 | [DECISION-v1.3.0-TODO-5f](#DECISION-v1.3.0-TODO-5f) | [v1.3.0-TODO-5](release_v1_3_0.md) | a check that errors: computability check counts as a failure (gates all); assumption check gates nothing, leaves the Holm family, shown as "could not run" | 2026-11-29 |
@@ -529,6 +530,20 @@ Last updated 2026-11-27.
 - **Raised:** release file scoping (no date recorded); ruled 2026-11-27.
 
 ## v1.3.0
+
+<a id="DECISION-v1.3.0-TODO-5i"></a>
+### DECISION-v1.3.0-TODO-5i: `ModelDiagnostics`: where do the computability checks get their redraws?
+
+- **TODO:** [v1.3.0-TODO-5](release_v1_3_0.md) (`model_diagnostics_framework.md` §2, §2B).
+- **Context:** `statistic_computable` and `statistic_deterministic` describe the randomization redraws, not the
+  observed fit. Claude proposed reusing a cached run when one exists and otherwise screening with its own redraws
+  (100, then 300 after working out that 100 clean redraws only bound the NA rate below 3%).
+- **Ruling (2026-11-29, owner):** the NA rate is taken from the actual randomization run, never from a screen. Before
+  that run exists the row is `not_applicable`. The only extra evaluations are the determinism check's: the observed
+  data and k = 5 of the run's own assignment vectors, compared with the values the run cached.
+- **Why:** owner: "the NA rate will be taken from the actual run. So this is not the reason we need redraws".
+- **Rejected:** a screening batch of 100 or 300 redraws when no run is cached.
+- **Raised:** 2026-11-28, Claude's plan review; ruled 2026-11-29.
 
 <a id="DECISION-v1.3.0-TODO-5h"></a>
 ### DECISION-v1.3.0-TODO-5h: `ModelDiagnostics`: small-n behaviour of the effect-size rule, and two catalogue rows

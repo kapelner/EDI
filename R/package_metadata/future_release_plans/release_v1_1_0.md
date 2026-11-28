@@ -2394,7 +2394,29 @@ ticked in their **owning plans**; this list is the release index.
   - Owner decision pending: [DECISION-v1.1.0-TODO-272d](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-272d) (make the InferenceAsymp CI default return NA on a missing SE so 14 duplicate overrides can go?).
   - Owner decision pending: [DECISION-v1.1.0-TODO-272e](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-272e) (move InferenceNonParamBootstrap's 9 public m-out-of-n / subsampling wrappers into the Ext lists, though it reorders its help page?).
   - Owner decision pending: [DECISION-v1.1.0-TODO-272f](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-272f) (33 public methods documented on no help page: make some private, document them, or keep the allowlist?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-272g](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-272g) (link class pages to Inference's abstract stop() contract for methods the class implements?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-272h](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-272h) (27 constructors from components/mixins documented on no help page: document or allowlist?).
   - Decided 2026-11-26 (owner): (b) paired-override rules also run in pre-push (done: `test-class-architecture-paired-overrides.R`, rules in `R/EDI/tests/testthat/class_architecture_paired_overrides.csv`); see [DECISION-v1.1.0-TODO-272](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-272).
+  - Done when: the plan's Phases 0-4 are ticked.
+
+- [ ] TODO-273 (added 2026-11-29, agent, owner request): **Weekly plan-consistency audit: release TODOs, their plans and the owner's rulings, read against each other.**
+  - Plan: `../new_feature_plans/v1_1_0/plan_consistency_audit.md`.
+  - Gap: no audit reads two planning documents side by side. `todo-status` checks a TODO against the code,
+    `docs-claims` / `source-comment-rot` / `readme-drift` check docs against code, `reference-check` checks citations.
+  - A new audit on the `audit.yml` framework. Mechanical stage (no API cost, whole corpus): decision pointers and
+    anchors in `PENDING_DECISIONS.md` / `COMPLETED_DECISIONS.md` resolve and follow the ordering rule; ticked TODOs
+    with a pending decision; one plan scheduled in two releases or in the wrong release folder; an open TODO
+    depending on a TODO in a later release; citations of TODOs that no longer exist. Claude stage (changed clusters +
+    1/8 rotation; Opus for the current and next release, Sonnet after): one cluster = an open TODO, its plans, the
+    rulings it cites, its release's standing constraints and the open TODOs that share a plan or class with it.
+    Kinds: against a ruling, against a standing constraint, two open items incompatible, TODO vs its plan, ordering,
+    superseded text left unmarked. Every finding quotes both sides with `file:line`; the finish step drops any quote
+    not found at its line.
+  - Report only: one issue (label `audit-plan-consistency`), decisions `plan-consistency-d<hex>`, dismissals in
+    `audits/DISMISSED_DECISIONS.md`. Repeats nothing `todo-status` checks (done-ness, moved pointers, duplicate
+    TODO numbers).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-273b](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-273b) (cadence and models: weekly with rotation, or monthly full pass?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-273a](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-273a) (issue only, or also a PR that applies the mechanical fixes?).
   - Done when: the plan's Phases 0-4 are ticked.
 
 - [ ] ~~TODO-192~~ **→ moved 2026-11-10 to `release_v1_0_7.md → TODO-9`** (owner approval of the v1.0.6 triage): Realistic proportion data for `tune_EDI_for_this_machine()`.

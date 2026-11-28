@@ -99,6 +99,14 @@ while read -r local_ref local_sha remote_ref remote_sha; do
 	if [ "${roxy_lines:-0}" -gt 0 ]; then
 		roxygen_touched=1
 	fi
+	# The Rd generator itself (v1.1.0-TODO-272): fast_roxygenize.R patches roxygen2 at runtime and
+	# sources r6_method_link_rules.R for the component-method links, so an edit to either changes
+	# man/*.Rd without touching any `#'` line. Raw diff, not significant_changes.py: a comment edit
+	# in these files is rare and regenerating is cheap next to a stale man/.
+	gen_files="$(git diff --name-only "$base" "$local_sha" -- R/fast_roxygenize.R R/r6_method_link_rules.R 2>/dev/null || true)"
+	if [ -n "$gen_files" ]; then
+		roxygen_touched=1
+	fi
 done
 if [ "$todo_duplicates_found" = "1" ]; then
 	echo "pre-push: duplicate TODO numbers (see above). Push aborted." >&2

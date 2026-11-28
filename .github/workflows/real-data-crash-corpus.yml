@@ -4,8 +4,9 @@ name: real-data-crash-corpus
 # redistributable CRAN trial of the experimental catalog, with the trial's real assignment and
 # real outcomes. Five calls per (trial, outcome, class) case: estimate, Wald p-value and CI, a
 # seeded randomization p-value (r = 49) and a percentile bootstrap CI (B = 49), each case in a
-# forked child with a 60 s limit. The runner is R/package_tests/real_data_crash_corpus.R (its
-# header has the statuses and the gate); the loader is R/package_tests/real_data_catalog.R.
+# forked child with a 120 s limit (v1.0.7-TODO-184). The runner is
+# R/package_tests/real_data_crash_corpus.R (its header has the statuses and the gate); the loader
+# is R/package_tests/real_data_catalog.R.
 #
 # Gate: R/package_tests/ci/real_data_crash_corpus_baseline.csv. A shard fails on a call that is
 # error or timeout now but was not in the baseline, a call that is a silent NA now where the

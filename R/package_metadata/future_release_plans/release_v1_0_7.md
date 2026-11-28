@@ -2701,7 +2701,7 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
 <a id="todo-138"></a>
 <!-- pre-split-id: 1.0.6/348; 2026-11-25 -->
 
-- [ ] TODO-138 (added 2026-11-21, agent, owner request; docs-scenarios run 44883784401): **Testing types are listed as
+- [x] TODO-138 (added 2026-11-21, agent, owner request; docs-scenarios run 44883784401): **Testing types are listed as
   supported, then refused or answered with "no error message was recorded".**
   Ids: ds-count-44883784401-f6, ds-incidence-44883784401-f5.
   `InferenceCountKKGLMM$get_supported_testing_types()` lists `lik_ratio_bartlett_approx`
@@ -2715,6 +2715,20 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
   with a specific reason (or error) when unsupported; list only `get_supported_testing_types_with_bartlett()` in the
   error. Done when: every class's listed testing types all run through `compute_asymp_*`, and the LogRegr exact
   warning names the real reason.
+  - Done 2026-11-28 (agent): the KK GLMM `lik_ratio_bartlett_approx` cases were already in both `compute_asymp_*`
+    switches (v1.0.6-TODO-208); the docs there now name them. The direct `compute_lik_ratio_bartlett_{exact,approx}_*()`
+    methods return NA up front with an `edi_bartlett_unsupported_warning` (also an `edi_lik_test_unavailable_warning`)
+    that names the missing factor and points to the supported Bartlett type, when the class runs likelihood tests but
+    has no factor of that kind (`edi_bartlett_refuse_up_front()`); a class whose likelihood tests are off for the fit
+    (Cox on interval-censored data) keeps its own error. The reason-less fallback text is replaced by
+    `edi_lik_test_unrecorded_failure_reason()`, which names an unsupported Bartlett type or lists the steps that can
+    fail, including the Bartlett factor. A bad `set_testing_type()` value now lists only the object's
+    `get_supported_testing_types()`. The class sweep also found `InferenceIncidGCompRiskDiff`/`RiskRatio`, their KK
+    variants and `InferencePropGCompMeanDiff` listing `"wald"` with no `set_testing_type()` at all ("attempt to apply
+    non-function"); they now alias `InferenceAsymp`'s (and the `IncidenceKKGComputation` contract lists it). Test:
+    `tests/testthat/test-supported-testing-types-all-run.R` sweeps every concrete registered class on Bernoulli /
+    KK14 / blocked fixtures (121 objects) and checks every listed type sets, and its asymptotic p-value and CI run or
+    refuse informatively.
 
 <a id="todo-139"></a>
 <!-- pre-split-id: 1.0.6/349; 2026-11-25 -->
@@ -2956,7 +2970,7 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
 <a id="todo-152"></a>
 <!-- pre-split-id: 1.0.6/368; 2026-11-25 -->
 
-- [ ] TODO-152 (added 2026-11-21, agent, owner request; docs-scenarios run 44883784401):
+- [x] TODO-152 (added 2026-11-21, agent, owner request; docs-scenarios run 44883784401):
   **`InferencePropZeroOneInflatedBetaRegr` returns NA with no warning for exact 1s without 0s and an uncentred
   covariate.**
   Ids: ds-proportion-44883784401-f4.
@@ -2966,6 +2980,24 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
   TRUE (stale flag). Fix: standardize covariates inside the joint fit and back-transform, drop an empty boundary
   submodel, warn when the SE is still unavailable, and keep the flag consistent. Done when: raw and centred
   covariates give the same CI on the repro's seeds 1-6 and `is_nonestimable()` agrees with the CI.
+  - **Done 2026-11-28 (agent):** root cause: with no exact 0s the zero submodel is empty and its MLE is at the
+    boundary; with raw age the optimizer got there by driving the age slope to about -4 (linear predictor -75 to
+    -300), that block of the observed information collapsed to ~1e-33, the C++ LU declared the joint information
+    singular and returned an all-NA `vcov`, although the beta block (the likelihood factorizes, so the information
+    is block diagonal) was fine. Seed 3's stale flag: `compute_estimate()` flagged the NA `vcov` SE while
+    `get_standard_error()` got a finite SE from the observed-information rung. Fix (R only, no C++ change), in
+    `R/EDI/R/inference_proportion_zero_one_inflated_beta.R`: new private `zoib_fit_standardized()` centres and
+    scales covariates for the joint fit and maps params, vcov and information back; holds an empty zero or one
+    submodel fixed at intercept -30, slopes 0; falls back to the inverse of the beta block when the joint inversion
+    fails. `generate_mod()` and the reusable bootstrap worker's fast path both use it (so they still agree
+    exactly). `compute_estimate()` tries the observed-information SE before flagging and warns once per fit when
+    the SE is still unavailable. Repro seeds 1-6: raw and centred CIs agree to <1e-12 and `is_nonestimable()` is
+    FALSE; the estimate matches `betareg` on interior rows to ~5e-5. Test:
+    `R/package_tests/testthat_bulk/test-zoib-uncentred-covariate-ones-without-zeros-ci-and-flag.R` (50 pass); all
+    17 `test-zoib-*.R` pass, including v1.0.7-TODO-98's two. Not changed: the randomization-statistic refits and
+    the likelihood-test null fits (`fit_null`) still use the raw-scale C++ call (raw vs centred score/gradient CIs
+    differ by ~1e-4 there); with neither 0s nor 1s the estimate is still ~1e-4 from `betareg` (optimizer
+    tolerance).
 
 <a id="todo-153"></a>
 <!-- pre-split-id: 1.0.6/369; 2026-11-25 -->
