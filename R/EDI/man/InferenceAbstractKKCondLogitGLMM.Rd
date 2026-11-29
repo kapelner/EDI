@@ -215,6 +215,7 @@ same two bound checks.
   des_obj,
   model_formula = NULL,
   max_abs_reasonable_coef = 50,
+  max_abs_reasonable_treatment_coef = 10,
   max_abs_reasonable_se = 10,
   max_abs_log_sigma = 8,
   verbose = FALSE,
@@ -229,6 +230,9 @@ same two bound checks.
       \item{\code{des_obj}}{A completed \code{Design} object with an incidence or proportion response.}
       \item{\code{model_formula}}{Optional formula for covariate adjustment.}
       \item{\code{max_abs_reasonable_coef}}{Cap for reasonable coefficient estimates.}
+      \item{\code{max_abs_reasonable_treatment_coef}}{Largest believable |treatment log odds ratio|
+(default 10). A fit whose treatment coefficient is larger is reported non-estimable
+(\code{NA}, with one warning) instead of returning a diverged estimate.}
       \item{\code{max_abs_reasonable_se}}{Cap for reasonable treatment standard errors.}
       \item{\code{max_abs_log_sigma}}{Cap for reasonable log random effect variance.}
       \item{\code{verbose}}{Logical. Whether to print progress messages.}
