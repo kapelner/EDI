@@ -278,10 +278,19 @@ def scan_file(path, rel):
     return hits
 
 
+# configure's unity build (EDI_UNITY=1, the default) writes src/unity_NN.cpp, gitignored build
+# output that only #includes the real sources. Skip them: scanning them adds nothing, and the
+# pre-push hook runs these checks alongside its install, which creates and deletes them mid-walk
+# (FileNotFoundError on unity_01.cpp).
+UNITY_SOURCE = re.compile(r"^unity_\d+\.cpp$")
+
+
 def iter_sources(src_dir):
     for root, dirs, files in os.walk(src_dir):
         dirs.sort()
         for f in sorted(files):
+            if UNITY_SOURCE.match(f):
+                continue
             if f.endswith(SOURCE_EXTS):
                 yield os.path.join(root, f), os.path.relpath(os.path.join(root, f), src_dir)
 
