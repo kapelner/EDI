@@ -1623,7 +1623,7 @@ Inference = R6::R6Class("Inference",
 			keep = sort(unique(c(required_cols, rank_cols)))
 			if (!length(keep)) keep = seq_len(ncol(X_mat))
 			# Same drop order as the old R-QR pivot (kept columns in design order,
-			# last first): the non-convergence walk below (v1.0.7-TODO-200) is unchanged.
+			# last first): the non-convergence walk below (v1.1.0-TODO-277) is unchanged.
 			removable = rev(setdiff(keep, required_cols))
 			best_attempt = attempt_fit(keep)
 			rank_attempt = best_attempt

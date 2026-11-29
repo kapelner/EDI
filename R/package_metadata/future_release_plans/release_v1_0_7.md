@@ -3859,7 +3859,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     - `STAR` `InferenceContinLin`: ~230 s per case (rand 138 s, boot 88 s), 94% in `qr_reduce_preserve_cols_cpp` on
       every draw: v1.0.7-TODO-199 (15 remaining timeout rows).
     - `tanf` incidence GLMs: quasi-separation from post-assignment covariates makes the hardened column-drop loop run
-      ~40 non-converging fits per draw (LogRegr rand 252 s, boot 228 s): v1.0.7-TODO-200 (30 remaining rows).
+      ~40 non-converging fits per draw (LogRegr rand 252 s, boot 228 s): v1.1.0-TODO-277 (30 remaining rows).
     - Imputation is not the cause on either: it runs once per (trial, outcome) in the runner's parent before the
       forks (127 s on `STAR` `readk`, 20 s on `tanf`), never per call or per resample.
     Still timing out at 120 s and citing only this TODO, all slow fits rather than bugs found: `InferenceSurvivalDepCensTransformRegr`
@@ -4245,6 +4245,19 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     is not reported as converged by the LBFGS path" expects `converged = FALSE` from the warm start (460900, 0, 0), but
     L-BFGS (old and new) escapes it and reaches the glm MLE, correctly reported converged; that expectation is stale.
     Tick after the owner's next build, when the new test passes against the installed `EDI.so`.
+  - 2026-11-29, later (agent, owner approved the compiles): the owner's two rebuilds still failed the new test (L-BFGS
+    0.910 / NaN even from the glm MLE), although the scratchpad swap passed. Second cause, a **GCC 15.2 miscompile**:
+    with `-O2` or higher plus `-fno-math-errno` (the owner's R `CXXFLAGS`; CRAN's default `-O2` keeps math-errno),
+    `log_pnorm_upper()`'s old form, `std::log(0.5 * fast_erfc(x / sqrt 2))` for |x| < 6 with a `fast_log_pnorm(-x)`
+    fallback, came out wrong (-9.698 for log(1 - Phi(4.055)), true -10.595) once inlined into the objective loop
+    next to `log_pnorm_lower()`. Whether it triggers depends on the surrounding code (the unity group, or adding one
+    exported debug function, changed it), which is why the swap passed. A 25-line standalone program reproduces it
+    with plain `g++ -O2 -fno-math-errno`; `-O0`/`-O1`, `-fno-builtin`, `-fsanitize=undefined` and clang 
+    are correct, and valgrind finds nothing. Fix: `log_pnorm_lower/upper()` now call `fast_log_pnorm()` directly
+    (relative error under 3e-14 over |x| <= 30 with the failing flags). Verified in a scratchpad copy of unity group
+    07 and standalone, both compiled with the owner's flags: L-BFGS slope 0.675935, `neg_ll` 57.69822, converged; the 21
+    probit test files give 381 pass, 1 fail (the stale saturated-start test above). Nothing else in `src/` uses that
+    guard-plus-fallback pattern. Tick after the owner's next build.
 
 <a id="todo-199"></a>
 
@@ -4302,7 +4315,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
       `$pivot` / `qr_reduce_full_rank_cpp(` uses outside an allowlist).
     - Left as is (B): `try_cached_reduced_design_keep()` / `qr(X)$rank == ncol(X)` full-rank checks (OLS, risk diff,
       KK OLS one-lik, quantile, ZOIB, bootstrap rank certificates), the non-convergence walks (hardened dropper loop
-      and the negbin progressive drop; v1.0.7-TODO-200), `drop_highly_correlated_cols()` (correlation threshold, not
+      and the negbin progressive drop; v1.1.0-TODO-277), `drop_highly_correlated_cols()` (correlation threshold, not
       rank), the design-side covariate model matrix (`drop_linearly_dependent_cols()` without required columns; no
       intercept or treatment to keep, and changing it changes allocation), the perfect-predictor and
       treatment-identifiability checks, the randomization residualisation `qr.resid()`, `helper_optimal_shared.R`
@@ -4359,7 +4372,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
       `read2` 17.3 s, `math2` 13.5 s, `read3` 12.0 s, `math3` 11.5 s. All 8 outcomes are now under 120 s. (`readk` and
       `read1` were timed directly: their corpus units hit `EDI.rdb` missing while the owner's 16:46 reinstall ran.)
     - `tanf` `InferenceIncidLogRegr` with the new kernel: rand 236 s, boot 204 s (was 252 s / 228 s); it goes through
-      the hardened dropper's refit walk (v1.0.7-TODO-200), so this kernel barely moves it.
+      the hardened dropper's refit walk (v1.1.0-TODO-277), so this kernel barely moves it.
     - Installed EDI: the owner's reinstall of 2026-11-29 16:46 already contains the new `.cpp` (the installed kernel
       keeps 119 columns on the 4,000-row check case; the old one kept 6); any older install needs the owner's own
       rebuild. The crash-corpus baseline rows citing v1.0.7-TODO-199 should be rebased against an install with this
@@ -4370,37 +4383,6 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
       `RcppExports`, so it needs a rebuild), use tol in place of eps * max(n, k + 1) in the residual test (against
       ||r|| / ||x|| to match R's per-column `qr()` rule, or ||r|| / max_norm), `setThreshold(tol)` on the residual
       QR, then drop the R prune in `edi_reduce_preserve_cols()`.
-
-<a id="todo-200"></a>
-
-- [ ] TODO-200 (added 2026-11-29, agent; found by v1.0.7-TODO-184): **Under quasi-separation the hardened GLM fit drops
-  one column per refit until it gives up, ~40 logistic fits per draw, on every randomization and bootstrap draw.**
-  `tanf` (`success`, n = 2,346, 16 covariates, 12.9% missing, imputed matrix 44 columns) carries post-assignment
-  columns (`recert_status`, `denial_reason`, `date_of_recert`, `recert_status_dcas`) that almost determine the outcome;
-  EDI drops the exact predictor (`recert_statusProcessed`, `edi_perfect_predictor_warning`) but the rest still
-  quasi-separate. Run alone on one core (`--cores 1 --timeout 600`): `InferenceIncidLogRegr` estimate 5.2 s, rand p
-  (r = 49) 252 s, bootstrap (B = 49) 228 s; `InferenceIncidBinomialIdentityRiskDiff` rand 226 s, boot 310 s;
-  `InferenceIncidGCompRiskDiff` 175 s / 175 s; `InferenceIncidGCompRiskRatio` rand 188 s. So these timeouts are
-  per-fit cost, not contention. Rprof: 99% in `fast_logistic_regression_cpp` under
-  `private$fit_with_hardened_qr_column_dropping()` (`R/EDI/R/inference_all_abstract.R` ~L1493). A trace of one draw
-  shows fits at p = 44, 43, 42, ... 26 ..., each 0.2-0.37 s, `converged = FALSE`, max |beta| 1e4 to 3e5: the loop
-  removes one pivot column per attempt and refits, and since no subset converges it walks the whole column list (130
-  logistic fits for r = 3). Nothing is remembered across draws, so every draw repeats the walk. Imputation runs once
-  per (trial, outcome) in the runner's parent (20 s on `tanf`), not per call or per resample.
-  - Options: stop the walk early (a cap on attempts, or drop the columns with diverging coefficients in one step),
-    reuse the full-sample fit's final keep set as the first attempt on each draw, or refuse quasi-separated fits with a
-    warning. Which result the class should report is a statistical choice; the speed fix alone is not.
-  - Repro: `Rscript R/package_tests/real_data_crash_corpus.R --datasets tanf --classes InferenceIncidLogRegr --cores 1 --timeout 600`.
-  - Corpus at the 120 s limit (2026-11-29 rebase): `InferenceIncidProbitRegr` on `tanf` now finishes (rand 53 s, boot
-    43 s); `LogRegr`, `ModifiedPoisson`, `GCompRiskDiff`, `GCompRiskRatio`, `LogBinomial` and
-    `BinomialIdentityRiskDiff` still time out (30 baseline rows cite this TODO).
-  - Done when: a quasi-separated draw costs a bounded number of fits (a test counts them on synthetic data), and the
-    `tanf` corpus cases finish within 120 s or refuse with a reason.
-  - Subsumed 2026-11-29 by v1.0.7-TODO-213 (one covariate-drop implementation): this TODO is that plan's step M2
-    (cache the point fit's keep set for every draw, a fit budget per draw). Mechanism found by the audit: bootstrap
-    draws rerun the walk from the full design on every resample (28.8 fits per draw vs 0.9 on a synthetic separated
-    design, n = 600, p = 30), and randomization draws do the same whenever the point fit failed (`best_X_colnames`
-    stays NULL). Close it with TODO-213's M2.
 
 <a id="todo-201"></a>
 
@@ -4639,35 +4621,6 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     frailty normal, KK BAI and KK LWA Cox IVWC classes, `contracts_mixins.R` and `inference_class_registry.R`.
   - Done when: those classes get the behavior from a component or mixin instead, the class is deleted, and the
     registry, contracts, golden and wiring tests pass.
-
-<a id="todo-213"></a>
-
-- [ ] TODO-213 (added 2026-11-29, agent, owner request): **The "fit unstable -> drop covariates and refit" step has
-  no single implementation: at least seven loops with different triggers, orders, thresholds and endpoints, and no
-  user control.** Plan and full inventory:
-  [`covariate_drop_on_instability.md`](../new_feature_plans/v1_0_7/covariate_drop_on_instability.md).
-  - Owner request 2026-11-29: "audit the codebase to make sure the numerically unstable -> drop covariate loop is
-    standard throughout and has one implementation with arguments the user can specify."
-  - Found (2026-11-29 audit, read plus timed under `load_all(compile = FALSE)`): the shared
-    `fit_with_hardened_qr_column_dropping()` (53 call sites) takes its trigger from each caller's `fit_ok()` (|coef|
-    caps of 5, 10, 15, 25, 50, 100, 1e4 or none; convergence checked at some sites only) and walks columns in reverse
-    design order, one per refit; g-computation drops the largest |coef|; negbin wrappers drop by reverse QR pivot on
-    errors only; hurdle / KK marginal jump to treatment-only silently; KK classes use correlation ladders.
-  - Wrong output: 26 sites pass `required_cols = 2L`, so the walk's last fit has no intercept (verified: the attempt
-    sequence ends `1+T | T`); two gm sites (`inference_incidence_risk_diff.R` L278, `inference_count_quasipoisson.R`
-    L292) pass none, so the treatment is dropped last. Results depend on column order: on one synthetic separated
-    design (n = 600, 30 covariates) `InferenceIncidLogRegr` gives 0.550 with 0 covariates kept (31 fits) or 0.792 with
-    29 kept (2 fits) depending only on whether the separating column is first or last.
-  - Cost: bootstrap draws rerun the walk on every resample (28.8 fits per draw vs 0.9); subsumes v1.0.7-TODO-200.
-  - Silent: an exhausted walk returns the required-only fit with no warning and 13 callers accept it unchecked.
-  - Plan steps: M1 endpoint fix (`c(1L, 2L)` everywhere, warn on exhaustion) and M2 cache plus fit budget
-    (= v1.0.7-TODO-200) are bug fixes; M3 one helper `edi_fit_with_covariate_drop()` (no result change); M4 the
-    `covariate_drop = edi_covariate_drop_control(...)` constructor argument; M5 move the hand-rolled loops; M6 default
-    drop order `"diagnostic"`; M7 docs (`@param harden` is wrong today).
-  - Owner decision pending: [DECISION-v1.0.7-TODO-213](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-213) (API name and
-    location, default drop order and step, whether defaults may change results, and v1.0.7 vs v1.1.0 for M3-M6).
-  - Done when: every instability drop goes through one helper; a structural test fails on any new hand-rolled drop
-    loop; the section-2 cases of the plan have golden tests; the `tanf` rows of v1.0.7-TODO-200 finish within 120 s.
 
 <a id="todo-214"></a>
 

@@ -3156,3 +3156,59 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     `test-calibration-slow-unit-replicate-cap.R`; a `rand_score` case in `test-calibration-gate-regime-levels.R`; the
     roster check in `test-calibration-class-major-order.R` counts every p-value-only procedure. All 12 calibration and
     registry test files pass (dev EDI via `load_all(compile = FALSE)`).
+
+<a id="todo-277"></a>
+
+- [ ] TODO-277 (moved 2026-11-29 from `release_v1_0_7.md → TODO-213`, owner ruling [DECISION-v1.0.7-TODO-213](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-213): all steps in v1.1.0; originally added 2026-11-29, agent, owner request; absorbs `release_v1_0_7.md → TODO-200`): **The "fit unstable -> drop covariates and refit" step has
+  no single implementation: at least seven loops with different triggers, orders, thresholds and endpoints, and no
+  user control.** Plan and full inventory:
+  [`covariate_drop_on_instability.md`](../new_feature_plans/v1_0_7/covariate_drop_on_instability.md).
+  - Owner request 2026-11-29: "audit the codebase to make sure the numerically unstable -> drop covariate loop is
+    standard throughout and has one implementation with arguments the user can specify."
+  - Found (2026-11-29 audit, read plus timed under `load_all(compile = FALSE)`): the shared
+    `fit_with_hardened_qr_column_dropping()` (53 call sites) takes its trigger from each caller's `fit_ok()` (|coef|
+    caps of 5, 10, 15, 25, 50, 100, 1e4 or none; convergence checked at some sites only) and walks columns in reverse
+    design order, one per refit; g-computation drops the largest |coef|; negbin wrappers drop by reverse QR pivot on
+    errors only; hurdle / KK marginal jump to treatment-only silently; KK classes use correlation ladders.
+  - Wrong output: 26 sites pass `required_cols = 2L`, so the walk's last fit has no intercept (verified: the attempt
+    sequence ends `1+T | T`); two gm sites (`inference_incidence_risk_diff.R` L278, `inference_count_quasipoisson.R`
+    L292) pass none, so the treatment is dropped last. Results depend on column order: on one synthetic separated
+    design (n = 600, 30 covariates) `InferenceIncidLogRegr` gives 0.550 with 0 covariates kept (31 fits) or 0.792 with
+    29 kept (2 fits) depending only on whether the separating column is first or last.
+  - Cost: bootstrap draws rerun the walk on every resample (28.8 fits per draw vs 0.9); absorbs v1.0.7-TODO-200 (below).
+  - Silent: an exhausted walk returns the required-only fit with no warning and 13 callers accept it unchecked.
+  - Plan steps: M1 endpoint fix (`c(1L, 2L)` everywhere, warn on exhaustion) and M2 cache plus fit budget
+    (= v1.0.7-TODO-200) are bug fixes; M3 one helper `edi_fit_with_covariate_drop()` (no result change); M4 the
+    `covariate_drop = edi_covariate_drop_control(...)` constructor argument; M5 move the hand-rolled loops; M6 default
+    drop order `"diagnostic"`; M7 docs (`@param harden` is wrong today).
+  - Decided 2026-11-29 (owner): every recommendation (one `covariate_drop = edi_covariate_drop_control(...)` constructor argument, default order `"diagnostic"`, defaults may change results, GLM / incidence / count first) and all of M1-M7 in v1.1.0; see [DECISION-v1.0.7-TODO-213](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-213).
+  - Done when: every instability drop goes through one helper; a structural test fails on any new hand-rolled drop
+    loop; the section-2 cases of the plan have golden tests; the `tanf` rows (formerly v1.0.7-TODO-200) finish within 120 s.
+  - Absorbed v1.0.7-TODO-200 (added 2026-11-29, agent; found by v1.0.7-TODO-184): **Under quasi-separation the hardened GLM fit drops
+  one column per refit until it gives up, ~40 logistic fits per draw, on every randomization and bootstrap draw.**
+  `tanf` (`success`, n = 2,346, 16 covariates, 12.9% missing, imputed matrix 44 columns) carries post-assignment
+  columns (`recert_status`, `denial_reason`, `date_of_recert`, `recert_status_dcas`) that almost determine the outcome;
+  EDI drops the exact predictor (`recert_statusProcessed`, `edi_perfect_predictor_warning`) but the rest still
+  quasi-separate. Run alone on one core (`--cores 1 --timeout 600`): `InferenceIncidLogRegr` estimate 5.2 s, rand p
+  (r = 49) 252 s, bootstrap (B = 49) 228 s; `InferenceIncidBinomialIdentityRiskDiff` rand 226 s, boot 310 s;
+  `InferenceIncidGCompRiskDiff` 175 s / 175 s; `InferenceIncidGCompRiskRatio` rand 188 s. So these timeouts are
+  per-fit cost, not contention. Rprof: 99% in `fast_logistic_regression_cpp` under
+  `private$fit_with_hardened_qr_column_dropping()` (`R/EDI/R/inference_all_abstract.R` ~L1493). A trace of one draw
+  shows fits at p = 44, 43, 42, ... 26 ..., each 0.2-0.37 s, `converged = FALSE`, max |beta| 1e4 to 3e5: the loop
+  removes one pivot column per attempt and refits, and since no subset converges it walks the whole column list (130
+  logistic fits for r = 3). Nothing is remembered across draws, so every draw repeats the walk. Imputation runs once
+  per (trial, outcome) in the runner's parent (20 s on `tanf`), not per call or per resample.
+    - Options: stop the walk early (a cap on attempts, or drop the columns with diverging coefficients in one step),
+      reuse the full-sample fit's final keep set as the first attempt on each draw, or refuse quasi-separated fits with a
+      warning. Which result the class should report is a statistical choice; the speed fix alone is not.
+    - Repro: `Rscript R/package_tests/real_data_crash_corpus.R --datasets tanf --classes InferenceIncidLogRegr --cores 1 --timeout 600`.
+    - Corpus at the 120 s limit (2026-11-29 rebase): `InferenceIncidProbitRegr` on `tanf` now finishes (rand 53 s, boot
+      43 s); `LogRegr`, `ModifiedPoisson`, `GCompRiskDiff`, `GCompRiskRatio`, `LogBinomial` and
+      `BinomialIdentityRiskDiff` still time out (30 baseline rows, now citing v1.1.0-TODO-277).
+    - Done when: a quasi-separated draw costs a bounded number of fits (a test counts them on synthetic data), and the
+      `tanf` corpus cases finish within 120 s or refuse with a reason.
+    - Subsumed 2026-11-29 by v1.0.7-TODO-213, now this TODO: it is the plan's step M2
+      (cache the point fit's keep set for every draw, a fit budget per draw). Mechanism found by the audit: bootstrap
+      draws rerun the walk from the full design on every resample (28.8 fits per draw vs 0.9 on a synthetic separated
+      design, n = 600, p = 30), and randomization draws do the same whenever the point fit failed (`best_X_colnames`
+      stays NULL). Closed by step M2.

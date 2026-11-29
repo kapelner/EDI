@@ -207,7 +207,7 @@ test_that("the negative-binomial wrappers drop covariates aliased with the inter
 # go through edi_reduce_preserve_cols(). Each allowlisted file says why it may keep one.
 rank_pivot_allowlist = c(
 	"helper_model_matrix.R" = "edi_reduce_preserve_cols() itself (tol prune of the kernel's set) and the design-side covariate model-matrix reduction (no intercept or treatment column to keep)",
-	"helper_glm_fit.R" = "negative-binomial non-convergence walk: drop order only, after the kernel's rank reduction (v1.0.7-TODO-200 topic)",
+	"helper_glm_fit.R" = "negative-binomial non-convergence walk: drop order only, after the kernel's rank reduction (v1.1.0-TODO-277 topic)",
 	"helper_robust_regression.R" = "port of MASS summary.rlm: reads coefficients in pivot order, drops nothing",
 	"helper_optimal_shared.R" = "optimal-design projection: undoes the pivot of R, drops nothing",
 	"inference_incidence_KK_cond_logit.R" = "locates the treatment coefficient in a glm's pivoted QR for its variance, drops nothing",

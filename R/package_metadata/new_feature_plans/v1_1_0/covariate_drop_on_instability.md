@@ -1,11 +1,23 @@
 # Covariate Drop on Numerical Instability: One Implementation, User-Settable
 
-> **Release:** v1.0.7-TODO-213 (`../../future_release_plans/release_v1_0_7.md`). Owner request 2026-11-29: "audit
-> the codebase to make sure the numerically unstable -> drop covariate loop is standard throughout and has one
-> implementation with arguments the user can specify." This file is the audit (written 2026-11-29, agent) plus a
-> design proposal. No package code was changed by it.
+> **Release:** v1.1.0-TODO-277 (`../../future_release_plans/release_v1_1_0.md`), moved 2026-11-29 from v1.0.7-TODO-213
+> by owner ruling. Owner request 2026-11-29: "audit the codebase to make sure the numerically unstable -> drop
+> covariate loop is standard throughout and has one implementation with arguments the user can specify." This file is
+> the audit (written 2026-11-29, agent) plus a design proposal. No package code was changed by it.
 >
-> **Subsumes:** v1.0.7-TODO-200 (the ~40-fit walk per draw on `tanf`). Its "Done when" becomes step M2 below.
+> **Subsumes:** v1.0.7-TODO-200 (the ~40-fit walk per draw on `tanf`), moved into v1.1.0-TODO-277 the same day. Its
+> "Done when" becomes step M2 below.
+>
+> **Ruled 2026-11-29 (owner), [DECISION-v1.0.7-TODO-213](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-213):**
+> every agent recommendation, with all steps in v1.1.0:
+> - Choice 1 (a): one constructor argument on every inference class, `covariate_drop = edi_covariate_drop_control(...)`
+>   (also accepting `FALSE`), plus `get_covariate_drop_info()`.
+> - Choice 2 (a): default `order = "diagnostic"`, `step = "implicated"`; `order = "reverse_design"` with bisection
+>   available.
+> - Choice 3 (a): the new defaults may change current results, in one step (M6) with NEWS, calibration slices and a
+>   corpus refresh; GLM / incidence / count families first.
+> - Choice 4: all of M1-M7 in v1.1.0 (not the M1-M2-in-v1.0.7 split). Until then v1.0.7 ships today's walk, including
+>   the no-intercept endpoint and the per-draw re-walk; the `tanf` corpus timeouts stay cited to v1.1.0-TODO-277.
 >
 > **Depends on / related:**
 > - v1.0.7-TODO-199 / v1.0.7-TODO-203 / DECISION-v1.0.7-TODO-203: exact rank deficiency already goes through one
@@ -15,11 +27,6 @@
 >   call) and DECISION-v1.0.7-TODO-188 (CoxPH: a diverged *nuisance* coefficient does not make the treatment effect
 >   NA). Both are rulings this plan must keep.
 > - v1.0.7-TODO-202 (a `tol` for the rank kernel) is independent.
->
-> **Entry-rule note:** `release_v1_0_7.md`'s entry rule puts new user-facing options in v1.1.0. The bug parts
-> (M1-M3: wrong final model when `required_cols = 2L`, order-dependent results, unbounded per-draw cost) fit v1.0.7.
-> The user-facing arguments (M4) need the owner's exception, as TODO-185's `sequential_imputation` got; see
-> DECISION-v1.0.7-TODO-213.
 
 ## 1. What the audit found, in one paragraph
 
@@ -333,7 +340,7 @@ style).
   answer as the one-at-a-time walk whenever "passes" is monotone in the prefix (it is not guaranteed; the walk itself is
   not monotone either, and the plan records the bisection's choice as the definition).
 - **Caps:** `max_dropped` (default `Inf`, i.e. down to the required columns) and `max_fits` (default 10). The fit
-  budget bounds every draw; it is the "bounded number of fits" of v1.0.7-TODO-200's Done-when.
+  budget bounds every draw; it is the "bounded number of fits" of v1.0.7-TODO-200's Done-when (now in v1.1.0-TODO-277).
 - **Endpoint:** the required-columns fit (intercept plus treatment, plus strata or random-effect structure the class
   requires), as DECISION-v1.0.7-TODO-183 ruled for RobustPoisson. `fallback = "required_only"` (default) or
   `fallback = "na"` (return NA with reason `covariate_drop_exhausted` instead of a treatment-only fit). If the

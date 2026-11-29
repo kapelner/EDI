@@ -32,7 +32,6 @@ Last updated 2026-11-29.
 | [DECISION-v1.1.0-TODO-218](#DECISION-v1.1.0-TODO-218) | [v1.1.0-TODO-218](release_v1_1_0.md) | Should the stratified delete-1 jackknife replace leave-one-stratum-out for every `"block"` unit? |
 | [DECISION-v1.1.0-TODO-174b](#DECISION-v1.1.0-TODO-174b) | [v1.1.0-TODO-174](release_v1_1_0.md) | ZIP `~1`: make the robust score / LR / gradient its default too (reopens DECISION-v1.1.0-TODO-216)? |
 | [DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1) | [v1.1.0-TODO-1](release_v1_1_0.md) | The v1.1.0 Phase 0 decision batch (ten cascading plan decisions) |
-| [DECISION-v1.0.7-TODO-213](#DECISION-v1.0.7-TODO-213) | [v1.0.7-TODO-213](release_v1_0_7.md#todo-213) | One covariate-drop-on-instability helper: API name and place, default drop order and step, may defaults change results, which release? |
 | [DECISION-v1.0.7-TODO-201](#DECISION-v1.0.7-TODO-201) | [v1.0.7-TODO-201](release_v1_0_7.md#todo-201) | DepCensTransform has no MLE when the censored log-times are fit exactly (Sleuth3::ex0431): rule the NA correct, refuse up front, or fit something else? |
 | [DECISION-v1.0.7-TODO-188b](#DECISION-v1.0.7-TODO-188b) | [v1.0.7-TODO-188](release_v1_0_7.md#todo-188) | CoxPH on left- / interval-censored data (icenReg path): apply the treatment-only divergence rule there too? |
 | [DECISION-v1.0.7-TODO-159](#DECISION-v1.0.7-TODO-159) | [v1.0.7-TODO-159](release_v1_0_7.md#todo-159) | Weibull `~1` model-based tests oversized from omitted covariates: accept the rows as inherent, or add robust tests? |
@@ -323,57 +322,6 @@ Last updated 2026-11-29.
 - **Raised:** release file scoping, 2026-08-18.
 
 ## v1.0.7
-
-<a id="DECISION-v1.0.7-TODO-213"></a>
-### DECISION-v1.0.7-TODO-213: One covariate-drop-on-instability helper: API name and place, default drop order and step, may defaults change results, and which release?
-
-- **TODO:** [v1.0.7-TODO-213](release_v1_0_7.md#todo-213): **The "fit unstable -> drop covariates and refit" step has
-  no single implementation.** Plan:
-  [`covariate_drop_on_instability.md`](../new_feature_plans/v1_0_7/covariate_drop_on_instability.md).
-- **Context:** exact rank drops are unified (`edi_reduce_preserve_cols()`, DECISION-v1.0.7-TODO-203). Instability drops
-  are not: the shared `fit_with_hardened_qr_column_dropping()` (53 sites) gets its trigger from each caller and walks
-  columns in reverse design order, one per refit, with no fit budget and no cache; at least six hand-rolled loops use
-  other orders (largest |coef| in g-computation, reverse QR pivot in the negbin wrappers, all-at-once treatment-only in
-  hurdle / KK marginal, correlation ladders in the KK classes). Nothing is user-settable beyond `harden`, which ~80
-  classes do not expose. The bug parts (no-intercept endpoint at 26 sites, the per-draw re-walk of v1.0.7-TODO-200,
-  silent exhausted walks) are fixed by steps M1-M2 whatever is chosen here.
-- **Evidence (2026-11-29, agent; plan section 2):** synthetic Bernoulli design, n = 600, 30 covariates, outcome
-  separated by one covariate. `InferenceIncidLogRegr`: separator first -> 31 fits, 0 covariates kept, estimate 0.550;
-  separator last -> 2 fits, 29 kept, 0.792. `InferenceIncidGCompRiskDiff` (largest |coef| first) on the first layout: 2
-  fits, 29 kept. Bootstrap: 28.8 fits per draw vs 0.9 on clean data.
-- **Choice 1, API name and place.**
-  (a) One constructor argument on every inference class, `covariate_drop = edi_covariate_drop_control(drop, order,
-  step, max_dropped, max_fits, max_abs_coef, max_abs_se, min_rcond, fallback, cache_in_draws, warn)`, also accepting
-  `FALSE`; plus `get_covariate_drop_info()`. Follows how EDI exposes `harden`, `max_abs_reasonable_coef` and (per
-  DECISION-v1.0.7-TODO-185) `sequential_imputation`. One edit per initializer (~100 of them).
-  (b) Flat constructor arguments (`covariate_drop_order`, `max_covariates_dropped`, ...). Five-plus arguments on ~100
-  signatures; each later field is another signature change.
-  (c) A package option (`options(EDI.covariate_drop = ...)`). Cheapest, but EDI has no options for model behaviour and
-  the TODO-185 ruling moved away from a global option; results would depend on session state.
-  (d) Per-method arguments (`compute_estimate(..., covariate_drop =)`). The point fit and the draws must share one
-  model, so a per-call setting invites point / draw mismatch. Not recommended.
-- **Choice 2, default drop order and step.**
-  (a) `order = "diagnostic"`, `step = "implicated"`: drop the covariates whose coefficient diverged (or, for an SE /
-  singular-information failure, the largest variance inflation) in one step; reverse design order only when the fit
-  gave no coefficients. Column-order invariant; usually 2 fits.
-  (b) Keep reverse design order, but bisect (about log2(p) fits; 6 instead of up to 44 on `tanf`). Same model as today
-  where the pass / fail pattern is monotone; still order-dependent.
-  (c) Keep today's one-at-a-time walk, only add the cache and a fit budget (`max_fits = 10`).
-  (d) `"all"`: straight to treatment-only on any failure (the hurdle style). Simple, discards every covariate.
-- **Choice 3, may the new defaults change current results?**
-  (a) Yes, in one release step (M6) with a NEWS entry, calibration slices for the classes that move and a corpus
-  baseline refresh. Affects only fits that drop today.
-  (b) No: ship the helper with defaults that reproduce today per class (`reverse_design` / `one` for the shared
-  routine, `diagnostic` for g-computation, `all` for hurdle), make (a) opt-in, revisit in v1.1.0.
-- **Choice 4, release.** (a) All of M1-M7 in v1.0.7 as an owner exception to the entry rule (as TODO-185 got).
-  (b) M1-M2 (bug fixes) in v1.0.7; M3-M7 (refactor, new API, default change) in v1.1.0.
-- **Constraints any option keeps:** DECISION-v1.0.7-TODO-183 (RobustPoisson ends at treatment-only, warns every call,
-  draws use the point fit's columns) and DECISION-v1.0.7-TODO-188 (CoxPH: only the treatment coefficient decides
-  estimability) become settings of the helper, not exceptions to it.
-- **Recommendation (agent):** Choice 1 (a); Choice 2 (a), with (b) available as `order = "reverse_design"`; Choice 3
-  (a) for the GLM / incidence / count families first, since today's order picks the model by column position; Choice 4
-  (b) unless the owner wants the API in 1.0.7.
-- **Raised:** 2026-11-29, by the agent auditing the covariate-drop loops (owner request of that day).
 
 <a id="DECISION-v1.0.7-TODO-201"></a>
 ### DECISION-v1.0.7-TODO-201: DepCensTransform has no MLE when the censored log-times are fit exactly: rule the NA correct, refuse up front, or fit something else?
