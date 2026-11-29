@@ -855,7 +855,7 @@
 "InferenceIncidKKCondLogitGLMMIVWC::compute_rand_two_sided_pval","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","compute_rand_two_sided_pval",10,TRUE,TRUE,1,2,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceIncidKKCondLogitGLMMIVWC::compute_subsampling_confidence_interval","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","compute_subsampling_confidence_interval",10,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceIncidKKCondLogitGLMMIVWC::compute_subsampling_two_sided_pval","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","compute_subsampling_two_sided_pval",10,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
-"InferenceIncidKKCondLogitGLMMIVWC::initialize","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","initialize",8,TRUE,TRUE,1,2,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
+"InferenceIncidKKCondLogitGLMMIVWC::initialize","r6_public_method","InferenceIncidKKCondLogitGLMMIVWC","initialize",9,TRUE,TRUE,1,2,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceIncidKKCondLogitGLMMOneLik::approximate_bayesian_bootstrap_distribution_beta_hat_T","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","approximate_bayesian_bootstrap_distribution_beta_hat_T",4,TRUE,TRUE,2,6,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceIncidKKCondLogitGLMMOneLik::approximate_bootstrap_distribution_beta_hat_T","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","approximate_bootstrap_distribution_beta_hat_T",5,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceIncidKKCondLogitGLMMOneLik::approximate_rand_bootstrap_distribution_beta_hat_T","r6_public_method","InferenceIncidKKCondLogitGLMMOneLik","approximate_rand_bootstrap_distribution_beta_hat_T",9,TRUE,TRUE,3,9,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
@@ -924,7 +924,7 @@
 "InferenceIncidKKCondLogitOneLik::compute_rand_confidence_interval","r6_public_method","InferenceIncidKKCondLogitOneLik","compute_rand_confidence_interval",7,TRUE,TRUE,4,12,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceIncidKKCondLogitOneLik::compute_subsampling_confidence_interval","r6_public_method","InferenceIncidKKCondLogitOneLik","compute_subsampling_confidence_interval",10,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceIncidKKCondLogitOneLik::compute_subsampling_two_sided_pval","r6_public_method","InferenceIncidKKCondLogitOneLik","compute_subsampling_two_sided_pval",10,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
-"InferenceIncidKKCondLogitOneLik::initialize","r6_public_method","InferenceIncidKKCondLogitOneLik","initialize",4,TRUE,TRUE,1,1,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
+"InferenceIncidKKCondLogitOneLik::initialize","r6_public_method","InferenceIncidKKCondLogitOneLik","initialize",5,TRUE,TRUE,1,1,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceIncidKKGCompRiskDiff::approximate_bayesian_bootstrap_distribution_beta_hat_T","r6_public_method","InferenceIncidKKGCompRiskDiff","approximate_bayesian_bootstrap_distribution_beta_hat_T",4,TRUE,TRUE,2,6,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceIncidKKGCompRiskDiff::approximate_bootstrap_distribution_beta_hat_T_generic","r6_public_method","InferenceIncidKKGCompRiskDiff","approximate_bootstrap_distribution_beta_hat_T_generic",5,TRUE,TRUE,2,6,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceIncidKKGCompRiskDiff::approximate_rand_bootstrap_distribution_beta_hat_T","r6_public_method","InferenceIncidKKGCompRiskDiff","approximate_rand_bootstrap_distribution_beta_hat_T",9,TRUE,TRUE,3,9,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
