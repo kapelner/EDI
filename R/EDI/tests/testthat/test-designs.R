@@ -116,7 +116,7 @@ test_that("Design asserts equal block sizes", {
 	des$overwrite_all_subject_assignments(c(1, 0, 1, 0, 1, 0, 1, 0))
 	des$add_all_subject_responses(c(1, 0, 1, 0, 1, 1, 0, 0))
 
-	expect_true(des$assert_equal_block_sizes())
+	expect_true(des$.__enclos_env__$private$assert_equal_block_sizes())
 
 	des_bad <- DesignFixedBlocking$new(
 		strata_cols = "stratum",
@@ -129,7 +129,7 @@ test_that("Design asserts equal block sizes", {
 	des_bad$overwrite_all_subject_assignments(c(1, 0, 1, 0, 1, 0, 1, 0))
 	des_bad$add_all_subject_responses(c(1, 0, 1, 0, 1, 1, 0, 0))
 
-	expect_error(des_bad$assert_equal_block_sizes(), "same number of subjects")
+	expect_error(des_bad$.__enclos_env__$private$assert_equal_block_sizes(), "same number of subjects")
 })
 
 test_that("DesignFixedBlocking draw_ws_raw() randomizes within the explicit m blocks, not covariate-derived strata", {

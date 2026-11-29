@@ -238,6 +238,15 @@ Higgins, M. J., Sävje, F., and Sekhon, J. S. (2016). "Improving massive
 <ul>
   <li><a href='../../EDI/html/DesignFixedBlockedCluster.html#method-DesignFixedBlockedCluster-set_m'><code>DesignFixedBlockedCluster$set_m()</code></a></li>
 </ul>
+</details>
+<details><summary>+ inherited public methods from DesignFixedBlocking</summary>
+<ul>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-add_all_subject_matched_pair_ids'><code>DesignFixedBlocking$add_all_subject_matched_pair_ids()</code></a></li>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-get_block_ids'><code>DesignFixedBlocking$get_block_ids()</code></a></li>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-is_blocking_design'><code>DesignFixedBlocking$is_blocking_design()</code></a></li>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-is_complete_blocking_design'><code>DesignFixedBlocking$is_complete_blocking_design()</code></a></li>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-summarize_blocks'><code>DesignFixedBlocking$summarize_blocks()</code></a></li>
+</ul>
 </details>}}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-DesignFixedOptimalBlocks-supports_batch_w_pregeneration"></a>}}

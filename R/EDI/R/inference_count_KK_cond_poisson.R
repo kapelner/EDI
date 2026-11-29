@@ -874,17 +874,6 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 				private$compute_basic_match_data()
 			}
 		},
-		# Generic-`self$`-aliased overrides for InferenceAsympLik's (harvested
-		# as the LikelihoodTests component) generic likelihood-test dispatch --
-		# see this Source's header comment. Called by this class's own
-		# "design-conservative" compute_score/lik_ratio/gradient_* overrides
-		# below in place of the `super$...()` calls the old R6 ladder used.
-		compute_score_confidence_interval_generic = InferenceAsympLik$public_methods$compute_score_confidence_interval,
-		compute_lik_ratio_confidence_interval_generic = InferenceAsympLik$public_methods$compute_lik_ratio_confidence_interval,
-		compute_gradient_confidence_interval_generic = InferenceAsympLik$public_methods$compute_gradient_confidence_interval,
-		compute_score_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_score_two_sided_pval,
-		compute_lik_ratio_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_lik_ratio_two_sided_pval,
-		compute_gradient_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_gradient_two_sided_pval,
 		#' @description Compute the one-likelihood hurdle-Poisson treatment-effect
 		#'   estimate by fitting the combined count likelihood and caching the
 		#'   treatment log-rate coefficient for related p-value and interval methods.
@@ -919,21 +908,21 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 		compute_score_confidence_interval = function(alpha = 0.05){
 			private$shared_combined_hurdle()
 			.kk_count_conservative_ci(self, private, alpha,
-				self$compute_score_confidence_interval_generic(alpha = alpha), "score")
+				private$compute_score_confidence_interval_generic(alpha = alpha), "score")
 		},
 		#' @description Computes a design-conservative likelihood-ratio confidence interval.
 		#' @param alpha Significance level.
 		compute_lik_ratio_confidence_interval = function(alpha = 0.05){
 			private$shared_combined_hurdle()
 			.kk_count_conservative_ci(self, private, alpha,
-				self$compute_lik_ratio_confidence_interval_generic(alpha = alpha), "lik_ratio")
+				private$compute_lik_ratio_confidence_interval_generic(alpha = alpha), "lik_ratio")
 		},
 		#' @description Computes a design-conservative gradient confidence interval.
 		#' @param alpha Significance level.
 		compute_gradient_confidence_interval = function(alpha = 0.05){
 			private$shared_combined_hurdle()
 			.kk_count_conservative_ci(self, private, alpha,
-				self$compute_gradient_confidence_interval_generic(alpha = alpha), "gradient")
+				private$compute_gradient_confidence_interval_generic(alpha = alpha), "gradient")
 		},
 		#' @description Compute the configured asymptotic two-sided p-value for the
 		#'   one-likelihood hurdle-Poisson treatment coefficient, delegating to the
@@ -948,21 +937,21 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 		compute_score_two_sided_pval = function(delta = 0){
 			private$shared_combined_hurdle()
 			.kk_count_conservative_pval(self, private, delta,
-				self$compute_score_two_sided_pval_generic(delta = delta), "score")
+				private$compute_score_two_sided_pval_generic(delta = delta), "score")
 		},
 		#' @description Computes a design-conservative likelihood-ratio p-value.
 		#' @param delta Null treatment effect value.
 		compute_lik_ratio_two_sided_pval = function(delta = 0){
 			private$shared_combined_hurdle()
 			.kk_count_conservative_pval(self, private, delta,
-				self$compute_lik_ratio_two_sided_pval_generic(delta = delta), "lik_ratio")
+				private$compute_lik_ratio_two_sided_pval_generic(delta = delta), "lik_ratio")
 		},
 		#' @description Computes a design-conservative gradient p-value.
 		#' @param delta Null treatment effect value.
 		compute_gradient_two_sided_pval = function(delta = 0){
 			private$shared_combined_hurdle()
 			.kk_count_conservative_pval(self, private, delta,
-				self$compute_gradient_two_sided_pval_generic(delta = delta), "gradient")
+				private$compute_gradient_two_sided_pval_generic(delta = delta), "gradient")
 		},
 		#' @description Compute the Wald confidence interval for the one-likelihood
 		#'   hurdle-Poisson treatment coefficient. When the model standard error is
@@ -1003,6 +992,17 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 		# declares the collision so the KKPassThrough-supplied version wins.
 	),
 	private = list(
+		# Generic-`self$`-aliased overrides for InferenceAsympLik's (harvested
+		# as the LikelihoodTests component) generic likelihood-test dispatch --
+		# see this Source's header comment. Called by this class's own
+		# "design-conservative" compute_score/lik_ratio/gradient_* overrides
+		# below in place of the `super$...()` calls the old R6 ladder used.
+		compute_score_confidence_interval_generic = InferenceAsympLik$public_methods$compute_score_confidence_interval,
+		compute_lik_ratio_confidence_interval_generic = InferenceAsympLik$public_methods$compute_lik_ratio_confidence_interval,
+		compute_gradient_confidence_interval_generic = InferenceAsympLik$public_methods$compute_gradient_confidence_interval,
+		compute_score_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_score_two_sided_pval,
+		compute_lik_ratio_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_lik_ratio_two_sided_pval,
+		compute_gradient_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_gradient_two_sided_pval,
 		cached_mod = NULL,
 		use_rcpp = TRUE,
 		max_abs_reasonable_coef = 1e4,
@@ -1686,15 +1686,15 @@ InferenceCountKKHurdlePoissonOneLik = define_inference_class(
 			"compute_wald_confidence_interval",
 			"compute_wald_two_sided_pval",
 			"get_supported_testing_types", "set_testing_type",
-			"compute_score_confidence_interval_generic",
-			"compute_lik_ratio_confidence_interval_generic",
-			"compute_gradient_confidence_interval_generic",
-			"compute_score_two_sided_pval_generic",
-			"compute_lik_ratio_two_sided_pval_generic",
-			"compute_gradient_two_sided_pval_generic",
 			"approximate_bootstrap_distribution_beta_hat_T"
 		),
 		private = c(
+			"compute_gradient_two_sided_pval_generic",
+			"compute_lik_ratio_two_sided_pval_generic",
+			"compute_score_two_sided_pval_generic",
+			"compute_gradient_confidence_interval_generic",
+			"compute_lik_ratio_confidence_interval_generic",
+			"compute_score_confidence_interval_generic",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
@@ -1771,14 +1771,6 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 			}
 			private$init_kk_passthrough(des_obj)
 		},
-		# Generic-`self$`-aliased overrides -- see this Source's header
-		# comment (same pattern as CountKKHurdlePoissonOneLikLikelihoodSource).
-		compute_score_confidence_interval_generic = InferenceAsympLik$public_methods$compute_score_confidence_interval,
-		compute_lik_ratio_confidence_interval_generic = InferenceAsympLik$public_methods$compute_lik_ratio_confidence_interval,
-		compute_gradient_confidence_interval_generic = InferenceAsympLik$public_methods$compute_gradient_confidence_interval,
-		compute_score_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_score_two_sided_pval,
-		compute_lik_ratio_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_lik_ratio_two_sided_pval,
-		compute_gradient_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_gradient_two_sided_pval,
 		#' @description Compute the conditional-Poisson one-likelihood treatment
 		#'   estimate by fitting the combined matched/reservoir likelihood and caching
 		#'   the treatment log-rate coefficient for related likelihood-test methods.
@@ -1837,48 +1829,56 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 		compute_score_confidence_interval = function(alpha = 0.05){
 			private$shared_combined_cpoisson(estimate_only = FALSE)
 			.kk_count_conservative_ci(self, private, alpha,
-				self$compute_score_confidence_interval_generic(alpha = alpha), "score")
+				private$compute_score_confidence_interval_generic(alpha = alpha), "score")
 		},
 		#' @description Computes a design-adjusted likelihood-ratio confidence interval.
 		#' @param alpha Numeric. Significance level (default 0.05).
 		compute_lik_ratio_confidence_interval = function(alpha = 0.05){
 			private$shared_combined_cpoisson(estimate_only = FALSE)
 			.kk_count_conservative_ci(self, private, alpha,
-				self$compute_lik_ratio_confidence_interval_generic(alpha = alpha), "lik_ratio")
+				private$compute_lik_ratio_confidence_interval_generic(alpha = alpha), "lik_ratio")
 		},
 		#' @description Computes a design-adjusted gradient confidence interval.
 		#' @param alpha Numeric. Significance level (default 0.05).
 		compute_gradient_confidence_interval = function(alpha = 0.05){
 			private$shared_combined_cpoisson(estimate_only = FALSE)
 			.kk_count_conservative_ci(self, private, alpha,
-				self$compute_gradient_confidence_interval_generic(alpha = alpha), "gradient")
+				private$compute_gradient_confidence_interval_generic(alpha = alpha), "gradient")
 		},
 		#' @description Computes a design-adjusted score p-value.
 		#' @param delta Numeric. Null treatment effect value (default 0).
 		compute_score_two_sided_pval = function(delta = 0){
 			private$shared_combined_cpoisson(estimate_only = FALSE)
 			.kk_count_conservative_pval(self, private, delta,
-				self$compute_score_two_sided_pval_generic(delta = delta), "score")
+				private$compute_score_two_sided_pval_generic(delta = delta), "score")
 		},
 		#' @description Computes a design-adjusted likelihood-ratio p-value.
 		#' @param delta Numeric. Null treatment effect value (default 0).
 		compute_lik_ratio_two_sided_pval = function(delta = 0){
 			private$shared_combined_cpoisson(estimate_only = FALSE)
 			.kk_count_conservative_pval(self, private, delta,
-				self$compute_lik_ratio_two_sided_pval_generic(delta = delta), "lik_ratio")
+				private$compute_lik_ratio_two_sided_pval_generic(delta = delta), "lik_ratio")
 		},
 		#' @description Computes a design-adjusted gradient p-value.
 		#' @param delta Numeric. Null treatment effect value (default 0).
 		compute_gradient_two_sided_pval = function(delta = 0){
 			private$shared_combined_cpoisson(estimate_only = FALSE)
 			.kk_count_conservative_pval(self, private, delta,
-				self$compute_gradient_two_sided_pval_generic(delta = delta), "gradient")
+				private$compute_gradient_two_sided_pval_generic(delta = delta), "gradient")
 		}
 		# approximate_bootstrap_distribution_beta_hat_T's old eval(body(...))
 		# restatement dropped as a verified no-op (same argument as
 		# CountKKHurdlePoissonOneLikLikelihoodSource above).
 	),
 	private = list(
+		# Generic-`self$`-aliased overrides -- see this Source's header
+		# comment (same pattern as CountKKHurdlePoissonOneLikLikelihoodSource).
+		compute_score_confidence_interval_generic = InferenceAsympLik$public_methods$compute_score_confidence_interval,
+		compute_lik_ratio_confidence_interval_generic = InferenceAsympLik$public_methods$compute_lik_ratio_confidence_interval,
+		compute_gradient_confidence_interval_generic = InferenceAsympLik$public_methods$compute_gradient_confidence_interval,
+		compute_score_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_score_two_sided_pval,
+		compute_lik_ratio_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_lik_ratio_two_sided_pval,
+		compute_gradient_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_gradient_two_sided_pval,
 		cached_mod = NULL,
 		max_abs_reasonable_coef = 1e4,
 		# Lesson 5 (see CountKKHurdlePoissonOneLikLikelihoodSource): this
@@ -1991,12 +1991,10 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 			}
 			X_stack = rbind(pairs_part, reservoir_part)
 			if (nrow(X_stack) == 0L) return(integer(0))
-			qr_res = qr(X_stack)
-			if (is.finite(qr_res$rank) && qr_res$rank < ncol(X_stack)){
-				keep = qr_res$pivot[seq_len(qr_res$rank)]
-				if (!(1L %in% keep)) keep = c(1L, keep)
-				if (!(2L %in% keep)) keep = c(2L, keep)
-				keep = sort(unique(keep))
+			# v1.0.7-TODO-199: shared kernel, intercept and treatment required.
+			reduced = edi_reduce_preserve_cols(X_stack, c(1L, 2L), treatment_col = 2L, self = self, private = private)
+			if (isTRUE(reduced$rank_deficient)){
+				keep = sort(unique(c(1L, 2L, reduced$keep)))
 				return(keep[keep > 2L] - 2L)
 			}
 			seq_len(p)
@@ -2092,12 +2090,10 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 			X_fit = X_full
 			j_treat = 2L
 			if (ncol(X_full) > 2L){
-				qr_full = qr(X_full)
-				r_full = qr_full$rank
-				if (is.finite(r_full) && r_full < ncol(X_full)){
-					keep = qr_full$pivot[seq_len(r_full)]
-					if (!(2L %in% keep)) keep = c(2L, keep)
-					keep = sort(unique(keep))
+				# v1.0.7-TODO-199: shared kernel, intercept and treatment required.
+				reduced = edi_reduce_preserve_cols(X_full, c(1L, 2L), treatment_col = 2L, self = self, private = private)
+				if (isTRUE(reduced$rank_deficient)){
+					keep = sort(unique(c(2L, reduced$keep)))
 					X_fit = X_full[, keep, drop = FALSE]
 					j_match = which(colnames(X_fit) == "w_r_v")
 					if (length(j_match) > 0L) j_treat = j_match[1L]
@@ -2474,15 +2470,15 @@ InferenceCountKKCondPoissonOneLik = define_inference_class(
 			"compute_wald_confidence_interval",
 			"compute_wald_two_sided_pval",
 			"get_supported_testing_types", "set_testing_type",
-			"compute_score_confidence_interval_generic",
-			"compute_lik_ratio_confidence_interval_generic",
-			"compute_gradient_confidence_interval_generic",
-			"compute_score_two_sided_pval_generic",
-			"compute_lik_ratio_two_sided_pval_generic",
-			"compute_gradient_two_sided_pval_generic",
 			"approximate_bootstrap_distribution_beta_hat_T"
 		),
 		private = c(
+			"compute_gradient_two_sided_pval_generic",
+			"compute_lik_ratio_two_sided_pval_generic",
+			"compute_score_two_sided_pval_generic",
+			"compute_gradient_confidence_interval_generic",
+			"compute_lik_ratio_confidence_interval_generic",
+			"compute_score_confidence_interval_generic",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",

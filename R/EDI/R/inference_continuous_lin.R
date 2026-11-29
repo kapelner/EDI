@@ -161,10 +161,13 @@ InferenceContinLin = define_inference_class(
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
 			}
 			private$shared()
-			ci = private$compute_z_or_t_ci_from_s_and_df(alpha)
-			# v1.0.7-TODO-181: an unavailable estimate or HC2 standard error is NA with a warning.
+			# v1.0.7-TODO-181: an unavailable estimate or HC2 standard error is NA with a warning
+			# (checked first, so the warning names this fit's reason; v1.0.7-TODO-183).
+			ci = if (edi_wald_inputs_usable(private$cached_values$beta_hat_T, private$cached_values$s_beta_hat_T)) {
+				private$compute_z_or_t_ci_from_s_and_df(alpha)
+			} else NA_real_
 			if (any(!is.finite(ci))) {
-				return(edi_wald_unavailable_na(self, private, alpha = alpha, reason = edi_wald_se_na_reason(private), once = FALSE))
+				return(edi_wald_unavailable_na(self, private, alpha = alpha, reason = edi_wald_se_na_reason(private)))
 			}
 			ci
 		},
@@ -179,9 +182,11 @@ InferenceContinLin = define_inference_class(
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}
 			private$shared()
-			pval = private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+			pval = if (edi_wald_inputs_usable(private$cached_values$beta_hat_T, private$cached_values$s_beta_hat_T)) {
+				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+			} else NA_real_
 			if (!is.finite(pval)) {
-				return(edi_wald_unavailable_na(self, private, reason = edi_wald_se_na_reason(private), once = FALSE))
+				return(edi_wald_unavailable_na(self, private, reason = edi_wald_se_na_reason(private)))
 			}
 			pval
 		}

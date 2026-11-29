@@ -51,9 +51,11 @@ Last updated 2026-11-29.
 | [DECISION-v1.2.0-TODO-36](#DECISION-v1.2.0-TODO-36) | [v1.2.0-TODO-36](release_v1_2_0.md) | calibration campaigns on free GitHub-hosted runners only | undated |
 | [DECISION-v1.2.0-TODO-31](#DECISION-v1.2.0-TODO-31) | [v1.2.0-TODO-31](release_v1_2_0.md) | D1 (b): also accept Eigen-typed source strings (additive); Eigen-only deferred to v2.0.0-TODO-7b | 2026-10-13 |
 | [DECISION-v1.1.0-TODO-275](#DECISION-v1.1.0-TODO-275) | [v1.1.0-TODO-275](release_v1_1_0.md) | C++ safety lint Phase 2: (b) text name resolution in pre-push | 2026-11-29 |
-| [DECISION-v1.1.0-TODO-273b](#DECISION-v1.1.0-TODO-273b) | [v1.1.0-TODO-273](release_v1_1_0.md) | (d) weekly Haiku → Sonnet → Opus cascade over clusters not in the content-hash cache, no cap | 2026-11-29 |
+| [DECISION-v1.1.0-TODO-273b](#DECISION-v1.1.0-TODO-273b) | [v1.1.0-TODO-273](release_v1_1_0.md) | (d) weekly cascade over clusters not in the content-hash cache, no cap; amended 2026-11-29: Haiku and Sonnet both screen | 2026-11-29 |
 | [DECISION-v1.1.0-TODO-273a](#DECISION-v1.1.0-TODO-273a) | [v1.1.0-TODO-273](release_v1_1_0.md) | (b) issue plus one PR applying the mechanical decision-file fixes; contradictions stay in the issue | 2026-11-29 |
+| [DECISION-v1.1.0-TODO-272h](#DECISION-v1.1.0-TODO-272h) | [v1.1.0-TODO-272](release_v1_1_0.md) | (a) every exported class documents its own `$new()`, incl. args from components/abstract parents | 2026-11-29 |
 | [DECISION-v1.1.0-TODO-272g](#DECISION-v1.1.0-TODO-272g) | [v1.1.0-TODO-272](release_v1_1_0.md) | (a) keep help-page links to Inference's abstract placeholder methods | 2026-11-29 |
+| [DECISION-v1.1.0-TODO-272f](#DECISION-v1.1.0-TODO-272f) | [v1.1.0-TODO-272](release_v1_1_0.md) | (a) make the `*_generic` aliases and assert guards private; only the CMH pair stays allowlisted | 2026-11-29 |
 | [DECISION-v1.1.0-TODO-272](#DECISION-v1.1.0-TODO-272) | [v1.1.0-TODO-272](release_v1_1_0.md) | (b) paired-override rules run in pre-push too (and in the weekly audit) | 2026-11-26 |
 | [DECISION-v1.1.0-TODO-269](#DECISION-v1.1.0-TODO-269) | [v1.1.0-TODO-269](release_v1_1_0.md) | (d) cap slow-list classes only (300 s / 300 replicates), on now | 2026-11-24 |
 | [DECISION-v1.1.0-TODO-267b](#DECISION-v1.1.0-TODO-267b) | [v1.1.0-TODO-267](release_v1_1_0.md) | (a) + (d): no randomization CI for the KK CLMM classes; their randomization p-value refuses `delta != 0` | 2026-11-24 |
@@ -75,11 +77,17 @@ Last updated 2026-11-29.
 | [DECISION-v1.1.0-TODO-48](#DECISION-v1.1.0-TODO-48) | [v1.1.0-TODO-48](release_v1_1_0.md) | portable build by default everywhere; `EDI_PORTABLE=0` opt-in | 2026-10-14 |
 | [DECISION-v1.1.0-TODO-15c](#DECISION-v1.1.0-TODO-15c) | [v1.1.0-TODO-15c](release_v1_1_0.md) | full hard `dead` -> `uncensored` rename, no compat alias | 2026-08-19 |
 | [DECISION-v1.1.0-TODO-1a](#DECISION-v1.1.0-TODO-1a) | [v1.1.0-TODO-1](release_v1_1_0.md) | Cox-family randomization CI: refuse, like the stratified class | 2026-09-06 |
+| [DECISION-v1.0.7-TODO-203](#DECISION-v1.0.7-TODO-203) | [v1.0.7-TODO-203](release_v1_0_7.md#todo-203) | (a) design order at every column-reduction site, plus a once-per-object warning when the treatment is not identified from the covariates | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-190](#DECISION-v1.0.7-TODO-190) | [v1.0.7-TODO-190](release_v1_0_7.md#todo-190) | new bootstrap flag `reimpute_missing_vals_each_resample`, default FALSE (resamples keep the original imputation) | 2026-11-26 |
+| [DECISION-v1.0.7-TODO-190b](#DECISION-v1.0.7-TODO-190b) | [v1.0.7-TODO-190](release_v1_0_7.md#todo-190) | (a): the BCa jackknife re-imputes each leave-out under `reimpute_missing_vals_each_resample = TRUE` (current behaviour) | 2026-11-29 |
+| [DECISION-v1.0.7-TODO-188](#DECISION-v1.0.7-TODO-188) | [v1.0.7-TODO-188](release_v1_0_7.md#todo-188) | (b) plus a warning: only the treatment coefficient decides estimability; a diverged nuisance coefficient gets the estimate, a generalized-inverse Wald SE (NA if unstable) and `edi_coxph_nuisance_diverged_warning` | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-185](#DECISION-v1.0.7-TODO-185) | [v1.0.7-TODO-185](release_v1_0_7.md#todo-185) | incremental imputation is the sequential designs' default; `sequential_imputation` / `imputation_refit_proportion` (0.25) constructor arguments | 2026-11-27 |
+| [DECISION-v1.0.7-TODO-182](#DECISION-v1.0.7-TODO-182) | [v1.0.7-TODO-182](release_v1_0_7.md#todo-182) | (a): once per call everywhere; every public call that returns a procedure NA warns, no per-object "already warned" flag; resampling inner loops stay silent | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-184](#DECISION-v1.0.7-TODO-184) | [v1.0.7-TODO-184](release_v1_0_7.md#todo-184) | (b): real-data crash corpus per-case limit 120 s; `--n-max` stays 2,000 | 2026-11-29 |
+| [DECISION-v1.0.7-TODO-183](#DECISION-v1.0.7-TODO-183) | [v1.0.7-TODO-183](release_v1_0_7.md#todo-183) | (b) ending in (c): a non-converged `InferenceCountRobustPoisson` point fit is refit through the bootstrap refit's hardened column drop, down to treatment-only; every public call warns which covariates were dropped | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-180](#DECISION-v1.0.7-TODO-180) | [v1.0.7-TODO-180](release_v1_0_7.md#todo-180) | (a) accept: the small-arm quantile Wald cells get accepted rows citing their TODO (also covers v1.0.7-TODO-163); quantreg "nid" SE unchanged | 2026-11-27 |
 | [DECISION-v1.0.7-TODO-169](#DECISION-v1.0.7-TODO-169) | [v1.0.7-TODO-169](release_v1_0_7.md#todo-169) | (a): the calibration study gives `InferenceOrdinalCauchitRegr` (and, extended the same day, `InferenceOrdinalKKCLMMCauchit`) latent-Cauchy data (`CAL_DGP_BY_CLASS`); no package change | 2026-11-27 |
+| [DECISION-v1.0.7-TODO-145](#DECISION-v1.0.7-TODO-145) | [v1.0.7-TODO-145](release_v1_0_7.md#todo-145) | (b): new constructor argument `max_abs_reasonable_treatment_coef` (default 10) in the KK cond-logit OneLik and KK GLMM classes | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-137](#DECISION-v1.0.7-TODO-137) | [v1.0.7-TODO-137](release_v1_0_7.md#todo-137) | (b): negate HurdlePoisson's printed `hurdle:` rows so both hurdle classes print P(Y > 0) as documented | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-133](#DECISION-v1.0.7-TODO-133) | [v1.0.7-TODO-133](release_v1_0_7.md#todo-133) | (a): keep the 1e-300 lower p-value floor in the Combined Evidence Cauchy combination; upper cap stays 1 - 1e-4 | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-102](#DECISION-v1.0.7-TODO-102) | [v1.0.7-TODO-102](release_v1_0_7.md#todo-102) | trials above 5,000 rows subsampled to 2,000; control vs first other arm; percentile bootstrap; explained NAs are nonestimable | 2026-11-26 |
@@ -666,7 +674,8 @@ Last updated 2026-11-29.
   (a typo such as `calibraton`), class keys naming no class in the run, and checks a named class does not declare all
   error rather than fall back to the default; the report prints each overridden cell with its source. Value form: a single number sets the `failure` cutoff
   (`warning` keeps its default); a named vector sets either or both, `calibration = c(warning = 0.10, failure = 0.01)`;
-  the names must be exactly `warning` / `failure`, and a `warning` cutoff more severe than `failure` (in the check's
+  the names must be exactly `warning` / `failure` (amended 2026-11-29 by
+  [DECISION-v1.3.0-TODO-5c](#DECISION-v1.3.0-TODO-5c): `min_effect` is also accepted for p-value checks), and a `warning` cutoff more severe than `failure` (in the check's
   declared direction) errors. Every class has a key in the declared defaults (all 103, owner 2026-11-27; this superseded a
   same-day "missing key = no checks" rule), and the completeness test requires one for every class. **Default values (owner, 2026-11-27):**
   the table in `model_diagnostics_framework.md` §2A, for all 103 classes; every p-value check defaults to
@@ -873,6 +882,13 @@ Last updated 2026-11-29.
   (c) weekly, all Sonnet.
 - **Revisit if:** Haiku's recall on the Phase 0 hand-labelled clusters and planted fixtures is too low (fall back to
   (a)), or the measured weekly cost runs well above the ~$9-29 estimate.
+- **Amended 2026-11-29 (owner): both screens.** Every changed unit is screened by Haiku 5.5 **and** Sonnet 5.5,
+  independently; the union of their candidates goes to one Sonnet 5.5 verify, then Opus 5.5 rules. Evidence (agent
+  trial the same day, Claude Code subagents standing in for the API, 3 batches = 120 units of v1.0.5-v1.2.0): of the
+  22 distinct real contradictions the two screens found together, Haiku's screen raised 14 (~64%) and Sonnet's 19
+  (~86%); 3 were raised only by Haiku. Estimated extra cost about $6 a week (both screens: about $13 for a full pass,
+  $6-7 a typical week, at list prices; still to be measured on a real API run). Plan "As built", "First cascade
+  trials".
 
 <a id="DECISION-v1.1.0-TODO-273a"></a>
 ### DECISION-v1.1.0-TODO-273a: Plan-consistency audit: report in an issue only, or also open a PR applying the mechanical fixes?
@@ -901,6 +917,49 @@ Last updated 2026-11-29.
 - **Revisit if:** the PR conflicts with other sessions' edits to the decision files most weeks, or a mechanical fix
   turns out to need judgment.
 
+<a id="DECISION-v1.1.0-TODO-272h"></a>
+### DECISION-v1.1.0-TODO-272h: The component and mixin constructors are now documented: close this decision?
+
+- **TODO:** [v1.1.0-TODO-272](release_v1_1_0.md): **Weekly class-architecture audit.**
+- **Context:** `test-rd-component-methods-linked.R` checks that each help-page link points at a section describing
+  the function the class actually runs (shared rule in `R/r6_method_link_rules.R`, used by `R/fast_roxygenize.R` and
+  the test). On 2026-11-29 27 classes (e.g. InferenceIncidLogRegr, InferenceOrdinalPropOddsRegr,
+  InferenceSurvivalKKLWACoxPHIVWC) had `initialize()` allowlisted, because their constructor comes from a component
+  or mixin with no roxygen section and the old link to `Inference$initialize` described other arguments. 16
+  `is_blocking_design` / `is_matching_design` rows on BlockingStructure / MatchingStructure hosts were in the same state.
+- **Done 2026-11-29 (owner's instruction to document the public methods, i.e. option (a)):** the constructors and the
+  two design predicates now have help sections (`@R6method DesignFixedBlocking$is_blocking_design` and
+  `DesignFixedBinaryMatch$is_matching_design`; the components' `initialize()` blocks), and every class links to the
+  section for the code it runs. The allowlist has no `initialize`, `is_blocking_design` or `is_matching_design` row
+  left; the test passes.
+- **Options:** (a) close this decision as done (move to COMPLETED_DECISIONS.md). (b) keep it open, e.g. to review the
+  new constructor help text first.
+- **Recommendation (agent):** (a).
+- **Raised:** 2026-11-29, by the Rd link-target test agent. Rewritten 2026-11-29 by Claude after the docs were written.
+- **Ruling:** (a) document every exported class's constructor on its own help page, including the arguments of a
+  constructor written in a component or an abstract parent; no constructor docs for abstract classes themselves
+  (users never call their `$new()`). 2026-11-29, owner ("do (a)"; "make sure the abstract initializer params are
+  documented in the concrete class below").
+- **Why:** No reason recorded beyond the instruction above.
+- **Done 2026-11-29 (Claude, on top of the earlier 18):** a check of all 133 exported class pages found 9 still had no
+  `$new()` section. Seven got `@R6method <Class>$initialize` blocks (InferenceBaiAdjustedTKK21,
+  InferenceIncidGCompRiskRatio, InferenceIncidKKGCompRiskRatio, InferenceOrdinalAdjCatLogitRegr,
+  InferenceOrdinalCloglogRegr, InferenceOrdinalContRatioRegr, InferenceOrdinalStereotypeLogitRegr). The two plain
+  `R6::R6Class(inherit = <abstract>)` children (InferenceIncidKKModifiedPoisson from InferenceAbstractKKMarginalIncid,
+  InferenceIncidKKCondLogitGLMMIVWC from InferenceAbstractKKCondLogitGLMM) got a documented pass-through
+  `initialize` with the parent's exact arguments, since `@R6method` cannot attach to an R6-inherited method; this is
+  the pattern InferenceIncidKKCondLogitGLMMOneLik already used. The four cumulative-link ordinal pages lost their
+  hand-written "Constructor" section, which the generated `$new()` section duplicated, along with its now-false note
+  about an inherited `Inference$new()` entry. The same check also found 25 `#'` blocks written on pinned
+  (non-function) methods, which roxygen had attached to the next method: on 19 class pages `$new()` (or another
+  section) opened with another method's text, sometimes internal developer rationale, and
+  InferenceOrdinalPairedSignTest / InferencePropGCompMeanDiff listed arguments their constructor does not take. Those blocks are now plain comments.
+  `test-rd-exported-class-constructor-documented.R` guards all three: every exported page has its own `$new()`, its
+  Arguments match its usage, and no `#'` block sits on a pinned method.
+- **Rejected:** (b) keep the constructors allowlisted, or review the help text before closing.
+- **Revisit if:** a new exported class composes its constructor from a component with no `$new()` section (the
+  new test fails).
+
 <a id="DECISION-v1.1.0-TODO-272g"></a>
 ### DECISION-v1.1.0-TODO-272g: Should a class's help page link to `Inference`'s abstract `stop()` contract for a method the class implements?
 
@@ -919,6 +978,53 @@ Last updated 2026-11-29.
   which it already does (`r6_abstract_contract()` in `R/r6_method_link_rules.R`), so no code change was needed.
 - **Rejected:** (b) strict rule, dropping the ~140 links.
 - **Revisit if:** preferring an exact page over the contract (when one exists) is taken up as a follow-up.
+
+<a id="DECISION-v1.1.0-TODO-272f"></a>
+### DECISION-v1.1.0-TODO-272f: 24 internal methods are still public with no help page: make them private, or keep them allowlisted?
+
+- **TODO:** [v1.1.0-TODO-272](release_v1_1_0.md): **Weekly class-architecture audit.**
+- **Context:** component-spliced methods were missing from their classes' help pages. `R/fast_roxygenize.R` now
+  gives each one a section on its host page, or links it to the page that documents the same code, and
+  `R/EDI/tests/testthat/test-rd-component-methods-linked.R` fails on any public method with neither. On 2026-11-29
+  the 64 allowlisted pairs that are user-facing got roxygen help text (blocking-design accessors such as
+  `get_block_ids` and `summarize_blocks`, `get_standard_error`, the ordinal and gcomp methods, the zero-augmented
+  count bootstrap and jackknife methods, `compute_rand_two_sided_pval` on the KK GEE classes, and others), and the
+  two broken pages (InferenceIncidKKNewcombeRiskDiff, InferenceSurvivalKKWeibullMarginal) were fixed. Two generator
+  changes made those sections render: methods of an ancestor without its own page are lifted onto the first
+  descendant that has one, and a documented flat list of functions is treated like a component's public list.
+- **What is left:** `rd_component_methods_unlinked_allowlist.csv` holds 24 rows, all internal plumbing, none
+  user-facing:
+  - the 19 `*_generic` aliases (e.g. `compute_asymp_confidence_interval_generic`), pinned so a class override can
+    still call the component's version;
+  - the guards `assert_blocking_design`, `assert_equal_block_sizes`, `assert_matching_design`;
+  - `get_cmh_se_w_mat` / `inject_cmh_se_w_mat` (CMH weight-cache plumbing; read by InferenceIncidCMH through the
+    design object and written by the simulation framework, so they would need another access path if made private).
+- **Options:**
+  - (a) make the 19 aliases and 3 guards private (a public-API change: NEWS entry); the allowlist keeps only the CMH
+    pair.
+  - (b) document the 24 as internal on their source classes; no API change, the allowlist empties.
+  - (c) keep the 24 allowlisted; the test still blocks any new undocumented public method.
+- **Also open from the 2026-11-28 update:** the by-name fallback links only when the target has the same code or the
+  class's method is a thin wrapper around it (`r6_thin_wrapper_calls()` in `R/fast_roxygenize.R`); the strict rule
+  (identical formals and body, or a direct `super$` / `$public_methods$` call) would keep none of those links. Keep
+  the wider wrapper rule, or strict?
+- **Recommendation (agent):** (a) for the 19 aliases and 3 guards, after confirming no outside callers (none in
+  vignettes, inst or python/); keep the wider wrapper rule.
+- **Raised:** 2026-11-27, by the help-page agent for v1.1.0-TODO-272. Rewritten 2026-11-29 by Claude after the 64
+  public methods were documented.
+- **Ruling:** (a), owner, 2026-11-29: make the 19 `*_generic` aliases and the 3 assert guards private, leaving only
+  the two CMH methods on the allowlist.
+- **Why:** No reason recorded.
+- **Rejected:** (b) document the 24 as internal; (c) keep the 24 allowlisted. The separate wrapper-rule question was
+  not ruled on; the wider thin-wrapper rule stays as is.
+- **Done 2026-11-29 (Claude):** the aliases moved from the Source / class public lists to the private ones (callers now
+  use `private$..._generic()`; the incidence g-computation aliases are a new `incidence_gcomp_generic_aliases` list
+  shared with `IncidenceKKGComputationSource`), and `provides_public_methods` / `overrides$public` entries moved to
+  the private side in `contracts_mixins.R` and the class files. The guards moved to `DESIGN_BLOCKING_STRUCTURE_PRIVATE`
+  / `DESIGN_MATCHING_STRUCTURE_PRIVATE`. NEWS entry under Breaking changes. The allowlist now holds only
+  `get_cmh_se_w_mat` / `inject_cmh_se_w_mat`. The generated `package_tests/` API CSVs still list the old public names
+  until `drift_artifacts.sh regenerate` (run by pre-push) refreshes them.
+- **Revisit if:** an outside caller of one of these methods turns up.
 
 <a id="DECISION-v1.1.0-TODO-272"></a>
 ### DECISION-v1.1.0-TODO-272: Run the class-architecture paired-override rules in pre-push too, or only in the weekly audit?
@@ -1330,6 +1436,39 @@ Last updated 2026-11-29.
 
 ## v1.0.7
 
+<a id="DECISION-v1.0.7-TODO-203"></a>
+### DECISION-v1.0.7-TODO-203: Shared column reduction: which columns to keep when the treatment effect is not identified (design order, residual norm, or refuse)?
+
+- **TODO:** [v1.0.7-TODO-203](release_v1_0_7.md#todo-203): **The sites that call `qr_reduce_preserve_cols_cpp` with only the intercept and treatment required pick the other columns by residual norm, so when a covariate is aliased with the treatment plus other covariates, beta_T depends on that choice.**
+- **Question:** after v1.0.7-TODO-199 the migrated sites keep columns in design order (the old `qr()$pivot` choice),
+  while the older kernel callers kept the covariates with the largest residual norm. The two agree except when a
+  covariate set is aliased with the treatment (xw = w + x1), where beta_T is not identified and each rule reports a
+  different number. Which rule, and should the case be flagged?
+- **Options on the table:** (a) design order everywhere (route the older callers through `edi_reduce_preserve_cols()`);
+  (b) residual norm everywhere (changes the classes migrated under v1.0.7-TODO-199 in this case, e.g. QuasiPoisson
+  0.330 to 0.114 on the fixture); (c) detect the case and refuse with a non-estimable reason, or warn and use (a).
+  Agent recommendation: (a) plus the warning from (c).
+- **Ruling:** 2026-11-29, owner: (a), design order everywhere, plus the warning from (c): a classed
+  `edi_treatment_not_identified_warning`, once per object, silent inside resampling; the estimate is still returned.
+- **Why:** No reason recorded (agent recommendation accepted).
+- **Rejected:** (b) residual norm everywhere; refusing the fit in the non-identified case.
+
+<a id="DECISION-v1.0.7-TODO-190b"></a>
+### DECISION-v1.0.7-TODO-190b: Should the BCa acceleration's jackknife re-impute when `reimpute_missing_vals_each_resample = TRUE`?
+
+- **TODO:** [v1.0.7-TODO-190](release_v1_0_7.md#todo-190): **Every rank-deficient bootstrap draw re-runs the covariate imputation.**
+- **Question:** a bootstrap CI of type `"bca"` runs a jackknife for its acceleration constant. Under
+  `reimpute_missing_vals_each_resample = TRUE` that jackknife inherits the setting and re-imputes each leave-out
+  (BCa, B = 12, n = 80: 80 imputations); a standalone jackknife always reuses the full-data imputation. Raised as an
+  open question in the TODO-190 jackknife check (2026-11-26, agent); not previously filed as a pending decision.
+- **Options:** (a) yes, the BCa jackknife follows TRUE (current behaviour); (b) no, the BCa jackknife always reuses the
+  full-data imputation.
+- **Ruling:** 2026-11-29, owner: (a), yes. No code change: this is the behaviour since 2026-11-26, with the
+  jackknife cache keyed `::reimpute` under TRUE so a later default jackknife on the same object is unaffected
+  (pinned in `test-resampling-reimpute-flag-brt-subsampling-m-out-of-n.R`).
+- **Why:** No reason recorded.
+- **Rejected:** (b).
+
 <a id="DECISION-v1.0.7-TODO-190"></a>
 ### DECISION-v1.0.7-TODO-190: Bootstrap resamples with missing covariates: keep the original imputation, or re-impute each resample?
 
@@ -1342,6 +1481,36 @@ Last updated 2026-11-29.
   default `FALSE` (= (a)); `TRUE` re-imputes every resample.
 - **Why:** No reason recorded.
 - **Rejected:** keeping today's mix (re-imputation on rank-deficient draws only).
+
+<a id="DECISION-v1.0.7-TODO-188"></a>
+### DECISION-v1.0.7-TODO-188: CoxPH: report the treatment estimate when only a nuisance coefficient diverges?
+
+- **TODO:** [v1.0.7-TODO-188](release_v1_0_7.md#todo-188): **`InferenceSurvivalCoxPHRegr` returns NA for the treatment effect when only a nuisance covariate's coefficient diverges.**
+- **Question:** `cox_partial_likelihood_coefficients_extreme()` marked the whole fit non-estimable when any coefficient
+  was non-finite or beyond |20|. A covariate whose level has no events (a rare factor level, a missingness indicator)
+  has a monotone partial likelihood in its own coefficient, while the treatment coefficient stays well defined. The
+  same rule guarded the bootstrap-weighted refit (`coxph_weighted_extreme_coefficients`). Report the treatment
+  estimate in that case?
+- **Options on the table:** (a) keep NA for any diverged coefficient (with a warning naming the column; the behavior
+  at the time); (b) apply the rule to the treatment coefficient only, report the estimate and its Wald SE, and warn
+  that a nuisance coefficient diverged (what `survival::coxph` does); (c) drop the diverging covariate(s), refit, and
+  report that fit with a warning (the estimate then adjusts for fewer covariates). Agent recommendation: (c), or (b)
+  with a check that the treatment variance is finite and stable.
+- **Evidence at the time:** the real-data crash corpus, on HEAD 2026-11-26: `cgd` (treatment -1.27 from
+  `survival::coxph`; EDI's converged fit has a `hos.cat` level at 32.3), `supraclavicular` (-0.33 and 1.79;
+  missingness indicators near -22), `frailtypack::reduce` (0.08; `discharge` -20.4), `udca` `varices.dt` (`stage`
+  -23.6). Under (a) all four reported NA.
+- **Ruling:** 2026-11-29, owner: (b) plus a warning. Only the treatment coefficient decides estimability
+  (`cox_partial_likelihood_coefficients_extreme()` judges the treatment coefficient; the weighted refit already
+  judged only the treatment coefficient). When a nuisance coefficient diverges, the treatment estimate is reported and
+  each public call on the fit raises one `edi_coxph_nuisance_diverged_warning` naming the column(s) (once per call,
+  silent in resampling draws). The Wald SE is the treatment entry of the Moore-Penrose generalized inverse of the
+  information matrix (eigen-directions below 1e-9 of the largest eigenvalue dropped), returned only when the
+  treatment has no loading on the dropped directions and the value does not move under a 100-fold tighter
+  tolerance; otherwise the SE is NA with a reason (`coxph_treatment_variance_*`). On the four corpus cases the SE
+  equals `survival::coxph()`'s to about 1e-9 (implemented 2026-11-29, agent).
+- **Why:** the owner: "CoxPH: still report the treatment estimate. Maybe we should issue a warning?"
+- **Rejected:** (a) NA for any diverged coefficient; (c) drop the diverging covariate(s) and refit.
 
 <a id="DECISION-v1.0.7-TODO-185"></a>
 ### DECISION-v1.0.7-TODO-185: Sequential designs with missing covariates: make the incremental imputation the default?
@@ -1360,6 +1529,33 @@ Last updated 2026-11-29.
 - **Evidence at the time:** 50 STAR subjects (28% missing): ~60 s full vs ~10 s incremental, 0 of 50 assignments
   changed; `indo_rct` (n = 602, 3.3% missing): 28.2 / 26.6 s vs 8.5 / 9.1 s (Atkinson / KK14), 23 and 38 of 602
   assignments changed.
+
+<a id="DECISION-v1.0.7-TODO-182"></a>
+### DECISION-v1.0.7-TODO-182: NA warnings: once per call package-wide, or once per fit outside InferenceSurvivalKMDiff?
+
+- **TODO:** [v1.0.7-TODO-182](release_v1_0_7.md#todo-182): **`InferenceSurvivalKMDiff` returns silent NAs on 29 real survival outcomes.**
+- **Question:** the shared helper `edi_wald_unavailable_na()` (`helper_robust_sandwich.R`, flag
+  `wald_unavailable_warned`) and several class-specific NA warnings warned once per fit, so a second call on the same
+  object returned the same `NA` with no warning; the real-data crash corpus (v1.0.7-TODO-102) counted those as silent
+  NAs. The v1.0.7-TODO-182 fix made `InferenceSurvivalKMDiff` warn on every call that returns the NA; every other
+  class kept once per fit. Which convention package-wide?
+- **Options on the table:** (a) once per call everywhere: drop `wald_unavailable_warned` and the per-object flags of
+  the other procedure-NA warnings, so any NA is explained by the call that returns it; scripts that call several
+  methods on one object see more warnings. (b) keep once per fit as the convention and revert KMDiff; the corpus then
+  reads the recorded `procedure_failure_reason` to tell an explained NA from a silent one. (c) leave it as it was
+  (KMDiff per call, the rest per fit). Agent recommendation: (a).
+- **Evidence at the time:** all 29 KMDiff outcomes in the corpus's first run were silent only because of warn-once;
+  v1.0.7-TODO-183's `InferenceIncidLogBinomial` Wald CI rows (8) and `InferenceSurvivalCoxPHRegr` follow-up calls were
+  the same.
+- **Ruling:** 2026-11-29, owner: (a), once per call everywhere. Every public call that returns an NA estimate, CI,
+  p-value or SE because a procedure is unavailable or failed warns on that call, every time; no per-object
+  "already warned" flag. Resampling inner loops (bootstrap, randomization, jackknife, subsampling draws,
+  `active_resampling_operation`) stay silent, and one public call does not repeat the same warning when its internals
+  hit the NA twice (a call-scoped guard, `edi_na_warning_first_in_call()`). Warn-once flags that are not about an NA
+  result (treatment not identified per DECISION-v1.0.7-TODO-203, separation and boundary diagnostics, dropped
+  covariates, cluster independence, Wald substitutions, deprecation and informational notices) are unchanged.
+- **Why:** No reason recorded (agent recommendation accepted).
+- **Rejected:** (b) once per fit package-wide, reverting KMDiff; (c) the mixed state (KMDiff per call, the rest per fit).
 
 <a id="DECISION-v1.0.7-TODO-184"></a>
 ### DECISION-v1.0.7-TODO-184: Real-data crash corpus: raise the per-case limit from 60 s to 120 s once the imputation warm-up is in?
@@ -1410,6 +1606,31 @@ Last updated 2026-11-29.
 - **Revisit if:** a later campaign shows the prob_T 0.2 quantile Wald cells failing their accepted levels, or the SE
   helper is changed for another reason.
 
+<a id="DECISION-v1.0.7-TODO-183"></a>
+### DECISION-v1.0.7-TODO-183: `InferenceCountRobustPoisson`: when the covariate-adjusted fit does not converge, keep the (now explained) NA, or drop covariates as its bootstrap refit already does?
+
+- **TODO:** [v1.0.7-TODO-183](release_v1_0_7.md#todo-183): **Silent NAs on real data, other classes.**
+- **Question:** on `laryngoscope` `failures` (n = 99, 19 covariates) the Poisson fit with all covariates does not
+  converge (quasi-separation: `glm.fit` reports fitted rates numerically 0, coefficients to -26), and the class had no
+  fallback, so the estimate, Wald CI / p-value and bootstrap CI were NA (explained since 2026-11-29 with reason
+  `robust_poisson_fit_not_converged`). The class's own weighted (bootstrap) refit already ran
+  `fit_with_hardened_qr_column_dropping()`; the main fit did not.
+- **Options on the table:** (a) keep the NA with its warning; (b) under `harden`, refit the point fit through the same
+  hardened column drop as the weighted refit, with a covariate-dropped warning; (c) only a treatment-only fallback, as
+  the hurdle classes do. Agent recommendation: (b).
+- **Ruling:** 2026-11-29, owner: (b), ending in (c). When the covariate-adjusted point fit gives no finite treatment
+  coefficient, it is refit with `fit_with_hardened_qr_column_dropping()` (required columns intercept and treatment),
+  dropping covariates one at a time in that routine's order (last first) until a fit converges with a finite
+  treatment coefficient and no coefficient on the separation boundary (`POISSON_WARM_START_COEF_EDGE`); if every
+  covariate goes, the treatment-only fit. The kept columns are stored and used by the Wald CI / p-value, the
+  randomization statistic, the bootstrap workers and the weighted refit. Each public call raises one
+  `edi_covariate_dropped_warning` naming the dropped covariates (reason `full_fit_unusable`, or
+  `treatment_only_fallback`), silent inside resampling. If even the treatment-only fit fails the NA keeps its reason
+  (implemented 2026-11-29, agent).
+- **Why:** the owner: "Drop covariates using the column-drop routine its own bootstrap refit already uses. This will
+  eventually result in (c) treatment only."
+- **Rejected:** (a) keep the NA.
+
 <a id="DECISION-v1.0.7-TODO-169"></a>
 ### DECISION-v1.0.7-TODO-169: Cauchit `~.` likelihood tests oversized only because the study feeds it latent-logistic data: give it cauchit data, accept the rows, or add robust tests?
 
@@ -1438,6 +1659,34 @@ Last updated 2026-11-29.
 - **Extended 2026-11-27 (owner):** the ruling also covers `InferenceOrdinalKKCLMMCauchit`, mapped to the same
   `ordinal_cauchit` dgp in `CAL_DGP_BY_CLASS` (the harness generates no pair or random effect for KK classes, so no
   KK-specific variant is needed).
+
+<a id="DECISION-v1.0.7-TODO-145"></a>
+### DECISION-v1.0.7-TODO-145: KK cond-logit GLMM / reservoir-logit: keep the fixed |treatment log OR| > 10 non-estimable cap, or make it an option?
+
+- **TODO:** [v1.0.7-TODO-145](release_v1_0_7.md#todo-145): **Flagged non-estimable fits return NA (or a 0 estimate) with no warning.**
+- **Context:** on a KK design with no treated events, `InferenceIncidKKCondLogitGLMMOneLik` reported a diverged
+  treatment log odds ratio (about -24.6, and -26.6 on the next call as the warm start drifted) with only the SE
+  flagged: its only coefficient check is `max_abs_reasonable_coef` (default 50, a constructor argument) on all
+  coefficients. The fix (2026-11-29) adds a private `max_abs_reasonable_treatment_coef = 10` to
+  `inference_incidence_KK_cond_logit_glmm_abstract.R` (both the GLMM and the incidence reservoir-logit branches): a
+  larger |treatment coefficient| is non-estimable with reason `joint_likelihood_extreme_treatment_coefficient` and one
+  warning. 10 is the cap `InferenceIncidKKCondLogitOneLik` already uses (`kk_clogit_combined_extreme_treatment_coefficient`).
+  It is not a constructor argument, so a user who raises `max_abs_reasonable_coef` still gets the cap of 10.
+- **Options:** (a) keep the fixed cap of 10 (current); (b) use `min(10, max_abs_reasonable_coef)`, or expose the cap
+  as a constructor argument; (c) replace the cap with a data check (an arm with no events, or all events, among the
+  informative pairs and the reservoir), which has no threshold but misses separation that is not a whole empty arm.
+- **Evidence:** repro in `test-nonestimable-estimate-warns-once-with-reason.R`; the existing GLMM and cond-logit tests
+  pass unchanged with (a). The cap also applies to `InferencePropKKGLMM` (the GLMM branch), where a log-odds
+  treatment effect above 10 is equally implausible.
+- **Recommendation (agent):** (a), consistent with the OneLik class.
+- **Ruling:** 2026-11-29, owner: (b), as a constructor argument: `max_abs_reasonable_treatment_coef`, default 10,
+  with the same name and default in `InferenceIncidKKCondLogitOneLik` (replacing its hard-coded private
+  `max_abs_reasonable_coef = 10`) and in the KK GLMM classes (`InferenceAbstractKKCondLogitGLMM`,
+  `InferenceIncidKKCondLogitGLMMOneLik`, `InferenceIncidKKCondLogitGLMMIVWC`, `InferencePropKKGLMM`). It is independent
+  of `max_abs_reasonable_coef` (no `min()` coupling). Done 2026-11-29.
+- **Why:** owner: "why can't we give the user a option"; then "add the option in both places with same default".
+- **Rejected:** (a) a fixed, non-configurable cap; (c) a data check in place of the cap.
+- **Raised:** 2026-11-29, by the agent fixing v1.0.7-TODO-145.
 
 <a id="DECISION-v1.0.7-TODO-137"></a>
 ### DECISION-v1.0.7-TODO-137: Hurdle summaries: which sign convention for the `hurdle:` rows (P(Y = 0) as HurdlePoisson prints, or P(Y > 0) as both help pages say)?

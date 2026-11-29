@@ -198,6 +198,7 @@ Robins, J. (1986). A new approach to causal inference in
   \itemize{
     \item \href{#method-InferenceIncidKKGCompRiskRatio-approximate_randomization_distribution_beta_hat_T}{\code{InferenceIncidKKGCompRiskRatio$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceIncidKKGCompRiskRatio-supports_rand_pval_for_incidence}{\code{InferenceIncidKKGCompRiskRatio$supports_rand_pval_for_incidence()}}
+    \item \href{#method-InferenceIncidKKGCompRiskRatio-initialize}{\code{InferenceIncidKKGCompRiskRatio$new()}}
     \item \href{#method-InferenceIncidKKGCompRiskRatio-clone}{\code{InferenceIncidKKGCompRiskRatio$clone()}}
   }
 }
@@ -262,9 +263,10 @@ Robins, J. (1986). A new approach to causal inference in
 </details>
 <details><summary>+ inherited public methods from InferenceIncidKKGCompRiskDiff</summary>
 <ul>
+  <li><a href='../../EDI/html/InferenceIncidKKGCompRiskDiff.html#method-InferenceIncidKKGCompRiskDiff-compute_estimate_with_bootstrap_weights'><code>InferenceIncidKKGCompRiskDiff$compute_estimate_with_bootstrap_weights()</code></a></li>
   <li><a href='../../EDI/html/InferenceIncidKKGCompRiskDiff.html#method-InferenceIncidKKGCompRiskDiff-compute_wald_confidence_interval'><code>InferenceIncidKKGCompRiskDiff$compute_wald_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/InferenceIncidKKGCompRiskDiff.html#method-InferenceIncidKKGCompRiskDiff-compute_wald_two_sided_pval'><code>InferenceIncidKKGCompRiskDiff$compute_wald_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceIncidKKGCompRiskDiff.html#method-InferenceIncidKKGCompRiskDiff-initialize'><code>InferenceIncidKKGCompRiskDiff$initialize()</code></a></li>
+  <li><a href='../../EDI/html/InferenceIncidKKGCompRiskDiff.html#method-InferenceIncidKKGCompRiskDiff-get_standard_error'><code>InferenceIncidKKGCompRiskDiff$get_standard_error()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceJackknife</summary>
@@ -348,6 +350,41 @@ values. Runs serially. Default \code{FALSE}.}
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidKKGCompRiskRatio$supports_rand_pval_for_incidence()}
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidKKGCompRiskRatio-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidKKGCompRiskRatio-initialize}{}}}
+\subsection{\code{InferenceIncidKKGCompRiskRatio$new()}}{
+  Initialize KK marginal g-computation inference for the risk ratio of a completed
+  incidence design; prepares the KK match structure used by the cluster-robust sandwich
+  covariance.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidKKGCompRiskRatio$new(
+  des_obj,
+  model_formula = NULL,
+  verbose = FALSE,
+  smart_cold_start_default = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A completed KK \code{Design} object with an incidence response.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+the design object is used and its pre-computed design matrix is reused. If a formula
+is provided, a new design matrix is constructed from the design's imputed covariates.}
+      \item{\code{verbose}}{Whether to print progress messages. Default \code{FALSE}.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by default for the model fit. \code{NULL}
+(default) consults the global cold-start dispatch policy.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A new \code{InferenceIncidKKGCompRiskRatio} object.
   }
 }
 

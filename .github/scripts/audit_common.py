@@ -27,6 +27,7 @@ from pathlib import Path
 NOTES_BRANCH = "audit-notes"
 SONNET = "claude-sonnet-5-5"
 OPUS = "claude-opus-5-5"
+HAIKU = "claude-haiku-5-5"
 
 DEFAULT_SPEC = {
     "name": None,              # folder on audit-notes, label suffix, branch suffix

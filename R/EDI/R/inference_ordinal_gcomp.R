@@ -54,8 +54,9 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 		"Wald"
 	),
 	public = list(
-		#' @description Uses the shared randomization two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
 		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize the ordinal g-computation (G-Comp) inference
 		#'   object for a completed design with an ordinal, uncensored response.
@@ -263,7 +264,11 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 			if (!estimate_only && !is.null(private$cached_values$s_beta_hat_T)) return(invisible(NULL))
 			if (estimate_only && !is.null(private$cached_values$md)) return(invisible(NULL))
 			X_full = private$build_design_matrix()
-			X_fit = X_full[, -1, drop = FALSE]
+			# v1.0.7-TODO-205: reduce like the weighted path below (shared helper,
+			# design order, not-identified warning); the full fit used to run on the
+			# unreduced, possibly aliased matrix.
+			reduced = private$reduce_design_matrix_preserving_treatment(X_full)
+			X_fit = if (!is.null(reduced$X) && identical(as.integer(reduced$j_treat), 2L)) reduced$X[, -1, drop = FALSE] else X_full[, -1, drop = FALSE]
 			j_treat = 1
 			# v1.0.6-TODO-119: shared column-scaling wrapper (see
 			# ordinal_fit_scaled()); the fit, vcov and Fisher information come back

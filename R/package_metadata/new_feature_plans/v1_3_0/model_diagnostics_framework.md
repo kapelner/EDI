@@ -4,7 +4,7 @@
 > (`release_v1_3_0.md → TODO-5..6`). v1.3.0 ships TODO-1 (decided), 2, 4, 5, 6
 > and the Incidence battery (TODO-3). Everything else, the other twelve families
 > of §3B, the §6 visualization layer and the full §2A battery behind every row,
-> is v2.0.0 (TODO-7, TODO-8; `release_v2_0_0.md → TODO-5c`).
+> is v2.0.0 (TODO-7, TODO-8; `release_v2_0_0.md → TODO-6i`).
 >
 > **Depends on:** `InferenceSuite`'s shipped plumbing (registry discovery,
 > per-class failure isolation, `num_cores`, `formulas`, screen/HTML reporting),
@@ -268,7 +268,7 @@ Keys follow §2: the class name without `Inference`, then the check id.
   quantile_crossing, quantile_ties, skew_vs_n, ties_share, zero_cells,
   statistic_computable, statistic_deterministic) or, for the minimum
   checks, *below* it (min_expected_cell, n_at_risk, sparse_categories,
-  n_pairs; variance_positive fails, and variance_component warns, at or below 0). `warning = NA` means the
+  n_pairs; variance_positive fails at or below 0, and variance_component warns at or below 1e-8 relative to the outcome-scale variance (§2B)). `warning = NA` means the
   check has no warning level. Each check declares its direction in the registry.
 - **Gates (§2).** `separation`, `statistic_computable` and
   `statistic_deterministic` are computability checks and gate every output; every other check gates the model-based outputs only (asymptotic,

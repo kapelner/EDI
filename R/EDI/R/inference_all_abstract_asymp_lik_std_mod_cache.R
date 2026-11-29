@@ -180,27 +180,28 @@ InferenceAsympLikStdModCacheNoParamBootstrap = R6::R6Class("InferenceAsympLikStd
 )
 
 # v1.0.7-TODO-145: the full-data treatment estimate is not estimable. One
-# classed warning per object (edi_nonestimable_estimate_warning, also an
+# classed warning (edi_nonestimable_estimate_warning, also an
 # edi_procedure_na_warning; v1.0.6-TODO-191 convention) naming the reason, so
-# the NA estimate is never silent. Silent inside resampling (edi_warn_procedure_na()),
-# and a no-op when self is NULL. The flag lives in cached_values, so a new fit
-# (fresh cache) warns again.
+# the NA estimate is never silent. DECISION-v1.0.7-TODO-182 (a): on every public
+# call that reaches it, once per call (edi_warn_procedure_na()), with no
+# per-object flag. Silent inside resampling, and a no-op when self is NULL.
 #' @keywords internal
 #' @noRd
 edi_warn_nonestimable_estimate_once = function(self, private, reason = NULL, detail = NULL) {
 	if (is.null(self)) return(invisible(FALSE))
 	if (!is.null(private$active_resampling_operation)) return(invisible(FALSE))
-	if (isTRUE(private$cached_values$nonestimable_estimate_warned)) return(invisible(FALSE))
+	# A class-specific warning that already explained this NA estimate in this call (e.g. CoxPH's,
+	# naming the diverged column) marks this key; the generic one would only repeat it.
+	if (!edi_na_warning_first_in_call(self, "edi_nonestimable_estimate_warning|explained")) return(invisible(FALSE))
 	reason = as.character(reason %||% private$cached_values$nonestimable_reason %||% "not_estimable")[1L]
 	warned = edi_warn_procedure_na(self, private, procedure = "estimate", reason = reason,
 		detail = detail %||% edi_nonestimable_estimate_detail(reason),
 		warning_class = "edi_nonestimable_estimate_warning")
-	if (isTRUE(warned)) private$cached_values$nonestimable_estimate_warned = TRUE
 	invisible(warned)
 }
 
 # Caches the NA estimate with its reason (cache_nonestimable_estimate()) and
-# warns once (edi_warn_nonestimable_estimate_once()).
+# warns (edi_warn_nonestimable_estimate_once(), once per call).
 #' @keywords internal
 #' @noRd
 edi_cache_nonestimable_estimate_and_warn = function(self, private, reason, detail = NULL) {
@@ -240,12 +241,19 @@ edi_nonestimable_estimate_detail = function(reason) {
 # self (optional) lets a non-estimable estimate warn (v1.0.7-TODO-145); callers
 # that pass none keep their old silent NA.
 standard_model_cache_shared = function(private, estimate_only = FALSE, self = NULL){
-	if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
-	if (!estimate_only && !is.null(private$cached_values$s_beta_hat_T)) return(invisible(NULL))
 	has_cached_se = !is.null(private$cached_values$s_beta_hat_T) &&
 		length(private$cached_values$s_beta_hat_T) == 1L &&
 		isTRUE(is.finite(private$cached_values$s_beta_hat_T))
-	if (isTRUE(!is.null(private$cached_values$beta_hat_T) && (estimate_only || has_cached_se))) return(invisible(NULL))
+	if ((estimate_only && !is.null(private$cached_values$beta_hat_T)) ||
+			(!estimate_only && !is.null(private$cached_values$s_beta_hat_T)) ||
+			isTRUE(!is.null(private$cached_values$beta_hat_T) && (estimate_only || has_cached_se))) {
+		# DECISION-v1.0.7-TODO-182 (a): a cached non-estimable fit warned when it was fitted; a later public
+		# call that hands back the same cached NA says why again (once per call, silent inside resampling).
+		if (!is.null(self) && !is.finite(private$cached_values$beta_hat_T %||% NA_real_) && isTRUE(private$cached_values$nonestimable)) {
+			edi_warn_nonestimable_estimate_once(self, private)
+		}
+		return(invisible(NULL))
+	}
 	
 	# Abstract function implemented by daughter classes.
 	# Should return a list with 'b' (coeff vector), 'params' (full vector if diff from b),

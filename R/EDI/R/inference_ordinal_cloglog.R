@@ -76,7 +76,7 @@
 # Interim class (documentation demoted to plain comments): only consumed via
 # inference_component_source_parts() below; the composed class is documented on the
 # final define_inference_class() assignment.
-#' @inheritSection InferenceContinOLS Blocking designs
+# @inheritSection InferenceContinOLS Blocking designs
 InferenceOrdinalCloglogRegr = R6::R6Class("InferenceOrdinalCloglogRegr",
 	lock_objects = FALSE,
 	inherit = InferenceAsympLikStdModCache,
@@ -361,27 +361,6 @@ OrdinalCloglogLikelihoodSource = inference_component_source_parts(InferenceOrdin
 #' @seealso \url{https://en.wikipedia.org/wiki/Ordinal_regression}
 #'
 #' @eval rd_small_sample_section("InferenceOrdinalCloglogRegr")
-#' @section Constructor:
-#' \code{InferenceOrdinalCloglogRegr$new(des_obj, model_formula = NULL, verbose = FALSE,
-#' smart_cold_start_default = NULL)}
-#' \describe{
-#'   \item{\code{des_obj}}{A completed \code{Design} object with an ordinal,
-#'     uncensored response.}
-#'   \item{\code{model_formula}}{Optional formula for covariate adjustment. If
-#'     \code{NULL} (default), the formula from the design object is used and its
-#'     pre-computed design matrix is reused. If a formula is provided, a new design
-#'     matrix is constructed from the design's imputed covariates.}
-#'   \item{\code{verbose}}{Whether to print progress messages. Default \code{FALSE}.}
-#'   \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by
-#'     default for the likelihood fit. Explicit starts always override this
-#'     object-level policy. \code{NULL} (default) consults the global cold-start
-#'     dispatch policy.}
-#' }
-#' These are the only arguments. The inherited \code{Inference$new()} entry below
-#' also lists \code{harden} and \code{seed}, but this constructor does not take
-#' them (passing either is an "unused argument" error): the base class's default
-#' \code{harden = TRUE} always applies, and the seed for the resampling methods is
-#' set after construction with \code{$set_seed()}.
 #' @export
 InferenceOrdinalCloglogRegr = define_inference_class(
 	classname = "InferenceOrdinalCloglogRegr",
@@ -450,4 +429,37 @@ NULL
 
 #' @R6method InferenceOrdinalCloglogRegr$compute_rand_two_sided_pval
 #' @template rand-compute-rand-two-sided-pval-params
+NULL
+
+#' @R6method InferenceOrdinalCloglogRegr$compute_estimate_with_bootstrap_weights
+#' @description Refits the complementary log-log cumulative-link model under subject/block
+#'   resampling weights and returns the re-estimated treatment coefficient on the
+#'   cloglog-link scale. Used to build the nonparametric- and Bayesian-bootstrap
+#'   distributions of the treatment effect. The fit is a weighted-likelihood
+#'   surrogate (\code{weighted_ordinal_bootstrap_surrogate_fit()}) on the
+#'   design columns kept by the full fit, not a full refit from a cold start.
+#'   No standard error is computed (the standard error and degrees of freedom
+#'   are always \code{NA}); if the surrogate fit fails or gives a non-finite
+#'   estimate the replicate's estimate is \code{NA}.
+#' @return The weighted treatment coefficient, or \code{NA_real_} on failure.
+#' @param subject_or_block_weights Numeric vector of resampling weights, one per
+#'   subject or resampling block (expanded to one weight per row internally).
+#' @param estimate_only Accepted for interface compatibility; no standard error is
+#'   computed for a bootstrap replicate regardless of this flag.
+NULL
+
+# DECISION-v1.1.0-TODO-272h: this class's constructor comes from a component or abstract
+# parent documented on another page, so its arguments are documented here too.
+#' @R6method InferenceOrdinalCloglogRegr$initialize
+#' @description Initialize a cumulative complementary log-log inference object for a completed design
+#'   with an ordinal, uncensored response. Does not fit the model; the fit is deferred to
+#'   the first call that needs it (for example \code{compute_estimate()}).
+#' @param des_obj A completed \code{Design} object with an ordinal, uncensored response.
+#' @param model_formula Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+#'   the design object is used and its pre-computed design matrix is reused. If a formula
+#'   is provided, a new design matrix is constructed from the design's imputed covariates.
+#' @param verbose Whether to print progress messages. Default \code{FALSE}.
+#' @param smart_cold_start_default Whether to use smart cold start values by default for the model fit. \code{NULL}
+#'   (default) consults the global cold-start dispatch policy.
+#' @return A new \code{InferenceOrdinalCloglogRegr} object.
 NULL

@@ -176,9 +176,10 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 						private$clear_nonestimable_state()
 					} else {
 						private$cache_nonestimable_se("model_standard_error_unavailable")
-						# v1.0.7-TODO-152: say so once per fit instead of a silent NA.
-						if (!isTRUE(private$zoib_se_warning_issued)) {
-							private$zoib_se_warning_issued = TRUE
+						# v1.0.7-TODO-152: say so instead of a silent NA. DECISION-v1.0.7-TODO-182 (a): on every
+						# public call, once per call (no per-fit flag); silent inside resampling.
+						if (is.null(private$active_resampling_operation) &&
+								edi_na_warning_first_in_call(self, "zoib_model_standard_error_unavailable")) {
 							warning("InferencePropZeroOneInflatedBetaRegr: the treatment standard error is unavailable ",
 								"(the observed information of the zero/one-inflated beta fit is singular or non-finite); ",
 								"the Wald confidence interval and p-value are NA. is_nonestimable() is TRUE with reason ",
@@ -367,9 +368,6 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 		# direct estimate_only fit on the full-rank candidate matrix was already
 		# non-finite, generate_mod() skips refitting that identical matrix.
 		zoib_skip_full_fit_ncol = NULL,
-		# v1.0.7-TODO-152: set once the "standard error unavailable" warning has
-		# been raised for the current fit; generate_mod() resets it.
-		zoib_se_warning_issued = FALSE,
 		best_X_colnames = NULL,
 		best_X_zero_one_colnames = NULL,
 		model_formula_zero_one = NULL,
@@ -847,7 +845,6 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 			)
 		},
 		generate_mod = function(estimate_only = FALSE){
-			private$zoib_se_warning_issued = FALSE
 			X_full = private$build_component_matrix(private$model_formula)
 			attempt = private$fit_with_hardened_qr_column_dropping(
 				X_full = X_full,

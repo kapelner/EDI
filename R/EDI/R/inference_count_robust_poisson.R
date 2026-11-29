@@ -44,8 +44,9 @@ InferenceCountRobustPoisson = define_inference_class(
 		"Wald"
 	),
 	public = list(
-		#' @description Uses the shared randomization two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
 		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 				
 		#' @description Initialize a robust (sandwich-variance) Poisson regression
@@ -74,7 +75,10 @@ InferenceCountRobustPoisson = define_inference_class(
 		#' @param estimate_only If TRUE, skip variance calculations.
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
-			private$cached_values$beta_hat_T
+			robust_poisson_warn_point_fit_drop(self, private)
+			# v1.0.7-TODO-183: an NA estimate says why, on every call.
+			edi_estimate_na_explained(self, private, private$cached_values$beta_hat_T,
+				reason = private$cached_values$estimate_na_reason)
 		},
 		#' @description Recomputes the Poisson-mean-model treatment estimate under
 		#'   subject/block bootstrap weights (via
@@ -91,8 +95,10 @@ InferenceCountRobustPoisson = define_inference_class(
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
 			attempt = private$fit_with_hardened_qr_column_dropping(
-				X_full = private$build_design_matrix(),
-				required_cols = 2L,
+				# DECISION-v1.0.7-TODO-183: the point fit's (possibly reduced) design, so the
+				# resamples and the point estimate are fit on the same columns.
+				X_full = robust_poisson_point_fit_design(private),
+				required_cols = c(1L, 2L),
 				fit_fun = function(X_fit, keep){
 					res = tryCatch(
 						fast_poisson_regression_weighted_cpp(
@@ -158,6 +164,7 @@ InferenceCountRobustPoisson = define_inference_class(
 		#' @param alpha Significance level. Default 0.05.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			private$shared(estimate_only = FALSE)
+			robust_poisson_warn_point_fit_drop(self, private)
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
 		},
 		#' @description Computes a two-sided Wald p-value testing \eqn{H_0:
@@ -168,6 +175,7 @@ InferenceCountRobustPoisson = define_inference_class(
 		#' @param delta Null treatment effect value.
 		compute_asymp_two_sided_pval = function(delta = 0){
 			private$shared(estimate_only = FALSE)
+			robust_poisson_warn_point_fit_drop(self, private)
 			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
@@ -176,10 +184,16 @@ InferenceCountRobustPoisson = define_inference_class(
 		# edi_poisson_warm_start_on_boundary()).
 		warm_start_on_separation_boundary = function(start) edi_poisson_warm_start_on_boundary(start),
 		best_X_colnames = NULL,
+		# DECISION-v1.0.7-TODO-183: the columns of the point fit's design after the hardened
+		# column drop (NULL when the full design converged), and the covariates it dropped.
+		# Private fields, not cached_values, so clones (bootstrap workers) keep them.
+		point_fit_cols = NULL,
+		point_fit_dropped = NULL,
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
 			if (is.null(private$best_X_colnames)){
 				private$shared(estimate_only = TRUE)
 			}
+			robust_poisson_warn_point_fit_drop(self, private)
 			if (is.null(private$best_X_colnames)){
 				return(self$compute_estimate(estimate_only = estimate_only))
 			}
@@ -218,11 +232,17 @@ InferenceCountRobustPoisson = define_inference_class(
 		build_design_matrix = function(){
 			private$create_design_matrix()
 		},
-		fit_count_model_with_var = function(X, estimate_only = FALSE){
-			reduced = private$reduce_design_matrix_preserving_treatment_fixed_covariates(X)
+		fit_count_model_with_var = function(X, estimate_only = FALSE, reduce = TRUE){
+			# reduce = FALSE: X is already full rank with treatment in column 2 (the hardened walk's
+			# designs), and the index-keyed reduced-design caches must not see its narrower widths.
+			reduced = if (reduce) private$reduce_design_matrix_preserving_treatment_fixed_covariates(X) else
+				list(X = as.matrix(X), keep = seq_len(ncol(X)), j_treat = 2L)
 			X_fit = reduced$X
 			j_treat = reduced$j_treat
+			# v1.0.7-TODO-183: why the fit gave no estimate, for compute_estimate()'s warning.
+			private$cached_values$estimate_na_reason = NULL
 			if (is.null(X_fit) || !is.finite(j_treat) || nrow(X_fit) <= ncol(X_fit)){
+				private$cached_values$estimate_na_reason = "robust_poisson_design_unusable"
 				return(list(b = rep(NA_real_, ncol(X)), ssq_b_2 = NA_real_, X_fit = X_fit, j_treat = j_treat))
 			}
 			mod = tryCatch(
@@ -240,12 +260,15 @@ InferenceCountRobustPoisson = define_inference_class(
 			)
 
 			if (is.null(mod)){
+				private$cached_values$estimate_na_reason = "robust_poisson_fit_failed"
 				return(list(b = rep(NA_real_, ncol(X)), ssq_b_2 = NA_real_, X_fit = X_fit, j_treat = j_treat))
 			}
 			coef_hat = as.numeric(mod$b)
 			# v1.0.6-TODO-201: an unconverged IRLS fit (e.g. stuck at the zero start for
 			# large counts) is not an estimate; do not evaluate the sandwich there.
 			if (length(coef_hat) != ncol(X_fit) || any(!is.finite(coef_hat)) || isFALSE(mod$converged)){
+				# e.g. covariates that drive some fitted rates to 0 (quasi-separation): no finite MLE
+				private$cached_values$estimate_na_reason = "robust_poisson_fit_not_converged"
 				return(list(b = rep(NA_real_, ncol(X)), ssq_b_2 = NA_real_, X_fit = X_fit, j_treat = j_treat))
 			}
 			
@@ -267,7 +290,21 @@ InferenceCountRobustPoisson = define_inference_class(
 			list(b = b_full, ssq_b_2 = ssq_b_j, mod = mod, XtWX = mod$XtWX, X_fit = X_fit, j_treat = j_treat)
 		},
 		generate_mod = function(estimate_only = FALSE){
-			model_output = private$fit_count_model_with_var(private$build_design_matrix(), estimate_only = estimate_only)
+			X_full = private$build_design_matrix()
+			X_point = robust_poisson_point_fit_design(private, X_full)
+			model_output = private$fit_count_model_with_var(X_point, estimate_only = estimate_only)
+			# DECISION-v1.0.7-TODO-183 (owner 2026-11-29, option (b) ending in (c)): when the
+			# covariate-adjusted point fit does not give a finite treatment coefficient, refit
+			# through the same hardened column drop the weighted (bootstrap) refit uses, dropping
+			# covariates one at a time (last first) down to the treatment-only fit; the intercept
+			# and treatment are never dropped. The chosen columns are kept for every later fit
+			# (Wald, randomization, bootstrap workers). Not inside resampling: draws use the
+			# point fit's columns.
+			if (is.null(private$point_fit_cols) && isTRUE(private$harden) && is.null(private$active_resampling_operation) &&
+					ncol(X_full) > 2L && !(length(model_output$b) >= 2L && is.finite(model_output$b[2L]))) {
+				refit = robust_poisson_hardened_point_refit(self, private, X_full, estimate_only)
+				if (!is.null(refit)) model_output = refit
+			}
 			if (!is.null(model_output$b)) {
 				private$cached_values$likelihood_test_context = list(
 					X = model_output$X_fit %||% private$build_design_matrix(),
@@ -301,3 +338,59 @@ InferenceCountRobustPoisson = define_inference_class(
 			)
 		)
 	)
+
+# DECISION-v1.0.7-TODO-183: the design the point fit uses, the full design or its
+# hardened-drop columns.
+robust_poisson_point_fit_design = function(private, X_full = private$build_design_matrix()) {
+	cols = private$point_fit_cols
+	if (is.null(cols) || !all(cols %in% colnames(X_full))) return(X_full)
+	X_full[, cols, drop = FALSE]
+}
+
+# DECISION-v1.0.7-TODO-183: the hardened column-drop refit of the point fit. Runs
+# fit_with_hardened_qr_column_dropping() (the weighted refit's routine; required columns
+# intercept and treatment) on the unweighted fit; a candidate is accepted when its treatment
+# coefficient is finite and no coefficient sits on the separation boundary. On success records the kept columns and
+# the dropped covariates (beyond the QR-rank set), resets the index-keyed reduced-design
+# caches (they were built for the full width), and returns the fit; NULL when even the
+# treatment-only fit fails (the NA keeps its recorded reason).
+robust_poisson_hardened_point_refit = function(self, private, X_full, estimate_only) {
+	rank_cols = colnames(X_full)[private$reduce_design_matrix_preserving_treatment_fixed_covariates(X_full)$keep]
+	# The routine's own covariate-dropped warning is once per object; this class warns on
+	# every call instead (robust_poisson_warn_point_fit_drop()).
+	prev_warned = private$cached_values$covariate_dropped_warned
+	private$cached_values$covariate_dropped_warned = TRUE
+	on.exit(private$cached_values$covariate_dropped_warned <- prev_warned, add = TRUE)
+	attempt = private$fit_with_hardened_qr_column_dropping(
+		X_full = X_full,
+		required_cols = c(1L, 2L),
+		fit_fun = function(X_fit) private$fit_count_model_with_var(X_fit, estimate_only = estimate_only, reduce = FALSE),
+		# A converged fit still on the separation boundary (a coefficient beyond
+		# POISSON_WARM_START_COEF_EDGE, fitted rates ~0) is no estimate either: keep dropping.
+		fit_ok = function(mod, X_fit, keep) !is.null(mod) && length(mod$b) >= 2L && is.finite(mod$b[2L]) &&
+			!edi_poisson_warm_start_on_boundary(mod$b)
+	)
+	fit = attempt$fit
+	if (is.null(fit) || !(length(fit$b) >= 2L && is.finite(fit$b[2L])) || edi_poisson_warm_start_on_boundary(fit$b)) return(NULL)
+	kept = colnames(attempt$X)
+	private$point_fit_cols = kept
+	private$point_fit_dropped = setdiff(rank_cols, kept)
+	private$fixed_covariate_keep_cache = NULL
+	private$reduced_design_keep_cache = NULL
+	private$cached_reduced_X = NULL
+	private$cached_X_full_for_reduced = NULL
+	private$cached_keep_for_reduced = NULL
+	private$cached_j_treat_for_reduced = NULL
+	private$cached_values$estimate_na_reason = NULL
+	fit
+}
+
+# DECISION-v1.0.7-TODO-183: every public call on a point fit that dropped covariates says
+# so (once per call, silent inside resampling).
+robust_poisson_warn_point_fit_drop = function(self, private) {
+	dropped = private$point_fit_dropped
+	if (!length(dropped)) return(invisible(FALSE))
+	treatment_only = all(private$point_fit_cols %in% c("(Intercept)", "treatment"))
+	edi_warn_covariate_dropped_once(self, private, dropped,
+		reason = if (treatment_only) "treatment_only_fallback" else "full_fit_unusable", every_call = TRUE)
+}

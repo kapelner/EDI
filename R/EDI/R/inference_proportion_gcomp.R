@@ -58,8 +58,10 @@ InferencePropGCompMeanDiff = define_inference_class(
 		"Jackknife"
 	),
 	public = list(
-		#' @description Uses the shared randomization two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		# Pinned methods below are not function literals, so roxygen would attach a `#'` block on them to
+		# the next method (it put set_testing_type's @param on $new()); their text stays as plain comments.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
 		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		# `Wald` is deliberately not composed: the public `get_standard_error`
 		# below would collide with `Wald`'s private `get_standard_error`, and
@@ -67,12 +69,12 @@ InferencePropGCompMeanDiff = define_inference_class(
 		# `InferenceAsymp`-sourced piece this class actually needs
 		# (`get_supported_testing_types`) is aliased directly instead.
 		get_supported_testing_types = InferenceAsymp$public_methods$get_supported_testing_types,
-		#' @description Sets the asymptotic testing type; only \code{"wald"} is
-		#'   supported (v1.0.7-TODO-138: listed by \code{get_supported_testing_types()}
-		#'   but used to fail with "attempt to apply non-function"). See
-		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param testing_type \code{"wald"}.
-		#' @return The inference object, invisibly.
+		# @description Sets the asymptotic testing type; only \code{"wald"} is
+		#   supported (v1.0.7-TODO-138: listed by \code{get_supported_testing_types()}
+		#   but used to fail with "attempt to apply non-function"). See
+		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+		# @param testing_type \code{"wald"}.
+		# @return The inference object, invisibly.
 		set_testing_type = InferenceAsymp$public_methods$set_testing_type,
 		#' @description Initialize the g-computation inference object.
 		#' @param des_obj A completed \code{DesignSeqOneByOne} object with a proportion response.
@@ -296,15 +298,9 @@ InferencePropGCompMeanDiff = define_inference_class(
 				min_group_n = as.integer(min_group_n)
 			)
 			on.exit({private$bootstrap_screening_control = old_bootstrap_screening}, add = TRUE)
-			self$compute_bootstrap_two_sided_pval_generic(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, min_fraction_usable_samples = min_fraction_usable_samples,
+			private$compute_bootstrap_two_sided_pval_generic(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, min_fraction_usable_samples = min_fraction_usable_samples,
 				reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample)))
 		},
-		#' @description Generic (non-screening-modified) bootstrap two-sided
-		#'   p-value, aliased directly from `InferenceNonParamBootstrap` so
-		#'   `compute_bootstrap_two_sided_pval()` can dispatch to it without
-		#'   relying on `super$`, which does not resolve under flat component
-		#'   composition.
-		compute_bootstrap_two_sided_pval_generic = InferenceNonParamBootstrap$public_methods$compute_bootstrap_two_sided_pval,
 		#' @description Computes a bootstrap confidence interval.
 		#' @param alpha The confidence level 1 - \code{alpha}.
 		#' @param B Number of bootstrap samples.
@@ -333,15 +329,12 @@ InferencePropGCompMeanDiff = define_inference_class(
 				min_group_n = as.integer(min_group_n)
 			)
 			on.exit({private$bootstrap_screening_control = old_bootstrap_screening}, add = TRUE)
-			self$compute_bootstrap_confidence_interval_generic(
+			private$compute_bootstrap_confidence_interval_generic(
 				alpha = alpha, B = B, type = type, na.rm = na.rm, show_progress = show_progress,
 				min_number_usable_samples = min_number_usable_samples,
 				reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
 			)
 		},
-		#' @description Generic (non-screening-modified) bootstrap confidence
-		#'   interval; see `compute_bootstrap_two_sided_pval_generic`.
-		compute_bootstrap_confidence_interval_generic = InferenceNonParamBootstrap$public_methods$compute_bootstrap_confidence_interval,
 		#' @description Abbreviated bootstrap sampler that reuses a bootstrap worker.
 		#' @param B The number of bootstrap samples (default 501).
 		#' @param show_progress Whether to show a progress bar.
@@ -503,6 +496,17 @@ InferencePropGCompMeanDiff = define_inference_class(
 		}
 	),
 	private = list(
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Generic (non-screening-modified) bootstrap two-sided
+		#   p-value, aliased directly from `InferenceNonParamBootstrap` so
+		#   `compute_bootstrap_two_sided_pval()` can dispatch to it without
+		#   relying on `super$`, which does not resolve under flat component
+		#   composition.
+		compute_bootstrap_two_sided_pval_generic = InferenceNonParamBootstrap$public_methods$compute_bootstrap_two_sided_pval,
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Generic (non-screening-modified) bootstrap confidence
+		#   interval; see `compute_bootstrap_two_sided_pval_generic`.
+		compute_bootstrap_confidence_interval_generic = InferenceNonParamBootstrap$public_methods$compute_bootstrap_confidence_interval,
 		is_a_prop_gcomp = function() TRUE,
 		get_supported_testing_types_impl = function() "wald",
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){

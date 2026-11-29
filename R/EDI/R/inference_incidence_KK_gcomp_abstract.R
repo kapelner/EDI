@@ -20,36 +20,6 @@ InferenceIncidKKGCompAbstract = R6::R6Class("InferenceIncidKKGCompAbstract",
 	lock_objects = FALSE,
 	inherit = InferenceAbstractKKMarginalIncid,
 	public = list(
-		# 2026-08-19 (fix_inference_hierarchy.md "Full-Likelihood Estimators",
-		# "ModifiedPoisson full-likelihood migration"): this class's own
-		# `super$compute_bootstrap_confidence_interval()`/`super$compute_
-		# bootstrap_two_sided_pval()`/`super$compute_bayesian_bootstrap_*()`/
-		# `super$compute_jackknife_wald_*()` calls below were valid under the
-		# old deep R6 ladder (reaching InferenceNonParamBootstrap/
-		# InferenceBayesianBootstrap/InferenceJackknife's real generic
-		# dispatch through true multi-level inheritance) but silently became
-		# infinite self-recursion once its parent
-		# `InferenceAbstractKKMarginalIncid` was migrated to flat
-		# composition, where `super$X()` on a class with no further real R6
-		# ancestor layer above the composed one can loop back into `self`
-		# rather than erroring outright. Same "generic self-aliased
-		# overrides" pattern already used by this file's separately-
-		# harvested `IncidenceKKGComputationSource`/
-		# `incidence_kk_gcomp_generic_alias_overrides` (which `modifyList()`s
-		# these exact same aliases on top of this class's harvested body for
-		# the real migrated `InferenceIncidKKGCompRiskDiff`/`RiskRatio`
-		# classes -- unaffected either way, since its override already wins)
-		# -- applying it here too makes this class self-sufficient
-		# regardless of its ancestor's composition state, which also fixes
-		# the test-only legacy R6 reconstruction in
-		# test-incid-kk-gcomp-migration-golden.R that inherits this class
-		# directly.
-		compute_bootstrap_confidence_interval_generic = InferenceNonParamBootstrap$public_methods$compute_bootstrap_confidence_interval,
-		compute_bootstrap_two_sided_pval_generic = InferenceNonParamBootstrap$public_methods$compute_bootstrap_two_sided_pval,
-		compute_bayesian_bootstrap_two_sided_pval_generic = InferenceBayesianBootstrap$public_methods$compute_bayesian_bootstrap_two_sided_pval,
-		compute_bayesian_bootstrap_confidence_interval_generic = InferenceBayesianBootstrap$public_methods$compute_bayesian_bootstrap_confidence_interval,
-		compute_jackknife_wald_two_sided_pval_generic = InferenceJackknife$public_methods$compute_jackknife_wald_two_sided_pval,
-		compute_jackknife_wald_confidence_interval_generic = InferenceJackknife$public_methods$compute_jackknife_wald_confidence_interval,
 		#' @description Compute the KK g-computation treatment estimate by fitting the
 		#'   logistic working model and standardizing predicted all-treated and
 		#'   all-control risks over the empirical covariate distribution.
@@ -71,6 +41,18 @@ InferenceIncidKKGCompAbstract = R6::R6Class("InferenceIncidKKGCompAbstract",
 			}
 			as.numeric(se)[1L]
 		},
+		#' @description Recomputes the KK g-computation standardized effect under
+		#'   subject/block/pair-level bootstrap weights (expanded to row level via
+		#'   \code{private$expand_subject_or_block_weights_to_row_weights()}). If
+		#'   the weights are effectively constant the unweighted estimate (and its
+		#'   cached standard error) is reused; otherwise the weighted g-computation
+		#'   fit is rerun and the risk difference or risk ratio (per the class) is
+		#'   returned. Unless \code{estimate_only} is \code{TRUE}, a weighted
+		#'   KK-pair cluster-sandwich standard error is cached for the studentized
+		#'   Bayesian-bootstrap variants.
+		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
+		#' @param estimate_only If \code{TRUE}, skip the standard-error computation.
+		#' @return The weighted standardized risk difference or risk ratio.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			if (weights_are_effectively_constant(row_weights)) {
@@ -142,7 +124,7 @@ InferenceIncidKKGCompAbstract = R6::R6Class("InferenceIncidKKGCompAbstract",
 		#'   (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
 		#'   resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
 		compute_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE){
-			gcomp_incid_bootstrap_confidence_interval(private, self$compute_bootstrap_confidence_interval_generic,
+			gcomp_incid_bootstrap_confidence_interval(private, private$compute_bootstrap_confidence_interval_generic,
 				alpha, B, type, na.rm, show_progress, min_number_usable_samples,
 				reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample)))
 		},
@@ -161,7 +143,7 @@ InferenceIncidKKGCompAbstract = R6::R6Class("InferenceIncidKKGCompAbstract",
 		#'   (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
 		#'   resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
 		compute_bootstrap_two_sided_pval = function(delta = NULL, B = 501, type = "symmetric", na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE){
-			gcomp_incid_bootstrap_two_sided_pval(private, self$compute_bootstrap_two_sided_pval_generic,
+			gcomp_incid_bootstrap_two_sided_pval(private, private$compute_bootstrap_two_sided_pval_generic,
 				delta, B, type, na.rm, show_progress, min_number_usable_samples, min_fraction_usable_samples,
 				reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample)))
 		},
@@ -177,7 +159,7 @@ InferenceIncidKKGCompAbstract = R6::R6Class("InferenceIncidKKGCompAbstract",
 		#'   finite when \code{na.rm = TRUE}. Default 0.95. See
 		#'   \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.
 		compute_bayesian_bootstrap_two_sided_pval = function(delta = NULL, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95){
-			gcomp_incid_bayesian_bootstrap_two_sided_pval(private, self$compute_bayesian_bootstrap_two_sided_pval_generic,
+			gcomp_incid_bayesian_bootstrap_two_sided_pval(private, private$compute_bayesian_bootstrap_two_sided_pval_generic,
 				delta, B, type, na.rm, show_progress, min_number_usable_samples, weighting_unit_type, min_fraction_usable_samples)
 		},
 		#' @description Compute Bayesian-bootstrap confidence interval
@@ -187,27 +169,57 @@ InferenceIncidKKGCompAbstract = R6::R6Class("InferenceIncidKKGCompAbstract",
 		#' @param na.rm Whether to remove NA values. (default \code{TRUE}).
 		#' @param min_number_usable_samples Minimum number of finite bootstrap samples required.
 		compute_bayesian_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL){
-			gcomp_incid_bayesian_bootstrap_confidence_interval(private, self$compute_bayesian_bootstrap_confidence_interval_generic,
+			gcomp_incid_bayesian_bootstrap_confidence_interval(private, private$compute_bayesian_bootstrap_confidence_interval_generic,
 				alpha, B, type, na.rm, show_progress, min_number_usable_samples, weighting_unit_type)
 		},
 		#' @description Compute jackknife-Wald two sided pval
 		#' @param delta The null treatment effect. Defaults to 0 for RD and 1 for RR.
 		#' @param unit Deletion unit. Default \code{"auto"}.
 		compute_jackknife_wald_two_sided_pval = function(delta = NULL, unit = "auto"){
-			gcomp_incid_jackknife_wald_two_sided_pval(private, self$compute_jackknife_wald_two_sided_pval_generic,
+			gcomp_incid_jackknife_wald_two_sided_pval(private, private$compute_jackknife_wald_two_sided_pval_generic,
 				delta, unit)
 		},
 		#' @description Compute jackknife-Wald confidence interval
 		#' @param alpha Significance level. Default \code{0.05}.
 		#' @param unit Deletion unit. Default \code{"auto"}.
 		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
-			gcomp_incid_jackknife_wald_confidence_interval(private, self$compute_jackknife_wald_confidence_interval_generic,
+			gcomp_incid_jackknife_wald_confidence_interval(private, private$compute_jackknife_wald_confidence_interval_generic,
 				alpha, unit)
 		}
 	),
 	# default_null_value() and the compute_rr_*() risk-ratio methods: gcomp_incid_rr_private_methods
 	# (helper_gcomp.R), shared by the KK and non-KK classes (v1.0.7-TODO-54).
 	private = c(gcomp_incid_rr_private_methods, list(
+		# 2026-08-19 (fix_inference_hierarchy.md "Full-Likelihood Estimators",
+		# "ModifiedPoisson full-likelihood migration"): this class's own
+		# `super$compute_bootstrap_confidence_interval()`/`super$compute_
+		# bootstrap_two_sided_pval()`/`super$compute_bayesian_bootstrap_*()`/
+		# `super$compute_jackknife_wald_*()` calls below were valid under the
+		# old deep R6 ladder (reaching InferenceNonParamBootstrap/
+		# InferenceBayesianBootstrap/InferenceJackknife's real generic
+		# dispatch through true multi-level inheritance) but silently became
+		# infinite self-recursion once its parent
+		# `InferenceAbstractKKMarginalIncid` was migrated to flat
+		# composition, where `super$X()` on a class with no further real R6
+		# ancestor layer above the composed one can loop back into `self`
+		# rather than erroring outright. Same "generic self-aliased
+		# overrides" pattern already used by this file's separately-
+		# harvested `IncidenceKKGComputationSource`/
+		# `incidence_kk_gcomp_generic_alias_overrides` (which `modifyList()`s
+		# these exact same aliases on top of this class's harvested body for
+		# the real migrated `InferenceIncidKKGCompRiskDiff`/`RiskRatio`
+		# classes -- unaffected either way, since its override already wins)
+		# -- applying it here too makes this class self-sufficient
+		# regardless of its ancestor's composition state, which also fixes
+		# the test-only legacy R6 reconstruction in
+		# test-incid-kk-gcomp-migration-golden.R that inherits this class
+		# directly.
+		compute_bootstrap_confidence_interval_generic = InferenceNonParamBootstrap$public_methods$compute_bootstrap_confidence_interval,
+		compute_bootstrap_two_sided_pval_generic = InferenceNonParamBootstrap$public_methods$compute_bootstrap_two_sided_pval,
+		compute_bayesian_bootstrap_two_sided_pval_generic = InferenceBayesianBootstrap$public_methods$compute_bayesian_bootstrap_two_sided_pval,
+		compute_bayesian_bootstrap_confidence_interval_generic = InferenceBayesianBootstrap$public_methods$compute_bayesian_bootstrap_confidence_interval,
+		compute_jackknife_wald_two_sided_pval_generic = InferenceJackknife$public_methods$compute_jackknife_wald_two_sided_pval,
+		compute_jackknife_wald_confidence_interval_generic = InferenceJackknife$public_methods$compute_jackknife_wald_confidence_interval,
 		is_a_incid_kk_gcomp = function() TRUE,
 		max_abs_reasonable_coef = 25,
 		best_X_colnames = NULL,
@@ -461,7 +473,8 @@ IncidenceKKGComputationSource = local({
 		)),
 		private = utils::modifyList(parts$private, c(
 			incidence_kk_gcomp_marginal_incid_overrides,
-			incidence_kk_gcomp_worker_overrides
+			incidence_kk_gcomp_worker_overrides,
+			incidence_gcomp_generic_aliases
 		))
 	)
 })

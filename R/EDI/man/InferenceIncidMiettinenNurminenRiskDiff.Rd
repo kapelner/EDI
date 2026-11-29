@@ -227,10 +227,6 @@ Miettinen, O., and Nurminen, M. (1985). "Comparative Analysis of
 \if{html}{\out{<a id="method-InferenceIncidMiettinenNurminenRiskDiff-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidMiettinenNurminenRiskDiff-initialize}{}}}
 \subsection{\code{InferenceIncidMiettinenNurminenRiskDiff$new()}}{
-  Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}.
-
-
   Initialize a Miettinen-Nurminen risk-difference inference object for a
 completed design with an incidence response.
   \subsection{Usage}{

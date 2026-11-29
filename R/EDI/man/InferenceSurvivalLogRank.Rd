@@ -245,10 +245,6 @@ Mantel, N. (1966). "Evaluation of survival data and two new
 \if{html}{\out{<a id="method-InferenceSurvivalLogRank-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceSurvivalLogRank-initialize}{}}}
 \subsection{\code{InferenceSurvivalLogRank$new()}}{
-  Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}.
-
-
   Initialize log-rank survival inference and prepare the
   treatment-group survival data used by
   \code{\link[EDI:InferenceSurvivalLogRank]{InferenceSurvivalLogRank}}.

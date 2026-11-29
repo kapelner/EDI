@@ -254,6 +254,7 @@ inf$compute_estimate()
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
+    \item \href{#method-InferenceIncidGCompRiskRatio-initialize}{\code{InferenceIncidGCompRiskRatio$new()}}
     \item \href{#method-InferenceIncidGCompRiskRatio-approximate_bootstrap_distribution_beta_hat_T}{\code{InferenceIncidGCompRiskRatio$approximate_bootstrap_distribution_beta_hat_T()}}
     \item \href{#method-InferenceIncidGCompRiskRatio-compute_bootstrap_confidence_interval}{\code{InferenceIncidGCompRiskRatio$compute_bootstrap_confidence_interval()}}
     \item \href{#method-InferenceIncidGCompRiskRatio-compute_bootstrap_two_sided_pval}{\code{InferenceIncidGCompRiskRatio$compute_bootstrap_two_sided_pval()}}
@@ -314,9 +315,10 @@ inf$compute_estimate()
 </details>
 <details><summary>+ inherited public methods from InferenceIncidGCompRiskDiff</summary>
 <ul>
+  <li><a href='../../EDI/html/InferenceIncidGCompRiskDiff.html#method-InferenceIncidGCompRiskDiff-compute_estimate_with_bootstrap_weights'><code>InferenceIncidGCompRiskDiff$compute_estimate_with_bootstrap_weights()</code></a></li>
   <li><a href='../../EDI/html/InferenceIncidGCompRiskDiff.html#method-InferenceIncidGCompRiskDiff-compute_wald_confidence_interval'><code>InferenceIncidGCompRiskDiff$compute_wald_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/InferenceIncidGCompRiskDiff.html#method-InferenceIncidGCompRiskDiff-compute_wald_two_sided_pval'><code>InferenceIncidGCompRiskDiff$compute_wald_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceIncidGCompRiskDiff.html#method-InferenceIncidGCompRiskDiff-initialize'><code>InferenceIncidGCompRiskDiff$initialize()</code></a></li>
+  <li><a href='../../EDI/html/InferenceIncidGCompRiskDiff.html#method-InferenceIncidGCompRiskDiff-get_standard_error'><code>InferenceIncidGCompRiskDiff$get_standard_error()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceJackknife</summary>
@@ -363,6 +365,45 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_confidence_interval'><code>InferenceRandCI$compute_rand_confidence_interval()</code></a></li>
 </ul>
 </details>}}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidGCompRiskRatio-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskRatio-initialize}{}}}
+\subsection{\code{InferenceIncidGCompRiskRatio$new()}}{
+  Initialize g-computation inference for the marginal risk ratio of a completed design
+  with an incidence response.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidGCompRiskRatio$new(
+  des_obj,
+  model_formula = NULL,
+  verbose = FALSE,
+  prob_clip_eps = .Machine$double.eps,
+  smart_cold_start_default = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A completed \code{Design} object with an incidence response.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+the design object is used and its pre-computed design matrix is reused. If a formula
+is provided, a new design matrix is constructed from the design's imputed covariates.}
+      \item{\code{verbose}}{Whether to print progress messages. Default \code{FALSE}.}
+      \item{\code{prob_clip_eps}}{Probability clamp applied to fitted values before computing the sandwich covariance.
+Predicted probabilities \eqn{\mu} are clipped to \code{[prob_clip_eps, 1 -
+prob_clip_eps]} so that the IWLS weight \eqn{\mu(1-\mu)} stays away from zero. Must be
+in \code{[0, 0.5)}. Default \code{.Machine$double.eps} (essentially no clamping).}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by default for the model fit. \code{NULL}
+(default) consults the global cold-start dispatch policy.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A new \code{InferenceIncidGCompRiskRatio} object.
+  }
+}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidGCompRiskRatio-approximate_bootstrap_distribution_beta_hat_T"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskRatio-approximate_bootstrap_distribution_beta_hat_T}{}}}

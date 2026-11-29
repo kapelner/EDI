@@ -202,9 +202,63 @@
 	info
 }
 
-cox_partial_likelihood_coefficients_extreme = function(coefs, threshold = 20) {
+# Indices of the partial-likelihood coefficients that diverged: non-finite or beyond the threshold.
+cox_partial_likelihood_diverged_coefficients = function(coefs, threshold = 20) {
 	coefs = as.numeric(coefs)
-	any(!is.finite(coefs)) || any(abs(coefs) > threshold)
+	which(!is.finite(coefs) | abs(coefs) > threshold)
+}
+
+# DECISION-v1.0.7-TODO-188 (owner ruling 2026-11-29, option (b)): only the treatment coefficient
+# (index treatment_idx, the first column of every Cox fit matrix here) decides estimability. A
+# nuisance coefficient that diverges (a factor level or missingness indicator with no events, whose
+# partial likelihood is monotone in it) leaves the treatment coefficient well defined, as in
+# survival::coxph(); the fit reports it and warns (see warn_coxph_nuisance_diverged()).
+cox_partial_likelihood_coefficients_extreme = function(coefs, threshold = 20, treatment_idx = 1L) {
+	coefs = as.numeric(coefs)
+	if (length(coefs) < treatment_idx) return(FALSE) # no treatment coefficient to judge
+	b_T = coefs[treatment_idx]
+	!is.finite(b_T) || abs(b_T) > threshold
+}
+
+# Wald variance of the treatment coefficient when a nuisance coefficient diverged
+# (DECISION-v1.0.7-TODO-188). The information matrix is then nearly singular in the diverged
+# direction, so the plain inverse is NaN or noise. This uses the Moore-Penrose generalized
+# inverse of the symmetrized information: eigen-directions with eigenvalue below
+# tol * (largest eigenvalue) are dropped. The diverged direction need not be a coordinate axis
+# (on cgd it is a combination of center and hos.cat levels), which is why the generalized
+# inverse is taken on the whole matrix rather than on the block of non-diverged columns. The
+# treatment variance is returned only when it is stable:
+#   - the treatment coefficient has (numerically) no loading on the dropped directions, so the
+#     flat directions are nuisance-only and the treatment block is identified; and
+#   - the variance does not move when the tolerance is tightened 100-fold.
+# Otherwise list(var = NA, reason = ...). On the four real-data corpus cases (cgd, supraclavicular,
+# frailtypack::reduce, udca varices.dt) this equals survival::coxph()'s SE to 6 digits.
+cox_partial_likelihood_treatment_variance_generalized = function(information, treatment_idx = 1L,
+		tol = 1e-9, max_treatment_loading = 1e-6, max_rel_change = 1e-4) {
+	unstable = function(reason) list(var = NA_real_, reason = reason)
+	information = tryCatch(as.matrix(information), error = function(e) NULL)
+	if (is.null(information) || nrow(information) != ncol(information) || nrow(information) < treatment_idx ||
+		!all(is.finite(information))) {
+		return(unstable("coxph_treatment_variance_information_unavailable"))
+	}
+	information = (information + t(information)) / 2
+	e = tryCatch(eigen(information, symmetric = TRUE), error = function(err) NULL)
+	if (is.null(e) || !all(is.finite(e$values)) || !(max(e$values) > 0)) {
+		return(unstable("coxph_treatment_variance_information_unavailable"))
+	}
+	pinv_var = function(rel_tol) {
+		keep = e$values > rel_tol * max(e$values)
+		list(var = sum(e$vectors[treatment_idx, keep]^2 / e$values[keep]),
+			loading = sqrt(sum(e$vectors[treatment_idx, !keep]^2)))
+	}
+	main = pinv_var(tol)
+	tight = pinv_var(tol / 100)
+	if (!is.finite(main$var) || main$var <= 0) return(unstable("coxph_treatment_variance_not_positive"))
+	if (main$loading > max_treatment_loading) return(unstable("coxph_treatment_variance_not_identified"))
+	if (!is.finite(tight$var) || abs(tight$var - main$var) > max_rel_change * main$var) {
+		return(unstable("coxph_treatment_variance_unstable"))
+	}
+	list(var = main$var, reason = NULL)
 }
 
 CoxPartialLikelihoodSource = list(
@@ -225,8 +279,8 @@ CoxPartialLikelihoodSource = list(
 		cox_information_breslow_fd_r = function(X, y, dead, beta, strata = NULL) {
 			.cox_information_breslow_fd_r(X, y, dead, beta, strata = strata)
 		},
-		cox_partial_likelihood_coefficients_extreme = function(coefs, threshold = 20) {
-			cox_partial_likelihood_coefficients_extreme(coefs, threshold = threshold)
+		cox_partial_likelihood_coefficients_extreme = function(coefs, threshold = 20, treatment_idx = 1L) {
+			cox_partial_likelihood_coefficients_extreme(coefs, threshold = threshold, treatment_idx = treatment_idx)
 		}
 	)
 )
@@ -252,9 +306,15 @@ CoxPartialLikelihoodSource = list(
 #' class (\code{likelihood_tier = "partial"}) supporting score, gradient, and
 #' likelihood-ratio tests, plus parametric likelihood-ratio bootstrap
 #' calibration (both only for the exact/right-censored path), in addition to
-#' Wald and resampling-based inference. Fitted coefficients exceeding a fixed
-#' magnitude threshold (20, on the log-hazard-ratio scale) are treated as
-#' non-estimable (a numerical-divergence guard) rather than returned.
+#' Wald and resampling-based inference. A treatment coefficient exceeding a
+#' fixed magnitude threshold (20, on the log-hazard-ratio scale) is treated as
+#' non-estimable (a numerical-divergence guard) rather than returned. A
+#' diverged nuisance coefficient (typically a covariate level with no events)
+#' leaves the treatment estimate well defined: it is reported, as
+#' \code{survival::coxph()} does, with a warning of class
+#' \code{edi_coxph_nuisance_diverged_warning} naming the column(s). Its Wald
+#' standard error then comes from the generalized inverse of the information
+#' matrix, and is \code{NA} when the treatment variance is not stable there.
 #'
 #' @references Cox, D. R. (1972). "Regression Models and Life-Tables."
 #'   \emph{Journal of the Royal Statistical Society, Series B}, 34(2), 187-220,
@@ -319,21 +379,22 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 		"CoxPartialLikelihood"
 	),
 	public = list(
-		#' @description Uses the shared randomization two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceRand]{InferenceRand}}. Deliberately pulled from
-		#'   \code{InferenceRand}, not \code{InferenceRandCI} -- despite
-		#'   \code{InferenceRandCI}'s override having a richer signature
-		#'   (\code{type}/\code{args_for_type}), its body calls \code{super$...()},
-		#'   which resolves against this class's *actual* R6 superclass
-		#'   (\code{Inference}, which has no such method) once the method body is
-		#'   extracted and merged flatly by the component system -- not against
-		#'   \code{InferenceRand} the way it would inside \code{InferenceRandCI}'s
-		#'   own real inheritance chain. \code{InferenceRandCI}'s only other content
-		#'   is an incidence-response special case (Zhang exact test) that never
-		#'   applies to survival data anyway, so the two are behaviorally identical
-		#'   for this class -- confirmed by tracing the body, not assumed. Matches
-		#'   the pattern already used by the sibling migrated classes (LogRank/
-		#'   GehanWilcox/KMDiff/RestrictedMeanDiff).
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}. Deliberately pulled from
+		#   \code{InferenceRand}, not \code{InferenceRandCI} -- despite
+		#   \code{InferenceRandCI}'s override having a richer signature
+		#   (\code{type}/\code{args_for_type}), its body calls \code{super$...()},
+		#   which resolves against this class's *actual* R6 superclass
+		#   (\code{Inference}, which has no such method) once the method body is
+		#   extracted and merged flatly by the component system -- not against
+		#   \code{InferenceRand} the way it would inside \code{InferenceRandCI}'s
+		#   own real inheritance chain. \code{InferenceRandCI}'s only other content
+		#   is an incidence-response special case (Zhang exact test) that never
+		#   applies to survival data anyway, so the two are behaviorally identical
+		#   for this class -- confirmed by tracing the body, not assumed. Matches
+		#   the pattern already used by the sibling migrated classes (LogRank/
+		#   GehanWilcox/KMDiff/RestrictedMeanDiff).
 		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 
 		#' @description Initialize a Cox PH inference object for a completed design
@@ -382,16 +443,19 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 		#'   (log hazard ratio) — see class documentation for the fitting backend
 		#'   used (partial-likelihood C++/\code{survival} solver for exact/
 		#'   right-censored data; \pkg{icenReg} NPMLE for left-/interval-censored
-		#'   data). \code{NA} if the fit fails or the fitted coefficients are
-		#'   numerically extreme.
+		#'   data). \code{NA} if the fit fails or the fitted treatment coefficient
+		#'   is numerically extreme.
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
+			private$warn_coxph_nuisance_diverged() # DECISION-v1.0.7-TODO-188
 			private$cached_values$beta_hat_T
 		},
 		#' @description Computes an asymptotic confidence interval using the configured likelihood-backed test.
 		#' @param alpha Significance level 1 - \code{alpha}. Default 0.05.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			if (coxph_nuisance_diverged_wald_na(self, private)) return(edi_wald_unavailable_na(self, private, alpha,
+				reason = private$cached_values$coxph_nuisance_se_reason))
 			if (coxph_use_cached_wald(private)) {
 				return(private$compute_z_or_t_ci_from_s_and_df(alpha))
 			}
@@ -403,6 +467,8 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 		#' @description Computes an asymptotic two-sided p-value using the configured likelihood-backed test.
 		#' @param delta Null treatment effect to test against. Default 0.
 		compute_asymp_two_sided_pval = function(delta = 0){
+			if (coxph_nuisance_diverged_wald_na(self, private)) return(edi_wald_unavailable_na(self, private,
+				reason = private$cached_values$coxph_nuisance_se_reason))
 			if (coxph_use_cached_wald(private)) {
 				return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
 			}
@@ -475,26 +541,25 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 			cox_partial_likelihood_coefficients_extreme(coefs, private$cox_extreme_coef_threshold)
 		},
 		# v1.0.7-TODO-183 (the v1.0.6-TODO-54 rule): the full-data fit is non-estimable, so say why
-		# instead of handing back a silent NA: one edi_estimate_unavailable_warning per object, naming
-		# the diverged coefficient(s). Once per object because generate_mod() reruns for the Wald,
-		# likelihood and resampling calls; whether every NA-returning call should warn is
-		# DECISION-v1.0.7-TODO-182. Silent inside resampling, whose replicate fits may diverge.
+		# instead of handing back a silent NA: one edi_estimate_unavailable_warning naming the diverged
+		# coefficient(s), on every public call that reruns the fit, once per call (DECISION-v1.0.7-TODO-182 (a);
+		# generate_mod() reruns for the Wald, likelihood and resampling calls). Silent inside resampling,
+		# whose replicate fits may diverge.
 		warn_coxph_nonestimable = function(reason, coefs = NULL, coef_names = NULL){
 			if (!is.null(private$active_resampling_operation)) return(invisible(FALSE))
-			if (isTRUE(private$cached_values$coxph_nonestimable_warned)) return(invisible(FALSE))
-			private$cached_values$coxph_nonestimable_warned = TRUE
-			# This warning names the diverged column, so the shared fit path's generic
-			# once-per-object NA-estimate warning (v1.0.7-TODO-145) would only repeat it.
-			private$cached_values$nonestimable_estimate_warned = TRUE
+			# This warning names the diverged column, so the shared fit path's generic NA-estimate
+			# warning (v1.0.7-TODO-145) would only repeat it in the same call.
+			edi_na_warning_first_in_call(self, "edi_nonestimable_estimate_warning|explained")
 			detail = if (identical(reason, "coxph_extreme_coefficients")) {
 				coefs = as.numeric(coefs)
 				bad = which(!is.finite(coefs) | abs(coefs) > private$cox_extreme_coef_threshold)
 				which_cols = if (length(bad) && length(coef_names) == length(coefs)) {
 					paste0(" (", paste(sprintf("%s = %s", coef_names[bad], signif(coefs[bad], 3)), collapse = ", "), ")")
 				} else ""
-				paste0("A partial-likelihood coefficient diverged (|coefficient| > ", private$cox_extreme_coef_threshold, ")",
-					which_cols, ": the partial likelihood is monotone in it, typically because the treatment or a covariate ",
-					"(often a rare factor level or a missingness indicator) orders the event times perfectly.")
+				# DECISION-v1.0.7-TODO-188: only a diverged treatment coefficient gets here.
+				paste0("The treatment coefficient diverged (|coefficient| > ", private$cox_extreme_coef_threshold, ")",
+					which_cols, ": the partial likelihood is monotone in it, typically because the events in one arm ",
+					"all precede (or all follow) those in the other, so its maximum is not finite.")
 			} else {
 				"The Cox partial-likelihood fit failed (neither the C++ kernel nor the R fallback converged)."
 			}
@@ -502,13 +567,93 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 				detail = paste(detail, "Results on this object that need the estimate are NA as well."))
 			invisible(TRUE)
 		},
+		# DECISION-v1.0.7-TODO-188 (owner ruling 2026-11-29, option (b) plus a warning): a nuisance
+		# coefficient diverged but the treatment coefficient did not, so the treatment estimate is
+		# reported. Records the diverged columns for this fit (NULL when none), so the public calls
+		# that use the fit can warn (warn_coxph_nuisance_diverged()).
+		record_coxph_nuisance_divergence = function(coefs, coef_names){
+			coefs = as.numeric(coefs)
+			bad = cox_partial_likelihood_diverged_coefficients(coefs, private$cox_extreme_coef_threshold)
+			bad = setdiff(bad, 1L)
+			private$cached_values$coxph_diverged_nuisance = if (length(bad)) {
+				nm = if (length(coef_names) == length(coefs)) coef_names[bad] else paste0("x", bad)
+				stats::setNames(coefs[bad], nm)
+			} else NULL
+			private$warn_coxph_nuisance_diverged()
+		},
+		# One edi_coxph_nuisance_diverged_warning on every public call whose fit has a diverged nuisance
+		# coefficient, once per call (the DECISION-v1.0.7-TODO-182 convention), naming the columns.
+		# Silent inside resampling: a replicate whose nuisance coefficient diverges contributes its
+		# treatment estimate without a warning per draw.
+		warn_coxph_nuisance_diverged = function(){
+			if (!is.null(private$active_resampling_operation)) return(invisible(FALSE))
+			bad = private$cached_values$coxph_diverged_nuisance
+			if (!length(bad)) return(invisible(FALSE))
+			if (!edi_na_warning_first_in_call(self, "edi_coxph_nuisance_diverged_warning")) return(invisible(FALSE))
+			se_reason = private$cached_values$coxph_nuisance_se_reason
+			msg = paste0(class(self)[1L], ": a nuisance coefficient of the Cox fit diverged (|coefficient| > ",
+				private$cox_extreme_coef_threshold, "): ",
+				paste(sprintf("%s = %s", names(bad), signif(as.numeric(bad), 3)), collapse = ", "),
+				". The partial likelihood is monotone in it (typically a rare factor level or a missingness indicator ",
+				"with no events), but the treatment coefficient is well defined, so the treatment estimate is still ",
+				"reported, as survival::coxph() does. ",
+				if (!isTRUE(private$cached_values$coxph_nuisance_se_computed)) {
+					""
+				} else if (is.null(se_reason)) {
+					"Its Wald standard error comes from the generalized inverse of the information matrix."
+				} else {
+					paste0("Its Wald standard error is NA (reason: ", se_reason, "): the treatment variance is not ",
+						"stable in the near-singular information matrix.")
+				},
+				" Consider dropping or merging the column(s). Suppress with suppressWarnings(expr, classes = ",
+				"\"edi_coxph_nuisance_diverged_warning\").")
+			warning(structure(
+				class = c("edi_coxph_nuisance_diverged_warning", "warning", "condition"),
+				list(message = msg, call = NULL, columns = names(bad), coefficients = bad, se_reason = se_reason)
+			))
+			invisible(TRUE)
+		},
+		# The treatment variance of a fit whose treatment coefficient did not diverge, and the record of
+		# any diverged nuisance coefficient (DECISION-v1.0.7-TODO-188). With none diverged it returns
+		# `default` (the fit's own vcov[1, 1]) unchanged. With one diverged, the plain inverse is NaN or
+		# noise, so the variance comes from cox_partial_likelihood_treatment_variance_generalized() on the
+		# information at the fit (`information`, else the Breslow Hessian), or is NA with its reason.
+		coxph_treatment_ssq = function(X_fit, coefs, estimate_only, default, information = NULL){
+			coefs = as.numeric(coefs)
+			diverged = setdiff(cox_partial_likelihood_diverged_coefficients(coefs, private$cox_extreme_coef_threshold), 1L)
+			private$cached_values$coxph_nuisance_se_reason = NULL
+			private$cached_values$coxph_nuisance_se_computed = FALSE
+			ssq = default
+			if (length(diverged) && !estimate_only) {
+				if (is.null(information) || !all(is.finite(information))) {
+					information = tryCatch(-get_coxph_hessian_cpp(as.matrix(X_fit), as.numeric(private$y),
+						as.numeric(private$dead), coefs), error = function(e) NULL)
+				}
+				tv = cox_partial_likelihood_treatment_variance_generalized(information)
+				ssq = tv$var
+				private$cached_values$coxph_nuisance_se_reason = tv$reason
+				private$cached_values$coxph_nuisance_se_computed = TRUE
+			}
+			private$record_coxph_nuisance_divergence(coefs, colnames(X_fit))
+			ssq
+		},
 		supports_likelihood_tests = function(){
 			isTRUE(private$use_rcpp) && !isTRUE(private$has_general_censoring)
 		},
 		supports_lik_ratio_param_bootstrap = function() isTRUE(private$use_rcpp),
 		compute_likelihood_test_two_sided_pval = function(delta, testing_type, bartlett_B = NULL){
 			coxph_assert_partial_likelihood_available(private)
+			private$shared(estimate_only = FALSE)
+			private$warn_coxph_nuisance_diverged() # DECISION-v1.0.7-TODO-188
 			standard_model_likelihood_test_pval(self, private, delta, testing_type, bartlett_B)
+		},
+		# StandardModelCache's version plus the DECISION-v1.0.7-TODO-188 warning, so a randomization call
+		# whose observed fit has a diverged nuisance coefficient says so (silent for the draws, which run
+		# under an active resampling operation).
+		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
+			private$shared(estimate_only = estimate_only)
+			private$warn_coxph_nuisance_diverged()
+			private$cached_values$beta_hat_T
 		},
 		invert_test_pval_confidence_interval = function(alpha, testing_type = private$testing_type,
 				bartlett_B = NULL, failure_testing_type = NULL){
@@ -610,6 +755,7 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 			if (isTRUE(private$has_general_censoring)) {
 				return(private$generate_mod_icen(estimate_only))
 			}
+			private$cached_values$coxph_diverged_nuisance = NULL # set again below by this fit (DECISION-v1.0.7-TODO-188)
 			X_cov = private$get_X()
 			if (is.null(private$cox_X_fit_cache) || is.null(private$cox_data_cache) ||
 				!identical(private$w, private$cox_w_cache) ||
@@ -623,8 +769,8 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 				}
 				if (private$harden && ncol(private$cox_X_fit_cache) > 1L) {
 					orig_names = colnames(private$cox_X_fit_cache)
-					reduced = qr_reduce_preserve_cols_cpp(as.matrix(private$cox_X_fit_cache), 1L)
-					private$cox_X_fit_cache = as.matrix(reduced$X_reduced)
+					reduced = edi_reduce_preserve_cols(as.matrix(private$cox_X_fit_cache), 1L, treatment_col = 1L, self = self, private = private)
+					private$cox_X_fit_cache = as.matrix(reduced$X)
 					colnames(private$cox_X_fit_cache) = orig_names[as.integer(reduced$keep)]
 				}
 				private$cox_data_cache = build_cox_data_cache_cpp(private$cox_X_fit_cache, private$y, private$dead)
@@ -680,9 +826,13 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 						vcov = if (estimate_only) NULL else matrix(NA_real_, ncol(X_fit) + 1L, ncol(X_fit) + 1L)
 					))
 				}
+				# DECISION-v1.0.7-TODO-188: a diverged nuisance coefficient no longer voids the fit; the
+				# treatment estimate is reported with a generalized-inverse Wald variance (or NA) and a warning.
+				ssq_b_2 = private$coxph_treatment_ssq(X_fit, coefs, estimate_only,
+					default = if (estimate_only) NA_real_ else fit$vcov[1, 1], information = fit$fisher_information)
 				return(list(
 					beta_hat_T = coefs[1L],
-					ssq_b_2 = if (estimate_only) NA_real_ else fit$vcov[1, 1],
+					ssq_b_2 = ssq_b_2,
 					b = c(0, coefs),
 					params = coefs,
 					neg_log_lik = as.numeric(fit$neg_ll %||% fit$neg_log_lik),
@@ -704,6 +854,10 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 						private$warn_coxph_nonestimable("coxph_extreme_coefficients", coefs, colnames(X_fit))
 						return(list(beta_hat_T = NA_real_, b = rep(NA_real_, ncol(X_fit) + 1L), ssq_b_2 = NA_real_, vcov = NULL))
 					}
+					# survival::coxph() reports an aliased covariate's coefficient as NA; it is out of the
+					# fit (zero), not diverged (DECISION-v1.0.7-TODO-188 judges the treatment only).
+					coefs[is.na(coefs)] = 0
+					private$coxph_treatment_ssq(X_fit, coefs, estimate_only = TRUE, default = NA_real_)
 					list(
 						beta_hat_T = as.numeric(coefs[1]),
 						b = c(0, coefs),
@@ -723,12 +877,15 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 							neg_log_lik = NA_real_
 						))
 					}
+					coefs[is.na(coefs)] = 0 # aliased, as in the estimate_only branch
 					vcov_mat = stats::vcov(coxph_mod)
+					vcov_mat[!is.finite(vcov_mat)] = 0
 					v = matrix(0, ncol(X_fit) + 1, ncol(X_fit) + 1)
 					v[2:(ncol(X_fit) + 1), 2:(ncol(X_fit) + 1)] = vcov_mat
 					list(
 						beta_hat_T = as.numeric(coefs[1]),
-						ssq_b_2 = as.numeric(vcov_mat[1, 1]),
+						ssq_b_2 = private$coxph_treatment_ssq(X_fit, coefs, estimate_only = FALSE,
+							default = as.numeric(vcov_mat[1, 1])),
 						b = c(0, coefs),
 						vcov = v,
 						neg_log_lik = as.numeric(-stats::logLik(coxph_mod))
@@ -763,8 +920,8 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 			}
 			if (private$harden && ncol(X_fit) > 1L) {
 				orig_names = colnames(X_fit)
-				reduced = qr_reduce_preserve_cols_cpp(as.matrix(X_fit), 1L)
-				X_fit = as.matrix(reduced$X_reduced)
+				reduced = edi_reduce_preserve_cols(as.matrix(X_fit), 1L, treatment_col = 1L, self = self, private = private)
+				X_fit = as.matrix(reduced$X)
 				colnames(X_fit) = orig_names[as.integer(reduced$keep)]
 			}
 			covariate_names = colnames(X_fit)
@@ -963,6 +1120,20 @@ coxph_assert_partial_likelihood_available = function(private) {
 			call. = FALSE
 		)
 	}
+}
+
+# DECISION-v1.0.7-TODO-188: the fit of a Wald call has a diverged nuisance coefficient. Warns
+# (once per call, naming the columns) and returns TRUE when the treatment variance was judged
+# unstable, so the Wald CI / p-value is NA with that reason, never a variance from the plain
+# inverse of the near-singular information (which the generic Wald fallback would try).
+coxph_nuisance_diverged_wald_na = function(self, private) {
+	if (private$testing_type != "wald" || isTRUE(private$has_general_censoring)) return(FALSE)
+	private$shared(estimate_only = FALSE)
+	if (!length(private$cached_values$coxph_diverged_nuisance)) return(FALSE)
+	private$warn_coxph_nuisance_diverged()
+	if (is.null(private$cached_values$coxph_nuisance_se_reason)) return(FALSE)
+	private$cache_nonestimable_se(private$cached_values$coxph_nuisance_se_reason)
+	TRUE
 }
 
 coxph_use_cached_wald = function(private) {

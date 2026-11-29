@@ -1,0 +1,48 @@
+# Plan-consistency audit (weekly, Thursday 10:07 UTC; owner request 2026-11-29, v1.1.0-TODO-273).
+# Plan: R/package_metadata/new_feature_plans/v1_1_0/plan_consistency_audit.md.
+# Reads the release files of the unreleased releases, the plans they link and the owner's rulings
+# (PENDING_DECISIONS.md, COMPLETED_DECISIONS.md) against each other.
+# Mechanical (no API, whole corpus): decision pointers and anchors, the decision files' ordering rule,
+# ticked TODOs with a pending decision, a plan scheduled in two releases or in the wrong release folder,
+# an open TODO depending on a later release, citations of TODOs that no release file has.
+# Cascade (DECISION-v1.1.0-TODO-273b): one unit per open TODO (its plans, rulings, standing constraints and
+# related TODOs) and per standing-constraint bullet; only units whose content hash changed are checked,
+# and each is screened by Haiku 5.5 and Sonnet 5.5 independently, the union goes to Sonnet 5.5 (verify) and
+# Opus 5.5 (final ruling) (DECISION-v1.1.0-TODO-273b, amended 2026-11-29), as direct Messages API calls from audits/plan_consistency.py:run_batch (SPEC runner "api"). Finish keeps a
+# finding only if both quotes are at the lines it cites.
+# Reports in ONE issue (label `audit-plan-consistency`), decisions `plan-consistency-d<hex>` (contradictions)
+# and `plan-consistency-m<hex>` (mechanical), dismissed in R/package_metadata/audits/DISMISSED_DECISIONS.md;
+# plus ONE PR (branch audit/plan-consistency) with the decision-file fixes that have one right answer
+# (DECISION-v1.1.0-TODO-273a). State: plan-consistency/ on the audit-notes branch (manifest.json holds the
+# content hashes).
+# Needs the ANTHROPIC_API_KEY secret (a Claude Code OAuth token does not work for direct API calls);
+# without it every batch is reported NOT RUN, the units stay due, and the mechanical part still runs.
+
+name: audit · weekly · plan-consistency
+
+on:
+  schedule:
+    - cron: "7 10 * * 4"    # weekly, Thursday 10:07 UTC
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: "auto (units whose content changed), all (every unit, ignoring the hash cache), none (mechanical only)"
+        type: choice
+        options: [auto, all, none]
+        default: auto
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write     # prepare reads run data; finish deletes the bot's PR runs (audit_run.py drop_bot_pr_runs)
+    uses: ./.github/workflows/audit.yml
+    with:
+      audit: plan-consistency
+      scope: ${{ inputs.scope || 'auto' }}
+    secrets: inherit

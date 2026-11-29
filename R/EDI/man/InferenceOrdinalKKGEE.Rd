@@ -162,6 +162,11 @@ Touloumis, A. (2015). "R Package multgee: A Generalized
   <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_pval_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_pval_types()</code></a></li>
 </ul>
 </details>
+<details><summary>+ inherited public methods from InferenceCountPoissonKKGEE</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceCountPoissonKKGEE.html#method-InferenceCountPoissonKKGEE-compute_rand_two_sided_pval'><code>InferenceCountPoissonKKGEE$compute_rand_two_sided_pval()</code></a></li>
+</ul>
+</details>
 <details><summary>+ inherited public methods from InferenceJackknife</summary>
 <ul>
   <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-approximate_jackknife_distribution_beta_hat_T'><code>InferenceJackknife$approximate_jackknife_distribution_beta_hat_T()</code></a></li>

@@ -2,11 +2,14 @@
 
 > **Release:** v1.1.0-TODO-273 (`../../future_release_plans/release_v1_1_0.md`). Owner request 2026-11-29.
 >
-> **Status:** planned, nothing built. No owner decision pending.
+> **Status:** implemented 2026-11-29 (agent; Phases 1-3, see "As built"); not yet run on GitHub. Left: Phase 0's
+> hand-labelled clusters and one real batch (needs the owner's go-ahead to spend), and Phase 4. No owner decision
+> pending.
 > Decided 2026-11-29 (owner): option (b), the issue plus one PR that applies the mechanical decision-file fixes; see
 > [DECISION-v1.1.0-TODO-273a](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-273a).
-> Decided 2026-11-29 (owner): option (d), a weekly Haiku 5.5 → Sonnet 5.5 → Opus 5.5 cascade over every cluster not in
-> the content-hash cache, no batch cap; see
+> Decided 2026-11-29 (owner): option (d), a weekly cascade over every cluster not in the content-hash cache, no batch
+> cap; **amended the same day: Haiku 5.5 and Sonnet 5.5 both screen each unit, Sonnet 5.5 verifies the union, Opus 5.5
+> rules** (trial: Haiku alone caught 14 and Sonnet alone 19 of 22 real contradictions); see
 > [DECISION-v1.1.0-TODO-273b](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-273b). Where
 > this plan still describes the Opus/Sonnet-by-release agents of option (a) ("Agents", the first cost tables), the
 > cascade replaces them; (a) is the fallback if Haiku's recall in Phase 0 is too low.
@@ -246,16 +249,127 @@ the branch from main. The PR's body lists each fix with the line it changed.
   estimated tokens and dollars for a full pass and for a typical weekly pass. Hand-label 10 clusters for
   contradictions to have a first recall/precision baseline, and run Haiku on them and on the fixtures: its recall
   decides whether the cascade ruled in DECISION-v1.1.0-TODO-273b stands or falls back to (a).
+  *Status 2026-11-29 (agent): measured (see "As built"); left: the 10 hand-labelled clusters and the real Haiku run
+  on them (costs money; needs the owner's go-ahead).*
 - [ ] **Phase 1, mechanical stage.** M1-M6, the fixtures and unit tests, and the PR that applies the M1/M2 fixes; wired into the issue and PR with no Claude stage
   (`mode: none`). The M1-M3 findings that exist today get fixed or dismissed in the same change, so the first
   scheduled run starts clean.
+  *Status 2026-11-29 (agent): built and tested; left: the 8 judgment findings on today's tree (see "As built") need
+  the owner's ruling, fix or dismissal. The one fixable finding (the `COMPLETED_DECISIONS.md` order) is left for the
+  first run's PR.*
 - [ ] **Phase 2, Claude stage.** Prompt, schema, cluster files, verdict cache, quote verifier; tested end to end
   with `audit_run.py prepare` + `finish` on the real repo with fake agent output, then one real agent batch on the
   hand-labelled clusters.
-- [ ] **Phase 3, schedule.** Weekly workflow (proposed Thursday 10:07 UTC) running the cascade of DECISION-v1.1.0-TODO-273b; framework table row; audit
+  *Status 2026-11-29 (agent): built; `prepare` + `finish` verified on a clone of the real repo with fake cascade
+  output; left: one real batch (same go-ahead as Phase 0).*
+- [x] **Phase 3, schedule.** Weekly workflow (proposed Thursday 10:07 UTC) running the cascade of DECISION-v1.1.0-TODO-273b; framework table row; audit
   status registration.
+  *Done 2026-11-29 (agent): `audit-plan-consistency.yml`, Thursday 10:07 UTC; row in `../v1_0_6/audit_jobs_framework.md`
+  Part 4; listed in `audit-status.yml`. Not yet run on GitHub.*
 - [ ] **Phase 4, owner review after four runs.** Precision by kind (how many reported contradictions were real),
   rejected-quote rate, cost per run; retune the cluster size, rotation and the kinds list, or drop a kind that is
   mostly noise.
 
 Done when Phases 0-4 are ticked.
+
+## As built (2026-11-29, agent)
+
+**Files.**
+- `.github/scripts/audits/plan_consistency.py`: SPEC, the mechanical checks and fixes, the cluster builder,
+  `run_batch` / `cascade_unit` (the cascade), the quote verifier, `apply`.
+- `.github/prompts/audit_plan_consistency.md` (shared rules plus one `## Stage:` section per model) and
+  `.github/prompts/audit_plan_consistency.schema.json` (structured output, one schema for all three stages).
+- `.github/workflows/audit-plan-consistency.yml` (Thursday 10:07 UTC; `scope`: auto / all / none).
+- `.github/scripts/test_audit_plan_consistency.py`: 17 tests on a fixture repo built in the test (planted case per
+  check, near-misses, fake API calls). The fixture lives in the test file, not in `.github/scripts/fixtures/`.
+- Framework changes, used only by this audit so far:
+  - `audit_common.py`: `HAIKU = "claude-haiku-5-5"`.
+  - `audit_run.py`: an `api-batch` stage (one batch through the module's `run_batch()`; writes
+    `results/<batch>.json`, or `<batch>.notrun` when no unit finished) and SPEC `issue_with_pr` (publish updates
+    the standing issue on every run and opens the PR only when there are edits).
+  - `audit.yml`: SPEC `runner: "api"` makes the batch job install `anthropic>=1,<2` and run `api-batch` instead of
+    the Claude Code agent. It needs the `ANTHROPIC_API_KEY` secret (an OAuth token does not serve direct API
+    calls); the batch job's time limit rose from 30 to 60 minutes for these batches.
+
+**API calls.** One plain Messages request per stage per unit, structured output (`output_config.format`) with
+adaptive thinking; effort medium (Haiku, Sonnet) and high (Opus). Sonnet 5.5 and Opus 5.5 calls go through the beta
+endpoint with the server-side refusal fallback (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`), as
+recommended for those models; Haiku 5.5 has no server-side fallback. A refusal, a cut output or an API error leaves
+the unit unchecked, so it stays due.
+
+**Differences from the design above.**
+- M1's "the id's release and TODO number match the TODO that points to it" is **not built**: it flagged 98 ids on
+  today's tree, and `PENDING_DECISIONS.md` gives every decision a stable id (the 2026-11-25 migration renamed the
+  citations but kept the ids). Decisions are also cited from TODOs other than the one that raised them.
+- M2 enforces release and TODO-number order only. Suffix letters keep the file's own order: `PENDING_DECISIONS.md`
+  lists them f, e, d..., `COMPLETED_DECISIONS.md` mostly a, b...; the rule does not say which.
+- M1's fixes cover: a pending pointer whose decision is already ruled (becomes the Decided line, from the ruling's
+  date and who and the completed row's one-line ruling), a pointer or Decided line linking the wrong file, a missing
+  `PENDING_DECISIONS.md` row (from the heading), a row with no section, and the order. A missing
+  `COMPLETED_DECISIONS.md` row is reported, not written: it needs a one-line ruling.
+- M3's "plan header says implemented while a decision is open" half is not built (implemented audits such as
+  v1.1.0-TODO-272 legitimately keep follow-up decisions open). M6 checks `v<version>-TODO-<n>` citations in open
+  release TODOs only, not `<plan>.md TODO-n` citations inside plans.
+- "Standing constraints" are paragraphs in the release files, not bullets, and several files file TODO checkboxes
+  under that heading: a standing unit is one paragraph or top-level bullet of at least 40 characters, checkboxes
+  and their indented lines excluded.
+- Units with "open findings" are not re-checked: a contradiction is a decision for the owner (it stays listed, "not
+  re-checked this run", until fixed, cited or dismissed), not a proposed edit. There is no rotation and no monthly
+  Haiku sweep; `workflow_dispatch` with `scope: all` re-checks everything once.
+- Unit ids come from the TODO's bold title (`todo-<hash>`), so a renumbered or moved TODO keeps its id, its cached
+  hash and its open decisions; editing the title gives it a new id.
+
+**Phase 0 measurements (2026-11-29, today's working tree, local `prepare`, no API calls).**
+- Mechanical: 9 findings. Fixable: `COMPLETED_DECISIONS.md` order (two number-order breaks: v1.2.0-TODO-258 above
+  -263, v1.0.5-TODO-174 above -189). Judgment: 6 ticked TODOs with a pending decision (v1.0.6-TODO-60, -108, -177,
+  -178, -190; v1.0.7-TODO-156), `DECISION-v1.1.0-TODO-218` pending with no TODO pointing to it (v1.1.0-TODO-218
+  points to the ruled -218a only), and `docs_only_scenario_runbook.md` naming v1.0.6-TODO-56, which does not link
+  it back.
+- Units: 500 (488 TODO clusters, 12 standing-constraint paragraphs), 13 batches of 40 at the time; the batch size was
+  halved to 20 on 2026-11-29 (owner) after the switch to two screens, so a run is about 26 jobs, 4 at a time. TODO clusters: median 5,151
+  characters (about 1.4k tokens), 90th percentile 47k, largest 161k (v1.2.0-TODO-21, the A/B harness with its
+  plans); none cut. All units together: about 2.2M tokens. `prepare` takes about 10 s.
+- Cost re-estimated from these sizes (list prices; output, thinking included, guessed at 1.5k tokens a Haiku call,
+  3k Sonnet, 5k Opus; still to be replaced by a real batch's `cost_usd`): Haiku on all 500 units about $0.70;
+  Sonnet on 20-40% of them about $4-8; Opus on 20-50 units about $2.50-6. **First run about $7-15; a week with half
+  the units changed about $4-8.** That is well under the $20-55 / $9-29 estimated before the units existed: the
+  average unit is about 4.4k tokens, not 25k.
+- Cache check on a clone: after one run had checked 39 units, the next `prepare` chose the other 461; renumbering a
+  TODO and editing a standing-constraint paragraph left all 39 hashes valid.
+
+**First cascade trial (2026-11-29, agent, owner request; batch b001 = 40 units of v1.0.5-v1.0.7, run with Claude
+Code subagents standing in for the API calls, so no dollar figure).**
+- Haiku screen (2 agents): 15 candidates in 11 units. Sonnet verify: 2 confirmed, 13 rejected (mostly older dated
+  status lines followed by newer ones, pre-split v1.0.6 wording the v1.0.7 header says keeps its meaning, and two
+  limits that govern different runs). Opus: both confirmed; `finish` kept both (quotes at their lines):
+  `bug_fix_plans/v1_0_5/cpp_patches_v105/README.md:269` (TODO-107 listed "not written", written as patch 12 on
+  2026-10-22) and `new_feature_plans/v1_0_5/calibration_gates.md:75` (nightly fast tier; dispatch only since
+  2026-11-09).
+- Haiku recall check: Sonnet screened the same 40 units independently (14 candidates: 10 shared with Haiku, 5 not
+  raised by Haiku). Through the same verify and rule stages, 1 of the 5 held: the Newton plan
+  (`optimize_likelihood_newton_false_nonconvergence.md:343`) still prescribes `clmm_eps_g = 1e-6`, superseded by
+  1e-12 in `clmm_sigma_collapse_false_convergence.md:212`. So on this batch Haiku caught **2 of the 3** real
+  contradictions both screens together found (67%). One batch is too small for a rate; repeat on more batches
+  (and the hand-labelled clusters) before Phase 4 decides between keeping Haiku, a Sonnet screen, or the 1/8
+  Sonnet sample of Haiku-cleared units suggested in "Models and cost".
+
+**Second trial and the switch to two screens (2026-11-29, agent; owner ruled "use both Sonnet and Haiku").**
+- Batches b002 (v1.0.5-v1.0.7) and b006 (mostly v1.1.0, some later releases), 80 units, both models screening every
+  unit. 80 distinct candidates after merging (16 + 10 only Haiku, 21 + 23 only Sonnet, 2 + 8 both); Sonnet verify
+  confirmed 31 (27 distinct across the two batches); Opus confirmed 20 distinct (6 duplicates of the same stale
+  text, 1 not real). Haiku's screen had raised 13 of the 20, Sonnet's 17.
+- With b001, 22 distinct real contradictions: **Haiku screen 14 (~64%), Sonnet screen 19 (~86%), both screens
+  together 22** (by construction: the reference is what the two found together; anything both missed is not
+  counted). Typical findings: plan headers still naming the release a TODO moved from; citations of renumbered or
+  non-existent TODOs (`TODO-35` for v1.0.6-TODO-7, `TODO-5c`); plan status text contradicting the plan's own ticked
+  TODOs; one numeric conflict (`variance_component` <= 0 in §2A vs <= 1e-8 relative in §2B,
+  `model_diagnostics_framework.md`).
+- Code: `cascade_unit` runs `SCREENS` (Haiku, Sonnet) independently, merges their candidates (same file pair, lines
+  within 5), then `STAGES` (Sonnet verify, Opus rule). `CLUSTER_RULES` is `2026-11-29.2`, so every unit is re-screened
+  once by both. A unit with no candidate costs two calls. The report's info line counts candidates only-Haiku /
+  only-Sonnet / both.
+- Cost re-estimated (list prices, measured unit sizes): about $13 for a full pass, $6-7 a typical week (Sonnet's
+  screen is most of it).
+- Seen but not reportable by a unit: a stale citation whose two sides sit in different units (the Haiku screen of
+  b002 noticed `release_v1_0_7.md TODO-35` cited for same-binary failures). Extending M6 to `<plan>.md TODO-n` and
+  `release_vX.md TODO-n` citations inside plans would catch these mechanically.

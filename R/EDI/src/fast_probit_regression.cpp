@@ -13,14 +13,20 @@ using namespace Rcpp;
 
 namespace {
 
-// Use the shared log-CDF for extreme predictors, where taking the log of
-// the CDF directly can lose precision.
+// log Phi(x) and log(1 - Phi(x)), via the shared tail-accurate log-CDF.
+// These used to take std::log(0.5 * fast_erfc(+-x / sqrt 2)) for |x| < 6 and
+// fall back to fast_log_pnorm() outside that range. GCC 15.2 at -O2 or above
+// with -fno-math-errno (the owner's R flags; CRAN's default -O2 keeps
+// math-errno) miscompiles that branch once both are inlined into the
+// objective loop: log(1 - Phi) came out wrong by 0.9 at eta = 4.06, so L-BFGS
+// left the MLE and ended at NaN (v1.0.7-TODO-198). clang, -O1, -fno-builtin and
+// -fsanitize=undefined all compute it correctly. fast_log_pnorm() alone is
+// exact to ~3e-14 relative over |x| <= 30 under those same flags (and more
+// accurate than the old log(1 - small) form for x >= 0), so call it directly.
 inline double log_pnorm_lower(double x) {
-    if (x > -6.0 && x < 6.0) return std::log(0.5 * fast_erfc(-x * kSqrt1_2));
     return fast_log_pnorm(x);
 }
 inline double log_pnorm_upper(double x) {
-    if (x > -6.0 && x < 6.0) return std::log(0.5 * fast_erfc(x * kSqrt1_2));
     return fast_log_pnorm(-x);
 }
 
@@ -30,6 +36,25 @@ inline double probit_gen_residual_optimized(double y, double phi, double Phi, do
         return phi / Phi;
     } else {
         return -phi / Phi_inv;
+    }
+}
+
+// log of the standard normal density.
+inline double log_dnorm_std(double x) {
+    return -0.5 * x * x - 0.91893853320467274178;  // 0.5 * log(2 * pi)
+}
+
+// Generalized residual for Probit: y*phi/Phi - (1-y)*phi/(1-Phi), with the
+// inverse Mills ratios taken in log space (v1.0.7-TODO-198): pnorm_fast()
+// clamps at |eta| >= 8, so 1 - Phi was 0 there and phi/(1-Phi) was
+// Inf/NaN for a y = 0 observation in the far upper tail (and phi/Phi likewise
+// in the far lower tail), which sent L-BFGS to NaN neg_ll / a wrong slope.
+inline double probit_gen_residual_log_space(double y, double eta, double lp, double lq) {
+    const double ld = log_dnorm_std(eta);
+    if (y > 0.5) {
+        return std::exp(ld - lp);
+    } else {
+        return -std::exp(ld - lq);
     }
 }
 
@@ -71,10 +96,7 @@ public:
             const double lq = log_pnorm_upper(ei);
             f -= wi * (m_y[i] * lp + (1.0 - m_y[i]) * lq);
             
-            const double phi = dnorm_fast(ei);
-            const double Phi = pnorm_fast(ei);
-            const double Phi_inv = 1.0 - Phi;
-            gen_res[i] = wi * probit_gen_residual_optimized(m_y[i], phi, Phi, Phi_inv);
+            gen_res[i] = wi * probit_gen_residual_log_space(m_y[i], ei, lp, lq);
         }
 
         grad.noalias() = -m_X.transpose() * gen_res;
@@ -94,10 +116,11 @@ public:
         for (int i = 0; i < m_n; ++i) {
             const double ei = eta[i];
             const double wi = m_use_weights ? m_weights[i] : 1.0;
-            const double phi = dnorm_fast(ei);
-            const double Phi = pnorm_fast(ei);
-            const double vm = std::max(1e-15, Phi * (1.0 - Phi));
-            w[i] = wi * (phi * phi / vm);
+            // phi^2 / (Phi (1 - Phi)) in log space (v1.0.7-TODO-198): the old
+            // max(1e-15, Phi (1 - Phi)) floor made the weight ~phi^2 * 1e15,
+            // which is wrong once 1 - Phi underflows. The exact weight tends
+            // to |eta| phi in either tail and stays finite.
+            w[i] = wi * std::exp(2.0 * log_dnorm_std(ei) - log_pnorm_lower(ei) - log_pnorm_upper(ei));
         }
         return m_X.transpose() * w.asDiagonal() * m_X;
     }

@@ -51,22 +51,23 @@ InferenceIncidExtendedRobins = define_inference_class(
 		"SimpleMeanDifference"
 	),
 	public = list(
-		#' @description Uses the randomization-CI layer's two-sided p-value contract
-		#'   (\code{InferenceRandCI}'s version, not \code{InferenceRand}'s): for
-		#'   incidence responses it does not refuse outright; the default p-value
-		#'   comes from the randomization draws, and the Zhang exact randomization
-		#'   test is used only when \code{type = "Zhang"} is passed explicitly
-		#'   (where applicable). This matches this class's pre-migration
-		#'   old-ladder behavior of not refusing (it inherited from
-		#'   \code{InferenceAllSimpleAverageDiff}, whose own pin was already
-		#'   corrected to \code{InferenceRandCI} -- see that file's identical
-		#'   rationale). This class independently composes the same components
-		#'   rather than truly inheriting \code{InferenceAllSimpleAverageDiff}, so it
-		#'   had its own stale copy of the old \code{InferenceRand} pin (same bug
-		#'   as \code{InferenceIncidWald}/\code{InferenceIncidCMH}, fixed
-		#'   alongside them even though this class's own golden test's design
-		#'   doesn't happen to trigger the Zhang-eligible path that would have
-		#'   caught it).
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the randomization-CI layer's two-sided p-value contract
+		#   (\code{InferenceRandCI}'s version, not \code{InferenceRand}'s): for
+		#   incidence responses it does not refuse outright; the default p-value
+		#   comes from the randomization draws, and the Zhang exact randomization
+		#   test is used only when \code{type = "Zhang"} is passed explicitly
+		#   (where applicable). This matches this class's pre-migration
+		#   old-ladder behavior of not refusing (it inherited from
+		#   \code{InferenceAllSimpleAverageDiff}, whose own pin was already
+		#   corrected to \code{InferenceRandCI} -- see that file's identical
+		#   rationale). This class independently composes the same components
+		#   rather than truly inheriting \code{InferenceAllSimpleAverageDiff}, so it
+		#   had its own stale copy of the old \code{InferenceRand} pin (same bug
+		#   as \code{InferenceIncidWald}/\code{InferenceIncidCMH}, fixed
+		#   alongside them even though this class's own golden test's design
+		#   doesn't happen to trigger the Zhang-eligible path that would have
+		#   caught it).
 		compute_rand_two_sided_pval = InferenceRandCI$public_methods$compute_rand_two_sided_pval,
 		#' @description Uses the shared asymptotic confidence-interval contract; see
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.

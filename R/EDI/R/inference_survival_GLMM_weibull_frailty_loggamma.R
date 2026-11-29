@@ -298,14 +298,10 @@ SurvivalGLMMWeibullFrailtyLoggammaIVWCSource = list(
 					if (ncol(X) > 0){
 						M = cbind(M, X)
 					}
-					# Ensure we drop any additional linear dependencies
-					qr_res = qr(M)
-					if (qr_res$rank < ncol(M)){
-						keep = qr_res$pivot[seq_len(qr_res$rank)]
-						if (!(1L %in% keep)) keep = c(1L, keep) # Keep treatment
-						keep = sort(unique(keep))
-						M = M[, keep, drop = FALSE]
-					}
+					# v1.0.7-TODO-199: shared kernel, treatment required; the AFT intercept is
+					# implicit, so a covariate set aliased with it is dropped too.
+					reduced = edi_reduce_preserve_cols(M, 1L, implicit_intercept = TRUE, treatment_col = 1L, self = self, private = private)
+					if (isTRUE(reduced$rank_deficient)) M = M[, sort(unique(c(1L, reduced$keep))), drop = FALSE]
 					candidates[[length(candidates) + 1L]] = M
 				}
 			}
@@ -380,13 +376,10 @@ SurvivalGLMMWeibullFrailtyLoggammaIVWCSource = list(
 					if (ncol(X) > 0){
 						M = cbind(M, X)
 					}
-					qr_res = qr(M)
-					if (qr_res$rank < ncol(M)){
-						keep = qr_res$pivot[seq_len(qr_res$rank)]
-						if (!(1L %in% keep)) keep = c(1L, keep)
-						keep = sort(unique(keep))
-						M = M[, keep, drop = FALSE]
-					}
+					# v1.0.7-TODO-199: shared kernel, treatment required; the AFT intercept is
+					# implicit, so a covariate set aliased with it is dropped too.
+					reduced = edi_reduce_preserve_cols(M, 1L, implicit_intercept = TRUE, treatment_col = 1L, self = self, private = private)
+					if (isTRUE(reduced$rank_deficient)) M = M[, sort(unique(c(1L, reduced$keep))), drop = FALSE]
 					candidates[[length(candidates) + 1L]] = M
 				}
 			}
@@ -824,13 +817,10 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 						M = matrix(private$w, ncol = 1)
 						colnames(M) = "w"
 						M = cbind(M, X_cov)
-						qr_M = qr(M)
-						if (qr_M$rank < ncol(M)){
-							keep = qr_M$pivot[seq_len(qr_M$rank)]
-							if (!(1L %in% keep)) keep = c(1L, keep)
-							keep = sort(unique(keep))
-							M = M[, keep, drop = FALSE]
-						}
+						# v1.0.7-TODO-199: shared kernel, treatment required; the AFT intercept is
+						# implicit, so a covariate set aliased with it is dropped too.
+						reduced = edi_reduce_preserve_cols(M, 1L, implicit_intercept = TRUE, treatment_col = 1L, self = self, private = private)
+						if (isTRUE(reduced$rank_deficient)) M = M[, sort(unique(c(1L, reduced$keep))), drop = FALSE]
 						colnames(M)[1] = "w"
 					}
 					candidates[[length(candidates) + 1L]] = M

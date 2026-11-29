@@ -318,3 +318,16 @@ DesignFixedBinaryMatch = define_design_class(
 #'   own match vector.
 #' @return An integer vector of length \code{n}.
 NULL
+
+#' @R6method DesignFixedBinaryMatch$is_matching_design
+#' @description Check whether this design currently has matching structure.
+#'   This is the structural check run by every design that composes the matching
+#'   component (the KK14 and KK21 sequential designs, the fixed binary-match and
+#'   greedy pair-switching designs, and the observational matching design); each
+#'   of those pages links here. It returns \code{TRUE} when the design was built
+#'   with matching capability, whether or not any pairs have been formed yet.
+#'   Unlike the base \code{Design} method, which always returns \code{FALSE}, it
+#'   reflects the design's actual configuration.
+#' @return \code{TRUE} if the design advertises matching support, \code{FALSE}
+#'   otherwise.
+NULL

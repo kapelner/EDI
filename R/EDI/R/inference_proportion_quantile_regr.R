@@ -64,8 +64,9 @@ InferencePropQuantileRegr = define_inference_class(
 		"Wald"
 	),
 	public = list(
-		#' @description Uses the shared randomization two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
 		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 
 		#' @description Initialize a quantile-regression inference object for a completed design
@@ -106,7 +107,7 @@ InferencePropQuantileRegr = define_inference_class(
 		#'   than columns) or the \pkg{quantreg} fit fails/errors.
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		compute_estimate = function(estimate_only = FALSE){
-			quantile_regr_estimate(private, estimate_only)
+			quantile_regr_estimate(private, estimate_only, self)
 		},
 		#' @description Recomputes \code{compute_estimate}'s treatment log-odds-ratio-shift
 		#'   coefficient with each subject's (or block's) contribution to the \code{tau}-quantile
@@ -128,13 +129,13 @@ InferencePropQuantileRegr = define_inference_class(
 		#' @param alpha The confidence level in the computed confidence
 		#'   interval is 1 - \code{alpha}. The default is 0.05.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
-			quantile_regr_wald_ci(private, alpha)
+			quantile_regr_wald_ci(private, alpha, self)
 		},
 		#' @description Uses the shared asymptotic two-sided p-value contract; see
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param delta The null difference to test against. Default is zero.
 		compute_asymp_two_sided_pval = function(delta = 0){
-			quantile_regr_wald_pval(private, delta)
+			quantile_regr_wald_pval(private, delta, self)
 		}
 	),
 	# Shared with the other quantile class (QuantileRegrSharedPrivate,

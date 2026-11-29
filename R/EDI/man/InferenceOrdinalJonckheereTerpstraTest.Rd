@@ -233,10 +233,6 @@ Jonckheere, A. R. (1954). "A Distribution-Free k-Sample Test
 \if{html}{\out{<a id="method-InferenceOrdinalJonckheereTerpstraTest-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceOrdinalJonckheereTerpstraTest-initialize}{}}}
 \subsection{\code{InferenceOrdinalJonckheereTerpstraTest$new()}}{
-  Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}.
-
-
   Initialize the JT test object for a completed design with
   an ordinal, uncensored response.
   \subsection{Usage}{

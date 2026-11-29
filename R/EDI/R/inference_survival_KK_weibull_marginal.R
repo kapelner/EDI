@@ -1,43 +1,3 @@
-#' Marginal (Cluster-Robust) Weibull Inference for KK Matched-Pair Survival Designs
-#'
-#' Fits a single pooled Weibull Accelerated Failure Time (AFT) model across all
-#' subjects (treatment plus, optionally, all recorded covariates), ignoring the
-#' matched-pair structure in the mean model. Standard errors are computed via a
-#' cluster-robust (sandwich) covariance estimator: matched pairs from a KK
-#' matching-on-the-fly or binary-match design form size-2 clusters, and
-#' unmatched reservoir subjects each form their own singleton cluster.
-#'
-#' @details
-#' This is the "marginal" competitor to \code{\link{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik}}:
-#' rather than modeling the within-pair correlation explicitly via a frailty
-#' term, it fits an ordinary (working-independence) Weibull AFT model and
-#' corrects the treatment-effect standard error post hoc for the within-pair
-#' dependence. The model is fit via the package's fast C++ Weibull AFT backend
-#' (\code{fast_weibull_regression_cpp}) and the cluster-robust sandwich is
-#' assembled from per-subject dfbeta contributions collapsed within clusters,
-#' which is numerically equivalent to
-#' \code{survival::survreg(..., cluster = ..., robust = TRUE)} (retained as a
-#' fallback if the C++ fit fails to converge).
-#'
-#' \strong{Small samples.} With covariate adjustment at n = 50, the
-#' cluster-robust Wald test can reject a true null up to about 8.5\% of the
-#' time at a nominal 5\% level (intervals can cover as little as about
-#' 91.5\%), since its normal reference is only an asymptotic approximation.
-#' The excess shrinks as n grows and is close to nominal by n = 200. With
-#' samples this small, use a larger sample or a randomization or bootstrap
-#' test.
-#'
-#' @examples
-#' \donttest{
-#' des = DesignSeqOneByOneKK14$new(n = 20, response_type = 'survival')
-#' for (i in 1:20) {
-#'   des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
-#' }
-#' des$add_all_subject_responses(rexp(20))
-#' inf = InferenceSurvivalKKWeibullMarginal$new(des)
-#' inf$compute_estimate()
-#' }
-#' @name InferenceSurvivalKKWeibullMarginal
 # Static leaf source (2026-08-17 migration): the class used to raw-splice the
 # whole InferenceMixinKKPassThrough public/private lists via modifyList() and
 # then harvest itself back into a component with
@@ -46,6 +6,11 @@
 # dependency), and this source holds only the class's own overrides; the
 # resolution order (KKPassThrough after the bootstrap/Wald chains, this leaf
 # last) reproduces the old modifyList precedence exactly.
+#' KK marginal Weibull component source
+#'
+#' Source list for the KK marginal (cluster-robust) Weibull survival component.
+#'
+#' @keywords internal
 SurvivalKKWeibullMarginalSource = list(
 	public = list(
 		#' @description Initialize the marginal (cluster-robust) Weibull inference object.
@@ -421,6 +386,45 @@ SurvivalKKWeibullMarginalSource = list(
 	)
 )
 
+#' Marginal (Cluster-Robust) Weibull Inference for KK Matched-Pair Survival Designs
+#'
+#' Fits a single pooled Weibull Accelerated Failure Time (AFT) model across all
+#' subjects (treatment plus, optionally, all recorded covariates), ignoring the
+#' matched-pair structure in the mean model. Standard errors are computed via a
+#' cluster-robust (sandwich) covariance estimator: matched pairs from a KK
+#' matching-on-the-fly or binary-match design form size-2 clusters, and
+#' unmatched reservoir subjects each form their own singleton cluster.
+#'
+#' @details
+#' This is the "marginal" competitor to \code{\link{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik}}:
+#' rather than modeling the within-pair correlation explicitly via a frailty
+#' term, it fits an ordinary (working-independence) Weibull AFT model and
+#' corrects the treatment-effect standard error post hoc for the within-pair
+#' dependence. The model is fit via the package's fast C++ Weibull AFT backend
+#' (\code{fast_weibull_regression_cpp}) and the cluster-robust sandwich is
+#' assembled from per-subject dfbeta contributions collapsed within clusters,
+#' which is numerically equivalent to
+#' \code{survival::survreg(..., cluster = ..., robust = TRUE)} (retained as a
+#' fallback if the C++ fit fails to converge).
+#'
+#' \strong{Small samples.} With covariate adjustment at n = 50, the
+#' cluster-robust Wald test can reject a true null up to about 8.5\% of the
+#' time at a nominal 5\% level (intervals can cover as little as about
+#' 91.5\%), since its normal reference is only an asymptotic approximation.
+#' The excess shrinks as n grows and is close to nominal by n = 200. With
+#' samples this small, use a larger sample or a randomization or bootstrap
+#' test.
+#'
+#' @examples
+#' \donttest{
+#' des = DesignSeqOneByOneKK14$new(n = 20, response_type = 'survival')
+#' for (i in 1:20) {
+#'   des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
+#' }
+#' des$add_all_subject_responses(rexp(20))
+#' inf = InferenceSurvivalKKWeibullMarginal$new(des)
+#' inf$compute_estimate()
+#' }
 #' @eval rd_small_sample_section("InferenceSurvivalKKWeibullMarginal")
 #' @export
 InferenceSurvivalKKWeibullMarginal = define_inference_class(

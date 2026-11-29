@@ -55,11 +55,11 @@ test_that("bootstrap BCa CI and p-value NA from an unstable acceleration each wa
 	expect_identical(r$warnings[[1]]$what, "p-value")
 	expect_match(conditionMessage(r$warnings[[1]]), "The returned p-value is NA", fixed = TRUE)
 
-	# once per object: repeating either call is silent
+	# DECISION-v1.0.7-TODO-182 (a): repeating either call warns again, once per call
 	r = collect_unstable(function() inf$compute_bootstrap_confidence_interval(B = 201, show_progress = FALSE))
-	expect_length(r$warnings, 0L)
+	expect_length(r$warnings, 1L)
 	r = collect_unstable(function() inf$compute_bootstrap_two_sided_pval(B = 201, show_progress = FALSE))
-	expect_length(r$warnings, 0L)
+	expect_length(r$warnings, 1L)
 
 	# the percentile type is unaffected and silent
 	expect_no_warning(ci <- inf$compute_bootstrap_confidence_interval(B = 201, type = "percentile", show_progress = FALSE))
@@ -81,8 +81,9 @@ test_that("Bayesian bootstrap BCa CI and p-value NA from an unstable acceleratio
 	expect_length(r$warnings, 1L)
 	expect_identical(r$warnings[[1]]$what, "p-value")
 
+	# repeating the call warns again, once (DECISION-v1.0.7-TODO-182 (a))
 	r = collect_unstable(function() inf$compute_bayesian_bootstrap_two_sided_pval(B = 201, type = "bca", show_progress = FALSE))
-	expect_length(r$warnings, 0L)
+	expect_length(r$warnings, 1L)
 })
 
 test_that("the unstable-BCa warning is silent inside a resampling operation", {

@@ -23,9 +23,15 @@ tests and intervals raise an error for such data. This is a partial-likelihood
 class (\code{likelihood_tier = "partial"}) supporting score, gradient, and
 likelihood-ratio tests, plus parametric likelihood-ratio bootstrap
 calibration (both only for the exact/right-censored path), in addition to
-Wald and resampling-based inference. Fitted coefficients exceeding a fixed
-magnitude threshold (20, on the log-hazard-ratio scale) are treated as
-non-estimable (a numerical-divergence guard) rather than returned.
+Wald and resampling-based inference. A treatment coefficient exceeding a
+fixed magnitude threshold (20, on the log-hazard-ratio scale) is treated as
+non-estimable (a numerical-divergence guard) rather than returned. A
+diverged nuisance coefficient (typically a covariate level with no events)
+leaves the treatment estimate well defined: it is reported, as
+\code{survival::coxph()} does, with a warning of class
+\code{edi_coxph_nuisance_diverged_warning} naming the column(s). Its Wald
+standard error then comes from the generalized inverse of the information
+matrix, and is \code{NA} when the treatment variance is not stable there.
 }
 \section{Small-sample behaviour}{
 
@@ -298,23 +304,6 @@ Cox, D. R. (1972). "Regression Models and Life-Tables."
 \if{html}{\out{<a id="method-InferenceSurvivalCoxPHRegr-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceSurvivalCoxPHRegr-initialize}{}}}
 \subsection{\code{InferenceSurvivalCoxPHRegr$new()}}{
-  Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}. Deliberately pulled from
-  \code{InferenceRand}, not \code{InferenceRandCI} -- despite
-  \code{InferenceRandCI}'s override having a richer signature
-  (\code{type}/\code{args_for_type}), its body calls \code{super$...()},
-  which resolves against this class's *actual* R6 superclass
-  (\code{Inference}, which has no such method) once the method body is
-  extracted and merged flatly by the component system -- not against
-  \code{InferenceRand} the way it would inside \code{InferenceRandCI}'s
-  own real inheritance chain. \code{InferenceRandCI}'s only other content
-  is an incidence-response special case (Zhang exact test) that never
-  applies to survival data anyway, so the two are behaviorally identical
-  for this class -- confirmed by tracing the body, not assumed. Matches
-  the pattern already used by the sibling migrated classes (LogRank/
-  GehanWilcox/KMDiff/RestrictedMeanDiff).
-
-
   Initialize a Cox PH inference object for a completed design
   with a survival response. Unlike most survival inference classes in
   this package, this one accepts left- and interval-censored data (via
@@ -384,8 +373,8 @@ design's imputed covariates.}
   (log hazard ratio) — see class documentation for the fitting backend
   used (partial-likelihood C++/\code{survival} solver for exact/
   right-censored data; \pkg{icenReg} NPMLE for left-/interval-censored
-  data). \code{NA} if the fit fails or the fitted coefficients are
-  numerically extreme.
+  data). \code{NA} if the fit fails or the fitted treatment coefficient
+  is numerically extreme.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceSurvivalCoxPHRegr$compute_estimate(estimate_only = FALSE)}

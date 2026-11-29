@@ -230,10 +230,6 @@ Bross, I. D. J. (1958). "How to Use Ridit Analysis."
 \if{html}{\out{<a id="method-InferenceOrdinalRidit-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceOrdinalRidit-initialize}{}}}
 \subsection{\code{InferenceOrdinalRidit$new()}}{
-  Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}.
-
-
   Initialize a Ridit analysis inference object for a
   completed design with an ordinal, uncensored response.
   \subsection{Usage}{

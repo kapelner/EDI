@@ -169,7 +169,7 @@ log_stage("starting codecov upload ...")
 upload_attempt = function() {
 	callr::r(
 		function(coverage, token) {
-			covr::codecov(coverage = coverage, flags = "r", token = token, quiet = FALSE)
+			covr::codecov(coverage = coverage, flags = "r,cpp", token = token, quiet = FALSE)
 		},
 		args = list(coverage = coverage, token = Sys.getenv("CODECOV_TOKEN")),
 		timeout = 300,

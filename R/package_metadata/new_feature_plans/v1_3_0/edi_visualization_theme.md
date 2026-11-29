@@ -38,8 +38,8 @@ default `ggplot2` output, not one product.
 ## Architecture
 
 - **`theme_edi(base_size =, base_family =)`** — one `ggplot2` theme
-  object (built on `theme_minimal()` or `theme_bw()`, undecided —
-  TODO-1), used by every plotting function across every plan listed
+  object (built on `theme_minimal()`, decided 2026-11-26, TODO-1 /
+  DECISION-v3.0.0-TODO-7), used by every plotting function across every plan listed
   above. Print- and screen-friendly; no dark-mode concern (these are
   R-session/HTML-report plots, not a themed web app).
 - **`edi_palette(n, type = c("arm", "sequential", "flag"))`** — a shared
@@ -58,6 +58,9 @@ default `ggplot2` output, not one product.
 
 ## Scheduling caveat — read before treating this as "just another v3.0.0 item"
 
+**Resolved 2026-11-26 (owner, DECISION-v3.0.0-TODO-7): pulled forward to v1.3.0
+(`release_v1_3_0.md → TODO-8`) with the ModelDiagnostics pilot; kept for history.**
+
 Unlike its ten siblings, this item is not a new visualization capability —
 it is a **consistency foundation** the others should be built *on top of*,
 not retrofitted *onto* after the fact. Three of the eleven plotting
@@ -72,7 +75,7 @@ implementation yet when this is prioritized, pulling this specific item
 forward to ship *alongside or just before* those three — even though the
 rest of this session's brainstorm stays v3.0.0 — would avoid the retrofit
 entirely. This is a real scheduling question for a future decision batch,
-not resolved here.
+resolved by that ruling.
 
 ## Tests
 

@@ -4,7 +4,7 @@ library(EDI)
 # TODO-115 (general guard): when a likelihood test (score / LR / gradient /
 # Bartlett) comes back NA although the Wald result is finite, the shared
 # likelihood-test machinery warns (classed edi_lik_test_unavailable_warning,
-# once per object and testing type, quoting the swallowed error), without
+# on every call, once per call and testing type (DECISION-v1.0.7-TODO-182 (a)), quoting the swallowed error), without
 # changing the returned NA. It must stay silent for healthy objects and inside
 # resampling workers.
 
@@ -62,7 +62,7 @@ for (case in c("KKCondLogitOneLik", "LogRegr")) {
 		else InferenceIncidLogRegr$new(make_t115b_logit(), verbose = FALSE)
 	}
 
-	test_that(paste(case, ": forced failing null fit warns once per testing type with the reason, NA unchanged"), {
+	test_that(paste(case, ": forced failing null fit warns on every call, once per call, with the reason, NA unchanged"), {
 		inf = mk()
 		est = inf$compute_estimate()
 		expect_true(is.finite(est))
@@ -74,10 +74,11 @@ for (case in c("KKCondLogitOneLik", "LogRegr")) {
 		expect_identical(r$conds[[1L]]$testing_type, "score")
 		expect_match(r$conds[[1L]]$reason, "forced null-fit failure", fixed = TRUE)
 		expect_match(conditionMessage(r$conds[[1L]]), "forced null-fit failure", fixed = TRUE)
-		# second call: no repeat for the same testing type
+		# second call: warns again, once (DECISION-v1.0.7-TODO-182 (a))
 		r2 = collect_unavailable(inf$compute_asymp_two_sided_pval(0))
 		expect_true(is.na(r2$value))
-		expect_length(r2$conds, 0L)
+		expect_length(r2$conds, 1L)
+		expect_identical(r2$conds[[1L]]$testing_type, "score")
 		# a different testing type warns once on its own
 		inf$set_testing_type("lik_ratio")
 		r3 = collect_unavailable(inf$compute_asymp_two_sided_pval(0))

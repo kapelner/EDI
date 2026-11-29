@@ -155,6 +155,7 @@ Liang, K.-Y., and Zeger, S. L. (1986). "Longitudinal Data
 <details><summary>+ inherited public methods from InferenceCountPoissonKKGEE</summary>
 <ul>
   <li><a href='../../EDI/html/InferenceCountPoissonKKGEE.html#method-InferenceCountPoissonKKGEE-compute_estimate_with_bootstrap_weights'><code>InferenceCountPoissonKKGEE$compute_estimate_with_bootstrap_weights()</code></a></li>
+  <li><a href='../../EDI/html/InferenceCountPoissonKKGEE.html#method-InferenceCountPoissonKKGEE-compute_rand_two_sided_pval'><code>InferenceCountPoissonKKGEE$compute_rand_two_sided_pval()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceJackknife</summary>

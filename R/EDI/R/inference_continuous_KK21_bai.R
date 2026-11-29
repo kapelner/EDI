@@ -109,3 +109,23 @@ NULL
 #' @R6method InferenceBaiAdjustedTKK21$compute_rand_two_sided_pval
 #' @template rand-compute-rand-two-sided-pval-params
 NULL
+
+# DECISION-v1.1.0-TODO-272h: this class's constructor comes from a component or abstract
+# parent documented on another page, so its arguments are documented here too.
+#' @R6method InferenceBaiAdjustedTKK21$initialize
+#' @description Initialize Bai adjusted-t inference for a completed
+#'   \code{\link[EDI:DesignSeqOneByOneKK21]{DesignSeqOneByOneKK21}} design with a
+#'   continuous response, including the optional convex combination of the matched-pair and
+#'   reservoir estimates. The estimator is closed-form, so there are no warm-start or cold-
+#'   start options.
+#' @param des_obj A completed \code{DesignSeqOneByOneKK21} object: all \code{n} subjects assigned and
+#'   every response recorded.
+#' @param model_formula Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+#'   the design object is used and its pre-computed design matrix is reused. If a formula
+#'   is provided, a new design matrix is constructed from the design's imputed covariates.
+#' @param verbose Whether to print progress messages. Default \code{FALSE}.
+#' @param convex_flag If \code{TRUE}, combine the Bai et al. matched-pairs estimate with the reservoir
+#'   estimate by inverse-variance weighting when both are usable; if \code{FALSE}
+#'   (default), use the Bai et al. matched-pairs estimate alone.
+#' @return A new \code{InferenceBaiAdjustedTKK21} object.
+NULL

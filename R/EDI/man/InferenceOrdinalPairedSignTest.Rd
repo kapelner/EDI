@@ -233,13 +233,6 @@ Dixon, W. J., and Mood, A. M. (1946). "The Statistical Sign
 \if{html}{\out{<a id="method-InferenceOrdinalPairedSignTest-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceOrdinalPairedSignTest-initialize}{}}}
 \subsection{\code{InferenceOrdinalPairedSignTest$new()}}{
-  Uses the shared randomization-test two-sided p-value
-  contract; see \code{\link[EDI:InferenceRand]{InferenceRand}}.
-  Pinned from plain \code{InferenceRand} (not \code{InferenceRandCI})
-  per the established ordinal-class precedent -- Zhang dispatch is
-  incidence-only.
-
-
   Initialize inference for the paired sign test on within-pair
   response differences \eqn{Y_{i,T} - Y_{i,C}}; see
   \code{\link[EDI:InferenceOrdinalPairedSignTest]{InferenceOrdinalPairedSignTest}}
@@ -268,15 +261,6 @@ reused. If a formula is provided, a new design matrix is constructed from the
 design's imputed covariates.}
       \item{\code{verbose}}{Whether to print progress messages.}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
-      \item{\code{r}}{Number of randomization draws.}
-      \item{\code{delta}}{Null treatment effect.}
-      \item{\code{transform_responses}}{Optional response transformation.}
-      \item{\code{na.rm}}{Drop non-finite draws. They are always dropped (\code{na.rm = FALSE} does not keep
-them); at least \eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} finite draws are
-required, otherwise \code{NA}. See \code{InferenceRand$compute_rand_two_sided_pval()}.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{permutations}}{Optional pre-computed permutations.}
-      \item{\code{zero_one_logit_clamp}}{Clamp for logit transforms.}
     }
     \if{html}{\out{</div>}}
   }

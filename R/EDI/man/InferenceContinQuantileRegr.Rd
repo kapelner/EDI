@@ -241,10 +241,6 @@ Koenker, R., and Bassett, G. (1978). "Regression Quantiles."
 \if{html}{\out{<a id="method-InferenceContinQuantileRegr-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceContinQuantileRegr-initialize}{}}}
 \subsection{\code{InferenceContinQuantileRegr$new()}}{
-  Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}.
-
-
   Initialize a quantile-regression inference object for a
   completed design with a continuous, uncensored response. Requires the
   \pkg{quantreg} package to be installed.

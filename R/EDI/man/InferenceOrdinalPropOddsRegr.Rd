@@ -91,30 +91,6 @@ Design-specific differences from the table:
 }
 }
 
-\section{Constructor}{
-
-\code{InferenceOrdinalPropOddsRegr$new(des_obj, model_formula = NULL, verbose = FALSE,
-smart_cold_start_default = NULL)}
-\describe{
-  \item{\code{des_obj}}{A completed \code{Design} object with an ordinal,
-    uncensored response.}
-  \item{\code{model_formula}}{Optional formula for covariate adjustment. If
-    \code{NULL} (default), the formula from the design object is used and its
-    pre-computed design matrix is reused. If a formula is provided, a new design
-    matrix is constructed from the design's imputed covariates.}
-  \item{\code{verbose}}{Whether to print progress messages. Default \code{FALSE}.}
-  \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by
-    default for the likelihood fit. Explicit starts always override this
-    object-level policy. \code{NULL} (default) consults the global cold-start
-    dispatch policy.}
-}
-These are the only arguments. The inherited \code{Inference$new()} entry below
-also lists \code{harden} and \code{seed}, but this constructor does not take
-them (passing either is an "unused argument" error): the base class's default
-\code{harden = TRUE} always applies, and the seed for the resampling methods is
-set after construction with \code{$set_seed()}.
-}
-
 \examples{
 \donttest{
 seq_des = DesignSeqOneByOneBernoulli$new(n = 10, response_type = 'ordinal')
@@ -178,6 +154,8 @@ McCullagh, P. (1980). "Regression Models for Ordinal Data."
     \item \href{#method-InferenceOrdinalPropOddsRegr-approximate_randomization_distribution_beta_hat_T}{\code{InferenceOrdinalPropOddsRegr$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceOrdinalPropOddsRegr-supports_rand_pval_for_incidence}{\code{InferenceOrdinalPropOddsRegr$supports_rand_pval_for_incidence()}}
     \item \href{#method-InferenceOrdinalPropOddsRegr-compute_rand_two_sided_pval}{\code{InferenceOrdinalPropOddsRegr$compute_rand_two_sided_pval()}}
+    \item \href{#method-InferenceOrdinalPropOddsRegr-initialize}{\code{InferenceOrdinalPropOddsRegr$new()}}
+    \item \href{#method-InferenceOrdinalPropOddsRegr-compute_estimate_with_bootstrap_weights}{\code{InferenceOrdinalPropOddsRegr$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceOrdinalPropOddsRegr-clone}{\code{InferenceOrdinalPropOddsRegr$clone()}}
   }
 }
@@ -410,6 +388,81 @@ removed); see
 \code{InferenceRand$compute_rand_two_sided_pval()}.}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceOrdinalPropOddsRegr-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceOrdinalPropOddsRegr-initialize}{}}}
+\subsection{\code{InferenceOrdinalPropOddsRegr$new()}}{
+  Initialize a proportional-odds inference object for a completed design
+  with an ordinal, uncensored response. Does not fit the model; the fit is
+  deferred to the first call that needs it (for example \code{compute_estimate()}).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceOrdinalPropOddsRegr$new(
+  des_obj,
+  model_formula = NULL,
+  verbose = FALSE,
+  smart_cold_start_default = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A completed \code{Design} object with an ordinal response.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL}
+(default), the formula from the design object is used and its pre-computed
+design matrix is reused. If a formula is provided, a new design matrix is
+constructed from the design's imputed covariates.}
+      \item{\code{verbose}}{Whether to print progress messages. Default \code{FALSE}.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by default
+for the likelihood fit. \code{NULL} (default) consults the global cold-start
+dispatch policy.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A new \code{InferenceOrdinalPropOddsRegr} object.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceOrdinalPropOddsRegr-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceOrdinalPropOddsRegr-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceOrdinalPropOddsRegr$compute_estimate_with_bootstrap_weights()}}{
+  Recomputes the proportional-odds treatment estimate under
+  subject/block resampling weights, used by the nonparametric- and
+  Bayesian-bootstrap machinery; see
+  \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
+  Unlike the surrogate fits of the other ordinal link classes, this refits the
+  full weighted proportional-odds likelihood (\code{fast_ordinal_regression_weighted_cpp()}),
+  copying each subject's weight onto that subject's rows and warm-starting from
+  the previous fit. The treatment coefficient is the first slope coefficient.
+  When \code{estimate_only = FALSE} the weighted standard error of that
+  coefficient is also stored; if the fit fails or does not converge the
+  estimate is \code{NA}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceOrdinalPropOddsRegr$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Numeric vector of resampling weights at the
+subject or block level (expanded to one weight per row internally).}
+      \item{\code{estimate_only}}{If \code{TRUE}, skip the standard error and compute only the
+weighted point estimate.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The weighted treatment coefficient, or \code{NA_real_} on failure.
   }
 }
 

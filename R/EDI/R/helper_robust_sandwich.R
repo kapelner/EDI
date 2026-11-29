@@ -334,8 +334,8 @@ edi_fit_null_with_warm_retry = function(private, spec, cache_key, delta, start, 
 #' General guard: a likelihood test (score / gradient / LR /
 #' Bartlett) came back NA although the Wald result for the same estimate is
 #' finite. Emits a classed warning \code{edi_lik_test_unavailable_warning}
-#' (fields \code{testing_type}, \code{reason}) at most once per inference
-#' object and testing type. Never changes any returned value; call it BEFORE
+#' (fields \code{testing_type}, \code{reason}) on every public call that returns
+#' the NA, at most once per call and testing type (DECISION-v1.0.7-TODO-182). Never changes any returned value; call it BEFORE
 #' \code{cache_nonestimable_se()}/\code{cache_nonestimable_estimate()}, which
 #' blank the Wald quantities.
 #'
@@ -355,7 +355,8 @@ edi_warn_lik_test_unavailable_once = function(self, private, testing_type, delta
 	if (is.na(testing_type) || identical(testing_type, "wald")) return(invisible(FALSE))
 	cv = private$cached_values
 	if (is.null(cv)) return(invisible(FALSE))
-	if (testing_type %in% (cv$lik_test_unavailable_warned %||% character())) return(invisible(FALSE))
+	# DECISION-v1.0.7-TODO-182 (a): no per-object ledger for the NA itself; once per call. A Wald fallback
+	# already announced for this testing type (a substitution, not an NA) still silences it.
 	if (testing_type %in% (cv$lik_test_wald_fallback_warned %||% character())) return(invisible(FALSE))
 	if (isTRUE(self$is_nonestimable("estimate"))) return(invisible(FALSE))
 	prior_lik_failure = isTRUE(cv$nonestimable) && grepl("_test_unavailable$", as.character(cv$nonestimable_reason %||% ""))
@@ -364,7 +365,7 @@ edi_warn_lik_test_unavailable_once = function(self, private, testing_type, delta
 		wald_p = tryCatch(suppressWarnings(as.numeric(private$compute_wald_two_sided_pval_impl(delta))[1L]), error = function(e) NA_real_)
 		if (!is.finite(wald_p)) return(invisible(FALSE))
 	}
-	private$cached_values$lik_test_unavailable_warned = c(cv$lik_test_unavailable_warned %||% character(), testing_type)
+	if (!edi_na_warning_first_in_call(self, paste0("edi_lik_test_unavailable_warning|", testing_type))) return(invisible(FALSE))
 	if (is.null(reason) || !nzchar(reason)) {
 		reason = (cv$likelihood_test_failure_reason %||% character())[testing_type]
 		if (is.null(reason) || length(reason) == 0L || is.na(reason)) {
@@ -486,7 +487,7 @@ edi_warn_ci_wald_fallback_once = function(self, private, testing_type, reason) {
 #
 # v1.0.6-TODO-155: \code{compute_rand_bootstrap_two_sided_pval()} (default
 # \code{na.rm = TRUE}) uses it too when called with \code{na.rm = FALSE}
-# (\code{rand_bootstrap = TRUE}: its own once-per-object flag and wording, as
+# (\code{rand_bootstrap = TRUE}: its own wording, as
 # na.rm = FALSE is not its default). The optional logical \code{valid} (one
 # entry per draw) replaces \code{is.finite(boot_distr)} for studentized draws,
 # which also need a finite positive standard error.
@@ -497,8 +498,8 @@ edi_warn_ci_wald_fallback_once = function(self, private, testing_type, reason) {
 #' \code{na.rm = FALSE} and return \code{NA} if any replicate is non-finite,
 #' while the matching confidence-interval methods always drop non-finite
 #' replicates. Emits a classed warning \code{edi_bootstrap_nonfinite_na_warning}
-#' (fields \code{n_nonfinite}, \code{n_total}) at most once per inference
-#' object, saying how many replicates were non-finite and that
+#' (fields \code{n_nonfinite}, \code{n_total}) on every call that returns the NA,
+#' once per call (DECISION-v1.0.7-TODO-182), saying how many replicates were non-finite and that
 #' \code{na.rm = TRUE} would drop them. Never changes any returned value.
 #' Silent while a resampling operation is active.
 #'
@@ -507,13 +508,12 @@ edi_warn_ci_wald_fallback_once = function(self, private, testing_type, reason) {
 #' @noRd
 edi_warn_bootstrap_nonfinite_na_once = function(self, private, boot_distr, fn = "compute_bootstrap_two_sided_pval", rand_bootstrap = FALSE, valid = NULL) {
 	if (!is.null(private$active_resampling_operation)) return(invisible(FALSE))
-	flag = if (isTRUE(rand_bootstrap)) "rand_bootstrap_nonfinite_na_warned" else "bootstrap_nonfinite_na_warned"
-	if (isTRUE(private$cached_values[[flag]])) return(invisible(FALSE))
 	boot_distr = as.numeric(boot_distr)
 	if (is.null(valid)) valid = is.finite(boot_distr)
 	k = sum(!valid)
 	if (k == 0L) return(invisible(FALSE))
-	private$cached_values[[flag]] = TRUE
+	# DECISION-v1.0.7-TODO-182 (a): every call that returns this NA warns, once per call.
+	if (!edi_na_warning_first_in_call(self, paste0("edi_bootstrap_nonfinite_na_warning|", fn, "|", isTRUE(rand_bootstrap)))) return(invisible(FALSE))
 	msg = if (isTRUE(rand_bootstrap)) paste0(
 		class(self)[1L], ": ", fn, "() returned NA because ", k, " of ", length(valid),
 		" null-distribution draws were non-finite and na.rm = FALSE returns NA if any draw is non-finite. ",
@@ -533,11 +533,11 @@ edi_warn_bootstrap_nonfinite_na_once = function(self, private, boot_distr, fn = 
 	invisible(TRUE)
 }
 
-#' Warn once per object and type when a BCa CI or p-value is NA on the boundary
+#' Warn on every call (once per call) when a BCa CI or p-value is NA on the boundary
 #'
 #' Emits one classed warning (\code{edi_bootstrap_bca_boundary_warning}, fields
 #' \code{B}, \code{type}, \code{reason}, \code{what} = \code{"interval"} or
-#' \code{"p-value"}) at most once per inference object, type and \code{what}
+#' \code{"p-value"}) on every public call, at most once per call, type and \code{what}
 #' when the BCa adjusted probabilities land on the order-statistic boundary (reason ending in \code{adjustment_on_boundary}) while every
 #' bootstrap draw is finite. Never changes any returned value. Silent while a
 #' resampling operation is active.
@@ -550,11 +550,9 @@ edi_warn_bca_boundary_once = function(self, private, B, type = "bca", reason, al
 		return(edi_warn_bca_unstable_once(self, private, B, type, reason, what))
 	}
 	if (!grepl("adjustment_on_boundary$", as.character(reason)[1L])) return(invisible(FALSE))
-	ledger = private$cached_values$bca_boundary_warned
-	# The CI and the p-value each warn once (v1.0.6-TODO-68); the CI keeps its original key.
-	key = paste0(type, if (!identical(what, "interval")) paste0("/", what), ":", reason)
-	if (is.character(ledger) && key %in% ledger) return(invisible(FALSE))
-	private$cached_values$bca_boundary_warned = c(if (is.character(ledger)) ledger, key)
+	# DECISION-v1.0.7-TODO-182 (a): every call that returns the NA warns, once per call (no per-object ledger).
+	key = paste0("edi_bootstrap_bca_boundary_warning|", type, "/", what, ":", reason)
+	if (!edi_na_warning_first_in_call(self, key)) return(invisible(FALSE))
 	# v1.0.6-TODO-51: "increase B" is advice only when B is below the recommended 501. At
 	# B >= 501 the boundary comes from the data (an extreme bias correction or acceleration),
 	# not from too few order statistics, so recommending the B just used is wrong.
@@ -578,14 +576,14 @@ edi_warn_bca_boundary_once = function(self, private, B, type = "bca", reason, al
 	invisible(TRUE)
 }
 
-#' Warn once per object when a BCa CI or p-value is NA because the bias correction or
+#' Warn on every call (once per call) when a BCa CI or p-value is NA because the bias correction or
 #' acceleration is unstable
 #'
 #' \code{bca_ci_core()} / \code{bca_pval_core()} return NA with a reason ending in
 #' \code{unstable_bias_or_acceleration} when \eqn{|z_0| > 2.5}, \eqn{|a| > 1}, either is
 #' not finite, or the BCa denominator \eqn{1 - a(z_0 + z)} is (near) zero. Emits one
 #' \code{edi_bootstrap_bca_unstable_warning} (fields \code{B}, \code{type}, \code{reason},
-#' \code{what} = \code{"interval"} or \code{"p-value"}) per object, type and \code{what}.
+#' \code{what} = \code{"interval"} or \code{"p-value"}) per call, type and \code{what}.
 #' Called through \code{edi_warn_bca_boundary_once()}, so it shares its "silent while a
 #' resampling operation is active" guard. Never changes any returned value.
 #'
@@ -593,10 +591,8 @@ edi_warn_bca_boundary_once = function(self, private, B, type = "bca", reason, al
 #' @noRd
 edi_warn_bca_unstable_once = function(self, private, B, type = "bca", reason, what = "interval") {
 	if (!is.null(private$active_resampling_operation)) return(invisible(FALSE))
-	ledger = private$cached_values$bca_boundary_warned
-	key = paste0(type, "/", what, ":", reason)
-	if (is.character(ledger) && key %in% ledger) return(invisible(FALSE))
-	private$cached_values$bca_boundary_warned = c(if (is.character(ledger)) ledger, key)
+	# DECISION-v1.0.7-TODO-182 (a): every call that returns the NA warns, once per call (no per-object ledger).
+	if (!edi_na_warning_first_in_call(self, paste0("edi_bootstrap_bca_unstable_warning|", type, "/", what, ":", reason))) return(invisible(FALSE))
 	msg = paste0(
 		class(self)[1L], ": BCa bias correction or acceleration is unstable at B = ", B,
 		" (the estimate lies in the far tail of the bootstrap draws, or the jackknife acceleration ",
@@ -858,14 +854,17 @@ edi_warn_logistic_separation_once = function(self, private, X_fit, b, eps = 1e-8
 #'
 #' @keywords internal
 #' @noRd
-edi_warn_covariate_dropped_once = function(self, private, dropped, reason = c("coefficient_diverged", "full_fit_unusable", "treatment_only_fallback", "aliased_on_positive_rows"), diverged = character()) {
+edi_warn_covariate_dropped_once = function(self, private, dropped, reason = c("coefficient_diverged", "full_fit_unusable", "treatment_only_fallback", "aliased_on_positive_rows"), diverged = character(), every_call = FALSE) {
 	reason = match.arg(reason)
 	if (!is.null(private$active_resampling_operation)) return(invisible(FALSE))
-	if (isTRUE(private$cached_values$covariate_dropped_warned)) return(invisible(FALSE))
+	# every_call = TRUE (DECISION-v1.0.7-TODO-183, InferenceCountRobustPoisson's point-fit drop):
+	# once per public call instead of once per object.
+	if (!every_call && isTRUE(private$cached_values$covariate_dropped_warned)) return(invisible(FALSE))
 	dropped = setdiff(as.character(dropped), c("(Intercept)", "treatment", ""))
 	if (!length(dropped)) return(invisible(FALSE))
+	if (every_call && !edi_na_warning_first_in_call(self, "edi_covariate_dropped_warning|every_call")) return(invisible(FALSE))
 	diverged = as.character(diverged)
-	private$cached_values$covariate_dropped_warned = TRUE
+	if (!every_call) private$cached_values$covariate_dropped_warned = TRUE
 	cap = suppressWarnings(as.numeric(private$max_abs_reasonable_coef))
 	cap_txt = if (length(cap) == 1L && is.finite(cap)) paste0(" (max_abs_reasonable_coef = ", format(cap), ")") else ""
 	why = switch(reason,
@@ -1065,6 +1064,43 @@ edi_clear_procedure_failure = function(private, procedure) {
 	invisible(NULL)
 }
 
+# Once per public call, never once per object (DECISION-v1.0.7-TODO-182, owner ruling 2026-11-29, option (a))
+#
+# Every public call that returns an NA estimate, CI, p-value or SE warns on that
+# call, every time: no NA warning keeps an "already warned" flag on the object.
+# One public call must still not repeat the same warning when its internals hit
+# the NA twice (compute_asymp_confidence_interval() calling compute_estimate(),
+# a CI search calling a p-value), so the dedup is call-scoped: the key is
+# remembered in the evaluation frame of the outermost method of this object on
+# the call stack, and is forgotten when that call returns. Returns TRUE when
+# the warning keyed \code{key} has not yet been raised in the current call (and
+# marks it raised), FALSE otherwise. With no method of \code{self} on the stack
+# (a helper called directly) it always returns TRUE.
+#
+#' @keywords internal
+#' @noRd
+edi_na_warning_call_frame = function(self) {
+	if (is.null(self)) return(NULL)
+	n = sys.nframe() - 1L
+	if (n < 1L) return(NULL)
+	for (i in seq_len(n)) {
+		env = tryCatch(environment(sys.function(i)), error = function(e) NULL)
+		if (is.environment(env) && identical(get0("self", envir = env, inherits = FALSE), self)) return(sys.frame(i))
+	}
+	NULL
+}
+
+#' @keywords internal
+#' @noRd
+edi_na_warning_first_in_call = function(self, key) {
+	frame = edi_na_warning_call_frame(self)
+	if (is.null(frame)) return(TRUE)
+	seen = get0(".edi_na_warnings_raised_in_call", envir = frame, inherits = FALSE) %||% character()
+	if (key %in% seen) return(FALSE)
+	assign(".edi_na_warnings_raised_in_call", c(seen, key), envir = frame)
+	TRUE
+}
+
 # Warn that a public method is returning NA for a recorded reason
 # (v1.0.6-TODO-67, the v1.0.6-TODO-54 rule)
 #
@@ -1085,6 +1121,7 @@ edi_warn_procedure_na = function(self, private, procedure, reason, detail = NULL
 	if (!is.null(private$active_resampling_operation)) return(invisible(FALSE))
 	reason = as.character(reason)[1L]
 	cls = unique(c(warning_class, "edi_procedure_na_warning"))
+	if (!edi_na_warning_first_in_call(self, paste(cls[1L], procedure, reason, sep = "|"))) return(invisible(FALSE))
 	msg = paste0(
 		class(self)[1L], ": ", procedure, " returned NA (reason: ", reason, ").",
 		if (length(detail) && nzchar(detail)) paste0(" ", detail) else "",
@@ -1103,27 +1140,27 @@ edi_warn_procedure_na = function(self, private, procedure, reason, detail = NULL
 #' "If the user wants wald, we should always give wald": a Wald path whose
 #' standard error is missing returns \code{NA}, never another procedure (several
 #' classes used to substitute the nonparametric bootstrap). Records the reason
-#' under \code{procedure_failure_reason$wald} and warns once per fit (class
-#' \code{edi_wald_unavailable_warning}, also an \code{edi_procedure_na_warning};
-#' silent inside resampling). Returns a named \code{c(NA, NA)} interval when
+#' under \code{procedure_failure_reason$wald} and warns on every public call that
+#' returns it, once per call (class \code{edi_wald_unavailable_warning}, also an
+#' \code{edi_procedure_na_warning}; silent inside resampling;
+#' DECISION-v1.0.7-TODO-182). Returns a named \code{c(NA, NA)} interval when
 #' \code{alpha} is given, else \code{NA_real_}.
 #'
 #' @keywords internal
 #' @noRd
-edi_wald_unavailable_na = function(self, private, alpha = NULL, reason = "wald_standard_error_unavailable", once = TRUE) {
+edi_wald_unavailable_na = function(self, private, alpha = NULL, reason = "wald_standard_error_unavailable") {
 	private$cache_procedure_failure("wald", reason)
-	# once = FALSE (v1.0.7-TODO-181): warn on every call that returns this NA, so a second call is not silent.
-	if (!isTRUE(once) || !isTRUE(private$cached_values$wald_unavailable_warned)) {
-		warned = edi_warn_procedure_na(self, private,
-			procedure = "the Wald confidence interval / p-value",
-			reason = reason,
-			detail = paste0(
-				"The standard error it needs is unavailable for this fit, and no other procedure is substituted. ",
-				"For a resampling result call compute_bootstrap_confidence_interval() / compute_bootstrap_two_sided_pval()."
-			),
-			warning_class = "edi_wald_unavailable_warning")
-		if (isTRUE(warned)) private$cached_values$wald_unavailable_warned = TRUE
-	}
+	# DECISION-v1.0.7-TODO-182 (a): warn on every public call that returns this NA (no per-object flag);
+	# edi_warn_procedure_na() keeps it to one warning per call. v1.0.7-TODO-183: one per call whatever
+	# the reason, so a wrapper that re-checks after the shared z / t helper explained the NA adds no second one.
+	if (!edi_na_warning_raised_in_call(self, "edi_wald_unavailable_warning|")) edi_warn_procedure_na(self, private,
+		procedure = "the Wald confidence interval / p-value",
+		reason = reason,
+		detail = paste0(
+			"The standard error it needs is unavailable for this fit, and no other procedure is substituted. ",
+			"For a resampling result call compute_bootstrap_confidence_interval() / compute_bootstrap_two_sided_pval()."
+		),
+		warning_class = "edi_wald_unavailable_warning")
 	if (is.null(alpha)) return(NA_real_)
 	ci = c(NA_real_, NA_real_)
 	names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
@@ -1134,8 +1171,9 @@ edi_wald_unavailable_na = function(self, private, alpha = NULL, reason = "wald_s
 # Gehan-Wilcoxon) per DECISION-v1.0.6-TODO-380d: the asymptotic p-value is
 # \code{NA}, never the nonparametric bootstrap p-value (which stays its own
 # method). Records the reason under \code{procedure_failure_reason$rank_test}
-# and warns once per fit (class \code{edi_rank_test_unavailable_warning}, also
-# an \code{edi_procedure_na_warning}; silent inside resampling).
+# and warns on every call that returns it, once per call (class
+# \code{edi_rank_test_unavailable_warning}, also an \code{edi_procedure_na_warning};
+# silent inside resampling; DECISION-v1.0.7-TODO-182).
 #
 #' The NA an asymptotic rank-test p-value returns when its null variance or
 #' p-value is unavailable
@@ -1145,17 +1183,15 @@ edi_wald_unavailable_na = function(self, private, alpha = NULL, reason = "wald_s
 #' @noRd
 edi_rank_test_unavailable_na = function(self, private, reason = "rank_test_asymptotic_pvalue_unavailable") {
 	private$cache_procedure_failure("rank_test", reason)
-	if (!isTRUE(private$cached_values$rank_test_unavailable_warned)) {
-		warned = edi_warn_procedure_na(self, private,
-			procedure = "the asymptotic rank-test p-value",
-			reason = reason,
-			detail = paste0(
-				"The null variance / p-value it needs is unavailable for this fit, and no other procedure is substituted. ",
-				"For a resampling result call compute_bootstrap_two_sided_pval() or compute_rand_two_sided_pval()."
-			),
-			warning_class = "edi_rank_test_unavailable_warning")
-		if (isTRUE(warned)) private$cached_values$rank_test_unavailable_warned = TRUE
-	}
+	# DECISION-v1.0.7-TODO-182 (a): every call that returns this NA warns, once per call.
+	edi_warn_procedure_na(self, private,
+		procedure = "the asymptotic rank-test p-value",
+		reason = reason,
+		detail = paste0(
+			"The null variance / p-value it needs is unavailable for this fit, and no other procedure is substituted. ",
+			"For a resampling result call compute_bootstrap_two_sided_pval() or compute_rand_two_sided_pval()."
+		),
+		warning_class = "edi_rank_test_unavailable_warning")
 	NA_real_
 }
 
@@ -1164,7 +1200,7 @@ edi_rank_test_unavailable_na = function(self, private, reason = "rank_test_asymp
 #
 #'
 #' Sibling of \code{edi_wald_unavailable_na()} for \code{compute_estimate()}:
-#' warns on every call (class \code{edi_estimate_unavailable_warning}, also an
+#' warns on every call, once per call (class \code{edi_estimate_unavailable_warning}, also an
 #' \code{edi_procedure_na_warning}; silent inside resampling) with the reason
 #' the fit recorded, and returns \code{NA_real_}. Found by the real-data crash
 #' corpus: on trials of 4 to 20 subjects the linear and quantile classes
@@ -1191,6 +1227,103 @@ edi_wald_se_na_reason = function(private) {
 	df = cv$df
 	if (length(df) == 1L && is.finite(df) && df <= 0) return("no_residual_degrees_of_freedom")
 	"wald_standard_error_unavailable"
+}
+
+# Has an NA warning already been raised in the current public call? (v1.0.7-TODO-183)
+#
+# Reads the call-scoped record that edi_na_warning_first_in_call() keeps, without
+# marking anything. With \code{prefix} it only counts keys starting with it (e.g.
+# \code{"edi_wald_unavailable_warning|"}). FALSE when no method of \code{self} is on
+# the stack.
+#
+#' @keywords internal
+#' @noRd
+edi_na_warning_raised_in_call = function(self, prefix = NULL) {
+	frame = edi_na_warning_call_frame(self)
+	if (is.null(frame)) return(FALSE)
+	seen = get0(".edi_na_warnings_raised_in_call", envir = frame, inherits = FALSE) %||% character()
+	if (is.null(prefix)) return(length(seen) > 0L)
+	any(startsWith(seen, prefix))
+}
+
+# Why a Wald interval / p-value built from an estimate and its standard error is NA
+# (v1.0.7-TODO-183). In order: a class-specific \code{cached_values$wald_na_reason};
+# for an NA estimate, the fit's recorded reason (\code{cached_values$estimate_na_reason},
+# else \code{nonestimable_reason}); an arm has fewer than two subjects; the
+# outcome is constant within each arm (every variance-based standard error is zero); an
+# NA estimate with no recorded reason; the standard error is exactly zero; the fit's recorded standard-error
+# reason; else \code{edi_wald_se_na_reason()}.
+#
+#' @keywords internal
+#' @noRd
+edi_wald_na_reason = function(private, est, se, df = NA_real_) {
+	cv = private$cached_values
+	est = suppressWarnings(as.numeric(est))
+	se = suppressWarnings(as.numeric(se))
+	est_ok = length(est) == 1L && is.finite(est)
+	if (length(cv$wald_na_reason)) return(as.character(cv$wald_na_reason)[1L])
+	if (!est_ok && length(cv$estimate_na_reason %||% cv$nonestimable_reason)) return(as.character(cv$estimate_na_reason %||% cv$nonestimable_reason)[1L])
+	y = suppressWarnings(as.numeric(private$y))
+	w = private$w
+	if (length(y) && length(y) == length(w)) {
+		y_t = y[w == 1 & is.finite(y)]
+		y_c = y[w == 0 & is.finite(y)]
+		if (length(y_t) < 2L || length(y_c) < 2L) return("fewer_than_two_subjects_in_an_arm")
+		if (est_ok && isTRUE(all(y_t == y_t[1L])) && isTRUE(all(y_c == y_c[1L]))) return("no_outcome_variation_within_arms")
+	}
+	if (!est_ok) return("estimate_unavailable")
+	if (length(se) == 1L && !is.na(se) && se == 0) return("wald_standard_error_zero")
+	if (identical(cv$nonestimable_stage, "se") && length(cv$nonestimable_reason)) return(as.character(cv$nonestimable_reason)[1L])
+	df = suppressWarnings(as.numeric(df))
+	if (length(df) == 1L && is.finite(df) && df <= 0) return("no_residual_degrees_of_freedom")
+	edi_wald_se_na_reason(private)
+}
+
+# TRUE when a Wald interval / p-value can be formed from \code{est} and \code{se}: one finite
+# estimate and one finite, positive standard error (v1.0.7-TODO-183).
+#
+#' @keywords internal
+#' @noRd
+edi_wald_inputs_usable = function(est, se) {
+	est = suppressWarnings(as.numeric(est))
+	se = suppressWarnings(as.numeric(se))
+	length(est) == 1L && length(se) == 1L && is.finite(est) && is.finite(se) && se > 0
+}
+
+# The NA a Wald interval or p-value returns from an unusable estimate / standard error,
+# explained (v1.0.7-TODO-183; DECISION-v1.0.7-TODO-182: every public call that returns
+# it warns, once per call). Routes through edi_wald_unavailable_na() with the reason from
+# edi_wald_na_reason() (or \code{reason}), unless this call already raised a Wald NA
+# warning, or the estimate is NA and this call already explained an NA (the estimate's
+# own warning says why). Returns a named \code{c(NA, NA)} with \code{alpha}, else
+# \code{NA_real_}.
+#
+#' @keywords internal
+#' @noRd
+edi_wald_na_explained = function(self, private, est, se, alpha = NULL, df = NA_real_, reason = NULL) {
+	est_ok = length(est) == 1L && isTRUE(is.finite(suppressWarnings(as.numeric(est))))
+	already = edi_na_warning_raised_in_call(self, "edi_wald_unavailable_warning|") ||
+		(!est_ok && edi_na_warning_raised_in_call(self))
+	if (already || !is.null(private$active_resampling_operation)) {
+		if (is.null(alpha)) return(NA_real_)
+		return(stats::setNames(c(NA_real_, NA_real_), paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")))
+	}
+	edi_wald_unavailable_na(self, private, alpha = alpha, reason = reason %||% edi_wald_na_reason(private, est, se, df))
+}
+
+# The NA compute_estimate() returns, explained (v1.0.7-TODO-183): when \code{est} is not
+# finite, warns through edi_estimate_unavailable_na() with \code{reason} (default
+# \code{cached_values$estimate_na_reason}, else the fit's recorded non-estimable reason), unless this call already explained an NA (the fit's own
+# warning). Returns \code{est} unchanged.
+#
+#' @keywords internal
+#' @noRd
+edi_estimate_na_explained = function(self, private, est, reason = private$cached_values$estimate_na_reason) {
+	if (length(est) == 1L && !isTRUE(is.finite(suppressWarnings(as.numeric(est)))) &&
+		is.null(private$active_resampling_operation) && !edi_na_warning_raised_in_call(self)) {
+		edi_estimate_unavailable_na(self, private, reason = reason)
+	}
+	est
 }
 
 #' Has a procedure already recorded a failure reason?

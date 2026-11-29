@@ -538,9 +538,12 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 			# coefficient is absorbed into the pair intercepts and is not identified
 			# without a usable reservoir). Pivoted QR keeps the column order of the
 			# identified columns; the treatment column must survive.
-			qr_Z = qr(Z * sqrt(wt), tol = 1e-7)
-			keep = sort(qr_Z$pivot[seq_len(qr_Z$rank)])
-			if (!(which(colnames(Z) == "treatment")[1L] %in% keep)) return(NULL)
+			# v1.0.7-TODO-199: shared kernel; the intercept (when present) and the
+			# treatment are required.
+			j_t = which(colnames(Z) == "treatment")[1L]
+			req = c(if (identical(colnames(Z)[1L], "(Intercept)")) 1L, j_t)
+			keep = edi_reduce_preserve_cols(Z * sqrt(wt), req, tol = 1e-7, treatment_col = j_t, self = self, private = private)$keep
+			if (!(j_t %in% keep)) return(NULL)
 			Z = Z[, keep, drop = FALSE]
 			list(Z = Z, y = as.numeric(y), wt = as.numeric(wt), j = which(colnames(Z) == "treatment")[1L],
 				use_res = use_res, n_disc = sum(kd), n_res = if (use_res) sum(kr) else 0L)

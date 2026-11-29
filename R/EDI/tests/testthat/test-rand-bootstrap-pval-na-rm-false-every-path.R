@@ -83,10 +83,10 @@ test_that("percentile and smoothed: na.rm = FALSE is NA with one nonfinite warni
 		expect_length(res$nonfinite, 1L)
 		expect_identical(res$nonfinite[[1L]]$n_nonfinite, 1L)
 		expect_identical(res$nonfinite[[1L]]$n_total, B)
-		# once per object
+		# DECISION-v1.0.7-TODO-182 (a): a repeated call warns again, once
 		res2 = collect_warnings(inf$compute_rand_bootstrap_two_sided_pval(B = B, na.rm = FALSE, type = type, show_progress = FALSE))
 		expect_true(is.na(res2$value))
-		expect_length(res2$nonfinite, 0L)
+		expect_length(res2$nonfinite, 1L)
 		# na.rm = TRUE drops the one NA draw (99% valid >= 95%)
 		expect_true(is.finite(inf$compute_rand_bootstrap_two_sided_pval(B = B, type = type, show_progress = FALSE)))
 		# all finite: na.rm makes no difference

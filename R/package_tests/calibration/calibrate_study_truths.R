@@ -80,6 +80,11 @@ truth_seed <- function(rt, n_nominal, effect_label, prob_T, kk) {
 jobs <- do.call(rbind, lapply(rts, function(rt) expand.grid(response_type = rt, n_nominal = power_ns,
 	effect_label = power_labels, design = names(allocations), kk = seq_len(k), stringsAsFactors = FALSE)))
 pairs <- setNames(lapply(rts, pairs_for), rts)
+# With --only, response types none of the named classes belong to have no
+# pairs; their jobs would fail in fit_job() and the error objects mclapply
+# returns would corrupt the rbind of the real rows (2026-11-29: every
+# InferenceIncidModifiedPoisson truth came back NA). Drop those jobs.
+jobs <- jobs[vapply(pairs, nrow, 1L)[jobs$response_type] > 0L, , drop = FALSE]
 if (length(only) && !sum(vapply(pairs, nrow, 1L))) {
 	# Matched-only classes (KK) never run on DesignFixedBernoulli, so they have no truths (see above).
 	cat(sprintf("no (class, formula) pairs for %s on DesignFixedBernoulli: nothing to recompute, %s unchanged\n",

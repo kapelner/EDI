@@ -1,49 +1,8 @@
-#' KK Newcombe Risk-Difference IVWC Inference for Binary Responses
+#' KK Newcombe risk-difference IVWC component source
 #'
-#' Implements a compound risk-difference estimator for KK designs. It pools a
-#' matched-pair estimate and a reservoir estimate by inverse-variance weighted
-#' combination (IVWC). Despite the class name, the components use Wald
-#' (large-sample) variances, not Newcombe's Wilson-score intervals.
+#' Source list for the KK Newcombe risk-difference IVWC incidence component.
 #'
-#' @details
-#' The matched-pair component is the paired risk difference
-#' \eqn{\hat\theta_1 = \hat p_{10} - \hat p_{01}} over the \eqn{m} matched pairs,
-#' where \eqn{\hat p_{10}} and \eqn{\hat p_{01}} are the proportions of discordant
-#' pairs of each kind, with the Wald variance
-#' \eqn{\hat V_1 = \{\hat p_{10} + \hat p_{01} - (\hat p_{10} - \hat p_{01})^2\} / m}.
-#' The reservoir component treats the unmatched subjects as two independent
-#' binomial samples: \eqn{\hat\theta_2 = \hat p_T - \hat p_C} with
-#' \eqn{\hat V_2 = \hat p_T(1 - \hat p_T)/n_T + \hat p_C(1 - \hat p_C)/n_C}. These
-#' are the simple asymptotic variances of Newcombe (1998), not his Wilson-score
-#' (Method 10) intervals; whether to implement the real Newcombe/Wilson
-#' intervals for the components is open. The two estimates are combined by inverse-variance
-#' weighting, \eqn{\hat\theta = w_1 \hat\theta_1 + w_2 \hat\theta_2}, \eqn{w_j =
-#' (1/\hat V_j) / \sum_k (1/\hat V_k)}, with variance
-#' \eqn{\hat V_1 \hat V_2 / (\hat V_1 + \hat V_2)}, the IVWC framework used
-#' throughout the package's KK inference classes; the asymptotic confidence
-#' interval and p-value are Wald z procedures from that combined variance.
-#' \code{likelihood_tier = "none"}: this is a closed-form estimator, not a fitted
-#' likelihood model, so no likelihood-ratio or parametric-bootstrap methods are
-#' exposed. If a design has no matched pairs or no reservoir subjects, or one
-#' component has a zero or non-finite variance, the single usable component is
-#' used directly rather than combined.
-#'
-#' @references Newcombe, R. G. (1998). Interval Estimation for the Difference
-#'   Between Independent Proportions: Comparison of Eleven Methods.
-#'   \emph{Statistics in Medicine}, 17(8), 873-890.
-#'   \doi{10.1002/(SICI)1097-0258(19980430)17:8<873::AID-SIM779>3.0.CO;2-I}
-#'
-#' @examples
-#' \donttest{
-#' seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'incidence')
-#' for (i in 1:10) {
-#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
-#' }
-#' seq_des$add_all_subject_responses(rbinom(10, 1, 0.5))
-#' inf = InferenceIncidKKNewcombeRiskDiff$new(seq_des)
-#' inf$compute_estimate()
-#' }
-#' @name InferenceIncidKKNewcombeRiskDiff
+#' @keywords internal
 KKNewcombeRiskDiffIVWCSource = list(
 	public = list(
 		#' @description Initialize KK risk-difference IVWC inference and
@@ -213,6 +172,51 @@ KKNewcombeRiskDiffIVWCSource = list(
 	)
 )
 
+#' KK Newcombe Risk-Difference IVWC Inference for Binary Responses
+#'
+#' Implements a compound risk-difference estimator for KK designs. It pools a
+#' matched-pair estimate and a reservoir estimate by inverse-variance weighted
+#' combination (IVWC). Despite the class name, the components use Wald
+#' (large-sample) variances, not Newcombe's Wilson-score intervals.
+#'
+#' @details
+#' The matched-pair component is the paired risk difference
+#' \eqn{\hat\theta_1 = \hat p_{10} - \hat p_{01}} over the \eqn{m} matched pairs,
+#' where \eqn{\hat p_{10}} and \eqn{\hat p_{01}} are the proportions of discordant
+#' pairs of each kind, with the Wald variance
+#' \eqn{\hat V_1 = \{\hat p_{10} + \hat p_{01} - (\hat p_{10} - \hat p_{01})^2\} / m}.
+#' The reservoir component treats the unmatched subjects as two independent
+#' binomial samples: \eqn{\hat\theta_2 = \hat p_T - \hat p_C} with
+#' \eqn{\hat V_2 = \hat p_T(1 - \hat p_T)/n_T + \hat p_C(1 - \hat p_C)/n_C}. These
+#' are the simple asymptotic variances of Newcombe (1998), not his Wilson-score
+#' (Method 10) intervals; whether to implement the real Newcombe/Wilson
+#' intervals for the components is open. The two estimates are combined by inverse-variance
+#' weighting, \eqn{\hat\theta = w_1 \hat\theta_1 + w_2 \hat\theta_2}, \eqn{w_j =
+#' (1/\hat V_j) / \sum_k (1/\hat V_k)}, with variance
+#' \eqn{\hat V_1 \hat V_2 / (\hat V_1 + \hat V_2)}, the IVWC framework used
+#' throughout the package's KK inference classes; the asymptotic confidence
+#' interval and p-value are Wald z procedures from that combined variance.
+#' \code{likelihood_tier = "none"}: this is a closed-form estimator, not a fitted
+#' likelihood model, so no likelihood-ratio or parametric-bootstrap methods are
+#' exposed. If a design has no matched pairs or no reservoir subjects, or one
+#' component has a zero or non-finite variance, the single usable component is
+#' used directly rather than combined.
+#'
+#' @references Newcombe, R. G. (1998). Interval Estimation for the Difference
+#'   Between Independent Proportions: Comparison of Eleven Methods.
+#'   \emph{Statistics in Medicine}, 17(8), 873-890.
+#'   \doi{10.1002/(SICI)1097-0258(19980430)17:8<873::AID-SIM779>3.0.CO;2-I}
+#'
+#' @examples
+#' \donttest{
+#' seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'incidence')
+#' for (i in 1:10) {
+#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+#' }
+#' seq_des$add_all_subject_responses(rbinom(10, 1, 0.5))
+#' inf = InferenceIncidKKNewcombeRiskDiff$new(seq_des)
+#' inf$compute_estimate()
+#' }
 #' @eval rd_small_sample_section("InferenceIncidKKNewcombeRiskDiff")
 #' @export
 InferenceIncidKKNewcombeRiskDiff = define_inference_class(

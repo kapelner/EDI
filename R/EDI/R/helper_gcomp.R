@@ -960,14 +960,15 @@ gcomp_incid_compute_effect_confidence_interval = function(self, private, alpha, 
 		est = private$cached_values$rd
 		se = private$cached_values$se_rd
 		if (!is.finite(est) || !is.finite(se) || se <= 0){
-			return(c(NA_real_, NA_real_))
+			# v1.0.7-TODO-183: an NA interval says why, on every call.
+			return(edi_wald_na_explained(self, private, est, se, alpha = alpha, reason = private$cached_values$estimate_na_reason))
 		}
 		ci = est + c(-1, 1) * z * se
 	} else {
 		log_rr = private$cached_values$log_rr
 		se_log_rr = private$cached_values$se_log_rr
 		if (!is.finite(log_rr) || !is.finite(se_log_rr) || se_log_rr <= 0){
-			return(c(NA_real_, NA_real_))
+			return(edi_wald_na_explained(self, private, log_rr, se_log_rr, alpha = alpha, reason = private$cached_values$estimate_na_reason))
 		}
 		ci_log = log_rr + c(-1, 1) * z * se_log_rr
 		if (!all(is.finite(exp(ci_log)))){
@@ -991,7 +992,8 @@ gcomp_incid_compute_effect_pvalue = function(self, private, delta) {
 		est = private$cached_values$rd
 		se = private$cached_values$se_rd
 		if (!is.finite(est) || !is.finite(se) || se <= 0){
-			return(NA_real_)
+			# v1.0.7-TODO-183: an NA p-value says why, on every call.
+			return(edi_wald_na_explained(self, private, est, se, reason = private$cached_values$estimate_na_reason))
 		}
 		z_stat = (est - delta) / se
 	} else {
@@ -1003,7 +1005,7 @@ gcomp_incid_compute_effect_pvalue = function(self, private, delta) {
 			}
 		}
 		if (!is.finite(log_rr) || !is.finite(se_log_rr) || se_log_rr <= 0){
-			return(NA_real_)
+			return(edi_wald_na_explained(self, private, log_rr, se_log_rr, reason = private$cached_values$estimate_na_reason))
 		}
 		z_stat = (log_rr - log(delta)) / se_log_rr
 	}
@@ -1028,8 +1030,19 @@ gcomp_incid_fit_and_cache_effects = function(self, private, estimate_only) {
 	}
 	if (is.null(fit) || is.null(effects) || !private$effects_are_usable(effects, estimate_only)){
 		private$set_failed_fit_cache(inference_ready = !estimate_only)
+		# v1.0.7-TODO-183: remember why, so the NA estimate / CI / p-value can say it on every call.
+		private$cached_values$estimate_na_reason = if (is.null(fit)) {
+			"gcomp_outcome_model_fit_unavailable"
+		} else if (is.null(effects)) {
+			"gcomp_standardized_effects_unavailable"
+		} else if (private$effects_are_usable(effects, estimate_only = TRUE)) {
+			"gcomp_standard_error_unavailable"
+		} else {
+			"gcomp_standardized_effect_not_finite"
+		}
 		return(invisible(NULL))
 	}
+	private$cached_values$estimate_na_reason = NULL
 	# v1.0.6-TODO-63: separation warning (once per object, silent in resampling; no numeric change).
 	edi_warn_logistic_separation_once(self, private, fit$X, fit$coefficients)
 	# v1.0.6-TODO-137: convergence / separation flags for the risk-ratio subsampling filter.

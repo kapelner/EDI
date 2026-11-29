@@ -31,6 +31,7 @@ on:
       - "audit · weekly · generated-drift"
       - "audit · weekly · message-args"
       - "audit · weekly · news-version"
+      - "audit · weekly · plan-consistency"
       - "audit · weekly · privacy"
       - "audit · weekly · python-vulns"
       - "audit · weekly · rd"

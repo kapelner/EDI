@@ -1,7 +1,7 @@
 # Interim class (documentation demoted to plain comments): only consumed via
 # inference_component_source_parts() below; the composed class is documented on the
 # final define_inference_class() assignment.
-#' @inheritSection InferenceContinOLS Blocking designs
+# @inheritSection InferenceContinOLS Blocking designs
 InferenceOrdinalAdjCatLogitRegr = R6::R6Class("InferenceOrdinalAdjCatLogitRegr",
 	lock_objects = FALSE,
 	inherit = InferenceAsympLikStdModCache,
@@ -386,4 +386,41 @@ NULL
 
 #' @R6method InferenceOrdinalAdjCatLogitRegr$compute_rand_two_sided_pval
 #' @template rand-compute-rand-two-sided-pval-params
+NULL
+
+#' @R6method InferenceOrdinalAdjCatLogitRegr$compute_estimate_with_bootstrap_weights
+#' @description Recomputes the adjacent-category-logit treatment estimate under
+#'   subject/block resampling weights, used by the nonparametric- and
+#'   Bayesian-bootstrap machinery; see
+#'   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
+#'   Rather than refitting the full adjacent-category model with weights, this uses
+#'   a cheaper weighted ordinal-logistic surrogate fit
+#'   (\code{weighted_ordinal_bootstrap_surrogate_fit(..., method = "logistic")}) on
+#'   the design columns kept by a prior full fit, when available. No standard
+#'   error is computed (the standard error and degrees of freedom are always
+#'   \code{NA}); if the surrogate fit fails the estimate is \code{NA}.
+#' @param subject_or_block_weights Numeric vector of resampling weights, one per
+#'   subject or resampling block.
+#' @param estimate_only Accepted for interface compatibility; no standard error is
+#'   computed.
+#' @return The weighted treatment coefficient, or \code{NA_real_} on failure.
+NULL
+
+# DECISION-v1.1.0-TODO-272h: this class's constructor comes from a component or abstract
+# parent documented on another page, so its arguments are documented here too.
+#' @R6method InferenceOrdinalAdjCatLogitRegr$initialize
+#' @description Initialize an adjacent-category-logit inference object for a completed design with an
+#'   ordinal, uncensored response. Does not fit the model; the fit is deferred to the first
+#'   call that needs it (for example \code{compute_estimate()}).
+#' @param des_obj A completed \code{Design} object with an ordinal, uncensored response.
+#' @param verbose Whether to print progress messages. Default \code{FALSE}.
+#' @param harden Whether to apply robustness measures (default \code{TRUE}): QR-based rank reduction of
+#'   the design matrix, correlation-threshold column dropping and fallback fits; see
+#'   \code{\link[EDI:Inference]{Inference}}.
+#' @param model_formula Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+#'   the design object is used and its pre-computed design matrix is reused. If a formula
+#'   is provided, a new design matrix is constructed from the design's imputed covariates.
+#' @param smart_cold_start_default Whether to use smart cold start values by default for the model fit. \code{NULL}
+#'   (default) consults the global cold-start dispatch policy.
+#' @return A new \code{InferenceOrdinalAdjCatLogitRegr} object.
 NULL

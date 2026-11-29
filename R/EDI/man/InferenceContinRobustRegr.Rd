@@ -229,10 +229,6 @@ inf$compute_estimate()
 \if{html}{\out{<a id="method-InferenceContinRobustRegr-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceContinRobustRegr-initialize}{}}}
 \subsection{\code{InferenceContinRobustRegr$new()}}{
-  Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}.
-
-
   Initialize a robust-regression inference object for a
   completed design with a continuous, uncensored response.
   \subsection{Usage}{

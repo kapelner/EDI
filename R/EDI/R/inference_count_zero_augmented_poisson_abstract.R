@@ -108,7 +108,7 @@ ZeroAugmentedCountLikelihoodSource = list(
 			if (!is.finite(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0){
 				# v1.0.6-TODO-225: a Wald request gets Wald or NA, never the bootstrap
 				# interval this used to substitute (see edi_wald_unavailable_na()).
-				return(edi_wald_unavailable_na(self, private, alpha = alpha))
+				return(edi_wald_unavailable_na(self, private, alpha = alpha, reason = edi_wald_se_na_reason(private)))
 			}
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
 		},
@@ -137,14 +137,27 @@ ZeroAugmentedCountLikelihoodSource = list(
 			}
 			if (!is.finite(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0){
 				# v1.0.6-TODO-225: see compute_asymp_confidence_interval().
-				return(edi_wald_unavailable_na(self, private))
+				return(edi_wald_unavailable_na(self, private, reason = edi_wald_se_na_reason(private)))
 			}
 			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		},
-		#' @description Recomputes the class-specific treatment estimate under bootstrap weights; see
-		#'   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
+		#' @description Refits the zero-augmented count model (zero-inflated Poisson,
+		#'   zero-inflated negative binomial, or hurdle Poisson, according to the
+		#'   class) with subject/block-level weights (Bayesian-bootstrap or
+		#'   nonparametric-bootstrap draw weights, expanded to row level via
+		#'   \code{private$expand_subject_or_block_weights_to_row_weights()}) via
+		#'   \pkg{glmmTMB}, and returns the reweighted count-part treatment
+		#'   coefficient (the log rate ratio). Requires the \pkg{glmmTMB} package;
+		#'   errors if unavailable. Unless \code{estimate_only} is \code{TRUE}, the
+		#'   model-based standard error of the weighted treatment coefficient is
+		#'   cached for the studentized Bayesian-bootstrap variants. A weighted
+		#'   design that is unusable, has an unidentified or non-finite count-part
+		#'   treatment effect, or whose fit fails or lacks a treatment coefficient
+		#'   is cached as nonestimable and returns \code{NA}.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
-		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @param estimate_only If \code{TRUE}, skip the standard-error extraction and
+		#'   compute only the weighted point estimate.
+		#' @return The reweighted count-part treatment coefficient, or \code{NA_real_}.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			if (!check_package_installed("glmmTMB")) {
 				stop(class(self)[1], " weighted bootstrap estimation requires package 'glmmTMB'.")
@@ -208,24 +221,64 @@ ZeroAugmentedCountLikelihoodSource = list(
 			private$cached_values$full_coefficients = cond_coef
 			private$cached_values$beta_hat_T
 		},
-		#' @description Zero-augmented mixture fits are too unstable under delete-one
-		#'   refits for jackknife inference; report explicit non-estimability.
+		#' @description Report that the jackknife estimate is unavailable for zero-augmented (hurdle and
+		#'   zero-inflated) count fits, because delete-one refits of these mixture models are unstable. No
+		#'   refits are run; this override signals the unsupported-procedure condition (reason
+		#'   \code{"zero_augmented_poisson_jackknife_not_supported"}). See
+		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the contract of the
+		#'   supported jackknife.
+		#' @param unit Deletion unit; ignored here because no refits are run. Default \code{"auto"}.
+		#' @return \code{NA_real_}.
 		compute_jackknife_estimate = function(unit = "auto"){
 			private$signal_unsupported_procedure("zero_augmented_poisson_jackknife_not_supported")
 			NA_real_
 		},
+		#' @description Report that the jackknife bias estimate is unavailable for zero-augmented (hurdle and
+		#'   zero-inflated) count fits, because delete-one refits of these mixture models are
+		#'   unstable. No refits are run; this override signals the unsupported-procedure condition
+		#'   (reason \code{"zero_augmented_poisson_jackknife_not_supported"}). See
+		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the contract of the
+		#'   supported jackknife.
+		#' @param unit Deletion unit; ignored here because no refits are run. Default \code{"auto"}.
+		#' @return \code{NA_real_}.
 		compute_jackknife_bias_estimate = function(unit = "auto"){
 			private$signal_unsupported_procedure("zero_augmented_poisson_jackknife_not_supported")
 			NA_real_
 		},
+		#' @description Report that the jackknife standard error is unavailable for zero-augmented (hurdle and
+		#'   zero-inflated) count fits, because delete-one refits of these mixture models are
+		#'   unstable. No refits are run; this override signals the unsupported-procedure condition
+		#'   (reason \code{"zero_augmented_poisson_jackknife_not_supported"}). See
+		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the contract of the
+		#'   supported jackknife.
+		#' @param unit Deletion unit; ignored here because no refits are run. Default \code{"auto"}.
+		#' @return \code{NA_real_}.
 		compute_jackknife_std_error = function(unit = "auto"){
 			private$signal_unsupported_procedure("zero_augmented_poisson_jackknife_not_supported")
 			NA_real_
 		},
+		#' @description Report that the jackknife Wald two-sided p-value is unavailable for zero-augmented
+		#'   (hurdle and zero-inflated) count fits, because delete-one refits of these mixture models
+		#'   are unstable. No refits are run; this override signals the unsupported-procedure
+		#'   condition (reason \code{"zero_augmented_poisson_jackknife_not_supported"}). See
+		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the contract of the
+		#'   supported jackknife.
+		#' @param delta Null treatment-effect value; ignored here. Default 0.
+		#' @param unit Deletion unit; ignored here because no refits are run. Default \code{"auto"}.
+		#' @return \code{NA_real_}.
 		compute_jackknife_wald_two_sided_pval = function(delta = 0, unit = "auto"){
 			private$signal_unsupported_procedure("zero_augmented_poisson_jackknife_not_supported")
 			NA_real_
 		},
+		#' @description Report that the jackknife Wald confidence interval is unavailable for zero-augmented
+		#'   (hurdle and zero-inflated) count fits, because delete-one refits of these mixture models
+		#'   are unstable. No refits are run; this override signals the unsupported-procedure
+		#'   condition (reason \code{"zero_augmented_poisson_jackknife_not_supported"}). See
+		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the contract of the
+		#'   supported jackknife.
+		#' @param alpha Significance level, used only to label the returned interval. Default 0.05.
+		#' @param unit Deletion unit; ignored here because no refits are run. Default \code{"auto"}.
+		#' @return A length-2 numeric vector of \code{NA} named by the \code{alpha / 2} and \code{1 - alpha / 2} percentages.
 		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
 			private$signal_unsupported_procedure("zero_augmented_poisson_jackknife_not_supported")
 			za_unavailable_interval(alpha)
@@ -532,7 +585,7 @@ ZeroAugmentedCountLikelihoodSource = list(
 				X_fit = cbind(1, private$w, X_cov)
 				colnames(X_fit)[1:2] = c("(Intercept)", treatment_name)
 				if (isTRUE(private$harden)) {
-					res = drop_linearly_dependent_cols(X_fit)
+					res = drop_linearly_dependent_cols(X_fit, required_cols = c(1L, 2L))
 					X_fit = res$M
 					colnames(X_fit) = c("(Intercept)", treatment_name, colnames(X_cov))[res$js]
 				}
@@ -1654,7 +1707,8 @@ za_poisson_estimand_estimate = function(self, private, estimate_only) {
 		return(private$compute_marginal_estimand_estimate(estimand, estimate_only = estimate_only))
 	}
 	# Restore the conditional cache after a marginal estimate without refitting.
-	za_cached_conditional_estimate(private, estimate_only)
+	# v1.0.7-TODO-183: an NA estimate says why, on every call (the fit's recorded reason).
+	edi_estimate_na_explained(self, private, za_cached_conditional_estimate(private, estimate_only))
 }
 
 za_poisson_estimand_ci = function(self, private, alpha) {
@@ -1682,7 +1736,7 @@ za_poisson_estimand_ci = function(self, private, alpha) {
 	if (!is.finite(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0){
 		# v1.0.6-TODO-225: a Wald request gets Wald or NA, never the bootstrap
 		# interval this used to substitute (see edi_wald_unavailable_na()).
-		return(edi_wald_unavailable_na(self, private, alpha = alpha))
+		return(edi_wald_unavailable_na(self, private, alpha = alpha, reason = edi_wald_se_na_reason(private)))
 	}
 	private$compute_z_or_t_ci_from_s_and_df(alpha)
 }
@@ -1709,7 +1763,7 @@ za_poisson_estimand_pval = function(self, private, delta) {
 	}
 	if (!is.finite(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0){
 		# v1.0.6-TODO-225: see compute_asymp_confidence_interval().
-		return(edi_wald_unavailable_na(self, private))
+		return(edi_wald_unavailable_na(self, private, reason = edi_wald_se_na_reason(private)))
 	}
 	private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 }
@@ -1925,13 +1979,10 @@ zero_augmented_count_mle_infinite = function(X_fit, y, j_treat = 2L, weights = N
 # Full-data fit only (silent inside resampling): the hurdle count-part treatment
 # estimate is NA because its MLE is not finite (see
 # zero_augmented_count_mle_infinite_arms()). One edi_procedure_na_warning of
-# class edi_hurdle_count_mle_not_finite_warning, procedure "estimate", once per
-# object.
+# class edi_hurdle_count_mle_not_finite_warning, procedure "estimate", on every
+# public call that refits it, once per call (DECISION-v1.0.7-TODO-182 (a)).
 edi_warn_hurdle_count_mle_not_finite = function(self, private, arms, reason = "hurdle_count_mle_not_finite", kk_reservoir = FALSE) {
 	if (!is.null(private$active_resampling_operation)) return(invisible(FALSE))
-	# once per object: the nonestimable fit is redone by later calls (CI, p-value)
-	if (isTRUE(private$cached_values$hurdle_count_mle_not_finite_warned)) return(invisible(FALSE))
-	private$cached_values$hurdle_count_mle_not_finite_warned = TRUE
 	arms = as.numeric(arms)
 	which_arms = if (length(arms) >= 2L) "both arms" else if (isTRUE(arms == 1)) "the treated arm (w = 1)" else "the control arm (w = 0)"
 	edi_warn_procedure_na(self, private, procedure = "estimate", reason = reason,

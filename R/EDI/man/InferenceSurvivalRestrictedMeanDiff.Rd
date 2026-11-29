@@ -258,10 +258,6 @@ Royston, P., and Parmar, M. K. B. (2013). "Restricted mean
 \if{html}{\out{<a id="method-InferenceSurvivalRestrictedMeanDiff-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceSurvivalRestrictedMeanDiff-initialize}{}}}
 \subsection{\code{InferenceSurvivalRestrictedMeanDiff$new()}}{
-  Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}.
-
-
   Initialize restricted-mean-survival-time difference
   inference and prepare treatment-group survival summaries used by
   \code{\link[EDI:InferenceSurvivalRestrictedMeanDiff]{InferenceSurvivalRestrictedMeanDiff}}.

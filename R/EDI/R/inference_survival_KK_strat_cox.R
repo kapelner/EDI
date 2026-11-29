@@ -21,9 +21,10 @@ kk_strat_cox_drop_within_strata_aliased_cols = function(X, strata){
 	if (ncol(X) <= 1L || nrow(X) == 0L) return(X)
 	strata = as.integer(strata)
 	Xc = X - apply(X, 2L, function(col) stats::ave(col, strata))
-	qr_c = qr(Xc, tol = 1e-7)
-	if (qr_c$rank == ncol(X)) return(X)
-	keep = sort(qr_c$pivot[seq_len(qr_c$rank)])
+	# v1.0.7-TODO-199: shared kernel on the within-strata centred matrix, treatment required.
+	reduced = edi_reduce_preserve_cols(Xc, 1L, tol = 1e-7)
+	if (!isTRUE(reduced$rank_deficient)) return(X)
+	keep = reduced$keep
 	if (!(1L %in% keep)) return(X)
 	X[, keep, drop = FALSE]
 }

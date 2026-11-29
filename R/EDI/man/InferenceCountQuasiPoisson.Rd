@@ -251,10 +251,6 @@ inf$compute_estimate()
 \if{html}{\out{<a id="method-InferenceCountQuasiPoisson-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceCountQuasiPoisson-initialize}{}}}
 \subsection{\code{InferenceCountQuasiPoisson$new()}}{
-  Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}.
-
-
   Initialize a quasi-Poisson regression inference object for a
   completed design with a count, uncensored response.
   \subsection{Usage}{

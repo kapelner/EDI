@@ -176,11 +176,17 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-6"></a>
 <!-- pre-split-id: 1.0.6/7; 2026-11-25 -->
 
-- [ ] TODO-6 (moved 2026-11-10 from `release_v1_1_0.md → TODO-169`, owner approval of the v1.0.6 triage; originally added 2026-11-09, owner; found computing the v1.2.0 TODO-36 calibration-study truths): **`InferenceIncidModifiedPoisson` with `~1` returns NA at large n.**
+- [x] TODO-6 (moved 2026-11-10 from `release_v1_1_0.md → TODO-169`, owner approval of the v1.0.6 triage; originally added 2026-11-09, owner; found computing the v1.2.0 TODO-36 calibration-study truths): **`InferenceIncidModifiedPoisson` with `~1` returns NA at large n.**
   - Why: on the study's incidence generator (5 covariates, beta_T at the n = 200 power50 effect, `DesignFixedBernoulli`, prob_T 0.5, seed 4242) `compute_estimate()` gives 0.249 / 0.257 / 0.256 at n = 200 / 2000 / 5000, then NA at n = 10000 and 20000 with non-estimable reason `model_fit_unavailable`: no error, no warning. `~.` on the same data is fine at n = 20000 (0.206). In `calibrate_study_truths.R` (8 fits of n = 20000 per cell) `~1` failed in 9 of 12 cells, so those power cells have no true value and their non-null coverage goes untested.
   - Investigate first: which fit step reports `model_fit_unavailable` above ~10^4 rows for the treatment-only model (an iteration cap, a convergence tolerance that does not scale with n, or a sandwich-variance step); whether `InferenceIncidKKModifiedPoisson` shares it.
   - Done when: `~1` returns a finite estimate at n = 10000 / 20000 / 50000 on that generator, agreeing with `glm(..., family = poisson)` plus sandwich SEs to 1e-6; a regression test at n = 20000; the truths re-run with the ModifiedPoisson `~1` cells usable.
   - 2026-11-28 (agent): root-caused; already fixed by the Poisson kernel's v1.0.6-TODO-118 change (2026-11-20), no new code. Cause: the IRLS loop in `fast_poisson_internal()` (`fast_poisson_regression.cpp`) leaves through its step-size rule (|step| < 1e-8) while |score| is still about |X'WX step|, which grows with n (1e-5 to 9e-5 at n = 20000). The old rule `converged = (|score| < 1e-8)` therefore called a correct fit unconverged, `edi_reasonable_glm_coefficients()` rejected it, and `generate_mod()` cached `modified_poisson_fit_unavailable` without a warning. It was not an iteration cap or the sandwich step. The v1.0.6-TODO-118 Newton-decrement fallback now classes these fits as converged. Evidence: on the exact `calibrate_study_truths.R` seeds (12 incidence cells x 8 fits, n = 20000, `~1`), 43 of 96 fits have |score| >= 1e-8 and so would have failed the old rule. The per-cell counts match the 2026-11-09 CSV's `k_ok` exactly (e.g. 50/power50/0.5: 6 of 8 fail, k_ok = 2). Under the current `EDI.so` all 96 are finite. At n = 10000 / 20000 / 50000 the estimate matches `glm(poisson)` within 7e-12 / 6e-9 / 6e-9. `InferenceIncidKKModifiedPoisson` does not share the NA: its `fit_modified_poisson()` never checks `converged`. Regression test: `R/package_tests/testthat_bulk/test-incid-modified-poisson-treatment-only-large-n-converged-fit.R` (n = 20000, in the stalled regime, checks the estimate, the HC0 sandwich SE and the Wald CI against glm to 1e-6; 0.7 s). Still open: re-run `calibrate_study_truths.R --only InferenceIncidModifiedPoisson` on the installed EDI (needs a build that includes v1.0.6-TODO-118) and commit the CSV. Tick this item after that run.
+  - Done 2026-11-29: `calibrate_study_truths.R --only InferenceIncidModifiedPoisson` re-run on the installed EDI. All 24
+    ModifiedPoisson rows now have `k_ok` = 8 of 8 (the 12 `~1` rows had 2 to 7); `~.` truths are unchanged, `~1` truths
+    move by at most 0.011; the other 1,512 rows are identical. The first attempt exposed a script bug: with `--only`,
+    jobs for response types with no matching class failed in `fit_job()`, and the error objects from `mclapply`
+    corrupted the merged rows, so every ModifiedPoisson truth came back NA. Fixed in `calibrate_study_truths.R` (those
+    jobs are dropped before the fits).
 
 <a id="todo-7"></a>
 <!-- pre-split-id: 1.0.6/9; 2026-11-25 -->
@@ -191,7 +197,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   - (b) 75 of 1000 LR CIs at n = 50 (7 at n = 200) still fall back to Wald: one null refit at a single delta fails (non-converged) while neighbouring deltas succeed. Overlaps TODO-165 (kernel boundary convergence). Either fix the kernel or let the root search step past one failed refit; and decide whether a Wald fallback under the LR label should itself be NA at a boundary MLE.
   - (c) `InferenceIncidBinomialIdentityRiskDiff` (identity link, bounds at mu = 0 and 1, same TODO-128 warning and `edi_binomial_bound_kkt_core()`) was NOT changed: its Wald path is the generic `StandardModelCache` one, and the identity-link boundary needs its own decision (two-sided bounds; `~1` boundary is a 0% or 100% arm, where the SE is already 0). Measure its boundary share and Wald size in the study cell first. `InferenceIncidRiskDiff` (unpooled Wald, v1.1 TODO-179) does not have this boundary.
   - Accepted rows (2026-11-12): the 2 `InferenceIncidLogBinomial` score `~.` n = 50 prob_T 0.5 rows (size 0.09, coverage 0.915; boundary MLEs) that cited a bare `TODO-179` now cite this TODO.
-  - Done when: (a)-(c) are each fixed or ruled honest by the owner, and the LogBinomial / BinomialIdentity accepted calibration rows say which.
+  - Done when: (b) and (c) are each fixed or ruled honest by the owner, and the LogBinomial / BinomialIdentity accepted calibration rows say which; part (a) closes under v1.0.7-TODO-13 / v1.1.0-TODO-189.
   - **Scope in v1.0.7:** parts (b) and (c) only. Part (a) is triaged in TODO-13; its fix, if any, stays in `release_v1_1_0.md → TODO-189`.
 
 <a id="todo-8"></a>
@@ -280,6 +286,15 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     a v1.1.0 refactor (next to `release_v1_1_0.md` TODO-48).
   - Agent builds are whitelisted in `CLAUDE.md` (owner, 2026-11-10) for each test target's minimal file subset only; location decided: `cpp_tests/`.
   - Gates: G5 (the new job green). G1 does not apply: the R package build is unchanged.
+  - Status 2026-11-29 (agent): plan TODO-2 done. The `cpp_tests/` scaffold and the shared
+    `python/cmake/edi_core_sources.cmake` source list are in, and the smoke test passes plain and under ASan/UBSan.
+    Next: TODO-3 (optimizer), TODO-4 (Cox), TODO-5 (sanitizers and fuzz) and TODO-6 (CI job).
+  - Status 2026-11-29 (agent, later): plan TODO-3 to TODO-5 done. Targets A and B pass, also under ASan/UBSan, and
+    two fuzz harnesses (Cox, logistic) have seed corpora. The suite found two optimizer defects (v1.0.7-TODO-207)
+    and one Cox defect (v1.0.7-TODO-208). Left: TODO-6, the CI job.
+  - Status 2026-11-29 (agent, latest): v1.0.7-TODO-208 fixed. Plan TODO-6 job written
+    (`.github/workflows/cpp-tests.yml`), not yet run on GitHub. Left: its first green run, then promotion to a
+    required check after a green streak.
 
 <a id="todo-13"></a>
 <!-- pre-split-id: 1.0.6/16; 2026-11-25 -->
@@ -2878,8 +2893,9 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
     `joint_likelihood_extreme_treatment_coefficient`. Probit / cauchit / cloglog already returned NA and now warn
     with `model_fit_unavailable`. Ridit is the Ridit piece of v1.0.7-TODO-109. Test:
     `R/package_tests/testthat_bulk/test-nonestimable-estimate-warns-once-with-reason.R`.
-  - Owner decision pending: [DECISION-v1.0.7-TODO-145](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-145) (keep the fixed
-    |treatment log OR| > 10 cap in the KK cond-logit GLMM classes?).
+  - Decided 2026-11-29 (owner): the cap is a constructor argument, `max_abs_reasonable_treatment_coef` (default 10), in
+    both the KK cond-logit OneLik and KK GLMM classes (done 2026-11-29); see
+    [DECISION-v1.0.7-TODO-145](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-145).
   - Not covered: `InferenceIncidRiskDiff` also calls `standard_model_cache_shared()` but passes no `self`
     (`inference_incidence_risk_diff.R`, outside this fix's scope), so it stays silent; pass `self = self` there to
     opt in.
@@ -3644,7 +3660,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
 
 <a id="todo-182"></a>
 
-- [ ] TODO-182 (added 2026-11-26, agent; found by v1.0.7-TODO-102's first run): **`InferenceSurvivalKMDiff` returns
+- [x] TODO-182 (added 2026-11-26, agent; found by v1.0.7-TODO-102's first run): **`InferenceSurvivalKMDiff` returns
   silent NAs on 29 real survival outcomes.** The asymptotic CI is NA with no warning on 29 outcomes (e.g. `colon`,
   `pbc`, `Gbsg_df`, `collett::tamoxifen` x 5, `cvGEE::aids`, `WA::hfaction_cpx12`), the asymptotic and randomization
   p-values on 10. The class already warns (`edi_km_median_not_reached_warning`) when a median is not reached; these
@@ -3665,11 +3681,32 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     files that use the class pass. NEWS entry added; `man/` not regenerated (roxygen text changed).
   - The corpus baseline rows of this class should move from `na` to `nonestimable` once the corpus runs this code
     (the next CI run, or a local run against a HEAD install); the baseline was not edited here.
-  - Owner decision pending: [DECISION-v1.0.7-TODO-182](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-182) (warn on every NA-returning call package-wide, or keep once per fit outside KMDiff?).
+  - Decided 2026-11-29 (owner): (a), once per call everywhere; see [DECISION-v1.0.7-TODO-182](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-182).
+  - Done 2026-11-29 (agent, uncommitted), on HEAD via `pkgload::load_all(compile = FALSE)`: the ruling applied
+    package-wide. New call-scoped guard `edi_na_warning_first_in_call()` (`helper_robust_sandwich.R`): a warning's key
+    is remembered in the frame of the outermost method of the object on the call stack, so one public call raises a
+    given NA warning once (e.g. a CI that calls `compute_estimate()`) and the next call raises it again;
+    `edi_warn_procedure_na()` uses it for every warning it emits. Per-object flags removed: `wald_unavailable_warned`
+    (and the `once` argument of `edi_wald_unavailable_na()` added by v1.0.7-TODO-181, now always per call; KMDiff's
+    resets of it), `rank_test_unavailable_warned`, `lik_test_unavailable_warned` (and log-binomial's reset of it),
+    `bootstrap_nonfinite_na_warned` / `rand_bootstrap_nonfinite_na_warned`, `bca_boundary_warned` (BCa boundary and
+    unstable), `nonestimable_estimate_warned`, `coxph_nonestimable_warned` (`inference_survival_coxph.R`, warn flags
+    only), `hurdle_count_mle_not_finite_warned`, `exact_fisher_inf_warned`, `wald_mle_boundary_warned`
+    (log-binomial) and ZOIB's `zoib_se_warning_issued` (now also silent inside resampling). A cached non-estimable
+    fit now re-warns when `standard_model_cache_shared()` short-circuits, so every later estimate / Wald call on the
+    object says why. Kept (not about an NA result): `treatment_not_identified_warned`
+    (DECISION-v1.0.7-TODO-203), `logistic_separation_warned`, `zero_part_separation_warned`,
+    `binomial_mle_boundary_warned`, `covariate_dropped_warned`, `cluster_independence_warned`,
+    `lik_test_wald_fallback_warned` and `lik_ci_lik_ratio_fallback_warned` (substitutions, not NAs),
+    `warned_no_parallel`, `warned_realized_imbalance`, `warn_hardened_column_drop`,
+    `no_covariates_left_warning_emitted`, `warned_custom_prob_T_mismatch`, `exact_warned_classes`. Tests: new
+    `test-na-result-warns-on-every-call.R` (registry sweep on degenerate trials, every class / method whose NA warns
+    warns again on a second call and never twice in one call; bootstrap / randomization calls warn at most once per
+    warning, never per draw); 8 test files that pinned once per object updated.
 
 <a id="todo-183"></a>
 
-- [ ] TODO-183 (added 2026-11-26, agent; found by v1.0.7-TODO-102's first run): **Silent NAs on real data, other
+- [x] TODO-183 (added 2026-11-26, agent; found by v1.0.7-TODO-102's first run): **Silent NAs on real data, other
   classes.** Calls that returned NA with no warning on trials above n = 20, by class (trials in brackets):
   `InferenceSurvivalCoxPHRegr` estimate, Wald and randomization (9: `cgd`, `udca` x 4, `supraclavicular` x 2,
   `BGPhazard::gehan`, `frailtypack::reduce`); `InferenceContinQuantileRegr` (5: `laryngoscope`, `CrossCarry::Water`,
@@ -3689,18 +3726,94 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
       columns; `R/EDI/R/inference_survival_coxph.R`, test `test-coxph-diverged-coefficient-warns.R`). On 4 of the
       5 checked trials the diverged coefficient is a nuisance covariate, not the treatment: v1.0.7-TODO-188. Its
       later Wald / randomization calls on the same object stay silent (the warn-once pattern, DECISION-v1.0.7-TODO-182).
+      Resolved 2026-11-29 by the v1.0.7-TODO-182 change: `coxph_nonestimable_warned` is gone and a cached
+      non-estimable fit re-warns, so the later estimate, Wald, randomization and bootstrap calls on the object warn
+      (checked on a degenerate all-censored-arm trial).
     - `InferenceIncidLogBinomial` Wald CI (8): warn-once. The Wald p-value warns (MLE on the boundary) and the CI on the
       same object returns the cached NA silently; a fresh object warns. Covered by DECISION-v1.0.7-TODO-182.
+      Resolved 2026-11-29 by the v1.0.7-TODO-182 change: `wald_mle_boundary_warned` is gone, so the CI warns too.
     - `InferenceIncidLogRegr` / `ProbitRegr` / `ModifiedPoisson` randomization p-value (6 / 6 / 3): a call-history bug,
       not an NA estimate: v1.0.7-TODO-187.
     - `InferenceOrdinalStereotypeLogitRegr` (8): treatment-only fits are non-estimable by ruling but silent:
       v1.0.7-TODO-189.
+    - Still silent after the v1.0.7-TODO-182 change (both calls on one object, no warning), found by its registry
+      sweep on the degenerate 12-subject trials of `test-na-result-warns-on-every-call.R` (not the corpus):
+      `InferenceAllSimpleAverageDiff` / `SimpleMeanDiffPooledVar` asymptotic CI and p-value on incidence, count and
+      ordinal; `InferenceCountHurdleNegBin` estimate, CI and p-value, and the `HurdlePoisson` /
+      `ZeroInflatedPoisson` / `ZeroInflatedNegBin` estimate (their Wald CI / p-value do warn); `InferenceIncidGCompRiskDiff`
+      / `GCompRiskRatio` estimate, CI and p-value; `InferenceIncidRiskDiff`, `InferenceIncidWald`,
+      `InferenceOrdinalRidit` and `InferencePropQuantileRegr` CI and p-value. These are silent NAs, not warn-once.
     - Not yet rechecked on HEAD: `InferenceContinQuantileRegr` on n > 20, `InferenceContinRobustRegr`, the count, proportion
       and other one-or-two-trial rows. They stay here.
     - Corpus loader issues seen on the way (not EDI bugs): `BGPhazard::gehan`'s `cens` is 1 = event, but the loader
       reads a column named `cens...` as 1 = censored, so that case is inverted (it shows 12 events of 42; the
       treatment coefficient runs to 19.6); `strep_tb` keeps `radiologic_6m` (the factor form of the `rad_num` outcome)
       as a covariate, so it predicts `improved` exactly.
+  - Done 2026-11-29 (agent, uncommitted; owner request), on HEAD via `pkgload::load_all(compile = FALSE)`. Every NA on
+    the list now warns on every call with a named reason (DECISION-v1.0.7-TODO-182); none was a bug with a finite
+    answer available, so values are unchanged. Causes and fixes:
+    - Wald CI / p-value with no usable standard error (`InferenceAllSimpleAverageDiff` / `SimpleMeanDiffPooledVar` on
+      incidence, count and ordinal, `InferenceIncidRiskDiff`, `InferenceIncidWald`, `InferenceOrdinalRidit`; on the
+      degenerate trials the outcome is constant in each arm, so every variance-based SE is 0). The shared z / t helpers
+      (`compute_z_or_t_ci_from_s_and_df()` / `..._two_sided_pval_...()` and InferenceAsymp's
+      `compute_wald_*_impl()`, `inference_all_abstract_asymp.R`) and PooledVar's own methods returned a bare NA; they now
+      call the new `edi_wald_na_explained()`, which raises `edi_wald_unavailable_warning` with the reason from the new
+      `edi_wald_na_reason()`: `no_outcome_variation_within_arms`, `fewer_than_two_subjects_in_an_arm`,
+      `wald_standard_error_zero`, the fit's recorded estimate / SE reason, else `edi_wald_se_na_reason()`. This covers
+      every class that uses those helpers. `edi_wald_unavailable_na()` now raises at most one Wald warning per call
+      whatever the reason, and the Lin / quantile wrappers check the inputs first, so their own reason is the one shown.
+    - NA estimates: `InferenceCountHurdleNegBin` (positive counts do not identify the count-part treatment effect; the
+      reason is now `hurdle_negbin_count_treatment_unidentified`, was `hurdle_negbin_fit_unavailable`),
+      `HurdlePoisson` / `ZeroInflatedPoisson` / `ZeroInflatedNegBin` (`zero_augmented_count_treatment_unidentified`),
+      `InferenceCountRobustPoisson` (covariate fit not converged, quasi-separation: new reasons
+      `robust_poisson_fit_not_converged` / `_fit_failed` / `_design_unusable`), `InferenceIncidGCompRiskDiff` /
+      `GCompRiskRatio` (complete separation: no finite logistic fit; new reasons `gcomp_outcome_model_fit_unavailable`,
+      `gcomp_standardized_effects_unavailable`, `gcomp_standard_error_unavailable`, `gcomp_standardized_effect_not_finite`,
+      recorded in `cached_values$estimate_na_reason`). New `edi_estimate_na_explained()` raises
+      `edi_estimate_unavailable_warning` unless the fit already explained the NA in that call; wired into
+      CountLikelihoodPlumbing's, the zero-augmented, ZINB, RobustPoisson and incidence g-computation `compute_estimate()`.
+      The g-computation CI / p-value pass the same reason. ZIP / hurdle Wald NAs now carry the fit's reason
+      (`edi_wald_se_na_reason()`) instead of the generic one.
+    - `InferencePropQuantileRegr` CI / p-value: the shared quantile helpers now get `self` from this class too
+      (reason `quantile_sandwich_standard_error_unavailable` on the degenerate trial).
+    - Randomization p-value with an NA observed estimate (corpus `laryngoscope` HurdlePoisson / ZIP): the two early
+      returns in `inference_all_abstract_rand.R` now warn (`edi_procedure_na_warning`, procedure "randomization p-value",
+      the fit's reason or `randomization_observed_statistic_unavailable`; muffled inside the rand CI searches like the
+      other rand p-value NAs). This is the shared fix v1.0.7-TODO-181 asked for, so it also explains Lin's and
+      QuantileRegr's randomization NAs; v1.0.7-TODO-181 itself was left for its owner to recheck and tick.
+    - Helpers in `helper_robust_sandwich.R`: `edi_na_warning_raised_in_call()`, `edi_wald_na_reason()`,
+      `edi_wald_inputs_usable()`, `edi_wald_na_explained()`, `edi_estimate_na_explained()`. Files: those two plus
+      `inference_all_simple_mean_diff_pooled_var.R`, `inference_all_abstract_count_likelihood.R`,
+      `inference_count_hurdle.R`, `inference_count_zero_augmented_poisson_abstract.R`, `inference_count_zero_inflated.R`,
+      `inference_count_robust_poisson.R`, `helper_gcomp.R`, `inference_incidence_gcomp_abstract.R`,
+      `inference_continuous_lin.R`, `inference_continuous_quantile_regr.R`, `inference_proportion_quantile_regr.R`.
+    - Tests: `test-na-result-warns-on-every-call.R`'s registry sweep no longer skips a first call that returns a silent
+      NA (it now fails on any registry class / method whose NA is silent; 63 explained cases, all 12 classes above
+      reached), plus a reason test and a no-false-warning test (473 expectations). The 120 test files that use these
+      classes or the NA warnings (8,270 expectations) and 46 structural / related files (1,295) pass, 0 failures.
+    - Corpus, rerun on HEAD for every baseline row citing this TODO: all 23 move from `na` to `nonestimable`
+      (`laryngoscope` x 11 count rows, `InferenceIncidLogBinomial` `asymp_ci` x 11, `cgd` `InferenceSurvivalStratCoxPHRegr`
+      `asymp_ci`); the 44 `na` rows citing v1.0.7-TODO-181 also move to `nonestimable`; no `ok` / `warning` row
+      regressed. Baseline not rebased. After the DECISION-v1.0.7-TODO-183 ruling (below) the RobustPoisson rows get
+      values instead: `laryngoscope` `failures` and `smbdata::beetles` `Eggs` (v1.0.7-TODO-181 rows), all five calls
+      each, move to `warning` (estimate 0.078 and -0.054; `na` -> `warning` for estimate / asymp_pval / asymp_ci,
+      `nonestimable` -> `warning` for rand_pval / boot_ci); no other RobustPoisson count row changes (70 calls rerun).
+  - Decided 2026-11-29 (owner): (b) ending in (c), a non-converged RobustPoisson point fit drops covariates through
+    the bootstrap refit's hardened column drop, down to treatment-only; see [DECISION-v1.0.7-TODO-183](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-183).
+  - Ruling implemented 2026-11-29 (agent, uncommitted), `inference_count_robust_poisson.R`: `generate_mod()` calls the
+    new `robust_poisson_hardened_point_refit()` when the full fit gives no finite treatment coefficient (under
+    `harden`, outside resampling). It runs `fit_with_hardened_qr_column_dropping()` with required columns 1, 2 and
+    accepts a candidate only with a finite treatment coefficient and no coefficient beyond
+    `POISSON_WARM_START_COEF_EDGE` (without that check `laryngoscope` stopped at an 11-column fit that "converged" with
+    an intercept of 70 and fitted rates ~0). The kept columns (private `point_fit_cols`, copied into bootstrap workers
+    by `duplicate()`) are used by every later fit, the randomization statistic (`best_X_colnames`) and the weighted
+    refit (whose required columns are now 1, 2 as well); the index-keyed reduced-design caches are reset. Each public
+    call (estimate, Wald CI / p-value, randomization) raises one `edi_covariate_dropped_warning` naming the dropped
+    covariates (new `every_call` argument of `edi_warn_covariate_dropped_once()`). `laryngoscope` `failures`: 13
+    covariates dropped, 6 kept (age, gender, asa, BMI, Mallampati, attempt1_time); estimate 0.078 (Wald CI -1.16 to
+    1.32, p 0.90), equal to `glm.fit` on the reduced design (the treatment-only fit gives 0.79). Test
+    `test-robust-poisson-nonconverged-fit-drops-covariates.R` (partial drop equals the direct reduced fit, treatment-only
+    endpoint, per-call warning, silent in resampling, converged fits untouched).
 
 <a id="todo-184"></a>
 
@@ -3849,10 +3962,11 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     `inference_count_KK_combined.R`, `inference_ordinal_{gcomp,cloglog,cauchit,adj_cat_logit}.R`,
     `inference_proportion_zero_one_inflated_beta.R`, `inference_survival_dep_cens_transform.R`; no corpus row shows
     them failing this way.
+  - 2026-11-29: those nine classes are tracked as [v1.0.7-TODO-206](#todo-206).
 
 <a id="todo-188"></a>
 
-- [ ] TODO-188 (added 2026-11-26, agent; split from v1.0.7-TODO-183): **`InferenceSurvivalCoxPHRegr` returns NA for
+- [x] TODO-188 (added 2026-11-26, agent; split from v1.0.7-TODO-183): **`InferenceSurvivalCoxPHRegr` returns NA for
   the treatment effect when only a nuisance covariate's coefficient diverges.** The fit treats the estimate as
   non-estimable when any coefficient passes |20| (`cox_partial_likelihood_coefficients_extreme()`), so a rare factor
   level or a missingness indicator with no events kills a well-defined treatment estimate. On HEAD the fit converges
@@ -3860,8 +3974,30 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   `supraclavicular` (-0.33 and 1.79; `fentanyl_is_missing` / `bmi_is_missing` near -22), `frailtypack::reduce` (0.08;
   `discharge` -20.4) and `udca` `varices.dt` (`stage` -23.6). Since v1.0.7-TODO-183 the NA now warns and names the
   diverged column; whether to report the treatment estimate in this case is an owner choice.
-  - Owner decision pending: [DECISION-v1.0.7-TODO-188](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-188) (apply the divergence rule to the treatment coefficient only, or drop the diverging covariate and refit, or keep NA?).
+  - Decided 2026-11-29 (owner): (b) plus a warning, the divergence rule judges the treatment coefficient only; see [DECISION-v1.0.7-TODO-188](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-188).
   - Done when: the ruling is implemented and the corpus rows citing this TODO change status accordingly.
+  - Done 2026-11-29 (agent), `R/EDI/R/inference_survival_coxph.R`: `cox_partial_likelihood_coefficients_extreme()`
+    judges the treatment coefficient only (the weighted refit already passed it only the treatment coefficient). A
+    diverged nuisance coefficient gives the estimate, an `edi_coxph_nuisance_diverged_warning` naming the column(s) on
+    every public call (estimate, Wald / likelihood tests, randomization, bootstrap; silent in draws), and a Wald SE from
+    the generalized inverse of the information (`cox_partial_likelihood_treatment_variance_generalized()`; NA with a
+    `coxph_treatment_variance_*` reason when unstable). Estimate and SE equal `survival::coxph()`'s to ~1e-9 on `cgd`,
+    both `supraclavicular` outcomes, `frailtypack::reduce` and `udca` `varices.dt`; the likelihood-ratio p-values equal
+    survival's profile LR. Tests: `test-coxph-nuisance-divergence-reports-treatment-estimate.R`,
+    `test-coxph-diverged-coefficient-warns.R` (treatment divergence still NA). Stratified Cox and the KK strat Cox
+    classes already judged only the treatment coefficient (`max_abs_reasonable_coef`); unchanged.
+  - Corpus (`--cores 1`, these four datasets, `load_all(compile = FALSE)`): the 25 `na` / `nonestimable` rows of `cgd`,
+    `supraclavicular` (both outcomes), `frailtypack::reduce` and `udca` `varices.dt` become `warning` with a value,
+    except `supraclavicular` `onset_first_sensory` `boot_ci` (still `nonestimable`: the interval, now from 11 of 49
+    draws instead of 0, exceeds the stability cap). `udca` `death.dt` and `double.dt` `boot_ci` go `ok` ->
+    `nonestimable` (bootstrap_extreme_confidence_interval): their draws with a diverged nuisance coefficient now count,
+    and the old interval came from the few draws in which nothing diverged (5 of 49 in a seeded rerun). The baseline is
+    not rebased here.
+  - Left as is: the icenReg path (`generate_mod_icen()`, `coxph_icenreg_extreme_coefficients`) still voids the fit on
+    any extreme coefficient.
+  - Owner decision pending: [DECISION-v1.0.7-TODO-188b](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-188b) (apply the treatment-only rule on the icenReg path too?).
+  - On `cgd` the score / LR / gradient p-values stay NA (with `edi_lik_test_unavailable_warning`):
+    the null refit with the treatment fixed fails to converge when 12 center / hos.cat coefficients run off.
 
 <a id="todo-189"></a>
 
@@ -3961,8 +4097,8 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     jackknife returned the re-imputed values (differed from a fresh default jackknife by up to 4.7e-4). Fixed
     2026-11-26: the cache key gets `::reimpute` under TRUE (`approximate_jackknife_distribution_beta_hat_T_private()`),
     pinned by a test in `test-resampling-reimpute-flag-brt-subsampling-m-out-of-n.R` (default jackknife after a TRUE BCa
-    equals a fresh object's). Open for the owner: whether the BCa acceleration's jackknife should follow TRUE at all
-    (today it does).
+    equals a fresh object's).
+  - Decided 2026-11-29 (owner): the BCa jackknife follows TRUE, as it does now; see [DECISION-v1.0.7-TODO-190b](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-190b).
 
 <a id="todo-191"></a>
 
@@ -4094,10 +4230,25 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     owner's go-ahead for a targeted compile.
   - Done when: on the repro, L-BFGS matches `glm` to 1e-6 with a finite `neg_ll` and `converged = TRUE`; a test covers
     misfits at |eta| > 8 for both `optimization_alg` values.
+  - 2026-11-29 (agent, owner approved the compile): fixed in source, `fast_probit_regression.cpp`. Cause confirmed:
+    `ProbitLbfgsObjective` built the gradient from `phi / Phi` and `-phi / (1 - Phi)` with `pnorm_fast()`, which clamps
+    at |eta| >= 8, so `1 - Phi` was 0 there; its `hessian()` weight had the same floor. Both now use log space
+    (`probit_gen_residual_log_space()`, Fisher weight `exp(2 log phi - log Phi - log(1 - Phi))`), sharing the
+    objective's `log_pnorm_lower/upper`. The IRLS paths are unchanged (they have their own v1.0.6-TODO-181 clamp
+    handling). Verified by compiling this one file with `Rcpp::sourceCpp` into the scratchpad and swapping its five
+    exports into the `load_all(compile = FALSE)` namespace (`EDI.so` is a unity build, so no relink; nothing written to
+    `src/`). On the repro L-BFGS now gives slope 0.675935, `neg_ll` 57.69822, converged (old: 0.9097, NaN, FALSE);
+    ordinary data unchanged (old vs new 2e-15). New test
+    `R/package_tests/testthat_bulk/test-probit-lbfgs-far-tail-misfits-match-glm.R` (both algorithms vs glm; also the
+    probit extreme-tail test asked for with v1.0.7-TODO-60). All 21 probit test files: 381 pass, 1 fail, which also
+    fails with the current `EDI.so`: `test-probit-saturated-fit-not-converged-reference.R`'s "the same saturated start
+    is not reported as converged by the LBFGS path" expects `converged = FALSE` from the warm start (460900, 0, 0), but
+    L-BFGS (old and new) escapes it and reaches the glm MLE, correctly reported converged; that expectation is stale.
+    Tick after the owner's next build, when the new test passes against the installed `EDI.so`.
 
 <a id="todo-199"></a>
 
-- [ ] TODO-199 (added 2026-11-29, agent; found by v1.0.7-TODO-184): **`qr_reduce_preserve_cols_cpp` runs one full QR per
+- [x] TODO-199 (added 2026-11-29, agent; found by v1.0.7-TODO-184): **`qr_reduce_preserve_cols_cpp` runs one full QR per
   candidate column, so a rank-deficient `InferenceContinLin` refit on `STAR` takes ~2.5 s, and it runs again on every
   randomization and bootstrap draw.** `InferenceContinLin` on `STAR` (`readk`, n = 3,745, 30 covariates, 27.5% of values
   missing, imputed matrix 88 columns, Lin matrix 3,745 x 178 of rank 167) timed out on all 8 outcomes (40 baseline
@@ -4121,6 +4272,104 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Done when: an `InferenceContinLin` refit on the `STAR` Lin matrix costs about one QR (< 0.1 s), the reduction keeps
     the same columns as now (a test pins the keep set on a rank-deficient matrix), and the `STAR` corpus cases finish
     within 120 s.
+  - 2026-11-29 (agent, owner request "every class path that drops or condenses columns uses
+    `qr_reduce_preserve_cols_cpp`"): R side done, C++ speedup still open. New shared R entry point
+    `edi_reduce_preserve_cols(X, required_cols, tol = 1e-7, implicit_intercept, keep_hint)` (`R/EDI/R/helper_model_matrix.R`):
+    a full-rank `qr(X, tol)` check returns X unchanged (full-rank fits bit-identical); a valid `keep_hint` is reused
+    after one `qr()`; otherwise the kernel runs with every column passed as required in priority order (required
+    columns, then design order), so it keeps the same columns the old `qr()$pivot` code did. Passing only `c(1, 2)`
+    lets the kernel choose the rest by residual norm, which moved beta_T by up to 100% (`InferenceCountQuasiPoisson`
+    0.330 to 0.114, `InferenceIncidRiskDiff` 0.175 to 0.004) when a covariate was aliased with the treatment plus
+    other covariates (beta_T is not identified there); see v1.0.7-TODO-203.
+    - Migrated (A): `create_design_matrix()` (every class; was `drop_linearly_dependent_cols()`),
+      `fit_with_hardened_qr_column_dropping()` rank set (about 30 classes; keeps its drop order, adds a revalidated
+      `hardened_qr_keep_hint`), `fast_negbin_regression()` / `fast_negbin_regression_with_var()`,
+      `InferenceCountKKCondPoissonOneLik` (combined-stack keep set and reservoir-only fit), the KK cond-logit GLMM
+      stacked design, the three loggamma Weibull frailty candidate reductions (now with the implicit AFT intercept),
+      `reduce_design_matrix_once()` (KK OLS / robust compound classes), `kk_strat_cox_drop_within_strata_aliased_cols()`
+      (KK strat Cox, and through it `zero_augmented_drop_aliased_count_cols()`), the KK quantile IVWC pair-difference
+      reduction (was `qr_reduce_full_rank_cpp`, now with the implicit intercept), the zero-augmented count design
+      builder, and `cox_partial_likelihood_reduce_covariates()` (`InferenceSurvivalStratCoxPHRegr`, implicit intercept).
+    - Checks: 52 classes x 5 rank-deficient fixtures (duplicate, linear combination plus complementary dummies,
+      constant, factor level absent from one arm, covariate = treatment + covariate) over six response types, fixed and
+      KK14 designs, before (original R files) vs after: 255 finite estimates and 247 finite SEs identical (max relative
+      difference 0). Changed on purpose: `InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik` on the complementary-dummy
+      fixture, -0.2647892 to -0.2647785 (4e-5 relative; the dummy pair summing to the AFT intercept is now dropped
+      instead of left on a flat ridge); the negbin wrappers on covariates aliased with the intercept or treatment (they
+      reduced the covariates alone and kept those, e.g. beta_T 0.129 to 0.408 and NA to finite SE). Test:
+      `R/EDI/tests/testthat/test-rank-deficient-column-reduction-shared-kernel.R` (kernel mocked to count calls per
+      registered site, beta_T against the full-matrix least-squares fit, and a source scan forbidding new
+      `$pivot` / `qr_reduce_full_rank_cpp(` uses outside an allowlist).
+    - Left as is (B): `try_cached_reduced_design_keep()` / `qr(X)$rank == ncol(X)` full-rank checks (OLS, risk diff,
+      KK OLS one-lik, quantile, ZOIB, bootstrap rank certificates), the non-convergence walks (hardened dropper loop
+      and the negbin progressive drop; v1.0.7-TODO-200), `drop_highly_correlated_cols()` (correlation threshold, not
+      rank), the design-side covariate model matrix (`drop_linearly_dependent_cols()` without required columns; no
+      intercept or treatment to keep, and changing it changes allocation), the perfect-predictor and
+      treatment-identifiability checks, the randomization residualisation `qr.resid()`, `helper_optimal_shared.R`
+      (design projection), `helper_robust_regression.R` (summary.rlm port), the survreg helpers
+      (`robust_survreg_with_surv_object()`, `fast_weibull_regression(use_rcpp = FALSE)`; see v1.0.7-TODO-204), and the
+      sites already on the kernel (`reduce_design_matrix_preserving_treatment*()`, KK quantile one-lik, CoxPH,
+      `reduce_preserve_cols_matrix()`; their `c(1, 2)`-only call is v1.0.7-TODO-203). Update 2026-11-29: after
+      DECISION-v1.0.7-TODO-203 these go through `edi_reduce_preserve_cols()` too (see v1.0.7-TODO-203).
+    - C++ kernels that drop columns internally (C, not changed): `find_independent_cols()` in
+      `compute_all_subject_data.cpp` (KK14 / KK21 / Atkinson subject data, Eigen threshold 1e-12) and
+      `find_independent_cols_int()` in `generate_permutations.cpp` (Atkinson draws, FullPivHouseholderQR default);
+      design-side, v1.0.7-TODO-202. Rank-revealing solves that drop nothing (fast_ols, robust, frailty and GLMM start
+      values, `_helper_functions_core.h`) are not reductions.
+  - 2026-11-29 (agent, owner go-ahead for a targeted compile of this one file): C++ speedup done in
+    `R/EDI/src/qr_reduce_design_matrix.cpp`; exported signatures and `RcppExports` unchanged, `qr_reduce_full_rank_cpp`
+    untouched. Both loops of `qr_reduce_preserve_cols_cpp` (required columns in order, then the residual-pivot
+    candidates) now share one incremental basis: an orthonormal Q of the kept columns (classical Gram-Schmidt with one
+    reorthogonalization pass); a candidate x is kept iff ||x - QQ'x|| > eps * max(n, k + 1) * (largest column norm among
+    the kept columns and x). The second phase still orders candidates by the pivoted QR of the residualised remaining
+    columns. The per-candidate `ColPivHouseholderQR(X_trial)` is gone.
+    - Threshold: Eigen's own rule on X_trial is eps * min(n, k + 1) * maxPivot(). Mirroring it exactly reproduced a
+      defect of the old kernel: at large n the roundoff residual of an exactly dependent column (about eps sqrt(n)
+      ||x||) clears that threshold, so the old kernel kept, e.g., the last of a set of dummies summing to the intercept,
+      and that roundoff direction then made every later independent column fail the trial QR. With every column passed
+      as required (as `edi_reduce_preserve_cols()` does) it silently dropped real covariates: 6 of 119 columns kept on a
+      4,000-row dummy matrix, up to 163 columns lost in one case. eps * max(n, k + 1) is below 1e-12 relative, far under
+      the helper's tol = 1e-7, so the helper's prune still sets the final rank.
+    - Agreement (2,500 random matrices x 2 modes = 5,000 calls, n 10 to 4,000, p 3 to 204; duplicates, linear combinations, dummy
+      sets summing to the intercept, constants, rare-level factor dummies, bootstrap-resampled rows, centred Lin blocks
+      `cbind(1, w, Zc, w * Zc)`, mixed scales 1e-3 to 1e3): `keep` identical in 4,957 of 5,000 calls (99.1%; all
+      required 98.4%, `c(1, 2)` 99.8%). The 43 mismatches: 40 where the old kernel kept a column whose exact residual
+      is roundoff (relative 2e-15; 32 of them then dropped real columns, 3 to 165 columns
+      differing, and the old helper output had
+      fewer columns than `qr(X, tol = 1e-7)$rank`; the new kernel had none), and 3 near-singular ties (lincomb, relative
+      residual 1e-14 to 8e-14) that the new kernel keeps and the helper prunes back (helper output identical). Where
+      the old kernel's keep set was full rank and of the right size (4,960 calls) agreement is 99.94%, the 3 ties
+      being the rest. At the helper level (`edi_reduce_preserve_cols()` prune applied): 4,965 identical; 32 old
+      silent drops; 3 `c(1, 2)` cases with the same size and another basis (the old set had a roundoff column).
+      So the exact-dependency cases do not agree 100%: the old kernel is wrong on them, not the new one.
+    - Compile check: the file compiled alone in `$TMPDIR` (`EDI_UNITY=0 R CMD SHLIB`, Makevars flags, -O3
+      -march=native): no warnings, old or new; with `-Wall -Wextra` both files give the same 29 warnings, all in Rcpp /
+      Eigen headers. `EDI.so` not relinked.
+    - Kernel alone on the saved `STAR` Lin matrix (3,745 x 178, rank 167; one core, machine loaded): `c(1, 2)` 1.86 s
+      to 0.10 s, all columns in order 2.32 s to 0.08 s, same 167 columns (identical keep); `qr(X)` 0.03 to 0.05 s. Over
+      the 5,000 random calls: 79.7 s to 5.8 s.
+    - Tests with the new kernel swapped into the namespace (`load_all(compile = FALSE)`, `NOT_CRAN=true`):
+      `test-qr-reduce-preserve-cols.R` 14/14, `test-rank-deficient-column-reduction-shared-kernel.R` 128/128,
+      `test-reused-worker-rank-deficient-draw-rebuilds-covariates.R` 153/153,
+      `test-zero-augmented-count-rank-deficient-draw-refits.R` 92/92, `test-ordinal-kk-gee-rank-deficient-fallback.R`
+      3/3, `test-beta-regr-warm-start-wrong-length-on-reduced-design.R` 26/26.
+    - `STAR` `InferenceContinLin`, one core, `--timeout 600`, new kernel swapped in before the forks: estimate +
+      rand (r = 49) + percentile boot (B = 49) per case: `readk` 196.7 s (old kernel, swapped in the same way) to
+      24.9 s with the same estimate, p-value and CI; `read1` 17.1 s; corpus runner `mathk` 32.8 s, `math1` 18.2 s,
+      `read2` 17.3 s, `math2` 13.5 s, `read3` 12.0 s, `math3` 11.5 s. All 8 outcomes are now under 120 s. (`readk` and
+      `read1` were timed directly: their corpus units hit `EDI.rdb` missing while the owner's 16:46 reinstall ran.)
+    - `tanf` `InferenceIncidLogRegr` with the new kernel: rand 236 s, boot 204 s (was 252 s / 228 s); it goes through
+      the hardened dropper's refit walk (v1.0.7-TODO-200), so this kernel barely moves it.
+    - Installed EDI: the owner's reinstall of 2026-11-29 16:46 already contains the new `.cpp` (the installed kernel
+      keeps 119 columns on the 4,000-row check case; the old one kept 6); any older install needs the owner's own
+      rebuild. The crash-corpus baseline rows citing v1.0.7-TODO-199 should be rebased against an install with this
+      kernel.
+    - Left: a test pinning the keep set on a rank-deficient matrix (scope this round was the `.cpp` only), and why
+      `try_cached_reduced_design_keep()` misses on Lin's draws was not checked (at ~0.1 s per reduction it no longer
+      matters for the corpus). `tol` (v1.0.7-TODO-202): add `double tol = -1` as a third argument (regenerate
+      `RcppExports`, so it needs a rebuild), use tol in place of eps * max(n, k + 1) in the residual test (against
+      ||r|| / ||x|| to match R's per-column `qr()` rule, or ||r|| / max_norm), `setThreshold(tol)` on the residual
+      QR, then drop the R prune in `edi_reduce_preserve_cols()`.
 
 <a id="todo-200"></a>
 
@@ -4147,6 +4396,11 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     `BinomialIdentityRiskDiff` still time out (30 baseline rows cite this TODO).
   - Done when: a quasi-separated draw costs a bounded number of fits (a test counts them on synthetic data), and the
     `tanf` corpus cases finish within 120 s or refuse with a reason.
+  - Subsumed 2026-11-29 by v1.0.7-TODO-213 (one covariate-drop implementation): this TODO is that plan's step M2
+    (cache the point fit's keep set for every draw, a fit budget per draw). Mechanism found by the audit: bootstrap
+    draws rerun the walk from the full design on every resample (28.8 fits per draw vs 0.9 on a synthetic separated
+    design, n = 600, p = 30), and randomization draws do the same whenever the point fit failed (`best_X_colnames`
+    stays NULL). Close it with TODO-213's M2.
 
 <a id="todo-201"></a>
 
@@ -4161,3 +4415,281 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Repro: `Rscript R/package_tests/real_data_crash_corpus.R --datasets Sleuth3::ex0431 --classes InferenceSurvivalDepCensTransformRegr`.
   - Done when: the fit returns an estimate again (or the refusal is explained and ruled correct), and the two baseline
     `na` rows citing this TODO are updated.
+  - Bisected 2026-11-29 (agent, uncommitted fix). R-side bisect with the current `EDI.so` and
+    `load_all(compile = FALSE)`: the R trees of f28707db and adffe077 (both 2026-11-26, baseline `ok`), e8054fe8 and
+    HEAD all fail the same way, so no R change is the cause. Culprit: the C++ half of e8054fe8, the v1.0.7-TODO-60
+    rewrite of `fast_log_pnorm()` (`src/fast_erfc.h`); `fast_survival_models_optim.cpp` itself is unchanged since
+    2026-11-26. Mechanism: in ex0431 every control subject dies and the only 3 censored subjects (treatment arm) are
+    all censored at 122, so `[1, w]` fits the censored log-times exactly and the likelihood has no maximum: the nll
+    falls linearly in log sigma_cens (165.8 at log sigma_cens = -32 vs 255.6 at -2, same under either log-CDF). The
+    old `fast_log_pnorm()` clamped x <= -8 to -35.05, so the Mills ratio in the analytic gradient,
+    exp(log phi(w) - log Phi(w)), collapsed to ~0 there (0.14 at w = -8.5, 1e-7 at -10; true 8.6, 10.1): LBFGS saw
+    a near-zero gradient and stopped at an arbitrary point it called converged. With the exact log-CDF the gradient
+    keeps pointing down the unbounded direction, no start converges, and the fit is NA. The old `ok` was therefore
+    not an MLE. On a simulated look-alike (58 rows, 3 treated censored at one time) one start still reports
+    converged, at log sigma_cens = -11.8 with rho on the clamp, beta_T = 0.04, while other starts stop at 0.43 and
+    0.73.
+  - R-only change (uncommitted): `generate_mod()` in `inference_survival_dep_cens_transform.R` labels a failed fit
+    `dep_cens_censoring_times_fit_exactly` (or `dep_cens_event_times_fit_exactly`) when `lm.fit` on the censored (or
+    dead) rows has zero residuals. Label only: it runs after every start failed, so no estimate changes. Test:
+    `tests/testthat/test-dep-cens-transform-no-covariate-tied-censoring.R` (untied no-covariate censoring gives a
+    finite estimate; embedded ex0431 gives NA with the new reason; ex0431 is GPL (>= 2), redistribution `yes`). The
+    corpus runner on the working tree (`load_all`): all 5 calls `nonestimable` with the new reason, 0 regressions.
+    The baseline is not refreshed yet (it runs against the installed EDI, which lacks the change).
+  - Owner decision pending: [DECISION-v1.0.7-TODO-201](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-201) (no MLE
+    when the censored log-times are fit exactly: rule the NA correct, refuse up front, or fit something else?).
+
+<a id="todo-202"></a>
+
+- [ ] TODO-202 (added 2026-11-29, agent; found by v1.0.7-TODO-199): **`qr_reduce_preserve_cols_cpp` has no tolerance
+  argument, and two design-side C++ kernels drop columns with their own rules.** The kernel uses Eigen's default
+  `ColPivHouseholderQR` threshold, far stricter than the `tol = 1e-7` of R's `qr()` that the old reductions used, so on
+  a near-collinear column (relative residual 1e-10) it keeps a column R dropped. `edi_reduce_preserve_cols()` prunes the
+  kernel's set with `qr(, tol)` to keep the old behaviour, at the cost of one more QR. The design-side
+  `find_independent_cols()` (`compute_all_subject_data.cpp`, threshold 1e-12) and `find_independent_cols_int()`
+  (`generate_permutations.cpp`, `FullPivHouseholderQR` default) each pick columns their own way.
+  - Fix: add `tol` to `qr_reduce_preserve_cols_cpp` (`setThreshold`) with the v1.0.7-TODO-199 speedup in one targeted
+    compile, drop the R prune, and decide whether the two design kernels should call the shared one. The speedup must
+    keep the priority-order output: `edi_reduce_preserve_cols()` passes every column as required, so the kernel's first
+    loop (one QR per column) is now the hot path, not the residual loop. C++ change: needs the owner's go-ahead.
+  - Done when: the kernel takes `tol`, the R prune is gone, and
+    `test-rank-deficient-column-reduction-shared-kernel.R` (near-collinear case) still passes.
+
+<a id="todo-203"></a>
+
+- [x] TODO-203 (added 2026-11-29, agent; found by v1.0.7-TODO-199): **The sites that call `qr_reduce_preserve_cols_cpp`
+  with only the intercept and treatment required pick the other columns by residual norm, so when a covariate is
+  aliased with the treatment plus other covariates, beta_T depends on that choice.** Affects
+  `reduce_design_matrix_preserving_treatment()` (and its `_fixed_covariates` fallback), `reduce_preserve_cols_matrix()`
+  (KK quantile IVWC), the KK quantile one-lik stack and CoxPH. Evidence: on 100 subjects with covariates x1, x2 and
+  xw = w + x1, an interim v1.0.7-TODO-199 build that sent `create_design_matrix()` and the hardened dropper through
+  the kernel with only `c(1, 2)` required moved `InferenceCountQuasiPoisson` from 0.330 to 0.114 and
+  `InferenceIncidRiskDiff` from 0.175 to 0.004 (the kernel kept xw and dropped x1; the shipped migration passes every
+  column in priority order instead and matches the old estimates exactly). The existing sites above have the same
+  exposure; on these fixtures their residual-norm pick happened to be x1. In this case beta_T is not identified by
+  the full matrix, so any answer is a convention.
+  - Decided 2026-11-29 (owner): (a) design order everywhere, plus a once-per-object warning when the treatment is not
+    identified; see [DECISION-v1.0.7-TODO-203](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-203).
+  - Done when: the ruling is applied to every site, and a test pins beta_T on the xw = w + x1 fixture for each.
+  - 2026-11-29 (agent): done per the ruling. The last direct kernel callers (`reduce_design_matrix_preserving_treatment()`
+    and its fixed-covariates step, `reduce_preserve_cols_matrix()`, the KK quantile one-lik stack, both CoxPH sites) now
+    call `edi_reduce_preserve_cols()`, so `qr_reduce_preserve_cols_cpp` has one R caller (the source scan in
+    `test-rank-deficient-column-reduction-shared-kernel.R` enforces it). The helper takes `treatment_col` and, on
+    rank-deficient input only (one more `qr()`), flags a treatment in the span of the other columns; given the object
+    it raises `edi_treatment_not_identified_warning` once per object (`cached_values$treatment_not_identified_warned`),
+    never inside a resampling operation, naming the dropped columns. Wired into `create_design_matrix()`, the hardened
+    dropper (treatment = the required column named treatment / w, else the only one, else the second of `c(1, 2)`), and
+    every class-method site. Free functions (`kk_strat_cox_drop_within_strata_aliased_cols()`, the zero-augmented and
+    Cox-PL helpers, the negbin wrappers) have no object and stay silent; their classes reduce through a warning site
+    first. 52-class x 5-fixture harness against the original code: every change is on a fixture where the warning
+    fires, plus the `InferenceOrdinalGCompMeanDiff` fix of v1.0.7-TODO-205: `InferenceContinLin` absent level
+    0.3846 to 0.3626 (level c only in the treated arm; `treatment:fc` aliases the treatment), the KK quantile IVWC
+    classes on the KK absent-level fixture (continuous 1.2106 to 1.1201, proportion 0.6910 to 0.6738; small reservoir,
+    two difference columns dropped). The other 250 finite estimates and all 247 finite SEs are unchanged. Tests: warning
+    on xw = w + x1 (OLS; it also fires for LogRegr, Poisson, CoxPH, PropOdds, Lin), none on duplicate, dummy-pair,
+    constant and absent-level covariates, once through a bootstrap and a randomization call (OLS, Lin), and design order
+    for `reduce_design_matrix_preserving_treatment*()` where residual norm would keep a different column.
+
+<a id="todo-204"></a>
+
+- [ ] TODO-204 (added 2026-11-29, agent; found by v1.0.7-TODO-199): **The survreg helpers reduce covariates without the
+  intercept that `survreg` adds.** `robust_survreg_with_surv_object()` (`R/EDI/R/helper_robust_regression.R`, used by
+  `helper_survival_fits.R` and the KK21 / KK21-stepwise designs' weights) and `fast_weibull_regression(use_rcpp = FALSE)`
+  (`R/EDI/R/helper_glm_fit.R` ~L1043) call `drop_linearly_dependent_cols()` on X without an intercept column, so a
+  covariate set summing to a constant (both dummies of a factor) is kept; `survreg` then reports an NA coefficient and
+  `robust_survreg_with_surv_object()` retries with jitter up to `num_max_iter` (50) times before giving up. Not
+  reproduced on a class; found by reading.
+  - Fix: reduce with `edi_reduce_preserve_cols(X, 1L, implicit_intercept = TRUE)` where column 1 is the treatment, or
+    with no required column in the generic helpers; check the KK21 design weights do not change on full-rank data.
+  - Done when: a test with complementary dummies fits on the first try, and full-rank results are unchanged.
+
+<a id="todo-205"></a>
+
+- [x] TODO-205 (added 2026-11-29, agent; found by v1.0.7-TODO-199): **`InferenceOrdinalGCompMeanDiff` gives -0.079 when a
+  covariate equals treatment + another covariate, against 0.395 on the same data without that covariate; the other 28
+  fixed-design classes that fit this fixture give their no-xw estimate.** Fixture: `DesignFixedBernoulli`, n = 100, alternating
+  w, x1 and x2 standard normal (seed 101), xw = w + x1, ordinal y from `cut(0.5 w + 0.4 x1 - 0.2 x2 + rlogis(n))`.
+  Not caused by the shared kernel's column rule: forcing priority order (design order) gives the same -0.079. Not
+  investigated further; the class's fit path may hold xw fixed while toggling w, or build its matrix without the
+  reduction `create_design_matrix()` applies.
+  - Done when: the cause is found and the estimate either matches the no-xw estimate or the class refuses with a reason.
+  - 2026-11-29 (agent): cause found and fixed. It is the non-identified case of DECISION-v1.0.7-TODO-203, made worse:
+    `shared()` fitted `[w, X]` with no column reduction at all (only the weighted bootstrap path called
+    `reduce_design_matrix_preserving_treatment()`), so the point estimate came from an aliased fit while the bootstrap
+    used the reduced design. `shared()` now reduces the same way: xw = w + x1 gives 0.3951517, exactly the no-xw
+    estimate, with the not-identified warning; the complementary-dummy fixture (d1 + d2 = 1, aliased with the
+    thresholds) goes from 0.4144073 to 0.4010071, exactly the estimate with d2 removed.
+
+<a id="todo-206"></a>
+
+- [ ] TODO-206 (added 2026-11-29, agent, owner request; follow-up to v1.0.7-TODO-187): **Nine more classes refit the
+  randomization observed statistic from a stored warm start's Fisher matrix, the pattern that made the incidence GLM
+  rand p-values NA after `compute_estimate()`.** v1.0.7-TODO-187 fixed `InferenceIncidLogRegr`,
+  `InferenceIncidProbitRegr` and `InferenceIncidModifiedPoisson`: on (quasi-)separated data the stored Fisher is
+  near-singular, the observed-statistic refit in `compute_treatment_estimate_during_randomization_inference()` leaves
+  the coefficient cap, and `compute_rand_two_sided_pval()` returns NA with no warning (reason
+  `randomization_observed_statistic_unavailable`) only when the estimate was computed first. The same warm-Fisher refit
+  appears, unchanged, in `inference_incidence_KK_marginal.R`, `inference_count_robust_poisson.R`,
+  `inference_count_KK_combined.R`, `inference_ordinal_gcomp.R`, `inference_ordinal_cloglog.R`,
+  `inference_ordinal_cauchit.R`, `inference_ordinal_adj_cat_logit.R`, `inference_proportion_zero_one_inflated_beta.R`
+  and `inference_survival_dep_cens_transform.R`. No real-data corpus row shows them failing this way yet.
+  - Investigate first: for each, whether a quasi-separated (or boundary) fixture makes the estimate-first rand p-value
+    differ from the fresh-object one; the fix is v1.0.7-TODO-187's (retry without the stored Fisher, then cold).
+  - Done when: each class either has a test pinning fresh == estimate-first on such a fixture, or is shown not to be
+    affected (with the reason recorded here).
+
+<a id="todo-207"></a>
+
+- [x] TODO-207 (added 2026-11-29, agent; found by the native C++ suite, v1.0.7-TODO-12 target A):
+  **`optimize_likelihood_lbfgs()` (`R/EDI/src/_helper_functions_core.h`) mishandles non-finite input.**
+  - **F1:** it judges convergence on the gradient alone. With an objective of +Inf everywhere and a finite gradient
+    that vanishes at (1, -2), it returns `converged = true` with `value = inf`. `optimize_likelihood_newton_then_lbfgs()`
+    inherits this, so the default `"newton_raphson"` path reports it too. Plain Newton does not: it stops on a
+    non-finite value.
+  - **F2:** from a NaN start, LBFGSpp runs all `maxit` iterations: 5002 objective calls for `maxit` = 50, each line
+    search using up its 100 trials. The result then says `hit_iteration_cap = true`, a cap rather than a non-finite
+    failure.
+  - Neither was seen on a real fit. Both came from analytic objectives in
+    `cpp_tests/optimizer/test_optimizer_edge_cases.cpp`, which pins each as a `[!shouldfail]` test case.
+  - Fix:
+    - Never report `converged` unless the value is finite.
+    - Evaluate the start once, and return a non-converged, not-capped failure when the value or gradient there is
+      non-finite.
+    - The header is included by most kernels, so the fix needs a user-run build (G1).
+  - Done when: both `[!shouldfail]` tags are removed and those cases pass.
+  - Done 2026-11-29 (agent): in `optimize_likelihood_lbfgs()`, a new `LbfgsStartCheckFunctor` checks LBFGSpp's own
+    first evaluation (no extra objective call on a finite fit) and aborts the run when the start's value or gradient
+    is non-finite; the result is `converged = false`, `hit_iteration_cap = false`, `niter = 0`, params = the start.
+    After the run, a fit whose value or params are non-finite is never `converged`. The Newton-then-L-BFGS wrapper
+    then keeps Newton's failed result, so the default path is fixed too. Finite fits are unchanged. Both
+    `[!shouldfail]` tags are dropped; `test_optimizer`, `test_cox`, `test_smoke` pass in the gcc and ASan/UBSan
+    builds. A 60 s `fuzz_coxph` run was clean (142k runs). A 60 s `fuzz_logistic_regression` run found
+    `converged = true` with non-finite coefficients (n = 1, p = 4, special covariates, `newton_raphson`, smart cold
+    start; base64 `KycjK2///0NMQVVERV9DT0RFXwESACsrxHY9AAArKysrKytvb29TU/8A`). That path is the logistic kernel's own
+    Newton loop, which calls none of the changed code, so it is a separate, untracked defect. Needs the owner's rebuild
+    (G1). Behaviour change: a finite start with an infinite likelihood but finite gradient no longer lets LBFGSpp
+    step out into the finite region; it now fails at once.
+
+<a id="todo-208"></a>
+
+- [x] TODO-208 (added 2026-11-29, agent; found by the native C++ suite's Cox fuzz harness, v1.0.7-TODO-12 target C):
+  **The Cox kernel reports `converged = true` with NaN coefficients when a covariate is NaN or Inf.**
+  - Cause: a non-finite covariate makes `eta`, its max and every risk-set sum `S0` NaN. In both
+    `compute_cox_neg_ll_only()` and `compute_cox_ll_grad_hess_fast()` (`R/EDI/src/fast_coxph_regression.cpp`), the
+    guard `if (count_dk > 0 && S0 > 0)` is then false at every event time. So the negative log partial likelihood is
+    0 everywhere, the gradient and Hessian are 0, and `cox_newton_raphson()` stops on |Δ neg-ll| = 0 < tol after one
+    iteration.
+  - Reachable from Python: the `edi_kernels.fast_coxph_regression` binding passes `X` to the kernel unchecked. Not
+    checked whether the R front ends filter non-finite covariates first.
+  - Minimal input: n = 1, one death, X = (NaN, NaN, NaN, NaN) with a NaN warm start. The fuzz artifact, base64:
+    `nRAAEADT09PT0wn///7/AAAAC9MA`.
+  - Fuzzing with finite covariates only found nothing else: 315k runs in 60 s, clean.
+  - Fix: `cox_fit()` should return the unavailable result (NaN, not converged) when X or the warm start is
+    non-finite, as it already does for data with no events. Consider failing loudly in the two likelihood functions
+    when `S0` is NaN, instead of skipping the term.
+  - Done when: the artifact is committed to `cpp_tests/fuzz/corpus/coxph/` as a regression case, and the harness
+    replays it clean. Until then, the nightly `fuzz (coxph)` job is expected to find it again.
+  - Done 2026-11-29 (agent): `cox_fit()` returns the unavailable result when any stratum's X or the warm start is
+    non-finite, before either optimizer runs, so every Cox entry point (stratified included) is covered. The
+    likelihood functions are unchanged. Regression: `cpp_tests/cox/` case "a non-finite covariate or warm start
+    gives an unavailable fit" (NaN/±Inf covariate and NaN warm start, both algorithms) and the corpus seed
+    `crash-nan-covariate-converged`. A fresh 60 s fuzz run was clean (174k runs). Needs the owner's rebuild to
+    reach the installed package.
+
+<a id="todo-209"></a>
+
+- [ ] TODO-209 (added 2026-11-29, agent, owner request; found while working on v1.1.0-TODO-272): **The pre-push hook
+  does not regenerate help pages when a class's set of methods changes with no doc-comment edit.**
+  - `scripts/pre-push` runs `R/fast_roxygenize.R` only when the pushed diff adds or removes a `#'` line, touches an
+    `[[Rcpp::export]]`, or changes `R/fast_roxygenize.R` / `R/r6_method_link_rules.R`. Adding, removing or moving a
+    component method, or rewiring a class in `define_inference_class()`, changes which method sections and links a
+    page should have without touching any of those, so `man/*.Rd` goes stale.
+  - Today `test-rd-component-methods-linked.R` catches the drift afterwards, so nothing ships broken, but the push
+    fails instead of regenerating.
+  - Fix: also trigger regeneration on such changes (e.g. a diff touching a `*Source` list, an `InferenceExt*` list
+    or a `define_inference_class()` call), keeping the hook lean.
+  - Done when: a push that only adds a component method regenerates the affected Rd pages.
+
+<a id="todo-210"></a>
+
+- [ ] TODO-210 (added 2026-11-29, agent, owner request): **The Weibull-frailty loggamma migration golden test has 3
+  failures.**
+  - Seen 2026-11-29 in `R/package_tests/testthat_bulk/test-survival-glmm-weibull-frailty-loggamma-*-migration-golden.R`
+    (see also `testthat_bulk/_problems/test-survival-glmm-weibull-frailty-loggamma-ivwc-migration-golden-94.R`).
+    They predate the v1.1.0-TODO-272 doc work and were not caused by it; not yet investigated.
+  - Done when: the cause is found and either the code is fixed or the goldens are re-pinned with a reason.
+
+<a id="todo-211"></a>
+
+- [ ] TODO-211 (added 2026-11-29, agent, owner request): **`InferenceAllKKMeanDiffIVWC` is not bit-reproducible
+  under a fixed seed.**
+  - Two runs with the same seed differ by about 1e-16 relative. Harmless numerically, but it breaks exact-equality
+    goldens and any test comparing results with `identical()`.
+  - Likely cause (unverified): a summation whose order depends on threading or on hash/environment iteration order.
+  - Done when: the cause is found and two identically seeded runs give identical results, or the tolerance is
+    documented as intended.
+
+<a id="todo-212"></a>
+
+- [ ] TODO-212 (added 2026-11-29, agent, owner request; follow-up to v1.1.0-TODO-272): **Retire
+  `InferenceKKPassThroughCompound`.**
+  - It is the next candidate for deletion in the class-tree cleanup
+    (`R/EDI/R/inference_all_abstract_KK_passthrough_compound.R`). It is still referenced from about ten files,
+    including the KK OLS IVWC, KK cond-logit, KK robust-regression OneLik, KK quantile-regression IVWC, Weibull
+    frailty normal, KK BAI and KK LWA Cox IVWC classes, `contracts_mixins.R` and `inference_class_registry.R`.
+  - Done when: those classes get the behavior from a component or mixin instead, the class is deleted, and the
+    registry, contracts, golden and wiring tests pass.
+
+<a id="todo-213"></a>
+
+- [ ] TODO-213 (added 2026-11-29, agent, owner request): **The "fit unstable -> drop covariates and refit" step has
+  no single implementation: at least seven loops with different triggers, orders, thresholds and endpoints, and no
+  user control.** Plan and full inventory:
+  [`covariate_drop_on_instability.md`](../new_feature_plans/v1_0_7/covariate_drop_on_instability.md).
+  - Owner request 2026-11-29: "audit the codebase to make sure the numerically unstable -> drop covariate loop is
+    standard throughout and has one implementation with arguments the user can specify."
+  - Found (2026-11-29 audit, read plus timed under `load_all(compile = FALSE)`): the shared
+    `fit_with_hardened_qr_column_dropping()` (53 call sites) takes its trigger from each caller's `fit_ok()` (|coef|
+    caps of 5, 10, 15, 25, 50, 100, 1e4 or none; convergence checked at some sites only) and walks columns in reverse
+    design order, one per refit; g-computation drops the largest |coef|; negbin wrappers drop by reverse QR pivot on
+    errors only; hurdle / KK marginal jump to treatment-only silently; KK classes use correlation ladders.
+  - Wrong output: 26 sites pass `required_cols = 2L`, so the walk's last fit has no intercept (verified: the attempt
+    sequence ends `1+T | T`); two gm sites (`inference_incidence_risk_diff.R` L278, `inference_count_quasipoisson.R`
+    L292) pass none, so the treatment is dropped last. Results depend on column order: on one synthetic separated
+    design (n = 600, 30 covariates) `InferenceIncidLogRegr` gives 0.550 with 0 covariates kept (31 fits) or 0.792 with
+    29 kept (2 fits) depending only on whether the separating column is first or last.
+  - Cost: bootstrap draws rerun the walk on every resample (28.8 fits per draw vs 0.9); subsumes v1.0.7-TODO-200.
+  - Silent: an exhausted walk returns the required-only fit with no warning and 13 callers accept it unchecked.
+  - Plan steps: M1 endpoint fix (`c(1L, 2L)` everywhere, warn on exhaustion) and M2 cache plus fit budget
+    (= v1.0.7-TODO-200) are bug fixes; M3 one helper `edi_fit_with_covariate_drop()` (no result change); M4 the
+    `covariate_drop = edi_covariate_drop_control(...)` constructor argument; M5 move the hand-rolled loops; M6 default
+    drop order `"diagnostic"`; M7 docs (`@param harden` is wrong today).
+  - Owner decision pending: [DECISION-v1.0.7-TODO-213](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-213) (API name and
+    location, default drop order and step, whether defaults may change results, and v1.0.7 vs v1.1.0 for M3-M6).
+  - Done when: every instability drop goes through one helper; a structural test fails on any new hand-rolled drop
+    loop; the section-2 cases of the plan have golden tests; the `tanf` rows of v1.0.7-TODO-200 finish within 120 s.
+
+<a id="todo-214"></a>
+
+- [ ] TODO-214 (added 2026-11-29, agent, owner request; found by the native C++ suite's logistic fuzz harness,
+  v1.0.7-TODO-12 target C, during the v1.0.7-TODO-207 fuzz run): **The logistic kernel reports `converged = true`
+  with NaN coefficients on non-finite covariates.**
+  - The bug: `fuzz_logistic_regression` found a fit that reports `converged = true` with NaN coefficients. The input
+    is 1 row, 4 covariates with NaN/Inf allowed, `newton_raphson`, smart cold start. It still reproduces on the
+    fuzzer rebuilt with the v1.0.7-TODO-207 fix.
+  - Probably separate from v1.0.7-TODO-207: it goes through the logistic kernel's own Newton/IRLS loop in
+    `R/EDI/src/fast_logistic_regression.cpp` (roughly L200-456), which calls none of the shared optimizers. The
+    kernel's L-BFGS branch (about L149) already sets `converged = fit.converged && allFinite`. It looks like the same
+    bug as the Cox one (v1.0.7-TODO-208). Not proven: the input was not replayed on a build without the TODO-207
+    change.
+  - Crash input, base64: `KycjK2///0NMQVVERV9DT0RFXwESACsrxHY9AAArKysrKytvb29TU/8A`. Replay: decode it with
+    `base64 -d > in.bin`, then run `fuzz_logistic_regression in.bin` (build: `cpp_tests/README.md`, Fuzzing).
+  - Reachability: not checked whether the R front ends or the Python binding filter non-finite covariates first.
+  - Fix (proposed): return the unavailable result (NaN, not converged) when X or the warm start is non-finite, before
+    any optimizer runs, as v1.0.7-TODO-208 did for Cox; or make the Newton/IRLS loop's convergence test require
+    finite coefficients and value. Check the probit and other kernels with their own Newton/IRLS loops for the same
+    pattern.
+  - Until fixed, the `sanitize` job of `.github/workflows/cpp-tests.yml` (60 s of fuzzing per harness) and the nightly
+    `fuzz (logistic_regression)` job are expected to find it again.
+  - Done when: a `cpp_tests/` regression case covers it, the crash input is committed to
+    `cpp_tests/fuzz/corpus/logistic_regression/` and replays clean, and a 60 s fuzz run is clean.

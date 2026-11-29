@@ -102,6 +102,7 @@ Zou, G. (2004). "A Modified Poisson Regression Approach to
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
+    \item \href{#method-InferenceIncidKKModifiedPoisson-initialize}{\code{InferenceIncidKKModifiedPoisson$new()}}
     \item \href{#method-InferenceIncidKKModifiedPoisson-compute_estimate}{\code{InferenceIncidKKModifiedPoisson$compute_estimate()}}
     \item \href{#method-InferenceIncidKKModifiedPoisson-compute_estimate_with_bootstrap_weights}{\code{InferenceIncidKKModifiedPoisson$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceIncidKKModifiedPoisson-compute_asymp_confidence_interval}{\code{InferenceIncidKKModifiedPoisson$compute_asymp_confidence_interval()}}
@@ -109,12 +110,7 @@ Zou, G. (2004). "A Modified Poisson Regression Approach to
     \item \href{#method-InferenceIncidKKModifiedPoisson-clone}{\code{InferenceIncidKKModifiedPoisson$clone()}}
   }
 }
-\if{html}{\out{<details><summary>+ inherited public methods from InferenceAbstractKKMarginalIncid</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-initialize'><code>InferenceAbstractKKMarginalIncid$initialize()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from Inference</summary>
+\if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
@@ -217,6 +213,39 @@ Zou, G. (2004). "A Modified Poisson Regression Approach to
   <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_two_sided_pval'><code>InferenceRandCI$compute_rand_two_sided_pval()</code></a></li>
 </ul>
 </details>}}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidKKModifiedPoisson-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidKKModifiedPoisson-initialize}{}}}
+\subsection{\code{InferenceIncidKKModifiedPoisson$new()}}{
+  Initialize KK modified-Poisson (log-link, robust variance) inference for a completed
+  incidence design; validates the binary matched/reservoir design and prepares the
+  caches it uses. All arguments are passed to the constructor of
+  \code{\link[EDI:InferenceAbstractKKMarginalIncid]{InferenceAbstractKKMarginalIncid}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidKKModifiedPoisson$new(
+  des_obj,
+  model_formula = NULL,
+  verbose = FALSE,
+  smart_cold_start_default = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A completed KK \code{Design} object with an incidence response.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+the design object is used and its pre-computed design matrix is reused. If a formula
+is provided, a new design matrix is constructed from the design's imputed covariates.}
+      \item{\code{verbose}}{Whether to print progress messages. Default \code{FALSE}.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by default for the model fit. \code{NULL}
+(default) consults the global cold-start dispatch policy.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidKKModifiedPoisson-compute_estimate"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidKKModifiedPoisson-compute_estimate}{}}}

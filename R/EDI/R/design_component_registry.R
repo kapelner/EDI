@@ -347,12 +347,13 @@ populate_design_component_registry = function(ns = environment(populate_design_c
 		status = "active",
 		dependencies = character(),
 		public = DESIGN_BLOCKING_STRUCTURE_PUBLIC[c(
-			"is_blocking_design", "assert_blocking_design", "is_complete_blocking_design",
-			"assert_equal_block_sizes", "add_all_subject_matched_pair_ids", "set_m",
+			"is_blocking_design", "is_complete_blocking_design",
+			"add_all_subject_matched_pair_ids", "set_m",
 			"get_block_ids", "summarize_blocks", "inject_cmh_se_w_mat", "get_cmh_se_w_mat"
 		)],
 		private = c(
 			DESIGN_BLOCKING_STRUCTURE_PRIVATE[c(
+				"assert_blocking_design", "assert_equal_block_sizes",
 				"assert_min_block_size", "get_strata_keys", blocking_state
 			)],
 			list(
@@ -404,9 +405,9 @@ populate_design_component_registry = function(ns = environment(populate_design_c
 		name = "MatchingStructure",
 		status = "active",
 		dependencies = "BlockingStructure",
-		public = DESIGN_MATCHING_STRUCTURE_PUBLIC[c("is_matching_design", "assert_matching_design", "get_matching_cluster_ids")],
+		public = DESIGN_MATCHING_STRUCTURE_PUBLIC[c("is_matching_design", "get_matching_cluster_ids")],
 		private = DESIGN_MATCHING_STRUCTURE_PRIVATE[c(
-			"ensure_matching_structure_computed", "reset_matching_caches",
+			"assert_matching_design", "ensure_matching_structure_computed", "reset_matching_caches",
 			"init_matching_bootstrap_structure", "draw_matching_bootstrap_indices",
 			"compute_matching_cluster_ids", "draw_bootstrap_indices", matching_state
 		)],

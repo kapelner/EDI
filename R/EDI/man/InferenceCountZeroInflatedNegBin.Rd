@@ -231,25 +231,15 @@ Lambert, D. (1992). "Zero-Inflated Poisson Regression, with an
   \itemize{
     \item \href{#method-InferenceCountZeroInflatedNegBin-initialize}{\code{InferenceCountZeroInflatedNegBin$new()}}
     \item \href{#method-InferenceCountZeroInflatedNegBin-compute_estimate}{\code{InferenceCountZeroInflatedNegBin$compute_estimate()}}
+    \item \href{#method-InferenceCountZeroInflatedNegBin-compute_asymp_confidence_interval}{\code{InferenceCountZeroInflatedNegBin$compute_asymp_confidence_interval()}}
+    \item \href{#method-InferenceCountZeroInflatedNegBin-compute_asymp_two_sided_pval}{\code{InferenceCountZeroInflatedNegBin$compute_asymp_two_sided_pval()}}
     \item \href{#method-InferenceCountZeroInflatedNegBin-clone}{\code{InferenceCountZeroInflatedNegBin$clone()}}
   }
 }
-\if{html}{\out{<details><summary>+ inherited public methods from InferenceCountZeroAugmentedPoissonAbstract</summary>
-<ul>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_estimate_with_bootstrap_weights()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_jackknife_bias_estimate()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_jackknife_estimate()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_jackknife_std_error()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_jackknife_wald_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_jackknife_wald_two_sided_pval()</code></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from Inference</summary>
+\if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
@@ -310,9 +300,20 @@ Lambert, D. (1992). "Zero-Inflated Poisson Regression, with an
 <ul>
   <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-approximate_bayesian_bootstrap_distribution_beta_hat_T'><code>InferenceBayesianBootstrap$approximate_bayesian_bootstrap_distribution_beta_hat_T()</code></a></li>
   <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-compute_bayesian_bootstrap_confidence_interval'><code>InferenceBayesianBootstrap$compute_bayesian_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-compute_bayesian_bootstrap_two_sided_pval'><code>InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_ci_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_ci_types()</code></a></li>
   <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_pval_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_pval_types()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceCountHurdlePoisson</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceCountHurdlePoisson.html#method-InferenceCountHurdlePoisson-compute_bayesian_bootstrap_two_sided_pval'><code>InferenceCountHurdlePoisson$compute_bayesian_bootstrap_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceCountHurdlePoisson.html#method-InferenceCountHurdlePoisson-compute_bootstrap_two_sided_pval'><code>InferenceCountHurdlePoisson$compute_bootstrap_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceCountHurdlePoisson.html#method-InferenceCountHurdlePoisson-compute_estimate_with_bootstrap_weights'><code>InferenceCountHurdlePoisson$compute_estimate_with_bootstrap_weights()</code></a></li>
+  <li><a href='../../EDI/html/InferenceCountHurdlePoisson.html#method-InferenceCountHurdlePoisson-compute_jackknife_bias_estimate'><code>InferenceCountHurdlePoisson$compute_jackknife_bias_estimate()</code></a></li>
+  <li><a href='../../EDI/html/InferenceCountHurdlePoisson.html#method-InferenceCountHurdlePoisson-compute_jackknife_estimate'><code>InferenceCountHurdlePoisson$compute_jackknife_estimate()</code></a></li>
+  <li><a href='../../EDI/html/InferenceCountHurdlePoisson.html#method-InferenceCountHurdlePoisson-compute_jackknife_std_error'><code>InferenceCountHurdlePoisson$compute_jackknife_std_error()</code></a></li>
+  <li><a href='../../EDI/html/InferenceCountHurdlePoisson.html#method-InferenceCountHurdlePoisson-compute_jackknife_wald_confidence_interval'><code>InferenceCountHurdlePoisson$compute_jackknife_wald_confidence_interval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceCountHurdlePoisson.html#method-InferenceCountHurdlePoisson-compute_jackknife_wald_two_sided_pval'><code>InferenceCountHurdlePoisson$compute_jackknife_wald_two_sided_pval()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceJackknife</summary>
@@ -326,7 +327,6 @@ Lambert, D. (1992). "Zero-Inflated Poisson Regression, with an
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_m_out_of_n_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_subsampling_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_subsampling_distribution_beta_hat_T()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_confidence_interval'><code>InferenceNonParamBootstrap$compute_subsampling_confidence_interval()</code></a></li>
@@ -436,6 +436,61 @@ implementation. If \code{FALSE}, use \pkg{glmmTMB}.}
       \item{\code{estimate_only}}{If TRUE, skip standard-error computation and cache
 only the point estimate; used by randomization and bootstrap
 resampling paths.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountZeroInflatedNegBin-compute_asymp_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountZeroInflatedNegBin-compute_asymp_confidence_interval}{}}}
+\subsection{\code{InferenceCountZeroInflatedNegBin$compute_asymp_confidence_interval()}}{
+  Compute the zero-augmented count-model asymptotic confidence
+  interval for the conditional treatment coefficient by the test chosen
+  with \code{set_testing_type()} (score, gradient, likelihood-ratio or
+  Bartlett-corrected likelihood-ratio inversion: the same interval as the
+  matching \code{compute_<type>_confidence_interval()}).
+  The default Wald interval is \code{NA}, with
+  the reason recorded and an \code{edi_wald_unavailable_warning}, when a
+  stable model standard error is unavailable (no bootstrap is substituted). See
+  \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountZeroInflatedNegBin$compute_asymp_confidence_interval(
+  alpha = 0.05
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{The significance level (default 0.05).}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountZeroInflatedNegBin-compute_asymp_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountZeroInflatedNegBin-compute_asymp_two_sided_pval}{}}}
+\subsection{\code{InferenceCountZeroInflatedNegBin$compute_asymp_two_sided_pval()}}{
+  Compute the zero-augmented count-model asymptotic two-sided
+  p-value for the conditional treatment coefficient by the test chosen with
+  \code{set_testing_type()} (the same p-value as the matching
+  \code{compute_<type>_two_sided_pval()}). The default
+  Wald p-value is \code{NA}, with
+  the reason recorded and an \code{edi_wald_unavailable_warning}, when a
+  stable model standard error is unavailable (no bootstrap is substituted). See
+  \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountZeroInflatedNegBin$compute_asymp_two_sided_pval(delta = 0)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{The null treatment effect (default 0).}
     }
     \if{html}{\out{</div>}}
   }

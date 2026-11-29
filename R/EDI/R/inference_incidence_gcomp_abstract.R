@@ -65,7 +65,9 @@ InferenceIncidGCompAbstract = R6::R6Class("InferenceIncidGCompAbstract",
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
-			private$get_effect_estimate()
+			# v1.0.7-TODO-183: an NA estimate says why, on every call.
+			edi_estimate_na_explained(self, private, private$get_effect_estimate(),
+				reason = private$cached_values$estimate_na_reason)
 		},
 		get_standard_error = function(){
 			private$shared(estimate_only = FALSE)
@@ -80,6 +82,19 @@ InferenceIncidGCompAbstract = R6::R6Class("InferenceIncidGCompAbstract",
 			}
 			as.numeric(se)[1L]
 		},
+		#' @description Recomputes the g-computation standardized effect under
+		#'   subject/block-level bootstrap weights (expanded to row level via
+		#'   \code{private$expand_subject_or_block_weights_to_row_weights()}). The
+		#'   outcome logistic model is refit with the row weights, the weighted
+		#'   standardized treated and all-control risks are formed over the
+		#'   covariate distribution, and the risk difference or risk ratio (per
+		#'   the class) is returned. Unless \code{estimate_only} is \code{TRUE}, a
+		#'   delta-method standard error through the weighted HC0 sandwich
+		#'   covariance is cached for the studentized Bayesian-bootstrap variants.
+		#'   If the weighted fit is unusable the estimate is \code{NA}.
+		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
+		#' @param estimate_only If \code{TRUE}, skip the standard-error computation.
+		#' @return The weighted standardized risk difference or risk ratio, or \code{NA_real_}.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			effects = private$weighted_gcomp_effects_from_row_weights(row_weights)

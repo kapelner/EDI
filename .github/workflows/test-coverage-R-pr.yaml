@@ -120,12 +120,13 @@ jobs:
         # head (proven here on PR #6 for the python flag); covr::codecov() would
         # report the merge commit's own SHA instead.
         run: Rscript -e 'r <- readRDS("pr-results/coverage.rds"); covr::to_cobertura(r$coverage, filename = "pr-results/coverage.xml"); cat("cobertura written\n")'
-      - name: Upload PR coverage to Codecov (flag r)
+      - name: Upload PR coverage to Codecov (flags r, cpp)
         uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: pr-results/coverage.xml
-          flags: r
+          # cpp: the R/EDI/src/ slice of the same report (codecov.yml, README's C++ badge).
+          flags: r,cpp
           fail_ci_if_error: false
       - uses: actions/upload-artifact@v7
         if: always()

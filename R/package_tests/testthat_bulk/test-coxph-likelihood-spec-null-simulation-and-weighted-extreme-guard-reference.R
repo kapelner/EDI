@@ -84,7 +84,9 @@ test_that("coefficient extremeness uses the instance threshold and rejects non-f
 	f <- cox_fx()
 	expect_equal(f$p$cox_extreme_coef_threshold, 20)
 	expect_false(f$p$cox_coefficients_extreme(c(-19.9, 5)))
-	expect_true(f$p$cox_coefficients_extreme(c(0, -20.1)))
+	# DECISION-v1.0.7-TODO-188: only the treatment (first) coefficient decides.
+	expect_false(f$p$cox_coefficients_extreme(c(0, -20.1)))
+	expect_true(f$p$cox_coefficients_extreme(c(-20.1, 0)))
 	expect_true(f$p$cox_coefficients_extreme(NA_real_))
 	expect_true(f$p$cox_coefficients_extreme(Inf))
 	f$p$cox_extreme_coef_threshold <- 0.1

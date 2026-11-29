@@ -80,14 +80,6 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		# Pinned from InferenceRand -- same flattened-super$ rationale as
 		# every other count KK migration this stretch.
 		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
-		# Generic-`self$`-aliased overrides for the two compute_lik_ratio_*
-		# methods below, whose bodies call `super$...()` under the old R6
-		# ladder (reaching InferenceAsympLik's generic dispatch, now the
-		# LikelihoodTests component) -- same pattern as
-		# CountKKHurdlePoissonOneLikLikelihoodSource/
-		# CountKKCondPoissonOneLikLikelihoodSource earlier this stretch.
-		compute_lik_ratio_confidence_interval_generic = InferenceAsympLik$public_methods$compute_lik_ratio_confidence_interval,
-		compute_lik_ratio_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_lik_ratio_two_sided_pval,
 		#' @description Initialize a KK Poisson-GLMM inference object for a matched-pair KK
 		#'   design with a count response and prepare the matched-pair random-intercept
 		#'   likelihood machinery; see the class topic for the model.
@@ -187,7 +179,7 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		#'   \code{alpha}. The default is 0.05.
 		#' @return A length-2 numeric vector \code{c(lower, upper)} on the log-rate scale.
 		compute_lik_ratio_confidence_interval = function(alpha = 0.05){
-			self$compute_lik_ratio_confidence_interval_generic(alpha = alpha)
+			private$compute_lik_ratio_confidence_interval_generic(alpha = alpha)
 		},
 		#' @description Two-sided likelihood-ratio p-value for \eqn{H_0: \beta_T = \code{delta}},
 		#'   from the GLMM's profile likelihood-ratio test referred to \eqn{\chi^2_1}.
@@ -195,7 +187,7 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		#'   any treatment effect at all.
 		#' @return Numeric scalar p-value in \eqn{[0, 1]}.
 		compute_lik_ratio_two_sided_pval = function(delta = 0){
-			self$compute_lik_ratio_two_sided_pval_generic(delta = delta)
+			private$compute_lik_ratio_two_sided_pval_generic(delta = delta)
 		},
 		#' @description Asymptotic confidence interval, dispatching on
 		#'   \code{self$get_testing_type()} to \code{compute_wald_confidence_interval()},
@@ -243,6 +235,14 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		}
 	),
 	private = list(
+		# Generic-`self$`-aliased overrides for the two compute_lik_ratio_*
+		# methods below, whose bodies call `super$...()` under the old R6
+		# ladder (reaching InferenceAsympLik's generic dispatch, now the
+		# LikelihoodTests component) -- same pattern as
+		# CountKKHurdlePoissonOneLikLikelihoodSource/
+		# CountKKCondPoissonOneLikLikelihoodSource earlier this stretch.
+		compute_lik_ratio_confidence_interval_generic = InferenceAsympLik$public_methods$compute_lik_ratio_confidence_interval,
+		compute_lik_ratio_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_lik_ratio_two_sided_pval,
 		use_rcpp = TRUE,
 		cached_vc_params = NULL,
 		glmm_response_type = function() "count",

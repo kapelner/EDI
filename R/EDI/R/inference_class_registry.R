@@ -2911,7 +2911,6 @@ apply_inference_design_restrictions = function(self, des_obj) {
 			"select_optimal_m_out_of_n_bootstrap",
 			"approximate_subsampling_distribution_beta_hat_T",
 			"select_optimal_b_subsampling", "compute_subsampling_sensitivity",
-			"compute_bootstrap_confidence_interval_generic",
 			"compute_bootstrap_confidence_interval_basic",
 			"compute_bootstrap_confidence_interval_bca")
 	}

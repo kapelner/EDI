@@ -214,8 +214,8 @@ KKQuantileRegrOneLikSource = list(
 				return(invisible(NULL))
 			}
 			# QR-reduce to full rank, preserving beta_T column
-			reduced = qr_reduce_preserve_cols_cpp(X_stack, j_beta_T)
-			X_stack  = reduced$X_reduced
+			reduced = edi_reduce_preserve_cols(X_stack, j_beta_T, treatment_col = j_beta_T, self = self, private = private)
+			X_stack  = reduced$X
 			j_beta_T = match(j_beta_T, reduced$keep)
 			n_total  = nrow(X_stack)
 			n_params = ncol(X_stack)
@@ -310,8 +310,8 @@ KKQuantileRegrOneLikSource = list(
 			X_stack = X_stack[ok, , drop = FALSE]
 			y_stack = y_stack[ok]
 			w_stack = w_stack[ok]
-			reduced = qr_reduce_preserve_cols_cpp(X_stack, j_beta_T)
-			X_stack = reduced$X_reduced
+			reduced = edi_reduce_preserve_cols(X_stack, j_beta_T, treatment_col = j_beta_T, self = self, private = private)
+			X_stack = reduced$X
 			j_beta_T = match(j_beta_T, reduced$keep)
 			if (nrow(X_stack) <= ncol(X_stack)) return(NA_real_)
 			cn = paste0("x", seq_len(ncol(X_stack)))

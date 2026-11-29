@@ -633,21 +633,31 @@ EDI_COMPONENT_SPECS = list(
 			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
 			"compute_wald_two_sided_pval", "compute_wald_confidence_interval",
 			"approximate_bootstrap_distribution_beta_hat_T",
-			"approximate_bootstrap_distribution_beta_hat_T_generic",
 			"compute_rand_two_sided_pval",
 			"get_supported_testing_types", "set_testing_type", # set_testing_type: v1.0.7-TODO-138
-			"compute_bootstrap_confidence_interval", "compute_bootstrap_confidence_interval_generic",
-			"compute_bootstrap_two_sided_pval", "compute_bootstrap_two_sided_pval_generic",
-			"compute_bayesian_bootstrap_two_sided_pval", "compute_bayesian_bootstrap_two_sided_pval_generic",
-			"compute_bayesian_bootstrap_confidence_interval", "compute_bayesian_bootstrap_confidence_interval_generic",
-			"compute_jackknife_wald_two_sided_pval", "compute_jackknife_wald_two_sided_pval_generic",
-			"compute_jackknife_wald_confidence_interval", "compute_jackknife_wald_confidence_interval_generic",
-			"compute_subsampling_two_sided_pval", "compute_subsampling_two_sided_pval_generic",
-			"compute_subsampling_confidence_interval", "compute_subsampling_confidence_interval_generic",
-			"compute_m_out_of_n_bootstrap_two_sided_pval", "compute_m_out_of_n_bootstrap_two_sided_pval_generic",
-			"compute_m_out_of_n_bootstrap_confidence_interval", "compute_m_out_of_n_bootstrap_confidence_interval_generic"
+			"compute_bootstrap_confidence_interval",
+			"compute_bootstrap_two_sided_pval",
+			"compute_bayesian_bootstrap_two_sided_pval",
+			"compute_bayesian_bootstrap_confidence_interval",
+			"compute_jackknife_wald_two_sided_pval",
+			"compute_jackknife_wald_confidence_interval",
+			"compute_subsampling_two_sided_pval",
+			"compute_subsampling_confidence_interval",
+			"compute_m_out_of_n_bootstrap_two_sided_pval",
+			"compute_m_out_of_n_bootstrap_confidence_interval"
 		),
 		provides_private_methods = c(
+			"compute_m_out_of_n_bootstrap_confidence_interval_generic",
+			"compute_m_out_of_n_bootstrap_two_sided_pval_generic",
+			"compute_subsampling_confidence_interval_generic",
+			"compute_subsampling_two_sided_pval_generic",
+			"compute_jackknife_wald_confidence_interval_generic",
+			"compute_jackknife_wald_two_sided_pval_generic",
+			"compute_bayesian_bootstrap_confidence_interval_generic",
+			"compute_bayesian_bootstrap_two_sided_pval_generic",
+			"compute_bootstrap_two_sided_pval_generic",
+			"compute_bootstrap_confidence_interval_generic",
+			"approximate_bootstrap_distribution_beta_hat_T_generic",
 			"is_a_incid_kk_gcomp", "is_a_kk_marginal_incid", "supports_likelihood_tests",
 			"compute_basic_match_data", "compute_treatment_estimate_during_randomization_inference",
 			"max_abs_reasonable_coef", "default_null_value",
@@ -1163,12 +1173,6 @@ EDI_COMPONENT_SPECS = list(
 		requires_state = "m",
 		provides_public_methods = c(
 			"initialize",
-			"compute_score_confidence_interval_generic",
-			"compute_lik_ratio_confidence_interval_generic",
-			"compute_gradient_confidence_interval_generic",
-			"compute_score_two_sided_pval_generic",
-			"compute_lik_ratio_two_sided_pval_generic",
-			"compute_gradient_two_sided_pval_generic",
 			"compute_estimate", "compute_estimate_with_bootstrap_weights",
 			"compute_asymp_confidence_interval", "compute_score_confidence_interval",
 			"compute_lik_ratio_confidence_interval", "compute_gradient_confidence_interval",
@@ -1177,6 +1181,12 @@ EDI_COMPONENT_SPECS = list(
 			"compute_wald_confidence_interval", "compute_wald_two_sided_pval"
 		),
 		provides_private_methods = c(
+			"compute_gradient_two_sided_pval_generic",
+			"compute_lik_ratio_two_sided_pval_generic",
+			"compute_score_two_sided_pval_generic",
+			"compute_gradient_confidence_interval_generic",
+			"compute_lik_ratio_confidence_interval_generic",
+			"compute_score_confidence_interval_generic",
 			"cached_mod", "use_rcpp", "max_abs_reasonable_coef",
 			"get_standard_error", "supports_likelihood_tests",
 			"supports_lik_ratio_param_bootstrap", "get_supported_testing_types_impl",
@@ -1205,12 +1215,6 @@ EDI_COMPONENT_SPECS = list(
 		owns_state = c("cached_mod", "max_abs_reasonable_coef"),
 		provides_public_methods = c(
 			"initialize",
-			"compute_score_confidence_interval_generic",
-			"compute_lik_ratio_confidence_interval_generic",
-			"compute_gradient_confidence_interval_generic",
-			"compute_score_two_sided_pval_generic",
-			"compute_lik_ratio_two_sided_pval_generic",
-			"compute_gradient_two_sided_pval_generic",
 			"compute_estimate", "compute_estimate_with_bootstrap_weights",
 			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval",
 			"compute_wald_confidence_interval", "compute_wald_two_sided_pval",
@@ -1219,6 +1223,12 @@ EDI_COMPONENT_SPECS = list(
 			"compute_lik_ratio_two_sided_pval", "compute_gradient_two_sided_pval"
 		),
 		provides_private_methods = c(
+			"compute_gradient_two_sided_pval_generic",
+			"compute_lik_ratio_two_sided_pval_generic",
+			"compute_score_two_sided_pval_generic",
+			"compute_gradient_confidence_interval_generic",
+			"compute_lik_ratio_confidence_interval_generic",
+			"compute_score_confidence_interval_generic",
 			"cached_mod", "max_abs_reasonable_coef", "get_standard_error",
 			"supports_lik_ratio_param_bootstrap", "get_supported_testing_types_impl",
 			"compute_basic_match_data", "build_model_matrix",
@@ -1248,8 +1258,6 @@ EDI_COMPONENT_SPECS = list(
 		owns_state = c("cached_mod", "max_abs_reasonable_coef"),
 		provides_public_methods = c(
 			"initialize",
-			"compute_asymp_confidence_interval_generic",
-			"compute_asymp_two_sided_pval_generic",
 			"compute_estimate", "compute_estimate_with_bootstrap_weights",
 			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval"
 		),
@@ -1259,6 +1267,8 @@ EDI_COMPONENT_SPECS = list(
 		# `overrides$public` so the composed KKPassThrough/BayesianBootstrap
 		# chain-vs-chain collision resolves via component order.
 		provides_private_methods = c(
+			"compute_asymp_two_sided_pval_generic",
+			"compute_asymp_confidence_interval_generic",
 			"cached_mod", "assess_combined_fit",
 			"shared_combined_likelihood",
 			"get_standard_error", "supports_likelihood_tests",
@@ -2226,12 +2236,12 @@ EDI_COMPONENT_SPECS = list(
 					provides_public_methods = c(
 						"compute_estimate_with_bootstrap_weights",
 						"initialize", "compute_estimate", "compute_asymp_confidence_interval",
-						"compute_asymp_two_sided_pval",
-						# Added 2026-08-19 migration: generic-`self$`-aliased overrides
-						# (see the source file's header comment).
-						"compute_asymp_confidence_interval_generic", "compute_asymp_two_sided_pval_generic"
+						"compute_asymp_two_sided_pval"
 					),
 					provides_private_methods = c(
+						# Added 2026-08-19 migration: generic aliased overrides, private since
+						# 2026-11-29 (see the source file's header comment).
+						"compute_asymp_confidence_interval_generic", "compute_asymp_two_sided_pval_generic",
 						"is_a_kk_weibull_frailty_one_lik", "shared_combined_likelihood",
 						"supports_likelihood_tests", "get_likelihood_test_spec", "get_standard_error",
 						"get_degrees_of_freedom", "supports_lik_ratio_param_bootstrap",

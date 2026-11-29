@@ -86,6 +86,7 @@ Greevy, R., Lu, B., Silber, J. H., and Rosenbaum, P. (2004). "Optimal
     \item \href{#method-DesignFixedBinaryMatch-supports_batch_w_pregeneration}{\code{DesignFixedBinaryMatch$supports_batch_w_pregeneration()}}
     \item \href{#method-DesignFixedBinaryMatch-initialize}{\code{DesignFixedBinaryMatch$new()}}
     \item \href{#method-DesignFixedBinaryMatch-assign_w_to_all_subjects}{\code{DesignFixedBinaryMatch$assign_w_to_all_subjects()}}
+    \item \href{#method-DesignFixedBinaryMatch-is_matching_design}{\code{DesignFixedBinaryMatch$is_matching_design()}}
     \item \href{#method-DesignFixedBinaryMatch-get_matching_cluster_ids}{\code{DesignFixedBinaryMatch$get_matching_cluster_ids()}}
     \item \href{#method-DesignFixedBinaryMatch-clone}{\code{DesignFixedBinaryMatch$clone()}}
   }
@@ -149,6 +150,15 @@ Greevy, R., Lu, B., Silber, J. H., and Rosenbaum, P. (2004). "Optimal
 <details><summary>+ inherited public methods from DesignFixedBlockedCluster</summary>
 <ul>
   <li><a href='../../EDI/html/DesignFixedBlockedCluster.html#method-DesignFixedBlockedCluster-set_m'><code>DesignFixedBlockedCluster$set_m()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from DesignFixedBlocking</summary>
+<ul>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-add_all_subject_matched_pair_ids'><code>DesignFixedBlocking$add_all_subject_matched_pair_ids()</code></a></li>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-get_block_ids'><code>DesignFixedBlocking$get_block_ids()</code></a></li>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-is_blocking_design'><code>DesignFixedBlocking$is_blocking_design()</code></a></li>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-is_complete_blocking_design'><code>DesignFixedBlocking$is_complete_blocking_design()</code></a></li>
+  <li><a href='../../EDI/html/DesignFixedBlocking.html#method-DesignFixedBlocking-summarize_blocks'><code>DesignFixedBlocking$summarize_blocks()</code></a></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
@@ -275,6 +285,29 @@ a fresh within-pair-randomized allocation. When pairs exist, exactly one
 subject per pair must be treated.}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-DesignFixedBinaryMatch-is_matching_design"></a>}}
+\if{latex}{\out{\hypertarget{method-DesignFixedBinaryMatch-is_matching_design}{}}}
+\subsection{\code{DesignFixedBinaryMatch$is_matching_design()}}{
+  Check whether this design currently has matching structure.
+  This is the structural check run by every design that composes the matching
+  component (the KK14 and KK21 sequential designs, the fixed binary-match and
+  greedy pair-switching designs, and the observational matching design); each
+  of those pages links here. It returns \code{TRUE} when the design was built
+  with matching capability, whether or not any pairs have been formed yet.
+  Unlike the base \code{Design} method, which always returns \code{FALSE}, it
+  reflects the design's actual configuration.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{DesignFixedBinaryMatch$is_matching_design()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{TRUE} if the design advertises matching support, \code{FALSE}
+  otherwise.
   }
 }
 

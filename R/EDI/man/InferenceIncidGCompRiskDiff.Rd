@@ -183,9 +183,13 @@ inf$compute_estimate()
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
+    \item \href{#method-InferenceIncidGCompRiskDiff-initialize}{\code{InferenceIncidGCompRiskDiff$new()}}
+    \item \href{#method-InferenceIncidGCompRiskDiff-compute_estimate}{\code{InferenceIncidGCompRiskDiff$compute_estimate()}}
+    \item \href{#method-InferenceIncidGCompRiskDiff-get_standard_error}{\code{InferenceIncidGCompRiskDiff$get_standard_error()}}
     \item \href{#method-InferenceIncidGCompRiskDiff-approximate_bootstrap_distribution_beta_hat_T}{\code{InferenceIncidGCompRiskDiff$approximate_bootstrap_distribution_beta_hat_T()}}
     \item \href{#method-InferenceIncidGCompRiskDiff-compute_bootstrap_confidence_interval}{\code{InferenceIncidGCompRiskDiff$compute_bootstrap_confidence_interval()}}
     \item \href{#method-InferenceIncidGCompRiskDiff-compute_bootstrap_two_sided_pval}{\code{InferenceIncidGCompRiskDiff$compute_bootstrap_two_sided_pval()}}
+    \item \href{#method-InferenceIncidGCompRiskDiff-compute_estimate_with_bootstrap_weights}{\code{InferenceIncidGCompRiskDiff$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceIncidGCompRiskDiff-compute_bayesian_bootstrap_two_sided_pval}{\code{InferenceIncidGCompRiskDiff$compute_bayesian_bootstrap_two_sided_pval()}}
     \item \href{#method-InferenceIncidGCompRiskDiff-compute_bayesian_bootstrap_confidence_interval}{\code{InferenceIncidGCompRiskDiff$compute_bayesian_bootstrap_confidence_interval()}}
     \item \href{#method-InferenceIncidGCompRiskDiff-compute_jackknife_wald_two_sided_pval}{\code{InferenceIncidGCompRiskDiff$compute_jackknife_wald_two_sided_pval()}}
@@ -194,8 +198,6 @@ inf$compute_estimate()
     \item \href{#method-InferenceIncidGCompRiskDiff-compute_subsampling_confidence_interval}{\code{InferenceIncidGCompRiskDiff$compute_subsampling_confidence_interval()}}
     \item \href{#method-InferenceIncidGCompRiskDiff-compute_m_out_of_n_bootstrap_two_sided_pval}{\code{InferenceIncidGCompRiskDiff$compute_m_out_of_n_bootstrap_two_sided_pval()}}
     \item \href{#method-InferenceIncidGCompRiskDiff-compute_m_out_of_n_bootstrap_confidence_interval}{\code{InferenceIncidGCompRiskDiff$compute_m_out_of_n_bootstrap_confidence_interval()}}
-    \item \href{#method-InferenceIncidGCompRiskDiff-initialize}{\code{InferenceIncidGCompRiskDiff$new()}}
-    \item \href{#method-InferenceIncidGCompRiskDiff-compute_estimate}{\code{InferenceIncidGCompRiskDiff$compute_estimate()}}
     \item \href{#method-InferenceIncidGCompRiskDiff-compute_asymp_confidence_interval}{\code{InferenceIncidGCompRiskDiff$compute_asymp_confidence_interval()}}
     \item \href{#method-InferenceIncidGCompRiskDiff-compute_asymp_two_sided_pval}{\code{InferenceIncidGCompRiskDiff$compute_asymp_two_sided_pval()}}
     \item \href{#method-InferenceIncidGCompRiskDiff-compute_wald_two_sided_pval}{\code{InferenceIncidGCompRiskDiff$compute_wald_two_sided_pval()}}
@@ -288,6 +290,83 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_confidence_interval'><code>InferenceRandCI$compute_rand_confidence_interval()</code></a></li>
 </ul>
 </details>}}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidGCompRiskDiff-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskDiff-initialize}{}}}
+\subsection{\code{InferenceIncidGCompRiskDiff$new()}}{
+  Initialize the g-computation inference object.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidGCompRiskDiff$new(
+  des_obj,
+  model_formula = NULL,
+  verbose = FALSE,
+  prob_clip_eps = .Machine$double.eps,
+  smart_cold_start_default = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A completed \code{DesignSeqOneByOne} object with an incidence response.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default),
+the formula from the design object is used and its pre-computed design matrix is
+reused. If a formula is provided, a new design matrix is constructed from the
+design's imputed covariates.}
+      \item{\code{verbose}}{Whether to print progress messages.}
+      \item{\code{prob_clip_eps}}{Probability clamp applied to fitted values before computing
+the sandwich covariance. Predicted probabilities (mu) are clipped to
+\code{[prob_clip_eps, 1 - prob_clip_eps]} so that the IWLS weight
+\eqn{mu(1-mu)} is bounded away from zero. Must be in \code{[0, 0.5)}.
+Default \code{.Machine$double.eps} (essentially no clamping).}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidGCompRiskDiff-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskDiff-compute_estimate}{}}}
+\subsection{\code{InferenceIncidGCompRiskDiff$compute_estimate()}}{
+  Computes the g-computation treatment-effect estimate.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidGCompRiskDiff$compute_estimate(estimate_only = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidGCompRiskDiff-get_standard_error"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskDiff-get_standard_error}{}}}
+\subsection{\code{InferenceIncidGCompRiskDiff$get_standard_error()}}{
+  Standard error of the g-computation effect estimate (see
+  \code{compute_estimate()}): for the risk difference, the delta-method standard
+  error of the difference of the standardized all-treated and all-control risks; for the
+  risk ratio, the delta-method standard error of the ratio (the ratio times the
+  standard error of its logarithm). It is built from the sandwich covariance of the
+  logistic working model's coefficients and conditions on the observed covariates used
+  for standardization. The model is fit on first use and the result cached.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidGCompRiskDiff$get_standard_error()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A single numeric standard error, or \code{NA_real_} if it is unavailable
+  (for example when the working model could not be fit).
+  }
+}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidGCompRiskDiff-approximate_bootstrap_distribution_beta_hat_T"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskDiff-approximate_bootstrap_distribution_beta_hat_T}{}}}
@@ -588,6 +667,41 @@ the missing-data step on each resample. See
 \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidGCompRiskDiff-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskDiff-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceIncidGCompRiskDiff$compute_estimate_with_bootstrap_weights()}}{
+  Recomputes the g-computation standardized effect under
+  subject/block-level bootstrap weights (expanded to row level via
+  \code{private$expand_subject_or_block_weights_to_row_weights()}). The
+  outcome logistic model is refit with the row weights, the weighted
+  standardized treated and all-control risks are formed over the
+  covariate distribution, and the risk difference or risk ratio (per
+  the class) is returned. Unless \code{estimate_only} is \code{TRUE}, a
+  delta-method standard error through the weighted HC0 sandwich
+  covariance is cached for the studentized Bayesian-bootstrap variants.
+  If the weighted fit is unusable the estimate is \code{NA}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidGCompRiskDiff$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Bootstrap weights at the subject or block level.}
+      \item{\code{estimate_only}}{If \code{TRUE}, skip the standard-error computation.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The weighted standardized risk difference or risk ratio, or \code{NA_real_}.
   }
 }
 
@@ -1389,61 +1503,6 @@ the missing-data step on each resample. See
 (default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
 the missing-data step on each resample. See
 \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidGCompRiskDiff-initialize"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskDiff-initialize}{}}}
-\subsection{\code{InferenceIncidGCompRiskDiff$new()}}{
-  Initialize the g-computation inference object.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidGCompRiskDiff$new(
-  des_obj,
-  model_formula = NULL,
-  verbose = FALSE,
-  prob_clip_eps = .Machine$double.eps,
-  smart_cold_start_default = NULL
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{des_obj}}{A completed \code{DesignSeqOneByOne} object with an incidence response.}
-      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default),
-the formula from the design object is used and its pre-computed design matrix is
-reused. If a formula is provided, a new design matrix is constructed from the
-design's imputed covariates.}
-      \item{\code{verbose}}{Whether to print progress messages.}
-      \item{\code{prob_clip_eps}}{Probability clamp applied to fitted values before computing
-the sandwich covariance. Predicted probabilities (mu) are clipped to
-\code{[prob_clip_eps, 1 - prob_clip_eps]} so that the IWLS weight
-\eqn{mu(1-mu)} is bounded away from zero. Must be in \code{[0, 0.5)}.
-Default \code{.Machine$double.eps} (essentially no clamping).}
-      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidGCompRiskDiff-compute_estimate"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskDiff-compute_estimate}{}}}
-\subsection{\code{InferenceIncidGCompRiskDiff$compute_estimate()}}{
-  Computes the g-computation treatment-effect estimate.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidGCompRiskDiff$compute_estimate(estimate_only = FALSE)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
     }
     \if{html}{\out{</div>}}
   }

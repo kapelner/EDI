@@ -122,6 +122,35 @@ InferenceMixinKKGEEShared = list(
 				NA_real_
 			}
 		},
+		#' @description Computes a randomization p-value for the GEE treatment effect,
+		#'   as \code{\link[EDI:InferenceRand]{InferenceRand}} does, with these
+		#'   differences. For an incidence response a non-zero \code{delta} is refused
+		#'   unless a custom randomization statistic is set. For an incidence response
+		#'   under Zhang randomization inference, an explicit \code{type} returns the
+		#'   corresponding exact test; otherwise (and for every other response type) the
+		#'   p-value comes from the randomization draws, and \code{type} or
+		#'   \code{args_for_type} are rejected for non-incidence responses. The cached
+		#'   reference distribution is not reused across \code{delta} values by an
+		#'   affine shift, because each \code{delta} requires refitting the GEE.
+		#' @param r Number of randomization vectors. Default 501.
+		#' @param delta Null treatment-effect value. Default 0.
+		#' @param transform_responses Response transformation: \code{"none"} (default),
+		#'   \code{"log"} or \code{"logit"}; see
+		#'   \code{\link[EDI:InferenceRand]{InferenceRand}}. Not supported for incidence
+		#'   randomization inference with the Zhang method.
+		#' @param na.rm Drop non-finite reference statistics; must be a flag. Default \code{TRUE}.
+		#' @param show_progress Show a progress bar. Default \code{TRUE}.
+		#' @param permutations Pre-computed permutations, or \code{NULL} (default) to draw
+		#'   them from the design; see \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		#' @param type Exact-test type for incidence responses with Zhang randomization
+		#'   inference; \code{NULL} (default) uses the randomization draws. Rejected for
+		#'   non-incidence responses.
+		#' @param args_for_type Arguments for \code{type}; \code{NULL} (default) for none.
+		#' @param zero_one_logit_clamp Clamping distance from 0/1 for the \code{"logit"}
+		#'   transform. Default \code{.Machine$double.eps}.
+		#' @param alternative One of \code{"two.sided"} (default), \code{"greater"} or
+		#'   \code{"less"}; see \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		#' @return The p-value, a number in (0, 1], or \code{NA} if it cannot be computed.
 		compute_rand_two_sided_pval = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, args_for_type = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
 			# v1.0.6-TODO-209: `alternative` as in InferenceRand's method (one-sided
 			# tail from the same draws); this override used to reject it.

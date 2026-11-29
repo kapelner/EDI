@@ -214,10 +214,6 @@ Newcombe, R. G. (1998). "Interval Estimation for the Difference
 \if{html}{\out{<a id="method-InferenceIncidNewcombeRiskDiff-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidNewcombeRiskDiff-initialize}{}}}
 \subsection{\code{InferenceIncidNewcombeRiskDiff$new()}}{
-  Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}.
-
-
   Initialize a Newcombe risk-difference inference object for a
   completed design with an uncensored incidence response.
   \subsection{Usage}{

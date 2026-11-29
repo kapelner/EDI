@@ -69,24 +69,24 @@ test_that("BCa p-value NA on the adjustment boundary warns once, like the CI, an
 	expect_identical(got[[1]]$what, "p-value")
 	expect_identical(got[[1]]$reason, "bootstrap_bca_adjustment_on_boundary")
 	expect_match(conditionMessage(got[[1]]), "The returned p-value is NA")
-	# once per object for the p-value
+	# DECISION-v1.0.7-TODO-182 (a): a repeated p-value call warns again, once
 	withCallingHandlers(inf$compute_bootstrap_two_sided_pval(B = 101, show_progress = FALSE),
 		edi_bootstrap_bca_boundary_warning = h)
-	expect_length(got, 1L)
-	# the CI keeps its own once-per-object warning
+	expect_length(got, 2L)
+	expect_identical(got[[2]]$what, "p-value")
+	# the CI has its own warning
 	ci = withCallingHandlers(inf$compute_bootstrap_confidence_interval(B = 101, show_progress = FALSE),
 		edi_bootstrap_bca_boundary_warning = h)
 	expect_true(all(is.na(ci)))
-	expect_length(got, 2L)
-	expect_identical(got[[2]]$what, "interval")
-	expect_match(conditionMessage(got[[2]]), "The returned interval is NA")
+	expect_length(got, 3L)
+	expect_identical(got[[3]]$what, "interval")
+	expect_match(conditionMessage(got[[3]]), "The returned interval is NA")
 })
 
 test_that("boundary warning advises a larger B only when B < 501", {
 	inf = fx_bca_boundary_114(4)
 	pr = inf$.__enclos_env__$private
 	msg_at = function(B){
-		pr$cached_values$bca_boundary_warned = NULL
 		w = tryCatch(edi_warn_bca_boundary_once(inf, pr, B, "bca", "bootstrap_bca_adjustment_on_boundary"),
 			edi_bootstrap_bca_boundary_warning = function(w) w)
 		conditionMessage(w)

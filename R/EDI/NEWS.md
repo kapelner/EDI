@@ -2,6 +2,14 @@
 
 ## Breaking changes
 
+* Internal helper methods are no longer public. The 19 `*_generic` aliases
+  (e.g. `compute_asymp_confidence_interval_generic()`,
+  `compute_bootstrap_two_sided_pval_generic()`) that some inference classes
+  carried, and the design guards `assert_blocking_design()`,
+  `assert_equal_block_sizes()` and `assert_matching_design()`, are now private.
+  They were plumbing for other methods and had no help page; the public methods
+  that use them behave as before (v1.1.0-TODO-272).
+
 * `InferenceSurvivalDepCensTransformRegr` no longer offers the Bayesian
   bootstrap. `compute_bayesian_bootstrap_two_sided_pval()`,
   `compute_bayesian_bootstrap_confidence_interval()` and
@@ -135,9 +143,82 @@
 
 ## Changes that alter results
 
+* `InferenceCountRobustPoisson` no longer returns `NA` when its
+  covariate-adjusted Poisson fit does not converge (e.g. quasi-separation).
+  It refits with the same column-drop routine its bootstrap refit already
+  used: covariates are dropped one at a time (last first) until a fit
+  converges with a finite treatment coefficient off the separation boundary,
+  ending at the treatment-only model if none does. The estimate, Wald
+  interval and p-value, randomization p-value and bootstrap all use that
+  reduced design, and each public call raises one
+  `edi_covariate_dropped_warning` naming the dropped covariates (silent in
+  resampling draws). Fits that converge are unchanged. On the real trial
+  `laryngoscope` (`failures`) the estimate is now 0.078 (13 of 19 covariates
+  dropped) instead of `NA` (DECISION-v1.0.7-TODO-183).
+
+* `InferenceSurvivalCoxPHRegr` now reports the treatment effect when only a
+  nuisance coefficient diverges (beyond |20|, typically a covariate level or a
+  missingness indicator with no events), as `survival::coxph()` does. Before,
+  any diverged coefficient made the whole fit non-estimable, so the estimate,
+  Wald / likelihood tests, randomization p-value and bootstrap interval were
+  all `NA`. A diverged treatment coefficient is still non-estimable. Each
+  public call on such a fit raises one `edi_coxph_nuisance_diverged_warning`
+  naming the diverged column(s); resampling draws stay silent. The Wald standard
+  error comes from the generalized inverse of the information matrix (it
+  matches `survival::coxph()` to 9 digits on the real-data cases `cgd`,
+  `supraclavicular`, `frailtypack::reduce` and `udca`) and is `NA`, with a
+  reason, when the treatment variance is not stable there. Bootstrap and
+  randomization draws in which only a nuisance coefficient diverges now
+  contribute their treatment estimate instead of being dropped, so bootstrap
+  intervals can change (on two `udca` outcomes the interval, previously built
+  from a few non-diverged draws, now exceeds the stability cap and is `NA`)
+  (DECISION-v1.0.7-TODO-188).
+
+* When a covariate set is aliased with the treatment (for example a covariate
+  equal to the treatment plus another covariate, or, in `InferenceContinLin`, a
+  factor level seen in one arm only), the treatment effect is not identified
+  from the covariates and the result depends on which columns are kept. Every
+  class now keeps columns in design order (intercept, treatment, then the
+  covariates as given, dropping each that adds no rank) and raises one
+  `edi_treatment_not_identified_warning` per object naming the dropped columns;
+  resampling draws stay silent and the estimate is still returned
+  (DECISION-v1.0.7-TODO-203). Before, `reduce_design_matrix_preserving_treatment()`
+  callers (Lin, the g-computation classes, hurdle, KK marginal and others), the
+  KK quantile classes and `InferenceSurvivalCoxPHRegr` kept the covariates with
+  the largest residual norm instead, so their estimates change in this case
+  only. `InferenceOrdinalGCompMeanDiff`'s point estimate now uses the same
+  reduced design as its bootstrap: it used to fit the unreduced matrix, so an
+  aliased covariate set, such as both dummies of a factor, also moved its
+  estimate (v1.0.7-TODO-205).
+
+* Every path that drops design-matrix columns for rank deficiency now uses one
+  shared routine built on `qr_reduce_preserve_cols_cpp()`, which keeps the
+  intercept and treatment (v1.0.7-TODO-199). On full-rank designs nothing
+  changes, and on rank-deficient designs the same columns are kept as before,
+  so estimates are unchanged, with these exceptions, where an aliased column
+  used to stay in the fit: `fast_negbin_regression()` and
+  `fast_negbin_regression_with_var()` checked the covariates only among
+  themselves, so they kept a covariate aliased with the intercept or treatment
+  (a constant column, both dummies of a factor, treatment plus a covariate) and
+  could report a wrong estimate and an `NA` variance; the loggamma Weibull
+  frailty classes, `InferenceSurvivalStratCoxPHRegr` and the pair-difference
+  fit of `InferenceContinKKQuantileRegrIVWC` / `InferencePropKKQuantileRegrIVWC`
+  now also drop covariate sets aliased with the model's implicit intercept
+  (e.g. both dummies of a factor). A rank-deficient keep set is reused across
+  resampling draws after a one-QR check.
+
 * `fast_log_pnorm_vec_cpp()` now evaluates the normal log-CDF in both tails.
   This can change probit and dependent-censoring likelihoods at extreme
   predictors (v1.0.7-TODO-60).
+
+* `InferenceSurvivalDepCensTransformRegr` now names the reason when its fit
+  fails because the model fits the censored (or the event) log-times exactly,
+  e.g. every censored subject censored at one time in one arm:
+  `dep_cens_censoring_times_fit_exactly` (or
+  `dep_cens_event_times_fit_exactly`) instead of `model_fit_unavailable`. That
+  scale then has no positive maximum-likelihood estimate. Before the
+  v1.0.7-TODO-60 log-CDF fix, such data could return an estimate from an
+  optimizer that stopped early, e.g. `Sleuth3::ex0431` (v1.0.7-TODO-201).
 
 * KK21’s beta-regression weights now handle exact 0 and 1 proportion responses
   through the same interior clamp as the stepwise path. This can change future
@@ -1312,7 +1393,33 @@
 
 ## Bug fixes
 
+* The Cox kernel (`fast_coxph_regression()` and every Cox fit built on it)
+  no longer reports `converged = TRUE` with `NaN` coefficients when a
+  covariate or the warm start is `NaN` or infinite. A non-finite value made
+  every risk-set sum `NaN`, the likelihood then skipped every term, and the
+  fit "converged" on a flat zero. It now returns the unavailable result
+  (`NaN`, not converged), as it already did for data with no events. Found by
+  the native C++ fuzz harness; reachable from the Python binding, which passes
+  `X` unchecked (v1.0.7-TODO-208).
+
+* The shared L-BFGS optimizer, also the fallback of the default
+  Newton-Raphson path, no longer reports `converged = TRUE` when the
+  likelihood is infinite or `NaN`: it used to judge convergence on the
+  gradient alone. A start where the likelihood or its gradient is not finite
+  now fails at once, instead of running every iteration and being reported as
+  an iteration cap. Finite fits are unchanged (v1.0.7-TODO-207).
+
 ### Compiled code
+
+* `qr_reduce_preserve_cols_cpp()`, the shared rank-reduction kernel behind
+  every class's column dropping, now tests each column against an incremental
+  orthonormal basis instead of refitting a full QR per column: about one QR in
+  total, 20-30 times faster on wide rank-deficient designs (`InferenceContinLin`
+  on the STAR trial: ~200 s to ~25 s for an estimate plus 49 randomization and
+  49 bootstrap draws). It also fixes a defect at large n: rounding error in an
+  exactly dependent column could clear the old per-QR rank threshold, the
+  column was kept, and every later independent column was then dropped,
+  silently losing real covariates (v1.0.7-TODO-199).
 
 * An R time limit (`setTimeLimit()`, as used by `R.utils::withTimeout()`) or a
   user interrupt that arrived while a resampling kernel was inside an OpenMP
@@ -1617,6 +1724,45 @@
   when one is set (v1.0.6-TODO-107).
 
 ### Warnings instead of silent `NA` results
+
+* Every call that returns an `NA` estimate, interval, p-value or standard
+  error because a procedure is unavailable or failed now warns on that call,
+  every time. Until now most of these warnings fired once per object, so a
+  second call on the same object (or a confidence interval computed after the
+  estimate) returned the same `NA` with no warning. Affected: the Wald
+  (`edi_wald_unavailable_warning`), rank-test, likelihood-test
+  (`edi_lik_test_unavailable_warning`), non-estimable-estimate
+  (`edi_nonestimable_estimate_warning`, `edi_estimate_unavailable_warning`,
+  also when the fit is cached), BCa boundary / unstable, non-finite bootstrap
+  draw, log-binomial boundary Wald, hurdle count-MLE, exact Fisher infinite
+  odds ratio and zero/one-inflated beta standard-error warnings. One call
+  still raises each warning at most once (a CI that computes the estimate does
+  not warn twice), and bootstrap, randomization and jackknife draws never
+  warn. Warnings that do not explain an `NA` (treatment not identified,
+  separation and boundary diagnostics, dropped covariates, cluster
+  independence, likelihood-to-Wald substitutions) still fire once per object.
+  Values are unchanged. Scripts that call several methods on one degenerate
+  object see more warnings; each message names the class to pass to
+  `suppressWarnings(expr, classes = ...)` (DECISION-v1.0.7-TODO-182).
+
+* More classes no longer return a silent `NA`; each such call now warns with
+  a reason. A Wald interval or p-value with no usable standard error raises
+  `edi_wald_unavailable_warning` naming the cause, e.g.
+  `no_outcome_variation_within_arms` (the outcome is constant in each arm) or
+  `fewer_than_two_subjects_in_an_arm`. This covers
+  `InferenceAllSimpleAverageDiff` and `InferenceAllSimpleMeanDiffPooledVar`
+  on incidence, count and ordinal outcomes, `InferenceIncidRiskDiff`,
+  `InferenceIncidWald`, `InferenceOrdinalRidit`, `InferencePropQuantileRegr`
+  and the g-computation risk difference and risk ratio. An `NA` estimate
+  raises `edi_estimate_unavailable_warning`: `InferenceCountHurdleNegBin`
+  (now `hurdle_negbin_count_treatment_unidentified` when the positive counts
+  do not identify the treatment effect), `InferenceCountHurdlePoisson`,
+  `InferenceCountZeroInflatedPoisson` / `ZeroInflatedNegBin`,
+  `InferenceCountRobustPoisson` (`robust_poisson_fit_not_converged`) and
+  `InferenceIncidGCompRiskDiff` / `GCompRiskRatio`
+  (`gcomp_outcome_model_fit_unavailable`). A randomization p-value whose
+  observed estimate is `NA` warns too, for every class. Values are unchanged
+  (v1.0.7-TODO-183).
 
 * `InferenceSurvivalKMDiff` no longer returns a silent `NA`. Its warnings
   used to fire once per object, so a second call returned the same `NA` with

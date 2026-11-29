@@ -2,21 +2,14 @@
 % Please edit documentation in R/inference_incidence_KK_newcombe_ivwc_univ.R
 \name{InferenceIncidKKNewcombeRiskDiff}
 \alias{InferenceIncidKKNewcombeRiskDiff}
-\alias{KKNewcombeRiskDiffIVWCSource}
 \title{KK Newcombe Risk-Difference IVWC Inference for Binary Responses}
-\usage{
-KKNewcombeRiskDiffIVWCSource
-}
 \description{
-KK Newcombe Risk-Difference IVWC Inference for Binary Responses
-}
-\details{
 Implements a compound risk-difference estimator for KK designs. It pools a
 matched-pair estimate and a reservoir estimate by inverse-variance weighted
 combination (IVWC). Despite the class name, the components use Wald
 (large-sample) variances, not Newcombe's Wilson-score intervals.
-
-
+}
+\details{
 The matched-pair component is the paired risk difference
 \eqn{\hat\theta_1 = \hat p_{10} - \hat p_{01}} over the \eqn{m} matched pairs,
 where \eqn{\hat p_{10}} and \eqn{\hat p_{01}} are the proportions of discordant

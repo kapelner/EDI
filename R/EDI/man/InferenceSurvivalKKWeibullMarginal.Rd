@@ -2,23 +2,16 @@
 % Please edit documentation in R/inference_survival_KK_weibull_marginal.R
 \name{InferenceSurvivalKKWeibullMarginal}
 \alias{InferenceSurvivalKKWeibullMarginal}
-\alias{SurvivalKKWeibullMarginalSource}
 \title{Marginal (Cluster-Robust) Weibull Inference for KK Matched-Pair Survival Designs}
-\usage{
-SurvivalKKWeibullMarginalSource
-}
 \description{
-Marginal (Cluster-Robust) Weibull Inference for KK Matched-Pair Survival Designs
-}
-\details{
 Fits a single pooled Weibull Accelerated Failure Time (AFT) model across all
 subjects (treatment plus, optionally, all recorded covariates), ignoring the
 matched-pair structure in the mean model. Standard errors are computed via a
 cluster-robust (sandwich) covariance estimator: matched pairs from a KK
 matching-on-the-fly or binary-match design form size-2 clusters, and
 unmatched reservoir subjects each form their own singleton cluster.
-
-
+}
+\details{
 This is the "marginal" competitor to \code{\link{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik}}:
 rather than modeling the within-pair correlation explicitly via a frailty
 term, it fits an ordinary (working-independence) Weibull AFT model and

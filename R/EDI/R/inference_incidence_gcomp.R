@@ -1,3 +1,21 @@
+# Private aliases of the component methods that the overrides below call in
+# place of `super$...` (which does not resolve under flat composition). Private:
+# internal plumbing, not part of the public API (DECISION-v1.1.0-TODO-272f).
+# Shared with the KK classes via IncidenceKKGComputationSource.
+incidence_gcomp_generic_aliases = list(
+	compute_bootstrap_confidence_interval_generic = InferenceNonParamBootstrap$public_methods$compute_bootstrap_confidence_interval,
+	compute_bootstrap_two_sided_pval_generic = InferenceNonParamBootstrap$public_methods$compute_bootstrap_two_sided_pval,
+	approximate_bootstrap_distribution_beta_hat_T_generic = InferenceNonParamBootstrap$public_methods$approximate_bootstrap_distribution_beta_hat_T,
+	compute_subsampling_two_sided_pval_generic = InferenceNonParamBootstrap$public_methods$compute_subsampling_two_sided_pval,
+	compute_subsampling_confidence_interval_generic = InferenceNonParamBootstrap$public_methods$compute_subsampling_confidence_interval,
+	compute_m_out_of_n_bootstrap_two_sided_pval_generic = InferenceNonParamBootstrap$public_methods$compute_m_out_of_n_bootstrap_two_sided_pval,
+	compute_m_out_of_n_bootstrap_confidence_interval_generic = InferenceNonParamBootstrap$public_methods$compute_m_out_of_n_bootstrap_confidence_interval,
+	compute_bayesian_bootstrap_two_sided_pval_generic = InferenceBayesianBootstrap$public_methods$compute_bayesian_bootstrap_two_sided_pval,
+	compute_bayesian_bootstrap_confidence_interval_generic = InferenceBayesianBootstrap$public_methods$compute_bayesian_bootstrap_confidence_interval,
+	compute_jackknife_wald_two_sided_pval_generic = InferenceJackknife$public_methods$compute_jackknife_wald_two_sided_pval,
+	compute_jackknife_wald_confidence_interval_generic = InferenceJackknife$public_methods$compute_jackknife_wald_confidence_interval
+)
+
 # Generic-`self$`-aliased overrides for the `IncidenceGComputation` component's
 # harvested public methods whose bodies call `super$...` (valid under the old
 # `InferenceIncidGCompAbstract` R6 inheritance ladder the component was
@@ -11,37 +29,29 @@
 #'
 #' @keywords internal
 incidence_gcomp_generic_alias_overrides = list(
-	#' @description Uses the shared randomization two-sided p-value contract; see
-	#'   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+	# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+	# @description Uses the shared randomization two-sided p-value contract; see
+	#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
 	compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
-	#' @description Uses the shared Wald testing-type contract; see
-	#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}. `Wald` is not composed
-	#'   directly (its private `get_standard_error` clashes with
-	#'   `IncidenceGComputation`'s public `get_standard_error`, an R6-forbidden
-	#'   same-name-both-slots collision), so only this piece is aliased.
+	# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+	# @description Uses the shared Wald testing-type contract; see
+	#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}. `Wald` is not composed
+	#   directly (its private `get_standard_error` clashes with
+	#   `IncidenceGComputation`'s public `get_standard_error`, an R6-forbidden
+	#   same-name-both-slots collision), so only this piece is aliased.
 	get_supported_testing_types = InferenceAsymp$public_methods$get_supported_testing_types,
-	#' @description Sets the asymptotic testing type; only \code{"wald"} is
-	#'   supported (v1.0.7-TODO-138: listed by \code{get_supported_testing_types()}
-	#'   but used to fail with "attempt to apply non-function"). See
-	#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-	#' @param testing_type \code{"wald"}.
+	# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+	# @description Sets the asymptotic testing type; only \code{"wald"} is
+	#   supported (v1.0.7-TODO-138: listed by \code{get_supported_testing_types()}
+	#   but used to fail with "attempt to apply non-function"). See
+	#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+	# @param testing_type \code{"wald"}.
 	set_testing_type = InferenceAsymp$public_methods$set_testing_type,
-	compute_bootstrap_confidence_interval_generic = InferenceNonParamBootstrap$public_methods$compute_bootstrap_confidence_interval,
-	compute_bootstrap_two_sided_pval_generic = InferenceNonParamBootstrap$public_methods$compute_bootstrap_two_sided_pval,
-	approximate_bootstrap_distribution_beta_hat_T_generic = InferenceNonParamBootstrap$public_methods$approximate_bootstrap_distribution_beta_hat_T,
-	compute_subsampling_two_sided_pval_generic = InferenceNonParamBootstrap$public_methods$compute_subsampling_two_sided_pval,
-	compute_subsampling_confidence_interval_generic = InferenceNonParamBootstrap$public_methods$compute_subsampling_confidence_interval,
-	compute_m_out_of_n_bootstrap_two_sided_pval_generic = InferenceNonParamBootstrap$public_methods$compute_m_out_of_n_bootstrap_two_sided_pval,
-	compute_m_out_of_n_bootstrap_confidence_interval_generic = InferenceNonParamBootstrap$public_methods$compute_m_out_of_n_bootstrap_confidence_interval,
-	compute_bayesian_bootstrap_two_sided_pval_generic = InferenceBayesianBootstrap$public_methods$compute_bayesian_bootstrap_two_sided_pval,
-	compute_bayesian_bootstrap_confidence_interval_generic = InferenceBayesianBootstrap$public_methods$compute_bayesian_bootstrap_confidence_interval,
-	compute_jackknife_wald_two_sided_pval_generic = InferenceJackknife$public_methods$compute_jackknife_wald_two_sided_pval,
-	compute_jackknife_wald_confidence_interval_generic = InferenceJackknife$public_methods$compute_jackknife_wald_confidence_interval,
 	# Uses the shared nonparametric bootstrap distribution contract; see
 	# InferenceNonParamBootstrap. Documented via @R6method (see
 	# gcomp-bootstrap-distribution-beta-hat-t template).
 	approximate_bootstrap_distribution_beta_hat_T = function(B = 501, show_progress = TRUE, debug = FALSE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE){
-		self$approximate_bootstrap_distribution_beta_hat_T_generic(B, show_progress, debug, bootstrap_type,
+		private$approximate_bootstrap_distribution_beta_hat_T_generic(B, show_progress, debug, bootstrap_type,
 			reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample)))
 	},
 	# Computes a bootstrap confidence interval for the treatment effect.
@@ -53,7 +63,7 @@ incidence_gcomp_generic_alias_overrides = list(
 			return(private$compute_rr_bootstrap_basic_confidence_interval(alpha = alpha, B = B, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples,
 				reimpute_missing_vals_each_resample = reimpute))
 		}
-		self$compute_bootstrap_confidence_interval_generic(alpha = alpha, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples,
+		private$compute_bootstrap_confidence_interval_generic(alpha = alpha, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples,
 			reimpute_missing_vals_each_resample = reimpute)
 	},
 	# Computes a bootstrap two-sided p-value for the treatment effect.
@@ -63,7 +73,7 @@ incidence_gcomp_generic_alias_overrides = list(
 		if (is.null(delta)){
 			delta = private$default_null_value()
 		}
-		self$compute_bootstrap_two_sided_pval_generic(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, min_fraction_usable_samples = min_fraction_usable_samples,
+		private$compute_bootstrap_two_sided_pval_generic(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, min_fraction_usable_samples = min_fraction_usable_samples,
 			reimpute_missing_vals_each_resample = reimpute)
 	},
 	# Computes a Bayesian-bootstrap two-sided p-value for the treatment effect.
@@ -72,7 +82,7 @@ incidence_gcomp_generic_alias_overrides = list(
 		if (is.null(delta)){
 			delta = private$default_null_value()
 		}
-		self$compute_bayesian_bootstrap_two_sided_pval_generic(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type, min_fraction_usable_samples = min_fraction_usable_samples)
+		private$compute_bayesian_bootstrap_two_sided_pval_generic(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type, min_fraction_usable_samples = min_fraction_usable_samples)
 	},
 	# Computes a Bayesian-bootstrap confidence interval for the treatment effect.
 	# Documented via @R6method (see gcomp-bayesian-bootstrap-confidence-interval template).
@@ -85,7 +95,7 @@ incidence_gcomp_generic_alias_overrides = list(
 		if (identical(private$get_estimand_type(), "RR") && type_resolved %in% c("basic", "wald")) {
 			return(private$compute_rr_bayesian_bootstrap_log_confidence_interval(alpha = alpha, B = B, type = type_resolved, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type))
 		}
-		self$compute_bayesian_bootstrap_confidence_interval_generic(alpha = alpha, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type)
+		private$compute_bayesian_bootstrap_confidence_interval_generic(alpha = alpha, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type)
 	},
 	# Computes a jackknife-Wald two-sided p-value for the treatment effect.
 	# Documented via @R6method (see gcomp-jackknife-wald-two-sided-pval template).
@@ -96,7 +106,7 @@ incidence_gcomp_generic_alias_overrides = list(
 		if (identical(private$get_estimand_type(), "RR")) {
 			return(private$compute_rr_jackknife_wald_two_sided_pval(delta = delta, unit = unit))
 		}
-		self$compute_jackknife_wald_two_sided_pval_generic(delta = delta, unit = unit)
+		private$compute_jackknife_wald_two_sided_pval_generic(delta = delta, unit = unit)
 	},
 	# Computes a jackknife-Wald confidence interval for the treatment effect.
 	# Documented via @R6method (see gcomp-jackknife-wald-confidence-interval template).
@@ -104,7 +114,7 @@ incidence_gcomp_generic_alias_overrides = list(
 		if (identical(private$get_estimand_type(), "RR")) {
 			return(private$compute_rr_jackknife_wald_confidence_interval(alpha = alpha, unit = unit))
 		}
-		self$compute_jackknife_wald_confidence_interval_generic(alpha = alpha, unit = unit)
+		private$compute_jackknife_wald_confidence_interval_generic(alpha = alpha, unit = unit)
 	},
 	# Computes a PRW subsampling two-sided p-value for the treatment effect.
 	# Documented via @R6method (see gcomp-subsampling-two-sided-pval template).
@@ -121,7 +131,7 @@ incidence_gcomp_generic_alias_overrides = list(
 		if (identical(private$get_estimand_type(), "RR")) {
 			return(private$compute_rr_subsampling_two_sided_pval(delta = delta, B = B, b = b, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, subsampling_type = subsampling_type, min_fraction_usable_samples = min_fraction_usable_samples))
 		}
-		self$compute_subsampling_two_sided_pval_generic(delta = delta, B = B, b = b, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, subsampling_type = subsampling_type)
+		private$compute_subsampling_two_sided_pval_generic(delta = delta, B = B, b = b, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, subsampling_type = subsampling_type)
 	},
 	# Computes a PRW subsampling confidence interval for the treatment effect.
 	# Documented via @R6method (see gcomp-subsampling-confidence-interval template).
@@ -135,7 +145,7 @@ incidence_gcomp_generic_alias_overrides = list(
 		if (identical(private$get_estimand_type(), "RR")) {
 			return(private$compute_rr_subsampling_confidence_interval(alpha = alpha, B = B, b = b, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, subsampling_type = subsampling_type, min_fraction_usable_samples = min_fraction_usable_samples))
 		}
-		self$compute_subsampling_confidence_interval_generic(alpha = alpha, B = B, b = b, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, subsampling_type = subsampling_type)
+		private$compute_subsampling_confidence_interval_generic(alpha = alpha, B = B, b = b, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, subsampling_type = subsampling_type)
 	},
 	# Computes an m-out-of-n bootstrap two-sided p-value for the treatment effect.
 	# Documented via @R6method (see gcomp-m-out-of-n-bootstrap-two-sided-pval template).
@@ -152,7 +162,7 @@ incidence_gcomp_generic_alias_overrides = list(
 		if (identical(private$get_estimand_type(), "RR")) {
 			return(private$compute_rr_m_out_of_n_bootstrap_two_sided_pval(delta = delta, B = B, m = m, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, bootstrap_type = bootstrap_type, min_fraction_usable_samples = min_fraction_usable_samples))
 		}
-		self$compute_m_out_of_n_bootstrap_two_sided_pval_generic(delta = delta, B = B, m = m, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, bootstrap_type = bootstrap_type)
+		private$compute_m_out_of_n_bootstrap_two_sided_pval_generic(delta = delta, B = B, m = m, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, bootstrap_type = bootstrap_type)
 	},
 	# Computes an m-out-of-n bootstrap confidence interval for the treatment effect.
 	# Documented via @R6method (see gcomp-m-out-of-n-bootstrap-confidence-interval template).
@@ -166,7 +176,7 @@ incidence_gcomp_generic_alias_overrides = list(
 		if (identical(private$get_estimand_type(), "RR")) {
 			return(private$compute_rr_m_out_of_n_bootstrap_confidence_interval(alpha = alpha, B = B, m = m, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, bootstrap_type = bootstrap_type, min_fraction_usable_samples = min_fraction_usable_samples))
 		}
-		self$compute_m_out_of_n_bootstrap_confidence_interval_generic(alpha = alpha, B = B, m = m, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, bootstrap_type = bootstrap_type)
+		private$compute_m_out_of_n_bootstrap_confidence_interval_generic(alpha = alpha, B = B, m = m, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, bootstrap_type = bootstrap_type)
 	}
 )
 
@@ -297,7 +307,7 @@ InferenceIncidGCompRiskDiff = define_inference_class(
 		"IncidenceGComputation"
 	),
 	public = incidence_gcomp_generic_alias_overrides,
-	private = c(incidence_gcomp_worker_overrides, list(
+	private = c(incidence_gcomp_worker_overrides, incidence_gcomp_generic_aliases, list(
 		get_supported_testing_types_impl = function() "wald",
 		build_design_matrix = function(){
 			private$create_design_matrix()
@@ -307,6 +317,18 @@ InferenceIncidGCompRiskDiff = define_inference_class(
 	overrides = incidence_gcomp_overrides,
 	metadata = list(likelihood_tier = "none")
 )
+
+#' @R6method InferenceIncidGCompRiskDiff$get_standard_error
+#' @description Standard error of the g-computation effect estimate (see
+#'   \code{compute_estimate()}): for the risk difference, the delta-method standard
+#'   error of the difference of the standardized all-treated and all-control risks; for the
+#'   risk ratio, the delta-method standard error of the ratio (the ratio times the
+#'   standard error of its logarithm). It is built from the sandwich covariance of the
+#'   logistic working model's coefficients and conditions on the observed covariates used
+#'   for standardization. The model is fit on first use and the result cached.
+#' @return A single numeric standard error, or \code{NA_real_} if it is unavailable
+#'   (for example when the working model could not be fit).
+NULL
 
 #' @R6method InferenceIncidGCompRiskDiff$approximate_bootstrap_distribution_beta_hat_T
 #' @template gcomp-bootstrap-distribution-beta-hat-t
@@ -490,7 +512,7 @@ InferenceIncidGCompRiskRatio = define_inference_class(
 		"IncidenceGComputation"
 	),
 	public = incidence_gcomp_generic_alias_overrides,
-	private = c(incidence_gcomp_worker_overrides, list(
+	private = c(incidence_gcomp_worker_overrides, incidence_gcomp_generic_aliases, list(
 		get_supported_testing_types_impl = function() "wald",
 		build_design_matrix = function(){
 			private$create_design_matrix()
@@ -548,4 +570,23 @@ NULL
 
 #' @R6method InferenceIncidGCompRiskRatio$compute_m_out_of_n_bootstrap_confidence_interval
 #' @template gcomp-m-out-of-n-bootstrap-confidence-interval
+NULL
+
+# DECISION-v1.1.0-TODO-272h: this class's constructor comes from a component or abstract
+# parent documented on another page, so its arguments are documented here too.
+#' @R6method InferenceIncidGCompRiskRatio$initialize
+#' @description Initialize g-computation inference for the marginal risk ratio of a completed design
+#'   with an incidence response.
+#' @param des_obj A completed \code{Design} object with an incidence response.
+#' @param model_formula Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+#'   the design object is used and its pre-computed design matrix is reused. If a formula
+#'   is provided, a new design matrix is constructed from the design's imputed covariates.
+#' @param verbose Whether to print progress messages. Default \code{FALSE}.
+#' @param prob_clip_eps Probability clamp applied to fitted values before computing the sandwich covariance.
+#'   Predicted probabilities \eqn{\mu} are clipped to \code{[prob_clip_eps, 1 -
+#'   prob_clip_eps]} so that the IWLS weight \eqn{\mu(1-\mu)} stays away from zero. Must be
+#'   in \code{[0, 0.5)}. Default \code{.Machine$double.eps} (essentially no clamping).
+#' @param smart_cold_start_default Whether to use smart cold start values by default for the model fit. \code{NULL}
+#'   (default) consults the global cold-start dispatch policy.
+#' @return A new \code{InferenceIncidGCompRiskRatio} object.
 NULL

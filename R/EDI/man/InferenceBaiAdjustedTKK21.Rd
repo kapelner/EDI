@@ -127,6 +127,7 @@ inf$compute_estimate()
     \item \href{#method-InferenceBaiAdjustedTKK21-approximate_randomization_distribution_beta_hat_T}{\code{InferenceBaiAdjustedTKK21$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceBaiAdjustedTKK21-supports_rand_pval_for_incidence}{\code{InferenceBaiAdjustedTKK21$supports_rand_pval_for_incidence()}}
     \item \href{#method-InferenceBaiAdjustedTKK21-compute_rand_two_sided_pval}{\code{InferenceBaiAdjustedTKK21$compute_rand_two_sided_pval()}}
+    \item \href{#method-InferenceBaiAdjustedTKK21-initialize}{\code{InferenceBaiAdjustedTKK21$new()}}
     \item \href{#method-InferenceBaiAdjustedTKK21-clone}{\code{InferenceBaiAdjustedTKK21$clone()}}
   }
 }
@@ -178,11 +179,6 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
   <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_supported_testing_types'><code>InferenceAsymp$get_supported_testing_types()</code></a></li>
   <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-set_testing_type'><code>InferenceAsymp$set_testing_type()</code></a></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from InferenceBaiAdjustedTKK14</summary>
-<ul>
-  <li><a href='../../EDI/html/InferenceBaiAdjustedTKK14.html#method-InferenceBaiAdjustedTKK14-initialize'><code>InferenceBaiAdjustedTKK14$initialize()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceBayesianBootstrap</summary>
@@ -339,6 +335,45 @@ removed); see
 \code{InferenceRand$compute_rand_two_sided_pval()}.}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceBaiAdjustedTKK21-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceBaiAdjustedTKK21-initialize}{}}}
+\subsection{\code{InferenceBaiAdjustedTKK21$new()}}{
+  Initialize Bai adjusted-t inference for a completed
+  \code{\link[EDI:DesignSeqOneByOneKK21]{DesignSeqOneByOneKK21}} design with a
+  continuous response, including the optional convex combination of the matched-pair and
+  reservoir estimates. The estimator is closed-form, so there are no warm-start or cold-
+  start options.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceBaiAdjustedTKK21$new(
+  des_obj,
+  model_formula = NULL,
+  verbose = FALSE,
+  convex_flag = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A completed \code{DesignSeqOneByOneKK21} object: all \code{n} subjects assigned and
+every response recorded.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+the design object is used and its pre-computed design matrix is reused. If a formula
+is provided, a new design matrix is constructed from the design's imputed covariates.}
+      \item{\code{verbose}}{Whether to print progress messages. Default \code{FALSE}.}
+      \item{\code{convex_flag}}{If \code{TRUE}, combine the Bai et al. matched-pairs estimate with the reservoir
+estimate by inverse-variance weighting when both are usable; if \code{FALSE}
+(default), use the Bai et al. matched-pairs estimate alone.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A new \code{InferenceBaiAdjustedTKK21} object.
   }
 }
 

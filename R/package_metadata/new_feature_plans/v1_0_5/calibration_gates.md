@@ -65,14 +65,15 @@ the working tree (`load_all(compile = FALSE)` via `R_PROFILE_USER`) after TODO-1
 
 ## CI fast tier (`.github/workflows/calibration-fast-tier.yml`)
 
-Owner decisions: scheduled monitor, never a required check; red runs are
+Owner decisions: scheduled monitor (until 2026-11-09; now dispatch only), never a required check; red runs are
 triaged by hand; first version opens no issues; exact one-sided binomial tests
 of size > 5% and coverage < 95% (anti-conservative only), Bonferroni
 0.01 / K with K = number of size tests + number of coverage tests; a cell
 accepted as honest small-sample behaviour reopens when it gets materially
 worse than the accepted level.
 
-* Nightly n = 50 and 200 (20 shards); Saturdays n = 1000 (39 shards);
+* Historical (until 2026-11-09; now dispatch only, see "Published monthly study" below): Nightly
+  n = 50 and 200 (20 shards); Saturdays n = 1000 (39 shards);
   `workflow_dispatch` takes ns / reps / groups. 1000 null replicates per cell.
 * `plan_calibration_fast_tier.R` sizes shards from
   `calibration_fast_tier_timings.csv` (single-core seconds per replicate;

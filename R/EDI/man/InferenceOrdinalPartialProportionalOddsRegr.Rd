@@ -257,10 +257,6 @@ Efron, B., and Hinkley, D. V. (1978). "Assessing the Accuracy
 \if{html}{\out{<a id="method-InferenceOrdinalPartialProportionalOddsRegr-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceOrdinalPartialProportionalOddsRegr-initialize}{}}}
 \subsection{\code{InferenceOrdinalPartialProportionalOddsRegr$new()}}{
-  Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}.
-
-
   Initialize partial proportional-odds ordinal regression
   inference for a completed design with an ordinal, uncensored response.
   \subsection{Usage}{

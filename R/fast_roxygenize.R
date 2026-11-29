@@ -174,11 +174,49 @@ strip_lazy_component_stubs = function(x) {
 	original_public_methods
 }
 
+# Component source-list methods a class inherits from an R6 ancestor that has
+# no page of its own (e.g. InferenceCountZeroAugmentedPoissonAbstract, whose
+# ZeroAugmentedCountLikelihoodSource overrides the jackknife and bootstrap-
+# weight methods for the hurdle / zero-inflated classes). Roxygen only reads a
+# generator's own-level public methods and the no-page ancestor renders no
+# section, so those inline docs landed nowhere. They are lifted, for parsing
+# only, into the class's own public methods (lazy stubs resolved), so the
+# host choice below treats them like the class's own component methods: one
+# page gets the section, the others link to it. Only functions in
+# r6_ext_table() (a documented source list) are lifted; the walk stops at the
+# first ancestor with a page, whose sections the inherited list links to.
+lift_noPage_ancestor_source_methods = function(x) {
+	if (!is.environment(x$parent_env)) return(NULL)
+	tab = r6_ext_table(x$parent_env)
+	if (!nrow(tab)) return(NULL)
+	page_names = r6_page_class_ranges()$name
+	own = names(x$public_methods)
+	lifted = list()
+	parent = x$get_inherit()
+	while (inherits(parent, "R6ClassGenerator") && !(parent$classname %in% page_names)) {
+		for (nm in setdiff(names(parent$public_methods), c(own, names(lifted)))) {
+			fn = resolve_r6_component_function(parent$public_methods[[nm]], nm, x$parent_env)
+			key = r6_method_srcref_key(fn)
+			if (!is.na(key) && any(tab$method == nm & tab$key == key)) lifted[[nm]] = fn
+		}
+		own = union(own, names(parent$public_methods))
+		parent = parent$get_inherit()
+	}
+	if (!length(lifted)) return(NULL)
+	original = x$public_methods
+	x$public_methods = c(original, lifted)
+	original
+}
+
 original_extract_r6_methods = roxygen2:::extract_r6_methods
 patched_extract_r6_methods = function(x) {
 	restore_public_methods = strip_lazy_component_stubs(x)
 	if (!is.null(restore_public_methods)) {
 		on.exit(x$public_methods <- restore_public_methods, add = TRUE)
+	}
+	restore_unlifted = lift_noPage_ancestor_source_methods(x)
+	if (!is.null(restore_unlifted) && is.null(restore_public_methods)) {
+		on.exit(x$public_methods <- restore_unlifted, add = TRUE)
 	}
 	methods = original_extract_r6_methods(x)
 	block_file = if (exists("file", envir = .fast_roxygenize_current_block_file, inherits = FALSE)) {
@@ -482,10 +520,11 @@ r6_page_class_ranges = function() {
 			block = if (j + 1L <= first - 1L) lines[(j + 1L):(first - 1L)] else character()
 			own_page = length(block) > 0L && !any(grepl("@(noRd|rdname)\\b", block))
 			if (own_page) rows[[length(rows) + 1L]] = data.frame(file = basename(f), first = first, last = last,
-				stringsAsFactors = FALSE)
+				name = paste(deparse(e[[2L]]), collapse = ""), stringsAsFactors = FALSE)
 		}
 	}
-	out = if (length(rows)) do.call(rbind, rows) else data.frame(file = character(), first = integer(), last = integer())
+	out = if (length(rows)) do.call(rbind, rows) else data.frame(file = character(), first = integer(), last = integer(),
+		name = character())
 	assign("page_ranges", out, envir = .fast_roxygenize_ext)
 	out
 }
@@ -600,8 +639,19 @@ patched_merge_external_r6methods = function(blocks) {
 			# by inference_component_source_parts() from one).
 			if (inherits(b, "roxy_block_r6class")) {
 				if (!roxygen2:::block_has_tags(b, "noRd")) next
-			} else if (!is.list(b$object$value) || !is.list(b$object$value$public)) {
+			} else if (!is.list(b$object$value)) {
 				next
+			} else if (!is.list(b$object$value$public)) {
+				# A flat list of functions that a source list uses as its public
+				# part (`ExactTestSource = list(public = exact_test_public, ...)`):
+				# read it as that public part. Only functions in r6_ext_table() move.
+				# Functions written elsewhere and only aliased here (e.g.
+				# incidence_gcomp_generic_alias_overrides) are not this block's docs.
+				val = b$object$value
+				if (!length(val) || is.null(names(val)) || !all(vapply(val, is.function, logical(1)))) next
+				own_file = vapply(val, function(f) identical(utils::getSrcFilename(f), basename(b$file)), logical(1))
+				if (!all(own_file)) next
+				b$object$value = list(public = val)
 			}
 			methods_df = r6_block_methods_df(b)
 			if (is.null(methods_df)) next

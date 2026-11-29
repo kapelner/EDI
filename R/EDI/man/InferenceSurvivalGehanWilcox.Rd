@@ -279,10 +279,6 @@ Gehan, E. A. (1965). "A generalized Wilcoxon test for
 \if{html}{\out{<a id="method-InferenceSurvivalGehanWilcox-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceSurvivalGehanWilcox-initialize}{}}}
 \subsection{\code{InferenceSurvivalGehanWilcox$new()}}{
-  Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}.
-
-
   Initialize Gehan-Wilcoxon survival inference and prepare the
   rank-based treatment statistic used by
   \code{\link[EDI:InferenceSurvivalGehanWilcox]{InferenceSurvivalGehanWilcox}}.

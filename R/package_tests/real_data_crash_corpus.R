@@ -10,7 +10,8 @@
 #     --datasets a,b         catalog Dataset names (default: every resolvable row)
 #     --classes A,B          inference classes (default: every applicable class)
 #     --response-types t,u   outcome response types (the CI shards by these)
-#     --out FILE             results CSV (default real_data_crash_corpus_results.csv)
+#     --out FILE             results CSV (default $TMPDIR/real_data_crash_corpus/results.csv,
+#                            /tmp when TMPDIR is unset; _skips.csv and _summary.md go beside it)
 #     --timeout SECS         per-case wall-clock limit (default 120; v1.0.7-TODO-184)
 #     --r N, --B N           randomization redraws / bootstrap resamples (default 49 / 49)
 #     --subsample-above N    subsample trials above N rows (default 5000) ...
@@ -67,7 +68,7 @@ CRASH_REFUSAL_PATTERN <- paste(c("not (supported|available|estimable|applicable|
 	"does not support", "is undefined", "refus"), collapse = "|")
 
 parse_args <- function(argv) {
-	opt <- list(datasets = NULL, classes = NULL, response_types = NULL, out = "real_data_crash_corpus_results.csv",
+	opt <- list(datasets = NULL, classes = NULL, response_types = NULL, out = file.path(Sys.getenv("TMPDIR", "/tmp"), "real_data_crash_corpus", "results.csv"),
 		timeout = 120, r = 49L, B = 49L, n_max = 2000L, subsample_above = 5000L, cores = 1L, shard = NULL, compare = NULL, write_baseline = NULL, from_results = NULL,
 		summary = Sys.getenv("GITHUB_STEP_SUMMARY", ""))
 	i <- 1L
@@ -335,6 +336,7 @@ main <- function(argv = commandArgs(trailingOnly = TRUE)) {
 	res <- do.call(rbind, Filter(is.data.frame, res_list))
 	if (is.null(res)) res <- data.frame()
 	message(sprintf("done: %d calls in %.1f min", nrow(res), (proc.time()[["elapsed"]] - t0) / 60))
+	dir.create(dirname(opt$out), recursive = TRUE, showWarnings = FALSE)
 	utils::write.csv(res, opt$out, row.names = FALSE)
 	utils::write.csv(skips, sub("\\.csv$", "_skips.csv", opt$out), row.names = FALSE)
 	cmp <- NULL

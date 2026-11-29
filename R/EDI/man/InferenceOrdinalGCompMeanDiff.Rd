@@ -243,10 +243,6 @@ inf$compute_estimate()
 \if{html}{\out{<a id="method-InferenceOrdinalGCompMeanDiff-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceOrdinalGCompMeanDiff-initialize}{}}}
 \subsection{\code{InferenceOrdinalGCompMeanDiff$new()}}{
-  Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}.
-
-
   Initialize the ordinal g-computation (G-Comp) inference
   object for a completed design with an ordinal, uncensored response.
   \subsection{Usage}{

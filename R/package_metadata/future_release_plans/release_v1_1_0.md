@@ -760,14 +760,11 @@ ticked in their **owning plans**; this list is the release index.
   summary is the single authoritative statement of this item's release
   placement — `release_v1_4_0.md`'s and `release_v2_0_0.md`'s competing
   mentions are corrected to point here rather than claim it
-  independently). If `nominal_response_type_report.md → TODO-1` is
-  decided "no" in this release's Phase 0 sitting (its recorded
-  recommendation, per `release_v2_0_0.md`'s TODO-1), its TODO-1b
-  (vignette section + cross-reference to the multivariate plan) ships
-  here in the same release as the decision, and the report closes to
-  `../finished_features/`. If TODO-1 instead overturns that
-  recommendation, this item does not fire and nominal proceeds as a
-  2.0.0 response-shape item (`release_v2_0_0.md → TODO-4`).
+  independently). Decided 2026-11-27 (owner, DECISION-v2.0.0-TODO-1h):
+  no; TODO-1b (vignette section + cross-reference to the multivariate
+  plan) ships here. The report stays in `v1_4_0/` (other plans link
+  into it by line number) and a true multinomial response type goes to
+  v4.0.0 (`release_v4_0_0.md → TODO-6`).
 - [x] ~~TODO-17e~~ **→ moved 2026-09-23 to `release_v1_0_5.md → TODO-1`** *(pointer ticked 2026-11-19: its target v1.0.5-TODO-1 is ticked; from the TODO audit's pointer check)*
   (2026-09-23 bug-fix/feature split, user decision): **Reusable-bootstrap-
   worker support for `InferencePropZeroOneInflatedBetaRegr`** —
@@ -1689,8 +1686,11 @@ ticked in their **owning plans**; this list is the release index.
   tighter NB `eps_g` in hurdle/ZAP/`helper_glm_fit`.**
   - Background: v1.0.5 TODO-116 made the unsupported-procedure stubs
     classed-warning and cache-safe. It passes `eps_g = 1e-10` for
-    `InferenceCountNegBin` (matches `glm.nb` to ~1e-6), and patch 04 moves
-    the native NegBin defaults (G6 #40 (c), G1). `InferenceCountNegBin`'s
+    `InferenceCountNegBin` (matches `glm.nb` to ~1e-6); patch 04, which
+    would have moved the native NegBin defaults (G6 #40 (c)), was withdrawn
+    by the owner 2026-11-04: the C++ default stays `eps_g = 1e-6` and 1e-10
+    is opt-in from R via `negbin_fit_with_eps_fallback()` (see
+    `cpp_patches_v105/README.md` note 04). `InferenceCountNegBin`'s
     five jackknife methods are still documented stubs that return NA. All
     150 delete-one refits converged on the investigated data, giving a
     usable jackknife SE.
@@ -2393,9 +2393,9 @@ ticked in their **owning plans**; this list is the release index.
   - Owner decision pending: [DECISION-v1.1.0-TODO-272c](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-272c) (Beta / ZOIB: pin InferenceRandCI's randomization p-value like FractionalLogit?).
   - Owner decision pending: [DECISION-v1.1.0-TODO-272d](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-272d) (make the InferenceAsymp CI default return NA on a missing SE so 14 duplicate overrides can go?).
   - Owner decision pending: [DECISION-v1.1.0-TODO-272e](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-272e) (move InferenceNonParamBootstrap's 9 public m-out-of-n / subsampling wrappers into the Ext lists, though it reorders its help page?).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-272f](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-272f) (33 public methods documented on no help page: make some private, document them, or keep the allowlist?).
+  - Decided 2026-11-29 (owner): (a) make the 19 `*_generic` aliases and 3 assert guards private (done); see [DECISION-v1.1.0-TODO-272f](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-272f).
   - Decided 2026-11-29 (owner): keep links to Inference's abstract placeholder methods (already the patch's behavior); see [DECISION-v1.1.0-TODO-272g](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-272g).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-272h](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-272h) (27 constructors from components/mixins documented on no help page: document or allowlist?).
+  - Decided 2026-11-29 (owner): (a) every exported class's page documents its own `$new()`, including arguments from components and abstract parents (done; guarded by `test-rd-exported-class-constructor-documented.R`); see [DECISION-v1.1.0-TODO-272h](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-272h).
   - Decided 2026-11-26 (owner): (b) paired-override rules also run in pre-push (done: `test-class-architecture-paired-overrides.R`, rules in `R/EDI/tests/testthat/class_architecture_paired_overrides.csv`); see [DECISION-v1.1.0-TODO-272](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-272).
   - Done when: the plan's Phases 0-4 are ticked.
 
@@ -2407,7 +2407,7 @@ ticked in their **owning plans**; this list is the release index.
     anchors in `PENDING_DECISIONS.md` / `COMPLETED_DECISIONS.md` resolve and follow the ordering rule; ticked TODOs
     with a pending decision; one plan scheduled in two releases or in the wrong release folder; an open TODO
     depending on a TODO in a later release; citations of TODOs that no longer exist. Claude stage (every cluster not in
-    the content-hash cache, as a Haiku → Sonnet → Opus cascade; DECISION-v1.1.0-TODO-273b): one cluster = an open TODO, its plans, the
+    the content-hash cache: Haiku and Sonnet screen, Sonnet verifies, Opus rules; DECISION-v1.1.0-TODO-273b): one cluster = an open TODO, its plans, the
     rulings it cites, its release's standing constraints and the open TODOs that share a plan or class with it.
     Kinds: against a ruling, against a standing constraint, two open items incompatible, TODO vs its plan, ordering,
     superseded text left unmarked. Every finding quotes both sides with `file:line`; the finish step drops any quote
@@ -2415,7 +2415,14 @@ ticked in their **owning plans**; this list is the release index.
   - Report: one issue (label `audit-plan-consistency`), decisions `plan-consistency-d<hex>`, dismissals in
     `audits/DISMISSED_DECISIONS.md`, plus one PR with the mechanical decision-file fixes (DECISION-v1.1.0-TODO-273a). Repeats nothing `todo-status` checks (done-ness, moved pointers, duplicate
     TODO numbers).
-  - Decided 2026-11-29 (owner): (d) weekly Haiku → Sonnet → Opus cascade over changed clusters; see [DECISION-v1.1.0-TODO-273b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-273b).
+  - Status 2026-11-29 (agent): implemented (plan Phases 1-3; see the plan's "As built"). Weekly
+    `audit-plan-consistency.yml` (Thursday 10:07 UTC), module `.github/scripts/audits/plan_consistency.py`, prompt +
+    schema, 17 unit tests; framework: `audit_run.py api-batch`, SPEC `runner: "api"` and `issue_with_pr`, the API
+    path in `audit.yml`. `prepare` + `finish` verified on a clone of the real repo with fake cascade output. Not yet
+    run on GitHub; needs the `ANTHROPIC_API_KEY` secret. Phase 0 numbers: 500 units (about 2.2M tokens in all), 9
+    mechanical findings (1 fixable: the `COMPLETED_DECISIONS.md` order); first run re-estimated at about $7-15,
+    a typical week $4-8. Left: Phase 0's hand-labelled clusters and one real batch (costs money), and Phase 4.
+  - Decided 2026-11-29 (owner): (d) weekly cascade over changed clusters, amended the same day to Haiku **and** Sonnet screens → Sonnet verify → Opus; see [DECISION-v1.1.0-TODO-273b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-273b).
   - Decided 2026-11-29 (owner): (b) issue plus a PR applying the mechanical decision-file fixes; see [DECISION-v1.1.0-TODO-273a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-273a).
   - Done when: the plan's Phases 0-4 are ticked.
 
@@ -2455,6 +2462,35 @@ ticked in their **owning plans**; this list is the release index.
     `R/EDI/tests/testthat/test-openmp-region-time-limit.R` passes on an EDI rebuilt from this tree (it fails on the
     unfixed 1.0.5 install, as it should). Done 2026-11-29: on the owner's rebuild from this tree the test passes
     (2 of 2), and the heavier repro (B = 4000, `num_cores` 1 and 4) finishes instead of aborting.
+
+- [ ] TODO-276 (added 2026-11-29, agent, owner request): **Help pages: say what every public method returns, and give every exported class an example.**
+  - Gap, measured 2026-11-29 over the 867 method sections on the 133 exported class pages (current sources,
+    `load_all(compile = FALSE)`): with constructors, arguments and descriptions already complete (v1.1.0-TODO-272,
+    DECISION-v1.1.0-TODO-272h), two holes remain.
+  - Gap 1, no Returns: 445 method sections in 89 classes have no `\subsection{Returns}` (not counting roxygen's
+    generated `clone()`). By method: `compute_estimate` 62, `compute_asymp_confidence_interval` 59,
+    `compute_asymp_two_sided_pval` 58, `compute_estimate_with_bootstrap_weights` 49,
+    `approximate_randomization_distribution_beta_hat_T` 33, `supports_rand_pval_for_incidence` 33,
+    `compute_rand_two_sided_pval` 28, the Wald, jackknife, bootstrap, gradient and likelihood-ratio CI / p-value
+    methods about 120 more. Each method returns the same kind of value on every class, so the fix is one
+    `man-roxygen/` template per method (`@return` text, used with `@template`), like the existing
+    `rand-compute-rand-two-sided-pval-params.R`, plus a hand-written `@return` where a class differs (e.g. an
+    estimate on another scale, or `NA` cases).
+  - Gap 2, no examples: 16 exported classes have no `\examples{}`. Five are legacy IVWC classes, which get no public
+    example by the owner's rule, and `InferenceRandCustom` is outside the quoted 88 classes; the other 10 need
+    one: InferenceIncidKKCondLogitOneLik, InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik,
+    InferenceSurvivalGLMMWeibullFrailtyNormalOneLik, InferenceCountKKHurdlePoissonOneLik,
+    InferenceCountKKCondPoissonOneLik, InferenceContinKKRobustRegrOneLik, InferenceSurvivalKKStratCoxPHOneLik,
+    InferenceOrdinalPartialProportionalOddsRegr, InferenceOrdinalStereotypeLogitRegr, InferenceOrdinalCloglogRegr.
+    Each example builds a small completed design and calls `compute_estimate()`, in `\donttest{}` when it fits a
+    model, the same shape as the existing class examples.
+  - Guard: extend `R/EDI/tests/testthat/test-rd-exported-class-constructor-documented.R` (or a sibling test) so every
+    non-`clone` method section of an exported class has a Returns subsection, and every exported class except the
+    IVWC classes and `InferenceRandCustom` has an `\examples{}` section.
+  - Not in scope: whether the vignettes still match the API (needs the vignette code run; separate pass), and the 24
+    internal public methods with no page (DECISION-v1.1.0-TODO-272f).
+  - Done when: both counts are 0 (Returns over non-`clone` sections; examples over the 10 classes), the guard test
+    passes, and `R CMD check` runs the new examples without error or NOTE.
 
 - [ ] ~~TODO-192~~ **→ moved 2026-11-10 to `release_v1_0_7.md → TODO-9`** (owner approval of the v1.0.6 triage): Realistic proportion data for `tune_EDI_for_this_machine()`.
 

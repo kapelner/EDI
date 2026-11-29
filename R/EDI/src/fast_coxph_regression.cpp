@@ -538,11 +538,18 @@ CoxFitResult cox_fit(
     const std::string& optimization_alg,
     std::optional<Eigen::MatrixXd> warm_start_fisher_info = std::nullopt)
 {
-    if (!strata_data.empty() &&
-        std::none_of(strata_data.begin(), strata_data.end(), [](const CoxData& data) {
-            return !data.unique_event_times.empty();
-        })) {
-        // Without events the partial likelihood is flat at every coefficient.
+    // Without events the partial likelihood is flat at every coefficient. A non-finite covariate or warm start makes
+    // every risk-set sum NaN, so the likelihood terms would be skipped and the fit would "converge" on a flat zero
+    // (v1.0.7-TODO-208). Both return the unavailable result: NaN coefficients, not converged.
+    const bool no_events = std::none_of(strata_data.begin(), strata_data.end(), [](const CoxData& data) {
+        return !data.unique_event_times.empty();
+    });
+    const bool non_finite_input =
+        std::any_of(strata_data.begin(), strata_data.end(), [](const CoxData& data) {
+            return !data.X.allFinite();
+        }) ||
+        (warm_start_beta.has_value() && !warm_start_beta->allFinite());
+    if (!strata_data.empty() && (no_events || non_finite_input)) {
         const int p = strata_data.front().p;
         require_length(warm_start_beta, p, "warm_start_beta");
         require_square_matrix(warm_start_fisher_info, p, "warm_start_fisher_info");

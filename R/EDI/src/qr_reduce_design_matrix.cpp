@@ -1,5 +1,8 @@
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
+#include <algorithm>
+#include <limits>
+#include <vector>
 using namespace Rcpp;
 using namespace Eigen;
 
@@ -38,6 +41,81 @@ List qr_reduce_full_rank_cpp( const Eigen::Map<Eigen::MatrixXd>& X) {
 	);
 }
 
+namespace {
+
+// Incremental rank test for qr_reduce_preserve_cols_cpp (v1.0.7-TODO-199).
+//
+// The kernel used to decide each candidate column by building X_trial = [kept
+// columns, candidate] and running a fresh ColPivHouseholderQR on it: keep the
+// candidate iff ColPivHouseholderQR(X_trial).rank() > k, k = number kept so far.
+// That is one full QR per candidate, O(n p^3) in all, and with every column
+// passed as required (edi_reduce_preserve_cols()) it ran once per column.
+//
+// This basis keeps an orthonormal Q of the kept columns (classical Gram-Schmidt
+// with one reorthogonalization pass, "twice is enough") and keeps a candidate x
+// iff its residual r = x - Q Q'x satisfies
+//     ||r|| > eps * max(n, k + 1) * max_norm,
+// with max_norm the largest column norm among the kept columns and x (the
+// maxPivot() Eigen's trial QR measured against). Total cost is about one QR,
+// O(n p^2).
+//
+// The factor is max(n, k + 1), not Eigen's default threshold() = eps *
+// min(n, k + 1): the roundoff left in the residual of an exactly dependent
+// column grows with n (about eps * sqrt(n) * ||x||), so at n in the thousands
+// the old rule kept, for example, the last of a set of dummies summing to the
+// intercept. A kept roundoff direction then made every later independent column
+// look dependent on the trial QR, and the old kernel dropped them all (6 of 119
+// columns kept on a 4,000-row matrix). Residuals between the two thresholds are
+// below 1e-12 relative, far under the tol = 1e-7 that edi_reduce_preserve_cols()
+// uses to set the rank, so nothing it would keep is lost.
+//
+// A tolerance argument (v1.0.7-TODO-202) would replace eps * max(n, k + 1) by
+// tol, compared against ||r|| / max_norm (or ||r|| / ||x|| to match R's qr(),
+// which tests each column against its own norm), and would set the same value
+// with setThreshold() on the residual QR of the second phase.
+class IncrementalRankBasis {
+public:
+	IncrementalRankBasis(const Eigen::Map<Eigen::MatrixXd>& X)
+		: X_(X), n_(X.rows()), Q_(X.rows(), std::min<Eigen::Index>(X.rows(), X.cols())),
+		  k_(0), max_norm_(0.0) {}
+
+	const std::vector<int>& kept() const { return kept_; }
+
+	// Returns true and adds col to the basis iff its residual clears the threshold.
+	bool try_add(int col) {
+		if (k_ >= n_ || k_ >= Q_.cols()) return false;
+		Eigen::VectorXd r = X_.col(col);
+		const double x_norm = r.norm();
+		const double m = std::max(max_norm_, x_norm);
+		if (k_ > 0) {
+			const auto Qk = Q_.leftCols(k_);
+			for (int pass = 0; pass < 2; ++pass) {
+				const Eigen::VectorXd c = Qk.transpose() * r;
+				r.noalias() -= Qk * c;
+			}
+		}
+		const double r_norm = r.norm();
+		const double eps = std::numeric_limits<double>::epsilon();
+		const double threshold = eps * static_cast<double>(std::max<Eigen::Index>(n_, k_ + 1)) * m;
+		if (!(r_norm > threshold)) return false;
+		Q_.col(k_) = r / r_norm;
+		kept_.push_back(col);
+		++k_;
+		max_norm_ = m;
+		return true;
+	}
+
+private:
+	const Eigen::Map<Eigen::MatrixXd>& X_;
+	const Eigen::Index n_;
+	Eigen::MatrixXd Q_;
+	Eigen::Index k_;
+	double max_norm_;
+	std::vector<int> kept_;
+};
+
+} // namespace
+
 // [[Rcpp::export]]
 List qr_reduce_preserve_cols_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
 		IntegerVector required_cols) {
@@ -67,46 +145,22 @@ List qr_reduce_preserve_cols_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
 		if (!seen) required.push_back(col);
 	}
 
-	std::vector<int> keep_required;
-	keep_required.reserve(required.size());
-	for (int j : required_cols) {
-		const int col = j - 1;
-		bool is_required = false;
-		for (int r : required) {
-			if (r == col) {
-				is_required = true;
-				break;
-			}
-		}
-		if (!is_required) continue;
-
-		std::vector<int> trial_keep = keep_required;
-		trial_keep.push_back(col);
-		MatrixXd X_trial(n, trial_keep.size());
-		for (size_t i = 0; i < trial_keep.size(); ++i) {
-			X_trial.col(i) = X.col(trial_keep[i]);
-		}
-		const int trial_rank = ColPivHouseholderQR<MatrixXd>(X_trial).rank();
-		if (trial_rank > static_cast<int>(keep_required.size())) {
-			keep_required.push_back(col);
-		}
+	// Required columns in the given order: each is kept iff it adds rank to
+	// the ones kept before it.
+	IncrementalRankBasis basis(X);
+	for (int col : required) {
+		basis.try_add(col);
 	}
+	const std::vector<int> keep_required = basis.kept();
 
+	std::vector<char> is_kept(p, 0);
+	for (int kept : keep_required) is_kept[kept] = 1;
 	std::vector<int> remaining;
 	remaining.reserve(p - keep_required.size());
 	for (int j = 0; j < p; ++j) {
-		bool already_kept = false;
-		for (int kept : keep_required) {
-			if (kept == j) {
-				already_kept = true;
-				break;
-			}
-		}
-		if (!already_kept) remaining.push_back(j);
+		if (!is_kept[j]) remaining.push_back(j);
 	}
 
-	std::vector<int> keep = keep_required;
-	keep.reserve(p);
 	if (!remaining.empty()) {
 		MatrixXd X_remaining(n, remaining.size());
 		for (size_t i = 0; i < remaining.size(); ++i) {
@@ -123,24 +177,17 @@ List qr_reduce_preserve_cols_cpp( const Eigen::Map<Eigen::MatrixXd>& X,
 			X_residual -= X_required * qr_required.solve(X_remaining);
 		}
 
+		// The pivoted QR of the residualised remaining columns gives the
+		// candidate order; each candidate is then kept iff it adds rank.
 		ColPivHouseholderQR<MatrixXd> qr_residual(X_residual);
 		const int residual_rank = qr_residual.rank();
 		const auto& residual_pivot = qr_residual.colsPermutation().indices();
 		for (int i = 0; i < residual_rank; ++i) {
-			const int candidate_col = remaining[residual_pivot(i)];
-			std::vector<int> trial_keep = keep;
-			trial_keep.push_back(candidate_col);
-			MatrixXd X_trial(n, trial_keep.size());
-			for (size_t j = 0; j < trial_keep.size(); ++j) {
-				X_trial.col(j) = X.col(trial_keep[j]);
-			}
-			const int trial_rank = ColPivHouseholderQR<MatrixXd>(X_trial).rank();
-			if (trial_rank > static_cast<int>(keep.size())) {
-				keep.push_back(candidate_col);
-			}
+			basis.try_add(remaining[residual_pivot(i)]);
 		}
 	}
 
+	std::vector<int> keep = basis.kept();
 	std::sort(keep.begin(), keep.end());
 	int final_p = keep.size();
 	MatrixXd X_reduced(n, final_p);

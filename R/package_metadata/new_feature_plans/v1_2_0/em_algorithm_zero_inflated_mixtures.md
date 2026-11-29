@@ -12,7 +12,7 @@
 > unconstrained joint Newton/L-BFGS running the dispersion parameter off to
 > a numerical boundary on non-overdispersed data — already patched with a
 > boundary-acceptance mitigation there; this plan is a structurally
-> different fix at the algorithm level). Release: v1.1.0
+> different fix at the algorithm level). Release: v1.2.0
 > (`release_v1_2_0.md → TODO-21`; moved from `release_v1_1_0.md →
 > TODO-17v` on 2026-09-06, lighten-1.1.0 pass, user decision; found by
 > `algorithm_choice_audit.md` →

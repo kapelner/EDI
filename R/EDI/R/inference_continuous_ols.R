@@ -173,7 +173,7 @@ InferenceContinOLS = define_inference_class(
 			if (is.null(df)) df = NA_real_
 			# v1.0.7-TODO-181: NA with a warning (e.g. no residual degrees of freedom), never a silent NA.
 			if (length(est) != 1L || !is.finite(est) || !is.finite(se) || se <= 0) {
-				return(edi_wald_unavailable_na(self, private, alpha = alpha, reason = edi_wald_se_na_reason(private), once = FALSE))
+				return(edi_wald_unavailable_na(self, private, alpha = alpha, reason = edi_wald_se_na_reason(private)))
 			}
 			mult = if (!is.finite(df)) stats::qnorm(1 - alpha / 2) else stats::qt(1 - alpha / 2, df = df)
 			ci = c(est - mult * se, est + mult * se)
@@ -194,7 +194,7 @@ InferenceContinOLS = define_inference_class(
 			df = cv$df
 			if (is.null(df)) df = NA_real_
 			if (length(est) != 1L || !is.finite(est) || !is.finite(se) || se <= 0) {
-				return(edi_wald_unavailable_na(self, private, reason = edi_wald_se_na_reason(private), once = FALSE))
+				return(edi_wald_unavailable_na(self, private, reason = edi_wald_se_na_reason(private)))
 			}
 			val = (est - delta) / se
 			if (is.finite(df)) 2 * stats::pt(-abs(val), df = df) else 2 * stats::pnorm(-abs(val))

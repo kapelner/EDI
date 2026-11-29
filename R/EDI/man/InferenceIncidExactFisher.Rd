@@ -125,6 +125,11 @@ Fisher, R. A. (1935). "The Logic of Inductive Inference."
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
 </ul>
+</details>
+<details><summary>+ inherited public methods from InferenceIncidExactBinomial</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceIncidExactBinomial.html#method-InferenceIncidExactBinomial-compute_estimate_with_bootstrap_weights'><code>InferenceIncidExactBinomial$compute_estimate_with_bootstrap_weights()</code></a></li>
+</ul>
 </details>}}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidExactFisher-compute_exact_confidence_interval"></a>}}

@@ -72,6 +72,7 @@ inf$compute_estimate()
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
+    \item \href{#method-InferenceIncidExactBinomial-compute_estimate_with_bootstrap_weights}{\code{InferenceIncidExactBinomial$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceIncidExactBinomial-compute_exact_confidence_interval}{\code{InferenceIncidExactBinomial$compute_exact_confidence_interval()}}
     \item \href{#method-InferenceIncidExactBinomial-compute_exact_two_sided_pval_for_treatment_effect}{\code{InferenceIncidExactBinomial$compute_exact_two_sided_pval_for_treatment_effect()}}
     \item \href{#method-InferenceIncidExactBinomial-initialize}{\code{InferenceIncidExactBinomial$new()}}
@@ -107,6 +108,35 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
 </ul>
 </details>}}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidExactBinomial-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidExactBinomial-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceIncidExactBinomial$compute_estimate_with_bootstrap_weights()}}{
+  Reports that bootstrap-weighted estimation is unavailable
+  for exact-only inference classes.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidExactBinomial$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Subject-, block-, cluster-, or matched-set
+bootstrap weights.}
+      \item{\code{estimate_only}}{If \code{TRUE}, compute only the weighted point
+estimate.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Does not return; raises an unsupported-operation error.
+  }
+}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidExactBinomial-compute_exact_confidence_interval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidExactBinomial-compute_exact_confidence_interval}{}}}
@@ -217,6 +247,8 @@ design's imputed covariates.}
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
+      \item{\code{estimate_only}}{If \code{TRUE}, compute only the weighted point
+estimate.}
       \item{\code{estimate_only}}{Ignored for this estimator (the exact statistic is
 always cheap to compute; there is no separate variance step to skip).}
     }

@@ -118,6 +118,11 @@ Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd,
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
+    \item \href{#method-DesignFixedBlocking-is_blocking_design}{\code{DesignFixedBlocking$is_blocking_design()}}
+    \item \href{#method-DesignFixedBlocking-is_complete_blocking_design}{\code{DesignFixedBlocking$is_complete_blocking_design()}}
+    \item \href{#method-DesignFixedBlocking-add_all_subject_matched_pair_ids}{\code{DesignFixedBlocking$add_all_subject_matched_pair_ids()}}
+    \item \href{#method-DesignFixedBlocking-get_block_ids}{\code{DesignFixedBlocking$get_block_ids()}}
+    \item \href{#method-DesignFixedBlocking-summarize_blocks}{\code{DesignFixedBlocking$summarize_blocks()}}
     \item \href{#method-DesignFixedBlocking-initialize}{\code{DesignFixedBlocking$new()}}
     \item \href{#method-DesignFixedBlocking-clone}{\code{DesignFixedBlocking$clone()}}
   }
@@ -186,6 +191,135 @@ Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd,
   <li><a href='../../EDI/html/DesignFixedBlockedCluster.html#method-DesignFixedBlockedCluster-set_m'><code>DesignFixedBlockedCluster$set_m()</code></a></li>
 </ul>
 </details>}}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-DesignFixedBlocking-is_blocking_design"></a>}}
+\if{latex}{\out{\hypertarget{method-DesignFixedBlocking-is_blocking_design}{}}}
+\subsection{\code{DesignFixedBlocking$is_blocking_design()}}{
+  Check whether this design currently has blocking structure.
+  This is the structural check run by every design that composes the blocking
+  component (the fixed and sequential blocking designs, the matching designs,
+  and the observational blocks and matching designs); each of those pages links
+  here. It returns \code{TRUE} when the design was built with blocking
+  capability, or when a block or match vector has already been stored for its
+  subjects. Unlike the base \code{Design} method, which always returns
+  \code{FALSE}, it reflects the design's actual state.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{DesignFixedBlocking$is_blocking_design()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{TRUE} if the design supports blocking or manual block ids have
+  been recorded, \code{FALSE} otherwise.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-DesignFixedBlocking-is_complete_blocking_design"></a>}}
+\if{latex}{\out{\hypertarget{method-DesignFixedBlocking-is_complete_blocking_design}{}}}
+\subsection{\code{DesignFixedBlocking$is_complete_blocking_design()}}{
+  Check whether the design has a usable blocking structure: it is a blocking
+  design (see \code{is_blocking_design()}) and every subject has a finite, positive
+  block id. Returns \code{FALSE}, rather than an error, when the design is not a
+  blocking design. Unlike \code{get_block_ids()}, a block id of zero (the reservoir
+  flag used by sequential designs for subjects not yet placed in a block) makes this
+  \code{FALSE}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{DesignFixedBlocking$is_complete_blocking_design()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A single logical: \code{TRUE} if blocking is defined and all block ids are
+  positive, \code{FALSE} otherwise.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-DesignFixedBlocking-add_all_subject_matched_pair_ids"></a>}}
+\if{latex}{\out{\hypertarget{method-DesignFixedBlocking-add_all_subject_matched_pair_ids}{}}}
+\subsection{\code{DesignFixedBlocking$add_all_subject_matched_pair_ids()}}{
+  Record block or matched-pair identifiers that were defined outside the
+  design, one per subject. This is meant for analysing a completed experiment whose
+  blocks or pairs were formed by other software; afterwards \code{get_block_ids()}
+  returns these ids and block-aware inference uses them. Replaces any ids already
+  stored. A design that randomizes within its own covariate strata (for example
+  \code{DesignFixedBlockedCluster}) refuses ids that disagree with those strata.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{DesignFixedBlocking$add_all_subject_matched_pair_ids(m)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{m}}{A vector of positive integers (no missing values) with one block id per
+subject, in subject order.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Invisibly returns \code{self}, for method chaining.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-DesignFixedBlocking-get_block_ids"></a>}}
+\if{latex}{\out{\hypertarget{method-DesignFixedBlocking-get_block_ids}{}}}
+\subsection{\code{DesignFixedBlocking$get_block_ids()}}{
+  Return the block identifier of every subject, one integer per subject, in
+  subject order. Blocks are the strata the design randomizes within; for a matching
+  design they are the matched pairs. Block-aware inference classes read this vector, and
+  you can use it yourself to group subjects, for example to tabulate block sizes or to
+  cluster standard errors.
+
+  The ids come from, in order: ids already stored (by the design's own blocking step,
+  by \code{set_m()}, or by \code{add_all_subject_matched_pair_ids()}); the design's own
+  block computation, if it has one; otherwise a blocking-capable design numbers the
+  distinct strata formed from its covariates in order of first appearance. The result is
+  stored, so later calls return the same ids. In a sequential design the vector covers
+  only the subjects enrolled so far, so it can be shorter than the planned sample size
+  mid-trial. Errors if the design has no block identifiers, or if they do not have one
+  entry per subject.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{DesignFixedBlocking$get_block_ids()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    An integer vector of block identifiers.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-DesignFixedBlocking-summarize_blocks"></a>}}
+\if{latex}{\out{\hypertarget{method-DesignFixedBlocking-summarize_blocks}{}}}
+\subsection{\code{DesignFixedBlocking$summarize_blocks()}}{
+  Summarize the subjects' covariates within each block. For a numeric
+  covariate the table gives its mean and standard deviation (missing values ignored);
+  for a categorical covariate it gives one row per level with the percentage of the
+  block's subjects in that level (\code{sd} is \code{NA}). Errors if the design is not a
+  blocking design. A requested block id that no subject has is skipped with a warning.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{DesignFixedBlocking$summarize_blocks(block_ids = NULL)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{block_ids}}{A vector of block ids to summarize. If \code{NULL} (the default), every
+block is summarized, in increasing order of id.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A named list with one \code{data.table} per block, named by block id, with
+  columns \code{variable}, \code{level} (\code{NA} for numeric covariates),
+  \code{mean_or_pct} (the mean, or the percentage in that level) and \code{sd}.
+  }
+}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-DesignFixedBlocking-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-DesignFixedBlocking-initialize}{}}}

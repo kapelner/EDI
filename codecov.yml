@@ -2,6 +2,9 @@
 # is split by flag rather than merged into one number -- see
 # .github/workflows/test-coverage-R.yaml (flag: r) and
 # test-coverage-python.yml (flag: python).
+# The `cpp` flag (README's "C++ codecov" badge, 2026-11-29) is not a third upload: the R
+# coverage uploads carry flags `r,cpp`, and `cpp` keeps only R/EDI/src/, so it reads as the
+# C++ kernels' line coverage under the R test suite. It has no status check of its own.
 
 coverage:
   status:
@@ -48,6 +51,10 @@ flags:
     paths:
       - python/src/
       - python/cpp/
+    carryforward: true
+  cpp:
+    paths:
+      - R/EDI/src/
     carryforward: true
 
 ignore:

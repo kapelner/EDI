@@ -35,7 +35,8 @@ CountLikelihoodPlumbingSource = list(
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
-			private$cached_values$beta_hat_T
+			# v1.0.7-TODO-183: an NA estimate says why, on every call (the fit's recorded reason).
+			edi_estimate_na_explained(self, private, private$cached_values$beta_hat_T)
 		},
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))

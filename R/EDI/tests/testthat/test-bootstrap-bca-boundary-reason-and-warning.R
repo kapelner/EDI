@@ -31,12 +31,11 @@ test_that("BCa boundary NA keeps bootstrap_bca_adjustment_on_boundary and warns 
 	expect_true(all(is.na(ci)))
 	expect_identical(pf_101(inf), "bootstrap_bca_adjustment_on_boundary")
 	expect_identical(n_warn, 1L)
-	# second call on the same object: same reason, no second warning
-	expect_no_warning(ci2 <- inf$compute_bootstrap_confidence_interval(B = 101, show_progress = FALSE),
-		message = "edi_bootstrap_bca_boundary_warning")
+	# second call on the same object: same reason, and it warns again (DECISION-v1.0.7-TODO-182 (a): once per call)
+	expect_warning(ci2 <- inf$compute_bootstrap_confidence_interval(B = 101, show_progress = FALSE),
+		class = "edi_bootstrap_bca_boundary_warning")
 	expect_true(all(is.na(ci2)))
 	expect_identical(pf_101(inf), "bootstrap_bca_adjustment_on_boundary")
-	expect_identical(n_warn, 1L)
 })
 
 test_that("a successful BCa CI is silent and clears a stale reason", {

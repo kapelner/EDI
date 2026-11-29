@@ -231,10 +231,6 @@ inf$compute_estimate()
 \if{html}{\out{<a id="method-InferenceCountRobustPoisson-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceCountRobustPoisson-initialize}{}}}
 \subsection{\code{InferenceCountRobustPoisson$new()}}{
-  Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}.
-
-
   Initialize a robust (sandwich-variance) Poisson regression
   inference object for a completed design with a count, uncensored
   response.

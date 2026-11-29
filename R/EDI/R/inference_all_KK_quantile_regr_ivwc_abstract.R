@@ -191,14 +191,18 @@ KKQuantileRegrIVWCSource = list(
 		reduce_full_rank_matrix = function(X, n_rows){
 			X_orig = private$matrix_with_n_rows(X, n_rows)
 			if (ncol(X_orig) == 0L) return(list(X = X_orig, keep = integer(0)))
-			reduced = qr_reduce_full_rank_cpp(X_orig)
-			kk_quantile_rank_reduction_result(private, X_orig, reduced)
+			# v1.0.7-TODO-199: shared kernel. Xd holds pair differences and rq() adds
+			# the intercept (the treatment effect), so the intercept is implicit and
+			# a difference column constant across pairs is dropped.
+			reduced = edi_reduce_preserve_cols(X_orig, integer(0), implicit_intercept = TRUE)
+			list(X = reduced$X, keep = reduced$keep)
 		},
 		reduce_preserve_cols_matrix = function(X, required_cols){
 			X_orig = as.matrix(X)
 			if (ncol(X_orig) == 0L) return(list(X = X_orig, keep = integer(0)))
-			reduced = qr_reduce_preserve_cols_cpp(X_orig, required_cols)
-			kk_quantile_rank_reduction_result(private, X_orig, reduced)
+			# DECISION-v1.0.7-TODO-203: the shared helper (design order, treatment check).
+			reduced = edi_reduce_preserve_cols(X_orig, required_cols, treatment_col = required_cols[1L], self = self, private = private)
+			list(X = reduced$X, keep = reduced$keep)
 		},
 		set_colnames_safely = function(X, names_vec){
 			n = ncol(X)
@@ -504,12 +508,3 @@ KKQuantileRegrIVWCSource = list(
 	)
 )
 
-kk_quantile_rank_reduction_result = function(private, X_orig, reduced) {
-	keep = as.integer(reduced$keep)
-	if (length(keep) > 0L && all(is.finite(keep)) && all(keep >= 1L) && all(keep <= ncol(X_orig))){
-		X_red = X_orig[, keep, drop = FALSE]
-		return(list(X = X_red, keep = keep))
-	}
-	X_red = private$matrix_with_n_rows(reduced$X_reduced, nrow(X_orig))
-	list(X = X_red, keep = seq_len(ncol(X_red)))
-}

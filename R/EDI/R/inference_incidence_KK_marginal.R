@@ -47,6 +47,22 @@ InferenceIncidKKModifiedPoisson = R6::R6Class("InferenceIncidKKModifiedPoisson",
 	lock_objects = FALSE,
 	inherit = InferenceAbstractKKMarginalIncid,
 	public = list(
+		# DECISION-v1.1.0-TODO-272h: pass-through so this class's own help page
+		# documents the constructor arguments it inherits.
+		#' @description Initialize KK modified-Poisson (log-link, robust variance) inference for a completed
+		#'   incidence design; validates the binary matched/reservoir design and prepares the
+		#'   caches it uses. All arguments are passed to the constructor of
+		#'   \code{\link[EDI:InferenceAbstractKKMarginalIncid]{InferenceAbstractKKMarginalIncid}}.
+		#' @param des_obj A completed KK \code{Design} object with an incidence response.
+		#' @param model_formula Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+		#'   the design object is used and its pre-computed design matrix is reused. If a formula
+		#'   is provided, a new design matrix is constructed from the design's imputed covariates.
+		#' @param verbose Whether to print progress messages. Default \code{FALSE}.
+		#' @param smart_cold_start_default Whether to use smart cold start values by default for the model fit. \code{NULL}
+		#'   (default) consults the global cold-start dispatch policy.
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
+		},
 		#' @description Compute the KK marginal incidence treatment-effect estimate
 		#'   using the class-specific marginal risk-difference or risk-ratio
 		#'   estimator and cache it for related
@@ -435,6 +451,18 @@ InferenceIncidKKGCompRiskDiff = define_inference_class(
 )
 
 
+#' @R6method InferenceIncidKKGCompRiskDiff$get_standard_error
+#' @description Standard error of the g-computation effect estimate (see
+#'   \code{compute_estimate()}): for the risk difference, the delta-method standard
+#'   error of the difference of the standardized all-treated and all-control risks; for the
+#'   risk ratio, the delta-method standard error of the ratio (the ratio times the
+#'   standard error of its logarithm). It is built from the sandwich covariance of the
+#'   logistic working model's coefficients and conditions on the observed covariates used
+#'   for standardization. The model is fit on first use and the result cached.
+#' @return A single numeric standard error, or \code{NA_real_} if it is unavailable
+#'   (for example when the working model could not be fit).
+NULL
+
 #' @R6method InferenceIncidKKGCompRiskDiff$approximate_randomization_distribution_beta_hat_T
 #' @template rand-approx-distribution-beta-hat-t
 NULL
@@ -612,4 +640,20 @@ NULL
 
 #' @R6method InferenceIncidKKGCompRiskRatio$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
+NULL
+
+# DECISION-v1.1.0-TODO-272h: this class's constructor comes from a component or abstract
+# parent documented on another page, so its arguments are documented here too.
+#' @R6method InferenceIncidKKGCompRiskRatio$initialize
+#' @description Initialize KK marginal g-computation inference for the risk ratio of a completed
+#'   incidence design; prepares the KK match structure used by the cluster-robust sandwich
+#'   covariance.
+#' @param des_obj A completed KK \code{Design} object with an incidence response.
+#' @param model_formula Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+#'   the design object is used and its pre-computed design matrix is reused. If a formula
+#'   is provided, a new design matrix is constructed from the design's imputed covariates.
+#' @param verbose Whether to print progress messages. Default \code{FALSE}.
+#' @param smart_cold_start_default Whether to use smart cold start values by default for the model fit. \code{NULL}
+#'   (default) consults the global cold-start dispatch policy.
+#' @return A new \code{InferenceIncidKKGCompRiskRatio} object.
 NULL

@@ -375,10 +375,6 @@ IncidenceLogBinomialLikelihoodSource = list(
 			ci_fallback = tryCatch(private$invert_lik_ratio_ci_newton(alpha), error = function(e) c(NA_real_, NA_real_))
 			if (length(ci_fallback) >= 2L && all(is.finite(ci_fallback[1:2]))) {
 				names(ci_fallback) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
-				if (length(held)) {
-					# the NA warning was never shown: let a later NA gradient p-value warn
-					private$cached_values$lik_test_unavailable_warned = setdiff(private$cached_values$lik_test_unavailable_warned %||% character(), "gradient")
-				}
 				edi_warn_log_binomial_gradient_ci_lik_ratio_substitution_once(self, private)
 				return(ci_fallback)
 			}
@@ -727,7 +723,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 #' that direction as known, so the Wald standard error is too small (null
 #' simulations with five covariates: Wald size about 0.17 in boundary fits and
 #' 0.05 in interior ones; \code{glm(family = binomial(link = "log"))} behaves
-#' the same). The object warns once (\code{edi_wald_mle_boundary_unavailable},
+#' the same). Every call that returns that NA warns once (\code{edi_wald_mle_boundary_unavailable},
 #' fields \code{testing_type}, \code{substitute = "lik_ratio"}, \code{reason},
 #' \code{n_on_boundary}) and points to the likelihood-ratio test and interval
 #' (\code{set_testing_type("lik_ratio")}). The estimate, its standard error and
@@ -999,7 +995,7 @@ edi_log_binomial_na_ci = function(alpha) {
 # (1000 null reps, n = 200, `~.`). Returns TRUE when the Wald result must be NA,
 # after recording procedure_failure_reason[["wald"]] (the estimate, SE and
 # is_nonestimable() are unchanged; score / LR / gradient, the CI-inversion seeds
-# and resampling are not affected) and warning once per object with class
+# and resampling are not affected) and warning on every call, once per call, with class
 # edi_wald_mle_boundary_unavailable (fields testing_type = "wald",
 # substitute = "lik_ratio", reason, n_on_boundary); never inside a resampling
 # worker.
@@ -1015,8 +1011,8 @@ edi_log_binomial_wald_unavailable_at_boundary = function(self, private) {
 	private$cache_procedure_failure("wald", "wald_mle_on_parameter_space_boundary")
 	private$cached_values$wald_unavailable_reason = reason
 	if (!is.null(private$active_resampling_operation)) return(TRUE)
-	if (isTRUE(private$cached_values$wald_mle_boundary_warned)) return(TRUE)
-	private$cached_values$wald_mle_boundary_warned = TRUE
+	# DECISION-v1.0.7-TODO-182 (a): every call that returns this NA warns, once per call.
+	if (!edi_na_warning_first_in_call(self, "edi_wald_mle_boundary_unavailable")) return(TRUE)
 	warning(structure(
 		class = c("edi_wald_mle_boundary_unavailable", "warning", "condition"),
 		list(

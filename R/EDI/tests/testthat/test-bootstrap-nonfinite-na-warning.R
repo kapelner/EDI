@@ -25,15 +25,15 @@ fx_nf_116 = function(n = 40L, seed = 111, k = 7L, B = 101L, stub = TRUE){
 	inf
 }
 
-test_that("NA p-value from non-finite replicates warns once, values unchanged, CI/na.rm = TRUE still finite", {
+test_that("NA p-value from non-finite replicates warns on every call, values unchanged, CI/na.rm = TRUE still finite", {
 	inf = fx_nf_116()
 	expect_warning(
 		p <- inf$compute_bootstrap_two_sided_pval(B = 101, type = "percentile", show_progress = FALSE),
 		class = "edi_bootstrap_nonfinite_na_warning")
 	expect_true(is.na(p))
-	# once per object: a second NA p-value is silent
-	expect_no_warning(p2 <- inf$compute_bootstrap_two_sided_pval(B = 101, type = "percentile", show_progress = FALSE),
-		message = "edi_bootstrap_nonfinite_na_warning")
+	# DECISION-v1.0.7-TODO-182 (a): a second NA p-value warns again (once per call)
+	expect_warning(p2 <- inf$compute_bootstrap_two_sided_pval(B = 101, type = "percentile", show_progress = FALSE),
+		class = "edi_bootstrap_nonfinite_na_warning")
 	expect_true(is.na(p2))
 	# na.rm = TRUE: finite p-value, no such warning. 94 of 101 replicates are finite, below the
 	# default 95% minimum (v1.0.6-TODO-2), so the minimum is lowered to 0.9 here.
@@ -59,7 +59,7 @@ test_that("warning message reports counts and can be suppressed by class", {
 		classes = "edi_bootstrap_nonfinite_na_warning"), message = "edi_bootstrap_nonfinite_na_warning")
 })
 
-test_that("Bayesian bootstrap p-value path warns once with the same class", {
+test_that("Bayesian bootstrap p-value path warns on every call with the same class", {
 	inf = fx_nf_116(k = 5L)
 	w = tryCatch(inf$compute_bayesian_bootstrap_two_sided_pval(B = 101, type = "percentile", show_progress = FALSE),
 		edi_bootstrap_nonfinite_na_warning = function(w) w)
@@ -68,8 +68,8 @@ test_that("Bayesian bootstrap p-value path warns once with the same class", {
 	expect_identical(w$n_total, 101L)
 	expect_match(conditionMessage(w), "compute_bayesian_bootstrap_two_sided_pval")
 	expect_match(conditionMessage(w), "na.rm = TRUE")
-	expect_no_warning(p2 <- inf$compute_bayesian_bootstrap_two_sided_pval(B = 101, type = "percentile", show_progress = FALSE),
-		message = "edi_bootstrap_nonfinite_na_warning")
+	expect_warning(p2 <- inf$compute_bayesian_bootstrap_two_sided_pval(B = 101, type = "percentile", show_progress = FALSE),
+		class = "edi_bootstrap_nonfinite_na_warning")
 	expect_true(is.na(p2))
 	p3 = withCallingHandlers(
 		inf$compute_bayesian_bootstrap_two_sided_pval(B = 101, type = "percentile", na.rm = TRUE, show_progress = FALSE),

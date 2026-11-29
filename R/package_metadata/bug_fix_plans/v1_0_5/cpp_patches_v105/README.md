@@ -1,6 +1,7 @@
 # v1.0.5 C++ remainders (G1): reviewable patch bundle
 
-**STATUS: ALL PATCHES ARE UNCOMPILED AND UNTESTED.** Written 2026-10-22 by an agent that
+**STATUS (2026-10-22, when written): all patches uncompiled and untested.** Since then (2026-10-23) a G1 build
+ran: see the post-build measurements in the companion table and the post-build fixes 08c and 12b. Written 2026-10-22 by an agent that
 may not run a compiler (project `CLAUDE.md`). Syntax was checked by reading only.
 Each patch was generated with `diff -u` against the working-tree file and verified with
 `git apply --check --directory=. <patch>` (applicability only; nothing compiled).
@@ -85,7 +86,8 @@ because the R tree changes under other agents):
    `test-information-inverse-edge-cases.R`, `test-zinb-zero-inflation-boundary.R`, `test-zinb-zi-block-unidentified-count-se.R`.
    Record which assertions patch 07 changes. Only `test-information-inverse-guard.R` L125-129 is expected (B07b).
 2. `companions/B07-zinb-safe-vcov-subblock.patch` (R only; safe before the kernel).
-3. C++ patches, in this order: `01`, `02`, `03`, `05`, `06`, `07`, `08`, `09`, `10`, `11`, `12`, `14`, `15`.
+3. C++ patches, in this order: `01`, `02`, `03`, `05`, `06`, `07`, `08`, `08c`, `09`, `10`, `11`, `12`, `12b`, `14`,
+   `15`.
    - 02/03 share `fast_survival_models_optim.cpp`. 05/10 share `fast_survival_stats.cpp`. 08/10 share
      `fast_coxph_regression.cpp`. 11/15 share `fast_robust_regression.cpp` (distant hunks; either order composes, see
      note 15).
@@ -94,6 +96,7 @@ because the R tree changes under other agents):
    - Re-verified 2026-10-23 with 15 appended (check only, nothing applied): one `git apply --check --directory=.` with
      all fourteen files (01-12, 14, 15) in this order passed, and so did the same call with
      `companions/B07-zinb-safe-vcov-subblock.patch` prepended (step 2 then step 3).
+   - 08c and 12b (added 2026-10-23 after the build) were not part of the 2026-10-22/23 `git apply --check` runs.
 4. Targeted compile (`EDI_UNITY=0`) of every touched `.cpp`, then relink, as in "Compile / relink pattern". Patch 01 is a
    header change: recompile every file that instantiates `optimize_likelihood_newton`. Patch 12 adds `ordinal_scale_guard.h`
    plus 6 `.cpp`. If the per-file `.o` files are missing, STOP and ask.
@@ -266,8 +269,9 @@ because the R tree changes under other agents):
   must error instead of returning a coefficient.
 
 ## Not written
-None of the nine requested patches was skipped. Not in scope / not written: TODO-107 (six-kernel scale-aware convergence), TODO-118, TODO-57, TODO-3,
-and an R-side companion for 05 and 07 (described above, R files are being edited concurrently).
+None of the nine requested patches was skipped. Not in scope / not written: TODO-118, TODO-57, TODO-3
+(R-side companions for 05 and 07 were written later: A05, B07, B07b; see Companion changes). (TODO-107 was later
+written as patch 12, 2026-10-22, plus 12b.)
 
 ## Companion changes (written 2026-10-22; in `companions/`)
 
@@ -295,7 +299,7 @@ To run a companion test by hand: `NOT_CRAN=true Rscript -e 'testthat::test_file(
 | 14 log-binomial active set + KKT gate | `R/package_tests/testthat_bulk/test-log-binomial-constrained-mle-nloptr-reference.R` (already in the tree; after building 14) | `InferenceIncidLogBinomial` full-data fits (`~ .`) against an nloptr SLSQP constrained MLE (`X b <= -1e-8`, three starts): interior seed 11 n=200 (runs now: log-lik within 1e-6, coefficients 1e-4) and boundary seeds 20261022/120, 7/200, 20/120 (log-lik within 1e-4, coefficients 1e-3, kernel `converged` and `kkt_converged` TRUE, `n_active_bounds >= 1`). Probe: the `kkt_converged` field; skips pre-patch, fails under `EDI_REQUIRE_CPP_PATCHES=true`. |
 
 Suggested order overall: B07 (R only) -> build the patches you want -> `compileAttributes()` -> the R/Python companion diffs (A05, B07b, C06) ->
-copy the five new test files -> run them with `EDI_REQUIRE_CPP_PATCHES=true`. Not covered: patches 04, 09, 10, 11 have no
+copy the six new test files (step 7) -> run them with `EDI_REQUIRE_CPP_PATCHES=true`. Not covered: patches 04, 09, 10, 11 have no
 companion here (10/11 already suggest a `matrix(0, 0, 0)` noise test in their notes).
 
 Known limits / risks of the companions

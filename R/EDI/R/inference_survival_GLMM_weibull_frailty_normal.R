@@ -383,9 +383,6 @@ SurvivalGLMMWeibullFrailtyNormalIVWCSource = list(
 # sources plus the mixin, exactly as the hurdle/cond-logit OneLik goldens do.
 SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 	public = list(
-		# Generic-`self$`-aliased overrides -- see this file's header comment.
-		compute_asymp_confidence_interval_generic = InferenceAsympLik$public_methods$compute_asymp_confidence_interval,
-		compute_asymp_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_asymp_two_sided_pval,
 		#' @description Initialize KK Weibull-frailty one-likelihood survival
 		#'   inference and prepare the combined parametric survival likelihood used by
 		#'   \code{\link[EDI:InferenceSurvivalGLMMWeibullFrailtyNormalOneLik]{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik}}.
@@ -447,7 +444,7 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 		#' @param alpha Significance level; the interval has confidence level 1 - \code{alpha}. Default 0.05.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			if (!identical(self$get_testing_type(), "wald")) {
-				return(self$compute_asymp_confidence_interval_generic(alpha = alpha))
+				return(private$compute_asymp_confidence_interval_generic(alpha = alpha))
 			}
 			private$shared_combined_likelihood(estimate_only = FALSE)
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
@@ -456,7 +453,7 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 		#' @param delta Null treatment effect value.
 		compute_asymp_two_sided_pval = function(delta = 0){
 			if (!identical(self$get_testing_type(), "wald")) {
-				return(self$compute_asymp_two_sided_pval_generic(delta = delta))
+				return(private$compute_asymp_two_sided_pval_generic(delta = delta))
 			}
 			private$shared_combined_likelihood(estimate_only = FALSE)
 			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
@@ -474,6 +471,9 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 		# explicit re-evaluated copy is needed here.
 	),
 	private = list(
+		# Generic-`self$`-aliased overrides -- see this file's header comment.
+		compute_asymp_confidence_interval_generic = InferenceAsympLik$public_methods$compute_asymp_confidence_interval,
+		compute_asymp_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_asymp_two_sided_pval,
 		is_a_kk_weibull_frailty_one_lik = function() TRUE,
 		use_rcpp = TRUE,
 		max_abs_reasonable_coef = 1e4,
@@ -900,12 +900,12 @@ InferenceSurvivalGLMMWeibullFrailtyNormalOneLik = define_inference_class(
 			"compute_estimate_with_bootstrap_weights",
 			"compute_asymp_confidence_interval",
 			"compute_asymp_two_sided_pval",
-			"compute_asymp_confidence_interval_generic",
-			"compute_asymp_two_sided_pval_generic",
 			"get_supported_testing_types", "set_testing_type",
 			"approximate_bootstrap_distribution_beta_hat_T"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_generic",
+			"compute_asymp_confidence_interval_generic",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",

@@ -248,16 +248,6 @@ inf$compute_estimate()
 \if{html}{\out{<a id="method-InferencePropGCompMeanDiff-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferencePropGCompMeanDiff-initialize}{}}}
 \subsection{\code{InferencePropGCompMeanDiff$new()}}{
-  Uses the shared randomization two-sided p-value contract; see
-  \code{\link[EDI:InferenceRand]{InferenceRand}}.
-
-
-  Sets the asymptotic testing type; only \code{"wald"} is
-  supported (v1.0.7-TODO-138: listed by \code{get_supported_testing_types()}
-  but used to fail with "attempt to apply non-function"). See
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-
-
   Initialize the g-computation inference object.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
@@ -330,12 +320,8 @@ the first strategy that yields a finite, positive variance is used. Allowed valu
 }
 Pass a shorter vector or a single string to restrict which strategies are tried.
 An empty vector always returns \code{NA} variance.}
-      \item{\code{testing_type}}{\code{"wald"}.}
     }
     \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    The inference object, invisibly.
   }
 }
 
@@ -534,13 +520,6 @@ are missing. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_i
 \if{html}{\out{<a id="method-InferencePropGCompMeanDiff-compute_bootstrap_confidence_interval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferencePropGCompMeanDiff-compute_bootstrap_confidence_interval}{}}}
 \subsection{\code{InferencePropGCompMeanDiff$compute_bootstrap_confidence_interval()}}{
-  Generic (non-screening-modified) bootstrap two-sided
-  p-value, aliased directly from `InferenceNonParamBootstrap` so
-  `compute_bootstrap_two_sided_pval()` can dispatch to it without
-  relying on `super$`, which does not resolve under flat component
-  composition.
-
-
   Computes a bootstrap confidence interval.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
@@ -585,10 +564,6 @@ are missing. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_i
 \if{html}{\out{<a id="method-InferencePropGCompMeanDiff-approximate_bootstrap_distribution_beta_hat_T"></a>}}
 \if{latex}{\out{\hypertarget{method-InferencePropGCompMeanDiff-approximate_bootstrap_distribution_beta_hat_T}{}}}
 \subsection{\code{InferencePropGCompMeanDiff$approximate_bootstrap_distribution_beta_hat_T()}}{
-  Generic (non-screening-modified) bootstrap confidence
-  interval; see `compute_bootstrap_two_sided_pval_generic`.
-
-
   Abbreviated bootstrap sampler that reuses a bootstrap worker.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}

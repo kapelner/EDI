@@ -826,6 +826,9 @@ Inference = R6::R6Class("Inference",
 		likelihood_null_warm_cache = NULL,
 		reduced_design_keep_cache = NULL,
 		fixed_covariate_keep_cache = NULL,
+		# fit_with_hardened_qr_column_dropping()'s last rank-deficient keep set
+		# (v1.0.7-TODO-199); revalidated on every use, so it never goes stale.
+		hardened_qr_keep_hint = NULL,
 		cached_design_matrix = NULL,
 		cached_w_for_design_matrix = NULL,
 		cached_harden_for_design_matrix = NULL,
@@ -1355,7 +1358,9 @@ Inference = R6::R6Class("Inference",
 			}
 			
 			if (isTRUE(private$harden) && ncol(X_full) > 2L){
-				X_full = drop_linearly_dependent_cols(X_full)$M
+				# v1.0.7-TODO-199: the shared kernel, intercept and treatment required;
+				# warns once if the treatment is not identified (DECISION-v1.0.7-TODO-203).
+				X_full = edi_reduce_preserve_cols(X_full, c(1L, 2L), treatment_col = 2L, self = self, private = private)$X
 			}
 			private$cached_design_matrix = X_full
 			X_full
@@ -1433,12 +1438,13 @@ Inference = R6::R6Class("Inference",
 			if (!is.null(fast)) return(fast)
 			cached = private$try_cached_reduced_design_keep(X_full)
 			if (!is.null(cached)) return(cached)
-			reduced = qr_reduce_preserve_cols_cpp(as.matrix(X_full), c(1L, 2L))
+			# DECISION-v1.0.7-TODO-203: the shared helper (design order, treatment check).
+			reduced = edi_reduce_preserve_cols(as.matrix(X_full), c(1L, 2L), treatment_col = 2L, self = self, private = private)
 			keep = as.integer(reduced$keep)
 			if (!(2L %in% keep)) return(list(X = NULL, keep = keep, j_treat = NA_integer_))
 			private$reduced_design_keep_cache = keep
 			list(
-				X = reduced$X_reduced,
+				X = reduced$X,
 				keep = keep,
 				j_treat = match(2L, keep)
 			)
@@ -1457,7 +1463,7 @@ Inference = R6::R6Class("Inference",
 			keep_other = private$fixed_covariate_keep_cache
 			if (is.null(keep_other) || !length(keep_other) || any(keep_other < 1L) || any(keep_other > ncol(X_full)) || !(1L %in% keep_other)) {
 				X_other = as.matrix(X_full[, other_cols, drop = FALSE])
-				reduced_other = qr_reduce_preserve_cols_cpp(X_other, 1L)
+				reduced_other = edi_reduce_preserve_cols(X_other, 1L)
 				keep_other = other_cols[as.integer(reduced_other$keep)]
 				private$fixed_covariate_keep_cache = keep_other
 			}
@@ -1582,21 +1588,43 @@ Inference = R6::R6Class("Inference",
 			# qr(X) alone calls it full rank, and the fit then starts from garbage (~1e13 thresholds)
 			# and stops after one iteration. `implicit_intercept = TRUE` adds a constant column to the
 			# rank check.
-			if (isTRUE(implicit_intercept)) {
-				qr_X = qr(cbind(1, X_mat))
-				pivot = qr_X$pivot[qr_X$pivot != 1L] - 1L
-				rank_cols = pivot[seq_len(max(0L, qr_X$rank - 1L))]
-			} else {
+			if (!isTRUE(implicit_intercept)) {
 				if (!exists("qr_X", inherits = FALSE)) qr_X = qr(X_mat)
 				if (qr_X$rank == ncol(X_mat)) {
 					private$bootstrap_qr_rank_certificate = list(mode = "unweighted", X = X_mat)
 				}
-				pivot = qr_X$pivot
-				rank_cols = pivot[seq_len(qr_X$rank)]
+			}
+			# v1.0.7-TODO-199 (owner request 2026-11-29): the rank set comes from the
+			# shared kernel via edi_reduce_preserve_cols(), with the required columns
+			# kept. Full rank skips it (keep = every column, as before). A rank-deficient
+			# set is remembered and revalidated on the next call (one qr()), so
+			# resampling draws do not rerun the kernel.
+			if (!isTRUE(implicit_intercept) && qr_X$rank == ncol(X_mat)) {
+				rank_cols = seq_len(ncol(X_mat))
+			} else {
+				can_hint = exists("hardened_qr_keep_hint", envir = private, inherits = FALSE)
+				hint = if (can_hint) private$hardened_qr_keep_hint else NULL
+				hint_keep = if (is.list(hint) && identical(hint$p, ncol(X_mat)) && identical(hint$required, required_cols) &&
+						identical(hint$implicit, isTRUE(implicit_intercept))) hint$keep else NULL
+				# The treatment column, for the not-identified warning (DECISION-v1.0.7-TODO-203):
+				# the required column named treatment / w, else the only required column,
+				# else the second of c(1, 2) (column 1 is then the intercept).
+				req_names = colnames(X_mat)[required_cols]
+				t_col = required_cols[req_names %in% c("treatment", "w")][1L]
+				if (is.na(t_col)) t_col = if (length(required_cols) == 1L) required_cols else if (length(required_cols) >= 2L) required_cols[2L] else NA_integer_
+				reduced = edi_reduce_preserve_cols(X_mat, required_cols, implicit_intercept = implicit_intercept, keep_hint = hint_keep,
+					treatment_col = t_col, self = self, private = private)
+				rank_cols = reduced$keep
+				if (can_hint && isTRUE(reduced$rank_deficient)) {
+					private$hardened_qr_keep_hint = list(p = ncol(X_mat), required = required_cols,
+						implicit = isTRUE(implicit_intercept), keep = reduced$keep)
+				}
 			}
 			keep = sort(unique(c(required_cols, rank_cols)))
 			if (!length(keep)) keep = seq_len(ncol(X_mat))
-			removable = rev(setdiff(pivot[pivot %in% keep], required_cols))
+			# Same drop order as the old R-QR pivot (kept columns in design order,
+			# last first): the non-convergence walk below (v1.0.7-TODO-200) is unchanged.
+			removable = rev(setdiff(keep, required_cols))
 			best_attempt = attempt_fit(keep)
 			rank_attempt = best_attempt
 			if (isTRUE(fit_ok(best_attempt$fit, best_attempt$X, best_attempt$keep))){

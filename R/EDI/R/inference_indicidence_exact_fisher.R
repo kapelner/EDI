@@ -109,26 +109,24 @@ ExactFisherIncidenceSource = list(
 			# exact p-value and CI do not use this estimate and stay available.
 			if (!is.finite(est)) {
 				private$cache_nonestimable_estimate("exact_fisher_conditional_mle_infinite")
-				# v1.0.6-TODO-191: say so (once per object) instead of a bare NA.
-				if (!isTRUE(private$cached_values$exact_fisher_inf_warned)) {
-					private$cached_values$exact_fisher_inf_warned = TRUE
-					y = private$y; w = private$w
-					why = if (sum(y[w == 0] == 1, na.rm = TRUE) == 0) {
-						"the control arm has no events"
-					} else if (sum(y[w == 1] == 1, na.rm = TRUE) == 0) {
-						"the treatment arm has no events"
-					} else if (sum(y[w == 0] == 0, na.rm = TRUE) == 0) {
-						"every control subject has an event"
-					} else if (sum(y[w == 1] == 0, na.rm = TRUE) == 0) {
-						"every treated subject has an event"
-					} else {
-						"the stratified table is separated"
-					}
-					edi_warn_procedure_na(self, private, procedure = "estimate",
-						reason = "exact_fisher_conditional_mle_infinite",
-						detail = paste0("The conditional MLE of the odds ratio is infinite because ", why,
-							". The exact confidence interval and p-value do not use it and remain valid."))
+				# v1.0.6-TODO-191: say so instead of a bare NA; on every call, once per call
+				# (DECISION-v1.0.7-TODO-182 (a); edi_warn_procedure_na() dedups within the call).
+				y = private$y; w = private$w
+				why = if (sum(y[w == 0] == 1, na.rm = TRUE) == 0) {
+					"the control arm has no events"
+				} else if (sum(y[w == 1] == 1, na.rm = TRUE) == 0) {
+					"the treatment arm has no events"
+				} else if (sum(y[w == 0] == 0, na.rm = TRUE) == 0) {
+					"every control subject has an event"
+				} else if (sum(y[w == 1] == 0, na.rm = TRUE) == 0) {
+					"every treated subject has an event"
+				} else {
+					"the stratified table is separated"
 				}
+				edi_warn_procedure_na(self, private, procedure = "estimate",
+					reason = "exact_fisher_conditional_mle_infinite",
+					detail = paste0("The conditional MLE of the odds ratio is infinite because ", why,
+						". The exact confidence interval and p-value do not use it and remain valid."))
 				return(NA_real_)
 			}
 			est

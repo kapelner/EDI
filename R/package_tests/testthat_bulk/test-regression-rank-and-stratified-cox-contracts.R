@@ -70,6 +70,9 @@ test_that("stratified Cox helper functions identify informative strata", {
 	info <- EDI:::cox_partial_likelihood_strata_info(X, length(w))
 	expect_length(info$strata_id, length(w))
 	reduced <- EDI:::cox_partial_likelihood_reduce_covariates(w, y, X[, -1, drop = FALSE])
-	expect_identical(dim(reduced), c(length(w), 2L))
+	# The baseline hazard absorbs a constant, so the constant column is dropped
+	# (implicit intercept, v1.0.7-TODO-199); only `varying` stays.
+	expect_identical(dim(reduced), c(length(w), 1L))
+	expect_identical(colnames(reduced), "varying")
 	expect_true(all(is.finite(reduced)))
 })

@@ -79,20 +79,22 @@ InferenceOrdinalPairedSignTest = define_inference_class("InferenceOrdinalPairedS
 		"KKPassThrough"
 	),
 	public = list(
-		#' @description Uses the shared randomization-test two-sided p-value
-		#'   contract; see \code{\link[EDI:InferenceRand]{InferenceRand}}.
-		#'   Pinned from plain \code{InferenceRand} (not \code{InferenceRandCI})
-		#'   per the established ordinal-class precedent -- Zhang dispatch is
-		#'   incidence-only.
-		#' @param r Number of randomization draws.
-		#' @param delta Null treatment effect.
-		#' @param transform_responses Optional response transformation.
-		#' @param na.rm Drop non-finite draws. They are always dropped (\code{na.rm = FALSE} does not keep
-		#'   them); at least \eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} finite draws are
-		#'   required, otherwise \code{NA}. See \code{InferenceRand$compute_rand_two_sided_pval()}.
-		#' @param show_progress Whether to show a progress bar.
-		#' @param permutations Optional pre-computed permutations.
-		#' @param zero_one_logit_clamp Clamp for logit transforms.
+		# Pinned from InferenceRand: not a function literal, so roxygen would attach any `#'` block here to
+		# the next method (it put these @param lines on $new()); the page links InferenceRand's section instead.
+		# @description Uses the shared randomization-test two-sided p-value
+		#   contract; see \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		#   Pinned from plain \code{InferenceRand} (not \code{InferenceRandCI})
+		#   per the established ordinal-class precedent -- Zhang dispatch is
+		#   incidence-only.
+		# @param r Number of randomization draws.
+		# @param delta Null treatment effect.
+		# @param transform_responses Optional response transformation.
+		# @param na.rm Drop non-finite draws. They are always dropped (\code{na.rm = FALSE} does not keep
+		#   them); at least \eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} finite draws are
+		#   required, otherwise \code{NA}. See \code{InferenceRand$compute_rand_two_sided_pval()}.
+		# @param show_progress Whether to show a progress bar.
+		# @param permutations Optional pre-computed permutations.
+		# @param zero_one_logit_clamp Clamp for logit transforms.
 		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize inference for the paired sign test on within-pair
 		#'   response differences \eqn{Y_{i,T} - Y_{i,C}}; see

@@ -190,6 +190,8 @@ Agresti, A. (2010). \emph{Analysis of Ordinal Categorical
     \item \href{#method-InferenceOrdinalContRatioRegr-approximate_randomization_distribution_beta_hat_T}{\code{InferenceOrdinalContRatioRegr$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceOrdinalContRatioRegr-supports_rand_pval_for_incidence}{\code{InferenceOrdinalContRatioRegr$supports_rand_pval_for_incidence()}}
     \item \href{#method-InferenceOrdinalContRatioRegr-compute_rand_two_sided_pval}{\code{InferenceOrdinalContRatioRegr$compute_rand_two_sided_pval()}}
+    \item \href{#method-InferenceOrdinalContRatioRegr-initialize}{\code{InferenceOrdinalContRatioRegr$new()}}
+    \item \href{#method-InferenceOrdinalContRatioRegr-compute_estimate_with_bootstrap_weights}{\code{InferenceOrdinalContRatioRegr$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceOrdinalContRatioRegr-clone}{\code{InferenceOrdinalContRatioRegr$clone()}}
   }
 }
@@ -217,7 +219,6 @@ Agresti, A. (2010). \emph{Analysis of Ordinal Categorical
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-initialize'><code>Inference$initialize()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
@@ -423,6 +424,83 @@ removed); see
 \code{InferenceRand$compute_rand_two_sided_pval()}.}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceOrdinalContRatioRegr-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceOrdinalContRatioRegr-initialize}{}}}
+\subsection{\code{InferenceOrdinalContRatioRegr$new()}}{
+  Initialize inference for the continuation-ratio ordinal regression model; see
+  \code{\link[EDI:InferenceOrdinalContRatioRegr]{InferenceOrdinalContRatioRegr}} for the
+  model form. Does not fit the model; the fit is deferred to the first call that needs
+  it (for example \code{compute_estimate()}).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceOrdinalContRatioRegr$new(
+  des_obj,
+  verbose = FALSE,
+  harden = TRUE,
+  model_formula = NULL,
+  smart_cold_start_default = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A completed \code{Design} object with an ordinal, uncensored response.}
+      \item{\code{verbose}}{Whether to print progress messages. Default \code{FALSE}.}
+      \item{\code{harden}}{Whether to apply robustness measures (default \code{TRUE}): QR-based rank reduction of
+the design matrix, correlation-threshold column dropping and fallback fits; see
+\code{\link[EDI:Inference]{Inference}}.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+the design object is used and its pre-computed design matrix is reused. If a formula
+is provided, a new design matrix is constructed from the design's imputed covariates.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by default for the model fit. \code{NULL}
+(default) consults the global cold-start dispatch policy.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A new \code{InferenceOrdinalContRatioRegr} object.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceOrdinalContRatioRegr-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceOrdinalContRatioRegr-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceOrdinalContRatioRegr$compute_estimate_with_bootstrap_weights()}}{
+  Recomputes the continuation-ratio treatment estimate under
+  subject/block resampling weights, used by the nonparametric- and
+  Bayesian-bootstrap machinery; see
+  \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
+  Refits the same continuation-ratio likelihood as the unweighted estimator
+  (\code{fast_continuation_ratio_regression_weighted_cpp()}), copying each
+  subject's weight onto all of that subject's augmented binary rows and
+  warm-starting from the previous fit. No standard error is computed (the
+  standard error and degrees of freedom are always \code{NA}); if the weighted
+  fit fails the estimate is \code{NA}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceOrdinalContRatioRegr$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Numeric vector of resampling weights, one per
+subject or resampling block.}
+      \item{\code{estimate_only}}{Accepted for interface compatibility; no standard error is
+computed.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The weighted treatment coefficient, or \code{NA_real_} on failure.
   }
 }
 

@@ -20,14 +20,14 @@ kk_design <- function(n = 30L, seed = 9L) {
 test_that("assert_matching_design passes for matching designs and errors otherwise", {
 	f <- kk_design()
 	expect_true(f$des$is_matching_design())
-	expect_silent(f$des$assert_matching_design())
+	expect_silent(f$priv$assert_matching_design())
 	# The component's capability flag drives the answer (non-matching designs do not
 	# carry the component's methods at all).
 	f$priv$matching_capable <- FALSE
 	expect_false(f$des$is_matching_design())
-	expect_error(f$des$assert_matching_design(), "requires a matching design")
+	expect_error(f$priv$assert_matching_design(), "requires a matching design")
 	old <- options(edi.run_asserts = FALSE); on.exit(options(old), add = TRUE)
-	expect_silent(f$des$assert_matching_design())
+	expect_silent(f$priv$assert_matching_design())
 })
 
 test_that("init_matching_bootstrap_structure records pair rows and reservoir rows exactly as the match vector implies", {

@@ -229,6 +229,7 @@ InferenceCountHurdlePoisson = define_inference_class(
 		}
 	)
 )
+
 #' Hurdle Negative Binomial Regression Inference for Count Responses
 #'
 #' Fits a hurdle negative binomial regression for count responses: a binary
@@ -878,19 +879,23 @@ InferenceCountHurdleNegBin = define_inference_class(
 			}
 			# v1.0.6-TODO-132: skip the fit when the positive rows do not identify the
 			# count-part treatment coefficient (see zero_augmented_count_treatment_identified()).
-			fit = if (zero_augmented_count_treatment_identified(X_fit, private$y, j_treat)) {
+			identified = zero_augmented_count_treatment_identified(X_fit, private$y, j_treat)
+			fit = if (identified) {
 				private$try_hurdle_negbin_fit(X_fit, X_hurdle, j_treat, estimate_only = estimate_only)
 			} else NULL
 			if (private$harden && is.null(fit) && ncol(X_fit) > 2L){
 				X_treat_only = X_fit[, 1:2, drop = FALSE]
 				X_hurdle_treat_only = X_hurdle[, 1:2, drop = FALSE]
-				fit = if (zero_augmented_count_treatment_identified(X_treat_only, private$y, 2L)) {
+				identified = zero_augmented_count_treatment_identified(X_treat_only, private$y, 2L)
+				fit = if (identified) {
 					private$try_hurdle_negbin_fit(X_treat_only, X_hurdle_treat_only, 2L, estimate_only = estimate_only)
 				} else NULL
 				reduced = list(X = X_treat_only, keep = 1:2, j_treat = 2L)
 			}
 			if (is.null(fit)){
-				private$cache_nonestimable_estimate("hurdle_negbin_fit_unavailable")
+				# v1.0.7-TODO-183: name the cause (the positive counts do not identify the count-part
+				# treatment effect, e.g. one arm has no positive counts) rather than a generic failure.
+				private$cache_nonestimable_estimate(if (identified) "hurdle_negbin_fit_unavailable" else "hurdle_negbin_count_treatment_unidentified")
 				return(NULL)
 			}
 			

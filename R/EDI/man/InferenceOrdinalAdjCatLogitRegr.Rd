@@ -143,6 +143,8 @@ inf$compute_estimate()
     \item \href{#method-InferenceOrdinalAdjCatLogitRegr-approximate_randomization_distribution_beta_hat_T}{\code{InferenceOrdinalAdjCatLogitRegr$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceOrdinalAdjCatLogitRegr-supports_rand_pval_for_incidence}{\code{InferenceOrdinalAdjCatLogitRegr$supports_rand_pval_for_incidence()}}
     \item \href{#method-InferenceOrdinalAdjCatLogitRegr-compute_rand_two_sided_pval}{\code{InferenceOrdinalAdjCatLogitRegr$compute_rand_two_sided_pval()}}
+    \item \href{#method-InferenceOrdinalAdjCatLogitRegr-initialize}{\code{InferenceOrdinalAdjCatLogitRegr$new()}}
+    \item \href{#method-InferenceOrdinalAdjCatLogitRegr-compute_estimate_with_bootstrap_weights}{\code{InferenceOrdinalAdjCatLogitRegr$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceOrdinalAdjCatLogitRegr-clone}{\code{InferenceOrdinalAdjCatLogitRegr$clone()}}
   }
 }
@@ -170,7 +172,6 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-initialize'><code>Inference$initialize()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
@@ -376,6 +377,82 @@ removed); see
 \code{InferenceRand$compute_rand_two_sided_pval()}.}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceOrdinalAdjCatLogitRegr-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceOrdinalAdjCatLogitRegr-initialize}{}}}
+\subsection{\code{InferenceOrdinalAdjCatLogitRegr$new()}}{
+  Initialize an adjacent-category-logit inference object for a completed design with an
+  ordinal, uncensored response. Does not fit the model; the fit is deferred to the first
+  call that needs it (for example \code{compute_estimate()}).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceOrdinalAdjCatLogitRegr$new(
+  des_obj,
+  verbose = FALSE,
+  harden = TRUE,
+  model_formula = NULL,
+  smart_cold_start_default = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A completed \code{Design} object with an ordinal, uncensored response.}
+      \item{\code{verbose}}{Whether to print progress messages. Default \code{FALSE}.}
+      \item{\code{harden}}{Whether to apply robustness measures (default \code{TRUE}): QR-based rank reduction of
+the design matrix, correlation-threshold column dropping and fallback fits; see
+\code{\link[EDI:Inference]{Inference}}.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+the design object is used and its pre-computed design matrix is reused. If a formula
+is provided, a new design matrix is constructed from the design's imputed covariates.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by default for the model fit. \code{NULL}
+(default) consults the global cold-start dispatch policy.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A new \code{InferenceOrdinalAdjCatLogitRegr} object.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceOrdinalAdjCatLogitRegr-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceOrdinalAdjCatLogitRegr-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceOrdinalAdjCatLogitRegr$compute_estimate_with_bootstrap_weights()}}{
+  Recomputes the adjacent-category-logit treatment estimate under
+  subject/block resampling weights, used by the nonparametric- and
+  Bayesian-bootstrap machinery; see
+  \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
+  Rather than refitting the full adjacent-category model with weights, this uses
+  a cheaper weighted ordinal-logistic surrogate fit
+  (\code{weighted_ordinal_bootstrap_surrogate_fit(..., method = "logistic")}) on
+  the design columns kept by a prior full fit, when available. No standard
+  error is computed (the standard error and degrees of freedom are always
+  \code{NA}); if the surrogate fit fails the estimate is \code{NA}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceOrdinalAdjCatLogitRegr$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Numeric vector of resampling weights, one per
+subject or resampling block.}
+      \item{\code{estimate_only}}{Accepted for interface compatibility; no standard error is
+computed.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The weighted treatment coefficient, or \code{NA_real_} on failure.
   }
 }
 

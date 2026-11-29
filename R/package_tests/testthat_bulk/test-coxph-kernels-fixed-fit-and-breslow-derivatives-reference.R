@@ -144,14 +144,23 @@ test_that("finite-difference score and information match closed-form Breslow sum
 	expect_true(all(is.na(EDI:::.cox_information_breslow_fd_r(d$X, d$y, d$dead, bad))))
 })
 
-test_that("extreme-coefficient predicate flags non-finite values and anything beyond the threshold", {
+# DECISION-v1.0.7-TODO-188 (owner ruling 2026-11-29): only the treatment coefficient (the first)
+# decides; a diverged nuisance coefficient is reported by cox_partial_likelihood_diverged_coefficients().
+test_that("extreme-coefficient predicate flags a non-finite or beyond-threshold treatment coefficient only", {
 	f <- EDI:::cox_partial_likelihood_coefficients_extreme
 	expect_false(f(c(1, -2, 20)))
-	expect_true(f(c(1, 20.01)))
-	expect_true(f(c(1, -25)))
-	expect_true(f(c(1, NA)))
+	expect_false(f(c(1, 20.01)))
+	expect_false(f(c(1, -25)))
+	expect_false(f(c(1, NA)))
+	expect_true(f(c(20.01, 1)))
+	expect_true(f(c(-25, 1)))
+	expect_true(f(c(NA, 1)))
 	expect_true(f(c(Inf, 1)))
-	expect_false(f(c(5, 6), threshold = 6))
-	expect_true(f(c(5, 6.5), threshold = 6))
+	expect_false(f(c(5, 6.5), threshold = 6))
+	expect_true(f(c(6.5, 5), threshold = 6))
+	expect_true(f(c(1, 25), treatment_idx = 2L))
 	expect_false(f(numeric(0)))
+	d <- EDI:::cox_partial_likelihood_diverged_coefficients
+	expect_identical(d(c(1, -25, NA, 3)), c(2L, 3L))
+	expect_identical(d(c(1, 2)), integer(0))
 })

@@ -9,7 +9,7 @@
 
 Date: 2026-08-22 (§I.7 hardware-detection/fallback spec and TODO-9..12 added 2026-08-23; **amended the same day, user decision: no Python / `reticulate` anywhere — every backend is reached from R directly (REST) or via vendored open-source C++**; earlier mentions of `reticulate`/`dimod`/`neal` in I.1/I.4/I.5/I.6 are superseded by §I.7 and carry an "amended" note)
 
-Release line: **v1.1.0** — `../../future_release_plans/release_v1_1_0.md → TODO-9b` (Part I items TODO-2..6 and TODO-9..12; gated on TODO-1, Phase 0 step 9b there). TODOs are ticked here.
+Release line: **v4.0.0** — `../../future_release_plans/release_v4_0_0.md → TODO-5` (moved 2026-11-27; gated on DECISION-v4.0.0-TODO-5b). Superseded: the earlier v1.1.0 TODO-9b placement (Part I items TODO-2..6 and TODO-9..12; gated on TODO-1, Phase 0 step 9b there). TODOs are ticked here.
 
 ## Scope
 

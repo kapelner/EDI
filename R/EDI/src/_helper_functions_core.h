@@ -1524,6 +1524,40 @@ inline void lbfgs_finish_with_newton_decrement(F& fun,
     fit.converged = converged;
 }
 
+// v1.0.7-TODO-207 (F2): thrown out of LBFGSpp by LbfgsStartCheckFunctor when the
+// start point's value or gradient is non-finite; carries what was evaluated there.
+struct LbfgsNonFiniteStart {
+    double value;
+    double gradient_norm;
+};
+
+// v1.0.7-TODO-207 (F2): LBFGSpp evaluates the start first and does not check it,
+// so from a NaN start it ran all maxit iterations (each line search using up its
+// trials) and the result looked like an iteration cap. This wrapper checks that
+// first evaluation (the one LBFGSpp makes anyway, so a finite fit costs no extra
+// call) and aborts the run when it is non-finite. Later calls pass through.
+template <typename F>
+class LbfgsStartCheckFunctor {
+private:
+    F& m_fun;
+    bool m_first;
+
+public:
+    explicit LbfgsStartCheckFunctor(F& fun) : m_fun(fun), m_first(true) {}
+
+    double operator()(const Eigen::VectorXd& params, Eigen::VectorXd& grad) {
+        const double value = m_fun(params, grad);
+        if (m_first) {
+            m_first = false;
+            if (!std::isfinite(value) || !grad.allFinite()) {
+                throw LbfgsNonFiniteStart{value, grad.allFinite() ? grad.norm()
+                                                                  : std::numeric_limits<double>::quiet_NaN()};
+            }
+        }
+        return value;
+    }
+};
+
 template <typename LikelihoodFunctor>
 inline LikelihoodFitResult optimize_likelihood_lbfgs(LikelihoodFunctor& fun,
                                                      Eigen::VectorXd params,
@@ -1543,8 +1577,9 @@ inline LikelihoodFitResult optimize_likelihood_lbfgs(LikelihoodFunctor& fun,
     LikelihoodFitResult fit;
     fit.params = params;
     InterruptibleLikelihoodFunctor<LikelihoodFunctor> interruptible_fun(fun);
+    LbfgsStartCheckFunctor<InterruptibleLikelihoodFunctor<LikelihoodFunctor>> checked_fun(interruptible_fun);
     try {
-        fit.niter = solver.minimize(interruptible_fun, fit.params, fit.value);
+        fit.niter = solver.minimize(checked_fun, fit.params, fit.value);
         // Already tracked internally at every iteration as part of LBFGSpp's
         // own stopping check (m_gnorm); reading it back is not a new evaluation.
         fit.gradient_norm = solver.final_grad_norm();
@@ -1593,11 +1628,27 @@ inline LikelihoodFitResult optimize_likelihood_lbfgs(LikelihoodFunctor& fun,
     } catch (Rcpp::internal::InterruptedException&) {
         throw;
 #endif
+    } catch (const LbfgsNonFiniteStart& start) {
+        // v1.0.7-TODO-207 (F2): a non-finite start is a failure at once, not a
+        // cap. The damped-Newton rescue below needs a finite start, so skip it.
+        fit.params = params;
+        fit.value = start.value;
+        fit.gradient_norm = start.gradient_norm;
+        fit.niter = 0;
+        fit.converged = false;
+        fit.hit_iteration_cap = false;
+        return fit;
     } catch (...) {
         fit.value = std::numeric_limits<double>::quiet_NaN();
         fit.converged = false;
         fit.hit_iteration_cap = false;
         fit.niter = maxit;
+    }
+    // v1.0.7-TODO-207 (F1): the verdicts above judge the gradient (or LBFGSpp's
+    // stop) alone, so a run ending at a non-finite value or point could be
+    // reported converged. It never is; the rescue below may still replace it.
+    if (fit.converged && (!std::isfinite(fit.value) || !fit.params.allFinite())) {
+        fit.converged = false;
     }
     // v1.0.6-TODO-117: an L-BFGS run that ends non-finite (LBFGSpp's line
     // search throwing, or iterating into NaN: fast_neg_bin_cpp's smart cold

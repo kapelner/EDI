@@ -222,10 +222,6 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 			}
 			private$init_kk_passthrough(des_obj)
 		},
-		# Generic-`self$`-aliased overrides -- see this Source's header
-		# comment (same pattern as the count OneLik Sources).
-		compute_asymp_confidence_interval_generic = InferenceAsympLik$public_methods$compute_asymp_confidence_interval,
-		compute_asymp_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_asymp_two_sided_pval,
 		#' @description Computes the class-specific treatment-effect estimate; see
 		#'   \code{\link[EDI:Inference]{Inference}}.
 		#' @param estimate_only Logical. If TRUE, skip variance component calculations.
@@ -258,7 +254,7 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 		#' @param alpha Numeric. Significance level (default 0.05).
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			if (!identical(self$get_testing_type(), "wald")) {
-				return(self$compute_asymp_confidence_interval_generic(alpha = alpha))
+				return(private$compute_asymp_confidence_interval_generic(alpha = alpha))
 			}
 			private$shared_combined_likelihood(estimate_only = FALSE)
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
@@ -268,7 +264,7 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 		#' @param delta Numeric. Null treatment effect value (default 0).
 		compute_asymp_two_sided_pval = function(delta = 0){
 			if (!identical(self$get_testing_type(), "wald")) {
-				return(self$compute_asymp_two_sided_pval_generic(delta = delta))
+				return(private$compute_asymp_two_sided_pval_generic(delta = delta))
 			}
 			private$shared_combined_likelihood(estimate_only = FALSE)
 			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
@@ -278,6 +274,10 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 		# OneLik Sources).
 	),
 	private = list(
+		# Generic-`self$`-aliased overrides -- see this Source's header
+		# comment (same pattern as the count OneLik Sources).
+		compute_asymp_confidence_interval_generic = InferenceAsympLik$public_methods$compute_asymp_confidence_interval,
+		compute_asymp_two_sided_pval_generic = InferenceAsympLik$public_methods$compute_asymp_two_sided_pval,
 		# compute_basic_match_data's old restatement (`function()
 		# private$compute_basic_kk_match_data_impl()`) dropped as a verified
 		# no-op -- InferenceMixinKKPassThrough's own default body is
@@ -758,12 +758,12 @@ InferenceIncidKKCondLogitOneLik = define_inference_class(
 			"compute_estimate_with_bootstrap_weights",
 			"compute_asymp_confidence_interval",
 			"compute_asymp_two_sided_pval",
-			"compute_asymp_confidence_interval_generic",
-			"compute_asymp_two_sided_pval_generic",
 			"get_supported_testing_types", "set_testing_type",
 			"approximate_bootstrap_distribution_beta_hat_T"
 		),
 		private = c(
+			"compute_asymp_two_sided_pval_generic",
+			"compute_asymp_confidence_interval_generic",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",

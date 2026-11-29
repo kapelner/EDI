@@ -274,8 +274,9 @@ InferenceSurvivalKMDiff = define_inference_class(
 			# a Wald request gets Wald or NA. A median that is not reached keeps its own
 			# edi_km_median_not_reached_warning, so it gets no second warning.
 			# v1.0.7-TODO-182: every call that returns NA says why. The median warning fires once
-			# per fit inside shared(), and the Wald-unavailable warning once per fit, so a second
-			# call (or an estimate computed first) returned a silent NA.
+			# per fit inside shared(), so a second call (or an estimate computed first) returned a
+			# silent NA; explain_median_na() re-raises it. The Wald-unavailable warning has no
+			# per-object flag (DECISION-v1.0.7-TODO-182 (a)).
 			if (!is.finite(private$cached_values$beta_hat_T)) {
 				private$explain_median_na(n0)
 				ci = c(NA_real_, NA_real_)
@@ -283,12 +284,10 @@ InferenceSurvivalKMDiff = define_inference_class(
 				return(ci)
 			}
 			if (is.na(private$cached_values$s_beta_hat_T)) {
-				private$cached_values$wald_unavailable_warned = FALSE
 				return(edi_wald_unavailable_na(self, private, alpha = alpha, reason = "km_brookmeyer_crowley_bound_unavailable"))
 			}
 			arms = private$km_median_arm_bounds(alpha)
 			if (is.null(arms)) {
-				private$cached_values$wald_unavailable_warned = FALSE
 				return(edi_wald_unavailable_na(self, private, alpha = alpha, reason = "km_brookmeyer_crowley_bound_unavailable"))
 			}
 			hw = private$mover_half_widths(arms)
@@ -331,7 +330,6 @@ InferenceSurvivalKMDiff = define_inference_class(
 			}
 			if (is.na(private$cached_values$s_beta_hat_T)) {
 				# v1.0.6-TODO-225: was a bootstrap fallback.
-				private$cached_values$wald_unavailable_warned = FALSE
 				return(edi_wald_unavailable_na(self, private, reason = "km_brookmeyer_crowley_bound_unavailable"))
 			}
 			edi_warn_cluster_independence_once(self, private, "wald")

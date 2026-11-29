@@ -145,11 +145,13 @@ Robins, J. (1986). A new approach to causal inference in
     \item \href{#method-InferenceIncidKKGCompRiskDiff-approximate_randomization_distribution_beta_hat_T}{\code{InferenceIncidKKGCompRiskDiff$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceIncidKKGCompRiskDiff-supports_rand_pval_for_incidence}{\code{InferenceIncidKKGCompRiskDiff$supports_rand_pval_for_incidence()}}
     \item \href{#method-InferenceIncidKKGCompRiskDiff-compute_estimate}{\code{InferenceIncidKKGCompRiskDiff$compute_estimate()}}
+    \item \href{#method-InferenceIncidKKGCompRiskDiff-compute_estimate_with_bootstrap_weights}{\code{InferenceIncidKKGCompRiskDiff$compute_estimate_with_bootstrap_weights()}}
+    \item \href{#method-InferenceIncidKKGCompRiskDiff-initialize}{\code{InferenceIncidKKGCompRiskDiff$new()}}
+    \item \href{#method-InferenceIncidKKGCompRiskDiff-get_standard_error}{\code{InferenceIncidKKGCompRiskDiff$get_standard_error()}}
     \item \href{#method-InferenceIncidKKGCompRiskDiff-compute_asymp_confidence_interval}{\code{InferenceIncidKKGCompRiskDiff$compute_asymp_confidence_interval()}}
     \item \href{#method-InferenceIncidKKGCompRiskDiff-compute_asymp_two_sided_pval}{\code{InferenceIncidKKGCompRiskDiff$compute_asymp_two_sided_pval()}}
     \item \href{#method-InferenceIncidKKGCompRiskDiff-compute_wald_two_sided_pval}{\code{InferenceIncidKKGCompRiskDiff$compute_wald_two_sided_pval()}}
     \item \href{#method-InferenceIncidKKGCompRiskDiff-compute_wald_confidence_interval}{\code{InferenceIncidKKGCompRiskDiff$compute_wald_confidence_interval()}}
-    \item \href{#method-InferenceIncidKKGCompRiskDiff-initialize}{\code{InferenceIncidKKGCompRiskDiff$new()}}
     \item \href{#method-InferenceIncidKKGCompRiskDiff-clone}{\code{InferenceIncidKKGCompRiskDiff$clone()}}
   }
 }
@@ -317,6 +319,91 @@ values. Runs serially. Default \code{FALSE}.}
 }
 
 \if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidKKGCompRiskDiff-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidKKGCompRiskDiff-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceIncidKKGCompRiskDiff$compute_estimate_with_bootstrap_weights()}}{
+  Recomputes the KK g-computation standardized effect under
+  subject/block/pair-level bootstrap weights (expanded to row level via
+  \code{private$expand_subject_or_block_weights_to_row_weights()}). If
+  the weights are effectively constant the unweighted estimate (and its
+  cached standard error) is reused; otherwise the weighted g-computation
+  fit is rerun and the risk difference or risk ratio (per the class) is
+  returned. Unless \code{estimate_only} is \code{TRUE}, a weighted
+  KK-pair cluster-sandwich standard error is cached for the studentized
+  Bayesian-bootstrap variants.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidKKGCompRiskDiff$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Bootstrap weights at the subject or block level.}
+      \item{\code{estimate_only}}{If \code{TRUE}, skip the standard-error computation.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The weighted standardized risk difference or risk ratio.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidKKGCompRiskDiff-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidKKGCompRiskDiff-initialize}{}}}
+\subsection{\code{InferenceIncidKKGCompRiskDiff$new()}}{
+  Initialize KK marginal g-computation inference for a
+  completed incidence design; prepares the KK match structure used by
+  the cluster-robust sandwich covariance.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidKKGCompRiskDiff$new(
+  des_obj,
+  model_formula = NULL,
+  verbose = FALSE,
+  smart_cold_start_default = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A completed \code{Design} object with an incidence response.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment.}
+      \item{\code{verbose}}{Whether to print progress messages.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidKKGCompRiskDiff-get_standard_error"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidKKGCompRiskDiff-get_standard_error}{}}}
+\subsection{\code{InferenceIncidKKGCompRiskDiff$get_standard_error()}}{
+  Standard error of the g-computation effect estimate (see
+  \code{compute_estimate()}): for the risk difference, the delta-method standard
+  error of the difference of the standardized all-treated and all-control risks; for the
+  risk ratio, the delta-method standard error of the ratio (the ratio times the
+  standard error of its logarithm). It is built from the sandwich covariance of the
+  logistic working model's coefficients and conditions on the observed covariates used
+  for standardization. The model is fit on first use and the result cached.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidKKGCompRiskDiff$get_standard_error()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A single numeric standard error, or \code{NA_real_} if it is unavailable
+  (for example when the working model could not be fit).
+  }
+}
+
+\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidKKGCompRiskDiff-compute_asymp_confidence_interval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidKKGCompRiskDiff-compute_asymp_confidence_interval}{}}}
 \subsection{\code{InferenceIncidKKGCompRiskDiff$compute_asymp_confidence_interval()}}{
@@ -394,35 +481,6 @@ values. Runs serially. Default \code{FALSE}.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{alpha}}{The significance level (default 0.05).}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-InferenceIncidKKGCompRiskDiff-initialize"></a>}}
-\if{latex}{\out{\hypertarget{method-InferenceIncidKKGCompRiskDiff-initialize}{}}}
-\subsection{\code{InferenceIncidKKGCompRiskDiff$new()}}{
-  Initialize KK marginal g-computation inference for a
-  completed incidence design; prepares the KK match structure used by
-  the cluster-robust sandwich covariance.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceIncidKKGCompRiskDiff$new(
-  des_obj,
-  model_formula = NULL,
-  verbose = FALSE,
-  smart_cold_start_default = NULL
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{des_obj}}{A completed \code{Design} object with an incidence response.}
-      \item{\code{model_formula}}{Optional formula for covariate adjustment.}
-      \item{\code{verbose}}{Whether to print progress messages.}
-      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
     }
     \if{html}{\out{</div>}}
   }

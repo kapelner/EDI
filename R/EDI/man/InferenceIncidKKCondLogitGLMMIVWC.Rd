@@ -17,8 +17,7 @@ pairs. Concordant pairs carry no information under this model and reservoir
 \code{\link[EDI:InferenceIncidKKCondLogitGLMMOneLik]{InferenceIncidKKCondLogitGLMMOneLik}},
 which adds the reservoir subjects through a logistic regression term sharing
 the same coefficients.
-}
-\details{
+
 Up to v1.0.4 the concordant pairs (and, for the OneLik variant, the
 reservoir) entered a random-intercept logistic GLMM. Concordant pairs agree
 on outcome by definition, so with pairs grouped correctly the
@@ -49,6 +48,7 @@ inf$compute_estimate()
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
+    \item \href{#method-InferenceIncidKKCondLogitGLMMIVWC-initialize}{\code{InferenceIncidKKCondLogitGLMMIVWC$new()}}
     \item \href{#method-InferenceIncidKKCondLogitGLMMIVWC-clone}{\code{InferenceIncidKKCondLogitGLMMIVWC$clone()}}
   }
 }
@@ -59,7 +59,6 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_asymp_two_sided_pval'><code>InferenceAbstractKKCondLogitGLMM$compute_asymp_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_estimate'><code>InferenceAbstractKKCondLogitGLMM$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-compute_estimate_with_bootstrap_weights'><code>InferenceAbstractKKCondLogitGLMM$compute_estimate_with_bootstrap_weights()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-initialize'><code>InferenceAbstractKKCondLogitGLMM$initialize()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from Inference</summary>
@@ -194,6 +193,53 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_two_sided_pval'><code>InferenceRandCI$compute_rand_two_sided_pval()</code></a></li>
 </ul>
 </details>}}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidKKCondLogitGLMMIVWC-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidKKCondLogitGLMMIVWC-initialize}{}}}
+\subsection{\code{InferenceIncidKKCondLogitGLMMIVWC$new()}}{
+  Initialize KK conditional-logit inference for an incidence or proportion response and
+  validate the design; the model (conditional logit on the discordant matched pairs,
+  plus logistic regression on the reservoir for incidence or a random-intercept GLMM for
+  proportions) is fit on first use. All arguments are passed to the constructor of
+  \code{\link[EDI:InferenceAbstractKKCondLogitGLMM]{InferenceAbstractKKCondLogitGLMM}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidKKCondLogitGLMMIVWC$new(
+  des_obj,
+  model_formula = NULL,
+  max_abs_reasonable_coef = 50,
+  max_abs_reasonable_treatment_coef = 10,
+  max_abs_reasonable_se = 10,
+  max_abs_log_sigma = 8,
+  verbose = FALSE,
+  smart_cold_start_default = NULL,
+  optimization_alg = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A completed KK \code{Design} object with an incidence or proportion response.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+the design object is used and its pre-computed design matrix is reused. If a formula
+is provided, a new design matrix is constructed from the design's imputed covariates.}
+      \item{\code{max_abs_reasonable_coef}}{Cap for reasonable coefficient estimates (default 50).}
+      \item{\code{max_abs_reasonable_treatment_coef}}{Largest believable |treatment log odds ratio| (default 10). A fit whose treatment
+coefficient is larger is reported non-estimable (\code{NA}, with one warning) instead
+of returning a diverged estimate.}
+      \item{\code{max_abs_reasonable_se}}{Cap for reasonable treatment standard errors (default 10).}
+      \item{\code{max_abs_log_sigma}}{Cap for a reasonable log random-effect variance (default 8).}
+      \item{\code{verbose}}{Whether to print progress messages. Default \code{FALSE}.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by default for the model fit. \code{NULL}
+(default) consults the global cold-start dispatch policy.}
+      \item{\code{optimization_alg}}{Optimization algorithm; \code{NULL} (default) uses the package dispatch policy
+(\code{"lbfgs"}).}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidKKCondLogitGLMMIVWC-clone"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidKKCondLogitGLMMIVWC-clone}{}}}

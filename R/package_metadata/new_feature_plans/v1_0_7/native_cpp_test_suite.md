@@ -173,10 +173,60 @@ compare the allocations bit for bit (allowed under D3: same binary).
   - ~~`cpp_tests/` as the location~~ decided: `cpp_tests/`;
   - ~~whether to whitelist agent builds of the suite in CLAUDE.md~~ decided 2026-11-10: whitelisted for the
     per-target file subset only (see "Compile rule").
-- [ ] TODO-2: Shared core source list for the Python build and `cpp_tests/`; CMake scaffold; one trivial test
-  green.
-- [ ] TODO-3: Target A (optimizer edge cases).
-- [ ] TODO-4: Target B (Cox descent guard and backward sum).
-- [ ] TODO-5: Target C (ASan/UBSan build; 2-3 fuzz harnesses with a crash corpus).
+- [x] TODO-2: Shared core source list for the Python build and `cpp_tests/`; CMake scaffold; one trivial test
+  green. Done 2026-11-29 (agent):
+  - The list moved to `python/cmake/edi_core_sources.cmake`, which `python/CMakeLists.txt` and
+    `cpp_tests/CMakeLists.txt` both include. It sits under `python/` because the sdist packages only that tree.
+    A configure-only run of the Python build still lists the same 40 kernels.
+  - `cpp_tests/` has Catch2 v3.7.1 vendored (`third_party/catch2/`, hashes in its README), the
+    `edi_add_test(<name> SOURCES … EDI_SOURCES …)` helper with per-target source lists, and these options:
+    - `EDI_SANITIZE` (`address,undefined` or `thread`, the latter for v1.1.0-TODO-274);
+    - `EDI_FUZZ` (adds `fuzz/` once that directory exists, in the layout `nightly.yml` expects);
+    - `EDI_FULL_CORE` (the whole shared list as one object library, CI only).
+  - `smoke/test_core_helpers.cpp` (target `test_smoke`, header-only, so it compiles no `R/EDI/src` file) passes
+    3 of 3 under gcc, and under clang with `-DEDI_SANITIZE=address,undefined`. A clang configure with
+    `-DEDI_FUZZ=ON` succeeds with no harnesses.
+  - The LOC badge counts `cpp_tests/` as tests and skips `third_party/`. `.gitattributes` marks Catch2 as
+    vendored.
+- [x] TODO-3: Target A (optimizer edge cases). Done 2026-11-29 (agent): `cpp_tests/optimizer/` (target
+  `test_optimizer`, header-only).
+  - Six cases cover all five scenarios:
+    - a stall away from the tolerance is not converged, while a badly scaled fit that ends at the optimum is;
+    - a non-descent Newton step is refused, and the wrapper falls back to L-BFGS;
+    - two boundary optima: complete separation, and a hard domain wall;
+    - non-finite input: NaN and +Inf at the start, NaN gradient, NaN Hessian, NaN past a cliff mid-run, and a
+      Hessian that turns NaN mid-run;
+    - the gradient-tolerance stop vs the iteration-cap stop, for Newton and for L-BFGS.
+  - It found two L-BFGS defects, filed as v1.0.7-TODO-207 and pinned as `[!shouldfail]` cases:
+    - converged with an infinite objective;
+    - a NaN start runs to the cap and reports it as a cap.
+- [x] TODO-4: Target B (Cox descent guard and backward sum). Done 2026-11-29 (agent): `cpp_tests/cox/` (target
+  `test_cox`). The test includes `fast_coxph_regression.cpp`, whose internals are in an anonymous namespace; that is
+  the target's one `R/EDI/src` file.
+  - Against hand-worked Breslow values and a long-double reference, it checks:
+    - all ties, plus tied death and censoring at one time;
+    - a single event, with rows out of time order;
+    - an empty risk set at the last time: censored only, a lone death, and no events at all;
+    - the backward sum when one subject dominates (eta = 160);
+    - a monotone likelihood, where the returned `neg_ll` must belong to the returned beta.
+  - The fits are checked with both optimizers. 162 assertions, all passing.
+  - Not covered: a test that forces patch 08's guard to reject a candidate step. No tiny data set was found that
+    makes the step-halving accept an increase.
+- [x] TODO-5: Target C (ASan/UBSan build; 2-3 fuzz harnesses with a crash corpus). Done 2026-11-29 (agent):
+  - Harnesses `cpp_tests/fuzz/coxph.cpp` and `logistic_regression.cpp`, with shared decoding in `fuzz_input.h` and
+    32 minimized seeds each in `fuzz/corpus/<name>/`. Both run the time-boxed 60 s.
+    - `logistic_regression`: clean (42k runs).
+    - `coxph`: converged with NaN coefficients on non-finite covariates. Filed as v1.0.7-TODO-208; its crash input
+      joins the corpus once that is fixed. With finite covariates only it was clean (315k runs).
+  - Smoke, A and B pass under clang `-DEDI_SANITIZE=address,undefined`: 17 CTest cases, all passing.
 - [ ] TODO-6: CI job; promote it to a required check after a green streak.
+  - Status 2026-11-29 (agent): job written, `.github/workflows/cpp-tests.yml` (passes actionlint; both CMake
+    configurations checked locally, configure only). Two jobs on pushes to main and PRs that touch `R/EDI/src/**`,
+    `cpp_tests/**` or `python/cmake/**`:
+    - `build` (gcc, `-DEDI_FULL_CORE=ON`, ctest);
+    - `sanitize` (clang, ASan/UBSan, ctest, then 60 s per fuzz harness with the committed corpus replayed first).
+  - First blocker cleared: v1.0.7-TODO-208, the crash the Cox harness found within a second, is fixed.
+  - Left: the first run green on GitHub (the full-core build has never been compiled locally, by the compile
+    rule), then promotion to a required check after a few weeks green. Promotion needs the path filter dropped
+    or an always-run gate first, or the required check stays "Expected" on PRs it skips.
 - [x] TODO-7: File Phase 2 (design-draw thread determinism, `RNG.h` vectors) as a v1.1.0 TODO next to TODO-48. Done 2026-11-10: `release_v1_1_0.md` TODO-193, target 1 of `../v1_1_0/native_cpp_tests_v1_1_0.md`.

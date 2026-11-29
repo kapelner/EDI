@@ -79,7 +79,7 @@ the boundary subject is unbounded and the inverse Fisher information treats
 that direction as known, so the Wald standard error is too small (null
 simulations with five covariates: Wald size about 0.17 in boundary fits and
 0.05 in interior ones; \code{glm(family = binomial(link = "log"))} behaves
-the same). The object warns once (\code{edi_wald_mle_boundary_unavailable},
+the same). Every call that returns that NA warns once (\code{edi_wald_mle_boundary_unavailable},
 fields \code{testing_type}, \code{substitute = "lik_ratio"}, \code{reason},
 \code{n_on_boundary}) and points to the likelihood-ratio test and interval
 (\code{set_testing_type("lik_ratio")}). The estimate, its standard error and

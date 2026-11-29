@@ -83,13 +83,13 @@ test_that("CondPoissonOneLik pairs-only fallback has a real likelihood spec matc
 		full = glm(f_full, family = binomial, data = d2)
 		null = glm(f_null, family = binomial, data = d2)
 		an = anova(null, full, test = "Rao"); an_lr = anova(null, full, test = "LRT")
-		expect_equal(inf$compute_score_two_sided_pval_generic(delta = 0), an[2, "Pr(>Chi)"], tolerance = 1e-5)
-		expect_equal(inf$compute_lik_ratio_two_sided_pval_generic(delta = 0), an_lr[2, "Pr(>Chi)"], tolerance = 1e-5)
+		expect_equal(inf$.__enclos_env__$private$compute_score_two_sided_pval_generic(delta = 0), an[2, "Pr(>Chi)"], tolerance = 1e-5)
+		expect_equal(inf$.__enclos_env__$private$compute_lik_ratio_two_sided_pval_generic(delta = 0), an_lr[2, "Pr(>Chi)"], tolerance = 1e-5)
 		# the returned (conservative) value is max(model, design Wald) and is finite
 		inf$set_testing_type("score")
 		p_cons = expect_no_warning(inf$compute_asymp_two_sided_pval(0))
 		p_w = inf$compute_wald_two_sided_pval(0)
-		expect_equal(p_cons, max(inf$compute_score_two_sided_pval_generic(delta = 0), p_w), tolerance = 1e-8)
+		expect_equal(p_cons, max(inf$.__enclos_env__$private$compute_score_two_sided_pval_generic(delta = 0), p_w), tolerance = 1e-8)
 	}
 })
 
@@ -106,8 +106,8 @@ test_that("CondPoissonOneLik reservoir-only fallback has a real likelihood spec 
 	inf$compute_estimate()
 	skip_if(inf$.__enclos_env__$private$cached_values$KKstats$m > 0, "design drew matched pairs; reservoir-only path not exercised")
 	full = glm(y ~ w, family = poisson); null = glm(y ~ 1, family = poisson)
-	expect_equal(inf$compute_score_two_sided_pval_generic(delta = 0), anova(null, full, test = "Rao")[2, "Pr(>Chi)"], tolerance = 1e-5)
-	expect_equal(inf$compute_lik_ratio_two_sided_pval_generic(delta = 0), anova(null, full, test = "LRT")[2, "Pr(>Chi)"], tolerance = 1e-5)
+	expect_equal(inf$.__enclos_env__$private$compute_score_two_sided_pval_generic(delta = 0), anova(null, full, test = "Rao")[2, "Pr(>Chi)"], tolerance = 1e-5)
+	expect_equal(inf$.__enclos_env__$private$compute_lik_ratio_two_sided_pval_generic(delta = 0), anova(null, full, test = "LRT")[2, "Pr(>Chi)"], tolerance = 1e-5)
 })
 
 test_that("a conservative-rule substitution of Wald for an unavailable model test is flagged, not silent", {

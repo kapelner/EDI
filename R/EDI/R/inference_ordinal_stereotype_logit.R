@@ -950,6 +950,25 @@ NULL
 #' @template rand-compute-rand-two-sided-pval-params
 NULL
 
+#' @R6method InferenceOrdinalStereotypeLogitRegr$compute_estimate_with_bootstrap_weights
+#' @description Recomputes the treatment estimate under subject/block resampling
+#'   weights, used by the nonparametric- and Bayesian-bootstrap machinery; see
+#'   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
+#'   Rather than refitting the reduced-rank stereotype model with weights, this
+#'   calls \code{weighted_ordinal_bootstrap_surrogate_fit()}, a fast weighted
+#'   ordinal-logistic surrogate fit on the design columns kept by the full fit, as
+#'   an approximation to the weighted stereotype likelihood; the surrogate does not
+#'   re-estimate the category scores. No standard error is computed (the standard
+#'   error is always \code{NA}). A failed or implausibly large (absolute value
+#'   above 10) surrogate coefficient is recorded as a non-estimable replicate and
+#'   returns \code{NA}.
+#' @param subject_or_block_weights Numeric vector of resampling weights, one per
+#'   subject or resampling block.
+#' @param estimate_only Accepted for interface compatibility; no standard error is
+#'   computed.
+#' @return The weighted treatment coefficient, or \code{NA_real_} on failure.
+NULL
+
 OrdinalContinuationRatioLikelihoodSource = list(
 	public = list(
 		# @description Initialize inference for the continuation-ratio ordinal
@@ -1345,4 +1364,62 @@ NULL
 
 #' @R6method InferenceOrdinalContRatioRegr$compute_rand_two_sided_pval
 #' @template rand-compute-rand-two-sided-pval-params
+NULL
+
+#' @R6method InferenceOrdinalContRatioRegr$compute_estimate_with_bootstrap_weights
+#' @description Recomputes the continuation-ratio treatment estimate under
+#'   subject/block resampling weights, used by the nonparametric- and
+#'   Bayesian-bootstrap machinery; see
+#'   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
+#'   Refits the same continuation-ratio likelihood as the unweighted estimator
+#'   (\code{fast_continuation_ratio_regression_weighted_cpp()}), copying each
+#'   subject's weight onto all of that subject's augmented binary rows and
+#'   warm-starting from the previous fit. No standard error is computed (the
+#'   standard error and degrees of freedom are always \code{NA}); if the weighted
+#'   fit fails the estimate is \code{NA}.
+#' @param subject_or_block_weights Numeric vector of resampling weights, one per
+#'   subject or resampling block.
+#' @param estimate_only Accepted for interface compatibility; no standard error is
+#'   computed.
+#' @return The weighted treatment coefficient, or \code{NA_real_} on failure.
+NULL
+
+# DECISION-v1.1.0-TODO-272h: this class's constructor comes from a component or abstract
+# parent documented on another page, so its arguments are documented here too.
+#' @R6method InferenceOrdinalStereotypeLogitRegr$initialize
+#' @description Initialize inference for the stereotype logit model; see \code{\link[EDI:InferenceOrdi
+#'   nalStereotypeLogitRegr]{InferenceOrdinalStereotypeLogitRegr}} for the model form. Does
+#'   not fit the model; the fit is deferred to the first call that needs it (for example
+#'   \code{compute_estimate()}).
+#' @param des_obj A completed \code{Design} object with an ordinal, uncensored response.
+#' @param verbose Whether to print progress messages. Default \code{FALSE}.
+#' @param harden Whether to apply robustness measures (default \code{TRUE}): QR-based rank reduction of
+#'   the design matrix, correlation-threshold column dropping and fallback fits; see
+#'   \code{\link[EDI:Inference]{Inference}}.
+#' @param model_formula Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+#'   the design object is used and its pre-computed design matrix is reused. If a formula
+#'   is provided, a new design matrix is constructed from the design's imputed covariates.
+#' @param smart_cold_start_default Whether to use smart cold start values by default for the model fit. \code{NULL}
+#'   (default) consults the global cold-start dispatch policy.
+#' @return A new \code{InferenceOrdinalStereotypeLogitRegr} object.
+NULL
+
+# DECISION-v1.1.0-TODO-272h: this class's constructor comes from a component or abstract
+# parent documented on another page, so its arguments are documented here too.
+#' @R6method InferenceOrdinalContRatioRegr$initialize
+#' @description Initialize inference for the continuation-ratio ordinal regression model; see
+#'   \code{\link[EDI:InferenceOrdinalContRatioRegr]{InferenceOrdinalContRatioRegr}} for the
+#'   model form. Does not fit the model; the fit is deferred to the first call that needs
+#'   it (for example \code{compute_estimate()}).
+#' @param des_obj A completed \code{Design} object with an ordinal, uncensored response.
+#' @param verbose Whether to print progress messages. Default \code{FALSE}.
+#' @param harden Whether to apply robustness measures (default \code{TRUE}): QR-based rank reduction of
+#'   the design matrix, correlation-threshold column dropping and fallback fits; see
+#'   \code{\link[EDI:Inference]{Inference}}.
+#' @param model_formula Optional formula for covariate adjustment. If \code{NULL} (default), the formula from
+#'   the design object is used and its pre-computed design matrix is reused. If a formula
+#'   is provided, a new design matrix is constructed from the design's imputed covariates.
+#' @param smart_cold_start_default Whether to use smart cold start values by default for the model fit. \code{NULL}
+#'   (default) consults the global cold-start dispatch policy.
+#' @return A new \code{InferenceOrdinalContRatioRegr} object.
 NULL

@@ -678,6 +678,24 @@ SurvivalDepCensTransformSource = list(
 				private$cached_values$likelihood_test_context = list(X = attempt$X)
 			} else {
 				private$cached_values$likelihood_test_context = NULL
+				# v1.0.7-TODO-201: when the design fits the log-times of the censored
+				# (or of the dead) subjects exactly, e.g. administrative censoring at one
+				# time in one arm, that sub-model's scale has no positive MLE: the
+				# likelihood rises without bound as its sigma -> 0, so no start can
+				# converge. Name that reason instead of model_fit_unavailable. Only a
+				# label: it is checked after every fit already failed.
+				log_y = log(as.numeric(private$y))
+				for (status in c(0, 1)) {
+					rows = which(as.numeric(private$dead) == status)
+					if (!length(rows)) next
+					res = tryCatch(stats::lm.fit(X_full[rows, , drop = FALSE], log_y[rows])$residuals,
+						error = function(e) NULL)
+					if (!is.null(res) && all(is.finite(res)) && max(abs(res)) <= 1e-8 * max(1, abs(log_y[rows]))) {
+						private$cached_values$generate_mod_nonestimable_reason = if (status == 0)
+							"dep_cens_censoring_times_fit_exactly" else "dep_cens_event_times_fit_exactly"
+						break
+					}
+				}
 			}
 			attempt$fit
 		},

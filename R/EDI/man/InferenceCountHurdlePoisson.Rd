@@ -252,20 +252,18 @@ Mullahy, J. (1986). "Specification and Testing of Some
     \item \href{#method-InferenceCountHurdlePoisson-compute_estimate}{\code{InferenceCountHurdlePoisson$compute_estimate()}}
     \item \href{#method-InferenceCountHurdlePoisson-compute_asymp_confidence_interval}{\code{InferenceCountHurdlePoisson$compute_asymp_confidence_interval()}}
     \item \href{#method-InferenceCountHurdlePoisson-compute_asymp_two_sided_pval}{\code{InferenceCountHurdlePoisson$compute_asymp_two_sided_pval()}}
+    \item \href{#method-InferenceCountHurdlePoisson-compute_estimate_with_bootstrap_weights}{\code{InferenceCountHurdlePoisson$compute_estimate_with_bootstrap_weights()}}
+    \item \href{#method-InferenceCountHurdlePoisson-compute_jackknife_estimate}{\code{InferenceCountHurdlePoisson$compute_jackknife_estimate()}}
+    \item \href{#method-InferenceCountHurdlePoisson-compute_jackknife_bias_estimate}{\code{InferenceCountHurdlePoisson$compute_jackknife_bias_estimate()}}
+    \item \href{#method-InferenceCountHurdlePoisson-compute_jackknife_std_error}{\code{InferenceCountHurdlePoisson$compute_jackknife_std_error()}}
+    \item \href{#method-InferenceCountHurdlePoisson-compute_jackknife_wald_two_sided_pval}{\code{InferenceCountHurdlePoisson$compute_jackknife_wald_two_sided_pval()}}
+    \item \href{#method-InferenceCountHurdlePoisson-compute_jackknife_wald_confidence_interval}{\code{InferenceCountHurdlePoisson$compute_jackknife_wald_confidence_interval()}}
+    \item \href{#method-InferenceCountHurdlePoisson-compute_bootstrap_two_sided_pval}{\code{InferenceCountHurdlePoisson$compute_bootstrap_two_sided_pval()}}
+    \item \href{#method-InferenceCountHurdlePoisson-compute_bayesian_bootstrap_two_sided_pval}{\code{InferenceCountHurdlePoisson$compute_bayesian_bootstrap_two_sided_pval()}}
     \item \href{#method-InferenceCountHurdlePoisson-clone}{\code{InferenceCountHurdlePoisson$clone()}}
   }
 }
-\if{html}{\out{<details><summary>+ inherited public methods from InferenceCountZeroAugmentedPoissonAbstract</summary>
-<ul>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_estimate_with_bootstrap_weights()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_jackknife_bias_estimate()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_jackknife_estimate()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_jackknife_std_error()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_jackknife_wald_confidence_interval()</code></li>
-  <li><code>InferenceCountZeroAugmentedPoissonAbstract$compute_jackknife_wald_two_sided_pval()</code></li>
-</ul>
-</details>
-<details><summary>+ inherited public methods from Inference</summary>
+\if{html}{\out{<details><summary>+ inherited public methods from Inference</summary>
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
@@ -326,7 +324,6 @@ Mullahy, J. (1986). "Specification and Testing of Some
 <ul>
   <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-approximate_bayesian_bootstrap_distribution_beta_hat_T'><code>InferenceBayesianBootstrap$approximate_bayesian_bootstrap_distribution_beta_hat_T()</code></a></li>
   <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-compute_bayesian_bootstrap_confidence_interval'><code>InferenceBayesianBootstrap$compute_bayesian_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-compute_bayesian_bootstrap_two_sided_pval'><code>InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_ci_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_ci_types()</code></a></li>
   <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_pval_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_pval_types()</code></a></li>
 </ul>
@@ -349,7 +346,6 @@ Mullahy, J. (1986). "Specification and Testing of Some
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_m_out_of_n_bootstrap_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-approximate_subsampling_distribution_beta_hat_T'><code>InferenceNonParamBootstrap$approximate_subsampling_distribution_beta_hat_T()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_bootstrap_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_confidence_interval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_m_out_of_n_bootstrap_two_sided_pval'><code>InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceNonParamBootstrap.html#method-InferenceNonParamBootstrap-compute_subsampling_confidence_interval'><code>InferenceNonParamBootstrap$compute_subsampling_confidence_interval()</code></a></li>
@@ -515,6 +511,269 @@ resampling paths.}
     \describe{
       \item{\code{delta}}{The null treatment effect under the current estimand
 (default 0).}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountHurdlePoisson-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountHurdlePoisson-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceCountHurdlePoisson$compute_estimate_with_bootstrap_weights()}}{
+  Refits the zero-augmented count model (zero-inflated Poisson,
+  zero-inflated negative binomial, or hurdle Poisson, according to the
+  class) with subject/block-level weights (Bayesian-bootstrap or
+  nonparametric-bootstrap draw weights, expanded to row level via
+  \code{private$expand_subject_or_block_weights_to_row_weights()}) via
+  \pkg{glmmTMB}, and returns the reweighted count-part treatment
+  coefficient (the log rate ratio). Requires the \pkg{glmmTMB} package;
+  errors if unavailable. Unless \code{estimate_only} is \code{TRUE}, the
+  model-based standard error of the weighted treatment coefficient is
+  cached for the studentized Bayesian-bootstrap variants. A weighted
+  design that is unusable, has an unidentified or non-finite count-part
+  treatment effect, or whose fit fails or lacks a treatment coefficient
+  is cached as nonestimable and returns \code{NA}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountHurdlePoisson$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Bootstrap weights at the subject or block level.}
+      \item{\code{estimate_only}}{If \code{TRUE}, skip the standard-error extraction and
+compute only the weighted point estimate.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The reweighted count-part treatment coefficient, or \code{NA_real_}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountHurdlePoisson-compute_jackknife_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountHurdlePoisson-compute_jackknife_estimate}{}}}
+\subsection{\code{InferenceCountHurdlePoisson$compute_jackknife_estimate()}}{
+  Report that the jackknife estimate is unavailable for zero-augmented (hurdle and
+  zero-inflated) count fits, because delete-one refits of these mixture models are unstable. No
+  refits are run; this override signals the unsupported-procedure condition (reason
+  \code{"zero_augmented_poisson_jackknife_not_supported"}). See
+  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the contract of the
+  supported jackknife.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountHurdlePoisson$compute_jackknife_estimate(unit = "auto")}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{unit}}{Deletion unit; ignored here because no refits are run. Default \code{"auto"}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{NA_real_}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountHurdlePoisson-compute_jackknife_bias_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountHurdlePoisson-compute_jackknife_bias_estimate}{}}}
+\subsection{\code{InferenceCountHurdlePoisson$compute_jackknife_bias_estimate()}}{
+  Report that the jackknife bias estimate is unavailable for zero-augmented (hurdle and
+  zero-inflated) count fits, because delete-one refits of these mixture models are
+  unstable. No refits are run; this override signals the unsupported-procedure condition
+  (reason \code{"zero_augmented_poisson_jackknife_not_supported"}). See
+  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the contract of the
+  supported jackknife.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountHurdlePoisson$compute_jackknife_bias_estimate(unit = "auto")}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{unit}}{Deletion unit; ignored here because no refits are run. Default \code{"auto"}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{NA_real_}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountHurdlePoisson-compute_jackknife_std_error"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountHurdlePoisson-compute_jackknife_std_error}{}}}
+\subsection{\code{InferenceCountHurdlePoisson$compute_jackknife_std_error()}}{
+  Report that the jackknife standard error is unavailable for zero-augmented (hurdle and
+  zero-inflated) count fits, because delete-one refits of these mixture models are
+  unstable. No refits are run; this override signals the unsupported-procedure condition
+  (reason \code{"zero_augmented_poisson_jackknife_not_supported"}). See
+  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the contract of the
+  supported jackknife.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountHurdlePoisson$compute_jackknife_std_error(unit = "auto")}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{unit}}{Deletion unit; ignored here because no refits are run. Default \code{"auto"}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{NA_real_}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountHurdlePoisson-compute_jackknife_wald_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountHurdlePoisson-compute_jackknife_wald_two_sided_pval}{}}}
+\subsection{\code{InferenceCountHurdlePoisson$compute_jackknife_wald_two_sided_pval()}}{
+  Report that the jackknife Wald two-sided p-value is unavailable for zero-augmented
+  (hurdle and zero-inflated) count fits, because delete-one refits of these mixture models
+  are unstable. No refits are run; this override signals the unsupported-procedure
+  condition (reason \code{"zero_augmented_poisson_jackknife_not_supported"}). See
+  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the contract of the
+  supported jackknife.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountHurdlePoisson$compute_jackknife_wald_two_sided_pval(
+  delta = 0,
+  unit = "auto"
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{Null treatment-effect value; ignored here. Default 0.}
+      \item{\code{unit}}{Deletion unit; ignored here because no refits are run. Default \code{"auto"}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{NA_real_}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountHurdlePoisson-compute_jackknife_wald_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountHurdlePoisson-compute_jackknife_wald_confidence_interval}{}}}
+\subsection{\code{InferenceCountHurdlePoisson$compute_jackknife_wald_confidence_interval()}}{
+  Report that the jackknife Wald confidence interval is unavailable for zero-augmented
+  (hurdle and zero-inflated) count fits, because delete-one refits of these mixture models
+  are unstable. No refits are run; this override signals the unsupported-procedure
+  condition (reason \code{"zero_augmented_poisson_jackknife_not_supported"}). See
+  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the contract of the
+  supported jackknife.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountHurdlePoisson$compute_jackknife_wald_confidence_interval(
+  alpha = 0.05,
+  unit = "auto"
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{Significance level, used only to label the returned interval. Default 0.05.}
+      \item{\code{unit}}{Deletion unit; ignored here because no refits are run. Default \code{"auto"}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A length-2 numeric vector of \code{NA} named by the \code{alpha / 2} and \code{1 - alpha / 2} percentages.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountHurdlePoisson-compute_bootstrap_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountHurdlePoisson-compute_bootstrap_two_sided_pval}{}}}
+\subsection{\code{InferenceCountHurdlePoisson$compute_bootstrap_two_sided_pval()}}{
+  Nonparametric-bootstrap two-sided p-value; see
+  \code{\link[EDI:InferenceNonParamBootstrap]{InferenceNonParamBootstrap}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountHurdlePoisson$compute_bootstrap_two_sided_pval(
+  delta = 0,
+  B = 501,
+  type = NULL,
+  na.rm = TRUE,
+  show_progress = TRUE,
+  min_number_usable_samples = 5L,
+  min_fraction_usable_samples = 0.95,
+  reimpute_missing_vals_each_resample = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{Null treatment-effect value. Default 0.}
+      \item{\code{B}}{Number of bootstrap replicates. Default 501.}
+      \item{\code{type}}{Bootstrap p-value type; \code{"bca"} is not supported here
+(it needs jackknife refits) and returns \code{NA}.}
+      \item{\code{na.rm}}{Whether to drop non-finite replicates. Default \code{TRUE}.}
+      \item{\code{show_progress}}{A flag indicating whether a progress bar should be displayed.}
+      \item{\code{min_number_usable_samples}}{Minimum number of finite replicates. Default 5.}
+      \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B} replicates that must
+be finite when \code{na.rm = TRUE}. Default 0.95; below it the p-value is \code{NA} with reason
+\code{"bootstrap_too_few_valid_replicates_fraction"}. \code{0} turns the check off.}
+      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
+(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
+resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountHurdlePoisson-compute_bayesian_bootstrap_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountHurdlePoisson-compute_bayesian_bootstrap_two_sided_pval}{}}}
+\subsection{\code{InferenceCountHurdlePoisson$compute_bayesian_bootstrap_two_sided_pval()}}{
+  Bayesian-bootstrap two-sided p-value; see
+  \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountHurdlePoisson$compute_bayesian_bootstrap_two_sided_pval(
+  delta = 0,
+  B = 501,
+  type = NULL,
+  na.rm = TRUE,
+  show_progress = TRUE,
+  min_number_usable_samples = 5L,
+  weighting_unit_type = NULL,
+  min_fraction_usable_samples = 0.95
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{Null treatment-effect value. Default 0.}
+      \item{\code{B}}{Number of bootstrap replicates. Default 501.}
+      \item{\code{type}}{Bootstrap p-value type; \code{"bca"} is not supported here
+(it needs jackknife refits) and returns \code{NA}.}
+      \item{\code{na.rm}}{Whether to drop non-finite replicates. Default \code{TRUE}.}
+      \item{\code{show_progress}}{A flag indicating whether a progress bar should be displayed.}
+      \item{\code{min_number_usable_samples}}{Minimum number of finite replicates. Default 5.}
+      \item{\code{weighting_unit_type}}{Weighting unit; see
+\code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.}
+      \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B} replicates that must
+be finite when \code{na.rm = TRUE}. Default 0.95; below it the p-value is \code{NA} with reason
+\code{"bootstrap_too_few_valid_replicates_fraction"}. \code{0} turns the check off.}
     }
     \if{html}{\out{</div>}}
   }

@@ -25,8 +25,10 @@ cox_partial_likelihood_reduce_covariates = function(w, y, X_covars) {
 		return(matrix(numeric(0), nrow = nrow(X_covars), ncol = 0))
 	}
 	full_design = cbind(w = w, X_covars)
-	reduced = drop_linearly_dependent_cols(full_design)
-	X_keep = reduced$M
+	# v1.0.7-TODO-199: shared kernel, treatment required. The baseline hazard
+	# absorbs a constant, so the intercept is implicit: a covariate set summing to
+	# a constant (both dummies of a factor) is dropped too.
+	X_keep = edi_reduce_preserve_cols(full_design, 1L, implicit_intercept = TRUE)$X
 	if (ncol(X_keep) == 0) {
 		return(matrix(numeric(0), nrow = nrow(full_design), ncol = 0))
 	}
@@ -192,14 +194,15 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		"StratifiedCoxPartialLikelihood"
 	),
 	public = list(
-		#' @description Uses the shared randomization two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceRand]{InferenceRand}}. Pinned from
-		#'   \code{InferenceRand} for the same traced reason as
-		#'   \code{InferenceSurvivalCoxPHRegr} (see that factory call's comment):
-		#'   \code{InferenceRandCI}'s richer override calls \code{super$...()},
-		#'   which resolves against \code{Inference} once flattened, and its only
-		#'   other behavior is an incidence-only Zhang special case that never
-		#'   applies to survival data.
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}. Pinned from
+		#   \code{InferenceRand} for the same traced reason as
+		#   \code{InferenceSurvivalCoxPHRegr} (see that factory call's comment):
+		#   \code{InferenceRandCI}'s richer override calls \code{super$...()},
+		#   which resolves against \code{Inference} once flattened, and its only
+		#   other behavior is an incidence-only Zhang special case that never
+		#   applies to survival data.
 		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize stratified Cox proportional-hazards inference and
 		#'   prepare the partial-likelihood fit used by

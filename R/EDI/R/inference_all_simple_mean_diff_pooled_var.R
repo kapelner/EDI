@@ -57,7 +57,10 @@ SimpleMeanDifferencePooledVarSource = list(
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
 			}
 			pooled_stats = private$compute_direct_pooled_t_components()
-			if (!is.finite(pooled_stats$estimate) || !is.finite(pooled_stats$se) || pooled_stats$se <= 0) return(c(NA_real_, NA_real_))
+			# v1.0.7-TODO-183: an NA interval says why, on every call.
+			if (!is.finite(pooled_stats$estimate) || !is.finite(pooled_stats$se) || pooled_stats$se <= 0) {
+				return(edi_wald_na_explained(self, private, pooled_stats$estimate, pooled_stats$se, alpha = alpha, df = pooled_stats$df))
+			}
 			critical_val = stats::qt(1 - alpha / 2, df = pooled_stats$df)
 			ci = c(pooled_stats$estimate - critical_val * pooled_stats$se, pooled_stats$estimate + critical_val * pooled_stats$se)
 			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
@@ -77,7 +80,9 @@ SimpleMeanDifferencePooledVarSource = list(
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}
 			pooled_stats = private$compute_direct_pooled_t_components()
-			if (!is.finite(pooled_stats$estimate) || !is.finite(pooled_stats$se) || pooled_stats$se <= 0) return(NA_real_)
+			if (!is.finite(pooled_stats$estimate) || !is.finite(pooled_stats$se) || pooled_stats$se <= 0) {
+				return(edi_wald_na_explained(self, private, pooled_stats$estimate, pooled_stats$se, df = pooled_stats$df))
+			}
 			t_stat = (pooled_stats$estimate - delta) / pooled_stats$se
 			2 * stats::pt(-abs(t_stat), df = pooled_stats$df)
 		},

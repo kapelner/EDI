@@ -47,21 +47,21 @@ repo_root="$(git rev-parse --show-toplevel)"
 # testthat_bulk/ fixtures dwarf the actual package source in the R row and
 # make the badge/table misleading about how big the shipped package is.
 other_dirs=(
-	R/package_tests R/EDI/tests python/tests
+	R/package_tests R/EDI/tests python/tests cpp_tests
 	R/benchmark
 	python/benchmark python/benchmarks
 	scripts
 )
 other_match_d="($(IFS='|'; echo "${other_dirs[*]}"))"
 
-code_cloc_cmd='cloc --vcs=git --include-lang="R,Python,C,C++,C/C++ Header" --exclude-ext="Rd,rd" --fullpath --not-match-d="'"$other_match_d"'" .'
+code_cloc_cmd='cloc --vcs=git --include-lang="R,Python,C,C++,C/C++ Header" --exclude-ext="Rd,rd" --exclude-dir=third_party --fullpath --not-match-d="'"$other_match_d"'" .'
 code_cloc_json="$(cd "$repo_root" && cloc --json --quiet --vcs=git \
-	--include-lang="R,Python,C,C++,C/C++ Header" --exclude-ext="Rd,rd" \
+	--include-lang="R,Python,C,C++,C/C++ Header" --exclude-ext="Rd,rd" --exclude-dir=third_party \
 	--fullpath --not-match-d="$other_match_d" .)"
 
-other_cloc_cmd='cloc --vcs=git --include-lang="R,Python,C,C++,C/C++ Header" --exclude-ext="Rd,rd" --fullpath --match-d="'"$other_match_d"'" .'
+other_cloc_cmd='cloc --vcs=git --include-lang="R,Python,C,C++,C/C++ Header" --exclude-ext="Rd,rd" --exclude-dir=third_party --fullpath --match-d="'"$other_match_d"'" .'
 other_cloc_json="$(cd "$repo_root" && cloc --json --quiet --vcs=git \
-	--include-lang="R,Python,C,C++,C/C++ Header" --exclude-ext="Rd,rd" \
+	--include-lang="R,Python,C,C++,C/C++ Header" --exclude-ext="Rd,rd" --exclude-dir=third_party \
 	--fullpath --match-d="$other_match_d" .)"
 
 # "45.2k" rather than exact digits: fits shields.io's compact pill next to

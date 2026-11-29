@@ -250,8 +250,9 @@ InferenceContinQuantileRegr = define_inference_class(
 		"Wald"
 	),
 	public = list(
-		#' @description Uses the shared randomization two-sided p-value contract; see
-		#'   \code{\link[EDI:InferenceRand]{InferenceRand}}.
+		# Pinned, not a function literal: a `#'` block here would land on the next method's section.
+		# @description Uses the shared randomization two-sided p-value contract; see
+		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
 		compute_rand_two_sided_pval = InferenceRand$public_methods$compute_rand_two_sided_pval,
 				
 		#' @description Initialize a quantile-regression inference object for a
@@ -356,8 +357,8 @@ InferenceContinQuantileRegr = define_inference_class(
 )
 
 # `self` (v1.0.7-TODO-181): when given, an NA result warns with the recorded reason
-# (every call, silent inside resampling) instead of being silent. Only
-# InferenceContinQuantileRegr passes it so far.
+# (every call, silent inside resampling) instead of being silent. Both quantile
+# classes pass it (InferencePropQuantileRegr since v1.0.7-TODO-183).
 quantile_regr_estimate = function(private, estimate_only, self = NULL) {
 	private$shared(estimate_only = estimate_only)
 	est = private$cached_values$beta_hat_T
@@ -372,9 +373,12 @@ quantile_regr_wald_ci = function(private, alpha, self = NULL) {
 		assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
 	}
 	private$shared()
-	ci = private$compute_z_or_t_ci_from_s_and_df(alpha)
+	# v1.0.7-TODO-183: checked first, so the warning names the quantile fit's reason.
+	ci = if (is.null(self) || edi_wald_inputs_usable(private$cached_values$beta_hat_T, private$cached_values$s_beta_hat_T)) {
+		private$compute_z_or_t_ci_from_s_and_df(alpha)
+	} else NA_real_
 	if (!is.null(self) && any(!is.finite(ci))) {
-		return(edi_wald_unavailable_na(self, private, alpha = alpha, reason = quantile_regr_na_reason(private), once = FALSE))
+		return(edi_wald_unavailable_na(self, private, alpha = alpha, reason = quantile_regr_na_reason(private)))
 	}
 	ci
 }
@@ -384,9 +388,11 @@ quantile_regr_wald_pval = function(private, delta, self = NULL) {
 		assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 	}
 	private$shared()
-	pval = private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+	pval = if (is.null(self) || edi_wald_inputs_usable(private$cached_values$beta_hat_T, private$cached_values$s_beta_hat_T)) {
+		private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
+	} else NA_real_
 	if (!is.null(self) && !is.finite(pval)) {
-		return(edi_wald_unavailable_na(self, private, reason = quantile_regr_na_reason(private), once = FALSE))
+		return(edi_wald_unavailable_na(self, private, reason = quantile_regr_na_reason(private)))
 	}
 	pval
 }

@@ -61,13 +61,13 @@ test_that("an arm whose positive counts all equal 1 gives NA, a reason and one w
 			inf = get(cls)$new(hurdle_ones_design(y, d$x, d$w), verbose = FALSE)
 			w = tryCatch(inf$compute_estimate(), edi_hurdle_count_mle_not_finite_warning = function(w) w)
 			expect_s3_class(w, "edi_procedure_na_warning")
-			est = inf$compute_estimate()
+			est = suppressWarnings(inf$compute_estimate(), classes = "edi_procedure_na_warning")
 			expect_identical(w$reason, hurdle_ones_classes[[cls]])
 			expect_true(is.na(est), info = paste(cls, arm))
 			expect_identical(inf$.__enclos_env__$private$cached_values$nonestimable_reason, hurdle_ones_classes[[cls]])
 			expect_true(is.na(suppressWarnings(inf$compute_asymp_confidence_interval())[1L]), info = paste(cls, arm))
-			# the warning is not repeated on later calls
-			expect_no_warning(inf$compute_estimate())
+			# DECISION-v1.0.7-TODO-182 (a): a later call that returns the NA warns again
+			expect_warning(inf$compute_estimate(), class = "edi_procedure_na_warning")
 		}
 	}
 	# the untouched data still fit, and match pscl

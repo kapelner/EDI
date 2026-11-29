@@ -59,8 +59,9 @@ test_that("sequential restrictions survive aliases, lazy loading, and clones", {
 	des = make_sequential_bootstrap_policy_design("DesignSeqOneByOneKK14", "incidence")
 	inf = InferenceIncidKKGCompRiskRatio$new(des)
 	inf$num_cores = 1L
+	# The *_generic aliases are private (DECISION-v1.1.0-TODO-272f); only the public entry points are wrapped.
+	expect_null(inf$compute_bootstrap_confidence_interval_generic)
 	for (method in c("compute_bootstrap_confidence_interval",
-		"compute_bootstrap_confidence_interval_generic",
 		"approximate_bootstrap_distribution_beta_hat_T")) {
 		expect_error(inf[[method]](), "This method is not supported")
 	}
@@ -74,7 +75,6 @@ test_that("sequential restrictions survive aliases, lazy loading, and clones", {
 		expect_false(unname(copy$supports("randomization_bootstrap_ci")))
 		expect_error(copy$approximate_rand_bootstrap_distribution_beta_hat_T(), "This method is not supported")
 		expect_error(copy$compute_rand_bootstrap_confidence_interval(), "This method is not supported")
-		expect_error(copy$compute_bootstrap_confidence_interval_generic(), "This method is not supported")
 		expect_error(copy$approximate_bootstrap_distribution_beta_hat_T(), "This method is not supported")
 		expect_true(bindingIsLocked("compute_bootstrap_confidence_interval", copy))
 	}
