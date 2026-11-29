@@ -260,6 +260,13 @@ Robins, J. (1986). A new approach to causal inference in
   <li><a href='../../EDI/html/InferenceIncidGCompRiskDiff.html#method-InferenceIncidGCompRiskDiff-compute_subsampling_two_sided_pval'><code>InferenceIncidGCompRiskDiff$compute_subsampling_two_sided_pval()</code></a></li>
 </ul>
 </details>
+<details><summary>+ inherited public methods from InferenceIncidKKGCompRiskDiff</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceIncidKKGCompRiskDiff.html#method-InferenceIncidKKGCompRiskDiff-compute_wald_confidence_interval'><code>InferenceIncidKKGCompRiskDiff$compute_wald_confidence_interval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceIncidKKGCompRiskDiff.html#method-InferenceIncidKKGCompRiskDiff-compute_wald_two_sided_pval'><code>InferenceIncidKKGCompRiskDiff$compute_wald_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceIncidKKGCompRiskDiff.html#method-InferenceIncidKKGCompRiskDiff-initialize'><code>InferenceIncidKKGCompRiskDiff$initialize()</code></a></li>
+</ul>
+</details>
 <details><summary>+ inherited public methods from InferenceJackknife</summary>
 <ul>
   <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-approximate_jackknife_distribution_beta_hat_T'><code>InferenceJackknife$approximate_jackknife_distribution_beta_hat_T()</code></a></li>

@@ -65,6 +65,11 @@ inf$compute_estimate()
     \item \href{#method-InferenceContinKKRobustRegrIVWC-approximate_randomization_distribution_beta_hat_T}{\code{InferenceContinKKRobustRegrIVWC$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceContinKKRobustRegrIVWC-supports_rand_pval_for_incidence}{\code{InferenceContinKKRobustRegrIVWC$supports_rand_pval_for_incidence()}}
     \item \href{#method-InferenceContinKKRobustRegrIVWC-compute_rand_two_sided_pval}{\code{InferenceContinKKRobustRegrIVWC$compute_rand_two_sided_pval()}}
+    \item \href{#method-InferenceContinKKRobustRegrIVWC-initialize}{\code{InferenceContinKKRobustRegrIVWC$new()}}
+    \item \href{#method-InferenceContinKKRobustRegrIVWC-compute_estimate}{\code{InferenceContinKKRobustRegrIVWC$compute_estimate()}}
+    \item \href{#method-InferenceContinKKRobustRegrIVWC-compute_asymp_confidence_interval}{\code{InferenceContinKKRobustRegrIVWC$compute_asymp_confidence_interval()}}
+    \item \href{#method-InferenceContinKKRobustRegrIVWC-compute_asymp_two_sided_pval}{\code{InferenceContinKKRobustRegrIVWC$compute_asymp_two_sided_pval()}}
+    \item \href{#method-InferenceContinKKRobustRegrIVWC-duplicate}{\code{InferenceContinKKRobustRegrIVWC$duplicate()}}
     \item \href{#method-InferenceContinKKRobustRegrIVWC-clone}{\code{InferenceContinKKRobustRegrIVWC$clone()}}
   }
 }
@@ -72,12 +77,8 @@ inf$compute_estimate()
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
@@ -97,6 +98,16 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAbstractKKCondLogitGLMM</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKCondLogitGLMM$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAbstractKKMarginalIncid</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_estimate_with_bootstrap_weights'><code>InferenceAbstractKKMarginalIncid$compute_estimate_with_bootstrap_weights()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceAsymp</summary>
@@ -184,6 +195,8 @@ inf$compute_estimate()
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
       \item{\code{r}}{Number of randomization vectors.}
+      \item{\code{delta}}{The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
+any treatment effect at all.}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{delta}}{Null difference.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
@@ -237,6 +250,8 @@ values. Runs serially. Default \code{FALSE}.}
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
       \item{\code{r}}{Number of randomization vectors.}
+      \item{\code{delta}}{The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
+any treatment effect at all.}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{delta}}{Null difference.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
@@ -260,6 +275,167 @@ small as the observed statistic. This exact Monte Carlo p-value (Phipson and Smy
 counted twice (a seeded design's replay of it is skipped, a full enumeration's copy
 removed); see
 \code{InferenceRand$compute_rand_two_sided_pval()}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKRobustRegrIVWC-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKRobustRegrIVWC-initialize}{}}}
+\subsection{\code{InferenceContinKKRobustRegrIVWC$new()}}{
+  Initialize KK inverse-variance combined robust-regression
+  inference and prepare the matched/reservoir components used by
+  \code{\link[EDI:InferenceContinKKRobustRegrIVWC]{InferenceContinKKRobustRegrIVWC}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKRobustRegrIVWC$new(
+  des_obj,
+  model_formula = NULL,
+  method = "MM",
+  maxit = NULL,
+  acc = NULL,
+  start_with_ols = TRUE,
+  use_rcpp = TRUE,
+  verbose = FALSE,
+  smart_cold_start_default = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A DesignSeqOneByOne object (must be a KK design).}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default),
+the formula from the design object is used and its pre-computed design matrix is
+reused. If a formula is provided, a new design matrix is constructed from the
+design's imputed covariates.}
+      \item{\code{method}}{Robust-regression fitting method for `MASS::rlm`; one of `"M"` or `"MM"`.}
+      \item{\code{maxit}}{Maximum number of robust-regression iterations. If `NULL`, 100
+(a safety cap: fits stop as soon as the `acc` convergence test passes).}
+      \item{\code{acc}}{Convergence tolerance for `MASS::rlm`. If `NULL`, a
+data-adaptive default is chosen at fit time.}
+      \item{\code{start_with_ols}}{Whether to compute an OLS warm start and pass it to `MASS::rlm`
+when the fit method honors `init`. This affects the `M` path only; `MM`
+uses its own LQS-based start. Default `TRUE`.}
+      \item{\code{use_rcpp}}{Logical. If \code{TRUE} (default), use the internal Rcpp IRLS
+robust-regression kernel. Set \code{FALSE} to fall back to \pkg{MASS}.}
+      \item{\code{verbose}}{Whether to print progress messages.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart starting values for the optimizer.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKRobustRegrIVWC-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKRobustRegrIVWC-compute_estimate}{}}}
+\subsection{\code{InferenceContinKKRobustRegrIVWC$compute_estimate()}}{
+  Point estimate of the treatment effect combining a matched-pair robust
+  regression (\code{MASS::rlm} on within-pair differences) and a reservoir robust
+  regression (treatment vs. control), combined by inverse-variance weighting: the two
+  component estimates \eqn{\hat\beta_{T,\text{matched}}} and
+  \eqn{\hat\beta_{T,\text{reservoir}}} (each with its own estimated variance) are
+  combined as \eqn{\hat\beta_T = \sum_k w_k \hat\beta_{T,k} / \sum_k w_k} with
+  \eqn{w_k = 1/\widehat{\mathrm{Var}}(\hat\beta_{T,k})}; a component is dropped from the
+  combination if it is not estimable (e.g. too few observations). See
+  \code{\link[EDI:Inference]{Inference}} for the general estimate contract.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKRobustRegrIVWC$compute_estimate(estimate_only = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{Logical. If \code{TRUE}, omit only the final combined
+standard error. Component variances are still computed because inverse-variance
+weighting is required for the point estimate.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Numeric scalar treatment-effect estimate on the outcome's natural scale.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKRobustRegrIVWC-compute_asymp_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKRobustRegrIVWC-compute_asymp_confidence_interval}{}}}
+\subsection{\code{InferenceContinKKRobustRegrIVWC$compute_asymp_confidence_interval()}}{
+  Wald confidence interval for the inverse-variance-combined treatment
+  effect: \eqn{\hat\beta_T \pm t_{1-\alpha/2,\,df}\cdot \hat{se}(\hat\beta_T)}, using the
+  combined variance \eqn{1/\sum_k w_k} from \code{compute_estimate()}'s inverse-variance
+  weighting. \code{likelihood_tier = "quasi"} for this class (M/MM-estimator objective,
+  not a normalized likelihood), so only the Wald testing type is supported. See
+  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared contract.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKRobustRegrIVWC$compute_asymp_confidence_interval(alpha = 0.05)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{The confidence level in the computed confidence interval is 1 -
+\code{alpha}. The default is 0.05.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A length-2 numeric vector \code{c(lower, upper)}, or \code{NA} bounds if
+  nonestimable.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKRobustRegrIVWC-compute_asymp_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKRobustRegrIVWC-compute_asymp_two_sided_pval}{}}}
+\subsection{\code{InferenceContinKKRobustRegrIVWC$compute_asymp_two_sided_pval()}}{
+  Two-sided Wald p-value for \eqn{H_0: \beta_T = \code{delta}} vs.
+  \eqn{H_1: \beta_T \neq \code{delta}}, using the inverse-variance-combined estimate and
+  standard error from \code{compute_estimate()}. See
+  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald/asymptotic
+  semantics.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKRobustRegrIVWC$compute_asymp_two_sided_pval(delta = 0)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
+any treatment effect at all.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Numeric scalar p-value in \eqn{[0, 1]}, or \code{NA_real_} if nonestimable.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKRobustRegrIVWC-duplicate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKRobustRegrIVWC-duplicate}{}}}
+\subsection{\code{InferenceContinKKRobustRegrIVWC$duplicate()}}{
+  Duplicate the robust-regression inference object while
+  preserving the selected match-specific formulas and clearing cached fit
+  results; see \code{\link[EDI:Inference]{Inference}} for the common
+  duplication contract.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKRobustRegrIVWC$duplicate(
+  verbose = FALSE,
+  make_fork_cluster = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{verbose}}{Logical. A flag indicating whether messages should be displayed.}
+      \item{\code{make_fork_cluster}}{Logical. Whether the duplicate should be allowed to create a fork cluster.}
     }
     \if{html}{\out{</div>}}
   }

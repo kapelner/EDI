@@ -89,6 +89,10 @@ Liang, K.-Y., and Zeger, S. L. (1986). "Longitudinal Data
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
+    \item \href{#method-InferenceCountPoissonKKGEE-compute_estimate}{\code{InferenceCountPoissonKKGEE$compute_estimate()}}
+    \item \href{#method-InferenceCountPoissonKKGEE-compute_estimate_with_bootstrap_weights}{\code{InferenceCountPoissonKKGEE$compute_estimate_with_bootstrap_weights()}}
+    \item \href{#method-InferenceCountPoissonKKGEE-compute_asymp_confidence_interval}{\code{InferenceCountPoissonKKGEE$compute_asymp_confidence_interval()}}
+    \item \href{#method-InferenceCountPoissonKKGEE-compute_asymp_two_sided_pval}{\code{InferenceCountPoissonKKGEE$compute_asymp_two_sided_pval()}}
     \item \href{#method-InferenceCountPoissonKKGEE-initialize}{\code{InferenceCountPoissonKKGEE$new()}}
     \item \href{#method-InferenceCountPoissonKKGEE-clone}{\code{InferenceCountPoissonKKGEE$clone()}}
   }
@@ -97,9 +101,6 @@ Liang, K.-Y., and Zeger, S. L. (1986). "Longitudinal Data
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
@@ -194,6 +195,139 @@ Liang, K.-Y., and Zeger, S. L. (1986). "Longitudinal Data
   <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_confidence_interval'><code>InferenceRandCI$compute_rand_confidence_interval()</code></a></li>
 </ul>
 </details>}}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountPoissonKKGEE-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountPoissonKKGEE-compute_estimate}{}}}
+\subsection{\code{InferenceCountPoissonKKGEE$compute_estimate()}}{
+  Computes the GEE treatment-effect estimate
+  \eqn{\hat\beta_T}. Fits a Generalized Estimating Equations model in
+  which each \strong{cluster} is either a matched pair (2 members) or a
+  reservoir singleton (1 member) — i.e. GEE is used here purely as a way
+  to fit one marginal model jointly across matched-pair and reservoir
+  subjects while accounting for the within-pair correlation the matching
+  induces, not as a longitudinal/repeated-measures tool. For continuous,
+  count, incidence, and proportion responses, this uses an
+  \strong{exchangeable} working correlation structure; by default
+  (\code{use_rcpp = TRUE}), fitting uses an internal Rcpp GEE solver
+  (\code{gee_pairs_singletons_cpp}), falling back to \code{geepack::geeglm(...,
+  corstr = "exchangeable")} if that fails to converge or
+  \code{use_rcpp = FALSE}. \strong{Ordinal responses are the exception}:
+  \code{\link[EDI:InferenceOrdinalKKGEE]{InferenceOrdinalKKGEE}} overrides
+  this shared dispatch entirely and instead fits a proportional-odds
+  local-odds-ratio GEE via \code{multgee::ordLORgee} (there is no
+  internal Rcpp solver or \code{use_rcpp} choice for that class). Under
+  \code{harden = TRUE} (non-ordinal path only), multivariate fits
+  preserve the treatment column and retry on reduced covariate sets
+  (QR-based rank reduction and correlation-based pruning) if the full
+  model fails; a fit whose coefficient or standard error comes out
+  non-finite or implausibly extreme is treated as non-estimable rather
+  than returned.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountPoissonKKGEE$compute_estimate(estimate_only = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountPoissonKKGEE-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountPoissonKKGEE-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceCountPoissonKKGEE$compute_estimate_with_bootstrap_weights()}}{
+  Recomputes the GEE treatment estimate under subject/block
+  bootstrap weights (passed through to the underlying GEE fit as
+  observation weights), used by the Bayesian bootstrap and related
+  weighted-resampling machinery; see
+  \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
+  Always estimate-only in effect: \code{s_beta_hat_T} is left \code{NA}
+  and \code{df} is left \code{Inf} regardless of the \code{estimate_only}
+  argument, since this weighted-refit path does not compute a variance.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountPoissonKKGEE$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Row weights for the bootstrap sample.}
+      \item{\code{estimate_only}}{Present for interface parity; this method never
+computes variance components regardless of its value.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountPoissonKKGEE-compute_asymp_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountPoissonKKGEE-compute_asymp_confidence_interval}{}}}
+\subsection{\code{InferenceCountPoissonKKGEE$compute_asymp_confidence_interval()}}{
+  Computes a \eqn{1-\alpha} level confidence interval for the
+  GEE treatment-effect estimate \eqn{\hat\beta_T} (see
+  \code{$compute_estimate()} for the full model). The standard error is
+  the GEE sandwich (robust) standard error — from \code{geepack}'s
+  \code{"san.se"} when the \code{geepack} fallback path is used, or the
+  internal Rcpp solver's own robust covariance otherwise — with
+  \code{df = Inf} (a normal, not \eqn{t}, critical value), unless
+  jackknife-based Wald calibration is in effect for this class (see
+  \code{private$use_kk_gee_jackknife_wald_calibration()}), in which case
+  the interval is computed from the jackknife variance estimate instead.
+  For the binomial/logit classes (\code{InferenceIncidKKGEE},
+  \code{InferencePropKKGEE}) the interval is \code{c(NA, NA)} under
+  (quasi-)complete separation, with an \code{edi_logistic_separation_warning}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountPoissonKKGEE$compute_asymp_confidence_interval(alpha = 0.05)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{The confidence level in the computed confidence
+interval is 1 - \code{alpha}. The default is 0.05.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountPoissonKKGEE-compute_asymp_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountPoissonKKGEE-compute_asymp_two_sided_pval}{}}}
+\subsection{\code{InferenceCountPoissonKKGEE$compute_asymp_two_sided_pval()}}{
+  Computes a two-sided Wald p-value testing \eqn{H_0:
+  \beta_T = \code{delta} = 0}, from the same GEE sandwich standard error
+  used by \code{$compute_asymp_confidence_interval()} (or jackknife-based
+  calibration, if in effect for this class — see that method's
+  documentation). \strong{Only \code{delta = 0} is currently supported}:
+  a non-zero null shift is not yet implemented and raises an error (when
+  assertions are enabled) rather than testing it. For the binomial/logit
+  classes the p-value is \code{NA} under (quasi-)complete separation, with an
+  \code{edi_logistic_separation_warning} (the sandwich SE is degenerate there).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountPoissonKKGEE$compute_asymp_two_sided_pval(delta = 0)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{The null difference to test against. For any treatment
+effect at all this is set to zero (the default); non-zero values are
+not yet supported.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceCountPoissonKKGEE-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceCountPoissonKKGEE-initialize}{}}}

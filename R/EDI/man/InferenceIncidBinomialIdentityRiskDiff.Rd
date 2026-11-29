@@ -204,8 +204,11 @@ McCullagh, P., and Nelder, J. A. (1989). \emph{Generalized
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-InferenceIncidBinomialIdentityRiskDiff-compute_estimate}{\code{InferenceIncidBinomialIdentityRiskDiff$compute_estimate()}}
+    \item \href{#method-InferenceIncidBinomialIdentityRiskDiff-compute_estimate_with_bootstrap_weights}{\code{InferenceIncidBinomialIdentityRiskDiff$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceIncidBinomialIdentityRiskDiff-compute_asymp_confidence_interval}{\code{InferenceIncidBinomialIdentityRiskDiff$compute_asymp_confidence_interval()}}
     \item \href{#method-InferenceIncidBinomialIdentityRiskDiff-compute_asymp_two_sided_pval}{\code{InferenceIncidBinomialIdentityRiskDiff$compute_asymp_two_sided_pval()}}
+    \item \href{#method-InferenceIncidBinomialIdentityRiskDiff-initialize}{\code{InferenceIncidBinomialIdentityRiskDiff$new()}}
+    \item \href{#method-InferenceIncidBinomialIdentityRiskDiff-compute_lik_ratio_confidence_interval}{\code{InferenceIncidBinomialIdentityRiskDiff$compute_lik_ratio_confidence_interval()}}
     \item \href{#method-InferenceIncidBinomialIdentityRiskDiff-clone}{\code{InferenceIncidBinomialIdentityRiskDiff$clone()}}
   }
 }
@@ -228,7 +231,6 @@ McCullagh, P., and Nelder, J. A. (1989). \emph{Generalized
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-initialize'><code>Inference$initialize()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
@@ -252,7 +254,6 @@ McCullagh, P., and Nelder, J. A. (1989). \emph{Generalized
   <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_bartlett_exact_confidence_interval'><code>InferenceAsympLik$compute_lik_ratio_bartlett_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_bartlett_exact_two_sided_pval'><code>InferenceAsympLik$compute_lik_ratio_bartlett_exact_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_bartlett_two_sided_pval'><code>InferenceAsympLik$compute_lik_ratio_bartlett_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_confidence_interval'><code>InferenceAsympLik$compute_lik_ratio_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_two_sided_pval'><code>InferenceAsympLik$compute_lik_ratio_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_score_confidence_interval'><code>InferenceAsympLik$compute_score_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_score_two_sided_pval'><code>InferenceAsympLik$compute_score_two_sided_pval()</code></a></li>
@@ -377,6 +378,37 @@ bootstrap resampling paths.}
 }
 
 \if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidBinomialIdentityRiskDiff-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidBinomialIdentityRiskDiff-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceIncidBinomialIdentityRiskDiff$compute_estimate_with_bootstrap_weights()}}{
+  Refits the identity-link binomial model with subject/block-level
+  weights applied to the fitting log-likelihood (Bayesian-bootstrap or
+  nonparametric-bootstrap draw weights, expanded to row level via
+  \code{private$expand_subject_or_block_weights_to_row_weights()}) via
+  \code{\link{fast_identity_binomial_regression_weighted_cpp}}, and returns
+  the reweighted risk-difference estimate \eqn{\hat\beta_T^{(w)}}. Uses the
+  same QR column-dropping hardening and fit-reasonableness check as
+  \code{compute_estimate()}; a hardened-but-still-unreasonable fit is
+  cached as nonestimable and returns \code{NA}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidBinomialIdentityRiskDiff$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Bootstrap weights at the subject or block level.}
+      \item{\code{estimate_only}}{If TRUE, skip variance calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidBinomialIdentityRiskDiff-compute_asymp_confidence_interval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidBinomialIdentityRiskDiff-compute_asymp_confidence_interval}{}}}
 \subsection{\code{InferenceIncidBinomialIdentityRiskDiff$compute_asymp_confidence_interval()}}{
@@ -423,6 +455,68 @@ targets \code{1 - alpha} coverage.}
       \item{\code{delta}}{Null treatment-effect value under the current estimand
 (both scales coincide for this family — see the class-level
 \code{@details}).}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidBinomialIdentityRiskDiff-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidBinomialIdentityRiskDiff-initialize}{}}}
+\subsection{\code{InferenceIncidBinomialIdentityRiskDiff$new()}}{
+  Initialize inference for the identity-link binomial risk-
+  difference model \eqn{P(Y_i = 1) = \beta_0 + \beta_T W_i + X_i^\top
+  \gamma}; see \code{\link[EDI:InferenceIncidBinomialIdentityRiskDiff]{
+  InferenceIncidBinomialIdentityRiskDiff}} for the model form. Does not
+  fit the model; the fit is deferred to the first call to
+  \code{compute_estimate()} or a method that requires it.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidBinomialIdentityRiskDiff$new(
+  des_obj,
+  model_formula = NULL,
+  verbose = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A completed \code{Design} object with an incidence response.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default),
+the formula from the design object is used and its pre-computed design matrix is
+reused. If a formula is provided, a new design matrix is constructed from the
+design's imputed covariates.}
+      \item{\code{verbose}}{Whether to print progress messages.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidBinomialIdentityRiskDiff-compute_lik_ratio_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidBinomialIdentityRiskDiff-compute_lik_ratio_confidence_interval}{}}}
+\subsection{\code{InferenceIncidBinomialIdentityRiskDiff$compute_lik_ratio_confidence_interval()}}{
+  Likelihood-ratio confidence interval for \eqn{\beta_T} by test
+  inversion (find the set of \code{delta} not rejected at level
+  \code{alpha} by the likelihood-ratio test); see
+  \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}} for the shared
+  inversion contract. If the underlying root-finding fails, returns
+  \code{NA} bounds and records a likelihood-ratio procedure failure; the
+  Wald estimate, standard error and \code{is_nonestimable()} are kept
+  (unless the Wald fit itself is unusable).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidBinomialIdentityRiskDiff$compute_lik_ratio_confidence_interval(
+  alpha = 0.05
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{Two-sided miscoverage rate; the returned interval targets
+\code{1 - alpha} coverage.}
     }
     \if{html}{\out{</div>}}
   }

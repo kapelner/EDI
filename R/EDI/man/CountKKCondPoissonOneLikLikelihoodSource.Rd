@@ -7,38 +7,6 @@
 CountKKCondPoissonOneLikLikelihoodSource
 }
 \description{
-Initialize conditional-Poisson one-likelihood inference for
-  KK count designs and prepare the combined likelihood used by
-  \code{\link[EDI:InferenceCountKKCondPoissonOneLik]{InferenceCountKKCondPoissonOneLik}}.
-
-Compute the conditional-Poisson one-likelihood treatment
-  estimate by fitting the combined matched/reservoir likelihood and caching
-  the treatment log-rate coefficient for related likelihood-test methods.
-
-Recomputes the combined conditional-Poisson estimate under
-  Bayesian-bootstrap weights.
-
-Uses the shared asymptotic confidence-interval contract; see
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-
-Uses the shared asymptotic two-sided p-value contract; see
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-
-Uses the shared Wald confidence-interval contract; see
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-
-Computes a Wald two-sided p-value.
-
-Computes a design-adjusted score confidence interval.
-
-Computes a design-adjusted likelihood-ratio confidence interval.
-
-Computes a design-adjusted gradient confidence interval.
-
-Computes a design-adjusted score p-value.
-
-Computes a design-adjusted likelihood-ratio p-value.
-
-Computes a design-adjusted gradient p-value.
+Conditional-Poisson Inference for KK Designs with Combined Likelihood
 }
 \keyword{internal}

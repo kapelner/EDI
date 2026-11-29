@@ -95,18 +95,23 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 		#' @param des_obj A completed \code{Design} object with an incidence or proportion response.
 		#' @param model_formula Optional formula for covariate adjustment.
 		#' @param max_abs_reasonable_coef Cap for reasonable coefficient estimates.
+		#' @param max_abs_reasonable_treatment_coef Largest believable |treatment log odds ratio|
+		#'   (default 10). A fit whose treatment coefficient is larger is reported non-estimable
+		#'   (\code{NA}, with one warning) instead of returning a diverged estimate.
 		#' @param max_abs_reasonable_se Cap for reasonable treatment standard errors.
 		#' @param max_abs_log_sigma Cap for reasonable log random effect variance.
 		#' @param verbose Logical. Whether to print progress messages.
 		#' @param smart_cold_start_default Logical. Whether to use smart starting values for the optimizer.
 		#' @param optimization_alg Character. Optimization algorithm (default "lbfgs").
-		initialize = function(des_obj, model_formula = NULL, max_abs_reasonable_coef = 50, max_abs_reasonable_se = 10, max_abs_log_sigma = 8, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
+		initialize = function(des_obj, model_formula = NULL, max_abs_reasonable_coef = 50, max_abs_reasonable_treatment_coef = 10, max_abs_reasonable_se = 10, max_abs_log_sigma = 8, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), c("incidence", "proportion"))
 			}
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE, default = "lbfgs")
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			if (should_run_asserts()) checkmate::assertNumber(max_abs_reasonable_treatment_coef, lower = 0, finite = TRUE)
 			private$max_abs_reasonable_coef = max_abs_reasonable_coef
+			private$max_abs_reasonable_treatment_coef = max_abs_reasonable_treatment_coef
 			private$max_abs_reasonable_se = max_abs_reasonable_se
 			private$max_abs_log_sigma = max_abs_log_sigma
 			if (should_run_asserts()) {
@@ -262,8 +267,9 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 			as.numeric(se)[1L]
 		},
 		max_abs_reasonable_coef = 50,
-		# v1.0.7-TODO-145: ceiling on |treatment log odds ratio|, the one the KK
-		# conditional-logit OneLik class uses (max_abs_reasonable_coef = 10 there).
+		# v1.0.7-TODO-145: ceiling on |treatment log odds ratio|; constructor
+		# argument max_abs_reasonable_treatment_coef, same name and default (10) as
+		# InferenceIncidKKCondLogitOneLik (DECISION-v1.0.7-TODO-145).
 		max_abs_reasonable_treatment_coef = 10,
 		max_abs_reasonable_se = 10,
 		max_abs_log_sigma = 8,

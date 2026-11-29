@@ -61,6 +61,7 @@ same two bound checks.
   \itemize{
     \item \href{#method-InferenceAbstractKKCondLogitGLMM-initialize}{\code{InferenceAbstractKKCondLogitGLMM$new()}}
     \item \href{#method-InferenceAbstractKKCondLogitGLMM-compute_estimate}{\code{InferenceAbstractKKCondLogitGLMM$compute_estimate()}}
+    \item \href{#method-InferenceAbstractKKCondLogitGLMM-approximate_bootstrap_distribution_beta_hat_T}{\code{InferenceAbstractKKCondLogitGLMM$approximate_bootstrap_distribution_beta_hat_T()}}
     \item \href{#method-InferenceAbstractKKCondLogitGLMM-compute_estimate_with_bootstrap_weights}{\code{InferenceAbstractKKCondLogitGLMM$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceAbstractKKCondLogitGLMM-compute_asymp_confidence_interval}{\code{InferenceAbstractKKCondLogitGLMM$compute_asymp_confidence_interval()}}
     \item \href{#method-InferenceAbstractKKCondLogitGLMM-compute_asymp_two_sided_pval}{\code{InferenceAbstractKKCondLogitGLMM$compute_asymp_two_sided_pval()}}
@@ -255,6 +256,75 @@ same two bound checks.
       \item{\code{estimate_only}}{Logical. If TRUE, skip variance component calculations.}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceAbstractKKCondLogitGLMM-approximate_bootstrap_distribution_beta_hat_T"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceAbstractKKCondLogitGLMM-approximate_bootstrap_distribution_beta_hat_T}{}}}
+\subsection{\code{InferenceAbstractKKCondLogitGLMM$approximate_bootstrap_distribution_beta_hat_T()}}{
+  Draws a KK-matching-design-aware nonparametric bootstrap
+  distribution of the point estimate \eqn{\hat\beta_T}. If the design has
+  \strong{no} match structure yet (\code{private$has_match_structure} is
+  \code{FALSE} — e.g. a KK-capable design run in a mode where no subjects
+  ended up matched), this delegates entirely to the composing class's own
+  (non-KK) \code{super$approximate_bootstrap_distribution_beta_hat_T()}.
+  Otherwise, it uses a resampling scheme that respects the design's
+  matched-pair-plus-reservoir structure: in each of the \code{B}
+  replicates, reservoir (unmatched) subjects are resampled with
+  replacement individually, while matched pairs are resampled with
+  replacement \strong{as intact pairs} (both members of a sampled pair are
+  included together, never split) — this preserves the within-pair
+  correlation induced by matching, which an ordinary row-wise bootstrap
+  would destroy. The actual index-drawing is delegated to the design
+  object's own \code{draw_bootstrap_indices()} (via
+  \code{init_matching_bootstrap_structure()}), so the exact resampling
+  contract is determined by the specific \code{DesignSeqOneByOne*}
+  subclass in use. If the composing class provides a private
+  \code{compute_fast_bootstrap_distr()} method (a C++/OpenMP dispatcher),
+  that fast path is used instead of the generic R replicate loop whenever
+  \code{debug = FALSE}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceAbstractKKCondLogitGLMM$approximate_bootstrap_distribution_beta_hat_T(
+  B = 501,
+  show_progress = TRUE,
+  debug = FALSE,
+  bootstrap_type = NULL,
+  reimpute_missing_vals_each_resample = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{B}}{Number of bootstrap samples. The default is 501.}
+      \item{\code{show_progress}}{Whether to show a progress bar.}
+      \item{\code{debug}}{If \code{TRUE}, bypass the fast C++ dispatch path (even if
+available) and return a list with the distribution values and
+per-iteration diagnostics instead of a plain numeric vector. Default \code{FALSE}.}
+      \item{\code{bootstrap_type}}{Optional bootstrap-resampling scheme. Legal public values are:
+\describe{
+  \item{\code{NULL}}{Use the design's default matched-pair-plus-reservoir
+    resampling scheme described above.}
+  \item{\code{"within_blocks"}}{Only legal for blocking-style designs.}
+  \item{\code{"resample_blocks"}}{Only legal for the same blocking-style designs.}
+}
+Passing a blocking-only value for a non-blocking KK design triggers an
+assertion failure via \code{private$assert_valid_bootstrap_type()}.}
+      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
+(default) keeps the design's original imputation in every resample. \code{TRUE} re-runs it per
+resample on a design without matches (see
+\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}); the matched-pair-plus-
+reservoir resampler above cannot re-impute, so there \code{TRUE} is refused when covariates are
+missing.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A vector of length \code{B} with the bootstrap values of the estimates of the
+  treatment effect (or, if \code{debug = TRUE}, a list with those values plus
+  per-iteration diagnostics — see \code{debug} below).
   }
 }
 

@@ -8,20 +8,7 @@
 SurvivalGLMMWeibullFrailtyLoggammaIVWCSource
 }
 \description{
-Initialize KK Clayton-copula survival inference and prepare
-  the matched/reservoir likelihood components used by
-  \code{\link[EDI:InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC]{InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC}}.
-
-Returns the model-specific log-time-ratio treatment estimate; see
-  \code{\link[EDI:Inference]{Inference}}.
-
-Uses the shared asymptotic confidence-interval contract; see
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-
-Compute the Clayton-copula survival asymptotic p-value for
-  the treatment effect using the fitted frailty/dependence model. See
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for shared p-value
-  semantics.
+GLMM Weibull log-gamma-frailty IVWC component source
 }
 \details{
 Source list for the KK inverse-variance-weighted-combination (IVWC) Weibull log-gamma-frailty survival component.

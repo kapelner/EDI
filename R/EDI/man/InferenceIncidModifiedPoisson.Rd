@@ -213,6 +213,11 @@ Zou, G. (2004). "A Modified Poisson Regression Approach to
   \itemize{
     \item \href{#method-InferenceIncidModifiedPoisson-approximate_randomization_distribution_beta_hat_T}{\code{InferenceIncidModifiedPoisson$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceIncidModifiedPoisson-supports_rand_pval_for_incidence}{\code{InferenceIncidModifiedPoisson$supports_rand_pval_for_incidence()}}
+    \item \href{#method-InferenceIncidModifiedPoisson-initialize}{\code{InferenceIncidModifiedPoisson$new()}}
+    \item \href{#method-InferenceIncidModifiedPoisson-compute_estimate}{\code{InferenceIncidModifiedPoisson$compute_estimate()}}
+    \item \href{#method-InferenceIncidModifiedPoisson-compute_asymp_confidence_interval}{\code{InferenceIncidModifiedPoisson$compute_asymp_confidence_interval()}}
+    \item \href{#method-InferenceIncidModifiedPoisson-compute_asymp_two_sided_pval}{\code{InferenceIncidModifiedPoisson$compute_asymp_two_sided_pval()}}
+    \item \href{#method-InferenceIncidModifiedPoisson-compute_estimate_with_bootstrap_weights}{\code{InferenceIncidModifiedPoisson$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceIncidModifiedPoisson-clone}{\code{InferenceIncidModifiedPoisson$clone()}}
   }
 }
@@ -220,9 +225,6 @@ Zou, G. (2004). "A Modified Poisson Regression Approach to
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
@@ -367,6 +369,7 @@ Zou, G. (2004). "A Modified Poisson Regression Approach to
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
+      \item{\code{delta}}{Log-risk-ratio value under the null hypothesis.}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
       \item{\code{show_progress}}{Show progress bar. Default TRUE.}
@@ -388,6 +391,148 @@ values. Runs serially. Default \code{FALSE}.}
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidModifiedPoisson$supports_rand_pval_for_incidence()}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidModifiedPoisson-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidModifiedPoisson-initialize}{}}}
+\subsection{\code{InferenceIncidModifiedPoisson$new()}}{
+  Initialize inference for the modified Poisson model
+  \eqn{\log E[Y_i \mid w_i, x_i] = \beta_0 + \beta_T w_i + x_i^\top
+  \gamma}; see
+  \code{\link[EDI:InferenceIncidModifiedPoisson]{InferenceIncidModifiedPoisson}}
+  for the model form and its robust/sandwich standard error. Does not
+  fit the model; the fit is deferred to the first call to
+  \code{compute_estimate()} or a method that requires it.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidModifiedPoisson$new(
+  des_obj,
+  model_formula = NULL,
+  verbose = FALSE,
+  smart_cold_start_default = NULL,
+  harden = TRUE,
+  max_abs_reasonable_coef = 25,
+  max_abs_reasonable_linear_predictor = 25
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A completed \code{Design} object with an incidence response.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default),
+the formula from the design object is used and its pre-computed design matrix is
+reused. If a formula is provided, a new design matrix is constructed from the
+design's imputed covariates.}
+      \item{\code{verbose}}{Whether to print progress messages.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
+      \item{\code{harden}}{Whether to apply robustness measures.}
+      \item{\code{max_abs_reasonable_coef}}{Cap for reasonable modified-Poisson coefficients.}
+      \item{\code{max_abs_reasonable_linear_predictor}}{Cap for reasonable fitted log means.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidModifiedPoisson-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidModifiedPoisson-compute_estimate}{}}}
+\subsection{\code{InferenceIncidModifiedPoisson$compute_estimate()}}{
+  Fits the modified Poisson model by maximizing the Poisson
+  working log-likelihood on the binary response and returns the
+  log-risk-ratio estimate \eqn{\hat\beta_T}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidModifiedPoisson$compute_estimate(estimate_only = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{If TRUE, skip standard-error computation and cache
+only the point estimate; used by randomization and bootstrap resampling
+paths.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidModifiedPoisson-compute_asymp_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidModifiedPoisson-compute_asymp_confidence_interval}{}}}
+\subsection{\code{InferenceIncidModifiedPoisson$compute_asymp_confidence_interval()}}{
+  Wald confidence interval for \eqn{\beta_T} using Zou's
+  (2004) robust/sandwich standard error; see
+  \code{\link[EDI:InferenceIncidModifiedPoisson]{InferenceIncidModifiedPoisson}}
+  and \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+  Wald contract.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidModifiedPoisson$compute_asymp_confidence_interval(alpha = 0.05)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{Two-sided miscoverage rate; the returned interval targets
+\code{1 - alpha} coverage.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidModifiedPoisson-compute_asymp_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidModifiedPoisson-compute_asymp_two_sided_pval}{}}}
+\subsection{\code{InferenceIncidModifiedPoisson$compute_asymp_two_sided_pval()}}{
+  Two-sided Wald test of \eqn{H_0: \beta_T = \code{delta}}
+  using Zou's (2004) robust/sandwich standard error; see
+  \code{\link[EDI:InferenceIncidModifiedPoisson]{InferenceIncidModifiedPoisson}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidModifiedPoisson$compute_asymp_two_sided_pval(delta = 0)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{Log-risk-ratio value under the null hypothesis.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidModifiedPoisson-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidModifiedPoisson-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceIncidModifiedPoisson$compute_estimate_with_bootstrap_weights()}}{
+  Refits the modified Poisson model with subject/block-level
+  weights applied to the working log-likelihood (Bayesian-bootstrap or
+  nonparametric-bootstrap draw weights) via
+  \code{\link{fast_poisson_regression_weighted_cpp}}, and returns the
+  reweighted log-risk-ratio estimate \eqn{\hat\beta_T^{(w)}}. Uses the
+  same QR column-dropping hardening and fit-reasonableness check as
+  \code{compute_estimate()}; a hardened-but-still-unreasonable fit is
+  cached as nonestimable and returns \code{NA}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidModifiedPoisson$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Row weights for the bootstrap sample.}
+      \item{\code{estimate_only}}{If TRUE, skip the weighted robust/sandwich
+variance calculation. Otherwise, cache a weighted HC0 standard error
+for studentized Bayesian-bootstrap inference.}
+    }
     \if{html}{\out{</div>}}
   }
 }

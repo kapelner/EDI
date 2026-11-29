@@ -181,6 +181,12 @@ allocation with higher power and efficiency. \emph{Biometrics}, 70(2),
     \item \href{#method-InferenceContinKKOLSOneLik-approximate_randomization_distribution_beta_hat_T}{\code{InferenceContinKKOLSOneLik$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceContinKKOLSOneLik-supports_rand_pval_for_incidence}{\code{InferenceContinKKOLSOneLik$supports_rand_pval_for_incidence()}}
     \item \href{#method-InferenceContinKKOLSOneLik-compute_rand_two_sided_pval}{\code{InferenceContinKKOLSOneLik$compute_rand_two_sided_pval()}}
+    \item \href{#method-InferenceContinKKOLSOneLik-initialize}{\code{InferenceContinKKOLSOneLik$new()}}
+    \item \href{#method-InferenceContinKKOLSOneLik-compute_estimate}{\code{InferenceContinKKOLSOneLik$compute_estimate()}}
+    \item \href{#method-InferenceContinKKOLSOneLik-compute_estimate_with_bootstrap_weights}{\code{InferenceContinKKOLSOneLik$compute_estimate_with_bootstrap_weights()}}
+    \item \href{#method-InferenceContinKKOLSOneLik-compute_asymp_confidence_interval}{\code{InferenceContinKKOLSOneLik$compute_asymp_confidence_interval()}}
+    \item \href{#method-InferenceContinKKOLSOneLik-compute_asymp_two_sided_pval}{\code{InferenceContinKKOLSOneLik$compute_asymp_two_sided_pval()}}
+    \item \href{#method-InferenceContinKKOLSOneLik-get_likelihood_components}{\code{InferenceContinKKOLSOneLik$get_likelihood_components()}}
     \item \href{#method-InferenceContinKKOLSOneLik-clone}{\code{InferenceContinKKOLSOneLik$clone()}}
   }
 }
@@ -188,9 +194,6 @@ allocation with higher power and efficiency. \emph{Biometrics}, 70(2),
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
@@ -213,6 +216,11 @@ allocation with higher power and efficiency. \emph{Biometrics}, 70(2),
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAbstractKKCondLogitGLMM</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKCondLogitGLMM$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceAsymp</summary>
@@ -334,6 +342,8 @@ allocation with higher power and efficiency. \emph{Biometrics}, 70(2),
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
       \item{\code{r}}{Number of randomization vectors.}
+      \item{\code{delta}}{The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
+any treatment effect at all.}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{delta}}{Null difference.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
@@ -387,6 +397,8 @@ values. Runs serially. Default \code{FALSE}.}
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
       \item{\code{r}}{Number of randomization vectors.}
+      \item{\code{delta}}{The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
+any treatment effect at all.}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{delta}}{Null difference.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
@@ -412,6 +424,203 @@ removed); see
 \code{InferenceRand$compute_rand_two_sided_pval()}.}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKOLSOneLik-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKOLSOneLik-initialize}{}}}
+\subsection{\code{InferenceContinKKOLSOneLik$new()}}{
+  Initialize the KK one-likelihood OLS inference object and
+  prepare the combined matched/reservoir design used by
+  \code{\link[EDI:InferenceContinKKOLSOneLik]{InferenceContinKKOLSOneLik}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKOLSOneLik$new(des_obj, model_formula = NULL, verbose = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A DesignSeqOneByOne object (must be a KK design).}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default),
+the formula from the design object is used and its pre-computed design matrix is
+reused. If a formula is provided, a new design matrix is constructed from the
+design's imputed covariates.}
+      \item{\code{verbose}}{Whether to print progress messages.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKOLSOneLik-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKOLSOneLik-compute_estimate}{}}}
+\subsection{\code{InferenceContinKKOLSOneLik$compute_estimate()}}{
+  Point estimate of the treatment coefficient \eqn{\beta_T} from a single
+  stacked OLS fit run over matched-pair difference rows (intercept-free, coding the
+  pair's covariate difference and a constant response difference) stacked with reservoir
+  rows (with a matching-status indicator column and raw covariates); see
+  \code{\link[EDI:InferenceContinKKOLSOneLik]{InferenceContinKKOLSOneLik}} for the exact
+  stacked design. Caches the fit; repeated calls with unchanged data reuse the cache and
+  are deterministic.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKOLSOneLik$compute_estimate(estimate_only = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{If \code{TRUE}, skip standard-error/variance computation (used
+internally during bootstrap/randomization resampling for speed).}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Numeric scalar: the treatment-effect estimate on the outcome's natural
+  (untransformed) scale, i.e. a mean-difference estimand.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKOLSOneLik-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKOLSOneLik-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceContinKKOLSOneLik$compute_estimate_with_bootstrap_weights()}}{
+  Recomputes the treatment estimate under nonparametric/Bayesian bootstrap
+  subject-or-block weights, used by \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}
+  and the reused nonparametric-bootstrap worker path. Weights are expanded from
+  subject/block level to the matched-pair and reservoir row level via
+  \code{kk_pair_and_reservoir_bootstrap_weights()}, then fits weighted OLS on
+  the same stacked design as \code{compute_estimate()}. Full-rank draws use
+  the native OLS kernel; \code{stats::lm.wfit()} is the compatibility fallback.
+  If the weights are effectively constant (no resampling
+  variation), falls back to the unweighted \code{compute_estimate()} result rather than
+  refitting. Non-finite or non-positive weighted rows are dropped before fitting; if no
+  estimable rows remain, returns \code{NA_real_}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKOLSOneLik$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Numeric vector of nonnegative bootstrap replicate weights,
+one per subject or per matched block (KK match structure), in the design's native order.}
+      \item{\code{estimate_only}}{Logical. If \code{TRUE}, skip the HC2 sandwich standard-error
+computation and return only the point estimate.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Numeric scalar treatment-effect estimate under the given weights (same scale as
+  \code{compute_estimate()}), or \code{NA_real_} if the weighted fit is not estimable.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKOLSOneLik-compute_asymp_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKOLSOneLik-compute_asymp_confidence_interval}{}}}
+\subsection{\code{InferenceContinKKOLSOneLik$compute_asymp_confidence_interval()}}{
+  Two-sided \eqn{(1-\alpha)} confidence interval for the treatment
+  coefficient \eqn{\beta_T}. When \code{testing_type = "wald"} (the default), this is the
+  classical Wald interval \eqn{\hat\beta_T \pm t_{1-\alpha/2,\,df}\cdot \hat{se}(\hat\beta_T)}
+  using the HC2 sandwich standard error and the OLS residual degrees of freedom \eqn{n-p}.
+  When \code{testing_type} is \code{"score"}, \code{"gradient"}, or \code{"lik_ratio"}, the
+  interval instead comes from inverting the corresponding likelihood-based test (Gaussian
+  likelihood, homoskedastic-errors assumption) against \eqn{\chi^2_1}; see
+  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared inversion machinery. The
+  Wald path uses the HC2-robust variance and need not numerically match the likelihood-based
+  paths, which assume classical homoskedastic Gaussian errors.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKOLSOneLik$compute_asymp_confidence_interval(alpha = 0.05)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{The confidence level in the computed confidence interval is 1 -
+\code{alpha}. The default is 0.05.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A length-2 numeric vector \code{c(lower, upper)}, or \code{NA} bounds if the
+  underlying fit is nonestimable.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKOLSOneLik-compute_asymp_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKOLSOneLik-compute_asymp_two_sided_pval}{}}}
+\subsection{\code{InferenceContinKKOLSOneLik$compute_asymp_two_sided_pval()}}{
+  Two-sided p-value for \eqn{H_0: \beta_T = \code{delta}} vs.
+  \eqn{H_1: \beta_T \neq \code{delta}}. Under \code{testing_type = "wald"} (default), this
+  is the classical \eqn{t}-test p-value from the HC2 sandwich standard error and
+  \eqn{n-p} residual degrees of freedom. Under \code{"score"}, \code{"gradient"}, or
+  \code{"lik_ratio"}, this dispatches to the corresponding Gaussian-likelihood test
+  (see \code{get_likelihood_test_spec()}), referred to \eqn{\chi^2_1}, with an exact
+  (not merely higher-order-accurate) Bartlett correction for the likelihood-ratio path
+  (see \code{get_bartlett_factor_exact()}) that makes it match base R's \code{lm()}
+  classical partial F-test exactly. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}
+  for the shared testing-type dispatch contract.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKOLSOneLik$compute_asymp_two_sided_pval(delta = 0)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
+any treatment effect at all.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Numeric scalar p-value in \eqn{[0, 1]}, or \code{NA_real_} if nonestimable.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKOLSOneLik-get_likelihood_components"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKOLSOneLik-get_likelihood_components}{}}}
+\subsection{\code{InferenceContinKKOLSOneLik$get_likelihood_components()}}{
+  Returns the Gaussian log-likelihood, score, and observed information at the
+  current full-model fit, with \eqn{\sigma^2} held fixed at the full model's unbiased
+  estimate \eqn{\mathrm{RSS}/(n-p)} (not re-profiled). Triggers \code{compute_estimate()}
+  as a side effect if not already fit. Returns \code{NULL} if the fit is nonestimable.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKOLSOneLik$get_likelihood_components()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A list with \code{loglik} (scalar), \code{gradient} (score vector, length
+  \eqn{p}), and \code{hessian} (observed information matrix, \eqn{p \times p}), or
+  \code{NULL} if nonestimable.
+Exact (not merely higher-order-accurate) Bartlett factor for Gaussian OLS.
+
+get_likelihood_test_spec()$neg_loglik() holds sigma2 fixed at the full
+model's unbiased estimate (RSS_full / (n-p)) rather than re-profiling it
+under each null-restricted fit. Under that convention the package's own
+LR statistic, LR(delta) = (RSS_null(delta) - RSS_full) / sigma2_hat, is
+algebraically identical to the classical partial F(1, n-p) statistic for
+testing this single coefficient -- an exact finite-sample pivot under
+the classical homoskedastic Gaussian-errors assumption (not the same
+assumption as this class's HC2-robust Wald path, so this need not match
+the Wald CI numerically; it exactly reproduces base R's lm() classical
+t-test/F-test instead -- verified directly against lm() during
+development, see test-bartlett-lr-ols-exact.R).
+
+Rather than approximating a correction, this returns the exact factor
+c(delta) such that LR(delta)/c(delta), referred to chi-square(1), gives
+precisely the same p-value as the true F(1, n-p) tail probability.
   }
 }
 

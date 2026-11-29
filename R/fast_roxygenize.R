@@ -154,7 +154,23 @@ strip_lazy_component_stubs = function(x) {
 		return(NULL)
 	}
 	original_public_methods = x$public_methods
-	x$public_methods = original_public_methods[setdiff(names(original_public_methods), lazy_stub_names)]
+	# A stub dispatching to a public method of a component source list whose
+	# inline docs are hosted on one class's page (see "Inline docs in
+	# InferenceExt* lists and component source lists" below) is swapped for that
+	# very function, srcref and all, instead of being dropped: the class's
+	# methods_df then carries it like an eagerly composed component method.
+	swapped = list()
+	tab = if (is.environment(x$parent_env)) r6_ext_table(x$parent_env) else NULL
+	if (!is.null(tab) && nrow(tab)) {
+		for (nm in lazy_stub_names) {
+			fn = resolve_r6_component_function(original_public_methods[[nm]], nm, x$parent_env)
+			key = r6_method_srcref_key(fn)
+			if (!is.na(key) && any(tab$method == nm & tab$key == key)) swapped[[nm]] = fn
+		}
+	}
+	kept = original_public_methods[setdiff(names(original_public_methods), setdiff(lazy_stub_names, names(swapped)))]
+	for (nm in names(swapped)) kept[[nm]] = swapped[[nm]]
+	x$public_methods = kept
 	original_public_methods
 }
 
@@ -194,7 +210,9 @@ patched_extract_r6_methods = function(x) {
 	# Ext-list methods (see "Inline docs in InferenceExt* lists" below) stay in
 	# every class that carries them for now; merge_external_r6methods() picks
 	# the one host page and r6_extract_methods() drops them from the others.
-	ext_names = r6_ext_method_names_in(x, methods$name)
+	# A method an `@R6method <Class>$<method>` block documents stays this
+	# class's own section, whatever list its function comes from.
+	ext_names = setdiff(r6_ext_method_names_in(x, methods$name), r6method_names)
 	methods = methods[is.na(methods$file) | methods$file == class_file | methods$name %in% r6method_names |
 		methods$name %in% ext_names, , drop = FALSE]
 	record_r6_documented_methods(x, setdiff(methods$name, ext_names), ext = ext_names)
@@ -347,7 +365,7 @@ r6_class_block_file = function(cls) {
 }
 
 # ---------------------------------------------------------------------------
-# Inline docs in InferenceExt* lists (v1.1.0-TODO-272).
+# Inline docs in InferenceExt* lists and component source lists (v1.1.0-TODO-272).
 #
 # An `InferenceExt*` list (R/EDI/R/inference_ext_*.R) is a plain
 # `list(public = list(...), private = list(...))` carrying part of ONE class's
@@ -372,6 +390,21 @@ r6_class_block_file = function(cls) {
 # does, the first alphabetically (InferenceContinKKQuantileRegrIVWC for the
 # quantile rand CI; InferencePropKKQuantileRegrIVWC links to it).
 #
+# Component source lists get the same treatment: every plain-list
+# `source_name` of the component registry (SurvivalWeibullLikelihoodSource,
+# SurvivalDepCensTransformSource, ...), and the @noRd R6 classes that
+# inference_component_source_parts() turns into one, carry inline `#'` docs
+# that rendered on no page (a list page has no R6 method sections; its block
+# folded them into its description). r6_ext_table() lists their public
+# functions, except those written inside a class definition that has a page
+# of its own; strip_lazy_component_stubs() swaps a lazy stub for the function
+# it runs, so the composing class carries it like an eager one; and
+# patched_merge_external_r6methods() moves each public method's inline tags
+# from the list's (or @noRd class's) block to the host's. The host is chosen
+# as above (roots only), preferring the root class whose own block is in the
+# file that writes the function. A method an `@R6method Class$method` block
+# documents stays that class's own section.
+#
 # Order on the host page: roxygen orders sections by source file and line, so
 # a method from another file would land after all the class's own methods.
 # Instead each Ext method is placed where it sits in the host's public method
@@ -395,10 +428,66 @@ r6_ext_table = function(env) {
 				key = r6_method_srcref_key(obj$public[[m]]), stringsAsFactors = FALSE)
 		}
 	}
+	# Component source lists: the public functions of every plain-list
+	# `source_name` in the component registry, except those written inside a
+	# class definition that has a page of its own (their docs render there).
+	page_ranges = r6_page_class_ranges()
+	seen = unique(vapply(rows, function(r) paste(r$method, r$key), character(1)))
+	for (src in r6_component_source_classes(env)) {
+		if (grepl("^InferenceExt[A-Za-z0-9_]+$", src)) next
+		obj = get0(src, envir = env, inherits = FALSE)
+		if (inherits(obj, "R6ClassGenerator") || !is.list(obj) || !is.list(obj$public)) next
+		for (m in names(obj$public)) {
+			if (!is.function(obj$public[[m]])) next
+			key = r6_method_srcref_key(obj$public[[m]])
+			if (is.na(key) || paste(m, key) %in% seen) next
+			file = sub(":[0-9]+$", "", key)
+			line = as.integer(sub("^.*:", "", key))
+			pr = page_ranges[page_ranges$file == file, , drop = FALSE]
+			if (any(pr$first <= line & line <= pr$last)) next
+			seen = c(seen, paste(m, key))
+			rows[[length(rows) + 1L]] = data.frame(ext = src, method = m, key = key, stringsAsFactors = FALSE)
+		}
+	}
 	tab = if (length(rows)) do.call(rbind, rows) else
 		data.frame(ext = character(), method = character(), key = character(), stringsAsFactors = FALSE)
 	assign("table", tab, envir = .fast_roxygenize_ext)
 	tab
+}
+
+# Line ranges (file basename, first, last) of the class definitions
+# (`Name = R6::R6Class(` / `define_*class(` at top level) whose roxygen block
+# gives them a page of their own: non-empty, no @noRd, no @rdname. Read from
+# the source text, since it is needed while roxygen is still parsing blocks.
+r6_page_class_ranges = function() {
+	hit = get0("page_ranges", envir = .fast_roxygenize_ext, inherits = FALSE)
+	if (!is.null(hit)) return(hit)
+	rows = list()
+	for (f in list.files(file.path("EDI", "R"), pattern = "\\.R$", full.names = TRUE)) {
+		exprs = tryCatch(parse(f, keep.source = TRUE), error = function(e) NULL)
+		if (!length(exprs)) next
+		lines = readLines(f, warn = FALSE)
+		refs = attr(exprs, "srcref")
+		for (i in seq_along(exprs)) {
+			e = exprs[[i]]
+			if (!is.call(e) || !(identical(e[[1L]], as.name("=")) || identical(e[[1L]], as.name("<-")))) next
+			rhs = e[[3L]]
+			if (!is.call(rhs)) next
+			fun = paste(deparse(rhs[[1L]]), collapse = "")
+			if (!(fun %in% c("R6::R6Class", "R6Class") || grepl("^define_[A-Za-z0-9_]*class$", fun))) next
+			first = refs[[i]][1L]
+			last = refs[[i]][3L]
+			j = first - 1L
+			while (j >= 1L && grepl("^\\s*#'", lines[[j]])) j = j - 1L
+			block = if (j + 1L <= first - 1L) lines[(j + 1L):(first - 1L)] else character()
+			own_page = length(block) > 0L && !any(grepl("@(noRd|rdname)\\b", block))
+			if (own_page) rows[[length(rows) + 1L]] = data.frame(file = basename(f), first = first, last = last,
+				stringsAsFactors = FALSE)
+		}
+	}
+	out = if (length(rows)) do.call(rbind, rows) else data.frame(file = character(), first = integer(), last = integer())
+	assign("page_ranges", out, envir = .fast_roxygenize_ext)
+	out
 }
 
 # Which of `names` (own-level public methods of generator `x`) are Ext-list
@@ -430,15 +519,19 @@ r6_ext_splice_host = function(ext) {
 	NA_character_
 }
 
-r6_ext_choose_host = function(ext, method) {
+r6_ext_choose_host = function(ext, method, key) {
 	candidates = character()
 	for (cls in sort(ls(.fast_roxygenize_r6_index))) {
 		e = get(cls, envir = .fast_roxygenize_r6_index, inherits = FALSE)
-		if (e$own_page && method %in% e$ext) candidates = c(candidates, cls)
+		if (!e$own_page || !(method %in% e$ext)) next
+		if (!identical(r6_method_srcref_key(r6_generator_public_function(e$generator, method)), key)) next
+		candidates = c(candidates, cls)
 	}
 	if (!length(candidates)) return(NA_character_)
-	splice = r6_ext_splice_host(ext)
-	if (!is.na(splice)) return(if (splice %in% candidates) splice else NA_character_)
+	if (grepl("^InferenceExt[A-Za-z0-9_]+$", ext)) {
+		splice = r6_ext_splice_host(ext)
+		if (!is.na(splice)) return(if (splice %in% candidates) splice else NA_character_)
+	}
 	roots = candidates[vapply(candidates, function(cls) {
 		parent = get(cls, envir = .fast_roxygenize_r6_index, inherits = FALSE)$generator$get_inherit()
 		while (inherits(parent, "R6ClassGenerator")) {
@@ -447,7 +540,39 @@ r6_ext_choose_host = function(ext, method) {
 		}
 		TRUE
 	}, logical(1))]
-	roots[[1L]]
+	# A component source list: prefer the root class defined in the file that
+	# writes the function (InferenceSurvivalWeibullRegr for
+	# SurvivalWeibullLikelihoodSource), else the first root alphabetically.
+	src_file = sub(":[0-9]+$", "", key)
+	same_file = roots[vapply(roots, function(cls) identical(r6_class_block_file(cls), src_file), logical(1))]
+	if (length(same_file)) same_file[[1L]] else roots[[1L]]
+}
+
+# The functions a block's object carries, for matching its inline tags:
+# a list's public/private entries, or a generator's public/private methods.
+r6_block_methods_df = function(b) {
+	obj = b$object$value
+	if (inherits(obj, "R6ClassGenerator")) {
+		pub = as.list(obj$public_methods)
+		priv = as.list(obj$private_methods)
+	} else if (is.list(obj) && is.list(obj$public)) {
+		pub = obj$public
+		priv = if (is.list(obj$private)) obj$private else list()
+	} else {
+		return(NULL)
+	}
+	fns = c(pub, priv)
+	is_public = c(rep(TRUE, length(pub)), rep(FALSE, length(priv)))
+	ok = vapply(fns, function(f) is.function(f) && !is.null(utils::getSrcref(f)), logical(1))
+	fns = fns[ok]
+	is_public = is_public[ok]
+	if (!length(fns)) return(NULL)
+	df = data.frame(name = names(fns), public = is_public,
+		file = vapply(fns, function(f) utils::getSrcFilename(utils::getSrcref(f)), character(1)),
+		line = vapply(fns, function(f) as.integer(utils::getSrcLocation(utils::getSrcref(f))), integer(1)),
+		key = vapply(fns, r6_method_srcref_key, character(1)),
+		stringsAsFactors = FALSE)
+	df[order(df$line), , drop = FALSE]
 }
 
 original_merge_external_r6methods = roxygen2:::merge_external_r6methods
@@ -460,6 +585,7 @@ patched_merge_external_r6methods = function(blocks) {
 	tab = if (is.environment(env)) r6_ext_table(env) else NULL
 	hosts = list()
 	if (!is.null(tab) && nrow(tab)) {
+		tab_ids = paste(tab$method, tab$key)
 		class_block = list()
 		for (i in seq_along(blocks)) {
 			if (inherits(blocks[[i]], "roxy_block_r6class")) {
@@ -469,25 +595,30 @@ patched_merge_external_r6methods = function(blocks) {
 		}
 		for (i in seq_along(blocks)) {
 			b = blocks[[i]]
-			ext = b$object$alias %||% NA_character_
-			if (length(ext) != 1L || is.na(ext) || !(ext %in% tab$ext)) next
-			obj = b$object$value
-			fns = c(obj$public, obj$private)
-			fns = fns[vapply(fns, is.function, logical(1))]
-			is_public = c(rep(TRUE, length(obj$public)), rep(FALSE, length(obj$private)))[seq_along(fns)]
-			methods_df = data.frame(name = names(fns), public = is_public,
-				file = vapply(fns, function(f) utils::getSrcFilename(utils::getSrcref(f)), character(1)),
-				line = vapply(fns, function(f) as.integer(utils::getSrcLocation(utils::getSrcref(f))), integer(1)),
-				stringsAsFactors = FALSE)
-			methods_df = methods_df[order(methods_df$line), , drop = FALSE]
-			for (tag in b$tags) {
+			# Blocks whose inline method docs render nowhere: plain lists (Ext
+			# lists, component source lists) and @noRd R6 classes (a source built
+			# by inference_component_source_parts() from one).
+			if (inherits(b, "roxy_block_r6class")) {
+				if (!roxygen2:::block_has_tags(b, "noRd")) next
+			} else if (!is.list(b$object$value) || !is.list(b$object$value$public)) {
+				next
+			}
+			methods_df = r6_block_methods_df(b)
+			if (is.null(methods_df)) next
+			moved = logical(length(b$tags))
+			for (t in seq_along(b$tags)) {
+				tag = b$tags[[t]]
 				if (roxygen2:::r6_tag_type(tag, b) != "method") next
 				meth = roxygen2:::find_method_for_tag(methods_df, tag)
-				if (is.na(meth) || !methods_df$public[match(meth, methods_df$name)]) next
-				host = hosts[[paste(ext, meth)]]
+				if (is.na(meth)) next
+				row = methods_df[match(meth, methods_df$name), ]
+				if (!row$public) next
+				hit = match(paste(meth, row$key), tab_ids)
+				if (is.na(hit)) next
+				host = hosts[[row$key]]
 				if (is.null(host)) {
-					host = r6_ext_choose_host(ext, meth)
-					hosts[[paste(ext, meth)]] = host
+					host = r6_ext_choose_host(tab$ext[[hit]], meth, row$key)
+					hosts[[row$key]] = host
 					if (!is.na(host)) {
 						e = get(host, envir = .fast_roxygenize_r6_index, inherits = FALSE)
 						e$documented = union(e$documented, meth)
@@ -497,7 +628,11 @@ patched_merge_external_r6methods = function(blocks) {
 				if (is.na(host) || is.null(class_block[[host]])) next
 				tag$r6method = meth
 				blocks[[class_block[[host]]]]$tags = c(blocks[[class_block[[host]]]]$tags, list(tag))
+				moved[[t]] = TRUE
 			}
+			# The moved tags leave their own block: a source list with a page of
+			# its own (keywords internal) otherwise folds them into its description.
+			if (any(moved)) blocks[[i]]$tags = b$tags[!moved]
 		}
 	}
 	assign("hosts", hosts, envir = .fast_roxygenize_ext)

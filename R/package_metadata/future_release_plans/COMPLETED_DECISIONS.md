@@ -12,7 +12,7 @@ added. Before reopening or re-arguing a choice, check this file. Order: releases
 TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-11-27.
+Last updated 2026-11-29.
 
 ## Summary
 
@@ -50,6 +50,10 @@ Last updated 2026-11-27.
 | [DECISION-v1.2.0-TODO-207](#DECISION-v1.2.0-TODO-207) | [v1.2.0-TODO-207](release_v1_2_0.md) | randomization p-values: (b+1)/(B+1) per tail, two-sided doubled and capped at 1 | 2026-11-23 |
 | [DECISION-v1.2.0-TODO-36](#DECISION-v1.2.0-TODO-36) | [v1.2.0-TODO-36](release_v1_2_0.md) | calibration campaigns on free GitHub-hosted runners only | undated |
 | [DECISION-v1.2.0-TODO-31](#DECISION-v1.2.0-TODO-31) | [v1.2.0-TODO-31](release_v1_2_0.md) | D1 (b): also accept Eigen-typed source strings (additive); Eigen-only deferred to v2.0.0-TODO-7b | 2026-10-13 |
+| [DECISION-v1.1.0-TODO-275](#DECISION-v1.1.0-TODO-275) | [v1.1.0-TODO-275](release_v1_1_0.md) | C++ safety lint Phase 2: (b) text name resolution in pre-push | 2026-11-29 |
+| [DECISION-v1.1.0-TODO-273b](#DECISION-v1.1.0-TODO-273b) | [v1.1.0-TODO-273](release_v1_1_0.md) | (d) weekly Haiku → Sonnet → Opus cascade over clusters not in the content-hash cache, no cap | 2026-11-29 |
+| [DECISION-v1.1.0-TODO-273a](#DECISION-v1.1.0-TODO-273a) | [v1.1.0-TODO-273](release_v1_1_0.md) | (b) issue plus one PR applying the mechanical decision-file fixes; contradictions stay in the issue | 2026-11-29 |
+| [DECISION-v1.1.0-TODO-272g](#DECISION-v1.1.0-TODO-272g) | [v1.1.0-TODO-272](release_v1_1_0.md) | (a) keep help-page links to Inference's abstract placeholder methods | 2026-11-29 |
 | [DECISION-v1.1.0-TODO-272](#DECISION-v1.1.0-TODO-272) | [v1.1.0-TODO-272](release_v1_1_0.md) | (b) paired-override rules run in pre-push too (and in the weekly audit) | 2026-11-26 |
 | [DECISION-v1.1.0-TODO-269](#DECISION-v1.1.0-TODO-269) | [v1.1.0-TODO-269](release_v1_1_0.md) | (d) cap slow-list classes only (300 s / 300 replicates), on now | 2026-11-24 |
 | [DECISION-v1.1.0-TODO-267b](#DECISION-v1.1.0-TODO-267b) | [v1.1.0-TODO-267](release_v1_1_0.md) | (a) + (d): no randomization CI for the KK CLMM classes; their randomization p-value refuses `delta != 0` | 2026-11-24 |
@@ -76,6 +80,8 @@ Last updated 2026-11-27.
 | [DECISION-v1.0.7-TODO-184](#DECISION-v1.0.7-TODO-184) | [v1.0.7-TODO-184](release_v1_0_7.md#todo-184) | (b): real-data crash corpus per-case limit 120 s; `--n-max` stays 2,000 | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-180](#DECISION-v1.0.7-TODO-180) | [v1.0.7-TODO-180](release_v1_0_7.md#todo-180) | (a) accept: the small-arm quantile Wald cells get accepted rows citing their TODO (also covers v1.0.7-TODO-163); quantreg "nid" SE unchanged | 2026-11-27 |
 | [DECISION-v1.0.7-TODO-169](#DECISION-v1.0.7-TODO-169) | [v1.0.7-TODO-169](release_v1_0_7.md#todo-169) | (a): the calibration study gives `InferenceOrdinalCauchitRegr` (and, extended the same day, `InferenceOrdinalKKCLMMCauchit`) latent-Cauchy data (`CAL_DGP_BY_CLASS`); no package change | 2026-11-27 |
+| [DECISION-v1.0.7-TODO-137](#DECISION-v1.0.7-TODO-137) | [v1.0.7-TODO-137](release_v1_0_7.md#todo-137) | (b): negate HurdlePoisson's printed `hurdle:` rows so both hurdle classes print P(Y > 0) as documented | 2026-11-29 |
+| [DECISION-v1.0.7-TODO-133](#DECISION-v1.0.7-TODO-133) | [v1.0.7-TODO-133](release_v1_0_7.md#todo-133) | (a): keep the 1e-300 lower p-value floor in the Combined Evidence Cauchy combination; upper cap stays 1 - 1e-4 | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-102](#DECISION-v1.0.7-TODO-102) | [v1.0.7-TODO-102](release_v1_0_7.md#todo-102) | trials above 5,000 rows subsampled to 2,000; control vs first other arm; percentile bootstrap; explained NAs are nonestimable | 2026-11-26 |
 | [DECISION-v1.0.7-TODO-23](#DECISION-v1.0.7-TODO-23) | [v1.0.7-TODO-23](release_v1_0_7.md#todo-23) | (a): the calibration study gives `InferenceIncidLogBinomial` log-link incidence data (`CAL_DGP_BY_CLASS`, dgp `incidence_log`); no package change | 2026-11-27 |
 | [DECISION-v1.0.7-TODO-23b](#DECISION-v1.0.7-TODO-23b) | [v1.0.7-TODO-23](release_v1_0_7.md#todo-23) | (a): keep the 0.9 probability cap in the log-link data at n = 50 power50 / power80 | 2026-11-28 |
@@ -799,6 +805,121 @@ Last updated 2026-11-27.
 
 ## v1.1.0
 
+<a id="DECISION-v1.1.0-TODO-275"></a>
+### DECISION-v1.1.0-TODO-275: C++ safety lint, Phase 2: how should it follow calls out of an OpenMP region?
+
+- **TODO:** [v1.1.0-TODO-275](release_v1_1_0.md): **Pre-push C++ safety lint.** Plan:
+  `../new_feature_plans/v1_1_0/cpp_thread_and_memory_safety_lint.md`.
+- **Context:** a text scan on 2026-11-29 found no R API calls and no `throw`/`try` written directly inside any of the
+  55 OpenMP regions in `R/EDI/src`. The remaining risk is in functions called from a region (model fits, helpers in
+  `_helper_functions_core.h`) that reach R's API or throw an exception that escapes the region and calls
+  `std::terminate`. Phase 1 (direct rules) does not need this decision.
+- **Options:**
+  - (a) Clang call graph, CI only: libclang parses every `src/` file (`-fsyntax-only`, no objects or `EDI.so`) and
+    follows calls from each region. Most accurate (overloads, templates, inlined helpers); blind to function pointers
+    and virtual calls. CPU minutes per run, so weekly and on `src/` changes in CI; agents do not run it locally
+    without asking.
+  - (b) Text name resolution, pre-push: find the names called in a region, look up their definitions in `src/` by
+    name, recurse. Sub-second to seconds, so it blocks at push time. False positives on shared or overloaded names
+    (allowlisted with reasons); misses through templates, function pointers and virtual calls.
+  - (c) Structural rule: everything called from a region must be defined in an `EDI_CORE_ONLY` file (which
+    `check_core_no_rcpp.py` already keeps free of R headers). Simplest and strongest, but the 16 R-only threaded
+    files fail it today, so it waits on the refactor v1.1.0-TODO-193 target 1 starts. Covers the R API, not
+    exceptions.
+- **Evidence:** the 2026-11-29 scan in the plan's "Measured state" section; `check_thread_determinism.py` shows a
+  text scan of regions is workable in pre-push.
+- **Recommendation (agent, 2026-11-29):** (b) now, in pre-push, so it blocks at push time; add (a) as a weekly CI
+  backstop only if (b)'s allowlist grows noisy or a miss is found.
+- **Raised:** 2026-11-29, agent, while writing the plan at the owner's request.
+- **Ruling:** (b), owner, 2026-11-29: text name resolution in pre-push.
+- **Why:** No reason recorded.
+- **Rejected:** (a) clang call graph in CI; (c) core-only structural rule.
+- **Revisit if:** (b)'s allowlist grows noisy with name-clash entries, or a miss through a template, function
+  pointer or virtual call is found; then add (a) as a weekly CI backstop (the agent's original fallback).
+
+<a id="DECISION-v1.1.0-TODO-273b"></a>
+### DECISION-v1.1.0-TODO-273b: Plan-consistency audit: weekly with a 1/8 rotation, a monthly full pass, or a weekly Haiku → Sonnet → Opus cascade? Which models?
+
+- **TODO:** [v1.1.0-TODO-273](release_v1_1_0.md): **Weekly plan-consistency audit.** Plan:
+  `../new_feature_plans/v1_1_0/plan_consistency_audit.md`.
+- **Context:** the corpus is large: about 21,000 lines of release and decision files plus 224 plan files (about
+  84,000 lines), with about 300 of those files changed since 2026-11-01. The mechanical stage is free and runs on
+  everything every time; only the Claude stage costs money.
+- **Options:**
+  - (a) Weekly (proposed slot Thursday 10:07 UTC, free in the current schedule): clusters changed since their last
+    verdict + a 1/8 rotation of the rest, capped by `max_batches`; Opus for the current and next release, Sonnet
+    after. Contradictions are caught within a week of the edit that causes them; the whole corpus is re-read about
+    every two months.
+  - (b) Monthly full pass (one week-of-month slot): every cluster each time, all Sonnet. Simpler, no verdict cache
+    needed, but a contradiction can sit for a month, and each run is much larger.
+  - (c) Weekly, all Sonnet: cheaper than (a); weaker on the long, dense clusters of the current release.
+  - (d) Weekly, every changed cluster (content-hash cache, no cap): Haiku 5.5 screens, Sonnet 5.5 re-checks Haiku's
+    flags, Opus 5.5 rules on what Sonnet confirms (owner question 2026-11-29). Cheapest and covers everything
+    changed each week; risk: what Haiku misses never goes up the chain.
+- **Cost estimate (agent, 2026-11-29; plan "Models and cost"; guesses until Phase 0 measures a real batch):** 448
+  open TODOs, so about 448 clusters, 6 per agent. (a) about $20-35 a week ($85-150 a month) with a 16-batch cap;
+  (b) about $75-115 a month; (c) about $15-25 a week ($65-100 a month); (d) about $20-55 for the first run, then about
+  $9-29 a week ($40-120 a month). A full pass costs about $90-150. Measured the same day: with content hashes that
+  ignore TODO numbers and keep "Standing constraints" out of the clusters, 52% of clusters were unchanged over the
+  last week (5% with a naive hash).
+- **Recommendation (agent, 2026-11-29):** (d), with the content-hash cache (any option should use it), provided
+  Haiku's recall on the Phase 0 hand-labelled clusters is acceptable; otherwise (a).
+- **Raised:** 2026-11-29, agent, while writing the plan at the owner's request.
+- **Ruling:** (d), owner, 2026-11-29: weekly, every cluster not in the content-hash cache, as a Haiku 5.5 → Sonnet
+  5.5 → Opus 5.5 cascade (Haiku screens every changed cluster as a plain Messages API call, Sonnet re-checks Haiku's
+  flags, Opus rules on what Sonnet confirms), no batch cap. The content-hash rules in the plan's "Selection" apply.
+- **Why:** No reason recorded.
+- **Rejected:** (a) weekly, changed + 1/8 rotation, Opus/Sonnet by release; (b) monthly full pass, all Sonnet;
+  (c) weekly, all Sonnet.
+- **Revisit if:** Haiku's recall on the Phase 0 hand-labelled clusters and planted fixtures is too low (fall back to
+  (a)), or the measured weekly cost runs well above the ~$9-29 estimate.
+
+<a id="DECISION-v1.1.0-TODO-273a"></a>
+### DECISION-v1.1.0-TODO-273a: Plan-consistency audit: report in an issue only, or also open a PR applying the mechanical fixes?
+
+- **TODO:** [v1.1.0-TODO-273](release_v1_1_0.md): **Weekly plan-consistency audit.** Plan:
+  `../new_feature_plans/v1_1_0/plan_consistency_audit.md`.
+- **Context:** most findings are judgment calls (which side of a contradiction is current), so they belong in a
+  report. A few mechanical ones have one right fix: a summary-table row missing for a pending section, sections out of
+  the ordering rule, a stale anchor after a decision moved from pending to completed.
+- **Options:**
+  - (a) Issue only (the class-architecture / code-duplication shape). Nothing edits the plans; the owner or an agent
+    fixes findings by hand.
+  - (b) Issue plus one PR (the `todo-status` shape) that applies only the M1/M2 decision-file fixes. Less hand work,
+    but the PR conflicts whenever another session edits the decision files first, which happens often; the next run
+    rebuilds it.
+  - (c) Issue plus a PR that also marks stale text "superseded" where `current_side` is clear. Most hand work
+    saved, highest risk of a wrong edit to planning text.
+- **Recommendation (agent, 2026-11-29):** (a) for the first four runs (Phase 4 review), then reconsider (b) with
+  the measured M1/M2 counts.
+- **Raised:** 2026-11-29, agent, while writing the plan at the owner's request.
+- **Ruling:** (b), owner, 2026-11-29: the issue plus one PR that applies the mechanical fixes (the M1/M2
+  decision-file fixes: missing summary-table rows, sections out of order, stale anchors after a decision moved).
+  Contradictions and every judgment call stay in the issue; the PR never edits planning prose.
+- **Why:** No reason recorded.
+- **Rejected:** (a) issue only; (c) a PR that also marks stale text "superseded".
+- **Revisit if:** the PR conflicts with other sessions' edits to the decision files most weeks, or a mechanical fix
+  turns out to need judgment.
+
+<a id="DECISION-v1.1.0-TODO-272g"></a>
+### DECISION-v1.1.0-TODO-272g: Should a class's help page link to `Inference`'s abstract `stop()` contract for a method the class implements?
+
+- **TODO:** [v1.1.0-TODO-272](release_v1_1_0.md): **Weekly class-architecture audit.**
+- **Context:** the link-target rule accepts a link when the target's method is an abstract `stop()` contract on an R6
+  ancestor ("subclasses override this"). About 140 links use this: `Inference$compute_estimate`,
+  `compute_asymp_confidence_interval`, `compute_asymp_two_sided_pval`. Where an exact page exists (e.g.
+  InferenceAsympLik for InferenceCountNegBin) the class still links to the contract instead.
+- **Options:** (a) keep the exception (current): users reach the contract text; the rule has one more case.
+  (b) strict: drop these links; about 140 more methods become unlinked and need allowlist rows or their own docs.
+  Either way, preferring an exact page over the contract when one exists could be a follow-up.
+- **Recommendation (agent):** (a), with the exact-page preference as a follow-up.
+- **Raised:** 2026-11-29, by the Rd link-target test agent.
+- **Ruling:** (a) keep the links to `Inference`'s abstract placeholder methods. 2026-11-29, owner.
+- **Why:** "keep the ~140 links to Inference's abstract placeholder methods." The owner expected the roxygen patch to keep them,
+  which it already does (`r6_abstract_contract()` in `R/r6_method_link_rules.R`), so no code change was needed.
+- **Rejected:** (b) strict rule, dropping the ~140 links.
+- **Revisit if:** preferring an exact page over the contract (when one exists) is taken up as a follow-up.
+
 <a id="DECISION-v1.1.0-TODO-272"></a>
 ### DECISION-v1.1.0-TODO-272: Run the class-architecture paired-override rules in pre-push too, or only in the weekly audit?
 
@@ -1317,6 +1438,56 @@ Last updated 2026-11-27.
 - **Extended 2026-11-27 (owner):** the ruling also covers `InferenceOrdinalKKCLMMCauchit`, mapped to the same
   `ordinal_cauchit` dgp in `CAL_DGP_BY_CLASS` (the harness generates no pair or random effect for KK classes, so no
   KK-specific variant is needed).
+
+<a id="DECISION-v1.0.7-TODO-137"></a>
+### DECISION-v1.0.7-TODO-137: Hurdle summaries: which sign convention for the `hurdle:` rows (P(Y = 0) as HurdlePoisson prints, or P(Y > 0) as both help pages say)?
+
+- **TODO:** [v1.0.7-TODO-137](release_v1_0_7.md#todo-137): **`get_summary()` SEs disagree with the Wald SE for ZIP, HurdlePoisson and KK GLMM, and are all NA for HurdleNegBin.**
+- **Context:** the fix gave `InferenceCountHurdleNegBin` a `get_summary()` table with HurdlePoisson's row labels
+  (`conditional:<name>`, `hurdle:<name>`). Both help pages define the hurdle part as
+  P(Y > 0) = logit^-1(X^h gamma^h). HurdleNegBin's `hurdle:` rows print that gamma^h
+  (its kernel's `hurdle_b`). HurdlePoisson's `hurdle:` rows print the joint kernel's zero-part coefficients, which
+  model P(Y = 0) (`zero_augmented_poisson_mean_from_theta()`: `pi = plogis(Xzi %*% b_zi)` is P(Y = 0) for a
+  hurdle), i.e. -gamma^h. On the same data the two tables' `hurdle:` rows have equal magnitudes and SEs
+  (within 1%) and opposite signs (`hurdle:(Intercept)` -0.442 for HurdlePoisson, +0.442 for HurdleNegBin).
+- **Options:** (a) keep both as they are (agent's interim choice): HurdleNegBin matches its own help page,
+  HurdlePoisson does not, and the two tables disagree in sign; (b) negate HurdlePoisson's printed `hurdle:` rows so
+  both print gamma^h as documented (a printed-output change for HurdlePoisson; its internals and
+  `zero_coefficients` stay as they are); (c) negate HurdleNegBin's rows to match HurdlePoisson and change both help
+  pages to define the hurdle part as P(Y = 0) (`pscl::hurdle()` reports its zero hurdle as P(Y > 0), `glmmTMB`'s
+  `ziformula` with a truncated family as P(Y = 0), so either has precedent).
+- **Evidence:** scratch run 2026-11-27 on the zero-augmented data of
+  `tests/testthat/test-count-get-summary-treatment-se-matches-wald.R` (n = 120, `~ x1 + x2`, seed 1).
+- **Recommendation (agent):** (b): one convention, the documented one, with the smallest change.
+- **Ruling:** 2026-11-29, owner: (b), flip the sign: `InferenceCountHurdlePoisson`'s printed `hurdle:` rows are
+  negated in `record_zero_augmented_fit_summary()` so they show gamma^h for P(Y > 0), as both help pages say and as
+  `InferenceCountHurdleNegBin` and `pscl::hurdle()` print. SEs, internals and `zero_coefficients` are unchanged.
+- **Why:** No reason recorded.
+- **Rejected:** (a) keep both as they are; (c) switch HurdleNegBin and both help pages to P(Y = 0).
+- **Raised:** 2026-11-27, by the agent fixing v1.0.7-TODO-137.
+
+<a id="DECISION-v1.0.7-TODO-133"></a>
+### DECISION-v1.0.7-TODO-133: Combined Evidence clipping: keep the new lower floor 1e-300, or restore the 1e-4 floor and only document it?
+
+- **TODO:** [v1.0.7-TODO-133](release_v1_0_7.md#todo-133): **Suite print and Combined Evidence: row-vs-class counts, single-inference groups, the 1e-4 Cauchy floor, mangled numbers.**
+- **Context:** `run_all_inference_combine_pvalues()` clipped every p-value to `[1e-4, 1 - 1e-4]` before the Cauchy
+  combination, so the combined p could not fall much below 1e-4. On the ordinal F10 table (docs-scenarios run
+  44883784401) it returned 1.05e-4, larger than 19 of its 21 inputs. The floor was not in `?InferenceSuite`.
+- **Options:** (a) (agent's choice, implemented 2026-11-28) floor 1e-300, which only guards an exact 0; upper cap
+  kept at `1 - 1e-4`; the transform is computed as `cospi(p) / sinpi(p)` and the p-value as `atan(1 / T) / pi`, so
+  it is accurate for tiny p. The combined p now matches the Liu and Xie (2020) formula to 1e-8 relative error.
+  Combined p-values on tables with p < 1e-4 change (they get smaller). (b) restore the 1e-4 floor and only document
+  it: no numeric change, but the combined p stays capped near 1e-4 and can exceed most of its inputs. (c) also drop
+  the upper cap (clip at `1 - 1e-300`): matches the formula everywhere, but one p-value equal to 1 then adds a term
+  near -3e299 that wipes out all the other evidence.
+- **Evidence:** test `R/package_tests/testthat_bulk/test-inference-suite-print-row-class-counts-singleton-groups-cauchy-floor-and-intact-numeric-cells.R`
+  (21-input table shaped like F10: combined p below 1e-4 and equal to the Liu-Xie formula to 1e-8). Liu and Xie
+  (2020, JASA 115(529), 393-402) recommend the `1 / (p * pi)` approximation for tiny p, not a floor.
+- **Recommendation (agent):** (a).
+- **Ruling:** 2026-11-29, owner: (a), keep the 1e-300 lower floor (implemented 2026-11-28); upper cap stays at `1 - 1e-4`.
+- **Why:** No reason recorded.
+- **Rejected:** (b) restore the 1e-4 floor and only document it; (c) also drop the upper cap.
+- **Raised:** 2026-11-28, by the agent fixing v1.0.7-TODO-133.
 
 <a id="DECISION-v1.0.7-TODO-102"></a>
 ### DECISION-v1.0.7-TODO-102: Real-data crash corpus: keep the four case-construction choices the first build made?

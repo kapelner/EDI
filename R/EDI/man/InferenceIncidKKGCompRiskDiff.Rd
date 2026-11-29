@@ -144,6 +144,12 @@ Robins, J. (1986). A new approach to causal inference in
   \itemize{
     \item \href{#method-InferenceIncidKKGCompRiskDiff-approximate_randomization_distribution_beta_hat_T}{\code{InferenceIncidKKGCompRiskDiff$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceIncidKKGCompRiskDiff-supports_rand_pval_for_incidence}{\code{InferenceIncidKKGCompRiskDiff$supports_rand_pval_for_incidence()}}
+    \item \href{#method-InferenceIncidKKGCompRiskDiff-compute_estimate}{\code{InferenceIncidKKGCompRiskDiff$compute_estimate()}}
+    \item \href{#method-InferenceIncidKKGCompRiskDiff-compute_asymp_confidence_interval}{\code{InferenceIncidKKGCompRiskDiff$compute_asymp_confidence_interval()}}
+    \item \href{#method-InferenceIncidKKGCompRiskDiff-compute_asymp_two_sided_pval}{\code{InferenceIncidKKGCompRiskDiff$compute_asymp_two_sided_pval()}}
+    \item \href{#method-InferenceIncidKKGCompRiskDiff-compute_wald_two_sided_pval}{\code{InferenceIncidKKGCompRiskDiff$compute_wald_two_sided_pval()}}
+    \item \href{#method-InferenceIncidKKGCompRiskDiff-compute_wald_confidence_interval}{\code{InferenceIncidKKGCompRiskDiff$compute_wald_confidence_interval()}}
+    \item \href{#method-InferenceIncidKKGCompRiskDiff-initialize}{\code{InferenceIncidKKGCompRiskDiff$new()}}
     \item \href{#method-InferenceIncidKKGCompRiskDiff-clone}{\code{InferenceIncidKKGCompRiskDiff$clone()}}
   }
 }
@@ -151,9 +157,6 @@ Robins, J. (1986). A new approach to causal inference in
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
@@ -265,6 +268,8 @@ Robins, J. (1986). A new approach to causal inference in
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
+      \item{\code{delta}}{The null treatment effect on the estimand's own scale. Defaults to 0 for RD and 1 for RR.}
+      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
       \item{\code{show_progress}}{Show progress bar. Default TRUE.}
@@ -286,6 +291,139 @@ values. Runs serially. Default \code{FALSE}.}
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidKKGCompRiskDiff$supports_rand_pval_for_incidence()}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidKKGCompRiskDiff-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidKKGCompRiskDiff-compute_estimate}{}}}
+\subsection{\code{InferenceIncidKKGCompRiskDiff$compute_estimate()}}{
+  Compute the KK g-computation treatment estimate by fitting the
+  logistic working model and standardizing predicted all-treated and
+  all-control risks over the empirical covariate distribution.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidKKGCompRiskDiff$compute_estimate(estimate_only = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidKKGCompRiskDiff-compute_asymp_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidKKGCompRiskDiff-compute_asymp_confidence_interval}{}}}
+\subsection{\code{InferenceIncidKKGCompRiskDiff$compute_asymp_confidence_interval()}}{
+  Compute the KK g-computation asymptotic confidence interval
+  for the standardized risk difference or risk ratio using the
+  cluster-robust delta-method standard error. See
+  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for shared interval
+  semantics.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidKKGCompRiskDiff$compute_asymp_confidence_interval(alpha = 0.05)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{The significance level (default 0.05).}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidKKGCompRiskDiff-compute_asymp_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidKKGCompRiskDiff-compute_asymp_two_sided_pval}{}}}
+\subsection{\code{InferenceIncidKKGCompRiskDiff$compute_asymp_two_sided_pval()}}{
+  Compute the KK g-computation asymptotic two-sided p-value for
+  the standardized risk difference or risk ratio using the cluster-robust
+  delta-method standard error. See
+  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidKKGCompRiskDiff$compute_asymp_two_sided_pval(delta = NULL)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{The null treatment effect on the estimand's own scale. Defaults to 0 for RD and 1 for RR.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidKKGCompRiskDiff-compute_wald_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidKKGCompRiskDiff-compute_wald_two_sided_pval}{}}}
+\subsection{\code{InferenceIncidKKGCompRiskDiff$compute_wald_two_sided_pval()}}{
+  Compute Wald two sided pval for treatment effect.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidKKGCompRiskDiff$compute_wald_two_sided_pval(delta = NULL)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidKKGCompRiskDiff-compute_wald_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidKKGCompRiskDiff-compute_wald_confidence_interval}{}}}
+\subsection{\code{InferenceIncidKKGCompRiskDiff$compute_wald_confidence_interval()}}{
+  Compute Wald confidence interval.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidKKGCompRiskDiff$compute_wald_confidence_interval(alpha = 0.05)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{The significance level (default 0.05).}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidKKGCompRiskDiff-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidKKGCompRiskDiff-initialize}{}}}
+\subsection{\code{InferenceIncidKKGCompRiskDiff$new()}}{
+  Initialize KK marginal g-computation inference for a
+  completed incidence design; prepares the KK match structure used by
+  the cluster-robust sandwich covariance.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidKKGCompRiskDiff$new(
+  des_obj,
+  model_formula = NULL,
+  verbose = FALSE,
+  smart_cold_start_default = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A completed \code{Design} object with an incidence response.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment.}
+      \item{\code{verbose}}{Whether to print progress messages.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
+    }
     \if{html}{\out{</div>}}
   }
 }

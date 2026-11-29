@@ -478,8 +478,8 @@ test_that("InferenceCountHurdlePoisson matches pscl::hurdle(dist = 'poisson') co
 		expect_identical(failed_joint$recovered_by, "independent_full_model_components")
 	}
 	# v1.0.7-TODO-137: the summary table now shows the Wald (sandwich) SE, so the
-	# model-based SE is read from the fit's inverse-information vcov.
-	se_model = sqrt(as.matrix(priv$cached_mod$vcov)[2L, 2L])
+	# model-based SE is the fit's inverse information (cached_mod keeps fisher_information).
+	se_model = sqrt(as.matrix(priv$cached_mod$vcov %||% solve(priv$cached_mod$fisher_information))[2L, 2L])
 	se_pscl = sqrt(stats::vcov(fit)["count_w", "count_w"])
 	expect_rel_close(se_model, se_pscl, 1e-3, "HurdlePoisson model SE vs pscl")
 	# The reported (sandwich) SE is a different estimator of the same quantity;
@@ -490,10 +490,10 @@ test_that("InferenceCountHurdlePoisson matches pscl::hurdle(dist = 'poisson') co
 	expect_gt(se_reported / se_model, 0.5)
 	expect_lt(se_reported / se_model, 2)
 	# Hurdle-part treatment coefficient: EDI's Rcpp hurdle likelihood places
-	# the logit on P(Y = 0) while pscl's zero part is the logit of P(Y > 0), so
-	# the two agree in magnitude with opposite sign. Compare magnitudes only
-	# (the sign convention is not what this file is pinning).
-	expect_rel_close(abs(summary_table["hurdle:w", "Value"]), abs(unname(stats::coef(fit)["zero_w"])), 1e-3, "HurdlePoisson |hurdle-part w| vs pscl")
+	# the logit on P(Y = 0), but the printed hurdle: rows are negated to the
+	# documented P(Y > 0) convention (DECISION-v1.0.7-TODO-137), which is also
+	# pscl's zero-hurdle convention, so the signs agree.
+	expect_rel_close(summary_table["hurdle:w", "Value"], unname(stats::coef(fit)["zero_w"]), 1e-3, "HurdlePoisson hurdle-part w vs pscl")
 })
 
 test_that("InferenceCountHurdleNegBin matches pscl::hurdle(dist = 'negbin') count-part treatment coefficient and SE", {
@@ -529,7 +529,7 @@ test_that("InferenceCountZeroInflatedPoisson matches pscl::zeroinfl(dist = 'pois
 	summary_table = priv$cached_values$summary_table
 	expect_true(is.matrix(summary_table) && "conditional:w" %in% rownames(summary_table))
 	# v1.0.7-TODO-137: see the HurdlePoisson test above.
-	se_model = sqrt(as.matrix(priv$cached_mod$vcov)[2L, 2L])
+	se_model = sqrt(as.matrix(priv$cached_mod$vcov %||% solve(priv$cached_mod$fisher_information))[2L, 2L])
 	se_pscl = sqrt(stats::vcov(fit)["count_w", "count_w"])
 	expect_rel_close(se_model, se_pscl, 1e-3, "ZIP model SE vs pscl")
 	se_reported = priv$get_standard_error()

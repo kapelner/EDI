@@ -96,18 +96,24 @@ using Eigen::MatrixXd;
 // cross the parallel-region/thread boundary (OpenMP requires exceptions to
 // be caught in the same thread that's inside the region), so the C++
 // runtime calls std::terminate()/abort() instead of unwinding cleanly.
-// Confirmed via a live gdb session: the SIGABRT always lands on a
-// libgomp-spawned worker thread, never the main R thread, and num_cores=1
-// (single-threaded, no #pragma omp parallel engaged) never reproduces it.
-// omp_get_thread_num() is 0 on the master thread even outside any parallel
-// region (and always 0 when built without OpenMP, since _OPENMP is then
-// undefined and this whole check compiles away) -- so skipping on any
-// nonzero thread num is the correct guard in both contexts, not just from
-// inside a `#pragma omp parallel` block.
+// That 2026-09-13 gdb session saw the SIGABRT only on libgomp worker threads
+// (a Ctrl-C), which is why the first guard skipped only nonzero thread ids.
+// The guard is omp_get_level() > 0, not omp_get_thread_num() != 0 (v1.1.0-TODO-275, 2026-11-29):
+// GCC outlines every `#pragma omp parallel` body and makes an exception that
+// escapes it call std::terminate on ANY thread, the master included, and even
+// when the region is serialized by an if() clause or num_threads(1). The old
+// thread-0 guard let the master poll R inside a region: an expired
+// setTimeLimit() deadline turned edi_check_time_budget()'s proc.time() call into
+// an Rcpp exception on the master, and R aborted (gdb: __cxa_call_terminate
+// under GOMP_parallel in compute_coxph_rand_bootstrap_cpp, at num_cores 1 and
+// 4). omp_get_level() counts enclosing parallel regions, active or inactive, so
+// these checks now run only outside every region; R notices the interrupt or
+// the deadline when the region ends. Without OpenMP the guard compiles away.
+// Enforced by scripts/check_cpp_safety.py (r-api-via-call).
 inline void edi_check_R_user_interrupt() {
 #ifndef EDI_CORE_ONLY
 #ifdef _OPENMP
-    if (omp_get_thread_num() != 0) return;
+    if (omp_get_level() > 0) return;
 #endif
     Rcpp::checkUserInterrupt();
 #endif
@@ -130,7 +136,7 @@ inline void edi_check_R_user_interrupt() {
 inline void edi_check_time_budget() {
 #ifndef EDI_CORE_ONLY
 #ifdef _OPENMP
-    if (omp_get_thread_num() != 0) return;
+    if (omp_get_level() > 0) return;
 #endif
     static Rcpp::Function proc_time("proc.time");
     proc_time();

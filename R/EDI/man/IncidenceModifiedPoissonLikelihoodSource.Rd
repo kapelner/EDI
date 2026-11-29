@@ -7,36 +7,7 @@
 IncidenceModifiedPoissonLikelihoodSource
 }
 \description{
-Initialize inference for the modified Poisson model
-  \eqn{\log E[Y_i \mid w_i, x_i] = \beta_0 + \beta_T w_i + x_i^\top
-  \gamma}; see
-  \code{\link[EDI:InferenceIncidModifiedPoisson]{InferenceIncidModifiedPoisson}}
-  for the model form and its robust/sandwich standard error. Does not
-  fit the model; the fit is deferred to the first call to
-  \code{compute_estimate()} or a method that requires it.
-
-Fits the modified Poisson model by maximizing the Poisson
-  working log-likelihood on the binary response and returns the
-  log-risk-ratio estimate \eqn{\hat\beta_T}.
-
-Wald confidence interval for \eqn{\beta_T} using Zou's
-  (2004) robust/sandwich standard error; see
-  \code{\link[EDI:InferenceIncidModifiedPoisson]{InferenceIncidModifiedPoisson}}
-  and \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-  Wald contract.
-
-Two-sided Wald test of \eqn{H_0: \beta_T = \code{delta}}
-  using Zou's (2004) robust/sandwich standard error; see
-  \code{\link[EDI:InferenceIncidModifiedPoisson]{InferenceIncidModifiedPoisson}}.
-
-Refits the modified Poisson model with subject/block-level
-  weights applied to the working log-likelihood (Bayesian-bootstrap or
-  nonparametric-bootstrap draw weights) via
-  \code{\link{fast_poisson_regression_weighted_cpp}}, and returns the
-  reweighted log-risk-ratio estimate \eqn{\hat\beta_T^{(w)}}. Uses the
-  same QR column-dropping hardening and fit-reasonableness check as
-  \code{compute_estimate()}; a hardened-but-still-unreasonable fit is
-  cached as nonestimable and returns \code{NA}.
+Modified-Poisson likelihood component source
 }
 \details{
 Source list for the \code{IncidenceModifiedPoissonLikelihood} component composed by \code{InferenceIncidModifiedPoisson}.

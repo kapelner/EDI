@@ -7,56 +7,7 @@
 SurvivalWeibullLikelihoodSource
 }
 \description{
-Initialize inference for the Weibull AFT model
-  \eqn{\log T_i = \beta_0 + \beta_T W_i + X_i^\top \gamma + \sigma
-  \epsilon_i}, \eqn{\epsilon_i \sim} standard extreme-value (so \eqn{T_i}
-  is marginally Weibull); see
-  \code{\link[EDI:InferenceSurvivalWeibullRegr]{InferenceSurvivalWeibullRegr}}
-  for the model form. Does not fit the model; the fit is deferred to the
-  first call to \code{compute_estimate()} or a method that requires it.
-
-Fits the Weibull AFT model by maximum likelihood and returns
-  the log-time-ratio estimate \eqn{\hat\beta_T}. Handles right-, left-,
-  and interval-censored observations via their appropriate
-  survival/density likelihood contributions.
-
-Recomputes the treatment estimate under subject/block-level
-  Bayesian-bootstrap weights via
-  \code{weighted_weibull_bootstrap_surrogate_fit()}, a fast weighted
-  Weibull surrogate fit, as an approximation to the weighted AFT
-  likelihood. \strong{Only supported for ordinary right-censored data}:
-  throws an error for left-/interval-censored designs, since the
-  surrogate fit assumes ordinary right-censoring semantics.
-
-Wald confidence interval for the log-time-ratio \eqn{\beta_T}
-  using the fitted model's standard error; see
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald
-  contract. Fits the model first if not already cached.
-
-Two-sided Wald test of \eqn{H_0: \beta_T = \code{delta}}
-  using the fitted model's standard error; see
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald
-  contract. Fits the model first if not already cached.
-
-Bayesian-bootstrap two-sided p-value; see
-  \code{\link[EDI:Inference]{Inference}}. Blocked outright (rather than
-  letting the underlying weighted re-estimate fail once per replicate,
-  inside a per-iteration \code{tryCatch} that silently converts the
-  \code{stop()} in \code{compute_estimate_with_bootstrap_weights()} into an
-  all-\code{NA} bootstrap distribution) under left-/interval-censored data.
-
-Bartlett-corrected likelihood-ratio two-sided p-value; see
-  \code{\link[EDI:Inference]{Inference}}. Blocked outright under left-/
-  interval-censored data for the same reason as
-  \code{compute_bayesian_bootstrap_two_sided_pval()}: the underlying
-  \code{simulate_under_lik_null()} guard would otherwise only surface as a
-  silently all-\code{NA} calibration distribution.
-
-Randomization-test two-sided p-value; see
-  \code{\link[EDI:Inference]{Inference}}. Under left-/interval-censored
-  data a nonzero null shift (\code{delta != 0}) rescales the treated
-  subjects' censoring bounds \code{y_L} and \code{y_R} by
-  \eqn{e^{\delta}}{exp(delta)}, as it rescales exact times.
+Weibull likelihood component source
 }
 \details{
 Source list for the \code{SurvivalWeibullLikelihood} component composed by \code{InferenceSurvivalWeibullRegr}.

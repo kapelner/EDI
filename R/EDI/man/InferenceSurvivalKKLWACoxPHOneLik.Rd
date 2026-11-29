@@ -142,6 +142,11 @@ Cox, D. R. (1972). "Regression Models and Life-Tables."
     \item \href{#method-InferenceSurvivalKKLWACoxPHOneLik-approximate_randomization_distribution_beta_hat_T}{\code{InferenceSurvivalKKLWACoxPHOneLik$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceSurvivalKKLWACoxPHOneLik-supports_rand_pval_for_incidence}{\code{InferenceSurvivalKKLWACoxPHOneLik$supports_rand_pval_for_incidence()}}
     \item \href{#method-InferenceSurvivalKKLWACoxPHOneLik-compute_rand_two_sided_pval}{\code{InferenceSurvivalKKLWACoxPHOneLik$compute_rand_two_sided_pval()}}
+    \item \href{#method-InferenceSurvivalKKLWACoxPHOneLik-initialize}{\code{InferenceSurvivalKKLWACoxPHOneLik$new()}}
+    \item \href{#method-InferenceSurvivalKKLWACoxPHOneLik-compute_estimate}{\code{InferenceSurvivalKKLWACoxPHOneLik$compute_estimate()}}
+    \item \href{#method-InferenceSurvivalKKLWACoxPHOneLik-compute_estimate_with_bootstrap_weights}{\code{InferenceSurvivalKKLWACoxPHOneLik$compute_estimate_with_bootstrap_weights()}}
+    \item \href{#method-InferenceSurvivalKKLWACoxPHOneLik-compute_asymp_confidence_interval}{\code{InferenceSurvivalKKLWACoxPHOneLik$compute_asymp_confidence_interval()}}
+    \item \href{#method-InferenceSurvivalKKLWACoxPHOneLik-compute_asymp_two_sided_pval}{\code{InferenceSurvivalKKLWACoxPHOneLik$compute_asymp_two_sided_pval()}}
     \item \href{#method-InferenceSurvivalKKLWACoxPHOneLik-clone}{\code{InferenceSurvivalKKLWACoxPHOneLik$clone()}}
   }
 }
@@ -149,9 +154,6 @@ Cox, D. R. (1972). "Regression Models and Life-Tables."
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
@@ -174,6 +176,11 @@ Cox, D. R. (1972). "Regression Models and Life-Tables."
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAbstractKKCondLogitGLMM</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKCondLogitGLMM$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceAsymp</summary>
@@ -295,6 +302,7 @@ Cox, D. R. (1972). "Regression Models and Life-Tables."
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
       \item{\code{r}}{Number of randomization vectors.}
+      \item{\code{delta}}{Null treatment effect value.}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{delta}}{Null difference.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
@@ -348,6 +356,7 @@ values. Runs serially. Default \code{FALSE}.}
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
       \item{\code{r}}{Number of randomization vectors.}
+      \item{\code{delta}}{Null treatment effect value.}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{delta}}{Null difference.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
@@ -371,6 +380,122 @@ small as the observed statistic. This exact Monte Carlo p-value (Phipson and Smy
 counted twice (a seeded design's replay of it is skipped, a full enumeration's copy
 removed); see
 \code{InferenceRand$compute_rand_two_sided_pval()}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceSurvivalKKLWACoxPHOneLik-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceSurvivalKKLWACoxPHOneLik-initialize}{}}}
+\subsection{\code{InferenceSurvivalKKLWACoxPHOneLik$new()}}{
+  Initialize KK LWA Cox one-likelihood inference and prepare
+  the combined marginal Cox partial-likelihood fit used by
+  \code{\link[EDI:InferenceSurvivalKKLWACoxPHOneLik]{InferenceSurvivalKKLWACoxPHOneLik}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceSurvivalKKLWACoxPHOneLik$new(
+  des_obj,
+  model_formula = NULL,
+  verbose = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A DesignSeqOneByOne object (must be a KK design).}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default),
+the formula from the design object is used and its pre-computed design matrix is
+reused. If a formula is provided, a new design matrix is constructed from the
+design's imputed covariates.}
+      \item{\code{verbose}}{Whether to print progress messages.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceSurvivalKKLWACoxPHOneLik-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceSurvivalKKLWACoxPHOneLik-compute_estimate}{}}}
+\subsection{\code{InferenceSurvivalKKLWACoxPHOneLik$compute_estimate()}}{
+  Returns the model-specific combined-likelihood treatment estimate; see
+  \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceSurvivalKKLWACoxPHOneLik$compute_estimate(estimate_only = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceSurvivalKKLWACoxPHOneLik-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceSurvivalKKLWACoxPHOneLik-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceSurvivalKKLWACoxPHOneLik$compute_estimate_with_bootstrap_weights()}}{
+  Recomputes the LWA one-likelihood treatment estimate under
+  Bayesian-bootstrap weights.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceSurvivalKKLWACoxPHOneLik$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Subject-, block-, cluster-, or matched-set
+bootstrap weights.}
+      \item{\code{estimate_only}}{If \code{TRUE}, compute only the weighted point
+estimate.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceSurvivalKKLWACoxPHOneLik-compute_asymp_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceSurvivalKKLWACoxPHOneLik-compute_asymp_confidence_interval}{}}}
+\subsection{\code{InferenceSurvivalKKLWACoxPHOneLik$compute_asymp_confidence_interval()}}{
+  Compute an asymptotic confidence interval.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceSurvivalKKLWACoxPHOneLik$compute_asymp_confidence_interval(
+  alpha = 0.05
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{Significance level.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceSurvivalKKLWACoxPHOneLik-compute_asymp_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceSurvivalKKLWACoxPHOneLik-compute_asymp_two_sided_pval}{}}}
+\subsection{\code{InferenceSurvivalKKLWACoxPHOneLik$compute_asymp_two_sided_pval()}}{
+  Compute an asymptotic two-sided p-value.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceSurvivalKKLWACoxPHOneLik$compute_asymp_two_sided_pval(delta = 0)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{Null treatment effect value.}
     }
     \if{html}{\out{</div>}}
   }

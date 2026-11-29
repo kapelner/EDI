@@ -210,8 +210,10 @@ Comparable Python API:
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-InferenceIncidLogRegr-compute_estimate}{\code{InferenceIncidLogRegr$compute_estimate()}}
+    \item \href{#method-InferenceIncidLogRegr-compute_estimate_with_bootstrap_weights}{\code{InferenceIncidLogRegr$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceIncidLogRegr-compute_asymp_confidence_interval}{\code{InferenceIncidLogRegr$compute_asymp_confidence_interval()}}
     \item \href{#method-InferenceIncidLogRegr-compute_asymp_two_sided_pval}{\code{InferenceIncidLogRegr$compute_asymp_two_sided_pval()}}
+    \item \href{#method-InferenceIncidLogRegr-initialize}{\code{InferenceIncidLogRegr$new()}}
     \item \href{#method-InferenceIncidLogRegr-clone}{\code{InferenceIncidLogRegr$clone()}}
   }
 }
@@ -382,6 +384,38 @@ bootstrap resampling paths.}
 }
 
 \if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidLogRegr-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidLogRegr-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceIncidLogRegr$compute_estimate_with_bootstrap_weights()}}{
+  Refits the logistic model with subject/block-level weights
+  applied to the fitting log-likelihood (Bayesian-bootstrap or
+  nonparametric-bootstrap draw weights, expanded to row level via
+  \code{private$expand_subject_or_block_weights_to_row_weights()}) via
+  \code{\link{fast_logistic_regression_weighted_cpp}}, and returns the
+  reweighted log-odds-ratio estimate \eqn{\hat\beta_T^{(w)}}. Uses the
+  same QR column-dropping hardening and fit-reasonableness check as
+  \code{compute_estimate()}; a hardened-but-still-unreasonable fit
+  (e.g. near-perfect separation under the resampled weights) is cached
+  as nonestimable and returns \code{NA}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidLogRegr$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Row weights for the bootstrap sample.}
+      \item{\code{estimate_only}}{If TRUE, skip variance calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidLogRegr-compute_asymp_confidence_interval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidLogRegr-compute_asymp_confidence_interval}{}}}
 \subsection{\code{InferenceIncidLogRegr$compute_asymp_confidence_interval()}}{
@@ -427,6 +461,47 @@ targets \code{1 - alpha} coverage.}
       \item{\code{delta}}{Null treatment-effect value under the current estimand
 (conditional log-odds-ratio, or marginal risk difference/
 log-risk-ratio).}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidLogRegr-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidLogRegr-initialize}{}}}
+\subsection{\code{InferenceIncidLogRegr$new()}}{
+  Initialize inference for the logistic regression model
+  \eqn{\mathrm{logit}(P(Y_i = 1)) = \beta_0 + \beta_T W_i + X_i^\top
+  \gamma}; see
+  \code{\link[EDI:InferenceIncidLogRegr]{InferenceIncidLogRegr}} for the
+  model form. Does not fit the model; the fit is deferred to the first
+  call to \code{compute_estimate()} or a method that requires it.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidLogRegr$new(
+  des_obj,
+  model_formula = NULL,
+  verbose = FALSE,
+  smart_cold_start_default = NULL,
+  harden = TRUE,
+  optimization_alg = NULL,
+  max_abs_reasonable_coef = 50
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A completed \code{Design} object with an incidence response.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default),
+the formula from the design object is used and its pre-computed design matrix is
+reused. If a formula is provided, a new design matrix is constructed from the
+design's imputed covariates.}
+      \item{\code{verbose}}{Whether to print progress messages.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by default.}
+      \item{\code{harden}}{Whether to apply robustness measures.}
+      \item{\code{optimization_alg}}{Optimization algorithm to use. Default is dispatched via policy.}
+      \item{\code{max_abs_reasonable_coef}}{Cap for reasonable logistic coefficients.}
     }
     \if{html}{\out{</div>}}
   }

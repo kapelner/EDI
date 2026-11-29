@@ -7,9 +7,7 @@
 IncidenceKKGComputationSource
 }
 \description{
-Initialize KK marginal g-computation inference for a
-  completed incidence design; prepares the KK match structure used by
-  the cluster-robust sandwich covariance.
+KK incidence g-computation component source
 }
 \details{
 Source list for the \code{IncidenceKKGComputation} component shared by the KK g-computation incidence classes.

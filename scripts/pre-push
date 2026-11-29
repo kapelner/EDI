@@ -417,6 +417,29 @@ precheck_thread_determinism() {
 	fi
 }
 
+precheck_cpp_safety() {
+	# C++ thread and memory safety (v1.1.0-TODO-275, cpp_thread_and_memory_safety_lint.md):
+	# no R API use and no escaping exception inside an OpenMP region, directly or
+	# through the functions a region calls (followed by name; DECISION-v1.1.0-TODO-275),
+	# and no raw new/delete/malloc/free in R/EDI/src. Allowlist with reasons in
+	# scripts/check_cpp_safety_allowlist.csv. Pure text scan, ~3s. The checker's own
+	# planted-violation tests run only when it changes.
+	if grep -qE '^R/EDI/src/.*\.(cpp|h|hpp)$|^scripts/(test_)?check_cpp_safety(\.py|_allowlist\.csv)$|^scripts/(test_)?check_thread_determinism\.py$|^scripts/pre-push$' "$changed_files_file"; then
+		echo "pre-push: C++ sources changed -- checking C++ thread/memory safety ..."
+		if grep -qE '^scripts/(test_)?check_cpp_safety(\.py|_allowlist\.csv)$|^scripts/check_thread_determinism\.py$' "$changed_files_file" \
+			&& ! python3 scripts/test_check_cpp_safety.py; then
+			echo "pre-push: C++ safety checker self-test FAILED (see output above)." >&2
+			abort_push
+		fi
+		if ! python3 scripts/check_cpp_safety.py; then
+			echo "pre-push: C++ thread/memory safety check FAILED (see output above)." >&2
+			abort_push
+		fi
+	else
+		echo "pre-push: no C++ source changes, skipping C++ thread/memory safety check."
+	fi
+}
+
 
 echo
 
@@ -1023,7 +1046,7 @@ run_parallel_blocks() {
 }
 
 prechecks=(precheck_shards precheck_doc_links precheck_cran_static precheck_significant_changes
-	precheck_thread_determinism precheck_unity_build precheck_install)
+	precheck_thread_determinism precheck_cpp_safety precheck_unity_build precheck_install)
 if [ "${EDI_PREPUSH_SERIAL:-0}" = "1" ]; then
 	for fn in "${prechecks[@]}"; do "$fn"; echo; done
 	run_r_block

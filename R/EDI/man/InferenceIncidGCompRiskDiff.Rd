@@ -194,6 +194,12 @@ inf$compute_estimate()
     \item \href{#method-InferenceIncidGCompRiskDiff-compute_subsampling_confidence_interval}{\code{InferenceIncidGCompRiskDiff$compute_subsampling_confidence_interval()}}
     \item \href{#method-InferenceIncidGCompRiskDiff-compute_m_out_of_n_bootstrap_two_sided_pval}{\code{InferenceIncidGCompRiskDiff$compute_m_out_of_n_bootstrap_two_sided_pval()}}
     \item \href{#method-InferenceIncidGCompRiskDiff-compute_m_out_of_n_bootstrap_confidence_interval}{\code{InferenceIncidGCompRiskDiff$compute_m_out_of_n_bootstrap_confidence_interval()}}
+    \item \href{#method-InferenceIncidGCompRiskDiff-initialize}{\code{InferenceIncidGCompRiskDiff$new()}}
+    \item \href{#method-InferenceIncidGCompRiskDiff-compute_estimate}{\code{InferenceIncidGCompRiskDiff$compute_estimate()}}
+    \item \href{#method-InferenceIncidGCompRiskDiff-compute_asymp_confidence_interval}{\code{InferenceIncidGCompRiskDiff$compute_asymp_confidence_interval()}}
+    \item \href{#method-InferenceIncidGCompRiskDiff-compute_asymp_two_sided_pval}{\code{InferenceIncidGCompRiskDiff$compute_asymp_two_sided_pval()}}
+    \item \href{#method-InferenceIncidGCompRiskDiff-compute_wald_two_sided_pval}{\code{InferenceIncidGCompRiskDiff$compute_wald_two_sided_pval()}}
+    \item \href{#method-InferenceIncidGCompRiskDiff-compute_wald_confidence_interval}{\code{InferenceIncidGCompRiskDiff$compute_wald_confidence_interval()}}
     \item \href{#method-InferenceIncidGCompRiskDiff-clone}{\code{InferenceIncidGCompRiskDiff$clone()}}
   }
 }
@@ -201,9 +207,6 @@ inf$compute_estimate()
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
@@ -375,6 +378,8 @@ the missing-data step on each resample. See
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
+      \item{\code{alpha}}{The confidence level in the computed confidence interval is 1 - \code{alpha}.}
+      \item{\code{alpha}}{The confidence level in the computed confidence interval is 1 - \code{alpha}.}
       \item{\code{alpha}}{Significance level. Default 0.05.}
       \item{\code{alpha}}{Significance level. Default 0.05.}
       \item{\code{alpha}}{Significance level. Default \code{0.05}.}
@@ -469,6 +474,8 @@ the missing-data step on each resample. See
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
+      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
+      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
@@ -608,6 +615,8 @@ the missing-data step on each resample. See
       \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
+      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
+      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{delta}}{Null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{delta}}{Null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{B}}{Number of bootstrap samples.}
@@ -717,6 +726,8 @@ m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGComp
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
+      \item{\code{alpha}}{The confidence level in the computed confidence interval is 1 - \code{alpha}.}
+      \item{\code{alpha}}{The confidence level in the computed confidence interval is 1 - \code{alpha}.}
       \item{\code{alpha}}{Significance level. Default 0.05.}
       \item{\code{alpha}}{Significance level. Default 0.05.}
       \item{\code{alpha}}{Significance level. Default \code{0.05}.}
@@ -785,6 +796,8 @@ m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGComp
       \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
+      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
+      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{delta}}{Null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{delta}}{Null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
@@ -809,6 +822,8 @@ m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGComp
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
+      \item{\code{alpha}}{The confidence level in the computed confidence interval is 1 - \code{alpha}.}
+      \item{\code{alpha}}{The confidence level in the computed confidence interval is 1 - \code{alpha}.}
       \item{\code{alpha}}{Significance level. Default 0.05.}
       \item{\code{alpha}}{Significance level. Default 0.05.}
       \item{\code{alpha}}{Significance level. Default \code{0.05}.}
@@ -843,6 +858,8 @@ m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGComp
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
+      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
+      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
@@ -980,6 +997,8 @@ the missing-data step on each resample. See
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
+      \item{\code{alpha}}{The confidence level in the computed confidence interval is 1 - \code{alpha}.}
+      \item{\code{alpha}}{The confidence level in the computed confidence interval is 1 - \code{alpha}.}
       \item{\code{alpha}}{Significance level. Default 0.05.}
       \item{\code{alpha}}{Significance level. Default 0.05.}
       \item{\code{alpha}}{Significance level. Default \code{0.05}.}
@@ -1120,6 +1139,8 @@ the missing-data step on each resample. See
       \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
+      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
+      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{delta}}{Null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{delta}}{Null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{B}}{Number of bootstrap samples.}
@@ -1255,6 +1276,8 @@ the missing-data step on each resample. See
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
+      \item{\code{alpha}}{The confidence level in the computed confidence interval is 1 - \code{alpha}.}
+      \item{\code{alpha}}{The confidence level in the computed confidence interval is 1 - \code{alpha}.}
       \item{\code{alpha}}{Significance level. Default 0.05.}
       \item{\code{alpha}}{Significance level. Default 0.05.}
       \item{\code{alpha}}{Significance level. Default \code{0.05}.}
@@ -1366,6 +1389,139 @@ the missing-data step on each resample. See
 (default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
 the missing-data step on each resample. See
 \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidGCompRiskDiff-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskDiff-initialize}{}}}
+\subsection{\code{InferenceIncidGCompRiskDiff$new()}}{
+  Initialize the g-computation inference object.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidGCompRiskDiff$new(
+  des_obj,
+  model_formula = NULL,
+  verbose = FALSE,
+  prob_clip_eps = .Machine$double.eps,
+  smart_cold_start_default = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A completed \code{DesignSeqOneByOne} object with an incidence response.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default),
+the formula from the design object is used and its pre-computed design matrix is
+reused. If a formula is provided, a new design matrix is constructed from the
+design's imputed covariates.}
+      \item{\code{verbose}}{Whether to print progress messages.}
+      \item{\code{prob_clip_eps}}{Probability clamp applied to fitted values before computing
+the sandwich covariance. Predicted probabilities (mu) are clipped to
+\code{[prob_clip_eps, 1 - prob_clip_eps]} so that the IWLS weight
+\eqn{mu(1-mu)} is bounded away from zero. Must be in \code{[0, 0.5)}.
+Default \code{.Machine$double.eps} (essentially no clamping).}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidGCompRiskDiff-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskDiff-compute_estimate}{}}}
+\subsection{\code{InferenceIncidGCompRiskDiff$compute_estimate()}}{
+  Computes the g-computation treatment-effect estimate.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidGCompRiskDiff$compute_estimate(estimate_only = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidGCompRiskDiff-compute_asymp_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskDiff-compute_asymp_confidence_interval}{}}}
+\subsection{\code{InferenceIncidGCompRiskDiff$compute_asymp_confidence_interval()}}{
+  Computes a 1 - \code{alpha} confidence interval.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidGCompRiskDiff$compute_asymp_confidence_interval(alpha = 0.05)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{The confidence level in the computed confidence interval is 1 - \code{alpha}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidGCompRiskDiff-compute_asymp_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskDiff-compute_asymp_two_sided_pval}{}}}
+\subsection{\code{InferenceIncidGCompRiskDiff$compute_asymp_two_sided_pval()}}{
+  Uses the shared asymptotic two-sided p-value contract; see
+  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidGCompRiskDiff$compute_asymp_two_sided_pval(delta = NULL)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidGCompRiskDiff-compute_wald_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskDiff-compute_wald_two_sided_pval}{}}}
+\subsection{\code{InferenceIncidGCompRiskDiff$compute_wald_two_sided_pval()}}{
+  Computes a Wald two-sided p-value for the treatment effect.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidGCompRiskDiff$compute_wald_two_sided_pval(delta = NULL)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidGCompRiskDiff-compute_wald_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskDiff-compute_wald_confidence_interval}{}}}
+\subsection{\code{InferenceIncidGCompRiskDiff$compute_wald_confidence_interval()}}{
+  Uses the shared Wald confidence-interval contract; see
+  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidGCompRiskDiff$compute_wald_confidence_interval(alpha = 0.05)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{The confidence level in the computed confidence interval is 1 - \code{alpha}.}
     }
     \if{html}{\out{</div>}}
   }

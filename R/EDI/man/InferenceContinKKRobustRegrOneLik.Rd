@@ -129,6 +129,14 @@ allocation with higher power and efficiency. \emph{Biometrics}, 70(2),
     \item \href{#method-InferenceContinKKRobustRegrOneLik-approximate_randomization_distribution_beta_hat_T}{\code{InferenceContinKKRobustRegrOneLik$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceContinKKRobustRegrOneLik-supports_rand_pval_for_incidence}{\code{InferenceContinKKRobustRegrOneLik$supports_rand_pval_for_incidence()}}
     \item \href{#method-InferenceContinKKRobustRegrOneLik-compute_rand_two_sided_pval}{\code{InferenceContinKKRobustRegrOneLik$compute_rand_two_sided_pval()}}
+    \item \href{#method-InferenceContinKKRobustRegrOneLik-initialize}{\code{InferenceContinKKRobustRegrOneLik$new()}}
+    \item \href{#method-InferenceContinKKRobustRegrOneLik-compute_estimate}{\code{InferenceContinKKRobustRegrOneLik$compute_estimate()}}
+    \item \href{#method-InferenceContinKKRobustRegrOneLik-compute_estimate_with_bootstrap_weights}{\code{InferenceContinKKRobustRegrOneLik$compute_estimate_with_bootstrap_weights()}}
+    \item \href{#method-InferenceContinKKRobustRegrOneLik-compute_asymp_confidence_interval}{\code{InferenceContinKKRobustRegrOneLik$compute_asymp_confidence_interval()}}
+    \item \href{#method-InferenceContinKKRobustRegrOneLik-compute_asymp_two_sided_pval}{\code{InferenceContinKKRobustRegrOneLik$compute_asymp_two_sided_pval()}}
+    \item \href{#method-InferenceContinKKRobustRegrOneLik-compute_wald_confidence_interval}{\code{InferenceContinKKRobustRegrOneLik$compute_wald_confidence_interval()}}
+    \item \href{#method-InferenceContinKKRobustRegrOneLik-compute_wald_two_sided_pval}{\code{InferenceContinKKRobustRegrOneLik$compute_wald_two_sided_pval()}}
+    \item \href{#method-InferenceContinKKRobustRegrOneLik-duplicate}{\code{InferenceContinKKRobustRegrOneLik$duplicate()}}
     \item \href{#method-InferenceContinKKRobustRegrOneLik-clone}{\code{InferenceContinKKRobustRegrOneLik$clone()}}
   }
 }
@@ -136,12 +144,8 @@ allocation with higher power and efficiency. \emph{Biometrics}, 70(2),
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
@@ -161,6 +165,11 @@ allocation with higher power and efficiency. \emph{Biometrics}, 70(2),
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAbstractKKCondLogitGLMM</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKCondLogitGLMM$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceAsymp</summary>
@@ -246,6 +255,10 @@ allocation with higher power and efficiency. \emph{Biometrics}, 70(2),
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
       \item{\code{r}}{Number of randomization vectors.}
+      \item{\code{delta}}{The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
+any treatment effect at all.}
+      \item{\code{delta}}{The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
+any treatment effect at all.}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{delta}}{Null difference.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
@@ -299,6 +312,10 @@ values. Runs serially. Default \code{FALSE}.}
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
       \item{\code{r}}{Number of randomization vectors.}
+      \item{\code{delta}}{The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
+any treatment effect at all.}
+      \item{\code{delta}}{The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
+any treatment effect at all.}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{delta}}{Null difference.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
@@ -322,6 +339,253 @@ small as the observed statistic. This exact Monte Carlo p-value (Phipson and Smy
 counted twice (a seeded design's replay of it is skipped, a full enumeration's copy
 removed); see
 \code{InferenceRand$compute_rand_two_sided_pval()}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKRobustRegrOneLik-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKRobustRegrOneLik-initialize}{}}}
+\subsection{\code{InferenceContinKKRobustRegrOneLik$new()}}{
+  Initialize KK one-likelihood robust-regression inference and
+  prepare the combined matched/reservoir design used by
+  \code{\link[EDI:InferenceContinKKRobustRegrOneLik]{InferenceContinKKRobustRegrOneLik}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKRobustRegrOneLik$new(
+  des_obj,
+  model_formula = NULL,
+  method = "MM",
+  maxit = NULL,
+  acc = NULL,
+  start_with_ols = TRUE,
+  use_rcpp = TRUE,
+  verbose = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A DesignSeqOneByOne object (must be a KK design).}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default),
+the formula from the design object is used and its pre-computed design matrix is
+reused. If a formula is provided, a new design matrix is constructed from the
+design's imputed covariates.}
+      \item{\code{method}}{Robust-regression fitting method for `MASS::rlm`; one of `"M"` or `"MM"`.}
+      \item{\code{maxit}}{Maximum number of robust-regression iterations. If `NULL`, 100
+(a safety cap: fits stop as soon as the `acc` convergence test passes).}
+      \item{\code{acc}}{Convergence tolerance for `MASS::rlm`. If `NULL`, a
+data-adaptive default is chosen at fit time.}
+      \item{\code{start_with_ols}}{Whether to compute an OLS warm start and pass it to `MASS::rlm`
+when the fit method honors `init`. This affects the `M` path only; `MM`
+uses its own LQS-based start. Default `TRUE`.}
+      \item{\code{use_rcpp}}{Logical. If \code{TRUE} (default), use the internal Rcpp IRLS
+robust-regression kernel. Set \code{FALSE} to fall back to \pkg{MASS}.}
+      \item{\code{verbose}}{Whether to print progress messages.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKRobustRegrOneLik-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKRobustRegrOneLik-compute_estimate}{}}}
+\subsection{\code{InferenceContinKKRobustRegrOneLik$compute_estimate()}}{
+  Point estimate of the treatment coefficient from a single stacked robust
+  regression (\code{MASS::rlm} or the internal Rcpp IRLS kernel) run over matched-pair
+  difference rows stacked with reservoir rows, analogous to
+  \code{\link[EDI:InferenceContinKKOLSOneLik]{InferenceContinKKOLSOneLik}}'s stacked OLS
+  design but with a robust M/MM objective in place of least squares.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKRobustRegrOneLik$compute_estimate(estimate_only = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{If \code{TRUE}, skip variance-component calculations while
+retaining the \code{method} argument passed at construction time.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Numeric scalar treatment-effect estimate on the outcome's natural scale.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKRobustRegrOneLik-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKRobustRegrOneLik-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceContinKKRobustRegrOneLik$compute_estimate_with_bootstrap_weights()}}{
+  Recomputes the combined robust-regression treatment estimate under
+  nonparametric/Bayesian-bootstrap subject-or-block weights. Weights are expanded to
+  row level via \code{kk_pair_and_reservoir_bootstrap_weights()}, then a weighted robust
+  fit (\code{fit_weighted_combined()}) is run on the same stacked matched/reservoir
+  design as \code{compute_estimate()}. Falls back to the unweighted
+  \code{compute_estimate()} result when the weights are effectively constant (no
+  resampling variation).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKRobustRegrOneLik$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Numeric vector of nonnegative bootstrap replicate
+weights, one per subject or per matched block (KK match structure), in the design's
+native order.}
+      \item{\code{estimate_only}}{If \code{TRUE}, compute only the weighted point estimate and skip
+the standard error.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Numeric scalar treatment-effect estimate under the given weights, or
+  \code{NA_real_} if the weighted fit is not estimable.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKRobustRegrOneLik-compute_asymp_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKRobustRegrOneLik-compute_asymp_confidence_interval}{}}}
+\subsection{\code{InferenceContinKKRobustRegrOneLik$compute_asymp_confidence_interval()}}{
+  Wald confidence interval for the treatment coefficient:
+  \eqn{\hat\beta_T \pm t_{1-\alpha/2,\,df}\cdot \hat{se}(\hat\beta_T)} from the combined
+  robust fit. \code{likelihood_tier = "quasi"} for this class (M/MM objective, not a
+  normalized likelihood), so this is the only asymptotic testing type available (an
+  alias of \code{compute_wald_confidence_interval()}). See
+  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared contract.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKRobustRegrOneLik$compute_asymp_confidence_interval(
+  alpha = 0.05
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{The confidence level in the computed confidence interval is 1 -
+\code{alpha}. The default is 0.05.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A length-2 numeric vector \code{c(lower, upper)}, or \code{NA} bounds if
+  nonestimable.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKRobustRegrOneLik-compute_asymp_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKRobustRegrOneLik-compute_asymp_two_sided_pval}{}}}
+\subsection{\code{InferenceContinKKRobustRegrOneLik$compute_asymp_two_sided_pval()}}{
+  Two-sided Wald p-value for \eqn{H_0: \beta_T = \code{delta}} vs.
+  \eqn{H_1: \beta_T \neq \code{delta}} from the combined robust fit (alias of
+  \code{compute_wald_two_sided_pval()}); see
+  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald/asymptotic
+  semantics.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKRobustRegrOneLik$compute_asymp_two_sided_pval(delta = 0)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
+any treatment effect at all.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Numeric scalar p-value in \eqn{[0, 1]}, or \code{NA_real_} if nonestimable.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKRobustRegrOneLik-compute_wald_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKRobustRegrOneLik-compute_wald_confidence_interval}{}}}
+\subsection{\code{InferenceContinKKRobustRegrOneLik$compute_wald_confidence_interval()}}{
+  Wald confidence interval for the treatment coefficient; identical
+  computation to \code{compute_asymp_confidence_interval()}, exposed under the explicit
+  \code{"wald"} name since this quasi-tier class supports only Wald-type asymptotic
+  inference.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKRobustRegrOneLik$compute_wald_confidence_interval(
+  alpha = 0.05
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{The confidence level in the computed confidence interval is 1 -
+\code{alpha}. The default is 0.05.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A length-2 numeric vector \code{c(lower, upper)}, or \code{NA} bounds if
+  nonestimable.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKRobustRegrOneLik-compute_wald_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKRobustRegrOneLik-compute_wald_two_sided_pval}{}}}
+\subsection{\code{InferenceContinKKRobustRegrOneLik$compute_wald_two_sided_pval()}}{
+  Two-sided Wald p-value for the treatment coefficient; identical
+  computation to \code{compute_asymp_two_sided_pval()}, exposed under the explicit
+  \code{"wald"} name since this quasi-tier class supports only Wald-type asymptotic
+  inference.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKRobustRegrOneLik$compute_wald_two_sided_pval(delta = 0)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{The null value of \eqn{\beta_T} to test against; 0 (the default) tests for
+any treatment effect at all.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Numeric scalar p-value in \eqn{[0, 1]}, or \code{NA_real_} if nonestimable.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKRobustRegrOneLik-duplicate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKRobustRegrOneLik-duplicate}{}}}
+\subsection{\code{InferenceContinKKRobustRegrOneLik$duplicate()}}{
+  Duplicate the one-likelihood robust-regression inference
+  object while preserving the selected match-specific formulas and clearing
+  cached fit results; see \code{\link[EDI:Inference]{Inference}} for the
+  common duplication contract.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKRobustRegrOneLik$duplicate(
+  verbose = FALSE,
+  make_fork_cluster = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{verbose}}{A flag indicating whether messages should be displayed.}
+      \item{\code{make_fork_cluster}}{Whether the duplicate should be allowed to create a fork cluster.}
     }
     \if{html}{\out{</div>}}
   }

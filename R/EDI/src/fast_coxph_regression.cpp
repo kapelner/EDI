@@ -7,6 +7,7 @@
 #include "survival_rand_bootstrap_rcpp.h"
 #include <RcppEigen.h>
 #endif
+#include <memory>
 #include <vector>
 #include <numeric>
 #include <algorithm>
@@ -794,9 +795,10 @@ edi::ResultMap fast_stratified_coxph_regression_internal(
 #ifndef EDI_CORE_ONLY
 // [[Rcpp::export]]
 SEXP build_cox_data_cache_cpp(const Eigen::MatrixXd& X, const Eigen::VectorXd& y, const Eigen::VectorXd& dead) {
-    auto* data = new std::vector<CoxData>();
+    // unique_ptr until XPtr owns it: a throw while filling it must not leak (v1.1.0-TODO-275).
+    auto data = std::make_unique<std::vector<CoxData>>();
     data->emplace_back(y, dead, X);
-    return Rcpp::XPtr<std::vector<CoxData>>(data, true);
+    return Rcpp::XPtr<std::vector<CoxData>>(data.release(), true);
 }
 
 // [[Rcpp::export]]
@@ -811,7 +813,8 @@ SEXP build_stratified_cox_data_cache_cpp(
     std::map<int, std::vector<int>> strata_map;
     for (int i = 0; i < n; ++i) strata_map[strata[i]].push_back(i);
     RowMajorMatrixXd X_rm = X;
-    auto* data = new std::vector<CoxData>();
+    // unique_ptr until XPtr owns it: a throw while filling it must not leak (v1.1.0-TODO-275).
+    auto data = std::make_unique<std::vector<CoxData>>();
     data->reserve(strata_map.size());
     for (auto const& [sid, idx] : strata_map) {
         const int ns = (int)idx.size();
@@ -823,7 +826,7 @@ SEXP build_stratified_cox_data_cache_cpp(
         }
         data->emplace_back(y_s, dead_s, X_s);
     }
-    return Rcpp::XPtr<std::vector<CoxData>>(data, true);
+    return Rcpp::XPtr<std::vector<CoxData>>(data.release(), true);
 }
 
 // [[Rcpp::export]]

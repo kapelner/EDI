@@ -244,6 +244,15 @@ McCullagh, P., and Nelder, J. A. (1989). \emph{Generalized
   \itemize{
     \item \href{#method-InferenceIncidLogBinomial-approximate_randomization_distribution_beta_hat_T}{\code{InferenceIncidLogBinomial$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceIncidLogBinomial-supports_rand_pval_for_incidence}{\code{InferenceIncidLogBinomial$supports_rand_pval_for_incidence()}}
+    \item \href{#method-InferenceIncidLogBinomial-compute_estimate}{\code{InferenceIncidLogBinomial$compute_estimate()}}
+    \item \href{#method-InferenceIncidLogBinomial-initialize}{\code{InferenceIncidLogBinomial$new()}}
+    \item \href{#method-InferenceIncidLogBinomial-compute_estimate_with_bootstrap_weights}{\code{InferenceIncidLogBinomial$compute_estimate_with_bootstrap_weights()}}
+    \item \href{#method-InferenceIncidLogBinomial-compute_asymp_confidence_interval}{\code{InferenceIncidLogBinomial$compute_asymp_confidence_interval()}}
+    \item \href{#method-InferenceIncidLogBinomial-compute_asymp_two_sided_pval}{\code{InferenceIncidLogBinomial$compute_asymp_two_sided_pval()}}
+    \item \href{#method-InferenceIncidLogBinomial-compute_wald_confidence_interval}{\code{InferenceIncidLogBinomial$compute_wald_confidence_interval()}}
+    \item \href{#method-InferenceIncidLogBinomial-compute_wald_two_sided_pval}{\code{InferenceIncidLogBinomial$compute_wald_two_sided_pval()}}
+    \item \href{#method-InferenceIncidLogBinomial-compute_score_confidence_interval}{\code{InferenceIncidLogBinomial$compute_score_confidence_interval()}}
+    \item \href{#method-InferenceIncidLogBinomial-compute_gradient_confidence_interval}{\code{InferenceIncidLogBinomial$compute_gradient_confidence_interval()}}
     \item \href{#method-InferenceIncidLogBinomial-clone}{\code{InferenceIncidLogBinomial$clone()}}
   }
 }
@@ -251,9 +260,6 @@ McCullagh, P., and Nelder, J. A. (1989). \emph{Generalized
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
@@ -280,14 +286,11 @@ McCullagh, P., and Nelder, J. A. (1989). \emph{Generalized
 </details>
 <details><summary>+ inherited public methods from InferenceAsymp</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-compute_wald_confidence_interval'><code>InferenceAsymp$compute_wald_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-compute_wald_two_sided_pval'><code>InferenceAsymp$compute_wald_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceAsymp.html#method-InferenceAsymp-get_mod'><code>InferenceAsymp$get_mod()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceAsympLik</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_gradient_confidence_interval'><code>InferenceAsympLik$compute_gradient_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_gradient_two_sided_pval'><code>InferenceAsympLik$compute_gradient_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_bartlett_approx_confidence_interval'><code>InferenceAsympLik$compute_lik_ratio_bartlett_approx_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_bartlett_approx_two_sided_pval'><code>InferenceAsympLik$compute_lik_ratio_bartlett_approx_two_sided_pval()</code></a></li>
@@ -297,7 +300,6 @@ McCullagh, P., and Nelder, J. A. (1989). \emph{Generalized
   <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_bartlett_two_sided_pval'><code>InferenceAsympLik$compute_lik_ratio_bartlett_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_confidence_interval'><code>InferenceAsympLik$compute_lik_ratio_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_lik_ratio_two_sided_pval'><code>InferenceAsympLik$compute_lik_ratio_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_score_confidence_interval'><code>InferenceAsympLik$compute_score_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-compute_score_two_sided_pval'><code>InferenceAsympLik$compute_score_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_information_preference'><code>InferenceAsympLik$get_information_preference()</code></a></li>
   <li><a href='../../EDI/html/InferenceAsympLik.html#method-InferenceAsympLik-get_information_source_used'><code>InferenceAsympLik$get_information_source_used()</code></a></li>
@@ -398,6 +400,8 @@ McCullagh, P., and Nelder, J. A. (1989). \emph{Generalized
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
+      \item{\code{delta}}{Null value of \eqn{\beta_T} (log risk ratio). Default 0.}
+      \item{\code{delta}}{Null value of \eqn{\beta_T} (log risk ratio). Default 0.}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
       \item{\code{show_progress}}{Show progress bar. Default TRUE.}
@@ -419,6 +423,247 @@ values. Runs serially. Default \code{FALSE}.}
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidLogBinomial$supports_rand_pval_for_incidence()}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidLogBinomial-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidLogBinomial-compute_estimate}{}}}
+\subsection{\code{InferenceIncidLogBinomial$compute_estimate()}}{
+  Computes the treatment estimate using the underlying model.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidLogBinomial$compute_estimate(estimate_only = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidLogBinomial-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidLogBinomial-initialize}{}}}
+\subsection{\code{InferenceIncidLogBinomial$new()}}{
+  Initialize inference for the log-link binomial risk-ratio
+  model \eqn{\log P(Y_i = 1) = \beta_0 + \beta_T W_i + X_i^\top \gamma};
+  see \code{\link[EDI:InferenceIncidLogBinomial]{InferenceIncidLogBinomial}}
+  for the model form. Does not fit the model; the fit is deferred to the
+  first call to \code{compute_estimate()} or a method that requires it.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidLogBinomial$new(
+  des_obj,
+  model_formula = NULL,
+  verbose = FALSE,
+  smart_cold_start_default = NULL,
+  harden = TRUE,
+  max_abs_reasonable_coef = 25
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A completed \code{Design} object with an incidence response.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default),
+the formula from the design object is used and its pre-computed design matrix is
+reused. If a formula is provided, a new design matrix is constructed from the
+design's imputed covariates.}
+      \item{\code{verbose}}{Whether to print progress messages.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
+      \item{\code{harden}}{Whether to apply robustness measures.}
+      \item{\code{max_abs_reasonable_coef}}{Cap for reasonable log-binomial coefficients.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidLogBinomial-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidLogBinomial-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceIncidLogBinomial$compute_estimate_with_bootstrap_weights()}}{
+  Refits the log-binomial model with subject/block-level weights
+  applied to the fitting log-likelihood (Bayesian-bootstrap or
+  nonparametric-bootstrap draw weights, expanded to row level via
+  \code{private$expand_subject_or_block_weights_to_row_weights()}) via
+  \code{\link{fast_log_binomial_regression_weighted_cpp}}, and returns the
+  reweighted log-risk-ratio estimate \eqn{\hat\beta_T^{(w)}}. Uses the same
+  QR column-dropping hardening and fit-reasonableness check as
+  \code{compute_estimate()}; a hardened-but-still-unreasonable fit is
+  cached as nonestimable and returns \code{NA}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidLogBinomial$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Bootstrap weights at the subject or block level.}
+      \item{\code{estimate_only}}{If TRUE, skip variance calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidLogBinomial-compute_asymp_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidLogBinomial-compute_asymp_confidence_interval}{}}}
+\subsection{\code{InferenceIncidLogBinomial$compute_asymp_confidence_interval()}}{
+  Asymptotic confidence interval for \eqn{\beta_T} under the
+  current testing type. For \code{testing_type = "wald"} this is the Wald
+  interval, EXCEPT when the full-data MLE is on the boundary of the
+  parameter space (some fitted probability \eqn{\exp(X\hat\beta) = 1}):
+  the inverse Fisher information is then too small and the interval too
+  narrow, so \code{NA} bounds are returned with a classed warning
+  \code{edi_wald_mle_boundary_unavailable} pointing to the
+  likelihood-ratio interval. Other testing types are
+  unchanged.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidLogBinomial$compute_asymp_confidence_interval(alpha = 0.05)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{Two-sided miscoverage rate; the returned interval targets
+\code{1 - alpha} coverage.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidLogBinomial-compute_asymp_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidLogBinomial-compute_asymp_two_sided_pval}{}}}
+\subsection{\code{InferenceIncidLogBinomial$compute_asymp_two_sided_pval()}}{
+  Asymptotic two-sided p-value for \eqn{H_0: \beta_T =
+  \delta} under the current testing type. For \code{testing_type =
+  "wald"} this is \code{NA} (with the
+  \code{edi_wald_mle_boundary_unavailable} warning) when the full-data MLE
+  is on the \eqn{\exp(X\beta) \le 1} boundary; see
+  \code{compute_asymp_confidence_interval()}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidLogBinomial$compute_asymp_two_sided_pval(delta = 0)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{Null value of \eqn{\beta_T} (log risk ratio). Default 0.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidLogBinomial-compute_wald_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidLogBinomial-compute_wald_confidence_interval}{}}}
+\subsection{\code{InferenceIncidLogBinomial$compute_wald_confidence_interval()}}{
+  Wald confidence interval for \eqn{\beta_T}; \code{NA}
+  bounds (with the \code{edi_wald_mle_boundary_unavailable} warning)
+  when the full-data MLE is on the \eqn{\exp(X\beta) \le 1} boundary.
+  Use \code{compute_lik_ratio_confidence_interval()} there.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidLogBinomial$compute_wald_confidence_interval(alpha = 0.05)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{Two-sided miscoverage rate; the returned interval targets
+\code{1 - alpha} coverage.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidLogBinomial-compute_wald_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidLogBinomial-compute_wald_two_sided_pval}{}}}
+\subsection{\code{InferenceIncidLogBinomial$compute_wald_two_sided_pval()}}{
+  Wald two-sided p-value for \eqn{H_0: \beta_T = \delta};
+  \code{NA} (with the \code{edi_wald_mle_boundary_unavailable} warning)
+  when the full-data MLE is on the \eqn{\exp(X\beta) \le 1} boundary.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidLogBinomial$compute_wald_two_sided_pval(delta = 0)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{Null value of \eqn{\beta_T} (log risk ratio). Default 0.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidLogBinomial-compute_score_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidLogBinomial-compute_score_confidence_interval}{}}}
+\subsection{\code{InferenceIncidLogBinomial$compute_score_confidence_interval()}}{
+  Score confidence interval for \eqn{\beta_T} by test inversion
+  of the score test (find the set of \code{delta} not rejected at level
+  \code{alpha}); see \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}
+  for the shared inversion contract. If the underlying root-finding
+  fails or degenerates, returns \code{NA} bounds and records a score
+  procedure failure; the Wald estimate, standard error and
+  \code{is_nonestimable()} are kept (unless the Wald fit itself is
+  unusable).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidLogBinomial$compute_score_confidence_interval(alpha = 0.05)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{Two-sided miscoverage rate; the returned interval targets
+\code{1 - alpha} coverage.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidLogBinomial-compute_gradient_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidLogBinomial-compute_gradient_confidence_interval}{}}}
+\subsection{\code{InferenceIncidLogBinomial$compute_gradient_confidence_interval()}}{
+  Gradient confidence interval for \eqn{\beta_T} by test
+  inversion of the gradient test; see
+  \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}} for the shared
+  inversion contract. If gradient inversion gives no usable interval
+  (e.g. the gradient test is undefined at a null fit on the
+  \eqn{\exp(X\beta) \le 1} boundary), the likelihood-ratio interval is
+  returned instead, with a warning of class
+  \code{edi_lik_ci_lik_ratio_fallback}. If that also fails or
+  degenerates, returns \code{NA} bounds and records a gradient procedure
+  failure; the Wald estimate, standard error and \code{is_nonestimable()}
+  are kept (unless the Wald fit itself is unusable).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidLogBinomial$compute_gradient_confidence_interval(alpha = 0.05)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{Two-sided miscoverage rate; the returned interval targets
+\code{1 - alpha} coverage.}
+    }
     \if{html}{\out{</div>}}
   }
 }

@@ -101,6 +101,60 @@ inf = InferenceBaiAdjustedTKK14$new(seq_des)
 inf$compute_estimate()
 }
 }
+
+## ------------------------------------------------
+## Method `InferenceBaiAdjustedTKK14$compute_estimate()`
+## ------------------------------------------------
+
+\donttest{
+# (loading the nbpMatching package alone takes a few seconds)
+if (requireNamespace("nbpMatching", quietly = TRUE)) {
+  seq_des = DesignSeqOneByOneKK14$new(n = 20, response_type = "continuous")
+  for (i in 1:20) {
+    seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+  }
+  seq_des$add_all_subject_responses(rnorm(20))
+  seq_des_inf = InferenceBaiAdjustedTKK14$new(seq_des)
+  seq_des_inf$compute_estimate()
+}
+}
+
+
+## ------------------------------------------------
+## Method `InferenceBaiAdjustedTKK14$compute_asymp_confidence_interval()`
+## ------------------------------------------------
+
+\donttest{
+# (loading the nbpMatching package alone takes a few seconds)
+if (requireNamespace("nbpMatching", quietly = TRUE)) {
+  seq_des = DesignSeqOneByOneKK14$new(n = 20, response_type = "continuous")
+  for (i in 1:20) {
+    seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+  }
+  seq_des$add_all_subject_responses(rnorm(20))
+  seq_des_inf = InferenceBaiAdjustedTKK14$new(seq_des)
+  seq_des_inf$compute_asymp_confidence_interval()
+}
+}
+
+
+## ------------------------------------------------
+## Method `InferenceBaiAdjustedTKK14$compute_asymp_two_sided_pval()`
+## ------------------------------------------------
+
+\donttest{
+# (loading the nbpMatching package alone takes a few seconds)
+if (requireNamespace("nbpMatching", quietly = TRUE)) {
+  seq_des = DesignSeqOneByOneKK14$new(n = 20, response_type = "continuous")
+  for (i in 1:20) {
+    seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+  }
+  seq_des$add_all_subject_responses(rnorm(20))
+  seq_des_inf = InferenceBaiAdjustedTKK14$new(seq_des)
+  seq_des_inf$compute_asymp_two_sided_pval()
+}
+}
+
 }
 \references{
 [Fisher1935] Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
@@ -124,6 +178,10 @@ inf$compute_estimate()
     \item \href{#method-InferenceBaiAdjustedTKK14-approximate_randomization_distribution_beta_hat_T}{\code{InferenceBaiAdjustedTKK14$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceBaiAdjustedTKK14-supports_rand_pval_for_incidence}{\code{InferenceBaiAdjustedTKK14$supports_rand_pval_for_incidence()}}
     \item \href{#method-InferenceBaiAdjustedTKK14-compute_rand_two_sided_pval}{\code{InferenceBaiAdjustedTKK14$compute_rand_two_sided_pval()}}
+    \item \href{#method-InferenceBaiAdjustedTKK14-initialize}{\code{InferenceBaiAdjustedTKK14$new()}}
+    \item \href{#method-InferenceBaiAdjustedTKK14-compute_estimate}{\code{InferenceBaiAdjustedTKK14$compute_estimate()}}
+    \item \href{#method-InferenceBaiAdjustedTKK14-compute_asymp_confidence_interval}{\code{InferenceBaiAdjustedTKK14$compute_asymp_confidence_interval()}}
+    \item \href{#method-InferenceBaiAdjustedTKK14-compute_asymp_two_sided_pval}{\code{InferenceBaiAdjustedTKK14$compute_asymp_two_sided_pval()}}
     \item \href{#method-InferenceBaiAdjustedTKK14-clone}{\code{InferenceBaiAdjustedTKK14$clone()}}
   }
 }
@@ -131,9 +189,6 @@ inf$compute_estimate()
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
@@ -156,6 +211,16 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAbstractKKCondLogitGLMM</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKCondLogitGLMM$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAbstractKKMarginalIncid</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_estimate_with_bootstrap_weights'><code>InferenceAbstractKKMarginalIncid$compute_estimate_with_bootstrap_weights()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceAsymp</summary>
@@ -320,6 +385,162 @@ counted twice (a seeded design's replay of it is skipped, a full enumeration's c
 removed); see
 \code{InferenceRand$compute_rand_two_sided_pval()}.}
     }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceBaiAdjustedTKK14-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceBaiAdjustedTKK14-initialize}{}}}
+\subsection{\code{InferenceBaiAdjustedTKK14$new()}}{
+  Initialize Bai adjusted-t inference for a completed KK
+continuous-response design, including the optional convex combination of
+matched-pair and reservoir estimates.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceBaiAdjustedTKK14$new(
+  des_obj,
+  model_formula = NULL,
+  verbose = FALSE,
+  convex_flag = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A DesignSeqOneByOne object whose entire n subjects are assigned
+and response y is recorded within.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default),
+the formula from the design object is used and its pre-computed design matrix is
+reused. If a formula is provided, a new design matrix is constructed from the
+design's imputed covariates.}
+      \item{\code{verbose}}{A flag indicating whether messages should be displayed
+to the user. Default is \code{FALSE}}
+      \item{\code{convex_flag}}{A flag indicating whether the estimator should use a convex
+  combination of the Bai et al
+matched pairs estimate with the reservoir estimate, or just the Bai et al estimate by itself.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceBaiAdjustedTKK14-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceBaiAdjustedTKK14-compute_estimate}{}}}
+\subsection{\code{InferenceBaiAdjustedTKK14$compute_estimate()}}{
+  Computes the appropriate estimate for compound mean difference across pairs and reservoir
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceBaiAdjustedTKK14$compute_estimate(estimate_only = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The setting-appropriate (see description) numeric estimate of the treatment effect
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{# (loading the nbpMatching package alone takes a few seconds)
+if (requireNamespace("nbpMatching", quietly = TRUE)) {
+  seq_des = DesignSeqOneByOneKK14$new(n = 20, response_type = "continuous")
+  for (i in 1:20) {
+    seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+  }
+  seq_des$add_all_subject_responses(rnorm(20))
+  seq_des_inf = InferenceBaiAdjustedTKK14$new(seq_des)
+  seq_des_inf$compute_estimate()
+}
+}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceBaiAdjustedTKK14-compute_asymp_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceBaiAdjustedTKK14-compute_asymp_confidence_interval}{}}}
+\subsection{\code{InferenceBaiAdjustedTKK14$compute_asymp_confidence_interval()}}{
+  Computes a 1-alpha level frequentist confidence interval
+
+The interval is a z or t interval built from the closed-form Bai adjusted
+variance of the matched-pair / reservoir estimate. It is asymptotically
+valid and thus approximate for any finite sample size.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceBaiAdjustedTKK14$compute_asymp_confidence_interval(alpha = 0.05)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{The confidence level in the computed
+confidence interval is 1 - \code{alpha}. The default is 0.05.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A (1 - alpha)-sized frequentist confidence interval for the treatment effect
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{# (loading the nbpMatching package alone takes a few seconds)
+if (requireNamespace("nbpMatching", quietly = TRUE)) {
+  seq_des = DesignSeqOneByOneKK14$new(n = 20, response_type = "continuous")
+  for (i in 1:20) {
+    seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+  }
+  seq_des$add_all_subject_responses(rnorm(20))
+  seq_des_inf = InferenceBaiAdjustedTKK14$new(seq_des)
+  seq_des_inf$compute_asymp_confidence_interval()
+}
+}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceBaiAdjustedTKK14-compute_asymp_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceBaiAdjustedTKK14-compute_asymp_two_sided_pval}{}}}
+\subsection{\code{InferenceBaiAdjustedTKK14$compute_asymp_two_sided_pval()}}{
+  Compute the Bai-adjusted two-sided p-value for the treatment
+  effect using the matched-design adjusted statistic. See related
+  \code{\link[EDI:InferenceBaiAdjustedTKK14]{InferenceBaiAdjustedTKK14}}
+  methods.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceBaiAdjustedTKK14$compute_asymp_two_sided_pval(delta = 0)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{The null difference to test against. To test for any treatment
+effect at all, set this to zero (the default).}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The approximate frequentist p-value
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{# (loading the nbpMatching package alone takes a few seconds)
+if (requireNamespace("nbpMatching", quietly = TRUE)) {
+  seq_des = DesignSeqOneByOneKK14$new(n = 20, response_type = "continuous")
+  for (i in 1:20) {
+    seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+  }
+  seq_des$add_all_subject_responses(rnorm(20))
+  seq_des_inf = InferenceBaiAdjustedTKK14$new(seq_des)
+  seq_des_inf$compute_asymp_two_sided_pval()
+}
+}
     \if{html}{\out{</div>}}
   }
 }

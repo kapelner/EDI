@@ -124,6 +124,34 @@ see its §5):
     the NA count is read from the run's cached redraws, and the determinism
     check re-evaluates 5 of the run's assignment vectors against their
     cached values. ModelDiagnostics draws no redraws of its own.
+  - **Implementation note (2026-11-29; no-C++ scope pending [DECISION-v1.3.0-TODO-5j](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.3.0-TODO-5j)).**
+    Both computability checks need only what the R layer already keeps, so
+    v1.3.0 changes no C++:
+    - `get_randomization_distribution_prefix()` caches every redraw's
+      statistic in `rand_distr_cache`, keyed by the run's cache key
+      (`R/EDI/R/inference_all_abstract_rand.R:1164-1192`); a failed redraw
+      stays in the vector as a non-finite value, and
+      `compute_two_sided_randomization_pval_from_t0s()` (`:1108`) already
+      counts the finite ones.
+    - The run's assignment vectors are rebuilt exactly from its draw seed
+      (`generate_permutations(r)`) or are the user's `permutations`; the
+      determinism check re-evaluates 5 of them through
+      `approximate_randomization_distribution_beta_hat_T(permutations = ...)`,
+      the same kernels the run used.
+    - New, R only: a package-internal accessor on the inference object
+      returning, per cache key, the number of draws, the number of
+      non-finite draws and the permutation signature (the cache lives in
+      `private$cached_values`).
+    - Sequential MC early stopping: the run can stop before r draws; the
+      count is over the draws actually made, the ones its p-value used.
+    - Randomization CI search: one cache key per delta evaluated; the CI's
+      `statistic_computable` row is the non-finite count summed over every
+      delta the search evaluated.
+    - Not in v1.3.0: *why* a redraw failed (non-convergence, separation,
+      singular Hessian, iteration cap). The kernels return only the
+      statistic; a per-redraw status code would change every kernel's return
+      type. If wanted later it belongs with `SolverDiagnostics`
+      (`public_diagnostics_api_spec.md`), the per-fit solver-status layer.
   - The sibling plan's guaranteed fallback is therefore any class's
     randomization inference that passes the computability checks; a
     tier-"none" class (no optimizer) always does.
@@ -456,7 +484,7 @@ missing here, or listed here and used nowhere, fails the completeness test.
 | Check id | Kind | Gate | Statistic / test | Effect statistic, default `min_effect` | Reference |
 |---|---|---|---|---|---|
 | `separation` | mag ↑ | all | largest absolute coefficient on the link scale; the internal `is_separated_coefficient_magnitude()` guard | — | `EDI_SEPARATION_THRESHOLD` |
-| `statistic_computable` | mag ↑ | all | number of redraws whose statistic is NA or non-finite in the actual randomization run (its cached redraw vector, `private$cached_values$t0s_rand`); no separate redraws. Before that run exists the row is `not_applicable` ("computed with the randomization run") | — | — |
+| `statistic_computable` | mag ↑ | all | number of redraws whose statistic is NA or non-finite in the actual randomization run (its cached redraw vector in `rand_distr_cache`, NAs kept as non-finite entries); no separate redraws. Before that run exists the row is `not_applicable` ("computed with the randomization run") | — | — |
 | `statistic_deterministic` | mag ↑ | all | largest absolute difference, above a 1e-8 relative tolerance, between the statistic re-evaluated on the observed data and on k = 5 of the run's own assignment vectors and the values the run cached for them. These 5 re-evaluations are the only extra fits the computability checks cost. Catches start- or warm-start-dependent optimizers (they drift on nearly every redraw); a rare nondeterminism (e.g. 1 evaluation in 1,000) can escape it | — | — |
 | `calibration` | p | model | Hosmer–Lemeshow over risk deciles | largest absolute observed − predicted probability over deciles, 0.05 | Hosmer & Lemeshow 1980 † |
 | `conditional_calibration` | p | model | Hosmer–Lemeshow-type statistic grouped within matched sets | as `calibration`, within sets, 0.05 | † (to define) |

@@ -63,6 +63,10 @@ Its other resampling methods are unaffected.
     \item \href{#method-InferenceSurvivalGLMMWeibullFrailtyNormalIVWC-approximate_randomization_distribution_beta_hat_T}{\code{InferenceSurvivalGLMMWeibullFrailtyNormalIVWC$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceSurvivalGLMMWeibullFrailtyNormalIVWC-supports_rand_pval_for_incidence}{\code{InferenceSurvivalGLMMWeibullFrailtyNormalIVWC$supports_rand_pval_for_incidence()}}
     \item \href{#method-InferenceSurvivalGLMMWeibullFrailtyNormalIVWC-compute_rand_two_sided_pval}{\code{InferenceSurvivalGLMMWeibullFrailtyNormalIVWC$compute_rand_two_sided_pval()}}
+    \item \href{#method-InferenceSurvivalGLMMWeibullFrailtyNormalIVWC-initialize}{\code{InferenceSurvivalGLMMWeibullFrailtyNormalIVWC$new()}}
+    \item \href{#method-InferenceSurvivalGLMMWeibullFrailtyNormalIVWC-compute_estimate}{\code{InferenceSurvivalGLMMWeibullFrailtyNormalIVWC$compute_estimate()}}
+    \item \href{#method-InferenceSurvivalGLMMWeibullFrailtyNormalIVWC-compute_asymp_confidence_interval}{\code{InferenceSurvivalGLMMWeibullFrailtyNormalIVWC$compute_asymp_confidence_interval()}}
+    \item \href{#method-InferenceSurvivalGLMMWeibullFrailtyNormalIVWC-compute_asymp_two_sided_pval}{\code{InferenceSurvivalGLMMWeibullFrailtyNormalIVWC$compute_asymp_two_sided_pval()}}
     \item \href{#method-InferenceSurvivalGLMMWeibullFrailtyNormalIVWC-clone}{\code{InferenceSurvivalGLMMWeibullFrailtyNormalIVWC$clone()}}
   }
 }
@@ -70,9 +74,6 @@ Its other resampling methods are unaffected.
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
@@ -95,6 +96,16 @@ Its other resampling methods are unaffected.
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAbstractKKCondLogitGLMM</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKCondLogitGLMM$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAbstractKKMarginalIncid</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_estimate_with_bootstrap_weights'><code>InferenceAbstractKKMarginalIncid$compute_estimate_with_bootstrap_weights()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceAsymp</summary>
@@ -182,6 +193,7 @@ Its other resampling methods are unaffected.
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
       \item{\code{r}}{Number of randomization vectors.}
+      \item{\code{delta}}{The null difference to test against. Default is 0.}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{delta}}{Null difference.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
@@ -237,6 +249,7 @@ values. Runs serially. Default \code{FALSE}.}
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
       \item{\code{r}}{Number of randomization vectors.}
+      \item{\code{delta}}{The null difference to test against. Default is 0.}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{delta}}{Null difference.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
@@ -260,6 +273,106 @@ small as the observed statistic. This exact Monte Carlo p-value (Phipson and Smy
 counted twice (a seeded design's replay of it is skipped, a full enumeration's copy
 removed); see
 \code{InferenceRand$compute_rand_two_sided_pval()}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceSurvivalGLMMWeibullFrailtyNormalIVWC-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceSurvivalGLMMWeibullFrailtyNormalIVWC-initialize}{}}}
+\subsection{\code{InferenceSurvivalGLMMWeibullFrailtyNormalIVWC$new()}}{
+  Initialize KK Weibull-frailty IVWC survival inference and
+  prepare matched/reservoir parametric survival components used by
+  \code{\link[EDI:InferenceSurvivalGLMMWeibullFrailtyNormalIVWC]{InferenceSurvivalGLMMWeibullFrailtyNormalIVWC}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceSurvivalGLMMWeibullFrailtyNormalIVWC$new(
+  des_obj,
+  model_formula = NULL,
+  verbose = FALSE,
+  optimization_alg = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A DesignSeqOneByOne object (must be a KK design).}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default),
+the formula from the design object is used and its pre-computed design matrix is
+reused. If a formula is provided, a new design matrix is constructed from the
+design's imputed covariates.}
+      \item{\code{verbose}}{Whether to print progress messages.}
+      \item{\code{optimization_alg}}{Optimization algorithm to use.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceSurvivalGLMMWeibullFrailtyNormalIVWC-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceSurvivalGLMMWeibullFrailtyNormalIVWC-compute_estimate}{}}}
+\subsection{\code{InferenceSurvivalGLMMWeibullFrailtyNormalIVWC$compute_estimate()}}{
+  Returns the model-specific log-time-ratio treatment estimate; see
+  \code{\link[EDI:Inference]{Inference}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceSurvivalGLMMWeibullFrailtyNormalIVWC$compute_estimate(
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceSurvivalGLMMWeibullFrailtyNormalIVWC-compute_asymp_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceSurvivalGLMMWeibullFrailtyNormalIVWC-compute_asymp_confidence_interval}{}}}
+\subsection{\code{InferenceSurvivalGLMMWeibullFrailtyNormalIVWC$compute_asymp_confidence_interval()}}{
+  Uses the shared asymptotic confidence-interval contract; see
+  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceSurvivalGLMMWeibullFrailtyNormalIVWC$compute_asymp_confidence_interval(
+  alpha = 0.05
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{The confidence level in the computed
+confidence interval is 1 - \code{alpha}. The default is 0.05.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceSurvivalGLMMWeibullFrailtyNormalIVWC-compute_asymp_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceSurvivalGLMMWeibullFrailtyNormalIVWC-compute_asymp_two_sided_pval}{}}}
+\subsection{\code{InferenceSurvivalGLMMWeibullFrailtyNormalIVWC$compute_asymp_two_sided_pval()}}{
+  Compute the Weibull-frailty asymptotic p-value for the
+  treatment effect using the fitted parametric survival likelihood. See
+  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceSurvivalGLMMWeibullFrailtyNormalIVWC$compute_asymp_two_sided_pval(
+  delta = 0
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{The null difference to test against. Default is 0.}
     }
     \if{html}{\out{</div>}}
   }

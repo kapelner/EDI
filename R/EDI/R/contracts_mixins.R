@@ -1259,7 +1259,7 @@ EDI_COMPONENT_SPECS = list(
 		# `overrides$public` so the composed KKPassThrough/BayesianBootstrap
 		# chain-vs-chain collision resolves via component order.
 		provides_private_methods = c(
-			"cached_mod", "max_abs_reasonable_coef", "assess_combined_fit",
+			"cached_mod", "assess_combined_fit",
 			"shared_combined_likelihood",
 			"get_standard_error", "supports_likelihood_tests",
 			"compute_likelihood_test_two_sided_pval", "get_likelihood_test_spec",

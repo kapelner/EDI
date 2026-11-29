@@ -7,18 +7,7 @@
 IncidKKCondLogitIVWCSource
 }
 \description{
-Initialize conditional-logistic IVWC inference for KK binary
-  responses and prepare separate matched-pair and reservoir likelihood
-  components used by \code{\link[EDI:InferenceIncidKKCondLogitIVWC]{InferenceIncidKKCondLogitIVWC}}.
-
-Computes the class-specific treatment-effect estimate; see
-  \code{\link[EDI:Inference]{Inference}}.
-
-Uses the shared asymptotic confidence-interval contract; see
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-
-Uses the shared asymptotic two-sided p-value contract; see
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+KK conditional-logit IVWC component source
 }
 \details{
 Source list for the KK conditional-logit inverse-variance-weighted-combination (IVWC) incidence component.

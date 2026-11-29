@@ -152,3 +152,31 @@ test_that("estimable fits raise no non-estimable warning, and resampling replica
 		expect_true(is.finite(o$compute_estimate()), info = cl)
 	}
 })
+
+# DECISION-v1.0.7-TODO-145 (owner, 2026-11-29): the treatment cap is the
+# constructor argument max_abs_reasonable_treatment_coef, same name and
+# default (10) in the KK cond-logit OneLik and KK GLMM classes.
+test_that("max_abs_reasonable_treatment_coef is a constructor option with default 10 in both KK cond-logit families", {
+	set.seed(2); n <- 40L
+	d2 <- DesignSeqOneByOneKK14$new(response_type = "incidence", n = n, verbose = FALSE)
+	X <- data.frame(x = rnorm(n))
+	for (i in seq_len(n)) d2$add_one_subject_to_experiment_and_assign(X[i, , drop = FALSE])
+	d2$add_all_subject_responses(rbinom(n, 1, 0.3))
+	reasons <- c(InferenceIncidKKCondLogitOneLik = "kk_clogit_combined_extreme_treatment_coefficient",
+		InferenceIncidKKCondLogitGLMMOneLik = "joint_likelihood_extreme_treatment_coefficient")
+	for (cl in names(reasons)) {
+		gen <- get(cl)
+		init <- if (cl == "InferenceIncidKKCondLogitOneLik") EDI:::IncidKKCondLogitOneLikLikelihoodSource$public$initialize else gen$public_methods$initialize
+		expect_identical(formals(init)$max_abs_reasonable_treatment_coef, 10, info = cl)
+		est <- gen$new(d2, verbose = FALSE)$compute_estimate()
+		expect_true(is.finite(est) && abs(est) > 0, info = cl)
+		expect_equal(gen$new(d2, max_abs_reasonable_treatment_coef = 10, verbose = FALSE)$compute_estimate(), est, info = cl)
+		# a cap below the fitted |estimate| makes the same fit non-estimable
+		expect_one_nonestimable_warning(gen$new(d2, max_abs_reasonable_treatment_coef = abs(est) / 2, verbose = FALSE),
+			reasons[[cl]])
+		expect_error(gen$new(d2, max_abs_reasonable_treatment_coef = -1, verbose = FALSE), info = cl)
+	}
+	expect_identical(formals(InferencePropKKGLMM$public_methods$initialize)$max_abs_reasonable_treatment_coef, 10)
+	expect_identical(formals(InferenceIncidKKCondLogitGLMMIVWC$public_methods$initialize)$max_abs_reasonable_treatment_coef %||%
+		formals(InferenceAbstractKKCondLogitGLMM$public_methods$initialize)$max_abs_reasonable_treatment_coef, 10)
+})

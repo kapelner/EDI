@@ -2,10 +2,14 @@
 
 > **Release:** v1.1.0-TODO-273 (`../../future_release_plans/release_v1_1_0.md`). Owner request 2026-11-29.
 >
-> **Status:** planned, nothing built. Owner decisions pending:
-> [DECISION-v1.1.0-TODO-273a](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-273a) (report form)
-> and [DECISION-v1.1.0-TODO-273b](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-273b) (cadence
-> and model).
+> **Status:** planned, nothing built. No owner decision pending.
+> Decided 2026-11-29 (owner): option (b), the issue plus one PR that applies the mechanical decision-file fixes; see
+> [DECISION-v1.1.0-TODO-273a](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-273a).
+> Decided 2026-11-29 (owner): option (d), a weekly Haiku 5.5 → Sonnet 5.5 → Opus 5.5 cascade over every cluster not in
+> the content-hash cache, no batch cap; see
+> [DECISION-v1.1.0-TODO-273b](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-273b). Where
+> this plan still describes the Opus/Sonnet-by-release agents of option (a) ("Agents", the first cost tables), the
+> cascade replaces them; (a) is the fallback if Haiku's recall in Phase 0 is too low.
 >
 > **Related:**
 > - `../v1_0_6/audit_jobs_framework.md`: the framework this audit plugs into (`audit.yml`, `audit_common.py`,
@@ -28,8 +32,9 @@ and report places where they disagree. Today nothing checks this: the existing a
 (`docs-claims`, `source-comment-rot`, `readme-drift`), with outside records (`reference-check`), or a TODO with the
 code that should close it (`todo-status`). None reads two planning documents side by side.
 
-Report only. Choosing which side of a contradiction is right is usually an owner decision; the report says which side
-looks current and why, and proposes the edit.
+Contradictions are reported, not fixed: choosing which side is right is usually an owner decision, so the report says
+which side looks current and why, and proposes the edit. Only the mechanical decision-file fixes, which have one right
+answer, are applied, in a PR (DECISION-v1.1.0-TODO-273a).
 
 Not goals:
 - Judging whether a TODO is done (`todo-status`).
@@ -106,9 +111,30 @@ numbers, so an unrelated edit above them does not churn the id).
 Clusters overlap; each finding is reported once (dedup by the hash of the two quoted sides). The prepare step writes
 each cluster to the work folder with line numbers, so agents (Read/Glob/Grep, no shell) cite `file:line` exactly.
 
-**Selection.** A cluster is reviewed when any of its files changed since its last verdict (the verdict cache on
-`audit-notes` keys each cluster by the hash of its text), plus a 1/8 rotation of unchanged clusters (`_rotation.py`)
-so the whole corpus is re-read about every two months. `max_batches` caps the cost of a run; the rest wait a week.
+**Selection: content hashes, so static text is never checked twice.** The verdict cache on `audit-notes` stores,
+per cluster, a hash built from the hashes of its members plus the prompt, schema and model versions. A cluster
+whose hash is in the cache is skipped at every stage, Haiku included; a prompt or model change re-checks
+everything once. Rules, from a measurement on 2026-11-29 (below):
+- **Key clusters by content, not by TODO number.** The TODO's hash leaves out its own `TODO-<n>` id and the audit
+  notes (`strip_notes`), so a renumbering or a move to another release (the 2026-11-25 migration renumbered about
+  145 TODOs) reuses the verdict.
+- **Keep "Standing constraints" out of the cluster hash.** Hash each standing-constraint bullet on its own. A new
+  or changed bullet becomes its own unit: that bullet against the titles and plans of its release's open TODOs.
+  With the whole section inside every cluster, one edit to it re-checked the entire release.
+- **Hash plans by section** (heading to heading), and put only the sections the TODO names, plus the header and
+  any "Status" / "As built" / "Decided" blocks, into the cluster. Long, often-edited plans
+  (`algorithm_choice_audit.md` changed under 9 TODOs in one week) then re-check only the TODOs whose sections changed.
+- **Leave `_master.md` out** (it is history; see Not goals).
+- **Findings** keep their own ids (hash of the two quoted sides), so a finding still open in a re-checked cluster
+  keeps its id and any dismissal.
+
+Measured 2026-11-29 (agent, scratch script over git history; open TODOs of v1.0.6 to v4.0.0, plans as whole files,
+so the section rule above should do better): clusters unchanged vs 7 / 14 / 28 days earlier were 5% / 5% / 1% with
+a naive hash (TODO id as key, standing constraints inside every cluster) and **52% / 24% / 5%** with the first two
+rules. Standing-constraint bullets: 16 of 102 new or changed in the last week.
+
+Optional safety net: a monthly Haiku-only sweep of every cluster (about $2, see cost), so a contradiction Haiku
+missed once is looked at again.
 
 **Agents.** 6 clusters per agent. Opus for clusters of the current and next release (`model_split`), Sonnet for
 later releases. The prompt lists the six kinds above with one real example each, the "not a contradiction" list,
@@ -155,8 +181,28 @@ tokens (thinking included) per batch.
 | Monthly full pass, all Sonnet, (b) | 75 | about $75-115 a month |
 | Phase 0-2 testing (a few real batches) | 3-5 | about $5-15 once |
 
-With a 16-batch cap the first weekly runs work through the initial backlog in about five weeks. These figures are
-guesses until Phase 0 measures real cluster sizes and one real batch's `total_cost_usd`; replace them then.
+With a 16-batch cap the first weekly runs work through the initial backlog in about five weeks.
+
+**Option (d): Haiku → Sonnet → Opus cascade, owner question 2026-11-29.** Every cluster not in the hash cache goes
+to Haiku 5.5 ($0.10 / $0.50 per million tokens up to 100K prompt tokens, 5x above) as one plain Messages API call
+from the audit module, not an agent session (the cluster text is prebuilt, about 30k tokens in, 3k out, so it stays
+under the 100K price step). Haiku is told to flag anything doubtful. Sonnet re-checks Haiku's flags; Opus rules on
+what Sonnet confirms and writes the final finding.
+
+| Stage | Clusters (first run / typical week, ~50% changed) | Per cluster | First run | Typical week |
+|---|---|---|---|---|
+| Haiku 5.5, screen | 448 / ~220 | ~$0.005 | ~$2 | ~$1 |
+| Sonnet 5.5, re-check flags (20-40%) | ~90-180 / ~45-90 | ~$0.10-0.20 | ~$9-36 | ~$5-18 |
+| Opus 5.5, final ruling | ~20-50 / ~10-25 | ~$0.30-0.40 | ~$6-20 | ~$3-10 |
+| **Total** | | | **~$20-55** | **~$9-29 (~$40-120 a month)** |
+
+The weekly figure is from the busiest month so far (the 2026-11-25 migration); a quieter week changes fewer
+clusters. Standing-constraint bullet units add well under $1. Main risk: a contradiction Haiku misses never goes
+up the chain; measure Haiku's recall on the Phase 0 hand-labelled clusters and the planted fixtures before relying
+on it, and keep the monthly Haiku sweep or a small Sonnet sample of cleared clusters.
+
+These figures are guesses until Phase 0 measures real cluster sizes and one real batch's `total_cost_usd`; replace
+them then.
 
 ### Report
 
@@ -165,8 +211,22 @@ shape). Sections: "Decision-file hygiene" (M1-M3), "Release placement and order"
 1-6, most severe first, each with both quotes, the current side and the proposed edit), "Needs an owner ruling"
 (with a drafted `PENDING_DECISIONS.md` entry each), and a footer with clusters reviewed / skipped / rejected
 findings and the run's cost. Decision ids `plan-consistency-d<hex>`; the owner dismisses one with a line in
-`audits/DISMISSED_DECISIONS.md`, and the audit stops listing it. Whether a later version also opens a PR with the
-mechanical fixes is DECISION-v1.1.0-TODO-273a.
+`audits/DISMISSED_DECISIONS.md`, and the audit stops listing it.
+
+**PR with the mechanical fixes** (DECISION-v1.1.0-TODO-273a, owner 2026-11-29). One PR (label
+`audit-plan-consistency`, branch `audit/plan-consistency`, `report: "pr"` in the SPEC, the `todo-status` shape) that
+applies only the M1/M2 fixes with one right answer:
+- add a missing summary-table row for a decision section (built from its heading and TODO line), or delete a row
+  whose section no longer exists;
+- put sections and rows back in the ordering rule (releases newest first, TODO numbers highest first);
+- repoint a TODO's decision link to the file that now holds the section (pending → completed after a ruling) and
+  turn an `Owner decision pending` pointer into the `Decided …` line when the section is already in
+  `COMPLETED_DECISIONS.md` (date and who taken from its Ruling line).
+Anything that needs judgment stays in the issue: a pointer with no section anywhere, an id that is in both files,
+an id whose TODO does not match, and every M3-M6 and Claude finding. The PR never edits planning prose. Like
+`todo-status`, it is opened with `GITHUB_TOKEN`, so main's required checks do not run on it and the owner merges
+with the admin bypass; a decision file edited on main after the run makes it conflict, and the next run rebuilds
+the branch from main. The PR's body lists each fix with the line it changed.
 
 ### Files
 
@@ -184,14 +244,15 @@ mechanical fixes is DECISION-v1.1.0-TODO-273a.
 - [ ] **Phase 0, measure.** Run the mechanical checks locally on today's files and the cluster builder; report to
   the owner the count per check, the number of clusters and their size distribution (lines per cluster), and the
   estimated tokens and dollars for a full pass and for a typical weekly pass. Hand-label 10 clusters for
-  contradictions to have a first recall/precision baseline. Settle DECISION-v1.1.0-TODO-273b with these numbers.
-- [ ] **Phase 1, mechanical stage.** M1-M6, the fixtures and unit tests; wired into the issue with no Claude stage
+  contradictions to have a first recall/precision baseline, and run Haiku on them and on the fixtures: its recall
+  decides whether the cascade ruled in DECISION-v1.1.0-TODO-273b stands or falls back to (a).
+- [ ] **Phase 1, mechanical stage.** M1-M6, the fixtures and unit tests, and the PR that applies the M1/M2 fixes; wired into the issue and PR with no Claude stage
   (`mode: none`). The M1-M3 findings that exist today get fixed or dismissed in the same change, so the first
   scheduled run starts clean.
 - [ ] **Phase 2, Claude stage.** Prompt, schema, cluster files, verdict cache, quote verifier; tested end to end
   with `audit_run.py prepare` + `finish` on the real repo with fake agent output, then one real agent batch on the
   hand-labelled clusters.
-- [ ] **Phase 3, schedule.** Workflow on the cadence DECISION-v1.1.0-TODO-273b picks; framework table row; audit
+- [ ] **Phase 3, schedule.** Weekly workflow (proposed Thursday 10:07 UTC) running the cascade of DECISION-v1.1.0-TODO-273b; framework table row; audit
   status registration.
 - [ ] **Phase 4, owner review after four runs.** Precision by kind (how many reported contradictions were real),
   rejected-quote rate, cost per run; retune the cluster size, rotation and the kinds list, or drop a kind that is

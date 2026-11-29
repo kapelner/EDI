@@ -66,6 +66,11 @@ component, and \code{NA} only when there is no usable reservoir.
     \item \href{#method-InferenceCountKKHurdlePoissonIVWC-approximate_randomization_distribution_beta_hat_T}{\code{InferenceCountKKHurdlePoissonIVWC$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceCountKKHurdlePoissonIVWC-supports_rand_pval_for_incidence}{\code{InferenceCountKKHurdlePoissonIVWC$supports_rand_pval_for_incidence()}}
     \item \href{#method-InferenceCountKKHurdlePoissonIVWC-compute_rand_two_sided_pval}{\code{InferenceCountKKHurdlePoissonIVWC$compute_rand_two_sided_pval()}}
+    \item \href{#method-InferenceCountKKHurdlePoissonIVWC-initialize}{\code{InferenceCountKKHurdlePoissonIVWC$new()}}
+    \item \href{#method-InferenceCountKKHurdlePoissonIVWC-compute_estimate}{\code{InferenceCountKKHurdlePoissonIVWC$compute_estimate()}}
+    \item \href{#method-InferenceCountKKHurdlePoissonIVWC-compute_asymp_confidence_interval}{\code{InferenceCountKKHurdlePoissonIVWC$compute_asymp_confidence_interval()}}
+    \item \href{#method-InferenceCountKKHurdlePoissonIVWC-compute_asymp_two_sided_pval}{\code{InferenceCountKKHurdlePoissonIVWC$compute_asymp_two_sided_pval()}}
+    \item \href{#method-InferenceCountKKHurdlePoissonIVWC-compute_estimate_with_bootstrap_weights}{\code{InferenceCountKKHurdlePoissonIVWC$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceCountKKHurdlePoissonIVWC-clone}{\code{InferenceCountKKHurdlePoissonIVWC$clone()}}
   }
 }
@@ -73,9 +78,6 @@ component, and \code{NA} only when there is no usable reservoir.
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
@@ -98,6 +100,11 @@ component, and \code{NA} only when there is no usable reservoir.
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAbstractKKCondLogitGLMM</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKCondLogitGLMM$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceAsymp</summary>
@@ -185,6 +192,7 @@ component, and \code{NA} only when there is no usable reservoir.
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
       \item{\code{r}}{Number of randomization vectors.}
+      \item{\code{delta}}{The null treatment effect (default 0).}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{delta}}{Null difference.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
@@ -238,6 +246,7 @@ values. Runs serially. Default \code{FALSE}.}
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
       \item{\code{r}}{Number of randomization vectors.}
+      \item{\code{delta}}{The null treatment effect (default 0).}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{delta}}{Null difference.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
@@ -261,6 +270,145 @@ small as the observed statistic. This exact Monte Carlo p-value (Phipson and Smy
 counted twice (a seeded design's replay of it is skipped, a full enumeration's copy
 removed); see
 \code{InferenceRand$compute_rand_two_sided_pval()}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountKKHurdlePoissonIVWC-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountKKHurdlePoissonIVWC-initialize}{}}}
+\subsection{\code{InferenceCountKKHurdlePoissonIVWC$new()}}{
+  Initialize KK hurdle-Poisson IVWC inference for count
+  responses, validate the matched/reservoir structure, and prepare the
+  component likelihood fits. See
+  \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}
+  for shared count-likelihood inference methods.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountKKHurdlePoissonIVWC$new(
+  des_obj,
+  model_formula = NULL,
+  use_rcpp = TRUE,
+  optimization_alg = NULL,
+  verbose = FALSE,
+  smart_cold_start_default = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A completed \code{Design} object with count responses.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default),
+the formula from the design object is used and its pre-computed design matrix is
+reused. If a formula is provided, a new design matrix is constructed from the
+design's imputed covariates.}
+      \item{\code{use_rcpp}}{Logical. If \code{TRUE} (default), use our internal Rcpp
+implementations where available. If \code{FALSE}, use \pkg{glmmTMB} for
+the matched-pair component.}
+      \item{\code{optimization_alg}}{Optimization algorithm. Default is dispatched via policy.}
+      \item{\code{verbose}}{A flag indicating whether messages should be displayed.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountKKHurdlePoissonIVWC-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountKKHurdlePoissonIVWC-compute_estimate}{}}}
+\subsection{\code{InferenceCountKKHurdlePoissonIVWC$compute_estimate()}}{
+  Compute the IVWC hurdle-Poisson treatment-effect estimate by
+  fitting matched-pair and reservoir count models and combining their
+  log-rate treatment coefficients.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountKKHurdlePoissonIVWC$compute_estimate(estimate_only = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{If \code{TRUE}, return only the combined estimate.
+Component variances are still fitted because they define the IVWC
+weights; replacing them with placeholders would change the estimate.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountKKHurdlePoissonIVWC-compute_asymp_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountKKHurdlePoissonIVWC-compute_asymp_confidence_interval}{}}}
+\subsection{\code{InferenceCountKKHurdlePoissonIVWC$compute_asymp_confidence_interval()}}{
+  Compute the IVWC hurdle-Poisson asymptotic confidence interval
+  from the combined treatment estimate and standard error; see
+  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald
+  interval semantics.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountKKHurdlePoissonIVWC$compute_asymp_confidence_interval(
+  alpha = 0.05
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{The significance level (default 0.05); the interval has level 1 - alpha.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountKKHurdlePoissonIVWC-compute_asymp_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountKKHurdlePoissonIVWC-compute_asymp_two_sided_pval}{}}}
+\subsection{\code{InferenceCountKKHurdlePoissonIVWC$compute_asymp_two_sided_pval()}}{
+  Compute the IVWC hurdle-Poisson asymptotic two-sided p-value
+  from the combined treatment estimate and standard error; see
+  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald
+  p-value semantics.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountKKHurdlePoissonIVWC$compute_asymp_two_sided_pval(delta = 0)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{The null treatment effect (default 0).}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountKKHurdlePoissonIVWC-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountKKHurdlePoissonIVWC-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceCountKKHurdlePoissonIVWC$compute_estimate_with_bootstrap_weights()}}{
+  Recomputes the class-specific treatment estimate for a bootstrap sample; see
+  \code{\link[EDI:InferenceNonParamBootstrap]{InferenceNonParamBootstrap}}.
+  Combines a weighted matched-pair fit (\pkg{glmmTMB}, which natively
+  supports observation weights -- no unweighted-Rcpp shortcut is
+  available for the weighted matched-pair case) and a weighted
+  reservoir fit (\code{fast_poisson_regression_weighted_cpp()}) the
+  same inverse-variance way as \code{$compute_estimate()}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountKKHurdlePoissonIVWC$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Row weights for the bootstrap sample.}
+      \item{\code{estimate_only}}{If TRUE, return only the combined estimate. Component
+variances are nevertheless computed to retain IVWC weighting.}
     }
     \if{html}{\out{</div>}}
   }

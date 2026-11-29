@@ -13,6 +13,7 @@ Abstract class for all-subject marginal incidence inference in KK designs
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
+    \item \href{#method-InferenceAbstractKKMarginalIncid-compute_estimate_with_bootstrap_weights}{\code{InferenceAbstractKKMarginalIncid$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceAbstractKKMarginalIncid-initialize}{\code{InferenceAbstractKKMarginalIncid$new()}}
     \item \href{#method-InferenceAbstractKKMarginalIncid-clone}{\code{InferenceAbstractKKMarginalIncid$clone()}}
   }
@@ -46,6 +47,11 @@ Abstract class for all-subject marginal incidence inference in KK designs
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAbstractKKCondLogitGLMM</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKCondLogitGLMM$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceAsymp</summary>
@@ -118,6 +124,30 @@ Abstract class for all-subject marginal incidence inference in KK designs
   <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_two_sided_pval'><code>InferenceRandCI$compute_rand_two_sided_pval()</code></a></li>
 </ul>
 </details>}}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceAbstractKKMarginalIncid-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceAbstractKKMarginalIncid-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceAbstractKKMarginalIncid$compute_estimate_with_bootstrap_weights()}}{
+  Recomputes the class-specific treatment estimate under bootstrap weights; see
+  \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceAbstractKKMarginalIncid$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Bootstrap weights at the subject or block level.}
+      \item{\code{estimate_only}}{If TRUE, skip variance calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceAbstractKKMarginalIncid-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAbstractKKMarginalIncid-initialize}{}}}

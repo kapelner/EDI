@@ -2394,7 +2394,7 @@ ticked in their **owning plans**; this list is the release index.
   - Owner decision pending: [DECISION-v1.1.0-TODO-272d](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-272d) (make the InferenceAsymp CI default return NA on a missing SE so 14 duplicate overrides can go?).
   - Owner decision pending: [DECISION-v1.1.0-TODO-272e](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-272e) (move InferenceNonParamBootstrap's 9 public m-out-of-n / subsampling wrappers into the Ext lists, though it reorders its help page?).
   - Owner decision pending: [DECISION-v1.1.0-TODO-272f](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-272f) (33 public methods documented on no help page: make some private, document them, or keep the allowlist?).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-272g](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-272g) (link class pages to Inference's abstract stop() contract for methods the class implements?).
+  - Decided 2026-11-29 (owner): keep links to Inference's abstract placeholder methods (already the patch's behavior); see [DECISION-v1.1.0-TODO-272g](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-272g).
   - Owner decision pending: [DECISION-v1.1.0-TODO-272h](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-272h) (27 constructors from components/mixins documented on no help page: document or allowlist?).
   - Decided 2026-11-26 (owner): (b) paired-override rules also run in pre-push (done: `test-class-architecture-paired-overrides.R`, rules in `R/EDI/tests/testthat/class_architecture_paired_overrides.csv`); see [DECISION-v1.1.0-TODO-272](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-272).
   - Done when: the plan's Phases 0-4 are ticked.
@@ -2406,17 +2406,17 @@ ticked in their **owning plans**; this list is the release index.
   - A new audit on the `audit.yml` framework. Mechanical stage (no API cost, whole corpus): decision pointers and
     anchors in `PENDING_DECISIONS.md` / `COMPLETED_DECISIONS.md` resolve and follow the ordering rule; ticked TODOs
     with a pending decision; one plan scheduled in two releases or in the wrong release folder; an open TODO
-    depending on a TODO in a later release; citations of TODOs that no longer exist. Claude stage (changed clusters +
-    1/8 rotation; Opus for the current and next release, Sonnet after): one cluster = an open TODO, its plans, the
+    depending on a TODO in a later release; citations of TODOs that no longer exist. Claude stage (every cluster not in
+    the content-hash cache, as a Haiku → Sonnet → Opus cascade; DECISION-v1.1.0-TODO-273b): one cluster = an open TODO, its plans, the
     rulings it cites, its release's standing constraints and the open TODOs that share a plan or class with it.
     Kinds: against a ruling, against a standing constraint, two open items incompatible, TODO vs its plan, ordering,
     superseded text left unmarked. Every finding quotes both sides with `file:line`; the finish step drops any quote
     not found at its line.
-  - Report only: one issue (label `audit-plan-consistency`), decisions `plan-consistency-d<hex>`, dismissals in
-    `audits/DISMISSED_DECISIONS.md`. Repeats nothing `todo-status` checks (done-ness, moved pointers, duplicate
+  - Report: one issue (label `audit-plan-consistency`), decisions `plan-consistency-d<hex>`, dismissals in
+    `audits/DISMISSED_DECISIONS.md`, plus one PR with the mechanical decision-file fixes (DECISION-v1.1.0-TODO-273a). Repeats nothing `todo-status` checks (done-ness, moved pointers, duplicate
     TODO numbers).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-273b](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-273b) (cadence and models: weekly with rotation, or monthly full pass?).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-273a](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-273a) (issue only, or also a PR that applies the mechanical fixes?).
+  - Decided 2026-11-29 (owner): (d) weekly Haiku → Sonnet → Opus cascade over changed clusters; see [DECISION-v1.1.0-TODO-273b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-273b).
+  - Decided 2026-11-29 (owner): (b) issue plus a PR applying the mechanical decision-file fixes; see [DECISION-v1.1.0-TODO-273a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-273a).
   - Done when: the plan's Phases 0-4 are ticked.
 
 - [ ] TODO-274 (added 2026-11-29, agent, owner request): **ThreadSanitizer for the OpenMP kernels, through `cpp_tests/`.**
@@ -2434,7 +2434,7 @@ ticked in their **owning plans**; this list is the release index.
   - Done when: the plan's TODO-1 to TODO-4 are ticked and the `tsan` leg is green at the release SHA with no
     suppression in EDI's code.
 
-- [ ] TODO-275 (added 2026-11-29, agent, owner request): **Pre-push C++ safety lint: no R API or escaping exceptions in OpenMP regions, no raw `new`/`delete`.**
+- [x] TODO-275 (added 2026-11-29, agent, owner request): **Pre-push C++ safety lint: no R API or escaping exceptions in OpenMP regions, no raw `new`/`delete`.**
   - Plan: `../new_feature_plans/v1_1_0/cpp_thread_and_memory_safety_lint.md`.
   - Gap: R API calls from a worker thread and exceptions escaping a parallel region both crash R, and nothing
     blocks either at push time (`audit-thread-rng.yml` reads for the first monthly).
@@ -2444,8 +2444,17 @@ ticked in their **owning plans**; this list is the release index.
     (`result_key_store.cpp`, `fast_coxph_regression.cpp:797,814`, which leaks if `emplace_back` throws) ship with it.
   - Phase 2: the same rules through functions called from a region, where the real risk is.
   - rchk (PROTECT errors) is not part of this TODO: it already gates every push in `R-CMD-check-cran-extra`.
-  - Owner decision pending: [DECISION-v1.1.0-TODO-275](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-275) (Phase 2 method: clang call graph in CI, text name resolution in pre-push, or a core-only structural rule?).
-  - Done when: the plan's TODO-1 to TODO-4 are ticked.
+  - Decided 2026-11-29 (owner): (b), text name resolution in pre-push; see [DECISION-v1.1.0-TODO-275](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-275).
+  - Status 2026-11-29 (agent): plan TODO-1 to TODO-4 done. The lint is in pre-push and clean (4 allowlisted
+    unreachable throws). Phase 2's first run found a real crash: an R time limit or interrupt that expires inside an
+    OpenMP region aborts R, at any `num_cores`, because the shared polling helpers' thread-id guard let the master
+    thread reach R there. Reproduced on installed 1.0.5 with the Cox randomization bootstrap; fixed with
+    `omp_get_level() > 0` guards and verified by `sourceCpp`. Details in the plan, "Phase 2 results". The two
+    raw-`new` sites now use `unique_ptr`. NEWS updated.
+  - Done when: the plan's TODO-1 to TODO-4 are ticked (done), and
+    `R/EDI/tests/testthat/test-openmp-region-time-limit.R` passes on an EDI rebuilt from this tree (it fails on the
+    unfixed 1.0.5 install, as it should). Done 2026-11-29: on the owner's rebuild from this tree the test passes
+    (2 of 2), and the heavier repro (B = 4000, `num_cores` 1 and 4) finishes instead of aborting.
 
 - [ ] ~~TODO-192~~ **→ moved 2026-11-10 to `release_v1_0_7.md → TODO-9`** (owner approval of the v1.0.6 triage): Realistic proportion data for `tune_EDI_for_this_machine()`.
 

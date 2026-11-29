@@ -7,23 +7,7 @@
 IncidKKCondLogitOneLikLikelihoodSource
 }
 \description{
-Initialize conditional-logistic combined-likelihood inference
-  for KK binary responses and prepare matched-pair conditional-logit plus
-  reservoir Bernoulli likelihood components. See
-  \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}} for shared
-  likelihood-test methods.
-
-Computes the class-specific treatment-effect estimate; see
-  \code{\link[EDI:Inference]{Inference}}.
-
-Recomputes the combined conditional-logistic estimate under
-  Bayesian-bootstrap weights.
-
-Uses the shared asymptotic confidence-interval contract; see
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-
-Uses the shared asymptotic two-sided p-value contract; see
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+Conditional Logistic Combined-Likelihood Inference for KK Designs with Binary Responses
 }
 \details{
 Fits a single joint likelihood over all KK design data for incidence responses.

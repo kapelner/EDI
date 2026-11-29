@@ -88,6 +88,9 @@ infer
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
+    \item \href{#method-InferenceContinKKQuantileRegrIVWC-compute_estimate}{\code{InferenceContinKKQuantileRegrIVWC$compute_estimate()}}
+    \item \href{#method-InferenceContinKKQuantileRegrIVWC-compute_asymp_confidence_interval}{\code{InferenceContinKKQuantileRegrIVWC$compute_asymp_confidence_interval()}}
+    \item \href{#method-InferenceContinKKQuantileRegrIVWC-compute_asymp_two_sided_pval}{\code{InferenceContinKKQuantileRegrIVWC$compute_asymp_two_sided_pval()}}
     \item \href{#method-InferenceContinKKQuantileRegrIVWC-compute_rand_confidence_interval}{\code{InferenceContinKKQuantileRegrIVWC$compute_rand_confidence_interval()}}
     \item \href{#method-InferenceContinKKQuantileRegrIVWC-initialize}{\code{InferenceContinKKQuantileRegrIVWC$new()}}
     \item \href{#method-InferenceContinKKQuantileRegrIVWC-clone}{\code{InferenceContinKKQuantileRegrIVWC$clone()}}
@@ -97,9 +100,6 @@ infer
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
@@ -122,6 +122,16 @@ infer
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAbstractKKCondLogitGLMM</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKCondLogitGLMM$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAbstractKKMarginalIncid</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_estimate_with_bootstrap_weights'><code>InferenceAbstractKKMarginalIncid$compute_estimate_with_bootstrap_weights()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceAsymp</summary>
@@ -179,6 +189,76 @@ infer
   <li><a href='../../EDI/html/InferenceRandBootstrapCI.html#method-InferenceRandBootstrapCI-get_supported_rand_bootstrap_ci_types'><code>InferenceRandBootstrapCI$get_supported_rand_bootstrap_ci_types()</code></a></li>
 </ul>
 </details>}}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKQuantileRegrIVWC-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKQuantileRegrIVWC-compute_estimate}{}}}
+\subsection{\code{InferenceContinKKQuantileRegrIVWC$compute_estimate()}}{
+  Computes the appropriate quantile regression compound estimate
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKQuantileRegrIVWC$compute_estimate(estimate_only = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The setting-appropriate numeric estimate of the treatment effect
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKQuantileRegrIVWC-compute_asymp_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKQuantileRegrIVWC-compute_asymp_confidence_interval}{}}}
+\subsection{\code{InferenceContinKKQuantileRegrIVWC$compute_asymp_confidence_interval()}}{
+  Computes a 1-alpha level frequentist confidence interval based on asymptotic normality
+of the quantile regression estimator (z-based).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKQuantileRegrIVWC$compute_asymp_confidence_interval(
+  alpha = 0.05
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{The confidence level in the computed
+confidence interval is 1 - \code{alpha}. The default is 0.05.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A (1 - alpha)-sized frequentist confidence interval for the treatment effect
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKQuantileRegrIVWC-compute_asymp_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKQuantileRegrIVWC-compute_asymp_two_sided_pval}{}}}
+\subsection{\code{InferenceContinKKQuantileRegrIVWC$compute_asymp_two_sided_pval()}}{
+  Computes a 2-sided p-value based on asymptotic normality of the quantile regression estimator.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKQuantileRegrIVWC$compute_asymp_two_sided_pval(delta = 0)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{The null difference to test against. Default is zero.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The approximate frequentist p-value
+  }
+}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceContinKKQuantileRegrIVWC-compute_rand_confidence_interval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceContinKKQuantileRegrIVWC-compute_rand_confidence_interval}{}}}

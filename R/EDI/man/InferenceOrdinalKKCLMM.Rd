@@ -88,7 +88,6 @@ inf$compute_estimate()
 }
 \if{html}{\out{<details><summary>+ inherited public methods from InferenceAbstractKKOrdinalCLMM</summary>
 <ul>
-  <li><a href='../../EDI/html/InferenceAbstractKKOrdinalCLMM.html#method-InferenceAbstractKKOrdinalCLMM-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKOrdinalCLMM$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
   <li><a href='../../EDI/html/InferenceAbstractKKOrdinalCLMM.html#method-InferenceAbstractKKOrdinalCLMM-compute_asymp_confidence_interval'><code>InferenceAbstractKKOrdinalCLMM$compute_asymp_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/InferenceAbstractKKOrdinalCLMM.html#method-InferenceAbstractKKOrdinalCLMM-compute_asymp_two_sided_pval'><code>InferenceAbstractKKOrdinalCLMM$compute_asymp_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceAbstractKKOrdinalCLMM.html#method-InferenceAbstractKKOrdinalCLMM-compute_estimate'><code>InferenceAbstractKKOrdinalCLMM$compute_estimate()</code></a></li>
@@ -122,6 +121,11 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAbstractKKCondLogitGLMM</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKCondLogitGLMM$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceAsymp</summary>

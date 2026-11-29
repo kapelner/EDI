@@ -152,6 +152,11 @@ Liang, K.-Y., and Zeger, S. L. (1986). "Longitudinal Data
   <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_pval_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_pval_types()</code></a></li>
 </ul>
 </details>
+<details><summary>+ inherited public methods from InferenceCountPoissonKKGEE</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceCountPoissonKKGEE.html#method-InferenceCountPoissonKKGEE-compute_estimate_with_bootstrap_weights'><code>InferenceCountPoissonKKGEE$compute_estimate_with_bootstrap_weights()</code></a></li>
+</ul>
+</details>
 <details><summary>+ inherited public methods from InferenceJackknife</summary>
 <ul>
   <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-approximate_jackknife_distribution_beta_hat_T'><code>InferenceJackknife$approximate_jackknife_distribution_beta_hat_T()</code></a></li>

@@ -205,12 +205,17 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 		#'   the formula from the design object is used and its pre-computed design matrix is
 		#'   reused. If a formula is provided, a new design matrix is constructed from the
 		#'   design's imputed covariates.
+		#' @param max_abs_reasonable_treatment_coef Largest believable |treatment log odds ratio|
+		#'   (default 10). A fit whose treatment coefficient is larger is reported non-estimable
+		#'   (\code{NA}, with one warning) instead of returning a diverged estimate.
 		#' @param verbose  		Whether to print progress messages.
 		#' @param smart_cold_start_default   Whether to use smart optimizer start values.
-		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL, max_abs_reasonable_treatment_coef = 10, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "incidence")
+				checkmate::assertNumber(max_abs_reasonable_treatment_coef, lower = 0, finite = TRUE)
 			}
+			private$max_abs_reasonable_treatment_coef = max_abs_reasonable_treatment_coef
 			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
@@ -278,9 +283,6 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 		# no-op -- InferenceMixinKKPassThrough's own default body is
 		# identical.
 		cached_mod = NULL,
-		# Temporary class-local separation ceiling. Replace with the centralized
-		# diagnostics policy when public_diagnostics_api_spec.md is implemented.
-		max_abs_reasonable_coef = 10,
 		assess_combined_fit = function(mod, j_treat, require_variance = FALSE, check_treatment = TRUE, fixed_idx = NULL){
 			fail = function(reason) list(usable = FALSE, reason = reason, variance = NA_real_)
 			if (is.null(mod)) return(fail("fit_unavailable"))
@@ -294,7 +296,7 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 			if (!is.finite(j_treat) || j_treat < 1L || j_treat > length(b) || any(!is.finite(b))) {
 				return(fail("coefficients_nonfinite"))
 			}
-			if (check_treatment && abs(b[j_treat]) > private$max_abs_reasonable_coef) {
+			if (check_treatment && abs(b[j_treat]) > private$max_abs_reasonable_treatment_coef) {
 				return(fail("extreme_treatment_coefficient"))
 			}
 
@@ -738,6 +740,14 @@ InferenceIncidKKCondLogitOneLik = define_inference_class(
 				alternative = alternative # v1.0.6-TODO-209
 			)
 		}
+	),
+	private = list(
+		# Separation ceiling on |treatment log odds ratio| used by
+		# assess_combined_fit(); constructor argument
+		# max_abs_reasonable_treatment_coef, same name and default (10) as the KK
+		# GLMM classes (DECISION-v1.0.7-TODO-145). A class-level field, not a
+		# Source one: component private members are locked bindings.
+		max_abs_reasonable_treatment_coef = 10
 	),
 	metadata = list(likelihood_tier = "partial"),
 	overrides = list(

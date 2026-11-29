@@ -6,46 +6,8 @@
 \usage{
 ContinKKRobustRegrIVWCSource
 }
-\value{
-Numeric scalar treatment-effect estimate on the outcome's natural scale.
-
-A length-2 numeric vector \code{c(lower, upper)}, or \code{NA} bounds if
-  nonestimable.
-
-Numeric scalar p-value in \eqn{[0, 1]}, or \code{NA_real_} if nonestimable.
-}
 \description{
-Initialize KK inverse-variance combined robust-regression
-  inference and prepare the matched/reservoir components used by
-  \code{\link[EDI:InferenceContinKKRobustRegrIVWC]{InferenceContinKKRobustRegrIVWC}}.
-
-Point estimate of the treatment effect combining a matched-pair robust
-  regression (\code{MASS::rlm} on within-pair differences) and a reservoir robust
-  regression (treatment vs. control), combined by inverse-variance weighting: the two
-  component estimates \eqn{\hat\beta_{T,\text{matched}}} and
-  \eqn{\hat\beta_{T,\text{reservoir}}} (each with its own estimated variance) are
-  combined as \eqn{\hat\beta_T = \sum_k w_k \hat\beta_{T,k} / \sum_k w_k} with
-  \eqn{w_k = 1/\widehat{\mathrm{Var}}(\hat\beta_{T,k})}; a component is dropped from the
-  combination if it is not estimable (e.g. too few observations). See
-  \code{\link[EDI:Inference]{Inference}} for the general estimate contract.
-
-Wald confidence interval for the inverse-variance-combined treatment
-  effect: \eqn{\hat\beta_T \pm t_{1-\alpha/2,\,df}\cdot \hat{se}(\hat\beta_T)}, using the
-  combined variance \eqn{1/\sum_k w_k} from \code{compute_estimate()}'s inverse-variance
-  weighting. \code{likelihood_tier = "quasi"} for this class (M/MM-estimator objective,
-  not a normalized likelihood), so only the Wald testing type is supported. See
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared contract.
-
-Two-sided Wald p-value for \eqn{H_0: \beta_T = \code{delta}} vs.
-  \eqn{H_1: \beta_T \neq \code{delta}}, using the inverse-variance-combined estimate and
-  standard error from \code{compute_estimate()}. See
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald/asymptotic
-  semantics.
-
-Duplicate the robust-regression inference object while
-  preserving the selected match-specific formulas and clearing cached fit
-  results; see \code{\link[EDI:Inference]{Inference}} for the common
-  duplication contract.
+Robust-Regression IVWC Compound Inference for KK Designs
 }
 \details{
 Fits a variance-weighted compound estimator for KK matching-on-the-fly designs

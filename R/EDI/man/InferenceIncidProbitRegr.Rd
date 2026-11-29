@@ -201,6 +201,10 @@ McCullagh, P., and Nelder, J. A. (1989). \emph{Generalized
   \itemize{
     \item \href{#method-InferenceIncidProbitRegr-approximate_randomization_distribution_beta_hat_T}{\code{InferenceIncidProbitRegr$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceIncidProbitRegr-supports_rand_pval_for_incidence}{\code{InferenceIncidProbitRegr$supports_rand_pval_for_incidence()}}
+    \item \href{#method-InferenceIncidProbitRegr-compute_asymp_confidence_interval}{\code{InferenceIncidProbitRegr$compute_asymp_confidence_interval()}}
+    \item \href{#method-InferenceIncidProbitRegr-compute_asymp_two_sided_pval}{\code{InferenceIncidProbitRegr$compute_asymp_two_sided_pval()}}
+    \item \href{#method-InferenceIncidProbitRegr-initialize}{\code{InferenceIncidProbitRegr$new()}}
+    \item \href{#method-InferenceIncidProbitRegr-compute_estimate_with_bootstrap_weights}{\code{InferenceIncidProbitRegr$compute_estimate_with_bootstrap_weights()}}
     \item \href{#method-InferenceIncidProbitRegr-clone}{\code{InferenceIncidProbitRegr$clone()}}
   }
 }
@@ -208,8 +212,6 @@ McCullagh, P., and Nelder, J. A. (1989). \emph{Generalized
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
@@ -355,6 +357,7 @@ McCullagh, P., and Nelder, J. A. (1989). \emph{Generalized
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
+      \item{\code{delta}}{Null treatment effect to test against. Default 0.}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
       \item{\code{show_progress}}{Show progress bar. Default TRUE.}
@@ -376,6 +379,128 @@ values. Runs serially. Default \code{FALSE}.}
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidProbitRegr$supports_rand_pval_for_incidence()}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidProbitRegr-compute_asymp_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidProbitRegr-compute_asymp_confidence_interval}{}}}
+\subsection{\code{InferenceIncidProbitRegr$compute_asymp_confidence_interval()}}{
+  Computes an asymptotic confidence interval using the configured test.
+  Wald inference always uses the observed information; the
+  information preference (\code{set_information_preference()}) applies to
+  score tests and score confidence intervals only.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidProbitRegr$compute_asymp_confidence_interval(alpha = 0.05)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{Significance level; the interval has confidence level 1 - \code{alpha}. Default 0.05.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A confidence interval.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidProbitRegr-compute_asymp_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidProbitRegr-compute_asymp_two_sided_pval}{}}}
+\subsection{\code{InferenceIncidProbitRegr$compute_asymp_two_sided_pval()}}{
+  Computes an asymptotic two-sided p-value using the configured test.
+  Wald inference always uses the observed information; the
+  information preference (\code{set_information_preference()}) applies to
+  score tests and score confidence intervals only.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidProbitRegr$compute_asymp_two_sided_pval(delta = 0)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{Null treatment effect to test against. Default 0.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The asymptotic p-value.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidProbitRegr-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidProbitRegr-initialize}{}}}
+\subsection{\code{InferenceIncidProbitRegr$new()}}{
+  Initialize inference for the probit regression model
+  \eqn{\Phi^{-1}(P(Y_i = 1)) = \beta_0 + \beta_T W_i + X_i^\top \gamma};
+  see \code{\link[EDI:InferenceIncidProbitRegr]{InferenceIncidProbitRegr}}
+  for the model form. Does not fit the model; the fit is deferred to the
+  first call to \code{compute_estimate()} or a method that requires it.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidProbitRegr$new(
+  des_obj,
+  model_formula = NULL,
+  verbose = FALSE,
+  smart_cold_start_default = NULL,
+  harden = TRUE,
+  optimization_alg = NULL,
+  max_abs_reasonable_coef = 10
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A completed \code{Design} object with an incidence response.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default),
+the formula from the design object is used and its pre-computed design matrix is
+reused. If a formula is provided, a new design matrix is constructed from the
+design's imputed covariates.}
+      \item{\code{verbose}}{Whether to print progress messages.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by default.}
+      \item{\code{harden}}{Whether to apply robustness measures.}
+      \item{\code{optimization_alg}}{Optimization algorithm to use. Default is dispatched via policy.}
+      \item{\code{max_abs_reasonable_coef}}{Cap for reasonable probit coefficients.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidProbitRegr-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidProbitRegr-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceIncidProbitRegr$compute_estimate_with_bootstrap_weights()}}{
+  Refits the probit model with subject/block-level weights
+  applied to the fitting log-likelihood (Bayesian-bootstrap or
+  nonparametric-bootstrap draw weights, expanded to row level via
+  \code{private$expand_subject_or_block_weights_to_row_weights()}) via
+  \code{fast_probit_regression_weighted_cpp}, and returns the
+  reweighted estimate \eqn{\hat\beta_T^{(w)}} on the latent
+  standard-normal-index scale. Uses the same QR column-dropping hardening
+  and fit-reasonableness check as \code{compute_estimate()}; a
+  hardened-but-still-unreasonable fit is cached as nonestimable and
+  returns \code{NA}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidProbitRegr$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Row weights for the bootstrap sample.}
+      \item{\code{estimate_only}}{If TRUE, skip variance calculations.}
+    }
     \if{html}{\out{</div>}}
   }
 }

@@ -199,6 +199,19 @@ Analogous Python API for hurdle/zero-truncated count models:
     \item \href{#method-InferenceCountKKHurdlePoissonOneLik-approximate_randomization_distribution_beta_hat_T}{\code{InferenceCountKKHurdlePoissonOneLik$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceCountKKHurdlePoissonOneLik-supports_rand_pval_for_incidence}{\code{InferenceCountKKHurdlePoissonOneLik$supports_rand_pval_for_incidence()}}
     \item \href{#method-InferenceCountKKHurdlePoissonOneLik-compute_rand_two_sided_pval}{\code{InferenceCountKKHurdlePoissonOneLik$compute_rand_two_sided_pval()}}
+    \item \href{#method-InferenceCountKKHurdlePoissonOneLik-initialize}{\code{InferenceCountKKHurdlePoissonOneLik$new()}}
+    \item \href{#method-InferenceCountKKHurdlePoissonOneLik-compute_estimate}{\code{InferenceCountKKHurdlePoissonOneLik$compute_estimate()}}
+    \item \href{#method-InferenceCountKKHurdlePoissonOneLik-compute_estimate_with_bootstrap_weights}{\code{InferenceCountKKHurdlePoissonOneLik$compute_estimate_with_bootstrap_weights()}}
+    \item \href{#method-InferenceCountKKHurdlePoissonOneLik-compute_asymp_confidence_interval}{\code{InferenceCountKKHurdlePoissonOneLik$compute_asymp_confidence_interval()}}
+    \item \href{#method-InferenceCountKKHurdlePoissonOneLik-compute_score_confidence_interval}{\code{InferenceCountKKHurdlePoissonOneLik$compute_score_confidence_interval()}}
+    \item \href{#method-InferenceCountKKHurdlePoissonOneLik-compute_lik_ratio_confidence_interval}{\code{InferenceCountKKHurdlePoissonOneLik$compute_lik_ratio_confidence_interval()}}
+    \item \href{#method-InferenceCountKKHurdlePoissonOneLik-compute_gradient_confidence_interval}{\code{InferenceCountKKHurdlePoissonOneLik$compute_gradient_confidence_interval()}}
+    \item \href{#method-InferenceCountKKHurdlePoissonOneLik-compute_asymp_two_sided_pval}{\code{InferenceCountKKHurdlePoissonOneLik$compute_asymp_two_sided_pval()}}
+    \item \href{#method-InferenceCountKKHurdlePoissonOneLik-compute_score_two_sided_pval}{\code{InferenceCountKKHurdlePoissonOneLik$compute_score_two_sided_pval()}}
+    \item \href{#method-InferenceCountKKHurdlePoissonOneLik-compute_lik_ratio_two_sided_pval}{\code{InferenceCountKKHurdlePoissonOneLik$compute_lik_ratio_two_sided_pval()}}
+    \item \href{#method-InferenceCountKKHurdlePoissonOneLik-compute_gradient_two_sided_pval}{\code{InferenceCountKKHurdlePoissonOneLik$compute_gradient_two_sided_pval()}}
+    \item \href{#method-InferenceCountKKHurdlePoissonOneLik-compute_wald_confidence_interval}{\code{InferenceCountKKHurdlePoissonOneLik$compute_wald_confidence_interval()}}
+    \item \href{#method-InferenceCountKKHurdlePoissonOneLik-compute_wald_two_sided_pval}{\code{InferenceCountKKHurdlePoissonOneLik$compute_wald_two_sided_pval()}}
     \item \href{#method-InferenceCountKKHurdlePoissonOneLik-clone}{\code{InferenceCountKKHurdlePoissonOneLik$clone()}}
   }
 }
@@ -206,9 +219,6 @@ Analogous Python API for hurdle/zero-truncated count models:
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
@@ -231,6 +241,11 @@ Analogous Python API for hurdle/zero-truncated count models:
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAbstractKKCondLogitGLMM</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKCondLogitGLMM$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceAsymp</summary>
@@ -344,6 +359,11 @@ Analogous Python API for hurdle/zero-truncated count models:
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
       \item{\code{r}}{Number of randomization vectors.}
+      \item{\code{delta}}{Null treatment effect value.}
+      \item{\code{delta}}{Null treatment effect value.}
+      \item{\code{delta}}{Null treatment effect value.}
+      \item{\code{delta}}{Null treatment effect value.}
+      \item{\code{delta}}{Null treatment effect value.}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{delta}}{Null difference.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
@@ -397,6 +417,11 @@ values. Runs serially. Default \code{FALSE}.}
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
       \item{\code{r}}{Number of randomization vectors.}
+      \item{\code{delta}}{Null treatment effect value.}
+      \item{\code{delta}}{Null treatment effect value.}
+      \item{\code{delta}}{Null treatment effect value.}
+      \item{\code{delta}}{Null treatment effect value.}
+      \item{\code{delta}}{Null treatment effect value.}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{delta}}{Null difference.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
@@ -420,6 +445,307 @@ small as the observed statistic. This exact Monte Carlo p-value (Phipson and Smy
 counted twice (a seeded design's replay of it is skipped, a full enumeration's copy
 removed); see
 \code{InferenceRand$compute_rand_two_sided_pval()}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountKKHurdlePoissonOneLik-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountKKHurdlePoissonOneLik-initialize}{}}}
+\subsection{\code{InferenceCountKKHurdlePoissonOneLik$new()}}{
+  Initialize KK hurdle-Poisson one-likelihood inference for
+  count responses and prepare the combined matched/reservoir likelihood.
+  See \code{\link[EDI:InferenceCountKKHurdlePoissonOneLik]{InferenceCountKKHurdlePoissonOneLik}}
+  and \code{\link[EDI:InferenceParamBootstrap]{InferenceParamBootstrap}}
+  for related likelihood and bootstrap methods.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountKKHurdlePoissonOneLik$new(
+  des_obj,
+  model_formula = NULL,
+  use_rcpp = TRUE,
+  optimization_alg = NULL,
+  verbose = FALSE,
+  smart_cold_start_default = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A completed \code{Design} object with count responses.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment.}
+      \item{\code{use_rcpp}}{Logical. If \code{TRUE} (default), use our internal Rcpp
+implementations where available. If \code{FALSE}, use \pkg{glmmTMB}.}
+      \item{\code{optimization_alg}}{Optimization algorithm.}
+      \item{\code{verbose}}{A flag indicating whether messages should be displayed.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountKKHurdlePoissonOneLik-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountKKHurdlePoissonOneLik-compute_estimate}{}}}
+\subsection{\code{InferenceCountKKHurdlePoissonOneLik$compute_estimate()}}{
+  Compute the one-likelihood hurdle-Poisson treatment-effect
+  estimate by fitting the combined count likelihood and caching the
+  treatment log-rate coefficient for related p-value and interval methods.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountKKHurdlePoissonOneLik$compute_estimate(estimate_only = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{If \code{TRUE}, skip standard-error calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountKKHurdlePoissonOneLik-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountKKHurdlePoissonOneLik-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceCountKKHurdlePoissonOneLik$compute_estimate_with_bootstrap_weights()}}{
+  Recomputes the combined hurdle-Poisson estimate under
+  Bayesian-bootstrap weights.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountKKHurdlePoissonOneLik$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Subject-, block-, cluster-, or matched-set
+bootstrap weights.}
+      \item{\code{estimate_only}}{If \code{TRUE}, compute only the weighted point
+estimate.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountKKHurdlePoissonOneLik-compute_asymp_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountKKHurdlePoissonOneLik-compute_asymp_confidence_interval}{}}}
+\subsection{\code{InferenceCountKKHurdlePoissonOneLik$compute_asymp_confidence_interval()}}{
+  Compute the configured asymptotic confidence interval for the
+  one-likelihood hurdle-Poisson treatment coefficient, delegating to Wald,
+  score, likelihood-ratio, gradient, model-only Bartlett-corrected
+  likelihood-ratio (\code{"lik_ratio_bartlett_approx"}) or
+  design-conservative Bartlett
+  (\code{"lik_ratio_bartlett_approx_design_conservative"}) paths; see
+  \code{\link[EDI:InferenceCountKKHurdlePoissonOneLik]{InferenceCountKKHurdlePoissonOneLik}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountKKHurdlePoissonOneLik$compute_asymp_confidence_interval(
+  alpha = 0.05
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{Significance level; the interval has confidence level 1 - alpha.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountKKHurdlePoissonOneLik-compute_score_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountKKHurdlePoissonOneLik-compute_score_confidence_interval}{}}}
+\subsection{\code{InferenceCountKKHurdlePoissonOneLik$compute_score_confidence_interval()}}{
+  Computes a design-conservative score confidence interval.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountKKHurdlePoissonOneLik$compute_score_confidence_interval(
+  alpha = 0.05
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{Significance level.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountKKHurdlePoissonOneLik-compute_lik_ratio_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountKKHurdlePoissonOneLik-compute_lik_ratio_confidence_interval}{}}}
+\subsection{\code{InferenceCountKKHurdlePoissonOneLik$compute_lik_ratio_confidence_interval()}}{
+  Computes a design-conservative likelihood-ratio confidence interval.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountKKHurdlePoissonOneLik$compute_lik_ratio_confidence_interval(
+  alpha = 0.05
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{Significance level.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountKKHurdlePoissonOneLik-compute_gradient_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountKKHurdlePoissonOneLik-compute_gradient_confidence_interval}{}}}
+\subsection{\code{InferenceCountKKHurdlePoissonOneLik$compute_gradient_confidence_interval()}}{
+  Computes a design-conservative gradient confidence interval.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountKKHurdlePoissonOneLik$compute_gradient_confidence_interval(
+  alpha = 0.05
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{Significance level.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountKKHurdlePoissonOneLik-compute_asymp_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountKKHurdlePoissonOneLik-compute_asymp_two_sided_pval}{}}}
+\subsection{\code{InferenceCountKKHurdlePoissonOneLik$compute_asymp_two_sided_pval()}}{
+  Compute the configured asymptotic two-sided p-value for the
+  one-likelihood hurdle-Poisson treatment coefficient, delegating to the
+  same paths as \code{compute_asymp_confidence_interval()}; see
+  \code{\link[EDI:InferenceCountKKHurdlePoissonOneLik]{InferenceCountKKHurdlePoissonOneLik}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountKKHurdlePoissonOneLik$compute_asymp_two_sided_pval(delta = 0)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{Null treatment effect value.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountKKHurdlePoissonOneLik-compute_score_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountKKHurdlePoissonOneLik-compute_score_two_sided_pval}{}}}
+\subsection{\code{InferenceCountKKHurdlePoissonOneLik$compute_score_two_sided_pval()}}{
+  Computes a design-conservative score p-value.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountKKHurdlePoissonOneLik$compute_score_two_sided_pval(delta = 0)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{Null treatment effect value.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountKKHurdlePoissonOneLik-compute_lik_ratio_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountKKHurdlePoissonOneLik-compute_lik_ratio_two_sided_pval}{}}}
+\subsection{\code{InferenceCountKKHurdlePoissonOneLik$compute_lik_ratio_two_sided_pval()}}{
+  Computes a design-conservative likelihood-ratio p-value.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountKKHurdlePoissonOneLik$compute_lik_ratio_two_sided_pval(delta = 0)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{Null treatment effect value.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountKKHurdlePoissonOneLik-compute_gradient_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountKKHurdlePoissonOneLik-compute_gradient_two_sided_pval}{}}}
+\subsection{\code{InferenceCountKKHurdlePoissonOneLik$compute_gradient_two_sided_pval()}}{
+  Computes a design-conservative gradient p-value.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountKKHurdlePoissonOneLik$compute_gradient_two_sided_pval(delta = 0)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{Null treatment effect value.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountKKHurdlePoissonOneLik-compute_wald_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountKKHurdlePoissonOneLik-compute_wald_confidence_interval}{}}}
+\subsection{\code{InferenceCountKKHurdlePoissonOneLik$compute_wald_confidence_interval()}}{
+  Compute the Wald confidence interval for the one-likelihood
+  hurdle-Poisson treatment coefficient. When the model standard error is
+  unavailable the interval is \code{NA}, with the reason recorded and an
+  \code{edi_wald_unavailable_warning}; no other procedure is substituted
+  (call \code{compute_bootstrap_confidence_interval()} for a bootstrap
+  interval). See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountKKHurdlePoissonOneLik$compute_wald_confidence_interval(
+  alpha = 0.05
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{Significance level; the interval has confidence level 1 - alpha.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountKKHurdlePoissonOneLik-compute_wald_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountKKHurdlePoissonOneLik-compute_wald_two_sided_pval}{}}}
+\subsection{\code{InferenceCountKKHurdlePoissonOneLik$compute_wald_two_sided_pval()}}{
+  Compute the Wald two-sided p-value for the one-likelihood
+  hurdle-Poisson treatment coefficient: \code{NA} (reason recorded, with an
+  \code{edi_wald_unavailable_warning}) when the model standard error is
+  unavailable, never a bootstrap p-value. See
+  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountKKHurdlePoissonOneLik$compute_wald_two_sided_pval(delta = 0)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{Null treatment effect value.}
     }
     \if{html}{\out{</div>}}
   }

@@ -134,6 +134,10 @@ Koenker, R. (2005). \emph{Quantile Regression}. Cambridge University Press.
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
+    \item \href{#method-InferenceContinKKQuantileRegrOneLik-compute_estimate}{\code{InferenceContinKKQuantileRegrOneLik$compute_estimate()}}
+    \item \href{#method-InferenceContinKKQuantileRegrOneLik-compute_estimate_with_bootstrap_weights}{\code{InferenceContinKKQuantileRegrOneLik$compute_estimate_with_bootstrap_weights()}}
+    \item \href{#method-InferenceContinKKQuantileRegrOneLik-compute_asymp_confidence_interval}{\code{InferenceContinKKQuantileRegrOneLik$compute_asymp_confidence_interval()}}
+    \item \href{#method-InferenceContinKKQuantileRegrOneLik-compute_asymp_two_sided_pval}{\code{InferenceContinKKQuantileRegrOneLik$compute_asymp_two_sided_pval()}}
     \item \href{#method-InferenceContinKKQuantileRegrOneLik-initialize}{\code{InferenceContinKKQuantileRegrOneLik$new()}}
     \item \href{#method-InferenceContinKKQuantileRegrOneLik-clone}{\code{InferenceContinKKQuantileRegrOneLik$clone()}}
   }
@@ -142,9 +146,6 @@ Koenker, R. (2005). \emph{Quantile Regression}. Cambridge University Press.
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
@@ -167,6 +168,11 @@ Koenker, R. (2005). \emph{Quantile Regression}. Cambridge University Press.
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAbstractKKCondLogitGLMM</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKCondLogitGLMM$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceAsymp</summary>
@@ -229,6 +235,109 @@ Koenker, R. (2005). \emph{Quantile Regression}. Cambridge University Press.
   <li><a href='../../EDI/html/InferenceRandCI.html#method-InferenceRandCI-compute_rand_confidence_interval'><code>InferenceRandCI$compute_rand_confidence_interval()</code></a></li>
 </ul>
 </details>}}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKQuantileRegrOneLik-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKQuantileRegrOneLik-compute_estimate}{}}}
+\subsection{\code{InferenceContinKKQuantileRegrOneLik$compute_estimate()}}{
+  Point estimate of the treatment coefficient \eqn{\beta_T} at quantile
+  \code{tau} from a single stacked quantile regression (\pkg{quantreg}) fit jointly over
+  matched-pair difference rows and reservoir rows -- the check-function loss
+  \eqn{\rho_\tau(u) = u(\tau - \mathbf{1}_{u<0})} is minimized jointly across both data
+  sources in one fit, analogous to
+  \code{\link[EDI:InferenceContinKKOLSOneLik]{InferenceContinKKOLSOneLik}}'s stacked OLS
+  design but with a quantile-regression objective. At \code{tau = 0.5} (the default) this
+  is the median treatment effect.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKQuantileRegrOneLik$compute_estimate(estimate_only = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{Whether to skip standard-error calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Numeric scalar: the \eqn{\tau}-quantile treatment-effect estimate on the
+  outcome's natural scale.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKQuantileRegrOneLik-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKQuantileRegrOneLik-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceContinKKQuantileRegrOneLik$compute_estimate_with_bootstrap_weights()}}{
+  Recomputes the treatment estimate under bootstrap weights; see
+  \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKQuantileRegrOneLik$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Numeric vector. Row weights for bootstrap.}
+      \item{\code{estimate_only}}{Logical. If TRUE, skip variance component calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The treatment estimate.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKQuantileRegrOneLik-compute_asymp_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKQuantileRegrOneLik-compute_asymp_confidence_interval}{}}}
+\subsection{\code{InferenceContinKKQuantileRegrOneLik$compute_asymp_confidence_interval()}}{
+  Compute an asymptotic confidence interval.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKQuantileRegrOneLik$compute_asymp_confidence_interval(
+  alpha = 0.05
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{Significance level.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A confidence interval.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceContinKKQuantileRegrOneLik-compute_asymp_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceContinKKQuantileRegrOneLik-compute_asymp_two_sided_pval}{}}}
+\subsection{\code{InferenceContinKKQuantileRegrOneLik$compute_asymp_two_sided_pval()}}{
+  Compute an asymptotic two-sided p-value for the treatment effect.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceContinKKQuantileRegrOneLik$compute_asymp_two_sided_pval(delta = 0)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{Null treatment effect value.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A two-sided p-value.
+  }
+}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceContinKKQuantileRegrOneLik-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceContinKKQuantileRegrOneLik-initialize}{}}}

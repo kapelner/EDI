@@ -60,6 +60,11 @@ test_that("InferenceCountHurdleNegBin's summary has HurdlePoisson's row labels a
 	expect_identical(colnames(tab_nb), colnames(tab_p))
 	expect_true(all(is.finite(tab_nb[, 2L]) & tab_nb[, 2L] > 0))
 	expect_true(any(startsWith(rownames(tab_nb), "hurdle:")))
+	# DECISION-v1.0.7-TODO-137: both print the hurdle part as P(Y > 0), so the
+	# hurdle: rows agree in sign (and, on this data, closely in value).
+	h = startsWith(rownames(tab_p), "hurdle:")
+	expect_equal(sign(unname(tab_nb[h, 1L])), sign(unname(tab_p[h, 1L])))
+	expect_equal(unname(tab_nb[h, 1L]), unname(tab_p[h, 1L]), tolerance = 0.05)
 })
 
 test_that("InferenceCountKKGLMM: get_summary treatment SE equals the Wald SE for both backends", {

@@ -121,6 +121,11 @@ The procedure list is by declared capability; an object can still report a proce
     \item \href{#method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-approximate_randomization_distribution_beta_hat_T}{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-supports_rand_pval_for_incidence}{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$supports_rand_pval_for_incidence()}}
     \item \href{#method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-compute_rand_two_sided_pval}{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$compute_rand_two_sided_pval()}}
+    \item \href{#method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-initialize}{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$new()}}
+    \item \href{#method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-compute_estimate}{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$compute_estimate()}}
+    \item \href{#method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-compute_estimate_with_bootstrap_weights}{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$compute_estimate_with_bootstrap_weights()}}
+    \item \href{#method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-compute_asymp_confidence_interval}{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$compute_asymp_confidence_interval()}}
+    \item \href{#method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-compute_asymp_two_sided_pval}{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$compute_asymp_two_sided_pval()}}
     \item \href{#method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-clone}{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$clone()}}
   }
 }
@@ -128,9 +133,6 @@ The procedure list is by declared capability; an object can still report a proce
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
@@ -153,6 +155,11 @@ The procedure list is by declared capability; an object can still report a proce
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAbstractKKCondLogitGLMM</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKCondLogitGLMM$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceAsymp</summary>
@@ -274,6 +281,7 @@ The procedure list is by declared capability; an object can still report a proce
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
       \item{\code{r}}{Number of randomization vectors.}
+      \item{\code{delta}}{Null treatment effect value.}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{delta}}{Null difference.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
@@ -329,6 +337,7 @@ values. Runs serially. Default \code{FALSE}.}
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
       \item{\code{r}}{Number of randomization vectors.}
+      \item{\code{delta}}{Null treatment effect value.}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{delta}}{Null difference.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
@@ -352,6 +361,130 @@ small as the observed statistic. This exact Monte Carlo p-value (Phipson and Smy
 counted twice (a seeded design's replay of it is skipped, a full enumeration's copy
 removed); see
 \code{InferenceRand$compute_rand_two_sided_pval()}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-initialize}{}}}
+\subsection{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$new()}}{
+  Initialize KK Weibull-frailty one-likelihood survival
+  inference and prepare the combined parametric survival likelihood used by
+  \code{\link[EDI:InferenceSurvivalGLMMWeibullFrailtyNormalOneLik]{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$new(
+  des_obj,
+  model_formula = NULL,
+  use_rcpp = TRUE,
+  verbose = FALSE,
+  optimization_alg = NULL,
+  smart_cold_start_default = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A completed KK survival design object.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment.}
+      \item{\code{use_rcpp}}{Logical. If \code{TRUE}, use the internal Rcpp backend.}
+      \item{\code{verbose}}{Whether to print progress messages.}
+      \item{\code{optimization_alg}}{Optimization algorithm to use.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-compute_estimate}{}}}
+\subsection{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$compute_estimate()}}{
+  Returns the model-specific combined-likelihood treatment estimate; see
+  \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$compute_estimate(
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{If \code{TRUE}, skip variance component calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$compute_estimate_with_bootstrap_weights()}}{
+  Recomputes the one-likelihood Weibull-frailty treatment
+  estimate under Bayesian-bootstrap weights.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Subject-, block-, cluster-, or matched-set
+bootstrap weights.}
+      \item{\code{estimate_only}}{If \code{TRUE}, cache only the weighted point
+estimate. Otherwise, also cache the cluster-robust surrogate-fit
+standard error for studentized Bayesian-bootstrap inference.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-compute_asymp_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-compute_asymp_confidence_interval}{}}}
+\subsection{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$compute_asymp_confidence_interval()}}{
+  Computes an asymptotic confidence interval for the treatment effect.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$compute_asymp_confidence_interval(
+  alpha = 0.05
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{Significance level; the interval has confidence level 1 - \code{alpha}. Default 0.05.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-compute_asymp_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-compute_asymp_two_sided_pval}{}}}
+\subsection{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$compute_asymp_two_sided_pval()}}{
+  Returns a 2-sided p-value for H0: beta_T = delta.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$compute_asymp_two_sided_pval(
+  delta = 0
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{Null treatment effect value.}
     }
     \if{html}{\out{</div>}}
   }

@@ -312,6 +312,13 @@ inf$compute_estimate()
   <li><a href='../../EDI/html/InferenceBayesianBootstrap.html#method-InferenceBayesianBootstrap-get_supported_bayesian_bootstrap_pval_types'><code>InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_pval_types()</code></a></li>
 </ul>
 </details>
+<details><summary>+ inherited public methods from InferenceIncidGCompRiskDiff</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceIncidGCompRiskDiff.html#method-InferenceIncidGCompRiskDiff-compute_wald_confidence_interval'><code>InferenceIncidGCompRiskDiff$compute_wald_confidence_interval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceIncidGCompRiskDiff.html#method-InferenceIncidGCompRiskDiff-compute_wald_two_sided_pval'><code>InferenceIncidGCompRiskDiff$compute_wald_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceIncidGCompRiskDiff.html#method-InferenceIncidGCompRiskDiff-initialize'><code>InferenceIncidGCompRiskDiff$initialize()</code></a></li>
+</ul>
+</details>
 <details><summary>+ inherited public methods from InferenceJackknife</summary>
 <ul>
   <li><a href='../../EDI/html/InferenceJackknife.html#method-InferenceJackknife-approximate_jackknife_distribution_beta_hat_T'><code>InferenceJackknife$approximate_jackknife_distribution_beta_hat_T()</code></a></li>

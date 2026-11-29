@@ -1312,6 +1312,19 @@
 
 ## Bug fixes
 
+### Compiled code
+
+* An R time limit (`setTimeLimit()`, as used by `R.utils::withTimeout()`) or a
+  user interrupt that arrived while a resampling kernel was inside an OpenMP
+  region could abort R with "An irrecoverable exception occurred", at any
+  `num_cores` (including 1). Reproduced with the parallel Cox randomization
+  bootstrap; the same shared polling helper is used by the stereotype-logit,
+  adjacent-category-logit, robust-regression and Hodges-Lehmann kernels. These
+  kernels now check for interrupts and time limits only outside OpenMP regions,
+  so R notices either when the region ends (v1.1.0-TODO-275).
+* Two Cox data caches no longer leak memory if filling them throws
+  (v1.1.0-TODO-275).
+
 ### Designs
 
 * A fixed design (or `ObservationalDesign`) built with the default `n = NULL`

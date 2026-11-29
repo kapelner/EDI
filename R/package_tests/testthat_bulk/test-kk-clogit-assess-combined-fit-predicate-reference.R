@@ -9,7 +9,7 @@ library(EDI)
 # (test-kk-clogit-onelik-combined-fit-and-design-guards-reference.R); the other 8 -- and the
 # fixed_idx-driven cascading-exclusion logic, and both variance-extraction paths -- had none. Tested
 # here by calling it directly with hand-constructed `mod` lists, since it needs no design/data fixture
-# beyond an instance's private$max_abs_reasonable_coef.
+# beyond an instance's private$max_abs_reasonable_treatment_coef.
 #   1. Each of the 10 documented failure reasons fires under its own precisely constructed input.
 #   2. check_treatment = FALSE skips the extreme-coefficient check (an otherwise-failing fit is
 #      accepted).

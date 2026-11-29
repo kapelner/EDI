@@ -75,6 +75,10 @@ Observations." In Survival Analysis: State of the Art, 237-247. Springer.
     \item \href{#method-InferenceSurvivalKKStratCoxPHIVWC-approximate_randomization_distribution_beta_hat_T}{\code{InferenceSurvivalKKStratCoxPHIVWC$approximate_randomization_distribution_beta_hat_T()}}
     \item \href{#method-InferenceSurvivalKKStratCoxPHIVWC-supports_rand_pval_for_incidence}{\code{InferenceSurvivalKKStratCoxPHIVWC$supports_rand_pval_for_incidence()}}
     \item \href{#method-InferenceSurvivalKKStratCoxPHIVWC-compute_rand_two_sided_pval}{\code{InferenceSurvivalKKStratCoxPHIVWC$compute_rand_two_sided_pval()}}
+    \item \href{#method-InferenceSurvivalKKStratCoxPHIVWC-initialize}{\code{InferenceSurvivalKKStratCoxPHIVWC$new()}}
+    \item \href{#method-InferenceSurvivalKKStratCoxPHIVWC-compute_estimate}{\code{InferenceSurvivalKKStratCoxPHIVWC$compute_estimate()}}
+    \item \href{#method-InferenceSurvivalKKStratCoxPHIVWC-compute_asymp_confidence_interval}{\code{InferenceSurvivalKKStratCoxPHIVWC$compute_asymp_confidence_interval()}}
+    \item \href{#method-InferenceSurvivalKKStratCoxPHIVWC-compute_asymp_two_sided_pval}{\code{InferenceSurvivalKKStratCoxPHIVWC$compute_asymp_two_sided_pval()}}
     \item \href{#method-InferenceSurvivalKKStratCoxPHIVWC-clone}{\code{InferenceSurvivalKKStratCoxPHIVWC$clone()}}
   }
 }
@@ -82,9 +86,6 @@ Observations." In Survival Analysis: State of the Art, 237-247. Springer.
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
@@ -102,12 +103,21 @@ Observations." In Survival Analysis: State of the Art, 237-247. Springer.
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-initialize'><code>Inference$initialize()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAbstractKKCondLogitGLMM</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKCondLogitGLMM$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAbstractKKMarginalIncid</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAbstractKKMarginalIncid.html#method-InferenceAbstractKKMarginalIncid-compute_estimate_with_bootstrap_weights'><code>InferenceAbstractKKMarginalIncid$compute_estimate_with_bootstrap_weights()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceAsymp</summary>
@@ -195,6 +205,10 @@ Observations." In Survival Analysis: State of the Art, 237-247. Springer.
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
       \item{\code{r}}{Number of randomization vectors.}
+      \item{\code{delta}}{The null difference to test against.
+Only zero (the default, testing for any treatment effect at all) is currently
+supported; a non-zero value raises an error, or returns \code{NA} when
+assertions are disabled.}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{delta}}{Null difference.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
@@ -248,6 +262,10 @@ values. Runs serially. Default \code{FALSE}.}
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
       \item{\code{r}}{Number of randomization vectors.}
+      \item{\code{delta}}{The null difference to test against.
+Only zero (the default, testing for any treatment effect at all) is currently
+supported; a non-zero value raises an error, or returns \code{NA} when
+assertions are disabled.}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{delta}}{Null difference.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
@@ -271,6 +289,106 @@ small as the observed statistic. This exact Monte Carlo p-value (Phipson and Smy
 counted twice (a seeded design's replay of it is skipped, a full enumeration's copy
 removed); see
 \code{InferenceRand$compute_rand_two_sided_pval()}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceSurvivalKKStratCoxPHIVWC-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceSurvivalKKStratCoxPHIVWC-initialize}{}}}
+\subsection{\code{InferenceSurvivalKKStratCoxPHIVWC$new()}}{
+  Initialize KK stratified Cox IVWC inference and prepare the
+  matched/reservoir partial-likelihood components used by
+  \code{\link[EDI:InferenceSurvivalKKStratCoxPHIVWC]{InferenceSurvivalKKStratCoxPHIVWC}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceSurvivalKKStratCoxPHIVWC$new(
+  des_obj,
+  model_formula = NULL,
+  verbose = FALSE,
+  smart_cold_start_default = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A DesignSeqOneByOne object (must be a KK design).}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default),
+the formula from the design object is used and its pre-computed design matrix is
+reused. If a formula is provided, a new design matrix is constructed from the
+design's imputed covariates.}
+      \item{\code{verbose}}{Whether to print progress messages.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceSurvivalKKStratCoxPHIVWC-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceSurvivalKKStratCoxPHIVWC-compute_estimate}{}}}
+\subsection{\code{InferenceSurvivalKKStratCoxPHIVWC$compute_estimate()}}{
+  Returns the estimated treatment effect (log-hazard ratio).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceSurvivalKKStratCoxPHIVWC$compute_estimate(estimate_only = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{If TRUE, return a cached estimate when one exists. The
+estimate is always the inverse-variance-weighted combination, which needs
+both halves' variances, so a fresh call costs the same as a full fit.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceSurvivalKKStratCoxPHIVWC-compute_asymp_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceSurvivalKKStratCoxPHIVWC-compute_asymp_confidence_interval}{}}}
+\subsection{\code{InferenceSurvivalKKStratCoxPHIVWC$compute_asymp_confidence_interval()}}{
+  Uses the shared asymptotic confidence-interval contract; see
+  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceSurvivalKKStratCoxPHIVWC$compute_asymp_confidence_interval(
+  alpha = 0.05
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{The confidence level in the computed
+confidence interval is 1 - \code{alpha}. The default is 0.05.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceSurvivalKKStratCoxPHIVWC-compute_asymp_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceSurvivalKKStratCoxPHIVWC-compute_asymp_two_sided_pval}{}}}
+\subsection{\code{InferenceSurvivalKKStratCoxPHIVWC$compute_asymp_two_sided_pval()}}{
+  Compute the stratified-Cox asymptotic p-value for the
+  treatment log-hazard ratio using the fitted partial-likelihood standard
+  error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceSurvivalKKStratCoxPHIVWC$compute_asymp_two_sided_pval(delta = 0)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{The null difference to test against.
+Only zero (the default, testing for any treatment effect at all) is currently
+supported; a non-zero value raises an error, or returns \code{NA} when
+assertions are disabled.}
     }
     \if{html}{\out{</div>}}
   }

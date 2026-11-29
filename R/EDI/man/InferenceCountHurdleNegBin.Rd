@@ -203,6 +203,7 @@ Mullahy, J. (1986). "Specification and Testing of Some
     \item \href{#method-InferenceCountHurdleNegBin-initialize}{\code{InferenceCountHurdleNegBin$new()}}
     \item \href{#method-InferenceCountHurdleNegBin-compute_asymp_confidence_interval}{\code{InferenceCountHurdleNegBin$compute_asymp_confidence_interval()}}
     \item \href{#method-InferenceCountHurdleNegBin-compute_asymp_two_sided_pval}{\code{InferenceCountHurdleNegBin$compute_asymp_two_sided_pval()}}
+    \item \href{#method-InferenceCountHurdleNegBin-compute_estimate}{\code{InferenceCountHurdleNegBin$compute_estimate()}}
     \item \href{#method-InferenceCountHurdleNegBin-compute_gradient_two_sided_pval}{\code{InferenceCountHurdleNegBin$compute_gradient_two_sided_pval()}}
     \item \href{#method-InferenceCountHurdleNegBin-compute_gradient_confidence_interval}{\code{InferenceCountHurdleNegBin$compute_gradient_confidence_interval()}}
     \item \href{#method-InferenceCountHurdleNegBin-compute_estimate_with_bootstrap_weights}{\code{InferenceCountHurdleNegBin$compute_estimate_with_bootstrap_weights()}}
@@ -218,7 +219,6 @@ Mullahy, J. (1986). "Specification and Testing of Some
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
@@ -419,6 +419,30 @@ The treatment is always included, so \code{~ 1} fits the hurdle
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{delta}}{The null treatment effect (default 0).}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceCountHurdleNegBin-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceCountHurdleNegBin-compute_estimate}{}}}
+\subsection{\code{InferenceCountHurdleNegBin$compute_estimate()}}{
+  Computes the treatment-effect estimate using the underlying
+  count likelihood model. Concrete subclasses fit a Poisson, negative
+  binomial, zero-inflated, hurdle, or combined likelihood model and cache
+  the treatment coefficient for related
+  \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}
+  p-value and confidence-interval methods.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceCountHurdleNegBin$compute_estimate(estimate_only = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
     }
     \if{html}{\out{</div>}}
   }

@@ -76,8 +76,8 @@ parallel`.
 
 ## Phase 2: functions called from a region
 
-Owner decision pending: [DECISION-v1.1.0-TODO-275](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-275).
-The options are in full there. In short:
+Decided 2026-11-29 (owner): (b), text name resolution in pre-push; see
+[DECISION-v1.1.0-TODO-275](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-275). The options were:
 
 - **(a) Clang call graph, in CI.** Parse every `src/` file with libclang (`clang++ -fsyntax-only` against the Rcpp,
   Eigen and R headers; no objects written, no `EDI.so`), build the call graph from each region's body, and flag any
@@ -94,17 +94,51 @@ The options are in full there. In short:
   all 16 R-only threaded files fail it today, so it first needs the refactor `native_cpp_tests_v1_1_0.md` target 1
   starts.
 
+## Phase 2 results (2026-11-29)
+
+Phase 2 (`r-api-via-call`, `throw-via-call`) is in the same script. A callee is followed by name and argument count
+(an overload with the wrong arity is not followed), and only the R build's side of `#ifdef EDI_CORE_ONLY` is read.
+A function whose R API use comes after `if (omp_get_level() > 0) return;` counts as safe. First run: 9
+`r-api-via-call` and 4 `throw-via-call` hits.
+
+- **All 9 `r-api-via-call` hits were one real crash.** `edi_check_R_user_interrupt()` and `edi_check_time_budget()`
+  (`_helper_functions_core.h`) skipped R only on nonzero thread ids, and `check_user_interrupt()`
+  (`fast_wilcox_hl.cpp`) only under `omp_in_parallel()`. GCC outlines every parallel region and calls
+  `std::terminate` when an exception escapes one, on any thread, even when an `if()` clause serializes it. So the
+  master thread could poll R inside a region. Reproduced with the installed 1.0.5:
+  `setTimeLimit(elapsed = 2)` around `EDI:::compute_coxph_rand_bootstrap_cpp()` (n = 3000, B = 4000) aborted R at
+  `num_cores` 1 and 4 alike (gdb: `__cxa_call_terminate` in the outlined region under `GOMP_parallel`). The kernels
+  that reach these helpers from a region: Cox randomization bootstrap, stereotype logit, adjacent-category logit,
+  robust regression (through the shared L-BFGS finish) and the Hodges-Lehmann kernels.
+  - Fix: all three guards are now `if (omp_get_level() > 0) return;`. `omp_get_level()` also counts inactive
+    regions. The trade-off: neither Ctrl-C nor a time limit is noticed until the region ends.
+  - Verified without relinking `EDI.so`: `Rcpp::sourceCpp()` of `fast_coxph_regression.cpp` with the new header
+    gives bit-identical output to the installed kernel on 200 draws and survives the repro at 1 and 4 threads.
+  - Regression test: `R/EDI/tests/testthat/test-openmp-region-time-limit.R` runs the repro in a child R process.
+    It fails (2 of 2 expectations) on the installed, unfixed build, and passes (2 of 2) on the owner's rebuild from
+    this tree (2026-11-29), where the heavier repro (B = 4000, `num_cores` 1 and 4) also finishes instead of
+    aborting.
+- **The 4 `throw-via-call` hits cannot fire from those call sites** (literal or validated arguments,
+  `std::nullopt` warm starts). They are allowlisted with reasons in `scripts/check_cpp_safety_allowlist.csv`.
+
+Known gaps (the price of (b), per the decision's revisit condition): calls through function pointers, virtual
+dispatch, functors and template parameters are not followed, and `std::bad_alloc` from ordinary allocation inside a
+region is not modelled.
+
 ## TODOs
 
-- [ ] TODO-1: `check_cpp_safety.py` with the three Phase 1 rules, its tests and an empty allowlist; wired into
-  `scripts/pre-push`.
-- [ ] TODO-2: The `result_key_store.cpp` and `fast_coxph_regression.cpp` ownership fixes, so `raw-alloc` starts with
-  an empty allowlist.
-- [ ] TODO-3: Owner decides Phase 2's method (DECISION-v1.1.0-TODO-275).
-- [ ] TODO-4: Phase 2 as decided; fix or file (release-prefixed TODO) every violation it reports before the gate is
-  turned on.
+- [x] TODO-1: `check_cpp_safety.py` with the three Phase 1 rules, its tests and an empty allowlist; wired into
+  `scripts/pre-push`. Done 2026-11-29: `scripts/check_cpp_safety.py`, `scripts/test_check_cpp_safety.py` (20
+  planted-violation tests), `precheck_cpp_safety` in `scripts/pre-push` (same trigger as the determinism check;
+  about 2.5 s).
+- [x] TODO-2: The `result_key_store.cpp` and `fast_coxph_regression.cpp` ownership fixes, so `raw-alloc` starts with
+  an empty allowlist. Done 2026-11-29 (`std::unique_ptr`, `release()` into the `XPtr`); both files pass
+  `g++ -fsyntax-only` in the R and `EDI_CORE_ONLY` builds.
+- [x] TODO-3: Owner decides Phase 2's method (DECISION-v1.1.0-TODO-275). Decided 2026-11-29: (b).
+- [x] TODO-4: Phase 2 as decided; fix or file (release-prefixed TODO) every violation it reports before the gate is
+  turned on. Done 2026-11-29; see "Phase 2 results".
 
 ## Done when
 
 The pre-push gate runs the three Phase 1 rules with an empty `raw-alloc` allowlist, and the Phase 2 check is running
-as decided with every finding fixed or allowlisted with a reason.
+as decided with every finding fixed or allowlisted with a reason. Met 2026-11-29.

@@ -2608,7 +2608,7 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
 <a id="todo-133"></a>
 <!-- pre-split-id: 1.0.6/341; 2026-11-25 -->
 
-- [ ] TODO-133 (added 2026-11-21, agent, owner request; docs-scenarios run 44883784401): **Suite print and Combined
+- [x] TODO-133 (added 2026-11-21, agent, owner request; docs-scenarios run 44883784401): **Suite print and Combined
   Evidence: row-vs-class counts, single-inference groups, the 1e-4 Cauchy floor, mangled numbers.**
   Ids: ds-inference-suite-44883784401-f5, ds-inference-suite-44883784401-f6, ds-inference-suite-44883784401-f9,
   ds-ordinal-44883784401-f10.
@@ -2622,6 +2622,19 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
   the upper end (or eps ~1e-300; CCT is stable for small p) or document the floor; never wrap numeric cells. Done
   when: the F5 repro shows the right counts, a one-row group prints its p, `combined_evidence$pval` matches the
   Liu-Xie formula on the ordinal F10 table to 1e-8, and a wrap test on "-4.22e-06" gives one intact cell.
+  - Done 2026-11-28 (agent), all in `inference_suite.R`. (1) The print header reads "k rows / m classes";
+    `summary()` gains `n_rows` and prints "rows:" over the per-row status counts and "significant rows";
+    `combined_evidence$n_classes_used` already counted only positive-weight rows (now tested and documented as a
+    row count). (2) The per-estimand breakdown already showed a one-row group's own p (v1.0.6-TODO-194); the
+    CI-forest plot's per-estimand label now does too. The overall combination still returns NA for fewer than 2
+    usable rows. (3) The lower clip is now 1e-300 (upper cap 1 - 1e-4 kept), the transform is `cospi/sinpi` and
+    the p-value `atan(1 / T) / pi`, so tiny p-values are exact; documented in `?InferenceSuite`. (4) Numeric cells
+    are never wrapped or truncated, and the est/se/ci_a/ci_b columns widen from 8 to 9 characters. Verified by
+    `testthat_bulk/test-inference-suite-print-row-class-counts-singleton-groups-cauchy-floor-and-intact-numeric-cells.R`
+    (a synthetic 21-p table shaped like F10 matches Liu-Xie to 1e-8 relative error; a real suite run shows
+    4 rows / 2 classes); the original docs-scenarios F5/F10 inputs were not rerun.
+  - Decided 2026-11-29 (owner): keep the 1e-300 lower floor; see
+    [DECISION-v1.0.7-TODO-133](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-133).
 
 <a id="todo-134"></a>
 <!-- pre-split-id: 1.0.6/342; 2026-11-25 -->
@@ -2694,9 +2707,8 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
     SE. KK GLMM: `shared()` writes the jackknife-inflated Wald SE into the glmmTMB (`use_rcpp = FALSE`) table's
     `w` row (the Rcpp path's one-row table already used it). Test:
     `tests/testthat/test-count-get-summary-treatment-se-matches-wald.R` (44 expectations, three call orders).
-  - Owner decision pending: [DECISION-v1.0.7-TODO-137](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-137) (hurdle
-    summaries: HurdlePoisson's `hurdle:` rows are P(Y = 0) coefficients, HurdleNegBin's and both help pages' are
-    P(Y > 0); which convention?).
+  - Decided 2026-11-29 (owner): flip HurdlePoisson's printed `hurdle:` rows to the documented P(Y > 0) sign (done
+    2026-11-29); see [DECISION-v1.0.7-TODO-137](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-137).
 
 <a id="todo-138"></a>
 <!-- pre-split-id: 1.0.6/348; 2026-11-25 -->
@@ -3721,6 +3733,31 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     other JC incidence classes take 1-5 s per case (`InferenceIncidLogRegr` 2.5 s, `InferenceIncidRiskDiff` 1.3 s), so
     their timeouts in a loaded run were contention, not cost.
   - Decided 2026-11-29 (owner): a 120 s per-case limit, `--n-max` 2,000; see [DECISION-v1.0.7-TODO-184](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-184).
+  - Status 2026-11-29 (agent): the ruling is in. The runner's default `--timeout` is 120 (header, `parse_args`), and
+    the workflow and `R/package_tests/ci/README.md` say 120 s; the shard job's `timeout-minutes: 120` stays (the
+    slowest shard here, incidence-2, took 14 min wall on 4 cores, ~20 fit-min; the `tanf` unit alone is ~14 min).
+    Baseline rebased with the seven CI shards (`--response-types` / `--shard` as in the workflow, `--cores 4` each,
+    installed EDI of 2026-11-29 01:04), merged with `--from-results ... --write-baseline`: 11,809 calls, timeouts 125
+    calls (25 cases) -> 85 (17 cases). Totals old -> new: ok 10,646 -> 10,701, warning 282 -> 284, nonestimable
+    644 -> 646, na 112 -> 93, timeout 125 -> 85, error 0 -> 0. Now within 120 s: `causalweight::JC`
+    `InferenceIncidLogBinomial`, `licorice_gargle` `InferenceOrdinalStereotypeLogitRegr`, `tanf`
+    `InferenceIncidProbitRegr` and five of the eight `STAR` `InferenceContinLin` outcomes.
+    Root causes of the "fast class" timeouts, each run alone on one core with `--timeout 600` (not contention):
+    - `STAR` `InferenceContinLin`: ~230 s per case (rand 138 s, boot 88 s), 94% in `qr_reduce_preserve_cols_cpp` on
+      every draw: v1.0.7-TODO-199 (15 remaining timeout rows).
+    - `tanf` incidence GLMs: quasi-separation from post-assignment covariates makes the hardened column-drop loop run
+      ~40 non-converging fits per draw (LogRegr rand 252 s, boot 228 s): v1.0.7-TODO-200 (30 remaining rows).
+    - Imputation is not the cause on either: it runs once per (trial, outcome) in the runner's parent before the
+      forks (127 s on `STAR` `readk`, 20 s on `tanf`), never per call or per resample.
+    Still timing out at 120 s and citing only this TODO, all slow fits rather than bugs found: `InferenceSurvivalDepCensTransformRegr`
+    on six survival trials, `causalweight::JC` `InferenceIncidBinomialIdentityRiskDiff`, and `ResumeNames`
+    `InferenceIncidLogBinomial` (alone: estimate 4.4 s, rand 221 s, boot 224 s; n = 4,870 sits just under the 5,000-row
+    subsampling threshold, so it is not capped). The three `InferenceIncidLogBinomial` Wald-CI `na` rows that cited
+    this TODO (`clubSandwich::AchievementAwardsRCT`, `laryngoscope`, `causalweight::JC`) now cite v1.0.7-TODO-183, which
+    covers that warn-once NA. The rebase also found a regression, `Sleuth3::ex0431`
+    `InferenceSurvivalDepCensTransformRegr` (ok -> model_fit_unavailable): v1.0.7-TODO-201. `--compare` of the shard
+    results against the new baseline passes (0 regressions, 0 uncited rows). Not ticked: 40 timeout rows (8 cases)
+    cite only this TODO.
 
 <a id="todo-185"></a>
 
@@ -4057,3 +4094,70 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     owner's go-ahead for a targeted compile.
   - Done when: on the repro, L-BFGS matches `glm` to 1e-6 with a finite `neg_ll` and `converged = TRUE`; a test covers
     misfits at |eta| > 8 for both `optimization_alg` values.
+
+<a id="todo-199"></a>
+
+- [ ] TODO-199 (added 2026-11-29, agent; found by v1.0.7-TODO-184): **`qr_reduce_preserve_cols_cpp` runs one full QR per
+  candidate column, so a rank-deficient `InferenceContinLin` refit on `STAR` takes ~2.5 s, and it runs again on every
+  randomization and bootstrap draw.** `InferenceContinLin` on `STAR` (`readk`, n = 3,745, 30 covariates, 27.5% of values
+  missing, imputed matrix 88 columns, Lin matrix 3,745 x 178 of rank 167) timed out on all 8 outcomes (40 baseline
+  calls). Run alone on one core against the installed EDI (`OMP_NUM_THREADS=1`), it is not contention: estimate 2.5 s,
+  Wald p and CI < 0.1 s, rand p (r = 49) 138 s, percentile bootstrap (B = 49) 88 s, so ~230 s per case. Rprof: 94% of
+  the time is in `.Call(qr_reduce_preserve_cols_cpp)` via `private$reduce_design_matrix_preserving_treatment()`
+  (`R/EDI/R/inference_all_abstract.R` ~L1427), called from `InferenceContinLin`'s `shared()` (~L287) on every draw.
+  On the saved Lin matrix: `qr_reduce_preserve_cols_cpp(X, c(1, 2))` 1.52 s, `qr_reduce_full_rank_cpp(X)` 0.03 s,
+  `qr(X)` 0.03 s, `lm.fit` 0.03 s. Cause (`R/EDI/src/qr_reduce_design_matrix.cpp`): after the pivoted QR of the
+  residualised remaining columns, the second loop rebuilds `X_trial` and runs a fresh `ColPivHouseholderQR` for every
+  candidate column to confirm its rank, O(n p^3) for p columns; `try_cached_reduced_design_keep()` does not short-cut
+  it on the resampled matrices (the profile shows the reduction on every draw; why the cached keep set is not reused
+  was not checked). Imputation is not the cost here: it runs once per (trial, outcome) in the runner's parent (127 s
+  on `STAR`, v1.0.7-TODO-184 note 1), never per call or per resample.
+  - Fix: drop the per-candidate re-QR (take the residual QR's pivot and rank, or update one QR incrementally), and find
+    why the cached keep set misses on Lin's draws. C++ change: needs the owner's go-ahead for a targeted compile.
+  - Repro: `Rscript R/package_tests/real_data_crash_corpus.R --datasets STAR --classes InferenceContinLin --cores 1 --timeout 600`.
+  - Corpus at the 120 s limit (2026-11-29 rebase, 4 cores): the five outcomes with n <= 2,870 (`read2`, `read3`,
+    `math1`, `math2`, `math3`) now finish in 80-115 s; `readk` (3,745), `mathk` (3,794) and `read1` (2,804) still time
+    out (15 baseline rows cite this TODO).
+  - Done when: an `InferenceContinLin` refit on the `STAR` Lin matrix costs about one QR (< 0.1 s), the reduction keeps
+    the same columns as now (a test pins the keep set on a rank-deficient matrix), and the `STAR` corpus cases finish
+    within 120 s.
+
+<a id="todo-200"></a>
+
+- [ ] TODO-200 (added 2026-11-29, agent; found by v1.0.7-TODO-184): **Under quasi-separation the hardened GLM fit drops
+  one column per refit until it gives up, ~40 logistic fits per draw, on every randomization and bootstrap draw.**
+  `tanf` (`success`, n = 2,346, 16 covariates, 12.9% missing, imputed matrix 44 columns) carries post-assignment
+  columns (`recert_status`, `denial_reason`, `date_of_recert`, `recert_status_dcas`) that almost determine the outcome;
+  EDI drops the exact predictor (`recert_statusProcessed`, `edi_perfect_predictor_warning`) but the rest still
+  quasi-separate. Run alone on one core (`--cores 1 --timeout 600`): `InferenceIncidLogRegr` estimate 5.2 s, rand p
+  (r = 49) 252 s, bootstrap (B = 49) 228 s; `InferenceIncidBinomialIdentityRiskDiff` rand 226 s, boot 310 s;
+  `InferenceIncidGCompRiskDiff` 175 s / 175 s; `InferenceIncidGCompRiskRatio` rand 188 s. So these timeouts are
+  per-fit cost, not contention. Rprof: 99% in `fast_logistic_regression_cpp` under
+  `private$fit_with_hardened_qr_column_dropping()` (`R/EDI/R/inference_all_abstract.R` ~L1493). A trace of one draw
+  shows fits at p = 44, 43, 42, ... 26 ..., each 0.2-0.37 s, `converged = FALSE`, max |beta| 1e4 to 3e5: the loop
+  removes one pivot column per attempt and refits, and since no subset converges it walks the whole column list (130
+  logistic fits for r = 3). Nothing is remembered across draws, so every draw repeats the walk. Imputation runs once
+  per (trial, outcome) in the runner's parent (20 s on `tanf`), not per call or per resample.
+  - Options: stop the walk early (a cap on attempts, or drop the columns with diverging coefficients in one step),
+    reuse the full-sample fit's final keep set as the first attempt on each draw, or refuse quasi-separated fits with a
+    warning. Which result the class should report is a statistical choice; the speed fix alone is not.
+  - Repro: `Rscript R/package_tests/real_data_crash_corpus.R --datasets tanf --classes InferenceIncidLogRegr --cores 1 --timeout 600`.
+  - Corpus at the 120 s limit (2026-11-29 rebase): `InferenceIncidProbitRegr` on `tanf` now finishes (rand 53 s, boot
+    43 s); `LogRegr`, `ModifiedPoisson`, `GCompRiskDiff`, `GCompRiskRatio`, `LogBinomial` and
+    `BinomialIdentityRiskDiff` still time out (30 baseline rows cite this TODO).
+  - Done when: a quasi-separated draw costs a bounded number of fits (a test counts them on synthetic data), and the
+    `tanf` corpus cases finish within 120 s or refuse with a reason.
+
+<a id="todo-201"></a>
+
+- [ ] TODO-201 (added 2026-11-29, agent; found by the v1.0.7-TODO-184 baseline rebase): **`InferenceSurvivalDepCensTransformRegr`
+  no longer fits `Sleuth3::ex0431`.** The 2026-11-26 baseline (installed EDI of that day) had estimate, Wald p-value,
+  Wald CI and bootstrap CI `ok`; against the install of 2026-11-29 01:04 the estimate is NA with
+  `model_fit_unavailable` (it warns), the bootstrap refuses (`bootstrap_original_estimate_unavailable`), and the Wald
+  p-value and CI on the same object are silent NAs (the warn-once pattern of DECISION-v1.0.7-TODO-182). The trial is
+  small and plain: n = 58, no covariates, no missing values. Deterministic (same result alone on one core). Not
+  bisected; `R/EDI/R/inference_survival_dep_cens_transform.R` changed in e8054fe8 (2026-11-28), and the working tree
+  has other uncommitted edits.
+  - Repro: `Rscript R/package_tests/real_data_crash_corpus.R --datasets Sleuth3::ex0431 --classes InferenceSurvivalDepCensTransformRegr`.
+  - Done when: the fit returns an estimate again (or the refusal is explained and ruled correct), and the two baseline
+    `na` rows citing this TODO are updated.

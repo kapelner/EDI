@@ -1678,6 +1678,7 @@ R/EDI/tests/testthat/test-ols-symmetric-crossprod-dsyrk.R,coverage,1,measured_wi
 R/EDI/tests/testthat/test-omp-kernel-thread-count-scoped.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-onelik-lik-test-dispatch-glmm-lwa.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-onelik-lik-test-wald-fallback.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-openmp-region-time-limit.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-optimal-design-hoisted-allocs.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-optimal-design-search-cpp.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-ordinal-adj-cat-logit-migration-golden.R,coverage,1.3,measured_with_30_percent_headroom

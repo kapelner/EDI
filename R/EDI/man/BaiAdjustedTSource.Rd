@@ -6,30 +6,8 @@
 \usage{
 BaiAdjustedTSource
 }
-\value{
-The setting-appropriate (see description) numeric estimate of the treatment effect
-
-A (1 - alpha)-sized frequentist confidence interval for the treatment effect
-
-The approximate frequentist p-value
-}
 \description{
-Initialize Bai adjusted-t inference for a completed KK
-continuous-response design, including the optional convex combination of
-matched-pair and reservoir estimates.
-
-Computes the appropriate estimate for compound mean difference across pairs and reservoir
-
-Computes a 1-alpha level frequentist confidence interval
-
-The interval is a z or t interval built from the closed-form Bai adjusted
-variance of the matched-pair / reservoir estimate. It is asymptotically
-valid and thus approximate for any finite sample size.
-
-Compute the Bai-adjusted two-sided p-value for the treatment
-  effect using the matched-design adjusted statistic. See related
-  \code{\link[EDI:InferenceBaiAdjustedTKK14]{InferenceBaiAdjustedTKK14}}
-  methods.
+Bai adjusted t-test inference for KK designs
 }
 \details{
 Inference for mean difference. Note that warm starts are disabled for this class
@@ -39,46 +17,5 @@ as the Bai adjusted t-test is a closed-form estimator and does not benefit from 
 This class requires the \pkg{nbpMatching} package, which is listed in Suggests
 and is not installed automatically with \pkg{EDI}. Install it manually with
 \code{install.packages("nbpMatching")} before using this class.
-}
-\examples{
-\donttest{
-# (loading the nbpMatching package alone takes a few seconds)
-if (requireNamespace("nbpMatching", quietly = TRUE)) {
-  seq_des = DesignSeqOneByOneKK14$new(n = 20, response_type = "continuous")
-  for (i in 1:20) {
-    seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
-  }
-  seq_des$add_all_subject_responses(rnorm(20))
-  seq_des_inf = InferenceBaiAdjustedTKK14$new(seq_des)
-  seq_des_inf$compute_estimate()
-}
-}
-
-\donttest{
-# (loading the nbpMatching package alone takes a few seconds)
-if (requireNamespace("nbpMatching", quietly = TRUE)) {
-  seq_des = DesignSeqOneByOneKK14$new(n = 20, response_type = "continuous")
-  for (i in 1:20) {
-    seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
-  }
-  seq_des$add_all_subject_responses(rnorm(20))
-  seq_des_inf = InferenceBaiAdjustedTKK14$new(seq_des)
-  seq_des_inf$compute_asymp_confidence_interval()
-}
-}
-
-\donttest{
-# (loading the nbpMatching package alone takes a few seconds)
-if (requireNamespace("nbpMatching", quietly = TRUE)) {
-  seq_des = DesignSeqOneByOneKK14$new(n = 20, response_type = "continuous")
-  for (i in 1:20) {
-    seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
-  }
-  seq_des$add_all_subject_responses(rnorm(20))
-  seq_des_inf = InferenceBaiAdjustedTKK14$new(seq_des)
-  seq_des_inf$compute_asymp_two_sided_pval()
-}
-}
-
 }
 \keyword{internal}

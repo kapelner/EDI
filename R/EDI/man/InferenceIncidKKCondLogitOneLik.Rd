@@ -146,6 +146,11 @@ Analogous Python API for conditional logistic regression:
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-InferenceIncidKKCondLogitOneLik-compute_rand_two_sided_pval}{\code{InferenceIncidKKCondLogitOneLik$compute_rand_two_sided_pval()}}
+    \item \href{#method-InferenceIncidKKCondLogitOneLik-initialize}{\code{InferenceIncidKKCondLogitOneLik$new()}}
+    \item \href{#method-InferenceIncidKKCondLogitOneLik-compute_estimate}{\code{InferenceIncidKKCondLogitOneLik$compute_estimate()}}
+    \item \href{#method-InferenceIncidKKCondLogitOneLik-compute_estimate_with_bootstrap_weights}{\code{InferenceIncidKKCondLogitOneLik$compute_estimate_with_bootstrap_weights()}}
+    \item \href{#method-InferenceIncidKKCondLogitOneLik-compute_asymp_confidence_interval}{\code{InferenceIncidKKCondLogitOneLik$compute_asymp_confidence_interval()}}
+    \item \href{#method-InferenceIncidKKCondLogitOneLik-compute_asymp_two_sided_pval}{\code{InferenceIncidKKCondLogitOneLik$compute_asymp_two_sided_pval()}}
     \item \href{#method-InferenceIncidKKCondLogitOneLik-clone}{\code{InferenceIncidKKCondLogitOneLik$clone()}}
   }
 }
@@ -153,9 +158,6 @@ Analogous Python API for conditional logistic regression:
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
@@ -178,6 +180,11 @@ Analogous Python API for conditional logistic regression:
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
+</ul>
+</details>
+<details><summary>+ inherited public methods from InferenceAbstractKKCondLogitGLMM</summary>
+<ul>
+  <li><a href='../../EDI/html/InferenceAbstractKKCondLogitGLMM.html#method-InferenceAbstractKKCondLogitGLMM-approximate_bootstrap_distribution_beta_hat_T'><code>InferenceAbstractKKCondLogitGLMM$approximate_bootstrap_distribution_beta_hat_T()</code></a></li>
 </ul>
 </details>
 <details><summary>+ inherited public methods from InferenceAsymp</summary>
@@ -328,6 +335,124 @@ boundary before a logit-scale transform, to avoid infinite values.
 Default \code{.Machine$double.eps}.}
       \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"};
 see \code{InferenceRand$compute_rand_two_sided_pval()}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidKKCondLogitOneLik-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidKKCondLogitOneLik-initialize}{}}}
+\subsection{\code{InferenceIncidKKCondLogitOneLik$new()}}{
+  Initialize conditional-logistic combined-likelihood inference
+  for KK binary responses and prepare matched-pair conditional-logit plus
+  reservoir Bernoulli likelihood components. See
+  \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}} for shared
+  likelihood-test methods.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidKKCondLogitOneLik$new(
+  des_obj,
+  model_formula = NULL,
+  verbose = FALSE,
+  smart_cold_start_default = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{des_obj}}{A completed \code{Design} object.}
+      \item{\code{model_formula}}{Optional formula for covariate adjustment. If \code{NULL} (default),
+the formula from the design object is used and its pre-computed design matrix is
+reused. If a formula is provided, a new design matrix is constructed from the
+design's imputed covariates.}
+      \item{\code{verbose}}{Whether to print progress messages.}
+      \item{\code{smart_cold_start_default}}{Whether to use smart optimizer start values.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidKKCondLogitOneLik-compute_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidKKCondLogitOneLik-compute_estimate}{}}}
+\subsection{\code{InferenceIncidKKCondLogitOneLik$compute_estimate()}}{
+  Computes the class-specific treatment-effect estimate; see
+  \code{\link[EDI:Inference]{Inference}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidKKCondLogitOneLik$compute_estimate(estimate_only = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_only}}{Logical. If TRUE, skip variance component calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidKKCondLogitOneLik-compute_estimate_with_bootstrap_weights"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidKKCondLogitOneLik-compute_estimate_with_bootstrap_weights}{}}}
+\subsection{\code{InferenceIncidKKCondLogitOneLik$compute_estimate_with_bootstrap_weights()}}{
+  Recomputes the combined conditional-logistic estimate under
+  Bayesian-bootstrap weights.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidKKCondLogitOneLik$compute_estimate_with_bootstrap_weights(
+  subject_or_block_weights,
+  estimate_only = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{subject_or_block_weights}}{Numeric vector. Row weights for bootstrap.}
+      \item{\code{estimate_only}}{Logical. If TRUE, skip variance component calculations.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidKKCondLogitOneLik-compute_asymp_confidence_interval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidKKCondLogitOneLik-compute_asymp_confidence_interval}{}}}
+\subsection{\code{InferenceIncidKKCondLogitOneLik$compute_asymp_confidence_interval()}}{
+  Uses the shared asymptotic confidence-interval contract; see
+  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidKKCondLogitOneLik$compute_asymp_confidence_interval(alpha = 0.05)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{Numeric. Significance level (default 0.05).}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-InferenceIncidKKCondLogitOneLik-compute_asymp_two_sided_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-InferenceIncidKKCondLogitOneLik-compute_asymp_two_sided_pval}{}}}
+\subsection{\code{InferenceIncidKKCondLogitOneLik$compute_asymp_two_sided_pval()}}{
+  Uses the shared asymptotic two-sided p-value contract; see
+  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{InferenceIncidKKCondLogitOneLik$compute_asymp_two_sided_pval(delta = 0)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{Numeric. Null treatment effect value (default 0).}
     }
     \if{html}{\out{</div>}}
   }

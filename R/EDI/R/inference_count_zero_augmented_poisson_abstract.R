@@ -337,7 +337,13 @@ ZeroAugmentedCountLikelihoodSource = list(
 				cond_full[match(cond_fit_names, cond_full_names)] = cond_fit
 				aux_full[match(aux_fit_names, aux_full_names)] = aux_fit
 				
-				coef_all = c(cond_full, aux_full)
+				# DECISION-v1.0.7-TODO-137 (owner, 2026-11-29): the joint kernel's
+				# zero part models P(Y = 0) for a hurdle, but the help pages (and
+				# InferenceCountHurdleNegBin) report the hurdle part as
+				# P(Y > 0) = logit^-1(X^h gamma^h). The printed hurdle: rows are
+				# negated so they show gamma^h; the SEs are unchanged and
+				# zero_coefficients keeps the kernel's P(Y = 0) sign.
+				coef_all = c(cond_full, if (isTRUE(is_hurdle)) -aux_full else aux_full)
 				row_names = c(
 					paste0("conditional:", names(cond_full)),
 					paste0(if (isTRUE(is_hurdle)) "hurdle:" else "zero:", names(aux_full))

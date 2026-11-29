@@ -30,10 +30,12 @@ constexpr size_t kExactMedianMaterializeLimit = 4096;
 inline void check_user_interrupt() {
 #ifndef EDI_CORE_ONLY
 #ifdef _OPENMP
-    // R's interrupt machinery is restricted to the main R thread. Even
-    // OpenMP's primary thread must avoid R while other workers are active.
-    // A serialized one-thread region still polls normally, as do point fits.
-    if (omp_in_parallel()) return;
+    // R's interrupt machinery is restricted to the main R thread, and an
+    // exception escaping any OpenMP region (serialized ones included) calls
+    // std::terminate, so poll only outside every region (omp_get_level() also
+    // counts inactive regions; omp_in_parallel() does not). Point fits poll.
+    // See edi_check_R_user_interrupt() in _helper_functions_core.h.
+    if (omp_get_level() > 0) return;
 #endif
     Rcpp::checkUserInterrupt();
 #endif

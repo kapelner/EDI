@@ -8,19 +8,7 @@
 KKLWACoxOneLikPartialLikelihoodSource
 }
 \description{
-Initialize KK LWA Cox one-likelihood inference and prepare
-  the combined marginal Cox partial-likelihood fit used by
-  \code{\link[EDI:InferenceSurvivalKKLWACoxPHOneLik]{InferenceSurvivalKKLWACoxPHOneLik}}.
-
-Returns the model-specific combined-likelihood treatment estimate; see
-  \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}.
-
-Recomputes the LWA one-likelihood treatment estimate under
-  Bayesian-bootstrap weights.
-
-Compute an asymptotic confidence interval.
-
-Compute an asymptotic two-sided p-value.
+Abstract class for LWA-style Marginal Cox Combined-Likelihood Inference
 }
 \details{
 Fits a single joint marginal Cox model over all KK design data for survival
