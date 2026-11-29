@@ -503,8 +503,8 @@ removed); see
 \if{html}{\out{<a id="method-InferenceOrdinalStereotypeLogitRegr-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceOrdinalStereotypeLogitRegr-initialize}{}}}
 \subsection{\code{InferenceOrdinalStereotypeLogitRegr$new()}}{
-  Initialize inference for the stereotype logit model; see \code{\link[EDI:InferenceOrdi
-  nalStereotypeLogitRegr]{InferenceOrdinalStereotypeLogitRegr}} for the model form. Does
+  Initialize inference for the stereotype logit model; see
+  \code{\link[EDI:InferenceOrdinalStereotypeLogitRegr]{InferenceOrdinalStereotypeLogitRegr}} for the model form. Does
   not fit the model; the fit is deferred to the first call that needs it (for example
   \code{compute_estimate()}).
   \subsection{Usage}{

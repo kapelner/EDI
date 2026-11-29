@@ -1387,8 +1387,8 @@ NULL
 # DECISION-v1.1.0-TODO-272h: this class's constructor comes from a component or abstract
 # parent documented on another page, so its arguments are documented here too.
 #' @R6method InferenceOrdinalStereotypeLogitRegr$initialize
-#' @description Initialize inference for the stereotype logit model; see \code{\link[EDI:InferenceOrdi
-#'   nalStereotypeLogitRegr]{InferenceOrdinalStereotypeLogitRegr}} for the model form. Does
+#' @description Initialize inference for the stereotype logit model; see
+#'   \code{\link[EDI:InferenceOrdinalStereotypeLogitRegr]{InferenceOrdinalStereotypeLogitRegr}} for the model form. Does
 #'   not fit the model; the fit is deferred to the first call that needs it (for example
 #'   \code{compute_estimate()}).
 #' @param des_obj A completed \code{Design} object with an ordinal, uncensored response.
