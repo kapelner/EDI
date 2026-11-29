@@ -20,6 +20,7 @@ test_that("likelihood-test memoization mixin is composed into likelihood inferen
 			"make_warm_fit_null_wrapper",
 			"get_memoized_likelihood_test_eval",
 			"get_memoized_likelihood_test_pval",
+			"compute_robust_likelihood_test_pval",
 			"compute_likelihood_test_two_sided_pval"
 		)
 	)

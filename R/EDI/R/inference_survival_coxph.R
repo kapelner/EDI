@@ -483,6 +483,9 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 			if (!is.null(private$active_resampling_operation)) return(invisible(FALSE))
 			if (isTRUE(private$cached_values$coxph_nonestimable_warned)) return(invisible(FALSE))
 			private$cached_values$coxph_nonestimable_warned = TRUE
+			# This warning names the diverged column, so the shared fit path's generic
+			# once-per-object NA-estimate warning (v1.0.7-TODO-145) would only repeat it.
+			private$cached_values$nonestimable_estimate_warned = TRUE
 			detail = if (identical(reason, "coxph_extreme_coefficients")) {
 				coefs = as.numeric(coefs)
 				bad = which(!is.finite(coefs) | abs(coefs) > private$cox_extreme_coef_threshold)

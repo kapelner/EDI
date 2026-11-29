@@ -81,7 +81,8 @@ test_that("R wrappers use the shared typed standard-error rejection", {
 		read_r("inference_all_abstract_asymp_lik_std_mod_cache.R"),
 		'cache_nonestimable_se("model_standard_error_unavailable")', fixed = TRUE
 	)
-	for (name in c("inference_count_zero_inflated.R", "inference_count_hurdle.R")) {
+	# The zero-inflated and hurdle classes share this rejection through their common parent.
+	for (name in "inference_count_zero_augmented_poisson_abstract.R") {
 		expect_match(
 			read_r(name),
 			'cache_nonestimable_se("model_standard_error_unavailable")', fixed = TRUE

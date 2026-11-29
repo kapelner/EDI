@@ -21,17 +21,17 @@ test_that("explicit and default B are forwarded unchanged by the wrapper methods
 	self = list()
 	self$compute_bootstrap_confidence_interval = function(...) {
 		f = src_pub()$compute_bootstrap_confidence_interval
-		environment(f) = list2env(list(self = self, private = private), parent = environment(src_pub))
+		environment(f) = list2env(list(self = self, private = private), parent = asNamespace("EDI"))
 		f(...)
 	}
 	self$compute_bootstrap_confidence_interval_basic = function(...) {
 		f = src_pub()$compute_bootstrap_confidence_interval_basic
-		environment(f) = list2env(list(self = self, private = private), parent = globalenv())
+		environment(f) = list2env(list(self = self, private = private), parent = asNamespace("EDI"))
 		f(...)
 	}
 	for (m in boot_methods) {
 		f = src_pub()[[m]]
-		environment(f) = list2env(list(self = self, private = private), parent = globalenv())
+		environment(f) = list2env(list(self = self, private = private), parent = asNamespace("EDI"))
 		seen$B = list(); f(); expect_equal(unlist(seen$B), 501, info = m)
 		seen$B = list(); f(B = 77); expect_equal(unlist(seen$B), 77, info = m)
 	}

@@ -54,7 +54,9 @@ test_that("the parallel check detects a core-dependent estimate and restores the
 	with_stub("get_num_cores", function() cores,
 		with_stub("set_num_cores", function(num_cores, force_mirai = FALSE) cores <<- num_cores,
 			with_stub("InferenceCountPoisson", list(new = function(des) {
-				list(compute_estimate = function(estimate_only) get_num_cores())
+				# `cores`, not get_num_cores(): with_stub() replaces only the namespace binding, and a
+				# test run against the attached package would find the real, unstubbed export.
+				list(compute_estimate = function(estimate_only) cores)
 			}), {
 				v = edi_tuning_verify_parallel_deviation(dev)
 				expect_identical(v, list(agree = FALSE, value_from = 1, value_to = 2))

@@ -92,6 +92,7 @@ R/package_tests/testthat_bulk/test-bootstrap-ci-extreme-interval-guard-reference
 R/package_tests/testthat_bulk/test-bootstrap-ci-studentized-interval-scale-instability-guard-reference.R,correctness,1.9,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-bootstrap-ci-unsupported-type-dispatch-default-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-bootstrap-debug-worker-crash-warning-and-all-invalid-stop-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-bootstrap-reimpute-flag-accepted-by-every-class.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-bootstrap-studentized-pivot-filtering-ci-formulas-and-interval-scale-instability-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-bootstrap-studentized-pivots-numerically-unstable-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-bootstrap-studentized-unstable-standard-errors-guard-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1128,6 +1129,7 @@ R/package_tests/testthat_bulk/test-resampling-extension-contracts.R,correctness,
 R/package_tests/testthat_bulk/test-resampling-kernel-contracts.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-resampling-numerical-inversion.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-resampling-parallel-threshold-contracts.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-resampling-reimpute-flag-brt-subsampling-m-out-of-n.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-resampling-set-seed-sweep.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-reservoir-statistic-boundary-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-resolve-component-dependencies-duplicate-direct-guard-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1198,6 +1200,7 @@ R/package_tests/testthat_bulk/test-seq-one-by-one-add-one-subject-column-mismatc
 R/package_tests/testthat_bulk/test-seq-one-by-one-add-one-subject-unsupported-column-types-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-sequential-add-subject-rollback-on-failed-assignment.R,correctness,15,bootstrap
 R/package_tests/testthat_bulk/test-sequential-design-branches.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-sequential-design-imputation-per-arrival.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-sequential-design-redraw-leaves-design-state-unchanged.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-sequential-design-validation-contracts.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-sequential-design-without-fixed-n.R,correctness,120,bootstrap
@@ -1289,6 +1292,7 @@ R/package_tests/testthat_bulk/test-suite-cct-combination-labels-and-class-discov
 R/package_tests/testthat_bulk/test-summarize-blocks-unknown-block-id-warning-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-summary-glm-lean-dispersion-branches-aliasing-and-correlation-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-summary-glm-lean-zero-weight-dispersion-warning-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-supported-testing-types-all-run.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-supported-testing-types-with-bartlett-estimand-gating-and-unsupported-stop-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-survival-classes-estimates-match-coxph-survreg-km-and-logrank-references.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-survival-classes-rand-confidence-interval-unsupported-guards-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1460,7 +1464,6 @@ R/EDI/tests/testthat/test-bootstrap-family-procedure-failure-keeps-wald-state.R,
 R/EDI/tests/testthat/test-bootstrap-m-local-rng.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-bootstrap-nonfinite-na-warning.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-bootstrap-pval-min-valid-fraction.R,coverage,30,bootstrap
-R/EDI/tests/testthat/test-bootstrap-reimpute-flag-accepted-by-every-class.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-bootstrap-reimpute-missing-covariates-flag.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-bootstrap-reused-worker-asymp-families.R,coverage,1.5,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-bootstrap-reused-worker-families.R,coverage,1.6,measured_with_30_percent_headroom
@@ -1751,7 +1754,6 @@ R/EDI/tests/testthat/test-rerandomization-objective-contiguous-indicts.R,coverag
 R/EDI/tests/testthat/test-rerandomization-prop-acceptable-odd-n-treated-count.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rerandomization-search-early-stop.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-resampling-draw-contracts.R,coverage,1,measured_with_30_percent_headroom
-R/EDI/tests/testthat/test-resampling-reimpute-flag-brt-subsampling-m-out-of-n.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-reused-worker-private-cache-reset.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-reused-worker-rank-deficient-draw-rebuilds-covariates.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-reused-worker-resampling-nondegenerate.R,coverage,30,bootstrap
@@ -1770,7 +1772,6 @@ R/EDI/tests/testthat/test-same-binary-determinism-registry.R,coverage,30,bootstr
 R/EDI/tests/testthat/test-seed-reproducibility-all-designs.R,coverage,3.0,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-seed-reproducibility-single-thread-metadata.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-seq-ibcrd-requires-n.R,coverage,30,bootstrap
-R/EDI/tests/testthat/test-sequential-design-imputation-per-arrival.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-sequential-nonparam-bootstrap-disabled.R,coverage,2.9,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-simulation-framework-advanced.R,coverage,3.3,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-simulation-framework-capability-dispatch.R,coverage,1,measured_with_30_percent_headroom
@@ -1793,7 +1794,6 @@ R/EDI/tests/testthat/test-stereotype-logit-null-refit-pd-gate.R,coverage,1,measu
 R/EDI/tests/testthat/test-strat-cox-matched-design.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-stratified-bootstrap-integer-ids.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-suite-unsupported-procedure-message.R,coverage,30,bootstrap
-R/EDI/tests/testthat/test-supported-testing-types-all-run.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-supports-agrees-with-design-refusals.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-survival-bayesian-bootstrap-general-censoring-refused.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-survival-kernel-na-guard.R,coverage,1,measured_with_30_percent_headroom
@@ -1930,6 +1930,7 @@ R/package_tests/testthat_bulk/test-bootstrap-ci-extreme-interval-guard-reference
 R/package_tests/testthat_bulk/test-bootstrap-ci-studentized-interval-scale-instability-guard-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-bootstrap-ci-unsupported-type-dispatch-default-guard-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-bootstrap-debug-worker-crash-warning-and-all-invalid-stop-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-bootstrap-reimpute-flag-accepted-by-every-class.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-bootstrap-studentized-pivot-filtering-ci-formulas-and-interval-scale-instability-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-bootstrap-studentized-pivots-numerically-unstable-guard-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-bootstrap-studentized-unstable-standard-errors-guard-reference.R,coverage,240,bootstrap
@@ -2966,6 +2967,7 @@ R/package_tests/testthat_bulk/test-resampling-extension-contracts.R,coverage,1,m
 R/package_tests/testthat_bulk/test-resampling-kernel-contracts.R,coverage,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-resampling-numerical-inversion.R,coverage,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-resampling-parallel-threshold-contracts.R,coverage,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-resampling-reimpute-flag-brt-subsampling-m-out-of-n.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-resampling-set-seed-sweep.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-reservoir-statistic-boundary-reference.R,coverage,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-resolve-component-dependencies-duplicate-direct-guard-reference.R,coverage,240,bootstrap
@@ -3036,6 +3038,7 @@ R/package_tests/testthat_bulk/test-seq-one-by-one-add-one-subject-column-mismatc
 R/package_tests/testthat_bulk/test-seq-one-by-one-add-one-subject-unsupported-column-types-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-sequential-add-subject-rollback-on-failed-assignment.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-sequential-design-branches.R,coverage,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-sequential-design-imputation-per-arrival.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-sequential-design-redraw-leaves-design-state-unchanged.R,coverage,30,bootstrap
 R/package_tests/testthat_bulk/test-sequential-design-validation-contracts.R,coverage,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-sequential-design-without-fixed-n.R,coverage,30,bootstrap
@@ -3127,6 +3130,7 @@ R/package_tests/testthat_bulk/test-suite-cct-combination-labels-and-class-discov
 R/package_tests/testthat_bulk/test-summarize-blocks-unknown-block-id-warning-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-summary-glm-lean-dispersion-branches-aliasing-and-correlation-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-summary-glm-lean-zero-weight-dispersion-warning-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-supported-testing-types-all-run.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-supported-testing-types-with-bartlett-estimand-gating-and-unsupported-stop-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-survival-classes-estimates-match-coxph-survreg-km-and-logrank-references.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-survival-classes-rand-confidence-interval-unsupported-guards-reference.R,coverage,240,bootstrap

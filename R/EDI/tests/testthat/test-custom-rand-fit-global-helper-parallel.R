@@ -6,6 +6,11 @@
 # distribution whose every draw errored warns with the first error message.
 library(testthat)
 
+# A user's helper defined at top level encloses the global environment. Helpers made inside
+# test_that() enclose the test environment instead, which may sit under the package namespace,
+# so give them a global enclosure to match the scenario.
+as_global_fn = function(f) { environment(f) = globalenv(); f }
+
 make_custom_rand_design = function(){
 	set.seed(42); n = 50; X = data.frame(x1 = rnorm(n))
 	des = DesignFixedBernoulli$new(n = n, response_type = "continuous", verbose = FALSE)
@@ -15,13 +20,12 @@ make_custom_rand_design = function(){
 }
 
 test_that("collect_user_global_dependencies finds global helpers of user methods, recursively", {
-	InferenceCustomRand = getFromNamespace("InferenceCustomRand", "EDI")
 	collect = getFromNamespace("collect_user_global_dependencies", "EDI")
 	gl = globalenv()
-	assign(".edi_cr_inner", function(y, w) mean(y[w == 1]) - mean(y[w == 0]), envir = gl)
-	assign(".edi_cr_outer", function(y, w) .edi_cr_inner(y, w), envir = gl)
+	assign(".edi_cr_inner", as_global_fn(function(y, w) mean(y[w == 1]) - mean(y[w == 0])), envir = gl)
+	assign(".edi_cr_outer", as_global_fn(function(y, w) .edi_cr_inner(y, w)), envir = gl)
 	on.exit(rm(list = c(".edi_cr_inner", ".edi_cr_outer"), envir = gl), add = TRUE)
-	TR = R6::R6Class("TR", inherit = InferenceCustomRand, lock_objects = FALSE, parent_env = gl,
+	TR = R6::R6Class("TR", inherit = EDI:::InferenceCustomRand, lock_objects = FALSE, parent_env = gl,
 		public = list(fit = function(estimate_only = FALSE) {
 			d = self$get_analysis_data(); list(estimate = .edi_cr_outer(d$y, d$w))
 		}))
@@ -39,19 +43,18 @@ test_that("a custom fit() calling a global helper gives the 1-core p-value with 
 	skip_if_prepush_no_parallel()
 	skip_if(identical(Sys.getenv("R_COVR"), "true"), "no real fork cluster under covr")
 	skip_on_os("windows")
-	InferenceCustomRand = getFromNamespace("InferenceCustomRand", "EDI")
 	des = make_custom_rand_design()
 	gl = globalenv()
 	on.exit(set_num_cores(1L), add = TRUE)
 	# The workers start before the helpers exist, as in the finding's repro.
 	set_num_cores(2L, force_mirai = isTRUE(EDI:::edi_env$mirai_has_been_used))
-	assign(".edi_cr_tm", function(y, w) {
+	assign(".edi_cr_tm", as_global_fn(function(y, w) {
 		Sys.sleep(0.005) # makes the warm-up guard choose the parallel path
 		mean(y[w == 1], trim = .2) - mean(y[w == 0], trim = .2)
-	}, envir = gl)
-	assign(".edi_cr_boom", function(y, w) { Sys.sleep(0.005); stop("edi_cr_boom: helper failed") }, envir = gl)
+	}), envir = gl)
+	assign(".edi_cr_boom", as_global_fn(function(y, w) { Sys.sleep(0.005); stop("edi_cr_boom: helper failed") }), envir = gl)
 	on.exit(rm(list = c(".edi_cr_tm", ".edi_cr_boom"), envir = gl), add = TRUE)
-	TR = R6::R6Class("TR", inherit = InferenceCustomRand, lock_objects = FALSE, parent_env = gl,
+	TR = R6::R6Class("TR", inherit = EDI:::InferenceCustomRand, lock_objects = FALSE, parent_env = gl,
 		public = list(fit = function(estimate_only = FALSE) {
 			d = self$get_analysis_data(); list(estimate = .edi_cr_tm(d$y, d$w))
 		}))
@@ -67,7 +70,7 @@ test_that("a custom fit() calling a global helper gives the 1-core p-value with 
 
 	# A fit() that errors on every draw warns with its message, at 2 cores too.
 	set_num_cores(2L, force_mirai = isTRUE(EDI:::edi_env$mirai_has_been_used))
-	TB = R6::R6Class("TB", inherit = InferenceCustomRand, lock_objects = FALSE, parent_env = gl,
+	TB = R6::R6Class("TB", inherit = EDI:::InferenceCustomRand, lock_objects = FALSE, parent_env = gl,
 		public = list(fit = function(estimate_only = FALSE) {
 			d = self$get_analysis_data(); list(estimate = .edi_cr_boom(d$y, d$w))
 		}))
