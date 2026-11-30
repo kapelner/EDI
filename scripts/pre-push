@@ -988,8 +988,23 @@ run_prechecks() {
 		unset "pre_pid_of[$finished]"
 		cat "$block_log_dir/pre_$fn.log"
 		if [ "$status" != 0 ]; then
-			for pid in "${!pre_pid_of[@]}"; do kill_tree "$pid"; done
-			for pid in "${!pre_pid_of[@]}"; do wait "$pid" 2>/dev/null || true; done
+			# Stop the other checks, but never the install: killing R CMD INSTALL
+			# mid-copy leaves 00LOCK-EDI holding R's backup and the library's EDI
+			# without R code or EDI.so, so nothing can load EDI until someone
+			# restores it by hand (2026-11-29, after check_cpp_safety failed
+			# beside the install). Let it finish; its own failure just aborts too.
+			for pid in "${!pre_pid_of[@]}"; do
+				[ "${pre_pid_of[$pid]}" = precheck_install ] || kill_tree "$pid"
+			done
+			for pid in "${!pre_pid_of[@]}"; do
+				if [ "${pre_pid_of[$pid]}" = precheck_install ]; then
+					echo "pre-push: $fn failed; waiting for the EDI install to finish so it isn't left half-installed ..." >&2
+					wait "$pid" 2>/dev/null || true
+					cat "$block_log_dir/pre_precheck_install.log"
+				else
+					wait "$pid" 2>/dev/null || true
+				fi
+			done
 			abort_push
 		fi
 	done
