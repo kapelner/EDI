@@ -13,8 +13,9 @@ For each link found it verifies the target is alive:
   - internal (relative/absolute repo paths, markdown files only): the file
     exists on disk.
   - external (http(s)://): a HEAD/GET request returns a non-error status.
-    Network failures warn after one retry; HTTP errors remain blocking
-    except automated-client refusals and rate limiting handled below.
+    Network failures and HTTP 5xx warn after one retry; other HTTP errors
+    remain blocking except automated-client refusals and rate limiting
+    handled below.
     Roxygen comments contribute external links only ([text](url), \\url{},
     \\href{}, and \\doi{X}, checked as https://doi.org/X); Rd
     cross-references like \\link[pkg]{fn} are not checked.
@@ -286,9 +287,11 @@ def check_external(url: str) -> str | None:
     if _is_transient_result(result):
         time.sleep(EXTERNAL_TRANSIENT_RETRY_DELAY_SECS)
         result = _check_external_once(url)
-    if result is not None and result.startswith(NETWORK_ERROR_PREFIX):
-        # A timeout or transport failure cannot tell us whether the target
-        # exists. Keep it visible without making external uptime a push gate.
+    if result is not None and _is_transient_result(result):
+        # A timeout, transport failure or HTTP 5xx cannot tell us whether the
+        # target exists. Keep it visible without making external uptime a push
+        # gate (2026-12-01: doi.org answered HTTP 502 twice for a DOI that
+        # resolved to Springer with 200 a minute later).
         print(f"check_doc_links: could not verify {url} after retry (non-blocking): {result}", file=sys.stderr)
         return None
     return result
