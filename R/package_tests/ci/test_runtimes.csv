@@ -208,6 +208,7 @@ R/package_tests/testthat_bulk/test-count-classes-estimates-match-glm-nb-and-pscl
 R/package_tests/testthat_bulk/test-count-composite-likelihood-guards-shared-cache-and-null-simulation-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-count-composite-likelihood-source-wald-only-stubs-and-weighted-poisson-refit-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-count-composite-weighted-arm-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-count-get-summary-treatment-se-matches-wald.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-count-hurdle-negbin-private-matrix-formula-frame-builders-and-fit-wrapper-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-count-kk-classes-match-joint-optimum-geeglm-and-glmer-and-newton-sigma-collapse-reference.R,correctness,7.2,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-count-kk-cond-poisson-onelik-migration-golden.R,correctness,3.8,measured_with_30_percent_headroom
@@ -1101,6 +1102,7 @@ R/package_tests/testthat_bulk/test-rand-pval-cached-affine-path-nonfinite-observ
 R/package_tests/testthat_bulk/test-rand-pval-sequential-mc-small-batch.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-rand-pval-type-dispatch-independent-of-assertions.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-rand-seed-core-count-invariance-two-session.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-rand-test-and-ci-shift-censoring-bounds-under-null.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-rand-two-sided-pval-incidence-non-zhang-eligible-unsupported-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-rand-two-sided-pval-observed-statistic-unavailable-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-random-block-size-design-block-decomposition-balance-and-argument-validation-reference.R,correctness,3.0,measured_with_30_percent_headroom
@@ -1509,7 +1511,6 @@ R/EDI/tests/testthat/test-continuation-ratio-null-refit-multistart.R,coverage,30
 R/EDI/tests/testthat/test-continuation-ratio-objective-workspace.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-continuation-ratio-weighted.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-count-family-audit-excluded-bugs.R,coverage,1,measured_with_30_percent_headroom
-R/EDI/tests/testthat/test-count-get-summary-treatment-se-matches-wald.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-covariate-dropped-warning.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-cox-newton-descent-guard.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-cox-risk-set-cache-invalidation.R,coverage,30,bootstrap
@@ -1745,7 +1746,6 @@ R/EDI/tests/testthat/test-rand-pval-tie-tolerance.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rand-pvalue-observed-counts-as-one-draw.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rand-realized-allocation-not-a-reference-draw.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rand-seed-reproducibility.R,coverage,30,bootstrap
-R/EDI/tests/testthat/test-rand-test-and-ci-shift-censoring-bounds-under-null.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rand-warm-start-anchoring-nonconcave.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rank-deficient-column-reduction-shared-kernel.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-ratio-subsampling-degenerate-draws.R,coverage,30,bootstrap
@@ -2056,6 +2056,7 @@ R/package_tests/testthat_bulk/test-count-classes-estimates-match-glm-nb-and-pscl
 R/package_tests/testthat_bulk/test-count-composite-likelihood-guards-shared-cache-and-null-simulation-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-count-composite-likelihood-source-wald-only-stubs-and-weighted-poisson-refit-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-count-composite-weighted-arm-reference.R,coverage,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-count-get-summary-treatment-se-matches-wald.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-count-hurdle-negbin-private-matrix-formula-frame-builders-and-fit-wrapper-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-count-kk-classes-match-joint-optimum-geeglm-and-glmer-and-newton-sigma-collapse-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-count-kk-cond-poisson-onelik-migration-golden.R,coverage,1.5,measured_with_30_percent_headroom
@@ -2949,6 +2950,7 @@ R/package_tests/testthat_bulk/test-rand-pval-cached-affine-path-nonfinite-observ
 R/package_tests/testthat_bulk/test-rand-pval-sequential-mc-small-batch.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-rand-pval-type-dispatch-independent-of-assertions.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-rand-seed-core-count-invariance-two-session.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-rand-test-and-ci-shift-censoring-bounds-under-null.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-rand-two-sided-pval-incidence-non-zhang-eligible-unsupported-guard-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-rand-two-sided-pval-observed-statistic-unavailable-guard-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-random-block-size-design-block-decomposition-balance-and-argument-validation-reference.R,coverage,240,bootstrap
