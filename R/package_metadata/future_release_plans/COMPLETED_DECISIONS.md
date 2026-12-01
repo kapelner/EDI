@@ -50,6 +50,7 @@ Last updated 2026-12-01.
 | [DECISION-v1.2.0-TODO-207](#DECISION-v1.2.0-TODO-207) | [v1.2.0-TODO-207](release_v1_2_0.md) | randomization p-values: (b+1)/(B+1) per tail, two-sided doubled and capped at 1 | 2026-11-23 |
 | [DECISION-v1.2.0-TODO-36](#DECISION-v1.2.0-TODO-36) | [v1.2.0-TODO-36](release_v1_2_0.md) | calibration campaigns on free GitHub-hosted runners only | undated |
 | [DECISION-v1.2.0-TODO-31](#DECISION-v1.2.0-TODO-31) | [v1.2.0-TODO-31](release_v1_2_0.md) | D1 (b): also accept Eigen-typed source strings (additive); Eigen-only deferred to v2.0.0-TODO-7b | 2026-10-13 |
+| [DECISION-v1.1.0-TODO-290f](#DECISION-v1.1.0-TODO-290f) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: all classes compete by default (`cross_estimand = TRUE`); ICH E9(R1) users set `cross_estimand = FALSE` + an estimand, validated with checkmate against the design's applicable classes | 2026-12-01 |
 | [DECISION-v1.1.0-TODO-290e](#DECISION-v1.1.0-TODO-290e) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: gate the recommended CI on coverage >= nominal within Bonferroni tolerance; tests keep only the size gate | 2026-12-01 |
 | [DECISION-v1.1.0-TODO-290d](#DECISION-v1.1.0-TODO-290d) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: checks must catch true size 0.07 (coverage 0.93) with 80% power under Bonferroni; redraws derived (~2,000 at K = 30) | 2026-12-01 |
 | [DECISION-v1.1.0-TODO-290c](#DECISION-v1.1.0-TODO-290c) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor` default ranking: highest worst-case power among size-passing procedures; shortest CI width breaks ties | 2026-12-01 |
@@ -825,6 +826,31 @@ Last updated 2026-12-01.
 - **Rejected:** (a) the per-call adapter; (c) Eigen-only, deferred to `release_v2_0_0.md → TODO-7b` (a 1.x warning on Rcpp-typed sources pointing at the Eigen form is the deprecation path).
 
 ## v1.1.0
+
+<a id="DECISION-v1.1.0-TODO-290f"></a>
+### DECISION-v1.1.0-TODO-290f: `InferenceAdvisor`: limit default candidates to classes targeting the user's stated estimand?
+
+- **TODO:** [v1.1.0-TODO-290](release_v1_1_0.md): **`InferenceAdvisor`.** Plan:
+  `../new_feature_plans/v1_1_0/inference_advisor.md` (§2, §11).
+- **Context:** ICH E9(R1) §A.5.1: "For a given estimand, an aligned method of analysis, or estimator, should be
+  implemented". EDI's classes carry different estimand tags (`EDI_INFERENCE_ESTIMAND_TAGS`: `mean_difference`,
+  `log_odds_ratio_conditional`, `log_odds_ratio_marginal`, `log_hazard_ratio`, ...), so picking across all of them
+  chooses the estimand from pooled data: valid for Type I error, but not the E9(R1) order.
+- **Options:**
+  - (a) default = classes in the stated estimand group, cross-estimand opt-in (agent's recommendation);
+  - (b) all applicable classes compete by default;
+  - (c) the user must name the estimand, no default.
+- **Ruling:** (b), 2026-12-01, owner, with: the documentation says a user who wants to follow ICH E9(R1) must set
+  `cross_estimand = FALSE` and specify an estimand; `cross_estimand = FALSE` without a valid estimand is an error;
+  validity is checked with checkmate against the estimands valid for the design's response type. Implementation in the
+  plan: `assertChoice(estimand, <estimand tags of discover_applicable_inference_classes(design)>)`; an `estimand`
+  given with `cross_estimand = TRUE` is also an error (agent's addition, so the argument is never silently ignored).
+  Owner also asked whether the design object is required: it is (`assertR6(design, "Design")`, no default), as the
+  source of redraws, response type and applicable classes.
+- **Why:** No reason recorded.
+- **Rejected:** (a), (c).
+- **Revisit if:** users following E9(R1) miss the switch and report cross-estimand recommendations as protocol
+  analyses; then reconsider (a).
 
 <a id="DECISION-v1.1.0-TODO-290e"></a>
 ### DECISION-v1.1.0-TODO-290e: `InferenceAdvisor`: gate on coverage too?

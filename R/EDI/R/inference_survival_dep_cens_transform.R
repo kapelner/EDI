@@ -830,13 +830,12 @@ SurvivalDepCensTransformSource = list(
 			T_sim        = exp(mu_event + sigma_event * z1)
 			C_sim        = exp(mu_cens  + sigma_cens  * z2)
 
-			y_obs        = spec$y_obs  %||% spec$y
-			dead_obs     = spec$dead   %||% spec$event
-			if (length(y_obs) != n || length(dead_obs) != n) return(NULL)
-			C_use        = ifelse(dead_obs == 0L, y_obs, C_sim)
-
-			y_sim        = pmin(T_sim, C_use)
-			event_sim    = as.integer(T_sim <= C_use)
+			# v1.0.7-TODO-216: draw every unit's censoring time from the fitted joint
+			# model. The refit models C jointly with T, so keeping the observed
+			# censoring times of censored units misspecified each replicate and
+			# shifted the parametric-bootstrap estimate by about 0.6 SD at any n.
+			y_sim        = pmin(T_sim, C_sim)
+			event_sim    = as.integer(T_sim <= C_sim)
 
 			ws           = private$get_fit_warm_start_for_length("beta", n_params) %||% params_null
 			warm_fisher  = private$get_fit_warm_start_fisher(n_params)

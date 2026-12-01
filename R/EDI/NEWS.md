@@ -528,6 +528,15 @@
   the opposite sign to `compute_estimate()`. They are now on the public scale.
   At `delta = 0` the p-value was right and is unchanged.
 
+* `InferenceSurvivalDepCensTransformRegr`: the parametric bootstrap (estimate,
+  confidence interval, p-value and the likelihood-ratio bootstrap null) now
+  draws every unit's censoring time from the fitted bivariate log-normal.
+  Before, units censored in the data kept their observed censoring time, so
+  the replicates were not draws from the model being refit and, with a
+  nonzero effect, the bootstrap estimate sat about 0.6 bootstrap SD from the
+  point estimate at both n = 200 and n = 1000. With no effect the results
+  were close to unbiased and change little.
+
 * Nonparametric bootstrap resamples with missing covariate values now always
   analyse their rows of the design's original imputation. Before, a resample
   whose model matrix had to be rebuilt (a rare covariate level absent from it)

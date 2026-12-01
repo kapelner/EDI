@@ -59,9 +59,33 @@ Caveats the documentation must state:
 - **Weak null.** If effects vary across units, pooled `y` depends on `w`; selection is then only approximately
   harmless. Studentized statistics are the default candidates for that reason.
 
-**Enforced by the signature.** `InferenceAdvisor$new(design, X = NULL, y = NULL, baselines = NULL, rule, ...)` has no
-argument for `w`. The design object passed in must be unassigned (a design spec, or a fresh clone with assignments
-stripped); the constructor refuses a design that carries a realized `w` or responses-by-arm. Nothing derived from `w`
+**Enforced by the signature.** `InferenceAdvisor$new(design, X = NULL, y = NULL, baselines = NULL, rule,
+cross_estimand = TRUE, estimand = NULL, ...)` has no argument for `w`.
+
+**The design object is required** (`checkmate::assertR6(design, "Design")`, no default). It is the source of three
+things the advisor cannot work without: the assignment mechanism that every redraw follows, the response type
+(`design$get_response_type()`), and the list of applicable classes
+(`discover_applicable_inference_classes(design)`).
+
+**Estimand scope (owner, 2026-12-01,
+[DECISION-v1.1.0-TODO-290f](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-290f)).** By
+default (`cross_estimand = TRUE`) every applicable class competes, whatever its estimand, compared on the common
+marginal axis of §5, and the output labels a recommendation that changes estimand as an estimand choice. With
+`cross_estimand = FALSE`, only classes whose `EDI_INFERENCE_ESTIMAND_TAGS` tag equals `estimand` compete. Validation,
+with checkmate, in the constructor:
+
+- `checkmate::assertFlag(cross_estimand)`.
+- `cross_estimand = FALSE`: `estimand` is required; `checkmate::assertChoice(estimand, valid)` where `valid` is the
+  set of estimand tags of the classes applicable to this design (`discover_applicable_inference_classes(design)`,
+  which already filters by response type and design structure). So the valid set follows the design's response type
+  without a hand-kept table, and a missing or invalid estimand is an error naming the valid choices.
+- `cross_estimand = TRUE` with an `estimand` given: an error (the argument would be silently ignored otherwise).
+
+The help page and vignette state: a user who wants to follow ICH E9(R1) must set `cross_estimand = FALSE` and name the
+estimand from the protocol (§11).
+
+The constructor also refuses `w` in any form: the design passed in must be unassigned (a design spec, or a fresh clone with assignments stripped), and
+a design that carries a realized `w` or responses-by-arm is an error. Nothing derived from `w`
 can reach `SimulationFramework`.
 
 ## 3. Two modes, one engine
@@ -325,17 +349,19 @@ against the PDFs on 2026-12-01; the help page and vignette cite these.
     implemented". The estimand comes first. Classes target different estimands (marginal vs conditional log odds
     ratio, probit coefficient, risk difference), so the documentation must say that choosing across classes is a
     choice of estimand, which E9(R1) expects in the protocol; the blind review chooses the estimator and test within
-    it. The advisor's default candidate list should therefore be the classes that target the user's stated estimand
-    (the `estimand` grouping `InferenceSuite` already uses), with cross-estimand comparison opt-in.
-    Owner decision pending:
-    [DECISION-v1.1.0-TODO-290f](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-290f).
+    it. The default (`cross_estimand = TRUE`) compares across estimands; the documentation says that a user who
+    wants to follow E9(R1) must set `cross_estimand = FALSE` and name the protocol's estimand (§2).
 
 ## TODOs
 
 Phase A (core, continuous + incidence):
 
-- [ ] TODO-1: `InferenceAdvisor` R6 class skeleton: constructor contract (no `w`; refuse an assigned design and
-  `custom_dgp`), modes, `$advise()`, print/summary. Tests: passing an assigned design errors; no code path reads `w`.
+- [ ] TODO-1: `InferenceAdvisor` R6 class skeleton: constructor contract (required `design` via
+  `checkmate::assertR6`; no `w`; refuse an assigned design and `custom_dgp`; `cross_estimand` / `estimand` validation
+  of §2), modes, `$advise()`, print/summary. Tests: missing design errors; assigned design errors; no code path reads
+  `w`; `cross_estimand = FALSE` with no estimand, or one not valid for the design's response type (e.g.
+  `"log_hazard_ratio"` on an incidence design), errors with the valid choices listed; `cross_estimand = TRUE` with an
+  estimand errors; `cross_estimand = FALSE` restricts candidates to that tag.
 - [ ] TODO-2: `SimulationFramework`: per-class truth from `make_estimand_fn` (additive; default unchanged). Tests:
   existing simulation tests unchanged; a two-class run with different truths.
 - [ ] TODO-3: Generators 1-3 (size, realistic, floor) through `custom_replication_data_generator` /
@@ -356,7 +382,7 @@ Phase A (core, continuous + incidence):
 - [ ] TODO-8: Before mode: `baselines` list and worst-case size; X source for sequential designs. After mode: real
   pooled `y`, no lock check.
   - Decided 2026-12-01 (owner): no rule locking; the after run makes the choice, provenance hashes only; see [DECISION-v1.1.0-TODO-290b](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-290b).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-290f](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-290f) (default candidates limited to the stated estimand?).
+  - Decided 2026-12-01 (owner): all classes compete by default; `cross_estimand = FALSE` + a valid `estimand` (checkmate, from the design's applicable classes) for ICH E9(R1); see [DECISION-v1.1.0-TODO-290f](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-290f).
 - [ ] TODO-9: `InferenceSuite$run_all_inference(advice = )`: provenance line, size-valid-only Cauchy combination.
 - [ ] TODO-10: Sequential designs: verify the treatment hook timing for `DesignSeqOneByOne*`; per-arrival outcome
   generation for response-adaptive designs (KK21); arrival-order replay in after mode.

@@ -253,7 +253,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
       - v1.1.0-TODO-174: `~.` is nominal at n = 1000 (0.051, 33 cells), so `~1` is misspecification.
       - v1.1.0-TODO-189 (a): the LR boundary excess reproduces and no bug was found.
       - The 16 per-class rows: no boundary, runaway or zero-variance fits beyond 0.3% (Cauchit at prob_T 0.2). The SE ratio is 0.83-0.98 at n = 50 and 0.92-1.01 at n = 200, an honest small-sample shortfall.
-    - **Not checked:** the HC variant for ContinLin / KKRobustRegr (v1.1.0-TODO-172/173); the LR `~.` excess in v1.1.0-TODO-159; the DepCens parametric-bootstrap offset logged in v1.0.7-TODO-216.
+    - **Not checked:** the HC variant for ContinLin / KKRobustRegr (v1.1.0-TODO-172/173); the LR `~.` excess in v1.1.0-TODO-159; the DepCens parametric-bootstrap offset logged in v1.0.7-TODO-216 (checked 2026-12-01: a second bug, censoring times not drawn from the model; fixed there).
 
 <a id="todo-11"></a>
 <!-- pre-split-id: 1.0.6/14; 2026-11-25 -->
@@ -4781,8 +4781,54 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Sweep: I ran every class with `supports_param_bootstrap_estimate()` on Bernoulli, n = 200, effect 0.5, `~.`,
     B = 99. Of 25 classes, 22 returned an estimate and 3 returned NA (ZeroInflatedPoisson, HurdlePoisson,
     StratCoxPH). Cloglog was the only sign flip.
-    - Not yet explained: `InferenceSurvivalDepCensTransformRegr` gave a parametric-bootstrap estimate of 0.48 against
-      0.64, about 0.9 SE, with p(estimate) = 0.38. It could be real small-sample bias or a scale mismatch; check it on
-      several datasets.
-  - Done when: the regression test passes on a build with the fix (it needs no compile, so the next user install
-    covers it).
+    - `InferenceSurvivalDepCensTransformRegr` gave a parametric-bootstrap estimate of 0.48 against 0.64, about 0.9 SE,
+      with p(estimate) = 0.38. **Explained and fixed 2026-12-01 (uncommitted, R only):** `simulate_under_lik_null()`
+      (`R/EDI/R/inference_survival_dep_cens_transform.R`, was L836) kept the observed censoring time of every unit
+      censored in the data (`C_use = ifelse(dead_obs == 0L, y_obs, C_sim)`) and drew C from the fitted bivariate
+      log-normal only for event units. The refit models C jointly with T, so the replicates were not draws from the
+      model being refit. Not a sign error.
+      - Evidence: on the sweep data the bootstrap mean sat 0.54-0.76 bootstrap SD from the estimate at n = 200 and
+        0.58-0.72 SD at n = 1000 (it does not shrink with n); with C drawn from the model, -0.09 to 0.04 SD. On the
+        n = 200 sweep data the CI moved from [0.11, 0.90] to [0.22, 1.00] and p(delta = estimate) from 0.40 to 0.91.
+        On a model-true DGP (rho = 0.5, effect 0.5, 40 seeds) the shift was -0.070 / -0.086 at n = 200 / 1000, and
+        -0.001 / -0.005 with the fix. At effect 0 there is no shift either way, so null-size cells could not see it.
+      - Fix: `y_sim = pmin(T_sim, C_sim)`. The simulator is shared, so the LR parametric-bootstrap null draws change
+        too. NEWS bullet under "Bootstrap, jackknife and other resampling".
+      - Regression test: `R/EDI/tests/testthat/test-dep-cens-param-bootstrap-draws-censoring-from-model.R`, through
+        the `EDI_CAPTURE_DEP_CENS_PARAM_BOOT_DRAW` hook: censored units' simulated times must sometimes exceed their
+        observed times. It fails 2 expectations on the installed build and passes 8/8 with the fix patched in at
+        runtime (about 3 s).
+      - Calibration campaign 2026-11-15-e36c7710 ran no parametric-bootstrap cells for this class.
+  - Done when: both regression tests pass on a build with the fixes (they need no compile, so the next user install
+    covers them).
+  - Cloglog verified 2026-12-01 on the user's build installed 06:28 EST (after f86ebbe7, which reworked the override
+    into `edi_extract_param_bootstrap_coef()`): `test-cloglog-parametric-bootstrap-native-sign.R` passes 14/14.
+
+<a id="todo-217"></a>
+
+- [ ] TODO-217 (added 2026-12-01, agent, owner request; from the real-data null wave of v1.1.0-TODO-271 step 1): **Weibull
+  smart cold start explodes when a factor level has no events, and the fit reports converged.**
+  - Symptom: `cgd` (survival, n = 128, blocking on `center`, w redrawn independently of (X, y), 200 redraws),
+    `InferenceSurvivalWeibullRegr` `~.`: score size 0.87-0.88, Wald 0.46-0.51, LR 0.39-0.53. `~1` is nominal.
+  - Cause: `weibull_aft_start()` (`R/EDI/src/_helper_functions_core.h` ~L984-1033) starts from an OLS fit on the
+    event rows only. In `cgd` two centers have no events, so on those rows the intercept is a linear combination of
+    the center dummies (rank 20 against p of about 22-23). On the standardized scale the collinearity holds only to
+    rounding, so the column-pivoted QR in `try_safe_ols_solve()` (~L895) returns coefficients near 1e14 instead of
+    failing. L-BFGS (`fit_weibull_aft_with_column_scaling()` / `optimize_fixed_likelihood()`,
+    `R/EDI/src/fast_weibull_regression.cpp` ~L360-369) stops after 1 iteration with `converged = TRUE` and gradient
+    norm 1.8e6. `weibull_fit_failed()` (`R/EDI/R/inference_survival_weibull.R:29`) checks only `converged` and
+    finiteness.
+  - Evidence: accepted full fits have neg log-lik 480-646 against `survreg`'s 321-323 on the same columns; treatment
+    estimates are far off, sometimes with the wrong sign (0.838 vs -0.558), SEs 0.12-0.13 vs 0.31-0.34. The null refit,
+    warm-started from that fit, lands *below* the full fit (460 vs 492): LR p = 1 in 48% of redraws, score p < 1e-10 in
+    80%. With `smart_cold_start = FALSE` forced at runtime: Wald 0.040, score 0.100, LR 0.065, gradient 0.065 (the
+    0.10 score excess is the known small-sample one, v1.1.0-TODO-188).
+  - Not seen by the simulated campaign (v1.0.7-TODO-159; worst size 0.147): its covariates are continuous, so no factor
+    level is event-free. Related to v1.0.6-TODO-117 (shared L-BFGS convergence rule), which does not catch this case on
+    the 2026-12-01 build.
+  - Fix (C++, needs the user's build): check the rank of the event-row design in `weibull_aft_start()` and fall back
+    (all positive rows, or the legacy zero start) when it is deficient; and reject any start whose neg log-lik is worse
+    than the legacy start's. An R-side guard that rejects a standardized retry worse than the failed fit does not help:
+    the first cold fit already false-converges.
+  - Done when: the `cgd` `~.` null redraw sizes match the `smart_cold_start = FALSE` numbers above, and a regression
+    test with an event-free factor level matches `survreg`'s log-likelihood and treatment estimate.

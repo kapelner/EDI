@@ -2643,7 +2643,7 @@ ticked in their **owning plans**; this list is the release index.
   - Decided 2026-12-01 (owner): rank by worst-case power, shortest CI width as tie-break; see [DECISION-v1.1.0-TODO-290c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-290c).
   - Decided 2026-12-01 (owner): coverage gate on the recommended CI only (>= nominal within Bonferroni tolerance); see [DECISION-v1.1.0-TODO-290e](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-290e).
   - Decided 2026-12-01 (owner): no rule locking; `w` is never passed, the after run makes the choice, hashes kept as optional provenance, docs cite ICH E9 blind review; see [DECISION-v1.1.0-TODO-290b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-290b).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-290f](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-290f) (default candidates limited to the stated estimand, ICH E9(R1) A.5.1?).
+  - Decided 2026-12-01 (owner): all classes compete by default; ICH E9(R1) users set `cross_estimand = FALSE` and a valid estimand (checkmate); design object required; see [DECISION-v1.1.0-TODO-290f](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-290f).
 
 - [ ] TODO-291 (added 2026-12-01, agent, owner request; found by the v1.1.0-TODO-276 docs agents): **Wald p-values at a nonzero `delta`: 10 code paths refuse it, and what they do depends on the assertions switch.**
   - The 9 paths below test `if (delta == 0)` and call `compute_z_or_t_two_sided_pval_from_s_and_df(delta)`. That helper already computes `(beta_hat_T - delta) / s_beta_hat_T` (`inference_all_abstract_asymp.R` ~L210), so the guard buys nothing. Otherwise they `stop()` when `should_run_asserts()` is on and return a bare `NA_real_` (no classed warning, no reason) when it is off. Five of them stop with the literal message `"TO-DO"`:
@@ -2687,6 +2687,14 @@ ticked in their **owning plans**; this list is the release index.
     - Sites whose success path returns an unnamed vector stay as they are. List them in this TODO, so a later pass can decide whether all CIs should be named.
   - Additive: values are unchanged; only the `names` attribute is added on the NA path.
   - Done when: a test checks every exported class on a dataset that makes its CI fail, and asserts that `names()` match the success path's names; the 25 sites are each either converted or listed as unnamed on success.
+
+- [ ] TODO-293 (added 2026-12-01, agent, owner request; from the real-data null wave of v1.1.0-TODO-271 step 1): **`InferenceCountHurdlePoisson` at very small n with heavy-tailed counts: the sandwich Wald test is still anti-conservative, and the robust score / LR / gradient tests cannot reject.**
+  - Data: `polyps` `number3m`, n = 22, Bernoulli redraws of w (sharp null), 200 redraws. The outcome has no zeros, so the hurdle part is separated on every redraw.
+  - Fixed separately (2026-12-01, commit 61a7affb): the Wald SE had silently fallen back to the model-based Poisson SE when the full sandwich was degenerate. `zero_augmented_hurdle_count_block_sandwich_se()` (`inference_count_zero_augmented_poisson_abstract.R`) now computes the count block of the sandwich on its own. Wald size went from 0.94 to 0.26 (`~1`) and from 0.705 to 0.255 (`~.`).
+  - Left: 0.26 is still far above 0.05. It is HC0 with one extreme count (347) at n = 22. The robust score / LR / gradient statistics are bounded: their minimum p over 200 redraws is 0.087 / 0.074 / 0.050 (`~1`), and on one redraw the robust score p never drops below 0.07 for any delta in [-3, 6]. Test inversion then finds no finite bound, and the CI falls back to the Wald CI (100% of `~1` redraws, 59-98% with `~.`) with an `edi_lik_test_wald_fallback` warning.
+  - Options: an HC-type small-sample correction (HC2 / HC3) for the sandwich; or return an unbounded / NA interval with a reason, instead of the Wald fallback, when robust inversion fails.
+  - Extends the n = 50 caveat of [DECISION-v1.1.0-TODO-174](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-174); related to v1.1.0-TODO-174.
+  - Done when: on the `polyps` null redraws the Wald size is within the binomial band of 0.05, or the class documents the small-n limitation and the CIs no longer silently fall back to a too-narrow Wald interval.
 
 - [ ] ~~TODO-192~~ **→ moved 2026-11-10 to `release_v1_0_7.md → TODO-9`** (owner approval of the v1.0.6 triage): Realistic proportion data for `tune_EDI_for_this_machine()`.
 

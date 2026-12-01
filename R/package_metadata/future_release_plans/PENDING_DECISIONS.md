@@ -24,7 +24,6 @@ Last updated 2026-12-01.
 | [DECISION-v4.0.0-TODO-5a](#DECISION-v4.0.0-TODO-5a) | [v4.0.0-TODO-5](release_v4_0_0.md) | GPU backends: implement at all? |
 | [DECISION-v1.3.0-TODO-5j](#DECISION-v1.3.0-TODO-5j) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm no C++ change in v1.3.0 (computability checks use the R-side redraw cache; no per-redraw failure reasons)? |
 | [DECISION-v1.3.0-TODO-5e](#DECISION-v1.3.0-TODO-5e) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm the effect statistics and default `min_effect` values of the p-value checks (plan §2B) |
-| [DECISION-v1.1.0-TODO-290f](#DECISION-v1.1.0-TODO-290f) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: limit default candidates to classes targeting the user's stated estimand (ICH E9(R1) A.5.1), cross-estimand comparison opt-in? |
 | [DECISION-v1.1.0-TODO-288a](#DECISION-v1.1.0-TODO-288a) | [v1.1.0-TODO-288](release_v1_1_0.md) | Calibration stress study: `hetero_arm` (variance differs by arm) breaks the sharp null; keep it as a report-only weak-null cell, or drop it? |
 | [DECISION-v1.1.0-TODO-272e](#DECISION-v1.1.0-TODO-272e) | [v1.1.0-TODO-272](release_v1_1_0.md) | Move `InferenceNonParamBootstrap`'s 9 public m-out-of-n / subsampling wrappers into the Ext lists, though it reorders the class's help page? |
 | [DECISION-v1.1.0-TODO-272d](#DECISION-v1.1.0-TODO-272d) | [v1.1.0-TODO-272](release_v1_1_0.md) | Make the InferenceAsymp CI default return NA (instead of erroring) on a missing SE, so 14 duplicate `compute_asymp_confidence_interval` overrides can be deleted? |
@@ -131,25 +130,6 @@ Last updated 2026-12-01.
 - **Raised:** 2026-11-29 by Claude while writing up DECISION-v1.3.0-TODO-5c.
 
 ## v1.1.0
-
-<a id="DECISION-v1.1.0-TODO-290f"></a>
-### DECISION-v1.1.0-TODO-290f: `InferenceAdvisor`: limit default candidates to classes targeting the user's stated estimand, cross-estimand comparison opt-in?
-
-- **TODO:** [v1.1.0-TODO-290](release_v1_1_0.md): **`InferenceAdvisor`.** Plan:
-  `../new_feature_plans/v1_1_0/inference_advisor.md` (§11).
-- **Context:** ICH E9(R1) §A.5.1: "For a given estimand, an aligned method of analysis, or estimator, should be
-  implemented". The estimand is fixed in the protocol first. EDI's classes target different estimands (marginal vs
-  conditional log odds ratio, probit coefficient, risk difference), so an advisor that picks across all applicable
-  classes is choosing the estimand from the pooled data. That is still valid for Type I error under the sharp null,
-  but a regulator would read it as an estimand chosen at blind review rather than in the protocol.
-- **Options:**
-  - (a) default candidates = classes in the user's stated `estimand` group (the grouping `InferenceSuite` already
-    uses); `cross_estimand = TRUE` opts in to comparing across groups, with the output labelling it an estimand choice;
-  - (b) all applicable classes by default (the plan as first written), with a note in the docs;
-  - (c) require the user to name the estimand; no default.
-- **Recommendation (agent):** (a). It matches E9(R1) by default and keeps the cross-class comparison of plan §5 for
-  users who want it.
-- **Raised:** 2026-12-01 by Claude while adding the ICH E9 references.
 
 <a id="DECISION-v1.1.0-TODO-288a"></a>
 ### DECISION-v1.1.0-TODO-288a: Calibration stress study: `hetero_arm` (variance differs by arm) breaks the sharp null; keep it as a report-only weak-null cell, or drop it?
