@@ -2563,8 +2563,8 @@ ticked in their **owning plans**; this list is the release index.
     `\value{}`. So shared return text lives once, in `man-roxygen/return-*.R` (159 uses) and the `rand-*` /
     `gcomp-bootstrap-distribution-beta-hat-t` templates (92 uses), and per-class `@return` text only where behaviour
     differs. All 11 examples run under `load_all(compile = FALSE)` in 0.5 s or less each. Left: the `R CMD check`
-    run on an installed build. `return-rand-distribution-beta-hat-t.R` and `return-supports-rand-pval-incidence.R`
-    are unused (the `rand-*` templates cover those methods) and can be deleted.
+    run on an installed build. The two unused templates (`return-rand-distribution-beta-hat-t.R`,
+    `return-supports-rand-pval-incidence.R`; the `rand-*` templates cover those methods) were deleted 2026-12-01.
 
 - [ ] TODO-278 (added 2026-12-01, agent, owner request; first of six "make the audits improve themselves" items, v1.1.0-TODO-278..283, highest leverage first): **Score every audit: accepted findings, cost per accepted finding, time to merge.**
   - Why: without a score, a change to an audit (prompt, model, thresholds) cannot be shown to be an improvement. v1.1.0-TODO-279..283 all need this as their yardstick.
@@ -2644,6 +2644,49 @@ ticked in their **owning plans**; this list is the release index.
   - Decided 2026-12-01 (owner): coverage gate on the recommended CI only (>= nominal within Bonferroni tolerance); see [DECISION-v1.1.0-TODO-290e](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-290e).
   - Decided 2026-12-01 (owner): no rule locking; `w` is never passed, the after run makes the choice, hashes kept as optional provenance, docs cite ICH E9 blind review; see [DECISION-v1.1.0-TODO-290b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-290b).
   - Owner decision pending: [DECISION-v1.1.0-TODO-290f](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-290f) (default candidates limited to the stated estimand, ICH E9(R1) A.5.1?).
+
+- [ ] TODO-291 (added 2026-12-01, agent, owner request; found by the v1.1.0-TODO-276 docs agents): **Wald p-values at a nonzero `delta`: 10 code paths refuse it, and what they do depends on the assertions switch.**
+  - The 9 paths below test `if (delta == 0)` and call `compute_z_or_t_two_sided_pval_from_s_and_df(delta)`. That helper already computes `(beta_hat_T - delta) / s_beta_hat_T` (`inference_all_abstract_asymp.R` ~L210), so the guard buys nothing. Otherwise they `stop()` when `should_run_asserts()` is on and return a bare `NA_real_` (no classed warning, no reason) when it is off. Five of them stop with the literal message `"TO-DO"`:
+    - `inference_all_abstract_mle_or_KM_summary_table.R:65` (`"TO-DO"`)
+    - `inference_continuous_KK_ols_ivwc.R:75` (`"TO-DO"`)
+    - `inference_mixin_kk_gee_shared.R:129` (`"TO-DO"`)
+    - `inference_ordinal_KK_clmm_abstract.R:164` (`"TO-DO"`)
+    - `inference_count_KK_cond_poisson.R:360`
+    - `inference_all_KK_wilcox_ivwc.R:129`
+    - `inference_survival_KK_lwa_cox_ivwc_abstract.R:87`
+    - `inference_survival_KK_rank_regr_ivwc_abstract.R:98`
+    - `inference_survival_KK_strat_cox.R:99`
+  - The tenth path, `inference_survival_rmst.R:~301` (`InferenceSurvivalRestrictedMeanDiff`), also stops with `"TO-DO"`. Its delta = 0 branch computes `z = beta_hat_T / s` without `delta`, so the fix there must subtract `delta`.
+  - Exported classes that reach a `"TO-DO"` stub through `compute_asymp_two_sided_pval` (inheritance scan 2026-12-01):
+    - `InferenceCountPoissonKKGEE`, `InferenceIncidKKGEE`, `InferenceOrdinalKKGEE`, `InferencePropKKGEE`
+    - `InferenceOrdinalKKCLMM` and its `Probit`, `Cauchit` and `Cloglog` variants
+    - `InferenceSurvivalRestrictedMeanDiff`
+  - The other paths reach the KK conditional-Poisson, KK stratified Cox and the legacy IVWC classes.
+  - Fix: drop the `delta == 0` guard and pass `delta` to the Wald helper, on the model's estimand scale. Where a nonzero `delta` really has no meaning, refuse it the same way whether or not assertions are on: a classed error with a real message.
+    - For the combined rank estimator (`InferenceAllKKWilcoxIVWC`), check that the Hodges-Lehmann shift is on the `delta` scale before enabling it.
+    - Every CI method that inverts these p-values at a nonzero `delta` gains a working path too, so rerun the CI tests for these classes.
+  - Additive: `delta = 0` is unchanged, and a nonzero `delta` used to error or return NA.
+  - Done when: no `stop("TO-DO")` remains in `R/EDI/R`; a test calls `compute_asymp_two_sided_pval(delta = 0.3)` on each class above, with assertions on and off, and gets the same finite value both ways, equal to the Wald formula; the `@return` text that says "only `delta = 0` is supported" is updated.
+
+- [ ] TODO-292 (added 2026-12-01, agent, owner request; found by the v1.1.0-TODO-276 docs agents): **Confidence-interval methods return an unnamed `c(NA, NA)` on failure but a `"2.5%"`/`"97.5%"`-named vector on success.**
+  - Examples:
+    - `InferenceIncidMiettinenNurminenRiskDiff` (`inference_incidence_miettinen_nurminen_univ.R:159`)
+    - `InferenceIncidLogBinomial` score/gradient CIs (`inference_incidence_log_binomial.R:198, 205, 235, 242`)
+    - `InferencePropGCompMeanDiff` (`inference_proportion_gcomp.R:1091`)
+    - `InferenceAllSimpleWilcox` (`inference_all_simple_wilcox.R:149, 154, 163`)
+    - the dependent-censoring bootstrap (`inference_all_abstract_non_param_boot.R:2646`)
+    - also Newcombe, Zhang, Jonckheere-Terpstra, param-boot, rand-CI and CI-inversion helpers
+  - In total, `grep -n "return(c(NA_real_, NA_real_))" R/EDI/R/*.R` finds 25 sites.
+  - Other failure paths already name their NAs:
+    - `edi_log_binomial_na_ci()`
+    - `helper_robust_sandwich.R:1309`
+    - `inference_count_zero_augmented_poisson_abstract.R:2584`
+
+    So callers that index by name (`ci["2.5%"]`), or that `rbind` CIs from several classes, get `NA`, or columns that don't line up, only on the failure path.
+  - Fix: one shared helper, e.g. `edi_na_ci(alpha)` = `stats::setNames(c(NA_real_, NA_real_), paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%"))`. Replace every site whose success path names its bounds. Fold the three existing named-NA helpers into it.
+    - Sites whose success path returns an unnamed vector stay as they are. List them in this TODO, so a later pass can decide whether all CIs should be named.
+  - Additive: values are unchanged; only the `names` attribute is added on the NA path.
+  - Done when: a test checks every exported class on a dataset that makes its CI fail, and asserts that `names()` match the success path's names; the 25 sites are each either converted or listed as unnamed on success.
 
 - [ ] ~~TODO-192~~ **→ moved 2026-11-10 to `release_v1_0_7.md → TODO-9`** (owner approval of the v1.0.6 triage): Realistic proportion data for `tune_EDI_for_this_machine()`.
 
