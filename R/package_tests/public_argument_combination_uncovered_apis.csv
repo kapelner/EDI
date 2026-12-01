@@ -1238,6 +1238,7 @@
 "InferenceOrdinalCloglogRegr::compute_rand_two_sided_pval","r6_public_method","InferenceOrdinalCloglogRegr","compute_rand_two_sided_pval",8,TRUE,TRUE,2,5,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceOrdinalCloglogRegr::compute_subsampling_confidence_interval","r6_public_method","InferenceOrdinalCloglogRegr","compute_subsampling_confidence_interval",10,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceOrdinalCloglogRegr::compute_subsampling_two_sided_pval","r6_public_method","InferenceOrdinalCloglogRegr","compute_subsampling_two_sided_pval",10,TRUE,TRUE,1,4,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
+"InferenceOrdinalCloglogRegr::initialize","r6_public_method","InferenceOrdinalCloglogRegr","initialize",4,TRUE,TRUE,2,5,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceOrdinalContRatioRegr::approximate_bayesian_bootstrap_distribution_beta_hat_T","r6_public_method","InferenceOrdinalContRatioRegr","approximate_bayesian_bootstrap_distribution_beta_hat_T",4,TRUE,TRUE,2,6,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceOrdinalContRatioRegr::approximate_bootstrap_distribution_beta_hat_T","r6_public_method","InferenceOrdinalContRatioRegr","approximate_bootstrap_distribution_beta_hat_T",5,TRUE,TRUE,2,6,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
 "InferenceOrdinalContRatioRegr::approximate_rand_bootstrap_distribution_beta_hat_T","r6_public_method","InferenceOrdinalContRatioRegr","approximate_rand_bootstrap_distribution_beta_hat_T",9,TRUE,TRUE,3,9,0,0,0,0,0,0,0,0,0,0,0,FALSE,FALSE
