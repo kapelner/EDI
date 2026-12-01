@@ -1524,6 +1524,7 @@ R/EDI/tests/testthat/test-custom-rand-fit-global-helper-parallel.R,coverage,30,b
 R/EDI/tests/testthat/test-d-optimal-row-access.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-degenerate-fit-threshold-calibration.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-dep-cens-bootstrap-default-B.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-dep-cens-param-bootstrap-draws-censoring-from-model.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-dep-cens-transform-fast-pnorm.R,coverage,1.2,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-dep-cens-transform-full-fit-multistart.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-dep-cens-transform-no-covariate-tied-censoring.R,coverage,30,bootstrap
