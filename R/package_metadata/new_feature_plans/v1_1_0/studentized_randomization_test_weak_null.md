@@ -1,0 +1,421 @@
+# Studentized Randomization Test for the Weak Null (Wu & Ding 2021)
+
+> **Release:** v1.1.0-TODO-289 (`../../future_release_plans/release_v1_1_0.md`). Added 2026-12-01 (agent, owner
+> request). Theme fit: v1.1.0 is "inference quality"; this adds a studentized statistic to the existing
+> `RandomizationTest` component.
+>
+> **Decided 2026-12-01 (owner):** `"studentized"` is the **default** in v1.1.0 for every in-scope class (§2), a
+> documented exception to the 1.x rule that defaults reproduce the prior release; out-of-scope classes keep
+> `"estimate"`. See [DECISION-v1.1.0-TODO-289](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-289).
+>
+> **Used by:** `inference_advisor.md` (v1.1.0-TODO-290): the studentized test is the advisor's choice when the
+> data cannot rule out heterogeneous effects.
+>
+> **Builds on / related:**
+> - `../v1_0_5/randomization_ci_construction_audit.md` §B.4 and its TODO-2: the audit that first flagged that a
+>   sharp-null randomization interval for the *average* effect can under-cover under heterogeneous effects, and named
+>   the studentized statistic as the principled fix. This plan is that fix.
+> - `../v1_3_0/missing_theoretical_design_classes_literature_audit.md` row 45 ("**check** that the studentized
+>   statistic is the default"): answered here. It is not; today every randomization p-value uses the raw estimate.
+> - `../v2_0_0/rerandomization_criterion_variants.md` §D and `../v1_4_0/treatment_covariate_moderation.md`: both
+>   assume a studentized FRT exists to call. They should use this plan's argument.
+> - v1.1.0-TODO-288 / [DECISION-v1.1.0-TODO-288a](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-288a)
+>   (the stress study's `hetero_arm` weak-null cell): that cell is this plan's natural calibration target.
+> - `heteroskedasticity_robust_standard_errors.md`: supplies the HC2 SE the regression-adjusted statistic needs.
+> - `brent_ci_inversion.md`: the studentized CI loses the affine-shift reuse (§4), so its cost rides on the search.
+
+## Why
+
+EDI's randomization test is exact under the **sharp** null `y_i(1) - y_i(0) = δ` for every unit, for any statistic.
+Analysts usually care about the **weak** null: the *average* effect is δ. When effects are heterogeneous, the sharp
+null is false even if the average effect is zero, and a randomization test on the raw estimate can then reject far
+too often. The classic case is unequal arm sizes with unequal arm variances: the permutation distribution of the
+difference in means has the wrong variance, and size can be well above α at any n.
+
+Wu & Ding (2021) show that studentizing fixes this. Divide the estimate by a Neyman-type (unpooled, conservative)
+standard error, both on the observed assignment and on every permuted one. Then:
+
+- under the sharp null the test is still **finite-sample exact** (any statistic is), and
+- under the weak null it controls the **large-sample** Type I error **conservatively**, whatever the effect
+  heterogeneity.
+
+So it is never worse than the current statistic on exactness and strictly better on robustness. That makes it the
+natural choice whenever the analyst cannot rule out heterogeneous effects, which is most of the time. Zhao & Ding
+(2021) extend the result to covariate-adjusted (Lin-type) statistics studentized with a robust (HC2) SE. Chung &
+Romano (2013) give the general studentized permutation-test theory; DiCiccio & Romano (2017) the regression case.
+
+## Advantages over the estimate-only statistic
+
+| | Raw estimate `τ̂` (today) | Studentized `τ̂ / se(τ̂)` |
+|---|---|---|
+| Sharp null (every unit effect = δ) | exact at any n | exact at any n (same guarantee) |
+| Weak null (average effect = δ, unit effects vary) | **no guarantee**; size can be well above α at any n, worst when arm sizes and arm variances both differ | size ≤ α asymptotically (conservative), whatever the heterogeneity |
+| Constant effect, equal arm sizes | valid | valid; power essentially the same (asymptotically equivalent) |
+| What the p-value means | "no effect for anyone" | "no effect for anyone" exactly, and "no average effect" approximately |
+| Agreement with the Wald / Neyman interval | can disagree in large samples | agrees asymptotically: same estimand, same variance |
+| Inverted CI | covers a constant effect; can under-cover the average effect (Ding, Feller & Miratrix 2016) | covers the average effect asymptotically, and a constant effect exactly |
+| Cost | one estimate per draw | one estimate + one SE per draw (O(n) more for the mean difference); model classes lose the affine-shift CI shortcut |
+
+Why the raw statistic fails: its permutation distribution has variance about `S²_T/n_C + S²_C/n_T` (the arms'
+variances swapped onto the other arm's size), while its actual sampling variance is about `S²_T/n_T + S²_C/n_C`.
+When `n_T ≠ n_C` and `S²_T ≠ S²_C` these differ, so the reference distribution is too narrow in one direction. Dividing
+by the unpooled SE on both sides makes both distributions approximately N(0, 1) (conservatively, because the Neyman
+SE overestimates under heterogeneity), so the mismatch cancels.
+
+In short, the studentized test keeps the one property users rely on (exactness under the sharp null) and adds a second
+one they usually assume they already have (validity for the average effect).
+
+## What exists today
+
+- `compute_rand_two_sided_pval()` (`R/EDI/R/inference_all_abstract_rand.R:704`, `inference_all_abstract_rand_ci.R:98`)
+  and `compute_randomization_pval_from_draws()` (`inference_all_abstract_rand.R:65`) compare the raw estimate from
+  `compute_treatment_estimate_during_randomization_inference()` with its null draws. No standard error is involved.
+  For `InferenceAllSimpleAverageDiff` (and its abstract parent) that is `mean(yT) - mean(yC)` (`inference_all_average_diff.R:140`).
+- The randomization **bootstrap** already has a studentized type (`inference_all_abstract_rand_bootstrap.R:661`,
+  `compute_brt_null_statistics_with_se`, `compute_two_sided_brt_pval_studentized`). Its per-draw (estimate, SE)
+  machinery, including the C++ mean-difference path, the reusable worker and the NA/zero-SE rules, is what this plan
+  reuses. It is a different procedure (resample, then reassign), not the Wu–Ding FRT.
+
+## Design
+
+### 1. API (default changes for in-scope classes)
+
+`compute_rand_two_sided_pval(..., statistic = NULL)` and the same argument on `compute_rand_confidence_interval()`.
+`NULL` resolves per class: `"studentized"` for the in-scope classes of §2, `"estimate"` for every other class.
+`statistic = "estimate"` reproduces the v1.0.x numbers exactly (golden test), and the NEWS entry says so. Align the
+name with the existing `type =` argument of the randomization p-value (`type = "score"` on the KK CLMM classes,
+DECISION-v1.1.0-TODO-267) before implementing; if `type` already means "which statistic", use it instead of a new
+argument. `"studentized"` uses `T = (τ̂ - δ) / se(τ̂)` on the observed assignment and `T_b = (τ̂_b - δ) / se_b` on every
+draw, with the draw's own SE.
+
+New capability `"randomization_studentized"` (registry + `capabilities()`), listed only for classes in the scope of
+§2. A class outside it refuses `statistic = "studentized"` with a reason, rather than silently studentizing with an SE
+that gives no weak-null guarantee. Python wrapper gets the same argument (parity test).
+
+### 2. Which SE, which classes (scope)
+
+The guarantee needs a SE that is consistent for (an upper bound on) the Neyman randomization variance, not a
+model-based pooled SE.
+
+| Class family | Statistic | SE | Theory |
+|---|---|---|---|
+| Simple mean difference (continuous, proportion, count, incidence as risk difference) | `ȳ_T - ȳ_C` | unpooled `sqrt(s_T²/n_T + s_C²/n_C)` | Wu & Ding 2021 |
+| OLS / Lin regression adjustment (continuous) | adjusted coefficient | HC2 | Zhao & Ding 2021 |
+| Blocking / stratified designs | stratum-weighted difference | stratified Neyman SE | Wu & Ding 2021 (stratified) |
+| Clustered assignment | cluster-total contrast | cluster-level Neyman SE | Wu & Ding 2021 (clustered) |
+| Matched pairs (KK, pair designs) | mean pair difference | pair-difference SE | **check** before listing (pairs are strata of size 2; confirm the paper's stratified result covers them) |
+| Nonlinear estimands (log OR, log HR, quantile, rank-based) | — | — | **out of scope in v1.1.0**: the weak null is not an average-effect null and no weak-null result is established for a model SE. Refuse. |
+| Sequential / adaptive designs (Efron coin, KK sequential, RAR) | — | — | **report-only**: sharp-null exactness holds via design replay; weak-null validity is not established. Allow, but flag in the result and the docs. |
+
+Before listing any class, verify that its `get_standard_error()` is the unpooled/robust form named above; if it is
+pooled (homoskedastic), add a private `get_weak_null_standard_error()` instead of changing the public SE.
+
+### 2a. Per-class table (planned; nothing ships until this TODO lands)
+
+The 88 public inference classes (exports minus the 14 legacy IVWC classes, `InferenceSuite` and
+`InferenceRandCustom`), from the installed registry on 2026-12-01 (`EDI_INFERENCE_ESTIMAND_TAGS`,
+`get_effective_capabilities()`). Status:
+
+- **Yes:** gets `"studentized"`, which becomes its default.
+- **Check:** expected yes; TODO-1 must confirm the theory or the SE first. Default stays `"estimate"` until confirmed.
+- **No:** refuses `"studentized"`; keeps `"estimate"` (exact under the sharp null only).
+- **—:** has no randomization test at all.
+
+**Yes (14):**
+
+| Class | Response | Weak-null SE | Theory |
+|---|---|---|---|
+| `InferenceAllSimpleAverageDiff` | continuous, incidence, count, proportion, ordinal (scores) | unpooled Neyman | Wu & Ding |
+| `InferenceAllSimpleMeanDiffPooledVar` | same | unpooled Neyman (**not** its own pooled SE) | Wu & Ding |
+| `InferenceContinOLS` | continuous | HC2 | Zhao & Ding |
+| `InferenceContinLin` | continuous | HC2 | Zhao & Ding |
+| `InferenceIncidRiskDiff` | incidence | unpooled Neyman | Wu & Ding |
+| `InferenceIncidWald` | incidence | unpooled Neyman | Wu & Ding |
+| `InferenceIncidNewcombeRiskDiff` | incidence | unpooled Neyman | Wu & Ding |
+| `InferenceIncidMiettinenNurminenRiskDiff` | incidence | unpooled Neyman | Wu & Ding |
+| `InferenceIncidBinomialIdentityRiskDiff` | incidence | HC2 / unpooled | Wu & Ding; Zhao & Ding with covariates |
+| `InferenceIncidCMH` | incidence | stratified Neyman | Wu & Ding (stratified) |
+| `InferenceIncidExtendedRobins` | incidence (blocking designs) | stratified Neyman | Wu & Ding (stratified) |
+| `InferenceIncidGCompRiskDiff` | incidence | sandwich / delta-method | Zhao & Ding (outcome-model adjustment) |
+| `InferencePropGCompMeanDiff` | proportion | sandwich / delta-method | Zhao & Ding (outcome-model adjustment) |
+| `InferenceOrdinalGCompMeanDiff` | ordinal (scores) | sandwich / delta-method | Zhao & Ding (outcome-model adjustment) |
+
+The three G-computation classes have the randomization test but no randomization CI except `InferenceIncidGCompRiskDiff`;
+the studentized default applies to the p-value only for the other two. `InferenceAllSimpleAverageDiff` on survival
+responses with censoring is **No** (the mean of censored times is not the average effect).
+
+**Check (8), matched-pair or non-mean estimators** (the KK ones follow §2b):
+
+| Class | Why "check" |
+|---|---|
+| `InferenceBaiAdjustedTKK14`, `InferenceBaiAdjustedTKK21` | KK matched pairs; the Bai-Romano-Shaikh adjusted SE is the natural weak-null SE for pairs, but the sequential KK assignment's replay distribution needs the theory confirmed |
+| `InferenceContinKKOLSOneLik`, `InferenceContinKKGLMM`, `InferenceIncidKKGCompRiskDiff`, `InferenceIncidKKNewcombeRiskDiff` | KK designs (pairs + reservoir); weak-null theory for the combined pair/reservoir estimator not established |
+| `InferenceContinRobustRegr`, `InferenceContinKKRobustRegrOneLik` | tagged `mean_difference`, but an M-estimator targets a location shift, which differs from the average effect under heterogeneity |
+
+The other 63 classes have nonlinear or non-average estimands. They are not all "No": each group below tests a
+different null, which the class's help page must name. Every class tags `adjusts_for_covariates = TRUE` in the
+registry, but that only means it *can* adjust; whether a call is adjusted depends on whether covariates are passed,
+so group A's status depends on the call.
+
+**A. Marginal ratios of arm means (16) — Check, likely Yes. Null: average effect 0** (same as the mean
+difference). Unadjusted, each estimand is a smooth, strictly monotone function of the two arm means (OR = 1 ⇔
+p₁ = p₀), so the weak null is the mean-difference weak null and a delta-method / sandwich SE gives the Wu & Ding
+guarantee. With covariates, the collapsible log-link and G-computation estimators (log RR, log rate ratio, RR) still
+target the marginal ratio under randomization; the non-collapsible ones (logit, probit, beta, fractional logit)
+target a conditional coefficient and fall back to group B's null.
+
+| Classes | SE | Covariates passed |
+|---|---|---|
+| `InferenceIncidLogRegr`, `InferenceIncidProbitRegr`, `InferencePropBetaRegr`, `InferencePropFractionalLogit` | sandwich (HC0/HC2) | → group B null |
+| `InferenceIncidLogBinomial`, `InferenceIncidModifiedPoisson`, `InferenceCountPoisson`, `InferenceCountQuasiPoisson`, `InferenceCountRobustPoisson`, `InferenceCountNegBin` | sandwich | still average-effect null (log link, collapsible) |
+| `InferenceIncidGCompRiskRatio` | delta-method / sandwich | still average-effect null (marginal by construction) |
+| `InferenceIncidKKGEE`, `InferencePropKKGEE`, `InferenceCountPoissonKKGEE`, `InferenceIncidKKModifiedPoisson`, `InferenceIncidKKGCompRiskRatio` | GEE / pair-cluster sandwich | as above, **and** subject to the KK design question (§2b) |
+
+To move to Yes: prove (or cite) that the class's SE is consistent for the randomization variance of its estimator
+(TODO-1), and pass plan test 3 on that estimand.
+
+**B. Conditional / non-collapsible coefficients (26) — Yes. Null: the working model's limiting treatment
+coefficient is 0** (the "projection" null). **Corrected 2026-12-01 (§2c finding 2):** this section first said the gain
+was validity under the distributional null (y(1), y(0) equal in distribution given covariates). That null is already
+handled by the raw statistic: under it w is independent of (x, y), so any permutation test is exact (confirmed: every
+*dist* cell ≤ 0.055). What a sandwich-studentized statistic adds is validity when the coefficient's limit is 0 but the
+arms still differ, e.g. in spread (DiCiccio & Romano 2017; Rosenblum & van der Laan 2009 for the robust-SE argument);
+the randomization test keeps sharp-null exactness. The help page must say it tests the
+projection null, **not** "average effect 0". Two conditions before a class switches: it has a sandwich SE (several GLMM/CLMM
+classes report only a model-based SE; add one or leave the class on `"estimate"`), and its KK subset clears §2b.
+
+| Family | Classes |
+|---|---|
+| conditional logit (KK) | `InferenceIncidKKCondLogitOneLik`, `InferenceIncidKKCondLogitGLMMOneLik` |
+| hurdle / zero-inflated | `InferenceCountHurdlePoisson`, `InferenceCountHurdleNegBin`, `InferenceCountZeroInflatedPoisson`, `InferenceCountZeroInflatedNegBin`, `InferencePropZeroOneInflatedBetaRegr` |
+| KK conditional count / proportion | `InferenceCountKKCondPoissonOneLik`, `InferenceCountKKHurdlePoissonOneLik`, `InferenceCountKKGLMM`, `InferencePropKKGLMM` |
+| ordinal link models | `InferenceOrdinalPropOddsRegr`, `InferenceOrdinalPartialProportionalOddsRegr`, `InferenceOrdinalAdjCatLogitRegr`, `InferenceOrdinalKKCondAdjCatLogitRegr`, `InferenceOrdinalContRatioRegr`, `InferenceOrdinalCloglogRegr`, `InferenceOrdinalCauchitRegr`, `InferenceOrdinalOrderedProbitRegr`, `InferenceOrdinalStereotypeLogitRegr`, `InferenceOrdinalKKGEE`, `InferenceOrdinalKKGLMM`, `InferenceOrdinalKKCLMM`, `InferenceOrdinalKKCLMMCloglog`, `InferenceOrdinalKKCLMMCauchit`, `InferenceOrdinalKKCLMMProbit` |
+
+**Default (decided 2026-12-01, owner,
+[DECISION-v1.1.0-TODO-289b](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-289b)):** a group B
+class defaults to `"studentized"` once it has a sandwich SE and, if it is a KK class, once its design clears §2b. Until
+both hold it keeps `"estimate"`. Its help page names the projection null (§2c finding 2).
+
+**C. Quantiles and ranks (8) — Check. Null and statistic named per class:**
+
+| Classes | Weak null | Studentized statistic and SE | Theory |
+|---|---|---|---|
+| `InferenceContinQuantileRegr`, `InferencePropQuantileRegr` (no covariates) | equal arm quantiles at level τ | difference of sample quantiles / kernel-density SE (Hall–Sheather bandwidth) | Chung & Romano 2013 |
+| same, with covariates; `InferenceContinKKQuantileRegrOneLik`, `InferencePropKKQuantileRegrOneLik` | group B null | quantile-regression coefficient / `rq` "nid" sandwich SE | as group B; KK subset also §2b |
+| `InferenceAllSimpleWilcox`, `InferenceOrdinalRidit`, `InferenceOrdinalJonckheereTerpstraTest` (two arms = Mann–Whitney) | P(Y₁ > Y₀) + ½P(Y₁ = Y₀) = ½ | Brunner–Munzel statistic (Mann–Whitney effect / its rank-based SE) | Brunner & Munzel 2000; Chung & Romano 2013 |
+| `InferenceOrdinalPairedSignTest` | median of pair differences 0 | studentized sign statistic | Chung & Romano 2013 (one-sample) |
+
+Risk: the quantile SE is unstable at small n; the studentized test must still be exact under the sharp null (it is,
+for any statistic), so instability costs power, not validity. To move to Yes: pass plan test 3 with the named null.
+`InferenceAllSimpleWilcox` reports a Hodges–Lehmann shift; its studentized test would test the Mann–Whitney null,
+not "shift = 0", and the help page must say so.
+
+**D. Censored survival (13) — No. Keep `"estimate"`.**
+`InferenceSurvivalCoxPHRegr`, `InferenceSurvivalStratCoxPHRegr`, `InferenceSurvivalKKLWACoxPHOneLik`,
+`InferenceSurvivalKKStratCoxPHOneLik`, `InferenceSurvivalWeibullRegr`, `InferenceSurvivalKKWeibullMarginal`,
+`InferenceSurvivalDepCensTransformRegr`, `InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik`,
+`InferenceSurvivalGLMMWeibullFrailtyNormalOneLik`, `InferenceSurvivalLogRank`, `InferenceSurvivalGehanWilcox`,
+`InferenceSurvivalKMDiff`, `InferenceSurvivalRestrictedMeanDiff`.
+Reason: the Wu & Ding framework has fixed potential outcomes and no censoring. A randomization test on censored data
+is exact only under a sharp null on both event and censoring times; when censoring differs by arm, the permuted data
+satisfy no weak null on the event times, so studentizing has no guarantee to offer. Revisit for
+`InferenceSurvivalRestrictedMeanDiff` (a mean of truncated time, closest to an average effect) if an IPCW-studentized
+randomization result turns up.
+
+**— (3): no randomization test:** `InferenceIncidExactFisher`, `InferenceIncidExactZhang`,
+`InferenceIncidExactBinomial` (exact conditional tests).
+
+Not counted: the 14 legacy IVWC classes (follow their `*OneLik` sibling; never public) and `InferenceRandCustom`
+(the user supplies the statistic and can studentize it). Regenerate this table from the registry when TODO-1 is done
+and pin it with a test that compares the `randomization_studentized` capability list with the "Yes" rows.
+
+### 2c. Checks run 2026-12-01 (plan TODO-7b, first pass)
+
+Two checks, against the installed EDI 1.0.5 (no compile). Harness, job list and raw results:
+`R/package_tests/studentized_rand_weak_null_prototype/` (`harness.R`, `jobs.csv`, `results_2026-12-01.csv`).
+
+**1. SE audit (static, all 64 classes of the Yes list and groups A–C).** No class has a constructor argument that
+switches its treatment SE to a sandwich; robust SEs exist only where a class computes one by construction.
+
+**2. Weak-null size simulation.** n = 96 (24 treated, 72 control, complete randomization), 200 replicates × 49
+permutations per cell, α = 0.05, sharp-null reference at δ = 0. MC SE ≈ 0.015, so > 0.085 is oversized. Three
+statistics per cell: **raw** (class estimate), **own** (estimate / the class's own SE), **sand** (an external
+sandwich analogue: glm HC0, `betareg` / `polr` sandwich, `rq` "nid", Brunner–Munzel). DGPs: *spread* = same target
+functional, the small arm much noisier (Poisson vs NB(size 0.4) with equal means; Beta(φ 40) vs Beta(φ 1.2) at mean
+0.5; N(0,1) vs N(0,9); a symmetric ordinal widening; for incidence, opposite covariate slopes with equal margins);
+*dist* = y(1), y(0) drawn independently from the same conditional law (sharp null false, distributional null true).
+A cell counts as a null for the class only when its big-sample pseudo-true value is < 0.4 SE at n = 96.
+
+| Class | DGP | raw | own | sand | Reading |
+|---|---|---|---|---|---|
+| `AllSimpleAverageDiff` (unpooled SE) | cont spread | 0.145 | **0.060** | — | studentizing fixes it |
+| `AllSimpleMeanDiffPooledVar` (pooled SE) | cont spread | 0.145 | 0.145 | — | pooled SE fixes nothing: must use the unpooled SE |
+| `CountPoisson` | cnt spread | 0.220 | 0.220 | 0.090 | model SE fails; HC0 borderline |
+| `CountQuasiPoisson` | cnt spread | 0.185 | 0.160 | 0.065 | model SE fails; sandwich fixes |
+| `CountRobustPoisson` (own = HC0) | cnt spread | 0.240 | 0.105 | 0.105 | HC0 helps but still over at n_T = 24, heavy tail: needs HC2/HC3 |
+| `CountNegBin` | cnt spread | 0.180 | 0.180 | **0.050** | sandwich fixes |
+| `PropBetaRegr` | prop spread | 0.200 | 0.200 | 0.085 | sandwich fixes (borderline) |
+| `PropFractionalLogit` | prop spread | 0.225 | 0.225 | **0.045** | sandwich fixes |
+| `IncidLogRegr`, `IncidProbitRegr`, `IncidModifiedPoisson` | inc spread | 0.055–0.065 | 0.03–0.055 | 0.02–0.03 | equal margins: raw already fine (as theory says) |
+| `IncidLogBinomial` | inc spread | 0.125 | 0.130 | 0.080 | not a clean null (pseudo-true 0.25 SE; boundary fits); inconclusive |
+| `OrdinalPropOddsRegr` | ord spread | 0.200 | 0.130 | **0.045** | model SE fails; `polr` sandwich fixes |
+| `OrdinalCauchitRegr` | ord spread | 0.515 | 0.370 | — | model SE fails badly |
+| `OrdinalOrderedProbitRegr`, `OrdinalAdjCatLogitRegr` | ord spread | 0.110 | 0.110–0.115 | — | model SE fails |
+| `OrdinalPartialProportionalOddsRegr` | ord spread | 0.205 | 0.140 | — | model SE fails |
+| `ContinQuantileRegr` (own = nid) | cont spread | 0.305 | **0.050** | 0.050 | **works now** |
+| `PropQuantileRegr` (own = nid) | prop spread | 0.600 | **0.055** | 0.075 | **works now** |
+| `AllSimpleWilcox` (own = HL-CI-width SE) | cont spread | 0.320 | 0.130 | **0.065** (BM) | own SE fails; Brunner–Munzel works |
+| `OrdinalRidit` (own = DeLong) | ord spread | 0.125 | **0.065** | 0.065 (BM) | **works now** |
+| `OrdinalJonckheereTerpstraTest` (own = null-variance U) | ord spread | 0.080 | 0.080 | **0.040** (BM) | own SE fails; BM works |
+| every class run on a *dist* DGP (Poisson, logit, hurdle, ZI, ZOIB, 7 ordinal) | dist | 0.025–0.055 | 0.025–0.055 | — | raw already valid under the distributional null |
+
+Not testable here: hurdle / zero-inflated, `OrdinalContRatioRegr` and `OrdinalStereotypeLogitRegr` under *spread*
+(pseudo-true 1–4.5 SE away from 0: that DGP is an alternative for those models; their rejection rates are power);
+`IncidGCompRiskRatio` studentized (ratio-scale SE, harness did not centre it); `OrdinalCloglogRegr` (the installed
+build fails to load it: "private method contract mismatch", matching the uncommitted edits to
+`inference_ordinal_cloglog.R`); every KK class (§2b).
+
+**Findings.**
+
+1. **Studentizing works whenever the SE is robust, and only then.** With a sandwich / unpooled / nid / DeLong /
+   Brunner–Munzel SE every true-null cell is at or near 0.05 (worst 0.09); with a model-based SE studentizing changes
+   little (0.11–0.37). The owner's gate "default only once the class has a sandwich SE" (DECISION-v1.1.0-TODO-289b)
+   is exactly the right condition, and it applies to the "Yes" list too.
+2. **Correction to group B's rationale.** Under the distributional null the raw statistic is already valid (all
+   *dist* cells ≤ 0.055): when y(1) and y(0) have the same conditional law, w is independent of (x, y) and any
+   permutation test is exact. What studentizing adds in group B is validity for the weaker null "the working model's
+   limiting treatment coefficient is 0" while the arms differ otherwise (e.g. in spread): the *ord spread* row
+   (raw 0.20 → sandwich 0.045). The owner's ruling stands; its stated benefit is this one, not the distributional
+   null.
+3. **HC0 is borderline at n_T = 24 with heavy tails** (0.09–0.105). Use HC2 (or HC3) for GLM-type classes, as for
+   Lin.
+4. **Binary outcomes gain little unadjusted**: under the weak null the two arms' margins are equal, so the raw test is
+   already valid; the gain is for counts, proportions, continuous, ordinal and quantile/rank estimands.
+
+**Status after the checks** (supersedes the §2a statuses where they differ):
+
+| Status | Classes |
+|---|---|
+| **Yes, ready now** (robust SE in place; default `"studentized"`) | `AllSimpleAverageDiff`, `ContinLin` (HC2), `IncidRiskDiff` (HC0), `IncidWald`, `IncidMiettinenNurminenRiskDiff`, `IncidCMH`, `IncidGCompRiskDiff`, `PropGCompMeanDiff`, `IncidModifiedPoisson`, `ContinQuantileRegr`, `PropQuantileRegr`, `OrdinalRidit` |
+| **Yes after an SE fix** (default switches when the fix lands) | `AllSimpleMeanDiffPooledVar` (studentize with the unpooled SE, not its pooled one); `ContinOLS` (**reports the homoskedastic SE, not HC2**: add HC2); `IncidNewcombeRiskDiff` (**has no SE**: add the unpooled one); `IncidBinomialIdentityRiskDiff`, `OrdinalGCompMeanDiff` (model-based: add HC0/HC2 / sandwich delta); `CountRobustPoisson` (HC0 → HC2/HC3); group A `IncidLogRegr`, `IncidProbitRegr`, `PropBetaRegr`, `PropFractionalLogit`, `IncidLogBinomial`, `CountPoisson`, `CountQuasiPoisson`, `CountNegBin` (add a sandwich); group B non-KK (`CountHurdleNegBin`, `CountZeroInflatedNegBin` — its sandwich silently falls back to the model vcov —, `PropZeroOneInflatedBetaRegr`, the 9 non-KK ordinal regressions) |
+| **Yes with a different statistic** | `AllSimpleWilcox`, `OrdinalJonckheereTerpstraTest`: studentize with Brunner–Munzel, not the class's own SE |
+| **Yes for the sandwich part already present, null check pending** | `CountHurdlePoisson`, `CountZeroInflatedPoisson` (count-block sandwich exists; no *spread* null was constructible for them, *dist* passes); `IncidGCompRiskRatio` (delta-HC0 exists; rerun centred on log RR) |
+| **KK (§2b)** | every KK class, incl. those with a GEE / cluster sandwich already (`IncidKKGEE`, `PropKKGEE`, `CountPoissonKKGEE`, `IncidKKModifiedPoisson`, `IncidKKGCompRiskRatio`, `OrdinalKKGEE`, KK quantile); `IncidExtendedRobins` (its own docs say its SE is anti-conservative on pairs) |
+| **Blocked** | `OrdinalCloglogRegr` (rerun once the installed build loads it) |
+
+### 2b. The KK design question (gates every KK class above)
+
+Studentizing needs the treatment's randomization law to be the same whatever the outcomes are, so that, conditional on
+the design's structure, the experiment is a stratified one (pairs + reservoir) and the Wu & Ding / paired arguments
+apply. The code answers this per design:
+
+- **KK14 (`DesignSeqOneByOneKK14`):** matching uses only covariates and arrival order, never `y`
+  (`design_seq_one_by_one_KK14.R`). The pair/reservoir structure does not depend on `w` under any null. Conditional on
+  it, assignment is a sign flip within pairs plus Bernoulli in the reservoir, a stratified experiment. Expected
+  **Yes**, with the stratified (pairs-as-strata) Neyman SE; the remaining check is that the theory covers strata of
+  size 2 (it needs the pair-difference variance, which is conservative by the usual Imai 2008 argument).
+- **KK21 (`DesignSeqOneByOneKK21`):** the covariate weights that define the distance are regressions of the **observed
+  responses** on each covariate (`compute_weights()`). The code comment above `duplicate()` notes this is harmless
+  under the sharp null (`y` is fixed, so the weights and pairs do not depend on the assignment path). Under the weak
+  null `y` depends on `w`, so the pairs do too, and the conditioning argument fails. **Open**: needs new theory or a
+  simulation showing size control; until then KK21 classes keep `"estimate"`.
+- **KK21 stepwise:** its weights condition on `w` directly (`design_seq_one_by_one_KK21_stepwise.R:235`), so it is no
+  better than KK21. **Open**, same treatment.
+
+So the KK classes switch per design, not per class: studentized on KK14 once checked, raw estimate on KK21 /
+KK21stepwise until the open question is settled.
+
+### 3. Null draws
+
+Under impute-then-permute (`y - δ w_obs + δ w_b`, already pinned by `test-rand-null-construction.R`), recompute both
+the estimate and the SE on every draw. Reuse the BRT per-draw (estimate, SE) path: the C++ kernel for the mean
+difference (add the unpooled SE to it; O(n) per draw), the reusable worker for model classes. Draws whose SE is
+non-finite or zero follow the BRT studentized rules (`na.rm`, the classed NA reason, the warning once per call).
+
+The sequential Monte Carlo early-stop path and the Phipson–Smyth `(1 + b)/(1 + n)` rule apply unchanged to `T_b`.
+Cache keys for the randomization distribution must include `statistic`, so a studentized and a raw distribution
+never share a cache entry (same failure family as the stale worker cache bugs of v1.0.5).
+
+### 4. Confidence intervals
+
+Inverting the studentized test gives an interval for the **average** effect that is asymptotically valid under
+heterogeneity and exact under a constant effect. The affine-shift reuse
+(`../v1_0_5/randomization_ci_affine_shift_reuse.md`: `t0_b(δ) = t0_b(0) + δ(1 - c_b)`) applies to the numerator
+only; the SE of each draw changes with δ, so each δ in the search needs its own draws (or a per-draw SE that is
+quadratic in δ, which holds for the unpooled mean-difference SE and can be precomputed: `s²` of `y - δ w_obs + δ w_b`
+within each arm is a quadratic in δ). Implement the quadratic form for the mean difference; fall back to fresh draws
+for model classes and let `brent_ci_inversion.md` bound the number of δ evaluations.
+
+### 5. Procedure regime
+
+In `EDI_INFERENCE_PROCEDURE_REGIME`, the studentized randomization p-value is `finite_sample` for the sharp null and
+`asymptotic` for the weak null. Record both, so calibration verdicts (v1.1.0-TODO-288) treat a sharp-null size
+failure as a bug and a small-n weak-null miss as a documented threshold.
+
+## Tests (each ships with its TODO)
+
+1. **Old numbers on request, new default where ruled:** `statistic = "estimate"` reproduces the v1.0.x golden
+   p-values and CIs for every class; for the "Yes" classes the default equals `statistic = "studentized"`; for every
+   other class the default equals `"estimate"`.
+2. **Sharp-null exactness:** n = 10 CRD, full enumeration; the studentized p-value's null distribution is
+   super-uniform exactly (`P(p <= α) <= α` for every α on the grid).
+3. **Weak-null size (the headline):** CRD, `n_T = 20`, `n_C = 80`, `y(1) ~ N(0, 4²)`, `y(0) ~ N(0, 1)` (zero average
+   effect, heterogeneous). Over 2,000 replicates the raw-estimate test's size at α = 0.05 is well above 0.05; the
+   studentized test's is at most 0.05 + MC error. Same for Lin with a covariate, and for a blocked design.
+4. **Reference parity:** the mean-difference studentized p-value matches a hand-coded reference (explicit loop over
+   `permutations`) to the bit, for supplied permutations.
+5. **CI:** the studentized interval covers the average effect at ≥ nominal (minus MC error) in test 3's setting;
+   the raw interval does not. The quadratic-SE shortcut equals fresh draws for the mean difference.
+6. **Refusal:** an out-of-scope class refuses `"studentized"` with its reason; capability lists agree with the
+   registry.
+7. **Cache separation:** a raw p-value, then a studentized one, then a raw one on the same object return the
+   first-call values.
+
+## TODOs
+
+- [ ] TODO-1: Verify each in-scope class's SE form (§2 table), the matched-pairs coverage of the stratified theorem,
+  and the rerandomization extension cited in `../v2_0_0/rerandomization_criterion_variants.md` §D (Zhao & Ding 2024)
+  before relying on it. Write the verified class list into this plan.
+- [ ] TODO-2: `statistic =` argument, capability, refusal path, cache key (§1, §3); tests 1, 6, 7.
+- [ ] TODO-3: Mean-difference kernel: unpooled SE per draw in C++ (targeted compile only, `EDI_UNITY=0`); tests 2,
+  3, 4.
+- [ ] TODO-4: Lin/OLS with HC2, blocking, clustering (after `heteroskedasticity_robust_standard_errors.md` lands HC2);
+  test 3's Lin and blocked cases.
+- [ ] TODO-5: CI inversion with the quadratic-SE shortcut (§4); test 5.
+- [ ] TODO-6: Procedure regime entries (§5); add a weak-null studentized cell to the stress study once
+  DECISION-v1.1.0-TODO-288a is ruled.
+- [ ] TODO-7: Docs: roxygen for `statistic`, a "sharp null or weak null?" paragraph in the inference vignette that
+  recommends `"studentized"` when heterogeneous effects cannot be ruled out, NEWS entry, Python parity.
+- [ ] TODO-7b (first pass done 2026-12-01, §2c: SE audit + size simulation; remaining: the SE fixes listed in §2c, the GComp RR rerun on the log scale, cloglog once it loads): Groups A–C of §2a: verify each class's SE (sandwich / delta-method / Brunner–Munzel / kernel-density),
+  add a sandwich SE where a group B class lacks one, and run plan test 3 against each group's stated null; move
+  classes from Check to Yes as they pass. Each help page names the null its studentized test controls.
+- [ ] TODO-7c: §2b: settle the KK question per design (KK14 by the stratified argument; KK21 and KK21stepwise by
+  theory or a weak-null size simulation with response-dependent matching weights).
+- [ ] TODO-8: Make `"studentized"` the default for the "Yes" classes and for each group B class as it gains a
+  sandwich SE (DECISION-v1.1.0-TODO-289b; KK classes per §2b) (DECISION-v1.1.0-TODO-289, decided 2026-12-01):
+  NEWS entry under "changed defaults" naming the classes and `statistic = "estimate"` as the way back; update every
+  test and reference CSV that pins a randomization p-value or CI of those classes (comprehensive_tests, calibration
+  truths, benchmark reports), regenerating rather than loosening.
+
+## References
+
+- Wu, J. and Ding, P. (2021). Randomization tests for weak null hypotheses in randomized experiments. *Journal of
+  the American Statistical Association* 116(536), 1898–1913. doi:10.1080/01621459.2020.1750415.
+  arXiv: [1809.07419](https://arxiv.org/abs/1809.07419).
+  RePEc: [RePEc:taf:jnlasa:v:116:y:2021:i:536:p:1898-1913](https://ideas.repec.org/a/taf/jnlasa/v116y2021i536p1898-1913.html).
+- Zhao, A. and Ding, P. (2021). Covariate-adjusted Fisher randomization tests for the average treatment effect.
+  *Journal of Econometrics* 225(2), 278–294. doi:10.1016/j.jeconom.2021.04.007. arXiv:
+  [2010.14555](https://arxiv.org/abs/2010.14555). RePEc:
+  [RePEc:eee:econom:v:225:y:2021:i:2:p:278-294](https://econpapers.repec.org/RePEc:eee:econom:v:225:y:2021:i:2:p:278-294).
+- Chung, E. and Romano, J. P. (2013). Exact and asymptotically robust permutation tests. *Annals of Statistics*
+  41(2), 484–507.
+- DiCiccio, C. J. and Romano, J. P. (2017). Robust permutation tests for correlation and regression coefficients.
+  *Journal of the American Statistical Association* 112(519), 1211–1220.
+- Rosenblum, M. and van der Laan, M. J. (2009). Using regression models to analyze randomized trials: asymptotically
+  valid hypothesis tests despite incorrectly specified models. *Biometrics* 65(3), 937–945.
+- Brunner, E. and Munzel, U. (2000). The nonparametric Behrens–Fisher problem: asymptotic theory and a small-sample
+  approximation. *Biometrical Journal* 42(1), 17–25.
+- Imai, K. (2008). Variance identification and efficiency analysis in randomized experiments under the matched-pair
+  design. *Statistics in Medicine* 27(24), 4857–4873.
+- Ding, P., Feller, A. and Miratrix, L. (2016). Randomization inference for treatment effect variation. *JRSS-B*
+  78(3), 655–671.

@@ -199,10 +199,47 @@ cal_study_truths_table <- function() {
 	read_csv_fast(f, stringsAsFactors = FALSE, colClasses = c(formula = "character"))
 }
 
+# v1.0.7-TODO-215: classes whose estimand depends on a horizon the estimator takes
+# from the data when the user gives none. InferenceSurvivalRestrictedMeanDiff's
+# default tau is the smaller arm's largest observed time, which grows with n, so a
+# truth fitted at --n-big (tau about 10-15) is not what an n = 50 sample (tau about
+# 3.6) estimates. For these classes the truth is looked up per replicate, at that
+# replicate's own horizon, in calibration_study_horizon_truths.csv (the n-big
+# estimate with the horizon fixed on CAL_STUDY_HORIZON_GRID, interpolated
+# linearly). The default horizon itself stays under test. Each entry maps a class
+# to a function of the constructed object's private env returning its horizon.
+CAL_STUDY_HORIZON_CLASSES <- list(
+	InferenceSurvivalRestrictedMeanDiff = list(
+		horizon = function(priv) priv$rmst_horizon(),
+		fixed_args = function(tau) list(tau = tau)
+	)
+)
+CAL_STUDY_HORIZON_GRID <- seq(0.25, 15, by = 0.25)
+
+cal_study_horizon_truths_table <- function() {
+	f <- file.path(script_dir_study, "calibration_study_horizon_truths.csv")
+	if (!file.exists(f)) return(NULL)
+	read_csv_fast(f, stringsAsFactors = FALSE, colClasses = c(formula = "character"))
+}
+
+# The horizon `inf_class` picks on this replicate's data (NA if it cannot be built).
+cal_study_replicate_horizon <- function(des, inf_class) {
+	spec <- CAL_STUDY_HORIZON_CLASSES[[inf_class]]
+	if (is.null(spec)) return(NA_real_)
+	inst <- tryCatch(suppressWarnings(get(inf_class, envir = asNamespace("EDI"))$new(des_obj = des)), error = function(e) NULL)
+	if (is.null(inst)) return(NA_real_)
+	h <- tryCatch(spec$horizon(inst$.__enclos_env__$private), error = function(e) NULL)
+	if (length(h) == 1L && is.finite(h)) as.numeric(h) else NA_real_
+}
+
 # estimand_true for rows of one replicate: the null value under the null (every
 # class's estimand is then known), else the truth table's value for (response
 # type, n_nominal, effect, prob_T, class, formula), NA where it has none.
-cal_study_estimand_true <- function(tab, response_type, n_nominal, effect_label, prob_T, truths) {
+# `horizons` (named by class) and `horizon_truths` give horizon-dependent classes
+# their truth at this replicate's horizon (NA outside the grid); without a horizon
+# table those classes keep the plain truth (campaigns pinned before 2026-12-01).
+cal_study_estimand_true <- function(tab, response_type, n_nominal, effect_label, prob_T, truths,
+		horizons = NULL, horizon_truths = NULL) {
 	if (identical(effect_label, "null")) return(tab$null_value)
 	if (is.null(truths)) return(rep(NA_real_, nrow(tab)))
 	# A truth counts only when at least 75% of its large-sample fits were finite: a
@@ -210,8 +247,20 @@ cal_study_estimand_true <- function(tab, response_type, n_nominal, effect_label,
 	t <- truths[truths$response_type == response_type & truths$n_nominal == n_nominal &
 		truths$effect_label == effect_label & abs(truths$prob_T - prob_T) < 1e-9 &
 		is.finite(truths$estimand_true) & truths$k_ok >= 0.75 * truths$k, ]
-	unname(setNames(t$estimand_true, paste(t$inf_class, t$formula, sep = "\r"))[
+	out <- unname(setNames(t$estimand_true, paste(t$inf_class, t$formula, sep = "\r"))[
 		paste(tab$inference_class, tab$formula, sep = "\r")])
+	if (is.null(horizon_truths) || !length(horizons)) return(out)
+	g <- horizon_truths[horizon_truths$response_type == response_type & horizon_truths$n_nominal == n_nominal &
+		horizon_truths$effect_label == effect_label & abs(horizon_truths$prob_T - prob_T) < 1e-9 &
+		is.finite(horizon_truths$estimand_true) & horizon_truths$k_ok >= 0.75 * horizon_truths$k, ]
+	for (i in which(tab$inference_class %in% names(horizons))) {
+		gi <- g[g$inf_class == tab$inference_class[[i]] & g$formula == tab$formula[[i]], ]
+		if (!nrow(gi)) next
+		h <- horizons[[tab$inference_class[[i]]]]
+		gi <- gi[order(gi$tau), ]
+		out[[i]] <- if (is.finite(h) && nrow(gi) >= 2L) stats::approx(gi$tau, gi$estimand_true, xout = h, rule = 1L)$y else NA_real_
+	}
+	out
 }
 
 cal_study_effect <- function(response_type, n, effect_label, effects = cal_study_effects_table()) {
@@ -298,12 +347,13 @@ cal_study_stage <- function(rep) if (rep > CAL_STUDY_CONFIRM_REP0) "confirm" els
 # own estimand, which coverage and bias are measured against).
 cal_study_run_rep <- function(response_type, design_label, n_nominal, effect_label, rep, classes,
 		methods = CAL_STUDY_TIER1_METHODS, pval_only = CAL_STUDY_TIER1_PVAL_ONLY, effects = cal_study_effects_table(),
-		truths = cal_study_truths_table(), balance = FALSE) {
+		truths = cal_study_truths_table(), balance = FALSE, horizon_truths = cal_study_horizon_truths_table()) {
 	n <- cal_study_effective_n(design_label, n_nominal)
 	effect <- cal_study_effect(response_type, n_nominal, effect_label, effects)
 	dgps <- cal_class_dgp(classes)
 	tab <- NULL
 	bal <- NULL
+	horizons <- list()
 	for (dgp in unique(dgps)) {
 		set.seed(cal_study_seed(response_type, n, rep))
 		X <- cal_study_gen_X(n)
@@ -313,6 +363,8 @@ cal_study_run_rep <- function(response_type, design_label, n_nominal, effect_lab
 		# every DGP reuses X, and only a response-adaptive design (KK21) assigns differently under another DGP.
 		if (isTRUE(balance) && is.null(bal)) bal <- cal_balance_metrics(X, des$get_w())
 		tab <- rbind(tab, cal_run_tasks(des, classes[dgps == dgp], methods = methods, pval_only = pval_only))
+		if (!identical(effect_label, "null") && !is.null(horizon_truths))
+			for (cls in intersect(classes[dgps == dgp], names(CAL_STUDY_HORIZON_CLASSES))) horizons[[cls]] <- cal_study_replicate_horizon(des, cls)
 	}
 	entry <- cal_plan_entry(design_label)
 	if (!is.null(bal)) bal <- data.frame(response_type = response_type, design = entry$design, prob_T = entry$prob_T, n = n,
@@ -328,7 +380,8 @@ cal_study_run_rep <- function(response_type, design_label, n_nominal, effect_lab
 	tab$effect_label <- effect_label
 	tab$beta_T <- effect
 	tab$stage <- cal_study_stage(rep)
-	tab$estimand_true <- cal_study_estimand_true(tab, response_type, as.integer(n_nominal), effect_label, entry$prob_T, truths)
+	tab$estimand_true <- cal_study_estimand_true(tab, response_type, as.integer(n_nominal), effect_label, entry$prob_T, truths,
+		horizons = unlist(horizons), horizon_truths = horizon_truths)
 	# The study's column names (user decision 2026-11-09); the fast tier keeps
 	# cal_run_tasks()' own names.
 	names(tab)[names(tab) == "inference_class"] <- "inf_class"

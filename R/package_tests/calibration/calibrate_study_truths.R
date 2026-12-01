@@ -29,6 +29,12 @@
 # existing file's other rows are kept): the truth seeds do not depend on the
 # class, so the rows equal what a full run would write. Use it when one class's
 # data-generating process changes (CAL_DGP_BY_CLASS).
+# Horizon-dependent classes (CAL_STUDY_HORIZON_CLASSES, v1.0.7-TODO-215: the RMST
+# difference at its default horizon) also get their n-big estimate with the horizon
+# fixed at each point of CAL_STUDY_HORIZON_GRID, written to --horizon-out
+# (calibration_study_horizon_truths.csv); the shards look up each replicate's truth
+# there at that replicate's own horizon. Grid points above the n-big sample's
+# horizon are NA (the class refuses a tau beyond the smaller arm's maximum).
 # Uses the INSTALLED EDI. Re-run (and commit the CSV) whenever
 # calibration_study_effects.csv, a response model, the covariates or an
 # estimator's definition changes.
@@ -49,6 +55,7 @@ power_ns <- as.integer(split_csv(arg_value("--power-ns", "50,200")))
 rts <- arg_value("--response-types", "all")
 rts <- if (identical(rts, "all")) CAL_RESPONSE_TYPES else split_csv(rts)
 out_path <- arg_value("--out", file.path(script_dir, "calibration_study_truths.csv"))
+horizon_out_path <- arg_value("--horizon-out", file.path(script_dir, "calibration_study_horizon_truths.csv"))
 only <- arg_value("--only", "")
 only <- if (nzchar(only)) split_csv(only) else character()
 effects <- cal_study_effects_table()
@@ -101,6 +108,7 @@ fit_job <- function(j) {
 	p <- pairs[[rt]]
 	p$estimate <- NA_real_
 	p$fit_secs <- NA_real_
+	grid_rows <- list()
 	for (dgp in unique(p$dgp)) {
 		set.seed(truth_seed(rt, job$n_nominal, job$effect_label, prob_T, job$kk))
 		X <- cal_study_gen_X(n_big)
@@ -113,13 +121,28 @@ fit_job <- function(j) {
 				get(p$inf_class[[i]], envir = asNamespace("EDI"))$new, c(list(des_obj = des), params))$compute_estimate())[1L]),
 				error = function(e) NA_real_)
 			p$fit_secs[[i]] <- proc.time()[["elapsed"]] - t0
+			hspec <- CAL_STUDY_HORIZON_CLASSES[[p$inf_class[[i]]]]
+			if (!is.null(hspec)) {
+				gen <- get(p$inf_class[[i]], envir = asNamespace("EDI"))
+				est_tau <- vapply(CAL_STUDY_HORIZON_GRID, function(tau) tryCatch(suppressWarnings(as.numeric(do.call(
+					gen$new, c(list(des_obj = des), params, hspec$fixed_args(tau)))$compute_estimate())[1L]),
+					error = function(e) NA_real_), numeric(1L))
+				grid_rows[[length(grid_rows) + 1L]] <- data.frame(job[c("response_type", "n_nominal", "effect_label")],
+					prob_T = prob_T, beta_T = effect, kk = job$kk, inf_class = p$inf_class[[i]], formula = p$formula[[i]],
+					tau = CAL_STUDY_HORIZON_GRID, estimate = est_tau, stringsAsFactors = FALSE, row.names = NULL)
+			}
 		}
 	}
-	cbind(job[c("response_type", "n_nominal", "effect_label")], prob_T = prob_T, beta_T = effect, kk = job$kk,
+	main <- cbind(job[c("response_type", "n_nominal", "effect_label")], prob_T = prob_T, beta_T = effect, kk = job$kk,
 		p[c("inf_class", "formula", "estimate", "fit_secs")])
+	list(main = main, grid = if (length(grid_rows)) do.call(rbind, grid_rows) else NULL)
 }
 t0 <- proc.time()[["elapsed"]]
-res <- do.call(rbind, parallel::mclapply(seq_len(nrow(jobs)), fit_job, mc.cores = cores, mc.preschedule = FALSE))
+res_all <- parallel::mclapply(seq_len(nrow(jobs)), fit_job, mc.cores = cores, mc.preschedule = FALSE)
+bad <- vapply(res_all, function(x) inherits(x, "try-error") || !is.list(x) || is.null(x$main), logical(1L))
+if (any(bad)) stop(sum(bad), " fit job(s) failed, e.g.: ", as.character(res_all[[which(bad)[1L]]])[1L], call. = FALSE)
+res <- do.call(rbind, lapply(res_all, `[[`, "main"))
+grid_res <- do.call(rbind, lapply(res_all, `[[`, "grid"))
 cat(sprintf("fits done in %.0f s\n", proc.time()[["elapsed"]] - t0))
 
 key <- c("response_type", "n_nominal", "effect_label", "prob_T", "inf_class", "formula")
@@ -140,3 +163,26 @@ if (length(only) && file.exists(out_path)) {
 truths <- truths[do.call(order, truths[key]), ]
 utils::write.csv(truths, out_path, row.names = FALSE)
 cat(sprintf("wrote %d truths (%d with no finite fit) to %s\n", nrow(truths), sum(!is.finite(truths$estimand_true)), out_path))
+
+# Horizon grid: the same median-of-k rule per grid point.
+if (!is.null(grid_res) && nrow(grid_res)) {
+	gkey <- c(key, "tau")
+	gg <- do.call(paste, c(grid_res[gkey], sep = "\r"))
+	htruths <- do.call(rbind, lapply(split(seq_len(nrow(grid_res)), gg), function(idx) {
+		x <- grid_res[idx, ]
+		e <- x$estimate[is.finite(x$estimate)]
+		data.frame(x[1L, c(key, "tau", "beta_T")], estimand_true = if (length(e)) signif(stats::median(e), 7L) else NA_real_,
+			mc_sd = if (length(e) > 1L) signif(stats::sd(e), 4L) else NA_real_, k_ok = length(e), k = nrow(x),
+			n_big = n_big, stringsAsFactors = FALSE)
+	}))
+	htruths$calibrated <- format(Sys.Date())
+	hclasses <- unique(htruths$inf_class)
+	if (file.exists(horizon_out_path)) {
+		old <- read_csv_fast(horizon_out_path, stringsAsFactors = FALSE, colClasses = c(formula = "character"))
+		old <- old[!(old$inf_class %in% hclasses & old$response_type %in% rts), , drop = FALSE]
+		htruths <- rbind(old[names(htruths)], htruths)
+	}
+	htruths <- htruths[do.call(order, htruths[gkey]), ]
+	utils::write.csv(htruths, horizon_out_path, row.names = FALSE)
+	cat(sprintf("wrote %d horizon-grid truths (%d NA) to %s\n", nrow(htruths), sum(!is.finite(htruths$estimand_true)), horizon_out_path))
+}

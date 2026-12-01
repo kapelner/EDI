@@ -1,0 +1,11 @@
+name = "edi_proofs"
+defaultTargets = ["EdiProofs"]
+
+# Pinned to a Mathlib release tag; lean-toolchain must name the same Lean version.
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "EdiProofs"

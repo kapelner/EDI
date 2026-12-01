@@ -237,6 +237,16 @@
 * `InferenceIncidNewcombeRiskDiff` now returns a p-value of 1 when the null
   equals the endpoint of every Newcombe interval (v1.0.7-TODO-108).
 
+* `InferenceCountHurdlePoisson`'s Wald standard error is now the count-part
+  sandwich SE even when the hurdle (zero vs. positive) part is separated, e.g.
+  on data with no zeros. The separated part's huge variance made the full
+  sandwich matrix fail its degeneracy check, and the Wald SE silently fell back
+  to the model-based Poisson SE. On the overdispersed `polyps` trial (n = 22)
+  that SE was about 0.08 against a re-randomization sd of 0.90, and a true-null
+  Wald test rejected 94% of the time (`~ 1`; 70% with covariates). The hurdle
+  likelihood factorizes, so the count block of the sandwich is computed from
+  the count block alone. Fits with an estimable hurdle part are unchanged.
+
 * `InferenceCountHurdlePoisson`'s score, likelihood-ratio and gradient tests and
   their confidence intervals now use a robust (sandwich) variance by default
   (Kent 1982; Boos 1992), evaluated at the null-restricted fit. When prognostic
@@ -510,6 +520,13 @@
     now rebuilds the design's model matrix first (v1.0.6-TODO-83).
 
 ### Bootstrap, jackknife and other resampling
+
+* `InferenceOrdinalCloglogRegr`: `compute_param_bootstrap_estimate()` and
+  `compute_param_bootstrap_confidence_interval()` returned the negated
+  estimate and the mirrored interval, and `compute_param_bootstrap_pval(delta)`
+  tested `-delta`, because they read the kernel's treatment slope, which has
+  the opposite sign to `compute_estimate()`. They are now on the public scale.
+  At `delta = 0` the p-value was right and is unchanged.
 
 * Nonparametric bootstrap resamples with missing covariate values now always
   analyse their rows of the design's original imputation. Before, a resample

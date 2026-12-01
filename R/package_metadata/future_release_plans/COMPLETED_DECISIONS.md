@@ -12,7 +12,7 @@ added. Before reopening or re-arguing a choice, check this file. Order: releases
 TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-11-29.
+Last updated 2026-12-01.
 
 ## Summary
 
@@ -50,6 +50,14 @@ Last updated 2026-11-29.
 | [DECISION-v1.2.0-TODO-207](#DECISION-v1.2.0-TODO-207) | [v1.2.0-TODO-207](release_v1_2_0.md) | randomization p-values: (b+1)/(B+1) per tail, two-sided doubled and capped at 1 | 2026-11-23 |
 | [DECISION-v1.2.0-TODO-36](#DECISION-v1.2.0-TODO-36) | [v1.2.0-TODO-36](release_v1_2_0.md) | calibration campaigns on free GitHub-hosted runners only | undated |
 | [DECISION-v1.2.0-TODO-31](#DECISION-v1.2.0-TODO-31) | [v1.2.0-TODO-31](release_v1_2_0.md) | D1 (b): also accept Eigen-typed source strings (additive); Eigen-only deferred to v2.0.0-TODO-7b | 2026-10-13 |
+| [DECISION-v1.1.0-TODO-290e](#DECISION-v1.1.0-TODO-290e) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: gate the recommended CI on coverage >= nominal within Bonferroni tolerance; tests keep only the size gate | 2026-12-01 |
+| [DECISION-v1.1.0-TODO-290d](#DECISION-v1.1.0-TODO-290d) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: checks must catch true size 0.07 (coverage 0.93) with 80% power under Bonferroni; redraws derived (~2,000 at K = 30) | 2026-12-01 |
+| [DECISION-v1.1.0-TODO-290c](#DECISION-v1.1.0-TODO-290c) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor` default ranking: highest worst-case power among size-passing procedures; shortest CI width breaks ties | 2026-12-01 |
+| [DECISION-v1.1.0-TODO-290b](#DECISION-v1.1.0-TODO-290b) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: no rule locking; never pass `w`, after run makes the choice, provenance hashes only; docs say run it before anyone sees `w`-dependent results (ICH E9 blind review) | 2026-12-01 |
+| [DECISION-v1.1.0-TODO-290a](#DECISION-v1.1.0-TODO-290a) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor` size pass: measured size <= alpha within Bonferroni tolerance (exact binomial, corrected over procedures) | 2026-12-01 |
+| [DECISION-v1.1.0-TODO-289b](#DECISION-v1.1.0-TODO-289b) | [v1.1.0-TODO-289](release_v1_1_0.md) | (a) studentized default also for the 26 conditional-coefficient classes, once each has a sandwich SE (KK: once its design clears §2b) | 2026-12-01 |
+| [DECISION-v1.1.0-TODO-289](#DECISION-v1.1.0-TODO-289) | [v1.1.0-TODO-289](release_v1_1_0.md) | (b) studentized randomization statistic is the default in v1.1.0 for in-scope classes; others keep the estimate | 2026-12-01 |
+| [DECISION-v1.1.0-TODO-288b](#DECISION-v1.1.0-TODO-288b) | [v1.1.0-TODO-288](release_v1_1_0.md) | (a): `exact` failures count as bugs only on the design(s) the test is tied to; reported elsewhere | 2026-12-01 |
 | [DECISION-v1.1.0-TODO-275](#DECISION-v1.1.0-TODO-275) | [v1.1.0-TODO-275](release_v1_1_0.md) | C++ safety lint Phase 2: (b) text name resolution in pre-push | 2026-11-29 |
 | [DECISION-v1.1.0-TODO-273b](#DECISION-v1.1.0-TODO-273b) | [v1.1.0-TODO-273](release_v1_1_0.md) | (d) weekly cascade over clusters not in the content-hash cache, no cap; amended 2026-11-29: Haiku and Sonnet both screen | 2026-11-29 |
 | [DECISION-v1.1.0-TODO-273a](#DECISION-v1.1.0-TODO-273a) | [v1.1.0-TODO-273](release_v1_1_0.md) | (b) issue plus one PR applying the mechanical decision-file fixes; contradictions stay in the issue | 2026-11-29 |
@@ -817,6 +825,226 @@ Last updated 2026-11-29.
 - **Rejected:** (a) the per-call adapter; (c) Eigen-only, deferred to `release_v2_0_0.md → TODO-7b` (a 1.x warning on Rcpp-typed sources pointing at the Eigen form is the deprecation path).
 
 ## v1.1.0
+
+<a id="DECISION-v1.1.0-TODO-290e"></a>
+### DECISION-v1.1.0-TODO-290e: `InferenceAdvisor`: gate on coverage too?
+
+- **TODO:** [v1.1.0-TODO-290](release_v1_1_0.md): **`InferenceAdvisor`.** Plan:
+  `../new_feature_plans/v1_1_0/inference_advisor.md` (§7).
+- **Context:** the owner asked why the plan gates on size but not coverage. Coverage entered only the ranking
+  tie-break, so a CI with 85% coverage could be recommended. Against a coverage gate: coverage at delta != 0 depends on
+  the simulated effect model and each class's truth under it (size at delta = 0 with fixed `y` does not); coverage at
+  delta = 0 of a test-inverted CI is already 1 - size; and coverage is not always computed (randomization CIs off by
+  default, none for incidence, some procedures have no CI).
+- **Options:**
+  - (a) no coverage gate; coverage only in the tie-break (the plan as first written);
+  - (b) gate every procedure (test and CI) on coverage;
+  - (c) gate only the CI half of the recommended pair: coverage >= nominal within Bonferroni tolerance (mirror of the
+    size rule), worst case over generators, "not assessed" CIs not recommendable except the exact-by-construction
+    additive continuous case; if no CI passes, recommend the test alone (agent's recommendation).
+- **Ruling:** (c), 2026-12-01, owner.
+- **Why:** No reason recorded. (Agent's argument: the gate then constrains what is reported as an interval without
+  letting a possibly wrong effect model veto a test whose validity rests on the model-free size check.)
+- **Rejected:** (a) no gate; (b) gating tests on coverage.
+- **Revisit if:** the coverage gate rejects nearly every CI on some response type because the generator's truth is
+  off, not the CI; then fix the generator or exempt that type, not the rule.
+
+<a id="DECISION-v1.1.0-TODO-290d"></a>
+### DECISION-v1.1.0-TODO-290d: `InferenceAdvisor`: which true size must the size check detect, with what power (sets the size redraw count)?
+
+- **TODO:** [v1.1.0-TODO-290](release_v1_1_0.md): **`InferenceAdvisor`.** Plan:
+  `../new_feature_plans/v1_1_0/inference_advisor.md` (§7).
+- **Context:** the size pass is "size <= alpha within Bonferroni tolerance" (ruled,
+  [DECISION-v1.1.0-TODO-290a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-290a)): a procedure fails only if shown to
+  inflate. So the redraw count decides how much inflation can slip through. Redraws needed for 80% power at alpha =
+  0.05, Bonferroni over K procedures (exact binomial): true size 0.06 → 6,150-8,200 (K = 10-60); 0.07 → 1,650-2,200;
+  0.08 → 800-1,050; 0.10 → 300-450. Size runs are the cheapest part (fixed `y`, no randomization tests, one fit per
+  procedure per redraw).
+- **Options:**
+  - (a) detect 0.07 with 80% power (~2,000 redraws at K = 30);
+  - (b) detect 0.06 with 80% power (~7,000-8,000 redraws; small-n fits make this affordable on one machine, larger n
+    may not be);
+  - (c) detect 0.08 with 80% power (~1,000 redraws);
+  - any of these plus group-sequential early stopping per procedure, to cut the cost for clear passes and failures.
+- **Ruling:** (a), 2026-12-01, owner. The checks must catch a true size of 0.07 at alpha = 0.05 with 80% power under
+  the Bonferroni cutoff; the redraw count is derived from that and K (~2,000 at K = 30). The coverage gate
+  ([DECISION-v1.1.0-TODO-290e](#DECISION-v1.1.0-TODO-290e)) uses the mirror target: catch a true coverage of 0.93 at
+  nominal 0.95 with 80% power (the same binomial problem, so the same counts, with K_ci in place of K). Group-sequential
+  early stopping stays an optional cost saving, not part of the ruling.
+- **Why:** No reason recorded. (Agent's argument: 0.07 is the inflation a practitioner would call a real problem at
+  alpha = 0.05, and (b)'s cost grows quickly with n and K.)
+- **Rejected:** (b) detect 0.06; (c) detect 0.08.
+- **Revisit if:** the derived redraw counts make advisor runs too slow at realistic n and K, or the validator cells
+  (plan §10) show advise-then-test inflation that a 0.07 target lets through.
+- **Raised:** 2026-12-01 by Claude after the owner asked whether the Bonferroni rule needs more replicates.
+
+<a id="DECISION-v1.1.0-TODO-290c"></a>
+### DECISION-v1.1.0-TODO-290c: `InferenceAdvisor`: default ranking rule?
+
+- **TODO:** [v1.1.0-TODO-290](release_v1_1_0.md): **`InferenceAdvisor`.** Plan:
+  `../new_feature_plans/v1_1_0/inference_advisor.md` (§7, TODO-7). Split out of
+  [DECISION-v1.1.0-TODO-290a](#DECISION-v1.1.0-TODO-290a) (size tolerance, also ruled 2026-12-01).
+- **Context:** power varies across generators (realistic, covariates-useless floor, the generator × class grid),
+  before-mode baselines and AUC levels, so "most powerful" needs an aggregation; the default rule decides what most
+  users get.
+- **Options:**
+  - (d) highest worst-case power across generators / baselines / AUC levels at the target effect;
+  - (e) highest average power;
+  - (f) shortest median CI width among procedures with coverage >= nominal minus tolerance, power as tie-break.
+- **Ruling:** (d) with (f)'s width as the tie-break, 2026-12-01, owner. Among procedures that pass the size check,
+  rank by worst-case power at the target effect; ties go to the shortest median CI width among procedures whose
+  coverage is >= nominal minus tolerance.
+- **Why:** No reason recorded. (Agent's argument when recommending it: worst-case power matches the before-mode
+  worst-case size and gives the robust choice the plan argues for.)
+- **Rejected:** (e) average power; (f) width as the primary criterion.
+- **Revisit if:** worst-case power is driven by one extreme generator or AUC level so often that the advisor keeps
+  recommending the same conservative procedure regardless of the data.
+
+<a id="DECISION-v1.1.0-TODO-290b"></a>
+### DECISION-v1.1.0-TODO-290b: `InferenceAdvisor`: in after mode (real pooled y), require a rule locked in advance?
+
+- **TODO:** [v1.1.0-TODO-290](release_v1_1_0.md): **`InferenceAdvisor`.** Plan:
+  `../new_feature_plans/v1_1_0/inference_advisor.md` (§3, §11, TODO-8).
+- **Context:** the first draft had the after run refuse unless a rule hash from a before run matched, to stop
+  analysts trying rules on the pooled data until one gave the procedure they wanted. Owner question: if the advisor
+  never sees `w`, why lock? Answer: any process that uses only `(X, y)`, however many rules it tries, is constant
+  across assignments under the sharp null, so it cannot inflate size. Validity breaks only if someone sees
+  `w`-dependent results before choosing, and a lock inside EDI cannot detect that (EDI cannot tell when a rule was
+  locked).
+- **Options:**
+  - (a) refuse without a locked rule;
+  - (b) run, warn "rule not locked";
+  - (c) (b) by default, (a) with `require_locked_rule = TRUE` (the agent's first recommendation);
+  - (d) the after run can only rule procedures out of the before run's choice (agent's second recommendation);
+  - (e) no locking at all: never pass `w`, the after run makes the choice, keep hashes as an optional provenance record,
+    and document the real condition (run the advisor before anyone sees `w`-dependent results), citing ICH E9.
+- **Ruling:** (e), 2026-12-01, owner: "why don't we just never pass w into InferenceAdvisor and not worry about this
+  locking thing? Then document that. Use the ICH E9 document links".
+- **Why:** the owner's words above; validity comes from never passing `w`, not from a lock.
+- **Rejected:** (a), (b), (c), (d).
+- **Revisit if:** a regulator or user asks for a verifiable pre-registration (e.g. a signed timestamp); that would be
+  an add-on to the provenance record, not a gate.
+
+<a id="DECISION-v1.1.0-TODO-290a"></a>
+### DECISION-v1.1.0-TODO-290a: `InferenceAdvisor`: default size tolerance?
+
+- **TODO:** [v1.1.0-TODO-290](release_v1_1_0.md): **`InferenceAdvisor`.** Plan:
+  `../new_feature_plans/v1_1_0/inference_advisor.md` (§7, TODO-7). The ranking half of the original question was
+  split out as [DECISION-v1.1.0-TODO-290c](#DECISION-v1.1.0-TODO-290c).
+- **Context:** size is estimated from `Nrep_W` redraws, so a pass/fail needs a Monte Carlo allowance, and the advisor
+  tests many procedures at once.
+- **Options:**
+  - (a) one-sided exact binomial upper bound (95%) on the estimated size <= alpha (the procedure must show it is
+    valid);
+  - (b) point estimate <= alpha + a fixed tolerance (e.g. 0.01);
+  - (c) (a) with a floor on `Nrep_W` (e.g. 1,000) below which the advisor warns that size cannot be resolved (agent's
+    recommendation);
+  - (d) size <= alpha within Bonferroni tolerance: the procedure fails only if a one-sided exact binomial test of
+    H0: size <= alpha rejects at 0.05 / K, K = the number of procedures whose size is measured (the procedure must be
+    shown invalid).
+- **Ruling:** (d), 2026-12-01, owner. A procedure passes the size check unless its measured size exceeds alpha with
+  one-sided exact binomial p-value < 0.05 / K, K = the number of procedures whose size the run measures (randomization
+  tests, exact by construction, are not counted).
+- **Why:** No reason recorded.
+- **Rejected:** (a) upper bound <= alpha; (b) fixed additive tolerance; (c) the agent's recommendation.
+- **Note:** under (d) the burden is on showing inflation, so at few redraws almost everything passes. Follow-up (owner,
+  2026-12-01: "then don't we need more replicates?"): the plan now derives the size redraw count from a
+  detectable-inflation target; the target and power were ruled in
+  [DECISION-v1.1.0-TODO-290d](#DECISION-v1.1.0-TODO-290d).
+- **Revisit if:** the validator cells (plan §10) show advise-then-test inflating size because a mildly liberal
+  procedure passed under the Bonferroni allowance.
+
+<a id="DECISION-v1.1.0-TODO-289b"></a>
+### DECISION-v1.1.0-TODO-289b: Studentized randomization test: also make it the default for the 26 conditional-coefficient classes, whose studentized test controls the distributional null, not the average-effect null?
+
+- **TODO:** [v1.1.0-TODO-289](release_v1_1_0.md): **Studentized randomization test for the weak null.** Plan:
+  `../new_feature_plans/v1_1_0/studentized_randomization_test_weak_null.md` §2a group B.
+- **Context:** [DECISION-v1.1.0-TODO-289](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-289) made `"studentized"` the
+  default for the average-effect classes. Group B (conditional logit, hurdle / zero-inflated, KK GLMMs, the 15 ordinal
+  link models) has non-collapsible coefficients. With a sandwich SE its studentized randomization test is still exact
+  under the sharp null and is asymptotically valid for the **distributional** null (treatment does not change the
+  outcome distribution; Rosenblum & van der Laan 2009), which is weaker than the sharp null but is not "average effect
+  0". Several of these classes have no sandwich SE yet.
+- **Options:**
+  - (a) default `"studentized"` for group B once a class has a sandwich SE (and, for KK classes, its design clears
+    plan §2b); the help page names the distributional null.
+  - (b) offer `"studentized"` for group B but keep `"estimate"` as the default: the 289 ruling covered average-effect
+    nulls only, and the gain here is smaller.
+  - (c) do not offer it for group B at all (the earlier draft's "No").
+- **Evidence:** none measured yet; plan test 3 run against the distributional null (arm-specific error variance with
+  equal outcome distributions is excluded by that null, so the test cell must vary the effect while keeping each
+  covariate stratum's outcome distribution equal across arms) would show the size gain.
+- **Recommendation (agent):** (a). It is strictly safer than the raw statistic whenever the sharp null is false but
+  the distributions are equal, and it costs one sandwich SE per draw; it also keeps one default rule across the package.
+- **Raised:** 2026-12-01 by Claude while splitting the plan's "No" group (owner request).
+- **Note (2026-12-01, agent, after the plan's §2c checks):** the Context above overstates the benefit. Under the
+  distributional null the raw statistic is already valid (w is independent of (x, y)); what the sandwich-studentized
+  statistic adds is validity for the projection null (the working model's limiting treatment coefficient is 0 while
+  the arms differ, e.g. in spread: ordinal cell raw 0.20 → 0.045). The ruling is unaffected.
+- **Ruling:** (a), 2026-12-01, owner. Group B classes default to `"studentized"` once the class has a sandwich SE and,
+  for KK classes, once its design clears plan §2b (KK14 expected; KK21 / KK21stepwise open). Until then a class keeps
+  `"estimate"`. Help pages name the null the test controls (the projection null; see the Note above).
+- **Why:** owner adopted the agent's recommendation: one default rule across the package.
+- **Rejected:** (b) offer but keep `"estimate"` as default; (c) do not offer for group B.
+- **Revisit if:** plan test 3 against the distributional null shows a group B class oversized at the sample sizes
+  the calibration study covers; that class reverts to `"estimate"`.
+
+<a id="DECISION-v1.1.0-TODO-289"></a>
+### DECISION-v1.1.0-TODO-289: Studentized randomization test (Wu & Ding 2021): make it the default now, in v2.0.0, or never?
+
+- **TODO:** [v1.1.0-TODO-289](release_v1_1_0.md): **Studentized randomization test for the weak null.** Plan:
+  `../new_feature_plans/v1_1_0/studentized_randomization_test_weak_null.md`.
+- **Context:** the plan adds `statistic = c("estimate", "studentized")` to the randomization p-value and CI. The
+  studentized statistic is exact under the sharp null (like the raw one) and also controls large-sample Type I error
+  conservatively under the weak null, so it is the safer choice whenever heterogeneous effects cannot be ruled out.
+  The 1.x rule says every default reproduces the prior release, so switching the default changes numbers users get
+  today. Costs of studentizing: one SE per draw (O(n) for the mean difference, one robust SE per refit for model
+  classes) and, for model classes, the loss of the affine-shift reuse in the CI search. Scope: mean-difference,
+  Lin/OLS (HC2), blocked and clustered classes only; nonlinear estimands refuse.
+- **Options:**
+  - (a) opt-in in v1.1.0, default switched in v2.0.0 (the release for deferred breaking changes), with a NEWS
+    deprecation note in v1.1.0 that the default will change for in-scope classes.
+  - (b) default `"studentized"` in v1.1.0 for in-scope classes, as a documented exception to the 1.x rule (it changes
+    p-values and CIs on existing scripts).
+  - (c) never the default: keep `"estimate"`, recommend `"studentized"` in the docs and the inference vignette.
+- **Evidence:** none measured yet; the plan's test 3 (weak-null size) and the stress study's weak-null cell
+  (v1.1.0-TODO-288) will show the size gap and the run-time cost on EDI's classes.
+- **Recommendation (agent):** (a). The guarantee is strictly stronger and the cost is small for the mean difference,
+  but a silent change of numbers inside 1.x breaks the reproduce-the-prior-release promise.
+- **Raised:** 2026-12-01 by Claude while writing the plan.
+- **Ruling:** (b), 2026-12-01, owner. `"studentized"` is the default in v1.1.0 for every in-scope class
+  (mean difference, Lin/OLS with HC2, blocked, clustered); out-of-scope classes keep `"estimate"`. A documented
+  exception to the 1.x reproduce-the-prior-release rule: randomization p-values and CIs of in-scope classes change.
+- **Why:** No reason recorded.
+- **Rejected:** (a) opt-in now, default in v2.0.0; (c) never the default.
+- **Revisit if:** the weak-null size or run-time evidence (plan tests 3 and 5, the stress study's weak-null cell)
+  shows a class where the studentized default is anti-conservative at small n or much slower; then that class
+  reverts to `"estimate"`, not the whole rule.
+
+<a id="DECISION-v1.1.0-TODO-288b"></a>
+### DECISION-v1.1.0-TODO-288b: Calibration stress study: hold model-based `exact` tests to size <= alpha on every design, or only on the designs their exactness assumes?
+
+- **TODO:** [v1.1.0-TODO-288](release_v1_1_0.md): **Calibration stress study.** Plan:
+  `../new_feature_plans/v1_1_0/calibration_stress_study.md`.
+- **Context:** the plan gates (as bug TODOs) every `finite_sample` procedure in `EDI_INFERENCE_PROCEDURE_REGIME`, which
+  lists both `rand` and `exact`. A randomization test redrawn from the trial's own design is exact under the sharp null
+  on every design. A model-based exact test (e.g. a conditional test that assumes complete randomization or fixed
+  margins) is exact only under the assignment mechanism it assumes; on covariate-adaptive or sequential designs (KK14,
+  KK21, Pocock-Simon, Efron, Atkinson, urn) its size can exceed alpha without any bug.
+- **Options:**
+  - (a) gate `exact` only on the designs its exactness assumes (complete / Bernoulli randomization, and whatever each
+    class documents); report it elsewhere like an asymptotic procedure. Needs a per-class list of covered designs.
+  - (b) gate `exact` on every design. Simpler; failures on adaptive designs become TODOs that will mostly close as
+    "documented limitation", which costs owner triage time.
+  - (c) as (b) for this campaign only, then decide from the results which design/class pairs to exempt.
+- **Recommendation (agent):** (a); the list of covered designs is also what the help pages should say.
+- **Ruling:** (a), 2026-12-01, owner. An `exact` failure is a bug only on the design(s) the test's exactness is tied to;
+  on any other design the `exact` cell is reported like an asymptotic one.
+- **Why:** owner: "Of course, it will be only linked to a design." Exactness is a property of the test together with
+  its design, so there is nothing to gate elsewhere.
+- **Rejected:** (b) gate on every design; (c) gate everywhere for one campaign, then exempt.
+- **Revisit if:** a class's documented design list turns out to be missing or wrong; fix the list, not the rule.
+- **Raised:** 2026-12-01 by Claude while writing the plan.
 
 <a id="DECISION-v1.1.0-TODO-275"></a>
 ### DECISION-v1.1.0-TODO-275: C++ safety lint, Phase 2: how should it follow calls out of an OpenMP region?

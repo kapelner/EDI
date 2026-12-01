@@ -673,6 +673,15 @@ ZeroAugmentedCountLikelihoodSource = list(
 		zero_augmented_sandwich_se = function(fit, X_fit, Xzi_fit, j_treat = 2L, is_hurdle = FALSE){
 			j_treat = as.integer(j_treat)[1L]
 			if (j_treat < 1L || j_treat > ncol(X_fit)) return(NA_real_)
+			# A hurdle likelihood factorizes, so its bread is block-diagonal and the
+			# count block of the full sandwich is the count-block sandwich. Use that
+			# block alone: a separated hurdle part (e.g. data with no zeros) has a
+			# ~1e9 variance that made the full matrix fail the degeneracy test, and
+			# the Wald SE then fell back to the model-based information SE (Poisson
+			# SE 0.10 vs sandwich 0.64 on polyps, Wald size 0.94 under the null).
+			if (isTRUE(is_hurdle)) {
+				return(zero_augmented_hurdle_count_block_sandwich_se(fit, X_fit, Xzi_fit, private$y, j_treat))
+			}
 			vcov_robust = private$zero_augmented_poisson_sandwich_vcov_full(fit, X_fit, Xzi_fit, is_hurdle = is_hurdle)
 			if (is.null(vcov_robust) || nrow(vcov_robust) < j_treat) return(NA_real_)
 			se = sqrt(as.numeric(vcov_robust[j_treat, j_treat]))
@@ -2215,6 +2224,37 @@ zero_augmented_warm_start_on_ridge = function(Xzi, params, n_cond, at_boundary =
 	if (isTRUE(at_boundary)) return(TRUE)
 	eta = zero_augmented_zero_part_eta(Xzi, params, n_cond)
 	is.null(eta) || any(abs(eta) >= edge)
+}
+
+# Sandwich SE of a hurdle Poisson count-part coefficient from the count block alone
+# (bread = count block of fit$vcov, meat = count-part score contributions, which
+# are zero on the zero rows). Equal to the [j, j] entry of the full sandwich
+# whenever that exists, since the hurdle bread is block-diagonal; still defined when
+# the hurdle part is separated. NA on the same degeneracy rules as the full path.
+zero_augmented_hurdle_count_block_sandwich_se = function(fit, X_fit, Xzi_fit, y, j_treat = 2L) {
+	if (zero_augmented_data_has_no_mle(y, TRUE)) return(NA_real_)
+	p = ncol(X_fit)
+	params = as.numeric(fit$params %||% NA_real_)
+	if (length(params) != p + ncol(Xzi_fit)) return(NA_real_)
+	idx = seq_len(p)
+	if (any(!is.finite(params[idx]))) return(NA_real_)
+	vc = tryCatch(as.matrix(fit$vcov), error = function(e) NULL)
+	bread = if (!is.null(vc) && nrow(vc) == length(params) && ncol(vc) == length(params)) vc[idx, idx, drop = FALSE]
+	# With covariates a separated hurdle part can leave the whole kernel vcov NaN;
+	# the count block of the (block-diagonal) information still inverts.
+	if (is.null(bread) || any(!is.finite(bread))) {
+		info = fit[["information"]] %||% fit[["fisher_information"]] %||% fit[["observed_information"]]
+		info = tryCatch(as.matrix(info), error = function(e) NULL)
+		if (is.null(info) || nrow(info) != length(params) || ncol(info) != length(params)) return(NA_real_)
+		bread = tryCatch(solve(info[idx, idx, drop = FALSE]), error = function(e) NULL)
+		if (is.null(bread)) return(NA_real_)
+	}
+	log_rates = drop(X_fit %*% params[idx])
+	if (zero_augmented_fit_is_degenerate(bread, log_rates)) return(NA_real_)
+	score = zero_augmented_poisson_score_contributions(params, as.matrix(X_fit), as.matrix(Xzi_fit), as.numeric(y), is_hurdle = TRUE)[, idx, drop = FALSE]
+	v = tryCatch(as.numeric((bread %*% crossprod(score) %*% bread)[j_treat, j_treat]), error = function(e) NA_real_)
+	se = if (is.finite(v) && v > 0) sqrt(v) else NA_real_
+	if (is.finite(se) && se > sqrt(.Machine$double.eps)) se else NA_real_
 }
 
 # Per-subject score contributions (n x (p + q) matrix, one row per subject) of a

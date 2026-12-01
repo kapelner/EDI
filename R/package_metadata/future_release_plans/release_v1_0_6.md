@@ -208,7 +208,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-3"></a>
 <!-- pre-split-id: 1.0.6/21; 2026-11-25 -->
 
-- [ ] TODO-3 (moved 2026-11-12 from `release_v1_0_5.md → TODO-203`, owner decision; originally added 2026-11-10, owner;
+- [x] TODO-3 (moved 2026-11-12 from `release_v1_0_5.md → TODO-203`, owner decision; originally added 2026-11-10, owner;
   builds on v1.0.5 TODO-199/200/201; **exception to the entry rule above**: calibration-study infrastructure with no
   package behavior change, like TODO-17): **Run calibration campaigns in class-major order and publish one convergence
   page per class.** Order: null before non-null; within an effect, response type, then inference class, then design,
@@ -250,6 +250,16 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   review, push, cancel campaign `2026-11-09-8c32d060`, dispatch a new one.
 
   - Retained at the 2026-11-25 split: Campaign ordering implemented; rollout/review remains.
+  - **Status 2026-12-01 (agent): DONE, the rollout happened.** Checked on `origin/calibration-results`. Campaign
+    `2026-11-09-8c32d060` stopped at wave 15 (its README is frozen at 22% of replicates). Three later campaigns were
+    dispatched: `2026-11-11-9d2edc5c`, `2026-11-12-a46ab113` and `2026-11-15-e36c7710`.
+    - The running campaign `2026-11-15-e36c7710` (wave 61, 2026-11-30) runs class-major: its `plan.csv` goes null first,
+      then response type, class, design and n (rank 1-4: `AllSimpleAverageDiff` on Bernoulli at n = 50/200/1000, then
+      Bernoulli@prob_T=0.2).
+    - Its README reports campaign-wide BH over all 129,978 planned tests, with unrun tests counted as p = 1, and
+      confirmation at the fixed 0.01 / 129,978. It reports "Classes: 88 complete, 12 in progress, 0 not started".
+    - It publishes `classes.md` and one `class-<Class>.md` page per class.
+    - The ordering, BH, per-class pages and roster job (Amendments A-E) are on `main` and in use, so nothing is left.
 
 
 <a id="todo-4"></a>
@@ -5965,7 +5975,7 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
 <a id="todo-227"></a>
 <!-- pre-split-id: 1.0.6/409; 2026-11-25 -->
 
-- [ ] TODO-227 (added 2026-11-23, coordinator, owner decision 2026-11-22; found by calibration campaign 2026-11-15-e36c7710): **The calibration planner abandoned slow units after shard timeouts instead of shrinking their shards.**
+- [x] TODO-227 (added 2026-11-23, coordinator, owner decision 2026-11-22; found by calibration campaign 2026-11-15-e36c7710): **The calibration planner abandoned slow units after shard timeouts instead of shrinking their shards.**
   - Problem: `InferenceOrdinalKKCLMM` null at n = 1000 costs ~870 s per replicate in `rand` (Wald 2.7 s), so its shards
     (4-7 replicates) ran ~58 min and some hit the shard job's `timeout-minutes: 75` (4 per wave in runs 44902301848,
     44970301607, 45002060522). `plan_calibration_study.R` counted every planned shard without a ledger row as dead,
@@ -5993,6 +6003,16 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
   - Owner decision pending: [DECISION-v1.0.6-TODO-409b](PENDING_DECISIONS.md#DECISION-v1.0.6-TODO-409b) (after three dead 1-replicate shards, abandon the whole unit or only those replicates?).
   - Decided 2026-11-23 (owner): calibration campaigns gate x.y.0 releases only; this unfinished campaign does not gate 1.0.5; see [DECISION-v1.0.6-TODO-409c](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-409c).
   - Done when: after a push, the next wave(s) complete the `InferenceOrdinalKKCLMM` n = 1000 units.
+  - **Status 2026-12-01 (agent): Done-when met.** Checked campaign `2026-11-15-e36c7710` on `origin/calibration-results` (wave 61): `ledger.csv`, `planned.csv`, `plan.csv` and `classes.md`. All four `InferenceOrdinalKKCLMM` n = 1000 null units finished by wave 32, each with 500 replicates done and 0 failed:
+    - FixedBinaryMatch: 142 ledger shards.
+    - KK14: 214 shards.
+    - KK21: 131 shards.
+    - KK21stepwise: 131 shards.
+    - The slowest finished shards ran 4,464-5,871 s, longer than the old 75-minute limit, so the 180-minute dead-unit timeout is what let them finish.
+    - Of the 638 planned shards of these units, 2 have no ledger row, both from before the resize (no `reps` value). After the resize, no shard of these units died. Shards went down to 1-2 replicates (BinaryMatch and KK14 down to 1; KK21 and KK21stepwise down to 2).
+    - `classes.md` lists OrdinalKKCLMM's null phase as `complete`.
+    - Later, separately, `plan.csv` caps these units at `rep_cap = 300` (slow-unit cap, v1.1.0-TODO-269).
+    - Decisions 409a and 409b stay with the owner. Evidence for both: no 1-replicate shard died, so 409b's abandon rule never fired. Whether halving below 4 replicates was needed, or the 180-minute timeout alone would have done, cannot be told apart from this run.
 
   - Retained at the 2026-11-25 split: Shard resizing/timeouts implemented; campaign confirmation and policy review remain.
 

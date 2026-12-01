@@ -162,6 +162,15 @@ InferenceOrdinalCloglogRegr = R6::R6Class("InferenceOrdinalCloglogRegr",
 		supports_lik_ratio_param_bootstrap = function(){
 			TRUE
 		},
+		# The parametric-bootstrap estimate / CI / p-value read the treatment
+		# coefficient straight from the kernel's params, whose slopes have the
+		# opposite orientation to compute_estimate() (-b_native). Without this
+		# flip compute_param_bootstrap_estimate() and its CI came back negated
+		# and compute_param_bootstrap_pval(delta) tested -delta (v1.0.7-TODO-216).
+		# Every caller indexes the treatment column, so negating here is enough.
+		extract_param_bootstrap_estimate_coef = function(fit, j, field = NULL){
+			-InferenceExtParamBootstrapEstimate$private$extract_param_bootstrap_estimate_coef(fit, j, field = field)
+		},
 		supports_likelihood_tests = function(){
 			TRUE
 		},

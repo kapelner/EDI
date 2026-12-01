@@ -838,6 +838,21 @@ Ticked in owning plans; this list is the index.
     real campaign.
   - **Done when:** one full campaign has completed and published from `main`'s workflow, the README links are in,
     and `calibration_gates.md` describes the study.
+  - **Status 2026-12-01 (agent): two of the three Done-when parts are met; the first complete campaign is still
+    running.**
+    - Met: the README badge and Highlights link (`README.md` lines 6 and 79) point to the workflow and the
+      `calibration-results` branch.
+    - Met: `new_feature_plans/v1_0_5/calibration_gates.md` describes the study ("Published monthly study").
+    - Met: the debug campaign `2026-11-09-f56e6e97` is gone from the branch.
+    - Not met: the first full campaign. `2026-11-15-e36c7710` (wave 61, 2026-11-30) is at 97% of replicates, 20,864
+      of 21,226 cells complete, `status.txt` = `running`. The three earlier campaigns are marked abandoned. The monthly
+      schedule (18th, 23:07 UTC) first fires 2026-12-18.
+    - This batch added, for campaigns pinned after it is committed:
+      - the per-replicate RMST truth (v1.0.7-TODO-215);
+      - the measured-values export for shipping (v1.0.7-TODO-16; it refuses a campaign that is not complete);
+      - evidence for the early-stopping decision (v1.0.7-TODO-14);
+      - a step-1 real-data null measurement (v1.1.0-TODO-271).
+    - Tick once `e36c7710` publishes as `complete`. No workflow was dispatched or touched.
 
 ## Standing constraints
 
@@ -1514,3 +1529,47 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
     complete-randomization support; `enumeration = FALSE` disables). Size after the change: seeded designs with no inference seed, InferenceAllSimpleAverageDiff, n = 20, r = 201, 5,000 datasets each, rejection rate at alpha = 0.01 / 0.05: iBCRD 0.0098 / 0.0500, Bernoulli 0.0092 / 0.0524 (before: iBCRD 0.0000 / 0.0417 on 3,000). Full enumeration (iBCRD n = 10, N = 252, 5,000 datasets): one copy dropped 0.0048 / 0.0448 (exact b/N; min p 2/252 = 0.0079), not dropped (enumeration = FALSE) 0.0000 / 0.0350 (min p 0.0158).
     Test: `test-rand-realized-allocation-not-a-reference-draw.R`; `test-rand-pval-tie-tolerance.R` is back to the exact
     enumeration values.
+
+- [ ] TODO-264 (added 2026-11-30, agent, owner request; row 1 of the 2026-11-30 C++ speedup ranking in
+  `../new_feature_plans/v4_0_0/migrate_EDI_into_shared_cpp_backend.md` § "Measured speedup ranking"): **Route
+  studentized / bootstrap-t replicates through the reusable bootstrap worker (R only)**
+  - Problem: `approximate_bootstrap_statistics_beta_hat_T(require_se = TRUE)`
+    (`R/EDI/R/inference_all_abstract_non_param_boot.R` ~L2453) clones a Design and an Inference for every replicate
+    (`duplicate()` / `copy_slice`), which is about 94% of its time: 13–14 ms per replicate vs 0.7–1.9 ms on the
+    percentile path that uses `compute_reusable_bootstrap_worker_distribution()` (~L1983). Logistic: 2.6 s at n = 200,
+    2.9 s at n = 1000.
+  - Fix: add an SE hook to the reusable-worker contract (`compute_bootstrap_worker_estimate()` gains a sibling that
+    returns the estimate and its SE) and use the worker for `require_se = TRUE` wherever
+    `supports_reusable_bootstrap_worker()` is TRUE; keep the clone path as the fallback for classes without it.
+  - Expected: 8–19× in R alone. The native per-family SE (the rest of the 50–330×) is
+    `migrate_EDI_into_shared_cpp_backend.md → CPPABI-405` / `CPPABI-703` (v4.0.0).
+  - Done when: studentized CIs and p-values are identical (same seed) before and after for every class with a reusable
+    worker, a test pins that the worker path is taken, and the timing is recorded here.
+
+- [ ] TODO-265 (added 2026-11-30, agent, owner request; row 17 of the 2026-11-30 C++ speedup ranking): **Cut the
+  base-R linear algebra out of the randomization p-value for the 24 classes that already have a native distribution
+  kernel**
+  - Problem: once the statistic is native, most leftover time is `qr.resid()` in `compute_additive_delta_shift_slopes()`
+    (`R/EDI/R/inference_all_abstract_rand.R` ~L783, ~L816–817). Mean diff 8 → 29 ms and OLS 18 → 69 ms at r = 1000
+    (n = 200 → 1000).
+  - Fix: residualize the permutation matrix against Z in one C++ call (reuse the QR / Householder kernels already in
+    `src/`), or cache `qr_Z` and its residual projector across calls with the same Z.
+  - Expected: mean diff 5–7× (n = 200) / 3–5× (n = 1000); OLS 2–3× / 1.5–3×. Effort S–M; no dependencies.
+  - Done when: p-values match to 1e-12 on the existing randomization tests and the timing is recorded here.
+
+- [ ] TODO-266 (added 2026-11-30, agent, owner request; row 18 of the 2026-11-30 C++ speedup ranking; low priority):
+  **Exact (Zhang) CI inversion in C++**
+  - `InferenceIncidExactZhang`'s exact CI search (`compute_exact_confidence_interval`,
+    `R/EDI/R/inference_incidence_exact_zhang.R` ~L32; helpers in `inference_helpers_zhang.R`) loops in R over the C++
+    p-value kernel (`src/zhang_exact_speedups.cpp`). Moving the inversion loop into C++ measured 6× at n = 200 and 2× at
+    n = 1000, but absolute times are small (2.7 → 4.7 ms). Coordinate with v1.2.0-TODO-29 (precomputed hypergeometric
+    log-densities in the same kernel).
+  - Done when: CIs are identical to the R loop on the Zhang tests, or the item is closed as not worth it.
+
+- [ ] TODO-267 (added 2026-11-30, agent, owner request; row 20 of the 2026-11-30 C++ speedup ranking): **Expose the
+  existing R-free design-draw cores to Python**
+  - Eight designs' assignment draws and the bootstrap index generators already have R-free C++ cores that take an
+    explicit seed and use RRng. Binding them in `python/` is a new Python capability (no R speedup), effort of days.
+    This is the partial, early piece of `migrate_EDI_into_shared_cpp_backend.md → Phase D1`; do not invent a new RNG
+    here (`CPPABI-D003` decides RRng vs Philox).
+  - Done when: Python draws match R draws under the same seed for each exposed design, with tests in `python/tests/`.

@@ -13,7 +13,7 @@ ruling, the reasons and the date added; the TODO's pointer line becomes `  - Dec
 newest first, and within a release, TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-11-29.
+Last updated 2026-12-01.
 
 ## Summary
 
@@ -24,11 +24,14 @@ Last updated 2026-11-29.
 | [DECISION-v4.0.0-TODO-5a](#DECISION-v4.0.0-TODO-5a) | [v4.0.0-TODO-5](release_v4_0_0.md) | GPU backends: implement at all? |
 | [DECISION-v1.3.0-TODO-5j](#DECISION-v1.3.0-TODO-5j) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm no C++ change in v1.3.0 (computability checks use the R-side redraw cache; no per-redraw failure reasons)? |
 | [DECISION-v1.3.0-TODO-5e](#DECISION-v1.3.0-TODO-5e) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm the effect statistics and default `min_effect` values of the p-value checks (plan §2B) |
+| [DECISION-v1.1.0-TODO-290f](#DECISION-v1.1.0-TODO-290f) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: limit default candidates to classes targeting the user's stated estimand (ICH E9(R1) A.5.1), cross-estimand comparison opt-in? |
+| [DECISION-v1.1.0-TODO-288a](#DECISION-v1.1.0-TODO-288a) | [v1.1.0-TODO-288](release_v1_1_0.md) | Calibration stress study: `hetero_arm` (variance differs by arm) breaks the sharp null; keep it as a report-only weak-null cell, or drop it? |
 | [DECISION-v1.1.0-TODO-272e](#DECISION-v1.1.0-TODO-272e) | [v1.1.0-TODO-272](release_v1_1_0.md) | Move `InferenceNonParamBootstrap`'s 9 public m-out-of-n / subsampling wrappers into the Ext lists, though it reorders the class's help page? |
 | [DECISION-v1.1.0-TODO-272d](#DECISION-v1.1.0-TODO-272d) | [v1.1.0-TODO-272](release_v1_1_0.md) | Make the InferenceAsymp CI default return NA (instead of erroring) on a missing SE, so 14 duplicate `compute_asymp_confidence_interval` overrides can be deleted? |
 | [DECISION-v1.1.0-TODO-272c](#DECISION-v1.1.0-TODO-272c) | [v1.1.0-TODO-272](release_v1_1_0.md) | Beta / ZOIB regression: pin `InferenceRandCI`'s randomization p-value (like FractionalLogit) instead of `InferenceRand`'s? |
 | [DECISION-v1.1.0-TODO-272b](#DECISION-v1.1.0-TODO-272b) | [v1.1.0-TODO-272](release_v1_1_0.md) | Class-architecture audit: keep the provisional thresholds, or retune before the first scheduled run? |
 | [DECISION-v1.1.0-TODO-268](#DECISION-v1.1.0-TODO-268) | [v1.1.0-TODO-268](release_v1_1_0.md) | Turn on the sequential-MC early stop for the standalone randomization p-value (p-values change), and for which classes? |
+| [DECISION-v1.1.0-TODO-263](#DECISION-v1.1.0-TODO-263) | [v1.1.0-TODO-263](release_v1_1_0.md) | `InferenceSurvivalRestrictedMeanDiff`: the default horizon (smaller arm's largest time) is null-biased under unequal allocation; document only, or change the default horizon rule? |
 | [DECISION-v1.1.0-TODO-218](#DECISION-v1.1.0-TODO-218) | [v1.1.0-TODO-218](release_v1_1_0.md) | Should the stratified delete-1 jackknife replace leave-one-stratum-out for every `"block"` unit? |
 | [DECISION-v1.1.0-TODO-174b](#DECISION-v1.1.0-TODO-174b) | [v1.1.0-TODO-174](release_v1_1_0.md) | ZIP `~1`: make the robust score / LR / gradient its default too (reopens DECISION-v1.1.0-TODO-216)? |
 | [DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1) | [v1.1.0-TODO-1](release_v1_1_0.md) | The v1.1.0 Phase 0 decision batch (ten cascading plan decisions) |
@@ -128,6 +131,45 @@ Last updated 2026-11-29.
 - **Raised:** 2026-11-29 by Claude while writing up DECISION-v1.3.0-TODO-5c.
 
 ## v1.1.0
+
+<a id="DECISION-v1.1.0-TODO-290f"></a>
+### DECISION-v1.1.0-TODO-290f: `InferenceAdvisor`: limit default candidates to classes targeting the user's stated estimand, cross-estimand comparison opt-in?
+
+- **TODO:** [v1.1.0-TODO-290](release_v1_1_0.md): **`InferenceAdvisor`.** Plan:
+  `../new_feature_plans/v1_1_0/inference_advisor.md` (§11).
+- **Context:** ICH E9(R1) §A.5.1: "For a given estimand, an aligned method of analysis, or estimator, should be
+  implemented". The estimand is fixed in the protocol first. EDI's classes target different estimands (marginal vs
+  conditional log odds ratio, probit coefficient, risk difference), so an advisor that picks across all applicable
+  classes is choosing the estimand from the pooled data. That is still valid for Type I error under the sharp null,
+  but a regulator would read it as an estimand chosen at blind review rather than in the protocol.
+- **Options:**
+  - (a) default candidates = classes in the user's stated `estimand` group (the grouping `InferenceSuite` already
+    uses); `cross_estimand = TRUE` opts in to comparing across groups, with the output labelling it an estimand choice;
+  - (b) all applicable classes by default (the plan as first written), with a note in the docs;
+  - (c) require the user to name the estimand; no default.
+- **Recommendation (agent):** (a). It matches E9(R1) by default and keeps the cross-class comparison of plan §5 for
+  users who want it.
+- **Raised:** 2026-12-01 by Claude while adding the ICH E9 references.
+
+<a id="DECISION-v1.1.0-TODO-288a"></a>
+### DECISION-v1.1.0-TODO-288a: Calibration stress study: `hetero_arm` (variance differs by arm) breaks the sharp null; keep it as a report-only weak-null cell, or drop it?
+
+- **TODO:** [v1.1.0-TODO-288](release_v1_1_0.md): **Calibration stress study.** Plan:
+  `../new_feature_plans/v1_1_0/calibration_stress_study.md`.
+- **Context:** the owner's list includes "variance that differs by treatment arm". With different error SDs in the two
+  arms, y(1) != y(0) for most subjects, so the sharp null is false even when the means are equal. Randomization tests
+  then promise nothing at any n (an unstudentized permutation test can be badly sized under unequal variances and
+  unequal arm sizes), and classes whose estimand is not the mean difference (median, quantile, rank-based) have a
+  nonzero true effect. Every other stress scenario keeps the sharp null.
+- **Options:**
+  - (a) keep it, continuous mean-difference classes only, as a weak-null cell (mean difference 0): reported, never a
+    bug TODO for any regime. Shows how badly OLS / unstudentized rand tests break under heteroskedasticity at small n,
+    which is useful for the docs (and for the HC standard errors plan, `heteroskedasticity_robust_standard_errors.md`).
+  - (b) drop it, so the stress study is purely sharp-null as the plan's principle 1 says.
+  - (c) replace it with a sharp-null scenario that still has heteroskedasticity: error variance depending on a
+    covariate (not on the arm). Keeps the sharp null and tests model-based SEs under heteroskedasticity.
+- **Recommendation (agent):** (c), plus (a) if the owner wants the weak-null picture.
+- **Raised:** 2026-12-01 by Claude while writing the plan.
 
 <a id="DECISION-v1.1.0-TODO-272e"></a>
 ### DECISION-v1.1.0-TODO-272e: Move `InferenceNonParamBootstrap`'s 9 public m-out-of-n / subsampling wrappers into the Ext lists, though it reorders the class's help page?
@@ -255,6 +297,39 @@ Last updated 2026-11-29.
   saving (about 3x at the null, 1.7x under power) is smaller than DECISION-v1.1.0-TODO-267's and stacks with the
   v1.1.0-TODO-265 retry and kernel fix ([DECISION-v1.1.0-TODO-265a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-265a)).
 - **Raised:** 2026-11-23, by the v1.1.0-TODO-265..268 agent.
+
+<a id="DECISION-v1.1.0-TODO-263"></a>
+### DECISION-v1.1.0-TODO-263: `InferenceSurvivalRestrictedMeanDiff`: the default horizon (smaller arm's largest time) is null-biased under unequal allocation; document only, or change the default horizon rule?
+
+- **TODO:** [v1.1.0-TODO-263](release_v1_1_0.md): **Null bias above 0.1 SD at n = 1000 in 17 class x procedure groups
+  (reported, not gated).**
+- **Context:** with no user `tau`, the class integrates both KM curves to tau = the smaller of the two arms' largest
+  observed times (`rmst_default_horizon()`, `R/EDI/R/inference_survival_rmst.R` ~L365). At prob_T = 0.2 that is almost
+  always the treated arm's own maximum, so the horizon depends on the treated arm's data.
+- **Evidence (2026-12-01, agent):**
+  - Campaign `2026-11-15-e36c7710` (wave 61): null bias / SD for this class at prob_T 0.2 averages 0.31 / 0.20 / 0.145
+    at n = 50 / 200 / 1000 over 24 design cells each (mean z 10.9 / 6.3 / 4.6). It is -0.01 to 0.00 at prob_T 0.5 on
+    42 cells.
+  - Fresh simulation on the study's DGP, Bernoulli@0.2, installed EDI. The default tau gives 0.221 SD at n = 200
+    (1,500 reps, z 8.6) and 0.171 at n = 1000 (600 reps). With tau fixed inside both arms' support, the bias is 0.023
+    (tau = 1.5, n = 200, z 0.9) and 0.011 (tau = 2, n = 1000). At prob_T 0.5 the default tau gives 0.019.
+  - So the estimator is unbiased at any fixed horizon. The bias comes from choosing the horizon from the data.
+  - A fixed tau = 3 at n = 200 still showed 0.124. That is a selection artefact: the class refuses a tau beyond the
+    smaller arm's maximum, so 9% of reps were dropped.
+  - The same bias is what keeps v1.0.7-TODO-215's prob_T 0.2 non-null coverage at 0.91-0.93 after its truth fix.
+- **Options:**
+  - (a) Document only: add a sentence to the class's roxygen (and the "Small samples" note) that the default horizon
+    biases the estimate toward the smaller arm when allocation is unequal, and recommend a prespecified `tau`. The
+    calibration study keeps reporting it as null bias (never gated) and its accepted rows cite this TODO.
+  - (b) Change the default horizon to one that does not hinge on one arm's last observation, e.g. the smaller arm's
+    largest event time, or a pooled-sample quantile of follow-up. This is a release-rule default change (NEWS; every
+    default-tau estimate moves). It needs its own size and coverage check, and v1.0.7-TODO-215's horizon truths must be
+    regenerated under the new rule.
+  - (c) Keep the default but warn when the arms are unequal and no `tau` was given.
+- **Recommendation (agent):** (a) now, which matches the class docs' existing advice to prespecify `tau`. Consider
+  (b) in v1.1.0 only with a literature check of standard default horizons (Tian et al.; the `survRM2` default is also
+  the smaller arm's largest time).
+- **Raised:** 2026-12-01, by the v1.1.0-TODO-263 agent (calibration batch).
 
 <a id="DECISION-v1.1.0-TODO-218"></a>
 ### DECISION-v1.1.0-TODO-218: Should the stratified delete-1 jackknife replace leave-one-stratum-out for every `"block"` unit?
@@ -721,4 +796,5 @@ Last updated 2026-11-29.
   4. Estimates after a sequential stop are slightly biased; say whether the published size / coverage use them as
      they are.
   5. Confirmation replicates (5,000 at 0.01 / m_total) are unchanged.
+- **Evidence (2026-12-01, agent):** from campaign `2026-11-15-e36c7710`'s screening stats (`stats/tests.csv.gz` on `origin/calibration-results`, wave 61). Null cells account for 77% of the screening fit time (11,127 core-hours in all). Of 6,631 null units (class x design x prob_T x n) with at least 900 replicates in, every test in the unit ends with size <= 0.06 and coverage >= 0.94 in 61% of them (59% of null fit time), <= 0.065 / >= 0.935 in 72% (71%), and <= 0.07 / >= 0.93 in 78% (80%). These are 1000-replicate figures, so the share that would pass a first look at 500 is lower. Stopping that share at 500 would save at most about half their cost, roughly 20-30% of screening time, not the 30-50% guessed above. The power simulation in question 1 still has to be done.
 - **Raised:** 2026-11-11, owner (the entry is an owner exception to the v1.0.6 entry rule).

@@ -164,6 +164,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   - Related: the same KKT gate also passed a non-optimal warm-started null fit where the binding set changes (v1.0.5 TODO-181 leftover, worked around by a cold refit in `fit_null`).
   - Fix: tighter boundary convergence in the kernel (for example a KKT-residual stopping rule in the free directions), verified per-file (no full build). Then drop or keep the v1.0.5 LR substitution in `compute_gradient_confidence_interval_impl()`.
   - Done when: on the TODO-190 study grid (200 reps x n 50 / 200 x prob_T 0.5 / 0.2 x `~1` / `~.`), no LR substitution fires and the full fit's nuisance score is 0 to 1e-6 at boundary MLEs.
+  - 2026-12-01 (agent, v1.0.7-TODO-10 triage): v1.1.0-TODO-178's remaining score excess comes from these boundary fits. In fast-tier run 43312471393 (`~.`, a NA Wald marking a boundary MLE), score size is 0.17-0.19 at boundary fits and 0.04-0.06 at interior fits at n = 50, and 0.10 vs 0.04-0.05 at n = 200. By the triage rule it is placed with this TODO; recheck the TODO-178 cells once this fix lands.
 
 <a id="todo-5"></a>
 <!-- pre-split-id: 1.0.6/6; 2026-11-25 -->
@@ -226,7 +227,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-10"></a>
 <!-- pre-split-id: 1.0.6/13; 2026-11-25 -->
 
-- [ ] TODO-10 (added 2026-11-10, owner approval of the v1.0.6 triage): **Triage the v1.0.5-born calibration and
+- [x] TODO-10 (added 2026-11-10, owner approval of the v1.0.6 triage): **Triage the v1.0.5-born calibration and
   test-size TODOs that stay in `release_v1_1_0.md`.** For each, run the check in the historical "Triage first" table in `release_v1_0_6.md` and record
   the result in both files. A bug found moves its fix here as a new TODO; honest small-sample or misspecification
   behaviour stays in v1.1.0 (corrections work, TODO-5 there) with a dated note.
@@ -243,6 +244,16 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     184, 185, 186, 187, 188. Per class: SE vs sd(estimate), share of boundary or non-converged fits, a variance
     collapsing to 0.
   - Done when: every listed TODO has a dated triage result and a placement.
+  - **Status 2026-12-01 (agent): done.** Each of the 22 listed v1.1.0 TODOs now has a `**Triage 2026-12-01 (agent, v1.0.7-TODO-10):**` line with its numbers and placement.
+    - **Data:** fast-tier run 43312471393 (2026-11-12, 1000 null reps per cell, n = 50 and 200, both prob_T; per-cell table in the session scratchpad `triage10_fast_tier.csv`); campaign `2026-11-15-e36c7710` stats for v1.1.0-TODO-174; and two local checks on the installed EDI (3 cores, a few minutes each).
+    - **Bug found (1):** v1.1.0-TODO-159's check turned up the cloglog parametric-bootstrap sign bug, filed and fixed as **v1.0.7-TODO-216** (R only, uncommitted, regression test added). The conservatism TODO-159 is about is not that bug: it is the +1 p-value's ceiling of about 4% at B = 99-199, plus a small-sample tail effect at n = 50. That part stays in v1.1.0.
+    - **Moved by the triage rule (1):** v1.1.0-TODO-178. Its score excess is all at boundary (exp(X b) = 1) fits: size 0.17-0.19 there against 0.04-0.06 at interior fits at n = 50. Pointer added to v1.0.7-TODO-4 (was v1.1.0-TODO-165). The TODO-178 entry stays in v1.1.0 until the owner confirms the move.
+    - **Stays in v1.1.0 (20):**
+      - v1.1.0-TODO-170 / 168, null-refit multistart: 0 of 167 LR rejections go away, and only 4 of 210 score rejections are on reps with a better null fit.
+      - v1.1.0-TODO-174: `~.` is nominal at n = 1000 (0.051, 33 cells), so `~1` is misspecification.
+      - v1.1.0-TODO-189 (a): the LR boundary excess reproduces and no bug was found.
+      - The 16 per-class rows: no boundary, runaway or zero-variance fits beyond 0.3% (Cauchit at prob_T 0.2). The SE ratio is 0.83-0.98 at n = 50 and 0.92-1.01 at n = 200, an honest small-sample shortfall.
+    - **Not checked:** the HC variant for ContinLin / KKRobustRegr (v1.1.0-TODO-172/173); the LR `~.` excess in v1.1.0-TODO-159; the DepCens parametric-bootstrap offset logged in v1.0.7-TODO-216.
 
 <a id="todo-11"></a>
 <!-- pre-split-id: 1.0.6/14; 2026-11-25 -->
@@ -343,6 +354,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   - Done when: the rule is written into `calibration_gates.md` with its power check, the planner stops units at the first
     look, a synthetic-campaign test shows no change in false-flag rate and the agreed power, and one campaign completes
     with it.
+  - **Status 2026-12-01 (agent): blocked on the owner decision.** [DECISION-v1.0.6-TODO-17](PENDING_DECISIONS.md#DECISION-v1.0.6-TODO-17) is still pending, and its five design questions come before any code. No code written: the planner, the ledger format and the shard interface are unchanged (campaign `2026-11-15-e36c7710` is running). I added an evidence bullet to the decision from that campaign's stats. Null units are 77% of screening time. 61-78% of null units end with every test inside a 0.06-0.07 size margin at 1000 replicates. So stopping at 500 would save roughly 20-30% of screening time, not 30-50%.
 
 <a id="todo-15"></a>
 <!-- pre-split-id: 1.0.6/18; 2026-11-25 -->
@@ -378,6 +390,20 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   `new_feature_plans/v1_0_5/inference_validity_user_visibility.md`, section 3. The consumer hook already exists:
   `edi_procedure_validity_measured()` in `R/EDI/R/inference_validity_lookup.R` returns `NULL` until this lands
   (v1.0.5 TODO-197).
+  - **Status 2026-12-01 (agent): partly done; the gate still holds.**
+    - **Gate:** campaign `2026-11-15-e36c7710` is not complete. `status.txt` says `running`; the README at wave 61 (2026-11-30) reports 97% of replicates, 20,864 of 21,226 cells complete and 12 classes in progress.
+    - **Done: the refresh script** `R/package_tests/calibration/export_calibration_measured.R` (new, uncommitted). It turns a campaign folder (`campaign.env`, `status.txt`, `stats/tests.csv.gz`, `stats/est.csv.gz`) into `R/EDI/inst/extdata/calibration_measured.csv.gz`, plus a `.dcf` sidecar holding the campaign id, EDI commit, status and analysis commit.
+      - It refuses a campaign that is not `complete` unless `--allow-incomplete` is given.
+      - It writes counts (reps, rej, reps_ci, cov, n_est) plus bias and SD, one row per (response type, design label with `@prob_T`, class, procedure, formula, n, effect). Readers compute the intervals.
+      - It prefers the confirmation stage (fresh replicates) over the screen, so flagged cells are not biased by the screen's selection.
+      - Null effect only by default; `--effects` adds the power effects.
+    - **Dry run** on the running campaign, written to scratch only and not shipped: 39,826 null rows, 0.3 MB gzipped (117,848 rows / 1.0 MB with all effects); keys unique; 3,990 rows from the confirmation stage. Spot check: ContinLin, Bernoulli@prob_T=0.2, n = 50, Wald `~.` gives 855 / 5000 = 0.171, matching v1.1.0-TODO-173's figure.
+    - **Left, after the campaign completes:**
+      1. Run the script for real.
+      2. Have `edi_procedure_validity_measured()` read the shipped table, matching design label, class, procedure and the nearest campaign n at or below `n_eff`. Choose that rule, and say whether `~1` or `~.` is shown.
+      3. Show the measured value next to the expected rate in plan sections 1, 2 and 4.
+      4. Add a release-checklist line to refresh the table.
+      5. Write tests.
 
 <a id="todo-17"></a>
 <!-- pre-split-id: 1.0.6/20; 2026-11-25 -->
@@ -4686,6 +4712,77 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     `InferenceSurvivalRestrictedMeanDiff$new(des, tau = t)` and interpolate in `cal_study_estimand_true()`), or have
     the study pass a fixed `tau` to this class in both the shards and `calibrate_study_truths.R`. The second is simpler
     but stops the study from testing the default horizon. Check other classes whose estimand depends on a
-    data-driven horizon or quantile the same way (e.g. `InferenceSurvivalKMDiff`).
+    data-driven horizon or quantile the same way.
   - Done when: the next campaign's RMST non-null cells at n = 50 pass, or any that still fail have another cause
     recorded here.
+  - **Status 2026-12-01 (agent): per-replicate-tau truth implemented (uncommitted, calibration code only, no package
+    change); the next campaign is what checks it.**
+    - Correction: the first draft of this TODO also suggested checking `InferenceSurvivalKMDiff`. It does not apply:
+      KMDiff estimates the difference in KM medians (`R/EDI/R/inference_survival_km_diff.R:4`), which has no horizon.
+      It is removed from the Fix bullet.
+    - Change, `calibration_study_common.R`:
+      - `CAL_STUDY_HORIZON_CLASSES` (RMST: horizon = `private$rmst_horizon()`, fixed via `tau = t`) and
+        `CAL_STUDY_HORIZON_GRID` (tau = 0.25-15 by 0.25).
+      - `cal_study_replicate_horizon()`.
+      - `cal_study_estimand_true(..., horizons, horizon_truths)` interpolates the grid truth linearly at the
+        replicate's own horizon. Outside the grid, or where fewer than 75% of the n-big fits were finite, the truth is
+        NA. Without a grid table it keeps the old truth.
+      - `cal_study_run_rep()` records each horizon class's horizon at power effects only. Its new argument
+        `horizon_truths` defaults to the table, so `run_calibration_study.R`'s CLI, the matrix fields and the ledger
+        are unchanged. Pinned campaigns (shards check out their own commit) are unaffected.
+    - Change, `calibrate_study_truths.R`: also writes `--horizon-out` (default
+      `calibration_study_horizon_truths.csv`): the n-big estimate with tau fixed at each grid point, median of k = 8.
+      Ran it as `--only InferenceSurvivalRestrictedMeanDiff --response-types survival --cores 3`: 96 jobs in 141 s,
+      1,440 grid rows, 90 NA (grid points beyond the n-big horizon). Committed table:
+      `R/package_tests/calibration/calibration_study_horizon_truths.csv`. `calibration_study_truths.csv` is
+      untouched; a scratch rerun changed only `mean_fit_secs` and the date.
+    - Test: `R/package_tests/testthat_bulk/test-calibration-horizon-dependent-truth-per-replicate.R`, 58/58
+      expectations pass. The existing `test-calibration-kk-clmm-score-randomization-procedure.R` and
+      `test-calibration-class-major-order.R` still pass.
+    - Verified on the study's DGP: `cal_study_run_rep()`, Wald, installed EDI, 300 reps each. Coverage, old truth ->
+      new truth:
+
+      | Cell | Old truth | New truth (mean) | Coverage, old -> new |
+      |---|---|---|---|
+      | Fixed:Bernoulli n = 50 power50 | 0.927 | 0.514 | **0.693 -> 0.963** |
+      | Bernoulli@0.2 n = 50 power50 | 0.947 | 0.472 | 0.747 -> 0.913 |
+      | Bernoulli@0.2 n = 50 power20 | 0.483 | 0.245 | 0.830 -> 0.927 |
+      | Fixed:Bernoulli n = 200 power50 | 0.394 | 0.324 | 0.923 -> 0.947 |
+
+      `~.` and `~1` are identical, since the class ignores covariates. At n = 50 power50 the mean estimate is 0.465.
+    - Still low: the prob_T 0.2 cells (0.91-0.93). The mean estimate there sits about 0.12 above the per-replicate
+      truth (0.591 vs 0.472). That is the default horizon's bias at unequal allocation, which also shows at the null
+      (v1.1.0-TODO-263: with tau fixed inside both arms' support the bias goes away). So those cells may still fail in
+      the next campaign. The other cause is recorded here, as the Done-when allows.
+    - Left: the next campaign (pinned after this is committed) must show the n = 50 prob_T 0.5 RMST non-null cells
+      passing.
+
+<a id="todo-216"></a>
+
+- [ ] TODO-216 (added 2026-12-01, agent; found by the v1.0.7-TODO-10 triage of v1.1.0-TODO-159): **`InferenceOrdinalCloglogRegr`:
+  the parametric-bootstrap estimate and CI were negated, and `compute_param_bootstrap_pval(delta)` tested `-delta`.**
+  - Cause: `extract_param_bootstrap_estimate_coef()` (`R/EDI/R/inference_ext_param_bootstrap_estimate.R`) reads the
+    treatment entry of the kernel's `params`. The cloglog kernel stores slopes with the opposite sign to
+    `compute_estimate()` (which returns `-b_native`; `simulate_under_lik_null()` already flips them). So
+    `compute_param_bootstrap_estimate()`, `compute_param_bootstrap_confidence_interval()` and the reflection
+    p-value were all on the native scale.
+  - Repro: calibration ordinal DGP, n = 200, effect 0.4, `~.`. The estimate is +0.108 and the asymptotic CI
+    [-0.25, 0.47]. The parametric-bootstrap estimate came back as -0.110 and its CI as [-0.46, 0.25], and the p-value
+    was 0.23 at delta = estimate and 0.99 at delta = -estimate. At delta = 0 the reflection is symmetric, so null
+    p-values (and the calibration size cells) were never affected.
+  - Fixed 2026-12-01 (uncommitted, R only): the cloglog class overrides `extract_param_bootstrap_estimate_coef()` to
+    negate. Every caller indexes the treatment column, and cloglog's `simulate_under_lik_null()` ignores its `delta`
+    argument, so this one flip is enough. With the fix applied to the installed EDI at runtime (`R6 $set`), the same
+    data give estimate 0.123, CI [-0.25, 0.46], p(estimate) = 0.98, p(-estimate) = 0.29 and p(0) = 0.51.
+    - Regression test: a new case in `R/EDI/tests/testthat/test-cloglog-parametric-bootstrap-native-sign.R`. It
+      fails 5 expectations on the installed build and passes 14/14 with the patched method.
+    - NEWS bullet under "Bootstrap, jackknife and other resampling". Rd is not affected: the comment is in the
+      private list, not roxygen.
+  - Sweep: I ran every class with `supports_param_bootstrap_estimate()` on Bernoulli, n = 200, effect 0.5, `~.`,
+    B = 99. Of 25 classes, 22 returned an estimate and 3 returned NA (ZeroInflatedPoisson, HurdlePoisson,
+    StratCoxPH). Cloglog was the only sign flip.
+    - Not yet explained: `InferenceSurvivalDepCensTransformRegr` gave a parametric-bootstrap estimate of 0.48 against
+      0.64, about 0.9 SE, with p(estimate) = 0.38. It could be real small-sample bias or a scale mismatch; check it on
+      several datasets.
+  - Done when: the regression test passes on a build with the fix (it needs no compile, so the next user install
+    covers it).
