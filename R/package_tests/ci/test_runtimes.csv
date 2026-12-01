@@ -116,6 +116,7 @@ R/package_tests/testthat_bulk/test-calibration-covariate-balance.R,correctness,1
 R/package_tests/testthat_bulk/test-calibration-dead-shards-halve-replicates-and-extend-timeout.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-calibration-failure-triage-drafts.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-calibration-gate-regime-levels.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-calibration-horizon-dependent-truth-per-replicate.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-calibration-kk-clmm-score-randomization-procedure.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-calibration-measured-costs-and-folded-leftovers.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-calibration-readme-pages.R,correctness,120,bootstrap
@@ -1578,6 +1579,7 @@ R/EDI/tests/testthat/test-hurdle-negbin-poisson-limit-information.R,coverage,30,
 R/EDI/tests/testthat/test-hurdle-negbin-poisson-limit-warm-start-dropped.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-hurdle-poisson-glmm-buffer-reuse.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-hurdle-poisson-glmm-log1p-fast-path.R,coverage,1,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-hurdle-poisson-wald-sandwich-se-when-hurdle-part-separated.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-ibcrd-tie-rounding-redraw-count.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-incid-cmh-extended-robins-migration-golden.R,coverage,2.5,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-incid-kk-cond-logit-glmm-null-refit-divergence.R,coverage,30,bootstrap
@@ -1962,6 +1964,7 @@ R/package_tests/testthat_bulk/test-calibration-covariate-balance.R,coverage,240,
 R/package_tests/testthat_bulk/test-calibration-dead-shards-halve-replicates-and-extend-timeout.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-calibration-failure-triage-drafts.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-calibration-gate-regime-levels.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-calibration-horizon-dependent-truth-per-replicate.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-calibration-kk-clmm-score-randomization-procedure.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-calibration-measured-costs-and-folded-leftovers.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-calibration-readme-pages.R,coverage,240,bootstrap
