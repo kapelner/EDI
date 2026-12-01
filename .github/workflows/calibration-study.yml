@@ -89,6 +89,11 @@ jobs:
       sha: ${{ steps.campaign.outputs.sha }}
       new: ${{ steps.campaign.outputs.new }}
     steps:
+      # apt retries (2026-11-30): on 2026-11-29 08:28-08:57 UTC security.ubuntu.com timed out ("Could not wait for
+      # server fd") and failed 8 shards inside setup-r / pak sysreqs, which run apt with no retries. This config file
+      # makes every later apt call in the job (ours, setup-r's, pak's) retry each fetch with backoff.
+      - name: Make apt retry a flaky mirror
+        run: printf '%s\n' 'Acquire::Retries "10";' 'Acquire::http::Timeout "60";' 'Acquire::https::Timeout "60";' | sudo tee /etc/apt/apt.conf.d/80-ci-retries
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -146,6 +151,11 @@ jobs:
     env:
       EDI_PORTABLE: 1
     steps:
+      # apt retries (2026-11-30): on 2026-11-29 08:28-08:57 UTC security.ubuntu.com timed out ("Could not wait for
+      # server fd") and failed 8 shards inside setup-r / pak sysreqs, which run apt with no retries. This config file
+      # makes every later apt call in the job (ours, setup-r's, pak's) retry each fetch with backoff.
+      - name: Make apt retry a flaky mirror
+        run: printf '%s\n' 'Acquire::Retries "10";' 'Acquire::http::Timeout "60";' 'Acquire::https::Timeout "60";' | sudo tee /etc/apt/apt.conf.d/80-ci-retries
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.plan.outputs.sha }}
@@ -239,6 +249,11 @@ jobs:
       OMP_NUM_THREADS: 1
       C: ${{ needs.plan.outputs.campaign }}
     steps:
+      # apt retries (2026-11-30): on 2026-11-29 08:28-08:57 UTC security.ubuntu.com timed out ("Could not wait for
+      # server fd") and failed 8 shards inside setup-r / pak sysreqs, which run apt with no retries. This config file
+      # makes every later apt call in the job (ours, setup-r's, pak's) retry each fetch with backoff.
+      - name: Make apt retry a flaky mirror
+        run: printf '%s\n' 'Acquire::Retries "10";' 'Acquire::http::Timeout "60";' 'Acquire::https::Timeout "60";' | sudo tee /etc/apt/apt.conf.d/80-ci-retries
       # The roster script: the campaign's pinned commit (it enumerates the classes of the EDI the shards simulate).
       - uses: actions/checkout@v7
         with:
@@ -371,6 +386,11 @@ jobs:
       MKL_NUM_THREADS: 1
       OPENBLAS_NUM_THREADS: 1
     steps:
+      # apt retries (2026-11-30): on 2026-11-29 08:28-08:57 UTC security.ubuntu.com timed out ("Could not wait for
+      # server fd") and failed 8 shards inside setup-r / pak sysreqs, which run apt with no retries. This config file
+      # makes every later apt call in the job (ours, setup-r's, pak's) retry each fetch with backoff.
+      - name: Make apt retry a flaky mirror
+        run: printf '%s\n' 'Acquire::Retries "10";' 'Acquire::http::Timeout "60";' 'Acquire::https::Timeout "60";' | sudo tee /etc/apt/apt.conf.d/80-ci-retries
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.plan.outputs.sha }}
@@ -417,8 +437,13 @@ jobs:
           done < .r-runtime/APT_PACKAGES
           if [ -n "$need" ]; then
             echo "installing system packages:$need"
-            sudo apt-get install -y -qq --no-install-recommends $need \
-              || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends $need; }
+            # Up to 3 attempts, 90 s apart, refreshing the index each time (a mirror outage outlasts apt's own retries).
+            for a in 1 2 3; do
+              sudo apt-get install -y -qq --no-install-recommends $need && break
+              [ "$a" = 3 ] && exit 1
+              echo "::warning title=Calibration setup::apt install failed (attempt $a); retrying in 90 s."
+              sleep 90; sudo apt-get update -qq || true
+            done
           fi
           missing="$(find "/opt/R/$ver" "$lib" "$GITHUB_WORKSPACE/.edi-install-scratch" -name '*.so*' -type f -print0 \
             | LD_LIBRARY_PATH="/opt/R/$ver/lib/R/lib" xargs -0 ldd 2>/dev/null | grep 'not found' | sort -u || true)"
@@ -436,12 +461,37 @@ jobs:
       - name: Fall back to the normal setup
         if: steps.fastr.outputs.ok != 'true'
         run: echo "::warning title=Calibration setup::no usable cached R runtime (cache hit '${{ steps.rt.outputs.cache-hit }}'); running setup-r and setup-r-dependencies."
-      - uses: r-lib/actions/setup-r@v2
+      # setup-r and setup-r-dependencies get one more attempt after 3 minutes if apt (or the package mirror) is down:
+      # the 2026-11-29 outage failed 8 shards here. Only the second attempt's failure fails the job.
+      - id: setupr
+        uses: r-lib/actions/setup-r@v2
         if: steps.fastr.outputs.ok != 'true'
+        continue-on-error: true
         with:
           use-public-rspm: true
-      - uses: r-lib/actions/setup-r-dependencies@v2
+      - name: Wait before retrying setup-r
+        if: steps.setupr.outcome == 'failure'
+        run: |
+          echo "::warning title=Calibration setup::setup-r failed (apt or mirror outage?); retrying in 3 minutes."
+          sleep 180; sudo apt-get update -qq || true
+      - uses: r-lib/actions/setup-r@v2
+        if: steps.setupr.outcome == 'failure'
+        with:
+          use-public-rspm: true
+      - id: setuprdeps
+        uses: r-lib/actions/setup-r-dependencies@v2
         if: steps.fastr.outputs.ok != 'true'
+        continue-on-error: true
+        with:
+          working-directory: R/EDI
+          dependencies: '"all"'
+      - name: Wait before retrying setup-r-dependencies
+        if: steps.setuprdeps.outcome == 'failure'
+        run: |
+          echo "::warning title=Calibration setup::setup-r-dependencies failed (apt or mirror outage?); retrying in 3 minutes."
+          sleep 180; sudo apt-get update -qq || true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        if: steps.setuprdeps.outcome == 'failure'
         with:
           working-directory: R/EDI
           dependencies: '"all"'
@@ -509,6 +559,11 @@ jobs:
       OMP_NUM_THREADS: 1
       C: ${{ needs.plan.outputs.campaign }}
     steps:
+      # apt retries (2026-11-30): on 2026-11-29 08:28-08:57 UTC security.ubuntu.com timed out ("Could not wait for
+      # server fd") and failed 8 shards inside setup-r / pak sysreqs, which run apt with no retries. This config file
+      # makes every later apt call in the job (ours, setup-r's, pak's) retry each fetch with backoff.
+      - name: Make apt retry a flaky mirror
+        run: printf '%s\n' 'Acquire::Retries "10";' 'Acquire::http::Timeout "60";' 'Acquire::https::Timeout "60";' | sudo tee /etc/apt/apt.conf.d/80-ci-retries
       - name: Does the campaign need a balance backfill?
         id: need
         run: |
@@ -617,6 +672,11 @@ jobs:
       # The campaign's own acceptance list (see the comment above this job), from the `pinned` checkout.
       ACCEPTED: pinned/R/package_tests/calibration/calibration_study_accepted.csv
     steps:
+      # apt retries (2026-11-30): on 2026-11-29 08:28-08:57 UTC security.ubuntu.com timed out ("Could not wait for
+      # server fd") and failed 8 shards inside setup-r / pak sysreqs, which run apt with no retries. This config file
+      # makes every later apt call in the job (ours, setup-r's, pak's) retry each fetch with backoff.
+      - name: Make apt retry a flaky mirror
+        run: printf '%s\n' 'Acquire::Retries "10";' 'Acquire::http::Timeout "60";' 'Acquire::https::Timeout "60";' | sudo tee /etc/apt/apt.conf.d/80-ci-retries
       # Analysis scripts and the registry: this run's own commit.
       - uses: actions/checkout@v7
         with:

@@ -94,6 +94,7 @@ InferenceCountQuasiPoisson = define_inference_class(
 		#'   transform of the same cached fit (no refit). Rank-deficient covariate
 		#'   columns are dropped before fitting.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			estimand = self$get_estimand()
@@ -133,6 +134,7 @@ InferenceCountQuasiPoisson = define_inference_class(
 		#'   coefficient, whatever the active estimand (it is not estimand-aware).
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip the dispersion-correction computation.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
 			attempt = private$fit_with_hardened_qr_column_dropping(
@@ -202,6 +204,7 @@ InferenceCountQuasiPoisson = define_inference_class(
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
 		#'   asymptotic confidence-interval contract this delegates to.
 		#' @param alpha Significance level. Default 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			self$compute_estimate(estimate_only = FALSE)
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
@@ -214,6 +217,7 @@ InferenceCountQuasiPoisson = define_inference_class(
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
 		#'   asymptotic two-sided p-value contract this delegates to.
 		#' @param delta Null treatment effect value.
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			self$compute_estimate(estimate_only = FALSE)
 			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)

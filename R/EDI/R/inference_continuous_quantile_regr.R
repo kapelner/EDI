@@ -292,6 +292,9 @@ InferenceContinQuantileRegr = define_inference_class(
 		#'   if the reduced design has no usable treatment column or too few
 		#'   residual degrees of freedom.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @return The treatment-effect point estimate, a numeric scalar on this class's estimand
+		#'   scale (see the class description), or \code{NA_real_} when it cannot be estimated. The value is
+		#'   cached on the object for the other inference methods.
 		compute_estimate = function(estimate_only = FALSE){
 			quantile_regr_estimate(private, estimate_only, self = self)
 		},
@@ -305,6 +308,7 @@ InferenceContinQuantileRegr = define_inference_class(
 		#'   reusing a cached rank-reduction from a prior warm-started fit.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			private$compute_quantile_estimate_with_bootstrap_weights(subject_or_block_weights, estimate_only = estimate_only)
 		},
@@ -317,6 +321,7 @@ InferenceContinQuantileRegr = define_inference_class(
 		#'   asymptotic confidence-interval contract this delegates to.
 		#' @param alpha The confidence level in the computed confidence
 		#'   interval is 1 - \code{alpha}. The default is 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			quantile_regr_wald_ci(private, alpha, self = self)
 		},
@@ -327,6 +332,7 @@ InferenceContinQuantileRegr = define_inference_class(
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
 		#'   asymptotic two-sided p-value contract this delegates to.
 		#' @param delta The null difference to test against. Default is zero.
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			quantile_regr_wald_pval(private, delta, self = self)
 		}

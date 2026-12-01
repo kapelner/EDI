@@ -24,6 +24,9 @@ InferenceIncidKKGCompAbstract = R6::R6Class("InferenceIncidKKGCompAbstract",
 		#'   logistic working model and standardizing predicted all-treated and
 		#'   all-control risks over the empirical covariate distribution.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @return The g-computation treatment effect, a numeric scalar: the standardized risk difference for
+		#'   the risk-difference class and the standardized risk ratio for the risk-ratio class, or
+		#'   \code{NA_real_} when the working model cannot be fit. The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			private$get_effect_estimate()
@@ -83,6 +86,11 @@ InferenceIncidKKGCompAbstract = R6::R6Class("InferenceIncidKKGCompAbstract",
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for shared interval
 		#'   semantics.
 		#' @param alpha The significance level (default 0.05).
+		#' @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
+		#'   Wald confidence interval (names are the percentiles, e.g. \code{\"2.5\%\"} and
+		#'   \code{\"97.5\%\"}), on the risk-difference scale or, for the risk-ratio class, the risk-ratio
+		#'   scale (a delta-method interval exponentiated from the log scale). The bounds are \code{NA}
+		#'   when the standard error cannot be computed.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
@@ -95,18 +103,28 @@ InferenceIncidKKGCompAbstract = R6::R6Class("InferenceIncidKKGCompAbstract",
 		#'   delta-method standard error. See
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param delta The null treatment effect on the estimand's own scale. Defaults to 0 for RD and 1 for RR.
+		#' @return A numeric scalar two-sided Wald p-value in \eqn{[0, 1]} for the null that the effect equals
+		#'   \code{delta} (the default \code{NULL} tests no effect: 0 for a risk difference, 1 for a risk
+		#'   ratio), or \code{NA_real_} when the standard error cannot be computed.
 		compute_asymp_two_sided_pval = function(delta = NULL){
 			private$shared(estimate_only = FALSE)
 			private$compute_effect_pvalue(delta)
 		},
 		#' @description Compute Wald two sided pval for treatment effect.
 		#' @param delta The null treatment effect. Defaults to 0 for RD and 1 for RR.
+		#' @return A numeric scalar two-sided Wald p-value in \eqn{[0, 1]} for the null that the effect equals
+		#'   \code{delta} (the default \code{NULL} tests no effect: 0 for a risk difference, 1 for a risk
+		#'   ratio), or \code{NA_real_} when the standard error cannot be computed.
 		compute_wald_two_sided_pval = function(delta = NULL){
 			private$shared(estimate_only = FALSE)
 			private$compute_effect_pvalue(delta)
 		},
 		#' @description Compute Wald confidence interval.
 		#' @param alpha The significance level (default 0.05).
+		#' @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
+		#'   Wald confidence interval (names are the percentiles, e.g. \code{\"2.5\%\"} and
+		#'   \code{\"97.5\%\"}), on the risk-difference scale or, for the risk-ratio class, the risk-ratio
+		#'   scale. The bounds are \code{NA} when the standard error cannot be computed.
 		compute_wald_confidence_interval = function(alpha = 0.05){
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)

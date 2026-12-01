@@ -73,6 +73,7 @@ InferenceCountRobustPoisson = define_inference_class(
 		#'   for the sandwich-variance model). Rank-deficient covariate columns are
 		#'   dropped before fitting.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			robust_poisson_warn_point_fit_drop(self, private)
@@ -92,6 +93,7 @@ InferenceCountRobustPoisson = define_inference_class(
 		#'   SE and left them NA on the large majority of calls).
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip the sandwich-variance computation.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
 			attempt = private$fit_with_hardened_qr_column_dropping(
@@ -162,6 +164,7 @@ InferenceCountRobustPoisson = define_inference_class(
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
 		#'   asymptotic confidence-interval contract this delegates to.
 		#' @param alpha Significance level. Default 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			private$shared(estimate_only = FALSE)
 			robust_poisson_warn_point_fit_drop(self, private)
@@ -173,6 +176,7 @@ InferenceCountRobustPoisson = define_inference_class(
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
 		#'   asymptotic two-sided p-value contract this delegates to.
 		#' @param delta Null treatment effect value.
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			private$shared(estimate_only = FALSE)
 			robust_poisson_warn_point_fit_drop(self, private)
@@ -347,10 +351,25 @@ robust_poisson_point_fit_design = function(private, X_full = private$build_desig
 	X_full[, cols, drop = FALSE]
 }
 
+# DECISION-v1.0.7-TODO-183b: TRUE when a Poisson fit sits on the zero-rate boundary,
+# i.e. some fitted mean is below 1e-8 times the mean count. When a covariate pattern has
+# no events the MLE is at infinity, yet IRLS stops there and reports convergence with
+# fitted rates ~0 (`laryngoscope`: an 11-column fit with intercept 70). Checking the fitted
+# means rather than |coef| does not depend on the covariates' units.
+robust_poisson_fit_on_zero_rate_boundary = function(private, b, X_fit, rel_tol = 1e-8) {
+	b = suppressWarnings(as.numeric(b))
+	if (length(b) != ncol(X_fit)) return(TRUE)
+	b[is.na(b)] = 0
+	mu = exp(as.numeric(X_fit %*% b))
+	y_bar = mean(as.numeric(private$y), na.rm = TRUE)
+	if (!is.finite(y_bar) || y_bar <= 0 || !all(is.finite(mu))) return(TRUE)
+	min(mu) < rel_tol * y_bar
+}
+
 # DECISION-v1.0.7-TODO-183: the hardened column-drop refit of the point fit. Runs
 # fit_with_hardened_qr_column_dropping() (the weighted refit's routine; required columns
 # intercept and treatment) on the unweighted fit; a candidate is accepted when its treatment
-# coefficient is finite and no coefficient sits on the separation boundary. On success records the kept columns and
+# coefficient is finite and no fitted mean sits on the zero-rate boundary. On success records the kept columns and
 # the dropped covariates (beyond the QR-rank set), resets the index-keyed reduced-design
 # caches (they were built for the full width), and returns the fit; NULL when even the
 # treatment-only fit fails (the NA keeps its recorded reason).
@@ -365,13 +384,14 @@ robust_poisson_hardened_point_refit = function(self, private, X_full, estimate_o
 		X_full = X_full,
 		required_cols = c(1L, 2L),
 		fit_fun = function(X_fit) private$fit_count_model_with_var(X_fit, estimate_only = estimate_only, reduce = FALSE),
-		# A converged fit still on the separation boundary (a coefficient beyond
-		# POISSON_WARM_START_COEF_EDGE, fitted rates ~0) is no estimate either: keep dropping.
+		# A converged fit still on the zero-rate boundary (some fitted mean ~0) is no
+		# estimate either: keep dropping (DECISION-v1.0.7-TODO-183b).
 		fit_ok = function(mod, X_fit, keep) !is.null(mod) && length(mod$b) >= 2L && is.finite(mod$b[2L]) &&
-			!edi_poisson_warm_start_on_boundary(mod$b)
+			!robust_poisson_fit_on_zero_rate_boundary(private, mod$b, X_fit)
 	)
 	fit = attempt$fit
-	if (is.null(fit) || !(length(fit$b) >= 2L && is.finite(fit$b[2L])) || edi_poisson_warm_start_on_boundary(fit$b)) return(NULL)
+	if (is.null(fit) || !(length(fit$b) >= 2L && is.finite(fit$b[2L])) ||
+	    robust_poisson_fit_on_zero_rate_boundary(private, fit$b, attempt$X)) return(NULL)
 	kept = colnames(attempt$X)
 	private$point_fit_cols = kept
 	private$point_fit_dropped = setdiff(rank_cols, kept)

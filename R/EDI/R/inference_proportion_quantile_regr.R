@@ -106,6 +106,8 @@ InferencePropQuantileRegr = define_inference_class(
 		#'   \code{NA_real_} if the reduced design matrix is degenerate (fewer usable rows
 		#'   than columns) or the \pkg{quantreg} fit fails/errors.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @return The treatment log-odds-ratio shift \eqn{\hat\beta_T} at quantile \code{tau}, a numeric scalar, or \code{NA_real_} when the design matrix is degenerate or the
+		#'   \pkg{quantreg} fit fails. The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
 			quantile_regr_estimate(private, estimate_only, self)
 		},
@@ -121,6 +123,7 @@ InferencePropQuantileRegr = define_inference_class(
 		#'   \code{compute_estimate}.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @return The reweighted treatment log-odds-ratio shift, a numeric scalar, or \code{NA_real_} under the same conditions as \code{compute_estimate()}.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			private$compute_quantile_estimate_with_bootstrap_weights(subject_or_block_weights, estimate_only = estimate_only)
 		},
@@ -128,12 +131,14 @@ InferencePropQuantileRegr = define_inference_class(
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param alpha The confidence level in the computed confidence
 		#'   interval is 1 - \code{alpha}. The default is 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			quantile_regr_wald_ci(private, alpha, self)
 		},
 		#' @description Uses the shared asymptotic two-sided p-value contract; see
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param delta The null difference to test against. Default is zero.
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			quantile_regr_wald_pval(private, delta, self)
 		}

@@ -3,16 +3,6 @@
 \name{InferenceIncidModifiedPoisson}
 \alias{InferenceIncidModifiedPoisson}
 \title{Modified Poisson Regression Inference for Incidence Responses}
-\value{
-When \code{debug = FALSE} (default), a numeric vector of length \code{r}. When
-  \code{debug = TRUE}, a list with: \code{values}, \code{errors} (list of character
-  vectors, one per iteration), \code{warnings} (list of character vectors, one per
-  iteration), \code{num_errors}, \code{num_warnings},
-  \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
-  \code{prop_illegal_values}.
-
-A single logical.
-}
 \description{
 Fits Zou's (2004) modified Poisson regression for binary (incidence)
 responses: \eqn{\log E[Y_i \mid w_i, x_i] = \beta_0 + \beta_T w_i +
@@ -51,23 +41,6 @@ or fitted linear predictors (checked via
 \code{private$is_modified_poisson_fit_reasonable()}, capped by
 \code{max_abs_reasonable_coef}/\code{max_abs_reasonable_linear_predictor})
 are cached as nonestimable rather than returned.
-
-Computes the randomization distribution of the treatment effect estimate under the sharp null.
-
-Whether \code{compute_rand_two_sided_pval()} is actually
-  usable on this instance right now -- \code{FALSE} exactly when it
-  would \code{stop()}: an \code{incidence}-response instance with no
-  custom randomization statistic and a design not eligible for
-  design-randomization-based incidence inference (see
-  \code{private$should_use_design_randomization_for_incidence()}).
-  \code{TRUE} for every other case, including every non-incidence
-  response type. Public, self-contained (only reads already-set
-  instance state, no side effects), so \code{InferenceSuite} can
-  check this before attempting the sentinel instead of relying on
-  the \code{stop()} being silently swallowed into a \code{pval = NA}
-  "ok" row -- the single source of truth for both this check and
-  \code{compute_rand_two_sided_pval()}'s own guard, so the two can
-  never drift apart.
 }
 \section{Subsampling and m-out-of-n}{
 
@@ -388,10 +361,30 @@ values. Runs serially. Default \code{FALSE}.}
 \if{html}{\out{<a id="method-InferenceIncidModifiedPoisson-supports_rand_pval_for_incidence"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidModifiedPoisson-supports_rand_pval_for_incidence}{}}}
 \subsection{\code{InferenceIncidModifiedPoisson$supports_rand_pval_for_incidence()}}{
+  Whether \code{compute_rand_two_sided_pval()} is actually
+  usable on this instance right now -- \code{FALSE} exactly when it
+  would \code{stop()}: an \code{incidence}-response instance with no
+  custom randomization statistic and a design not eligible for
+  design-randomization-based incidence inference (see
+  \code{private$should_use_design_randomization_for_incidence()}).
+  \code{TRUE} for every other case, including every non-incidence
+  response type. Public, self-contained (only reads already-set
+  instance state, no side effects), so \code{InferenceSuite} can
+  check this before attempting the sentinel instead of relying on
+  the \code{stop()} being silently swallowed into a \code{pval = NA}
+  "ok" row -- the single source of truth for both this check and
+  \code{compute_rand_two_sided_pval()}'s own guard, so the two can
+  never drift apart.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidModifiedPoisson$supports_rand_pval_for_incidence()}
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A single logical: \code{FALSE} exactly when \code{compute_rand_two_sided_pval()} would raise
+  an error for this instance (an incidence response on a design with no randomization basis
+  for incidence inference and no custom randomization statistic), \code{TRUE} otherwise.
+  Always \code{TRUE} for a non-incidence response.
   }
 }
 
@@ -458,6 +451,10 @@ paths.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The log risk ratio \eqn{\hat\beta_T} from the modified Poisson fit, a numeric scalar, or \code{NA_real_} when the fit is not estimable.
+  The value is cached on the object.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -482,6 +479,12 @@ paths.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -503,6 +506,11 @@ paths.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -517,6 +525,9 @@ paths.}
   same QR column-dropping hardening and fit-reasonableness check as
   \code{compute_estimate()}; a hardened-but-still-unreasonable fit is
   cached as nonestimable and returns \code{NA}.
+
+
+  Computes the randomization distribution of the treatment effect estimate under the sharp null.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidModifiedPoisson$compute_estimate_with_bootstrap_weights(
@@ -532,8 +543,23 @@ paths.}
       \item{\code{estimate_only}}{If TRUE, skip the weighted robust/sandwich
 variance calculation. Otherwise, cache a weighted HC0 standard error
 for studentized Bayesian-bootstrap inference.}
+      \item{\code{r}}{Number of randomization vectors. Default 501.}
+      \item{\code{delta}}{The null difference. Default 0.}
+      \item{\code{transform_responses}}{Type of transformation. Default "none".}
+      \item{\code{show_progress}}{Show progress bar. Default TRUE.}
+      \item{\code{permutations}}{Pre-computed permutations. Default NULL.}
+      \item{\code{debug}}{If \code{TRUE}, return a list with the distribution values and
+per-iteration diagnostics including error messages, warning messages, counts of each,
+and summary proportions for iterations with errors, warnings, and illegal (non-finite)
+values. Runs serially. Default \code{FALSE}.}
+      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
+  when the weighted fit fails.
   }
 }
 

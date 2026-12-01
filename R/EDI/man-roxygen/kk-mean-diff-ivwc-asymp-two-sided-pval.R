@@ -13,5 +13,3 @@
 #' @param delta   The null difference to test against. To test for any treatment effect at all,
 #'   set this to zero (the default).
 #'
-#' @return  The approximate frequentist p-value
-#'

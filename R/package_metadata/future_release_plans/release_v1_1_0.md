@@ -2476,9 +2476,9 @@ ticked in their **owning plans**; this list is the release index.
     `man-roxygen/` template per method (`@return` text, used with `@template`), like the existing
     `rand-compute-rand-two-sided-pval-params.R`, plus a hand-written `@return` where a class differs (e.g. an
     estimate on another scale, or `NA` cases).
-  - Gap 2, no examples: 16 exported classes have no `\examples{}`. Five are legacy IVWC classes, which get no public
-    example by the owner's rule, and `InferenceRandCustom` is outside the quoted 88 classes; the other 10 need
-    one: InferenceIncidKKCondLogitOneLik, InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik,
+  - Gap 2, no examples: 16 exported classes have no `\examples{}`. Four are legacy IVWC classes, which get no public
+    example by the owner's rule, and `InferenceRandCustom` is outside the quoted 88 classes; the other 11 need
+    one: InferencePropKKGLMM, InferenceIncidKKCondLogitOneLik, InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik,
     InferenceSurvivalGLMMWeibullFrailtyNormalOneLik, InferenceCountKKHurdlePoissonOneLik,
     InferenceCountKKCondPoissonOneLik, InferenceContinKKRobustRegrOneLik, InferenceSurvivalKKStratCoxPHOneLik,
     InferenceOrdinalPartialProportionalOddsRegr, InferenceOrdinalStereotypeLogitRegr, InferenceOrdinalCloglogRegr.
@@ -2489,7 +2489,7 @@ ticked in their **owning plans**; this list is the release index.
     IVWC classes and `InferenceRandCustom` has an `\examples{}` section.
   - Not in scope: whether the vignettes still match the API (needs the vignette code run; separate pass), and the 24
     internal public methods with no page (DECISION-v1.1.0-TODO-272f).
-  - Done when: both counts are 0 (Returns over non-`clone` sections; examples over the 10 classes), the guard test
+  - Done when: both counts are 0 (Returns over non-`clone` sections; examples over the 11 classes), the guard test
     passes, and `R CMD check` runs the new examples without error or NOTE.
 
 - [ ] ~~TODO-192~~ **→ moved 2026-11-10 to `release_v1_0_7.md → TODO-9`** (owner approval of the v1.0.6 triage): Realistic proportion data for `tune_EDI_for_this_machine()`.

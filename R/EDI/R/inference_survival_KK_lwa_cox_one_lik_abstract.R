@@ -59,6 +59,7 @@ KKLWACoxOneLikPartialLikelihoodSource = list(
 		#' @description Returns the model-specific combined-likelihood treatment estimate; see
 		#'   \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared_combined_likelihood(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -69,6 +70,7 @@ KKLWACoxOneLikPartialLikelihoodSource = list(
 		#'   bootstrap weights.
 		#' @param estimate_only If \code{TRUE}, compute only the weighted point
 		#'   estimate.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			if (weights_are_effectively_constant(row_weights)) {
@@ -100,11 +102,13 @@ KKLWACoxOneLikPartialLikelihoodSource = list(
 		},
 		#' @description Compute an asymptotic confidence interval.
 		#' @param alpha Significance level.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			edi_stacked_likelihood_ci(private, alpha, private$shared_combined_likelihood(estimate_only = FALSE))
 		},
 		#' @description Compute an asymptotic two-sided p-value.
 		#' @param delta Null treatment effect value.
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)

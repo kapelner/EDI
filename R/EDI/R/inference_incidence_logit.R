@@ -47,6 +47,7 @@ IncidenceLogisticLikelihoodSource = list(
 		#'   as nonestimable and returns \code{NA}.
 		#' @param subject_or_block_weights Row weights for the bootstrap sample.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			X_full = private$build_design_matrix()
@@ -597,6 +598,7 @@ InferenceIncidLogRegr = define_inference_class(
 		#' @param estimate_only If TRUE, skip standard-error computation and
 		#'   cache only the point estimate; used by randomization and
 		#'   bootstrap resampling paths.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			# v1.0.6-TODO-63: warn (once per object, never inside resampling)
@@ -642,6 +644,7 @@ InferenceIncidLogRegr = define_inference_class(
 		#'   estimand-aware cache is always current regardless of call order.
 		#' @param alpha Two-sided miscoverage rate; the returned interval
 		#'   targets \code{1 - alpha} coverage.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			self$compute_estimate(estimate_only = FALSE)
 			if (private$testing_type == "wald") {
@@ -658,6 +661,7 @@ InferenceIncidLogRegr = define_inference_class(
 		#' @param delta Null treatment-effect value under the current estimand
 		#'   (conditional log-odds-ratio, or marginal risk difference/
 		#'   log-risk-ratio).
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			self$compute_estimate(estimate_only = FALSE)
 			if (private$testing_type == "wald") {

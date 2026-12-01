@@ -399,6 +399,12 @@ The treatment is always included, so \code{~ 1} fits the hurdle
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -421,6 +427,11 @@ The treatment is always included, so \code{~ 1} fits the hurdle
       \item{\code{delta}}{The null treatment effect (default 0).}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
   }
 }
 
@@ -446,6 +457,11 @@ The treatment is always included, so \code{~ 1} fits the hurdle
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment-effect point estimate, a numeric scalar on this class's estimand
+  scale (see Details), or \code{NA_real_} when it cannot be estimated. The value is
+  cached on the object for the other inference methods.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -468,6 +484,11 @@ The treatment is always included, so \code{~ 1} fits the hurdle
       \item{\code{delta}}{The null treatment effect (default 0).}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
   }
 }
 
@@ -492,6 +513,12 @@ The treatment is always included, so \code{~ 1} fits the hurdle
       \item{\code{alpha}}{The significance level (default 0.05).}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
   }
 }
 
@@ -527,6 +554,13 @@ The treatment is always included, so \code{~ 1} fits the hurdle
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The reweighted treatment log-rate-ratio estimate from the count submodel, a numeric
+  scalar, or \code{NA_real_} when the weighted design is unusable, the count treatment effect is not
+  identified or has no finite maximum-likelihood value, or the weighted \pkg{glmmTMB} fit fails (the
+  reason is cached as nonestimable). Errors if \pkg{glmmTMB} is not installed. No standard error is
+  computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -546,6 +580,11 @@ The treatment is always included, so \code{~ 1} fits the hurdle
       \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Always \code{NA_real_}: the hurdle negative-binomial class does not support the
+  jackknife estimate because delete-one refits are unstable. Calling it signals a warning of class
+  \code{edi_unsupported_procedure}.
   }
 }
 
@@ -569,6 +608,11 @@ The treatment is always included, so \code{~ 1} fits the hurdle
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    Always \code{NA_real_}: the hurdle negative-binomial class does not support the
+  jackknife bias estimate because delete-one refits are unstable. Calling it signals a warning of class
+  \code{edi_unsupported_procedure}.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -590,6 +634,11 @@ The treatment is always included, so \code{~ 1} fits the hurdle
       \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Always \code{NA_real_}: the hurdle negative-binomial class does not support the
+  jackknife standard error because delete-one refits are unstable. Calling it signals a warning of class
+  \code{edi_unsupported_procedure}.
   }
 }
 
@@ -615,6 +664,11 @@ The treatment is always included, so \code{~ 1} fits the hurdle
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    Always \code{NA_real_}: the hurdle negative-binomial class does not support the
+  jackknife Wald p-value because delete-one refits are unstable. Calling it signals a warning of class
+  \code{edi_unsupported_procedure}.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -638,6 +692,12 @@ The treatment is always included, so \code{~ 1} fits the hurdle
       \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Always a named numeric vector of length 2 with both bounds \code{NA_real_} (names are the
+  percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}): the hurdle negative-binomial class does not
+  support the jackknife-Wald interval. Calling it signals a warning of class
+  \code{edi_unsupported_procedure}.
   }
 }
 

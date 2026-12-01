@@ -12,4 +12,7 @@
 #'   "ok" row -- the single source of truth for both this check and
 #'   \code{compute_rand_two_sided_pval()}'s own guard, so the two can
 #'   never drift apart.
-#' @return A single logical.
+#' @return A single logical: \code{FALSE} exactly when \code{compute_rand_two_sided_pval()} would raise
+#'   an error for this instance (an incidence response on a design with no randomization basis
+#'   for incidence inference and no custom randomization statistic), \code{TRUE} otherwise.
+#'   Always \code{TRUE} for a non-incidence response.

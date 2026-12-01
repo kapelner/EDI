@@ -212,6 +212,11 @@ Monte Carlo randomization p-value (see \code{[PhipsonSmyth2010]}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A list with one element, \code{estimate}: the custom randomization statistic evaluated on the
+  observed data (a numeric scalar). A non-finite value triggers a warning, and the estimate,
+  p-value and interval are then \code{NA}.
+  }
 }
 
 \if{html}{\out{<hr>}}

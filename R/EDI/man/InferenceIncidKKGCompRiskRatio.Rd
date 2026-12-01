@@ -3,16 +3,6 @@
 \name{InferenceIncidKKGCompRiskRatio}
 \alias{InferenceIncidKKGCompRiskRatio}
 \title{G-Computation Risk-Ratio Inference for KK Designs with Binary Responses}
-\value{
-When \code{debug = FALSE} (default), a numeric vector of length \code{r}. When
-  \code{debug = TRUE}, a list with: \code{values}, \code{errors} (list of character
-  vectors, one per iteration), \code{warnings} (list of character vectors, one per
-  iteration), \code{num_errors}, \code{num_warnings},
-  \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
-  \code{prop_illegal_values}.
-
-A single logical.
-}
 \description{
 Fits the same all-subject logistic working model as
 \code{\link[EDI:InferenceIncidKKGCompRiskDiff]{InferenceIncidKKGCompRiskDiff}}
@@ -26,23 +16,6 @@ and reservoir subjects are treated as singletons when computing the sandwich
 covariance; the delta method is applied on the log-risk-ratio scale to keep
 the reported ratio and its confidence interval positive, then
 back-transformed for reporting.
-
-Computes the randomization distribution of the treatment effect estimate under the sharp null.
-
-Whether \code{compute_rand_two_sided_pval()} is actually
-  usable on this instance right now -- \code{FALSE} exactly when it
-  would \code{stop()}: an \code{incidence}-response instance with no
-  custom randomization statistic and a design not eligible for
-  design-randomization-based incidence inference (see
-  \code{private$should_use_design_randomization_for_incidence()}).
-  \code{TRUE} for every other case, including every non-incidence
-  response type. Public, self-contained (only reads already-set
-  instance state, no side effects), so \code{InferenceSuite} can
-  check this before attempting the sentinel instead of relying on
-  the \code{stop()} being silently swallowed into a \code{pval = NA}
-  "ok" row -- the single source of truth for both this check and
-  \code{compute_rand_two_sided_pval()}'s own guard, so the two can
-  never drift apart.
 }
 \details{
 This estimator has \code{likelihood_tier = "none"}. If the working model
@@ -311,6 +284,7 @@ Robins, J. (1986). A new approach to causal inference in
 \if{html}{\out{<a id="method-InferenceIncidKKGCompRiskRatio-approximate_randomization_distribution_beta_hat_T"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidKKGCompRiskRatio-approximate_randomization_distribution_beta_hat_T}{}}}
 \subsection{\code{InferenceIncidKKGCompRiskRatio$approximate_randomization_distribution_beta_hat_T()}}{
+  Computes the randomization distribution of the treatment effect estimate under the sharp null.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidKKGCompRiskRatio$approximate_randomization_distribution_beta_hat_T(
@@ -340,16 +314,45 @@ values. Runs serially. Default \code{FALSE}.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    When \code{debug = FALSE} (default), a numeric vector of length \code{r} with one treatment-
+  effect estimate per randomization draw on this class's estimand scale; draws whose estimate
+  cannot be computed are \code{NA}. When \code{debug = TRUE}, a list with: \code{values},
+  \code{errors} (list of character vectors, one per iteration), \code{warnings} (list of
+  character vectors, one per iteration), \code{num_errors}, \code{num_warnings},
+  \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
+  \code{prop_illegal_values}.
+  }
 }
 
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidKKGCompRiskRatio-supports_rand_pval_for_incidence"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidKKGCompRiskRatio-supports_rand_pval_for_incidence}{}}}
 \subsection{\code{InferenceIncidKKGCompRiskRatio$supports_rand_pval_for_incidence()}}{
+  Whether \code{compute_rand_two_sided_pval()} is actually
+  usable on this instance right now -- \code{FALSE} exactly when it
+  would \code{stop()}: an \code{incidence}-response instance with no
+  custom randomization statistic and a design not eligible for
+  design-randomization-based incidence inference (see
+  \code{private$should_use_design_randomization_for_incidence()}).
+  \code{TRUE} for every other case, including every non-incidence
+  response type. Public, self-contained (only reads already-set
+  instance state, no side effects), so \code{InferenceSuite} can
+  check this before attempting the sentinel instead of relying on
+  the \code{stop()} being silently swallowed into a \code{pval = NA}
+  "ok" row -- the single source of truth for both this check and
+  \code{compute_rand_two_sided_pval()}'s own guard, so the two can
+  never drift apart.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidKKGCompRiskRatio$supports_rand_pval_for_incidence()}
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A single logical: \code{FALSE} exactly when \code{compute_rand_two_sided_pval()} would raise
+  an error for this instance (an incidence response on a design with no randomization basis
+  for incidence inference and no custom randomization statistic), \code{TRUE} otherwise.
+  Always \code{TRUE} for a non-incidence response.
   }
 }
 

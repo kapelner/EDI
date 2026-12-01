@@ -107,6 +107,18 @@ blocking covariate(s) explicitly as factor covariates. For non-linear models
 block-marginal effect. See \code{DesignFixedBlocking}.
 }
 
+\examples{
+\donttest{
+set.seed(1)
+seq_des = DesignSeqOneByOneBernoulli$new(n = 30, response_type = 'ordinal')
+for (i in 1:30) {
+  seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
+}
+seq_des$add_all_subject_responses(sample(1:4, 30, replace = TRUE))
+inf = InferenceOrdinalPartialProportionalOddsRegr$new(seq_des)
+inf$compute_estimate()
+}
+}
 \references{
 Efron, B., and Hinkley, D. V. (1978). "Assessing the Accuracy
   of the Maximum Likelihood Estimator: Observed Versus Expected Fisher
@@ -352,6 +364,11 @@ bootstrap weights.}
 computes variance components regardless of its value.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
+  when the weighted fit fails.
   }
 }
 

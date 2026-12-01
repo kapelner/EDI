@@ -338,6 +338,13 @@ Cox optimization uses \pkg{survival::coxph.fit}.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
+  \alpha} confidence interval for the log hazard ratio (names are the percentiles, e.g.
+  \code{"2.5\%"} and \code{"97.5\%"}); a Wald interval when \code{get_testing_type()} is
+  \code{"wald"} and a finite standard error is available, otherwise from the configured
+  likelihood-based test. The bounds are \code{NA} when the interval cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -356,6 +363,12 @@ Cox optimization uses \pkg{survival::coxph.fit}.}
       \item{\code{delta}}{Null treatment effect to test against. Default 0.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis that the
+  log hazard ratio equals \code{delta}, from the Wald test when \code{get_testing_type()} is
+  \code{"wald"} and a finite standard error is available and from the configured
+  likelihood-based test otherwise; \code{NA_real_} when it cannot be computed.
   }
 }
 
@@ -382,6 +395,11 @@ bootstrap weights.}
 estimate.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
+  when the weighted fit fails.
   }
 }
 
@@ -416,6 +434,10 @@ estimate.}
       \item{\code{ci_search_control}}{Unused.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Does not return: always raises an error, because randomization confidence intervals
+  are not supported for the stratified Cox model.
   }
 }
 

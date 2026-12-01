@@ -89,6 +89,8 @@ ZeroAugmentedCountLikelihoodSource = list(
 		#'   stable model standard error is unavailable (no bootstrap is substituted). See
 		#'   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}.
 		#' @param alpha The significance level (default 0.05).
+		#' @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), from the procedure chosen with \code{set_testing_type()}. Both bounds are \code{NA} when the model standard error is unavailable
+		#'   (Wald: reason recorded, with an \code{edi_wald_unavailable_warning}, and no bootstrap is substituted) or when the fit is not estimable.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
@@ -121,6 +123,8 @@ ZeroAugmentedCountLikelihoodSource = list(
 		#'   stable model standard error is unavailable (no bootstrap is substituted). See
 		#'   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}.
 		#' @param delta The null treatment effect (default 0).
+		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} from the procedure chosen with \code{set_testing_type()}, or \code{NA_real_} when it is unavailable
+		#'   (Wald: reason recorded, with an \code{edi_wald_unavailable_warning}, and no bootstrap is substituted) or when the fit is not estimable.
 		compute_asymp_two_sided_pval = function(delta = 0){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
@@ -298,6 +302,8 @@ ZeroAugmentedCountLikelihoodSource = list(
 		#' @param reimpute_missing_vals_each_resample Missing covariate values in the resamples: \code{FALSE}
 		#'   (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
 		#'   resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
+		#' @return A numeric scalar nonparametric-bootstrap two-sided p-value in \eqn{[0, 1]}, or \code{NA_real_} when too few bootstrap replicates are finite
+		#'   or when \code{type = "bca"} (unsupported here).
 		compute_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE){
 			if (za_unsupported_bootstrap_type(private, type)) return(NA_real_)
 			private$nonparam_boot_compute_bootstrap_two_sided_pval(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, min_fraction_usable_samples = min_fraction_usable_samples,
@@ -322,6 +328,8 @@ ZeroAugmentedCountLikelihoodSource = list(
 		#'   \code{"bootstrap_too_few_valid_replicates_fraction"}. \code{0} turns the check off.
 		#' @param weighting_unit_type Weighting unit; see
 		#'   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
+		#' @return A numeric scalar Bayesian-bootstrap two-sided p-value in \eqn{[0, 1]}, or \code{NA_real_} when too few bootstrap replicates are finite
+		#'   or when \code{type = "bca"} (unsupported here).
 		compute_bayesian_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95){
 			if (za_unsupported_bootstrap_type(private, type)) return(NA_real_)
 			private$bayesian_boot_compute_bayesian_bootstrap_two_sided_pval(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type, min_fraction_usable_samples = min_fraction_usable_samples)

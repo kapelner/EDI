@@ -3,16 +3,6 @@
 \name{InferenceSurvivalWeibullRegr}
 \alias{InferenceSurvivalWeibullRegr}
 \title{Weibull AFT Inference for Survival Responses}
-\value{
-When \code{debug = FALSE} (default), a numeric vector of length \code{r}. When
-  \code{debug = TRUE}, a list with: \code{values}, \code{errors} (list of character
-  vectors, one per iteration), \code{warnings} (list of character vectors, one per
-  iteration), \code{num_errors}, \code{num_warnings},
-  \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
-  \code{prop_illegal_values}.
-
-A single logical.
-}
 \description{
 Fits a Weibull Accelerated Failure Time (AFT) model for survival responses:
 \eqn{\log T_i = \beta_0 + \beta_T W_i + X_i^\top \gamma + \sigma \epsilon_i},
@@ -40,23 +30,6 @@ with an error on left- or interval-censored data, because its weighted re-fit
 (\code{weighted_weibull_bootstrap_surrogate_fit()}) assumes right-censoring; use the
 nonparametric bootstrap there instead. On right-censored data it is
 unaffected.
-
-Computes the randomization distribution of the treatment effect estimate under the sharp null.
-
-Whether \code{compute_rand_two_sided_pval()} is actually
-  usable on this instance right now -- \code{FALSE} exactly when it
-  would \code{stop()}: an \code{incidence}-response instance with no
-  custom randomization statistic and a design not eligible for
-  design-randomization-based incidence inference (see
-  \code{private$should_use_design_randomization_for_incidence()}).
-  \code{TRUE} for every other case, including every non-incidence
-  response type. Public, self-contained (only reads already-set
-  instance state, no side effects), so \code{InferenceSuite} can
-  check this before attempting the sentinel instead of relying on
-  the \code{stop()} being silently swallowed into a \code{pval = NA}
-  "ok" row -- the single source of truth for both this check and
-  \code{compute_rand_two_sided_pval()}'s own guard, so the two can
-  never drift apart.
 }
 \details{
 \strong{Small samples.} The score test can reject a true null too often in
@@ -397,10 +370,30 @@ values. Runs serially. Default \code{FALSE}.}
 \if{html}{\out{<a id="method-InferenceSurvivalWeibullRegr-supports_rand_pval_for_incidence"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceSurvivalWeibullRegr-supports_rand_pval_for_incidence}{}}}
 \subsection{\code{InferenceSurvivalWeibullRegr$supports_rand_pval_for_incidence()}}{
+  Whether \code{compute_rand_two_sided_pval()} is actually
+  usable on this instance right now -- \code{FALSE} exactly when it
+  would \code{stop()}: an \code{incidence}-response instance with no
+  custom randomization statistic and a design not eligible for
+  design-randomization-based incidence inference (see
+  \code{private$should_use_design_randomization_for_incidence()}).
+  \code{TRUE} for every other case, including every non-incidence
+  response type. Public, self-contained (only reads already-set
+  instance state, no side effects), so \code{InferenceSuite} can
+  check this before attempting the sentinel instead of relying on
+  the \code{stop()} being silently swallowed into a \code{pval = NA}
+  "ok" row -- the single source of truth for both this check and
+  \code{compute_rand_two_sided_pval()}'s own guard, so the two can
+  never drift apart.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceSurvivalWeibullRegr$supports_rand_pval_for_incidence()}
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A single logical: \code{FALSE} exactly when \code{compute_rand_two_sided_pval()} would raise
+  an error for this instance (an incidence response on a design with no randomization basis
+  for incidence inference and no custom randomization statistic), \code{TRUE} otherwise.
+  Always \code{TRUE} for a non-incidence response.
   }
 }
 
@@ -425,6 +418,11 @@ only the point estimate; used by randomization and bootstrap resampling
 paths.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The treatment-effect point estimate, a numeric scalar on this class's estimand
+  scale (see the class description), or \code{NA_real_} when it cannot be estimated. The value is
+  cached on the object for the other inference methods.
   }
 }
 
@@ -458,6 +456,12 @@ standard error for studentized Bayesian-bootstrap inference.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a numeric
+  scalar on the log-time-ratio scale (\code{NA_real_} when the weighted surrogate fit
+  fails). Raises an error for left- or interval-censored data, where the weighted surrogate
+  fit is not supported.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -481,6 +485,12 @@ standard error for studentized Bayesian-bootstrap inference.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -502,6 +512,11 @@ standard error for studentized Bayesian-bootstrap inference.}
       \item{\code{delta}}{Log-time-ratio value under the null hypothesis.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
   }
 }
 
@@ -547,6 +562,10 @@ finite when \code{na.rm = TRUE}. Default 0.95. See
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric scalar Bayesian-bootstrap two-sided p-value, or \code{NA_real_} when too
+  few bootstrap replicates are finite. Raises an error for left- or interval-censored data.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -575,6 +594,11 @@ finite when \code{na.rm = TRUE}. Default 0.95. See
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} from the Bartlett-corrected
+  likelihood-ratio test, or \code{NA_real_} when the test cannot be computed. Raises an
+  error for left- or interval-censored data.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -586,6 +610,9 @@ finite when \code{na.rm = TRUE}. Default 0.95. See
   data a nonzero null shift (\code{delta != 0}) rescales the treated
   subjects' censoring bounds \code{y_L} and \code{y_R} by
   \eqn{e^{\delta}}{exp(delta)}, as it rescales exact times.
+
+
+  Computes the randomization distribution of the treatment effect estimate under the sharp null.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceSurvivalWeibullRegr$compute_rand_two_sided_pval(
@@ -604,18 +631,32 @@ finite when \code{na.rm = TRUE}. Default 0.95. See
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{r}}{Number of randomization replicates.}
+      \item{\code{r}}{Number of randomization vectors. Default 501.}
       \item{\code{delta}}{Null treatment effect shift.}
+      \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{transform_responses}}{Response transform used for the randomization statistic.}
+      \item{\code{transform_responses}}{Type of transformation. Default "none".}
       \item{\code{na.rm}}{Drop non-finite draws. They are always dropped (\code{na.rm = FALSE} does not keep
 them); at least \eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} finite draws are
 required, otherwise \code{NA}. See \code{InferenceRand$compute_rand_two_sided_pval()}.}
       \item{\code{show_progress}}{Whether to print a progress bar.}
+      \item{\code{show_progress}}{Show progress bar. Default TRUE.}
       \item{\code{permutations}}{Optional pre-generated permutation matrix.}
+      \item{\code{permutations}}{Pre-computed permutations. Default NULL.}
       \item{\code{zero_one_logit_clamp}}{Clamp used for logit-transformed responses.}
+      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
       \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"};
 see \code{InferenceRand$compute_rand_two_sided_pval()}.}
+      \item{\code{debug}}{If \code{TRUE}, return a list with the distribution values and
+per-iteration diagnostics including error messages, warning messages, counts of each,
+and summary proportions for iterations with errors, warnings, and illegal (non-finite)
+values. Runs serially. Default \code{FALSE}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar randomization p-value in \eqn{(0, 1]}, or \code{NA_real_} when
+  too few randomization draws give a finite statistic.
   }
 }
 

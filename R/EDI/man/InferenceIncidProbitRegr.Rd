@@ -3,16 +3,6 @@
 \name{InferenceIncidProbitRegr}
 \alias{InferenceIncidProbitRegr}
 \title{Probit Regression Inference for Incidence Responses}
-\value{
-When \code{debug = FALSE} (default), a numeric vector of length \code{r}. When
-  \code{debug = TRUE}, a list with: \code{values}, \code{errors} (list of character
-  vectors, one per iteration), \code{warnings} (list of character vectors, one per
-  iteration), \code{num_errors}, \code{num_warnings},
-  \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
-  \code{prop_illegal_values}.
-
-A single logical.
-}
 \description{
 Fits a probit regression model for binary (incidence) responses:
 \eqn{\Phi^{-1}(P(Y_i = 1)) = \beta_0 + \beta_T W_i + X_i^\top \gamma},
@@ -34,23 +24,6 @@ cached as nonestimable. Validity
 requires the usual probit assumptions: correctly specified linear
 predictor on the latent-normal scale, independence across subjects
 conditional on covariates, and no perfect/quasi-complete separation.
-
-Computes the randomization distribution of the treatment effect estimate under the sharp null.
-
-Whether \code{compute_rand_two_sided_pval()} is actually
-  usable on this instance right now -- \code{FALSE} exactly when it
-  would \code{stop()}: an \code{incidence}-response instance with no
-  custom randomization statistic and a design not eligible for
-  design-randomization-based incidence inference (see
-  \code{private$should_use_design_randomization_for_incidence()}).
-  \code{TRUE} for every other case, including every non-incidence
-  response type. Public, self-contained (only reads already-set
-  instance state, no side effects), so \code{InferenceSuite} can
-  check this before attempting the sentinel instead of relying on
-  the \code{stop()} being silently swallowed into a \code{pval = NA}
-  "ok" row -- the single source of truth for both this check and
-  \code{compute_rand_two_sided_pval()}'s own guard, so the two can
-  never drift apart.
 }
 \details{
 \strong{Separation.} When fitted probabilities \eqn{\Phi(x_i^\top\hat\beta)}
@@ -376,10 +349,30 @@ values. Runs serially. Default \code{FALSE}.}
 \if{html}{\out{<a id="method-InferenceIncidProbitRegr-supports_rand_pval_for_incidence"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidProbitRegr-supports_rand_pval_for_incidence}{}}}
 \subsection{\code{InferenceIncidProbitRegr$supports_rand_pval_for_incidence()}}{
+  Whether \code{compute_rand_two_sided_pval()} is actually
+  usable on this instance right now -- \code{FALSE} exactly when it
+  would \code{stop()}: an \code{incidence}-response instance with no
+  custom randomization statistic and a design not eligible for
+  design-randomization-based incidence inference (see
+  \code{private$should_use_design_randomization_for_incidence()}).
+  \code{TRUE} for every other case, including every non-incidence
+  response type. Public, self-contained (only reads already-set
+  instance state, no side effects), so \code{InferenceSuite} can
+  check this before attempting the sentinel instead of relying on
+  the \code{stop()} being silently swallowed into a \code{pval = NA}
+  "ok" row -- the single source of truth for both this check and
+  \code{compute_rand_two_sided_pval()}'s own guard, so the two can
+  never drift apart.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidProbitRegr$supports_rand_pval_for_incidence()}
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A single logical: \code{FALSE} exactly when \code{compute_rand_two_sided_pval()} would raise
+  an error for this instance (an incidence response on a design with no randomization basis
+  for incidence inference and no custom randomization statistic), \code{TRUE} otherwise.
+  Always \code{TRUE} for a non-incidence response.
   }
 }
 
@@ -487,6 +480,9 @@ design's imputed covariates.}
   and fit-reasonableness check as \code{compute_estimate()}; a
   hardened-but-still-unreasonable fit is cached as nonestimable and
   returns \code{NA}.
+
+
+  Computes the randomization distribution of the treatment effect estimate under the sharp null.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidProbitRegr$compute_estimate_with_bootstrap_weights(
@@ -500,8 +496,23 @@ design's imputed covariates.}
     \describe{
       \item{\code{subject_or_block_weights}}{Row weights for the bootstrap sample.}
       \item{\code{estimate_only}}{If TRUE, skip variance calculations.}
+      \item{\code{r}}{Number of randomization vectors. Default 501.}
+      \item{\code{delta}}{The null difference. Default 0.}
+      \item{\code{transform_responses}}{Type of transformation. Default "none".}
+      \item{\code{show_progress}}{Show progress bar. Default TRUE.}
+      \item{\code{permutations}}{Pre-computed permutations. Default NULL.}
+      \item{\code{debug}}{If \code{TRUE}, return a list with the distribution values and
+per-iteration diagnostics including error messages, warning messages, counts of each,
+and summary proportions for iterations with errors, warnings, and illegal (non-finite)
+values. Runs serially. Default \code{FALSE}.}
+      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
+  when the weighted fit fails.
   }
 }
 

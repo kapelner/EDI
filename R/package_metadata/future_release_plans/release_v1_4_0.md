@@ -134,6 +134,18 @@ item beyond the shared-machinery core that gates nothing else there.
   → TODO-1..40`.
 - [ ] TODO-6: **Interval-censored second wave** (decided yes 2026-11-27, DECISION-v1.4.0-TODO-1) — new
   implementation plan, then execute.
+  - [ ] Route `InferenceSurvivalCoxPHRegr`'s left- / interval-censored path through the new engine (added
+    2026-11-30, owner request). Once the native semiparametric interval-censored PH engine of
+    `interval_censored_survival_response_type_report.md` section 3 exists, `generate_mod_icen()` fits with it instead of
+    `icenReg::ic_sp(model = "ph")`, and `icenReg` is removed from that path. Gains: an SE from the engine's own
+    information matrix instead of `ic_sp`'s 200 internal bootstrap refits (slow, with RNG draws of its own; see
+    `new_feature_plans/v1_0_5/algorithm_choice_audit_catalog.md`), and with it the generalized-inverse SE check of
+    [DECISION-v1.0.7-TODO-188](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-188), so the treatment-only divergence rule
+    can apply on this path too (until then the path follows
+    [DECISION-v1.0.7-TODO-188b](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-188b): estimate kept, SE NA). Done when: CoxPH on left- /
+    interval-censored data calls no `icenReg` function, its estimates match `ic_sp` on the existing interval-censored
+    reference tests within tolerance, and `test-coxph-icen-extreme-coefficients-guard-reference.R` is updated to the
+    ruled divergence rule.
 - [ ] TODO-7: **Survival quantile regression** — implementation plan
   (writing-plans step), then execute with the three risk-closing tests.
 - [ ] TODO-8: **Censoring track** `censored_continuous_response.md →

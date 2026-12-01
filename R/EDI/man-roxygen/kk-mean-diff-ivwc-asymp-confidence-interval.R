@@ -32,5 +32,3 @@
 #' @param alpha The confidence level in the computed confidence
 #'   interval is 1 - \code{alpha}. The default is 0.05.
 #'
-#' @return  A (1 - alpha)-sized frequentist confidence interval for the treatment effect
-#'

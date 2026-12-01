@@ -153,6 +153,8 @@ ContinKKRobustRegrIVWCSource = list(
 		#'   duplication contract.
 		#' @param verbose Logical. A flag indicating whether messages should be displayed.
 		#' @param make_fork_cluster Logical. Whether the duplicate should be allowed to create a fork cluster.
+		#' @return A new \code{InferenceContinKKRobustRegrIVWC} object of the same class with the same
+		#'   settings and cleared cached fit results; the original object is not changed.
 		duplicate = function(verbose = FALSE, make_fork_cluster = FALSE){
 			i = super$duplicate(verbose = verbose, make_fork_cluster = make_fork_cluster)
 			i

@@ -3,11 +3,6 @@
 \name{InferenceIncidExactBinomial}
 \alias{InferenceIncidExactBinomial}
 \title{Exact Binomial (McNemar-Type) Incidence Inference for Matched-Pair Designs}
-\value{
-A new \code{InferenceIncidExactBinomial} object.
-
-The treatment estimate.
-}
 \description{
 Performs exact matched-pair inference for binary (incidence) outcomes using
 only \strong{discordant} matched pairs — pairs where the treated and control
@@ -27,16 +22,6 @@ If there are no matched pairs, \code{compute_estimate()} returns \code{NA}
 and marks the estimate non-estimable. The exact confidence interval and
 p-value methods stop with an error when there are no matched pairs or no
 discordant pairs.
-
-Initialize exact matched-pair binomial inference for
-  incidence outcomes. Requires \code{des_obj} to be
-  \code{DesignFixedBinaryMatch} or a KK matching-on-the-fly-capable
-  design; errors otherwise. Requires an uncensored incidence response.
-
-Computes the Haldane-Anscombe continuity-corrected
-  matched-pair log odds ratio \eqn{\log\left((d_+ + 0.5)/(d_- + 0.5)\right)}
-  from the discordant matched-pair counts (see class documentation for
-  the full model). \code{NA} if there are no matched pairs.
 }
 \section{Small-sample behaviour}{
 
@@ -210,6 +195,10 @@ is the only valid form and has no settings.}
 \if{html}{\out{<a id="method-InferenceIncidExactBinomial-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidExactBinomial-initialize}{}}}
 \subsection{\code{InferenceIncidExactBinomial$new()}}{
+  Initialize exact matched-pair binomial inference for
+  incidence outcomes. Requires \code{des_obj} to be
+  \code{DesignFixedBinaryMatch} or a KK matching-on-the-fly-capable
+  design; errors otherwise. Requires an uncensored incidence response.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidExactBinomial$new(
@@ -233,12 +222,19 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new \code{InferenceIncidExactBinomial} object.
+  }
 }
 
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidExactBinomial-compute_estimate"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidExactBinomial-compute_estimate}{}}}
 \subsection{\code{InferenceIncidExactBinomial$compute_estimate()}}{
+  Computes the Haldane-Anscombe continuity-corrected
+  matched-pair log odds ratio \eqn{\log\left((d_+ + 0.5)/(d_- + 0.5)\right)}
+  from the discordant matched-pair counts (see class documentation for
+  the full model). \code{NA} if there are no matched pairs.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidExactBinomial$compute_estimate(estimate_only = FALSE)}
@@ -247,12 +243,15 @@ design's imputed covariates.}
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{estimate_only}}{If \code{TRUE}, compute only the weighted point
-estimate.}
       \item{\code{estimate_only}}{Ignored for this estimator (the exact statistic is
 always cheap to compute; there is no separate variance step to skip).}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar: the Haldane-Anscombe continuity-corrected matched-pair log odds ratio
+  \eqn{\log\left((d_+ + 0.5)/(d_- + 0.5)\right)}, or \code{NA_real_} when there are no matched
+  pairs (the non-estimable reason is recorded).
   }
 }
 

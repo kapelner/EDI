@@ -80,6 +80,9 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 		#'   treatment-effect estimate (see class documentation for the full
 		#'   proportional-odds-based standardization).
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @return The g-computation standardized mean difference of the ordinal response (treated minus
+		#'   control, in category-score units), a numeric scalar, or \code{NA_real_} when it cannot be estimated.
+		#'   The value is cached on the object for the other inference methods.
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$md
@@ -97,6 +100,9 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 		#'   fits.
 		#' @param subject_or_block_weights Row weights for the bootstrap sample.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @return The mean difference refit under \code{subject_or_block_weights}, a numeric scalar on the
+		#'   same scale as \code{compute_estimate()}, or \code{NA_real_} when the weighted fit fails. The object's
+		#'   ordinary cached fit is left unchanged.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			# Keep weighted replicate evaluation side-effect free so it cannot poison
@@ -136,6 +142,7 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 		#'   \code{edi_wald_unavailable_warning} if that standard error is
 		#'   unavailable. Identical to \code{$compute_wald_confidence_interval()}.
 		#' @param alpha The significance level (default 0.05).
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			edi_warn_cluster_independence_once(self, private, "wald")
 			if (should_run_asserts()) {
@@ -157,6 +164,7 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 		#'   \code{edi_wald_unavailable_warning} if that standard error is
 		#'   unavailable. Identical to \code{$compute_wald_two_sided_pval()}.
 		#' @param delta The null treatment effect (default 0).
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			edi_warn_cluster_independence_once(self, private, "wald")
 			if (should_run_asserts()) {
@@ -176,6 +184,7 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 		#'   that want to name the Wald method directly rather than via the
 		#'   generic "asymptotic" dispatch.
 		#' @param alpha The significance level (default 0.05).
+		#' @template return-asymp-confidence-interval
 		compute_wald_confidence_interval = function(alpha = 0.05){
 			edi_warn_cluster_independence_once(self, private, "wald")
 			if (should_run_asserts()) {
@@ -197,6 +206,7 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 		#'   want to name the Wald method directly rather than via the generic
 		#'   "asymptotic" dispatch.
 		#' @param delta The null treatment effect (default 0).
+		#' @template return-asymp-two-sided-pval
 		compute_wald_two_sided_pval = function(delta = 0){
 			edi_warn_cluster_independence_once(self, private, "wald")
 			if (should_run_asserts()) {

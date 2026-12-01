@@ -38,6 +38,7 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 		#'   cached as nonestimable and returns \code{NA}.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			X_full = private$build_design_matrix()
@@ -101,6 +102,10 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 		#'   (unless the Wald fit itself is unusable).
 		#' @param alpha Two-sided miscoverage rate; the returned interval targets
 		#'   \code{1 - alpha} coverage.
+		#' @return A named numeric vector of length 2, the lower and upper bounds of the
+		#'   \eqn{1 - \alpha} likelihood-ratio confidence interval for the risk difference (names are the
+		#'   percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}). Both bounds are \code{NA_real_} when the
+		#'   root-finding fails; the failure is recorded as a likelihood-ratio procedure failure.
 		compute_lik_ratio_confidence_interval = function(alpha = 0.05){
 			# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
 			# migration ladders): was `super$compute_lik_ratio_confidence_interval(...)`
@@ -558,6 +563,7 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 		#' @param estimate_only If TRUE, skip standard-error computation and
 		#'   cache only the point estimate; used by randomization and
 		#'   bootstrap resampling paths.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			compute_cached_mean_difference_estimate(self, private, estimate_only,
 				function(mod) mod$j_treat %||% 2L, function(mod) mod$ssq_b_j)
@@ -571,6 +577,7 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 		#'   regardless of call order.
 		#' @param alpha Two-sided miscoverage rate; the returned interval
 		#'   targets \code{1 - alpha} coverage.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			compute_mean_difference_estimand_ci(self, private, alpha,
 				lik_ratio = self$compute_lik_ratio_confidence_interval(alpha))
@@ -582,6 +589,7 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 		#' @param delta Null treatment-effect value under the current estimand
 		#'   (both scales coincide for this family — see the class-level
 		#'   \code{@details}).
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			compute_mean_difference_estimand_pval(self, private, delta)
 		}

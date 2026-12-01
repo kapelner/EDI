@@ -72,6 +72,7 @@ InferenceIncidExtendedRobins = define_inference_class(
 		#' @description Uses the shared asymptotic confidence-interval contract; see
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param alpha Numeric. Significance level (default 0.05).
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			# Found by the v1.0.6-TODO-208 sweep test
 			# (test-asymp-ci-and-pval-defined-for-every-supported-testing-type.R): on
@@ -86,6 +87,7 @@ InferenceIncidExtendedRobins = define_inference_class(
 		#' @description Uses the shared asymptotic two-sided p-value contract; see
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param delta Numeric. Null treatment effect value (default 0).
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			# See compute_asymp_confidence_interval().
 			if (is.null(private$cached_values$beta_hat_T)) self$compute_estimate(estimate_only = TRUE)

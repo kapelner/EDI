@@ -192,6 +192,7 @@ DesignFixedBinaryMatch = define_design_class(
 		#'   supplied, it is used directly as the treatment allocation instead of drawing
 		#'   a fresh within-pair-randomized allocation. When pairs exist, exactly one
 		#'   subject per pair must be treated.
+		#' @return Called for its side effect of setting the treatment allocation; returns invisibly and has no useful value.
 		assign_w_to_all_subjects = function(w_precomputed = NULL){
 			private$assert_n_known_for_assignment() # v1.0.6-TODO-185
 			private$ensure_matching_structure_computed()

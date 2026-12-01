@@ -91,6 +91,8 @@ InferenceIncidMiettinenNurminenRiskDiff = define_inference_class(
 		#'   \eqn{\hat p_T - \hat p_C} (see class documentation for the full
 		#'   Miettinen-Nurminen inference model). \code{NA} if either arm is empty.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @return The observed risk difference \eqn{\hat p_T - \hat p_C}, a numeric scalar in \eqn{[-1, 1]}, or \code{NA_real_} when either arm is empty.
+		#'   The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -107,6 +109,8 @@ InferenceIncidMiettinenNurminenRiskDiff = define_inference_class(
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only Present for interface parity; this method never
 		#'   computes variance components regardless of its value.
+		#' @return The weighted risk difference \eqn{\hat p_T^w - \hat p_C^w}, a numeric scalar in \eqn{[-1, 1]}, or \code{NA_real_} when either arm has no positive total weight.
+		#'   The standard error is left \code{NA}.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
 			i_t = private$w == 1
@@ -144,6 +148,7 @@ InferenceIncidMiettinenNurminenRiskDiff = define_inference_class(
 		#' @param alpha The confidence level in the computed confidence
 		#'   interval is 1 - \code{alpha}. The default is 0.05.
 		#' @param pval_epsilon Bisection tolerance for CI bounds.
+		#' @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), the Miettinen-Nurminen score interval for the risk difference. Both bounds are \code{NA} when the arm counts are unavailable.
 		compute_asymp_confidence_interval = function(alpha = 0.05, pval_epsilon = 1e-7){
 			edi_warn_cluster_independence_once(self, private, "wald")
 			if (should_run_asserts()) {
@@ -161,6 +166,7 @@ InferenceIncidMiettinenNurminenRiskDiff = define_inference_class(
 		#'   score p-value (\code{mn_pvalue_cpp}) testing \eqn{H_0: p_T - p_C =
 		#'   \code{delta}} (see class documentation for the full method).
 		#' @param delta The null treatment effect on the risk-difference scale.
+		#' @return A numeric scalar Miettinen-Nurminen score p-value in \eqn{[0, 1]}, or \code{NA_real_} when the arm counts are unavailable. A non-finite score statistic raises an error when assertions are on.
 		compute_asymp_two_sided_pval = function(delta = 0){
 			edi_warn_cluster_independence_once(self, private, "wald")
 			if (should_run_asserts()) {

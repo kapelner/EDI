@@ -26,6 +26,7 @@ SurvivalKKWeibullMarginalSource = list(
 		},
 		#' @description Returns the pooled treatment effect estimate (log-time-ratio scale).
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -34,6 +35,7 @@ SurvivalKKWeibullMarginalSource = list(
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, cache only the weighted point estimate.
 		#'   Otherwise, also cache the cluster-robust surrogate-fit standard error.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			if (weights_are_effectively_constant(row_weights)) {
@@ -62,6 +64,7 @@ SurvivalKKWeibullMarginalSource = list(
 		},
 		#' @description Computes the asymptotic (cluster-robust) confidence interval.
 		#' @param alpha The significance level. Default 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
@@ -71,6 +74,7 @@ SurvivalKKWeibullMarginalSource = list(
 		},
 		#' @description Computes the asymptotic (cluster-robust) two-sided p-value.
 		#' @param delta Null treatment effect value. Default 0.
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
@@ -87,6 +91,8 @@ SurvivalKKWeibullMarginalSource = list(
 		#'   \code{\link[EDI:Inference]{Inference}}.
 		#' @param verbose Whether the duplicate should be verbose.
 		#' @param make_fork_cluster Whether the duplicate should be allowed to create a fork cluster.
+		#' @return A new object of the same class with the same data; the fit caches are
+		#'   reset, as in \code{\link[EDI:Inference]{Inference}}'s \code{duplicate()}.
 		duplicate = function(verbose = FALSE, make_fork_cluster = FALSE){
 			super$duplicate(verbose = verbose, make_fork_cluster = make_fork_cluster)
 		}

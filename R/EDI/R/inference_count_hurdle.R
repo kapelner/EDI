@@ -189,6 +189,7 @@ InferenceCountHurdlePoisson = define_inference_class(
 		#' @param estimate_only If TRUE, skip standard-error computation and cache
 		#'   only the point estimate; used by randomization and bootstrap
 		#'   resampling paths.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			za_poisson_estimand_estimate(self, private, estimate_only)
 		},
@@ -205,6 +206,7 @@ InferenceCountHurdlePoisson = define_inference_class(
 		#'   directly) so the estimand-aware cache is always current regardless
 		#'   of call order.
 		#' @param alpha The significance level (default 0.05).
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			za_poisson_estimand_ci(self, private, alpha)
 		},
@@ -213,6 +215,7 @@ InferenceCountHurdlePoisson = define_inference_class(
 		#'   description for the marginal-estimand path.
 		#' @param delta The null treatment effect under the current estimand
 		#'   (default 0).
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			za_poisson_estimand_pval(self, private, delta)
 		}
@@ -406,6 +409,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 		#'   interval as the matching \code{compute_<type>_confidence_interval()}), using the shared count-likelihood semantics documented in
 		#'   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}.
 		#' @param alpha The significance level (default 0.05).
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
@@ -426,6 +430,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 		#'   p-value as the matching \code{compute_<type>_two_sided_pval()}); see
 		#'   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}.
 		#' @param delta The null treatment effect (default 0).
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
@@ -444,6 +449,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 		#'   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}
 		#'   for the shared likelihood-test dispatch.
 		#' @param delta The null treatment effect (default 0).
+		#' @template return-asymp-two-sided-pval
 		compute_gradient_two_sided_pval = function(delta = 0){
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
 			private$compute_likelihood_test_two_sided_pval(delta = delta, testing_type = "gradient")
@@ -455,6 +461,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 		#'   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}
 		#'   for related score, likelihood-ratio, and gradient methods.
 		#' @param alpha The significance level (default 0.05).
+		#' @template return-asymp-confidence-interval
 		compute_gradient_confidence_interval = function(alpha = 0.05){
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) {
 				return(private$count_likelihood_missing_ci(alpha))
@@ -478,6 +485,11 @@ InferenceCountHurdleNegBin = define_inference_class(
 		#'   nonestimable and returns \code{NA}.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @return The reweighted treatment log-rate-ratio estimate from the count submodel, a numeric
+		#'   scalar, or \code{NA_real_} when the weighted design is unusable, the count treatment effect is not
+		#'   identified or has no finite maximum-likelihood value, or the weighted \pkg{glmmTMB} fit fails (the
+		#'   reason is cached as nonestimable). Errors if \pkg{glmmTMB} is not installed. No standard error is
+		#'   computed.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			if (!check_package_installed("glmmTMB")) {
 				stop(class(self)[1], " weighted bootstrap estimation requires package 'glmmTMB'.")
@@ -541,6 +553,9 @@ InferenceCountHurdleNegBin = define_inference_class(
 		#' @description Hurdle negative-binomial delete-one refits are unstable for
 		#'   jackknife inference; report explicit non-estimability.
 		#' @param unit Deletion unit. Default \code{"auto"}.
+		#' @return Always \code{NA_real_}: the hurdle negative-binomial class does not support the
+		#'   jackknife estimate because delete-one refits are unstable. Calling it signals a warning of class
+		#'   \code{edi_unsupported_procedure}.
 		compute_jackknife_estimate = function(unit = "auto"){
 			private$signal_unsupported_procedure("hurdle_negbin_jackknife_not_supported")
 			NA_real_
@@ -550,6 +565,9 @@ InferenceCountHurdleNegBin = define_inference_class(
 		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
 		#'   jackknife contract.
 		#' @param unit Deletion unit. Default \code{"auto"}.
+		#' @return Always \code{NA_real_}: the hurdle negative-binomial class does not support the
+		#'   jackknife bias estimate because delete-one refits are unstable. Calling it signals a warning of class
+		#'   \code{edi_unsupported_procedure}.
 		compute_jackknife_bias_estimate = function(unit = "auto"){
 			private$signal_unsupported_procedure("hurdle_negbin_jackknife_not_supported")
 			NA_real_
@@ -559,6 +577,9 @@ InferenceCountHurdleNegBin = define_inference_class(
 		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
 		#'   jackknife contract.
 		#' @param unit Deletion unit. Default \code{"auto"}.
+		#' @return Always \code{NA_real_}: the hurdle negative-binomial class does not support the
+		#'   jackknife standard error because delete-one refits are unstable. Calling it signals a warning of class
+		#'   \code{edi_unsupported_procedure}.
 		compute_jackknife_std_error = function(unit = "auto"){
 			private$signal_unsupported_procedure("hurdle_negbin_jackknife_not_supported")
 			NA_real_
@@ -567,6 +588,9 @@ InferenceCountHurdleNegBin = define_inference_class(
 		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
 		#' @param delta Null treatment-effect value. Default 0.
 		#' @param unit Deletion unit. Default \code{"auto"}.
+		#' @return Always \code{NA_real_}: the hurdle negative-binomial class does not support the
+		#'   jackknife Wald p-value because delete-one refits are unstable. Calling it signals a warning of class
+		#'   \code{edi_unsupported_procedure}.
 		compute_jackknife_wald_two_sided_pval = function(delta = 0, unit = "auto"){
 			private$signal_unsupported_procedure("hurdle_negbin_jackknife_not_supported")
 			NA_real_
@@ -575,6 +599,10 @@ InferenceCountHurdleNegBin = define_inference_class(
 		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
 		#' @param alpha Significance level. Default 0.05.
 		#' @param unit Deletion unit. Default \code{"auto"}.
+		#' @return Always a named numeric vector of length 2 with both bounds \code{NA_real_} (names are the
+		#'   percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}): the hurdle negative-binomial class does not
+		#'   support the jackknife-Wald interval. Calling it signals a warning of class
+		#'   \code{edi_unsupported_procedure}.
 		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
 			private$signal_unsupported_procedure("hurdle_negbin_jackknife_not_supported")
 			ci = c(NA_real_, NA_real_)

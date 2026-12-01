@@ -225,6 +225,12 @@ Robins, J. M. (1988). Confidence intervals for causal parameters.
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -244,6 +250,11 @@ Robins, J. M. (1988). Confidence intervals for causal parameters.
       \item{\code{delta}}{Numeric. Null treatment effect value (default 0).}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
   }
 }
 

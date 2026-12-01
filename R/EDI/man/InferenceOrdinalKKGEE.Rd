@@ -293,6 +293,10 @@ path, which never computes a standard error regardless.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment estimate (log odds ratio) under \code{subject_or_block_weights}, a numeric scalar. With effectively constant weights it is the unweighted GEE estimate;
+  otherwise it comes from the approximating weighted proportional-odds fit, and the standard error is left \code{NA}. \code{NA_real_} when no row has a positive finite weight and a finite response, or the weighted fit fails.
+  }
 }
 
 \if{html}{\out{<hr>}}

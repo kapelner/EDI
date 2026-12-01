@@ -18,4 +18,9 @@
 #'   counted twice (a seeded design's replay of it is skipped, a full enumeration's copy
 #'   removed); see
 #'   \code{InferenceRand$compute_rand_two_sided_pval()}.
-#' @return 	Randomization p-value.
+#' @return A numeric scalar randomization p-value in \eqn{(0, 1]} (an exact Monte Carlo p-value, never
+#'   0; one-sided when \code{alternative} is not \code{"two.sided"}), or \code{NA_real_} when the
+#'   observed statistic is not estimable or too few randomization draws give a finite statistic.
+#'   Raises an error when the design does not support randomization inference, when
+#'   \code{supports_rand_pval_for_incidence()} is \code{FALSE}, or when \code{delta} is nonzero
+#'   for an incidence response.

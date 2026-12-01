@@ -131,6 +131,7 @@ InferenceContinOLS = define_inference_class(
 		#'   rank-deficient designs. A fit with a non-finite treatment coefficient
 		#'   is cached as nonestimable rather than returned.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			cv = private$cached_values
 			if (!is.null(cv$beta_hat_T)) {
@@ -151,6 +152,7 @@ InferenceContinOLS = define_inference_class(
 		#'   \code{NA}.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			X_full = private$create_design_matrix()
@@ -161,6 +163,7 @@ InferenceContinOLS = define_inference_class(
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param alpha The confidence level in the computed confidence
 		#'   interval is 1 - \code{alpha}. The default is 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			cv = private$cached_values
 			if (is.null(cv$s_beta_hat_T)) {
@@ -183,6 +186,7 @@ InferenceContinOLS = define_inference_class(
 		#' @description Uses the shared asymptotic two-sided p-value contract; see
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param delta The null difference to test against. Default is zero.
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			cv = private$cached_values
 			if (is.null(cv$s_beta_hat_T)) {

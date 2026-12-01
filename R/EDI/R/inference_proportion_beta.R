@@ -204,6 +204,8 @@ InferencePropBetaRegr = define_inference_class(
 		#' @param estimate_only If TRUE, skip standard-error computation and cache
 		#'   only the point estimate; used by randomization and bootstrap resampling
 		#'   paths.
+		#' @return The treatment estimate, a numeric scalar: the log-odds ratio \eqn{\hat\beta_T} under the default conditional estimand, or the g-computation marginal mean difference
+		#'   under \code{estimand = "marginal_mean_diff"}; \code{NA_real_} when the fit fails. The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
 			compute_cached_mean_difference_estimate(self, private, estimate_only,
 				function(mod) 2L, function(mod) mod$ssq_b_2 %||% mod$ssq_b_j)
@@ -220,6 +222,7 @@ InferencePropBetaRegr = define_inference_class(
 		#'   regardless of call order.
 		#' @param alpha Two-sided miscoverage rate; the returned interval
 		#'   targets \code{1 - alpha} coverage.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			compute_mean_difference_estimand_ci(self, private, alpha)
 		},
@@ -229,6 +232,7 @@ InferencePropBetaRegr = define_inference_class(
 		#'   description for the marginal-estimand always-Wald note.
 		#' @param delta Null treatment-effect value under the current estimand
 		#'   (conditional log-odds-ratio, or marginal mean difference).
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			compute_mean_difference_estimand_pval(self, private, delta)
 		},
@@ -242,6 +246,7 @@ InferencePropBetaRegr = define_inference_class(
 		#'   hardened-but-still-unreasonable fit is cached as nonestimable.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
 			X_full = private$build_design_matrix()

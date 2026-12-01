@@ -330,6 +330,10 @@ NULL
 
 #' @R6method InferenceIncidExactFisher$compute_estimate
 #' @template exact-fisher-compute-estimate
+#' @return The log of the conditional maximum-likelihood odds ratio (the Mantel-Haenszel common
+#'   odds ratio for stratified designs), a numeric scalar. It is \code{NA_real_}, with a
+#'   warning, when that estimate is infinite (a separated table); the exact p-value and
+#'   confidence interval remain available.
 NULL
 
 #' @R6method InferenceIncidExactFisher$compute_exact_confidence_interval

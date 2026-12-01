@@ -40,6 +40,8 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 		#' @param estimate_only If TRUE, skip standard-error computation and cache
 		#'   only the point estimate; used by randomization and bootstrap resampling
 		#'   paths.
+		#' @return The log risk ratio \eqn{\hat\beta_T} from the modified Poisson fit, a numeric scalar, or \code{NA_real_} when the fit is not estimable.
+		#'   The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -51,6 +53,7 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 		#'   Wald contract.
 		#' @param alpha Two-sided miscoverage rate; the returned interval targets
 		#'   \code{1 - alpha} coverage.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			private$shared(estimate_only = FALSE)
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
@@ -59,6 +62,7 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 		#'   using Zou's (2004) robust/sandwich standard error; see
 		#'   \code{\link[EDI:InferenceIncidModifiedPoisson]{InferenceIncidModifiedPoisson}}.
 		#' @param delta Log-risk-ratio value under the null hypothesis.
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			private$shared(estimate_only = FALSE)
 			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
@@ -75,6 +79,7 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 		#' @param estimate_only If TRUE, skip the weighted robust/sandwich
 		#'   variance calculation. Otherwise, cache a weighted HC0 standard error
 		#'   for studentized Bayesian-bootstrap inference.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 				attempt = private$fit_with_hardened_qr_column_dropping(

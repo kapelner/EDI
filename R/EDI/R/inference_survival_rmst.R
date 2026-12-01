@@ -201,6 +201,11 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 		#'   \code{\link[EDI:InferenceNonParamBootstrap]{InferenceNonParamBootstrap}}.
 		#' @param subject_or_block_weights Row weights for the bootstrap sample.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @return The restricted-mean-survival-time difference (treatment minus control) under the
+		#'   supplied weights, a numeric scalar on the response-time scale; it is cached together with its
+		#'   weighted Greenwood-type standard error (the standard error is skipped when
+		#'   \code{estimate_only = TRUE}). Does not return for left- or interval-censored data: it raises an
+		#'   error.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			if (isTRUE(private$has_general_censoring)) {
 				stop(

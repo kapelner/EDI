@@ -3,10 +3,6 @@
 \name{InferenceAllSimpleAverageDiff}
 \alias{InferenceAllSimpleAverageDiff}
 \title{Simple Mean-Difference Inference for Continuous Responses}
-\value{
-The difference in sample means (treated minus control) as a single
-  number, or \code{NA_real_} if either arm has no observations.
-}
 \description{
 Fits the simplest possible treatment-effect estimator for a continuous
 response: the unadjusted difference in sample means between the treated and
@@ -20,56 +16,6 @@ asymptotic Wald, randomization, and bootstrap (including Bayesian bootstrap)
 confidence intervals and p-values. Warm starts are disabled for this class,
 since the simple mean difference is a closed-form estimator (no iterative fit
 to warm-start).
-
-Initialize a simple mean-difference inference object.
-
-Computes a \eqn{1-\alpha} level confidence interval for the
-  simple (unadjusted) mean-difference treatment effect
-  \eqn{\hat\beta_T = \bar y_T - \bar y_C}, using \strong{Welch's
-  unequal-variance} formula: standard error
-  \eqn{\widehat{\mathrm{SE}}(\hat\beta_T) = \sqrt{s_T^2/n_T + s_C^2/n_C}}
-  (sample variances \eqn{s_T^2}, \eqn{s_C^2} computed separately per arm,
-  not pooled) with Satterthwaite-Welch degrees of freedom
-  \eqn{\mathrm{df} = (s_T^2/n_T + s_C^2/n_C)^2 \big/ \left(\frac{(s_T^2/n_T)^2}{n_T-1}
-  + \frac{(s_C^2/n_C)^2}{n_C-1}\right)}; the interval is
-  \eqn{\hat\beta_T \pm t_{\mathrm{df}, 1-\alpha/2}\,\widehat{\mathrm{SE}}(\hat\beta_T)}.
-  Requires at least 2 observations per arm; otherwise the standard error
-  and interval are \code{NA}. See
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-  asymptotic confidence-interval contract this delegates to.
-
-Computes a two-sided Welch's t-test p-value testing
-  \eqn{H_0: \beta_T = \code{delta}}, from the same Welch
-  unequal-variance standard error and Satterthwaite-Welch degrees of
-  freedom used by \code{$compute_asymp_confidence_interval()} — see that
-  method's documentation for the full formula. See
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-  asymptotic two-sided p-value contract this delegates to.
-
-Computes the simple (unadjusted) mean-difference point
-  estimate \eqn{\hat\beta_T = \bar y_T - \bar y_C}, the difference in
-  sample means between the treated and control arms. \code{NA} if
-  either arm has zero observations. See
-  \code{\link[EDI:InferenceMLEorKMSummaryTable]{InferenceMLEorKMSummaryTable}}
-  for the shared estimate-contract this participates in.
-
-Recomputes the simple mean-difference estimate under
-  subject/block bootstrap weights (used by the Bayesian bootstrap and
-  related weighted-resampling machinery — see
-  \code{\link[EDI:InferenceNonParamBootstrap]{InferenceNonParamBootstrap}}).
-  The weighted point estimate is \eqn{\hat\beta_T = \bar y_T^w - \bar
-  y_C^w}, weighted arm means \eqn{\bar y_T^w = \sum_i r_i y_i \mathbb{1}[w_i=1]
-  / \sum_i r_i \mathbb{1}[w_i=1]} (and analogously for control), where
-  \eqn{r_i} are the expanded row weights. Unless \code{estimate_only =
-  TRUE}, the standard error treats the bootstrap weights as frequency
-  weights. Within each arm, with total weight \eqn{W = \sum r_i} and
-  weighted residual sum of squares \eqn{Q = \sum r_i(y_i - \bar y_w)^2},
-  the variance contribution is \eqn{Q / [W(W - 1)]}; the
-  Satterthwaite-Welch degrees of freedom likewise use \eqn{W - 1}.
-  This reduces exactly to the ordinary Welch formula for unit weights.
-  Rows with non-finite or non-positive weight, or a
-  non-finite response, are dropped before computing; if no rows survive,
-  returns \code{NA} with all cached variance components set to \code{NA}.
 }
 \section{Small-sample behaviour}{
 
@@ -309,7 +255,6 @@ Welch, B. L. (1947). "The Generalization of 'Student's' Problem
     \describe{
       \item{\code{r}}{Number of randomization vectors.}
       \item{\code{delta}}{Null treatment effect value.}
-      \item{\code{delta}}{Null treatment effect value.}
       \item{\code{transform_responses}}{Response transformation to apply during the test. For
 survival responses the default \code{"log"} multiplies the recorded times of the
 units treated under each reference allocation by \eqn{e^\delta}, event and
@@ -355,6 +300,7 @@ removed); see
 \if{html}{\out{<a id="method-InferenceAllSimpleAverageDiff-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleAverageDiff-initialize}{}}}
 \subsection{\code{InferenceAllSimpleAverageDiff$new()}}{
+  Initialize a simple mean-difference inference object.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleAverageDiff$new(
@@ -390,6 +336,20 @@ Must be a positive integer. Default \code{50L}.}
 \if{html}{\out{<a id="method-InferenceAllSimpleAverageDiff-compute_asymp_confidence_interval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleAverageDiff-compute_asymp_confidence_interval}{}}}
 \subsection{\code{InferenceAllSimpleAverageDiff$compute_asymp_confidence_interval()}}{
+  Computes a \eqn{1-\alpha} level confidence interval for the
+  simple (unadjusted) mean-difference treatment effect
+  \eqn{\hat\beta_T = \bar y_T - \bar y_C}, using \strong{Welch's
+  unequal-variance} formula: standard error
+  \eqn{\widehat{\mathrm{SE}}(\hat\beta_T) = \sqrt{s_T^2/n_T + s_C^2/n_C}}
+  (sample variances \eqn{s_T^2}, \eqn{s_C^2} computed separately per arm,
+  not pooled) with Satterthwaite-Welch degrees of freedom
+  \eqn{\mathrm{df} = (s_T^2/n_T + s_C^2/n_C)^2 \big/ \left(\frac{(s_T^2/n_T)^2}{n_T-1}
+  + \frac{(s_C^2/n_C)^2}{n_C-1}\right)}; the interval is
+  \eqn{\hat\beta_T \pm t_{\mathrm{df}, 1-\alpha/2}\,\widehat{\mathrm{SE}}(\hat\beta_T)}.
+  Requires at least 2 observations per arm; otherwise the standard error
+  and interval are \code{NA}. See
+  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+  asymptotic confidence-interval contract this delegates to.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleAverageDiff$compute_asymp_confidence_interval(alpha = 0.05)}
@@ -402,12 +362,25 @@ Must be a positive integer. Default \code{50L}.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the Welch
+  \eqn{1 - \alpha} confidence interval for the difference in means (names are the percentiles,
+  e.g. \code{\"2.5\%\"} and \code{\"97.5\%\"}). The bounds are \code{NA} (with a warning) when an arm
+  has fewer than 2 observations or the standard error is not positive.
+  }
 }
 
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceAllSimpleAverageDiff-compute_asymp_two_sided_pval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleAverageDiff-compute_asymp_two_sided_pval}{}}}
 \subsection{\code{InferenceAllSimpleAverageDiff$compute_asymp_two_sided_pval()}}{
+  Computes a two-sided Welch's t-test p-value testing
+  \eqn{H_0: \beta_T = \code{delta}}, from the same Welch
+  unequal-variance standard error and Satterthwaite-Welch degrees of
+  freedom used by \code{$compute_asymp_confidence_interval()} — see that
+  method's documentation for the full formula. See
+  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+  asymptotic two-sided p-value contract this delegates to.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleAverageDiff$compute_asymp_two_sided_pval(delta = 0)}
@@ -417,9 +390,13 @@ Must be a positive integer. Default \code{50L}.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{delta}}{Null treatment effect value.}
-      \item{\code{delta}}{Null treatment effect value.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided Welch t-test p-value in \eqn{[0, 1]} for the null that the
+  difference in means equals \code{delta}, or \code{NA_real_} (with a warning) when the standard
+  error cannot be computed.
   }
 }
 
@@ -427,6 +404,12 @@ Must be a positive integer. Default \code{50L}.}
 \if{html}{\out{<a id="method-InferenceAllSimpleAverageDiff-compute_estimate"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleAverageDiff-compute_estimate}{}}}
 \subsection{\code{InferenceAllSimpleAverageDiff$compute_estimate()}}{
+  Computes the simple (unadjusted) mean-difference point
+  estimate \eqn{\hat\beta_T = \bar y_T - \bar y_C}, the difference in
+  sample means between the treated and control arms. \code{NA} if
+  either arm has zero observations. See
+  \code{\link[EDI:InferenceMLEorKMSummaryTable]{InferenceMLEorKMSummaryTable}}
+  for the shared estimate-contract this participates in.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleAverageDiff$compute_estimate(estimate_only = FALSE)}
@@ -436,9 +419,12 @@ Must be a positive integer. Default \code{50L}.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
-      \item{\code{estimate_only}}{If TRUE, skip variance calculations.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The difference in sample means (treated minus control), a numeric scalar, or
+  \code{NA_real_} if either arm has no observations.
   }
 }
 
@@ -446,6 +432,23 @@ Must be a positive integer. Default \code{50L}.}
 \if{html}{\out{<a id="method-InferenceAllSimpleAverageDiff-compute_estimate_with_bootstrap_weights"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleAverageDiff-compute_estimate_with_bootstrap_weights}{}}}
 \subsection{\code{InferenceAllSimpleAverageDiff$compute_estimate_with_bootstrap_weights()}}{
+  Recomputes the simple mean-difference estimate under
+  subject/block bootstrap weights (used by the Bayesian bootstrap and
+  related weighted-resampling machinery — see
+  \code{\link[EDI:InferenceNonParamBootstrap]{InferenceNonParamBootstrap}}).
+  The weighted point estimate is \eqn{\hat\beta_T = \bar y_T^w - \bar
+  y_C^w}, weighted arm means \eqn{\bar y_T^w = \sum_i r_i y_i \mathbb{1}[w_i=1]
+  / \sum_i r_i \mathbb{1}[w_i=1]} (and analogously for control), where
+  \eqn{r_i} are the expanded row weights. Unless \code{estimate_only =
+  TRUE}, the standard error treats the bootstrap weights as frequency
+  weights. Within each arm, with total weight \eqn{W = \sum r_i} and
+  weighted residual sum of squares \eqn{Q = \sum r_i(y_i - \bar y_w)^2},
+  the variance contribution is \eqn{Q / [W(W - 1)]}; the
+  Satterthwaite-Welch degrees of freedom likewise use \eqn{W - 1}.
+  This reduces exactly to the ordinary Welch formula for unit weights.
+  Rows with non-finite or non-positive weight, or a
+  non-finite response, are dropped before computing; if no rows survive,
+  returns \code{NA} with all cached variance components set to \code{NA}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleAverageDiff$compute_estimate_with_bootstrap_weights(
@@ -458,10 +461,15 @@ Must be a positive integer. Default \code{50L}.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{subject_or_block_weights}}{Row weights for the bootstrap sample.}
-      \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
       \item{\code{estimate_only}}{If TRUE, skip variance calculations.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The weighted difference in arm means (treated minus control), a numeric scalar, or
+  \code{NA_real_} when no row has a finite positive weight and a finite response. The Welch
+  standard error and degrees of freedom are cached for the studentized methods unless
+  \code{estimate_only = TRUE}.
   }
 }
 

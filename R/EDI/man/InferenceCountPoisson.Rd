@@ -480,6 +480,12 @@ bootstrap resampling paths.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment-effect point estimate, a numeric scalar: the conditional log rate ratio
+  \eqn{\hat\beta_T} by default, or the g-computation marginal rate difference or log rate ratio
+  when \code{set_estimand()} selected a marginal estimand. \code{NA_real_} when the model
+  cannot be fit. The value is cached on the object.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -506,6 +512,12 @@ bootstrap resampling paths.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -528,6 +540,11 @@ bootstrap resampling paths.}
       \item{\code{delta}}{Null treatment effect. Default 0.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
   }
 }
 
@@ -553,6 +570,12 @@ bootstrap resampling paths.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -575,6 +598,11 @@ bootstrap resampling paths.}
       \item{\code{delta}}{Null treatment effect. Default 0.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
   }
 }
 
@@ -602,6 +630,12 @@ bootstrap resampling paths.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -623,6 +657,11 @@ bootstrap resampling paths.}
       \item{\code{delta}}{Null treatment effect. Default 0.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
   }
 }
 
@@ -647,6 +686,12 @@ bootstrap resampling paths.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -668,6 +713,11 @@ bootstrap resampling paths.}
       \item{\code{delta}}{Null treatment effect. Default 0.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
   }
 }
 
@@ -697,6 +747,12 @@ bootstrap resampling paths.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -724,6 +780,11 @@ bootstrap resampling paths.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -750,6 +811,12 @@ bootstrap resampling paths.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -775,6 +842,11 @@ bootstrap resampling paths.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -798,6 +870,12 @@ bootstrap resampling paths.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -819,6 +897,11 @@ bootstrap resampling paths.}
       \item{\code{delta}}{Null treatment effect. Default 0.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
   }
 }
 
@@ -854,6 +937,11 @@ attainable bootstrap p-value is \eqn{2 / (B + 1)}.}
       \item{\code{max_attempts_per_replicate}}{Maximum attempts per replicate.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
   }
 }
 
@@ -896,6 +984,12 @@ values error.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -928,6 +1022,11 @@ values error.}
       \item{\code{estimate_only}}{If TRUE, skip variance calculations.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
+  when the weighted fit fails.
   }
 }
 

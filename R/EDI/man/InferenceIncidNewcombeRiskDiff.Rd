@@ -258,6 +258,11 @@ treatment assignments and responses.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment-effect point estimate, a numeric scalar on this class's estimand
+  scale (see Details), or \code{NA_real_} when it cannot be estimated. The value is
+  cached on the object for the other inference methods.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -290,6 +295,11 @@ computes variance components regardless of its value.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
+  when the weighted fit fails.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -310,6 +320,12 @@ computes variance components regardless of its value.}
       \item{\code{alpha}}{The significance level.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} Newcombe hybrid Wilson-score interval for the risk difference (names are
+  the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}); an unnamed
+  \code{c(NA_real_, NA_real_)} when the event counts are unavailable.
   }
 }
 
@@ -338,6 +354,12 @@ computes variance components regardless of its value.}
       \item{\code{delta}}{The null risk difference.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[10^{-300}, 1]} for the null that the
+  risk difference equals \code{delta}, found by inverting the Newcombe interval (a very
+  strong effect returns the floor \eqn{10^{-300}}), or \code{NA_real_} when an arm is
+  empty or the inversion fails.
   }
 }
 

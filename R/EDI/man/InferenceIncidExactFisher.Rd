@@ -3,11 +3,6 @@
 \name{InferenceIncidExactFisher}
 \alias{InferenceIncidExactFisher}
 \title{Exact Fisher (Conditional Hypergeometric) Incidence Inference}
-\value{
-A new \code{InferenceIncidExactFisher} object.
-
-The treatment estimate.
-}
 \description{
 Performs exact conditional inference for binary (incidence) outcomes via
 Fisher's exact test on one or more 2x2 (treated/control by case/noncase)
@@ -30,17 +25,6 @@ ratio 0) — a non-zero null shift is rejected with an error. Strata with no
 treated or no control subjects are dropped before analysis; if no
 informative strata remain, this errors rather than returning a degenerate
 result.
-
-Initialize exact Fisher inference for incidence outcomes.
-  Requires an uncensored incidence response and an iBCRD, blocking, or
-  KK matching design (other designs are refused); the design's structure
-  (iBCRD, blocked, or matched) determines the stratification used at
-  estimation time (see class documentation).
-
-Computes the log of the (conditional MLE, or common-odds-ratio
-  if stratified) odds ratio from \code{\link[stats]{fisher.test}} or
-  \code{\link[stats]{mantelhaen.test}} (see class documentation for which
-  applies and why).
 }
 \details{
 When an arm has no events (or only events), or the stratified table is otherwise
@@ -203,6 +187,11 @@ the only valid form and has no settings.}
 \if{html}{\out{<a id="method-InferenceIncidExactFisher-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidExactFisher-initialize}{}}}
 \subsection{\code{InferenceIncidExactFisher$new()}}{
+  Initialize exact Fisher inference for incidence outcomes.
+  Requires an uncensored incidence response and an iBCRD, blocking, or
+  KK matching design (other designs are refused); the design's structure
+  (iBCRD, blocked, or matched) determines the stratification used at
+  estimation time (see class documentation).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidExactFisher$new(
@@ -226,12 +215,19 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new \code{InferenceIncidExactFisher} object.
+  }
 }
 
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidExactFisher-compute_estimate"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidExactFisher-compute_estimate}{}}}
 \subsection{\code{InferenceIncidExactFisher$compute_estimate()}}{
+  Computes the log of the (conditional MLE, or common-odds-ratio
+  if stratified) odds ratio from \code{\link[stats]{fisher.test}} or
+  \code{\link[stats]{mantelhaen.test}} (see class documentation for which
+  applies and why).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidExactFisher$compute_estimate(estimate_only = FALSE)}
@@ -244,6 +240,12 @@ design's imputed covariates.}
 always cheap to compute; there is no separate variance step to skip).}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The log of the conditional maximum-likelihood odds ratio (the Mantel-Haenszel common
+  odds ratio for stratified designs), a numeric scalar. It is \code{NA_real_}, with a
+  warning, when that estimate is infinite (a separated table); the exact p-value and
+  confidence interval remain available.
   }
 }
 

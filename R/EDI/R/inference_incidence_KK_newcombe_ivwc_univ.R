@@ -47,6 +47,7 @@ KKNewcombeRiskDiffIVWCSource = list(
 		#' @param estimate_only If \code{TRUE}, skip caching the variance components
 		#'   needed for inference and return only the point estimate (cheaper for
 		#'   simulation/power-calculation callers that never request a CI or p-value).
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			est = private$cached_values$beta_hat_T

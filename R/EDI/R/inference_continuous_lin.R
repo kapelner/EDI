@@ -121,6 +121,7 @@ InferenceContinLin = define_inference_class(
 		#' @param estimate_only If \code{TRUE}, skip HC2 variance computation and
 		#'   cache only the point estimate; used by randomization and bootstrap
 		#'   resampling paths.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			est = private$cached_values$beta_hat_T
@@ -141,6 +142,7 @@ InferenceContinLin = define_inference_class(
 		#'   fit fails, the estimate is \code{NA}.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			X_full = private$build_lin_design_matrix()
@@ -156,6 +158,7 @@ InferenceContinLin = define_inference_class(
 		#'   cached.
 		#' @param alpha The confidence level in the computed confidence interval is
 		#'   1 - \code{alpha}. The default is 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
@@ -177,6 +180,7 @@ InferenceContinLin = define_inference_class(
 		#'   \eqn{t}/\eqn{z} test contract. Fits the model first if not already
 		#'   cached.
 		#' @param delta The null treatment effect. Defaults to 0.
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)

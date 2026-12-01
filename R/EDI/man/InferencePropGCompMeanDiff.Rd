@@ -342,6 +342,11 @@ An empty vector always returns \code{NA} variance.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The g-computation marginal mean difference of the proportion response (mean predicted
+  outcome with everyone treated minus with everyone in control), a numeric scalar on the response
+  scale, or \code{NA_real_} when it cannot be estimated. The value is cached on the object.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -406,6 +411,12 @@ An empty vector always returns \code{NA} variance.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
+  Wald interval for the mean difference (names are the percentiles, e.g. \code{"2.5\%"} and
+  \code{"97.5\%"}). Both bounds are \code{NA_real_} when the standard error is unavailable or the
+  computation fails (a warning gives the reason).
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -426,6 +437,11 @@ An empty vector always returns \code{NA} variance.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric scalar two-sided Wald p-value in \eqn{[0, 1]} for the null that the mean
+  difference equals \code{delta}, or \code{NA_real_} when the standard error is unavailable or the
+  computation fails (a warning gives the reason).
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -445,6 +461,10 @@ An empty vector always returns \code{NA} variance.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric scalar two-sided Wald p-value in \eqn{[0, 1]} for the null that the mean
+  difference equals \code{delta}, or \code{NA_real_} when the standard error is unavailable.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -463,6 +483,11 @@ An empty vector always returns \code{NA} variance.}
       \item{\code{alpha}}{The significance level. Default 0.05.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
+  Wald interval for the mean difference (names are the percentiles, e.g. \code{"2.5\%"} and
+  \code{"97.5\%"}). Both bounds are \code{NA_real_} when the standard error is unavailable.
   }
 }
 
@@ -514,6 +539,10 @@ are missing. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_i
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric scalar bootstrap two-sided p-value in \eqn{[0, 1]} for the null that the mean
+  difference equals \code{delta}, or \code{NA_real_} when too few bootstrap replicates are usable.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -558,6 +587,11 @@ are missing. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_i
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha} bootstrap
+  confidence interval for the mean difference, or \code{NA} bounds when too few bootstrap replicates
+  are usable.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -600,6 +634,14 @@ this class's screened resampler cannot re-impute, so \code{TRUE} is refused when
 are missing. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    When \code{debug = FALSE} (default), a numeric vector of length \code{B} with one
+  bootstrap mean-difference estimate per replicate (\code{NA} for a replicate whose resample was
+  still rejected by the screening after \code{max_resample_attempts} redraws). When
+  \code{debug = TRUE}, a list with \code{values}, \code{errors}, \code{warnings}, \code{num_errors},
+  \code{num_warnings}, \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings} and
+  \code{prop_illegal_values}.
   }
 }
 

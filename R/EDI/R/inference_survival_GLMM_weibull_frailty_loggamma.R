@@ -99,6 +99,7 @@ SurvivalGLMMWeibullFrailtyLoggammaIVWCSource = list(
 		#' @description Returns the model-specific log-time-ratio treatment estimate; see
 		#'   \code{\link[EDI:Inference]{Inference}}.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -107,6 +108,7 @@ SurvivalGLMMWeibullFrailtyLoggammaIVWCSource = list(
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param alpha                                   The confidence level in the computed
 		#'   confidence interval is 1 - \code{alpha}. The default is 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			edi_asymp_ci_from_shared_s_and_df(private, alpha)
 		},
@@ -115,6 +117,7 @@ SurvivalGLMMWeibullFrailtyLoggammaIVWCSource = list(
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for shared p-value
 		#'   semantics.
 		#' @param delta                                   The null difference to test against. Default is 0.
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		}
@@ -580,6 +583,7 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 		#' @description Returns the model-specific log-time-ratio treatment estimate; see
 		#'   \code{\link[EDI:Inference]{Inference}}.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -588,6 +592,7 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param alpha                                   The confidence level in the computed
 		#'   confidence interval is 1 - \code{alpha}. The default is 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
@@ -602,6 +607,7 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 		#'   asymptotic p-value for the treatment effect using the fitted dependence
 		#'   model. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param delta                                   The null difference to test against. Default is 0.
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
@@ -626,6 +632,8 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 		#'   \code{\link[EDI:Inference]{Inference}}.
 		#' @param verbose Whether the duplicate should be verbose.
 		#' @param make_fork_cluster Whether the duplicate should be allowed to create a fork cluster.
+		#' @return A new object of the same class with the same data; the fit caches are
+		#'   reset, as in \code{\link[EDI:Inference]{Inference}}'s \code{duplicate()}.
 		duplicate = function(verbose = FALSE, make_fork_cluster = FALSE){
 			inf_obj = super$duplicate(verbose = verbose, make_fork_cluster = make_fork_cluster)
 			inf_obj
@@ -1028,6 +1036,16 @@ SurvivalGLMMWeibullFrailtyLoggammaOneLikSource = list(
 #'   WeibullAFTFitter}, \href{https://sdv.dev/Copulas/}{copulas}.
 #'   \href{https://en.wikipedia.org/wiki/Copula_(probability_theory)}{Copula
 #'   (probability theory)} (orientation).
+#' @examples
+#' \donttest{
+#' des = DesignSeqOneByOneKK14$new(n = 20, response_type = 'survival')
+#' for (i in 1:20) {
+#'   des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
+#' }
+#' des$add_all_subject_responses(rexp(20))
+#' inf = InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik$new(des)
+#' inf$compute_estimate()
+#' }
 #' @eval rd_small_sample_section("InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik")
 #' @export
 # Migrated 2026-08-19 (fix_inference_hierarchy.md "Full-Likelihood

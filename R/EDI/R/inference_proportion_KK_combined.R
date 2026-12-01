@@ -109,6 +109,16 @@ InferencePropKKGEE = define_inference_class(
 #'   \doi{10.2307/2290687}, for the GLMM likelihood framework combined with the
 #'   conditional-logit term here.
 #'
+#' @examples
+#' \donttest{
+#' seq_des = DesignSeqOneByOneKK14$new(n = 20, response_type = 'proportion')
+#' for (i in 1:20) {
+#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+#' }
+#' seq_des$add_all_subject_responses(runif(20, 0.05, 0.95))
+#' inf = InferencePropKKGLMM$new(seq_des)
+#' inf$compute_estimate()
+#' }
 #' @eval rd_small_sample_section("InferencePropKKGLMM")
 #' @export
 InferencePropKKGLMM = R6::R6Class("InferencePropKKGLMM",

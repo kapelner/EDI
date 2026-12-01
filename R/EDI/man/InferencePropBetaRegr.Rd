@@ -428,6 +428,10 @@ paths.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment estimate, a numeric scalar: the log-odds ratio \eqn{\hat\beta_T} under the default conditional estimand, or the g-computation marginal mean difference
+  under \code{estimand = "marginal_mean_diff"}; \code{NA_real_} when the fit fails. The value is cached on the object.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -457,6 +461,12 @@ targets \code{1 - alpha} coverage.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -479,6 +489,11 @@ targets \code{1 - alpha} coverage.}
 (conditional log-odds-ratio, or marginal mean difference).}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
   }
 }
 
@@ -509,6 +524,11 @@ targets \code{1 - alpha} coverage.}
       \item{\code{estimate_only}}{If TRUE, skip variance calculations.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
+  when the weighted fit fails.
   }
 }
 

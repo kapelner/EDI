@@ -285,6 +285,10 @@ seq_des_inf$compute_estimate()
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The observed risk difference \eqn{\hat p_T - \hat p_C}, a numeric scalar in \eqn{[-1, 1]}, or \code{NA_real_} when either arm is empty.
+  The value is cached on the object.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -317,6 +321,10 @@ computes variance components regardless of its value.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The weighted risk difference \eqn{\hat p_T^w - \hat p_C^w}, a numeric scalar in \eqn{[-1, 1]}, or \code{NA_real_} when either arm has no positive total weight.
+  The standard error is left \code{NA}.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -344,6 +352,9 @@ interval is 1 - \code{alpha}. The default is 0.05.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), the Miettinen-Nurminen score interval for the risk difference. Both bounds are \code{NA} when the arm counts are unavailable.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -364,6 +375,9 @@ interval is 1 - \code{alpha}. The default is 0.05.}
       \item{\code{delta}}{The null treatment effect on the risk-difference scale.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar Miettinen-Nurminen score p-value in \eqn{[0, 1]}, or \code{NA_real_} when the arm counts are unavailable. A non-finite score statistic raises an error when assertions are on.
   }
 }
 

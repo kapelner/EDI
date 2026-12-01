@@ -91,3 +91,45 @@ test_that("no roxygen block sits on a pinned (non-function) R6 method", {
 		"Roxygen blocks on pinned methods (they land on the next method's help section; use plain `#` ",
 		"comments or an @R6method block):\n", paste0("  ", offenders, collapse = "\n")))
 })
+
+# v1.1.0-TODO-276: every documented method of an exported class says what it returns, and every exported
+# class except the legacy IVWC classes and InferenceRandCustom has an example.
+test_that("every method section of an exported class has a Returns subsection", {
+	man_dir = rd_constructor_man_dir()
+	skip_if(is.na(man_dir), "man/ source directory not reachable from the test working directory")
+	ns = asNamespace("EDI")
+	exported = getNamespaceExports("EDI")
+	generators = exported[vapply(exported, function(x) inherits(get(x, envir = ns), "R6ClassGenerator"), logical(1))]
+	missing = character()
+	for (cls in sort(generators)) {
+		rd = file.path(man_dir, paste0(cls, ".Rd"))
+		if (!file.exists(rd)) next
+		lines = readLines(rd, warn = FALSE)
+		starts = grep(paste0("^\\\\subsection\\{\\\\code\\{", cls, "\\$[A-Za-z0-9_.]+\\(\\)\\}\\}\\{$"), lines)
+		hr = grep("^\\\\if\\{html\\}\\{\\\\out\\{<hr>\\}\\}", lines)
+		for (s in starts) {
+			method = sub(".*\\$([A-Za-z0-9_.]+)\\(\\).*", "\\1", lines[s])
+			if (method %in% c("new", "clone")) next
+			e = min(c(hr[hr > s], starts[starts > s], length(lines)))
+			if (!any(grepl("\\subsection{Returns}", lines[s:e], fixed = TRUE))) missing = c(missing, paste0(cls, "$", method, "()"))
+		}
+	}
+	expect(length(missing) == 0L, paste0(
+		"Method sections with no Returns (add @return or a man-roxygen/return-*.R @template):\n",
+		paste0("  ", missing, collapse = "\n")))
+})
+
+test_that("every exported class except the legacy IVWC classes has an example", {
+	man_dir = rd_constructor_man_dir()
+	skip_if(is.na(man_dir), "man/ source directory not reachable from the test working directory")
+	ns = asNamespace("EDI")
+	exported = getNamespaceExports("EDI")
+	generators = exported[vapply(exported, function(x) inherits(get(x, envir = ns), "R6ClassGenerator"), logical(1))]
+	generators = generators[!grepl("IVWC$", generators) & generators != "InferenceRandCustom"]
+	missing = character()
+	for (cls in sort(generators)) {
+		rd = file.path(man_dir, paste0(cls, ".Rd"))
+		if (file.exists(rd) && !any(grepl("^\\\\examples\\{", readLines(rd, warn = FALSE)))) missing = c(missing, cls)
+	}
+	expect(length(missing) == 0L, paste0("Exported classes with no \\examples{}:\n", paste0("  ", missing, collapse = "\n")))
+})

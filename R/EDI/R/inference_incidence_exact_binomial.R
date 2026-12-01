@@ -227,6 +227,9 @@ NULL
 
 #' @R6method InferenceIncidExactBinomial$compute_estimate
 #' @template exact-binomial-compute-estimate
+#' @return A numeric scalar: the Haldane-Anscombe continuity-corrected matched-pair log odds ratio
+#'   \eqn{\log\left((d_+ + 0.5)/(d_- + 0.5)\right)}, or \code{NA_real_} when there are no matched
+#'   pairs (the non-estimable reason is recorded).
 NULL
 
 #' @R6method InferenceIncidExactBinomial$compute_exact_confidence_interval

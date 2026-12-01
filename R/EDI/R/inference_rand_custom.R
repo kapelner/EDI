@@ -149,6 +149,9 @@ InferenceRandCustom = define_inference_class(
 		},
 		#' @description Calls the user-supplied statistic on the observed data.
 		#' @param estimate_only Unused; present for the `fit()` contract.
+		#' @return A list with one element, \code{estimate}: the custom randomization statistic evaluated on the
+		#'   observed data (a numeric scalar). A non-finite value triggers a warning, and the estimate,
+		#'   p-value and interval are then \code{NA}.
 		fit = function(estimate_only = FALSE){
 			dat = self$get_analysis_data()
 			est = private$evaluate_stat(dat$y, dat$w, dat$dead)

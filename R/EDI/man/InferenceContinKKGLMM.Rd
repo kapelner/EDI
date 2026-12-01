@@ -349,6 +349,10 @@ intervals or p-values; only \eqn{\hat\beta_T} is returned.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment-effect estimate \eqn{\hat\beta_T} (the conditional mean difference from the linear mixed model), a numeric scalar,
+  or \code{NA_real_} when it cannot be estimated. The value is cached on the object.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -415,6 +419,9 @@ weights), expanded to per-row weights before fitting.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), from the procedure chosen with \code{set_testing_type()} (Wald by default). Both bounds are \code{NA} when that procedure's interval is unavailable.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -437,6 +444,10 @@ weights), expanded to per-row weights before fitting.}
       \item{\code{delta}}{The null treatment-effect value. Default \code{0}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} from the procedure chosen with \code{set_testing_type()} (Wald by default),
+  or \code{NA_real_} when it is unavailable.
   }
 }
 

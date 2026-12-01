@@ -67,6 +67,7 @@ SurvivalKKRankRegrIVWCSource = list(
 		#'   \code{\link[EDI:Inference]{Inference}}.
 		#' @param estimate_only If TRUE, reuse cached component variances when
 		#' available; calculate them only when necessary to form an IVWC estimate.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -75,6 +76,7 @@ SurvivalKKRankRegrIVWCSource = list(
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param alpha                                   The confidence level in the computed
 		#'   confidence interval is 1 - \code{alpha}. The default is 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			edi_asymp_ci_from_shared_s_and_df(private, alpha)
 		},
@@ -85,6 +87,9 @@ SurvivalKKRankRegrIVWCSource = list(
 		#'   Only zero (the default, testing for any treatment effect at all) is currently
 		#'   supported; a non-zero value raises an error, or returns \code{NA} when
 		#'   assertions are disabled.
+		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null of no treatment
+		#'   effect (\code{delta = 0}), or \code{NA_real_} when it cannot be computed. A nonzero
+		#'   \code{delta} raises an error (returns \code{NA_real_} when assertions are disabled).
 		compute_asymp_two_sided_pval = function(delta = 0){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)

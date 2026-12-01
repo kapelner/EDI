@@ -3,18 +3,6 @@
 \name{InferenceCountKKCondPoissonOneLik}
 \alias{InferenceCountKKCondPoissonOneLik}
 \title{One-Likelihood Conditional-Poisson Inference for KK Count Designs}
-\value{
-When \code{debug = FALSE} (default), a numeric vector of length \code{r}. When
-  \code{debug = TRUE}, a list with: \code{values}, \code{errors} (list of character
-  vectors, one per iteration), \code{warnings} (list of character vectors, one per
-  iteration), \code{num_errors}, \code{num_warnings},
-  \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
-  \code{prop_illegal_values}.
-
-A single logical.
-
-Randomization p-value.
-}
 \description{
 Estimates a treatment log-rate-ratio \eqn{\beta_T} for count outcomes
 collected under a KK matching-on-the-fly design
@@ -42,25 +30,6 @@ design-conservative version is the separate testing type
 \code{"lik_ratio_bartlett_approx_design_conservative"}: the larger of the
 model-only Bartlett p-value and the design Wald p-value, and the union of
 the two intervals.
-
-Computes the randomization distribution of the treatment effect estimate under the sharp null.
-
-Whether \code{compute_rand_two_sided_pval()} is actually
-  usable on this instance right now -- \code{FALSE} exactly when it
-  would \code{stop()}: an \code{incidence}-response instance with no
-  custom randomization statistic and a design not eligible for
-  design-randomization-based incidence inference (see
-  \code{private$should_use_design_randomization_for_incidence()}).
-  \code{TRUE} for every other case, including every non-incidence
-  response type. Public, self-contained (only reads already-set
-  instance state, no side effects), so \code{InferenceSuite} can
-  check this before attempting the sentinel instead of relying on
-  the \code{stop()} being silently swallowed into a \code{pval = NA}
-  "ok" row -- the single source of truth for both this check and
-  \code{compute_rand_two_sided_pval()}'s own guard, so the two can
-  never drift apart.
-
-Computes a randomization-based p-value.
 }
 \details{
 \strong{Estimand.} \eqn{\beta_T}, the treatment coefficient in a
@@ -129,6 +98,17 @@ The procedure list is by declared capability; an object can still report a proce
 (for example a Bartlett correction) as unavailable through \code{get_supported_testing_types()}.
 }
 
+\examples{
+\donttest{
+seq_des = DesignSeqOneByOneKK14$new(n = 20, response_type = 'count')
+for (i in 1:20) {
+  seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+}
+seq_des$add_all_subject_responses(rpois(20, 2))
+inf = InferenceCountKKCondPoissonOneLik$new(seq_des)
+inf$compute_estimate()
+}
+}
 \references{
 Kapelner, A. and Krieger, A. M. (2014). Matching on-the-fly: Sequential
 allocation with higher power and efficiency. \emph{Biometrics}, 70(2),
@@ -322,6 +302,7 @@ Analogous Python API for count models:
 \if{html}{\out{<a id="method-InferenceCountKKCondPoissonOneLik-approximate_randomization_distribution_beta_hat_T"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceCountKKCondPoissonOneLik-approximate_randomization_distribution_beta_hat_T}{}}}
 \subsection{\code{InferenceCountKKCondPoissonOneLik$approximate_randomization_distribution_beta_hat_T()}}{
+  Computes the randomization distribution of the treatment effect estimate under the sharp null.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceCountKKCondPoissonOneLik$approximate_randomization_distribution_beta_hat_T(
@@ -339,28 +320,26 @@ Analogous Python API for count models:
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
-      \item{\code{r}}{Number of randomization vectors.}
-      \item{\code{delta}}{Numeric. Null treatment effect value (default 0).}
-      \item{\code{delta}}{Numeric. Null treatment effect value (default 0).}
-      \item{\code{delta}}{Numeric. Null treatment effect value (default 0).}
-      \item{\code{delta}}{Numeric. Null treatment effect value (default 0).}
-      \item{\code{delta}}{Numeric. Null treatment effect value (default 0).}
       \item{\code{delta}}{The null difference. Default 0.}
-      \item{\code{delta}}{Null difference.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
-      \item{\code{transform_responses}}{Transformation.}
       \item{\code{show_progress}}{Show progress bar. Default TRUE.}
-      \item{\code{show_progress}}{Show progress.}
       \item{\code{permutations}}{Pre-computed permutations. Default NULL.}
-      \item{\code{permutations}}{Pre-computed permutations.}
       \item{\code{debug}}{If \code{TRUE}, return a list with the distribution values and
 per-iteration diagnostics including error messages, warning messages, counts of each,
 and summary proportions for iterations with errors, warnings, and illegal (non-finite)
 values. Runs serially. Default \code{FALSE}.}
       \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
-      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    When \code{debug = FALSE} (default), a numeric vector of length \code{r} with one treatment-
+  effect estimate per randomization draw on this class's estimand scale; draws whose estimate
+  cannot be computed are \code{NA}. When \code{debug = TRUE}, a list with: \code{values},
+  \code{errors} (list of character vectors, one per iteration), \code{warnings} (list of
+  character vectors, one per iteration), \code{num_errors}, \code{num_warnings},
+  \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
+  \code{prop_illegal_values}.
   }
 }
 
@@ -368,10 +347,30 @@ values. Runs serially. Default \code{FALSE}.}
 \if{html}{\out{<a id="method-InferenceCountKKCondPoissonOneLik-supports_rand_pval_for_incidence"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceCountKKCondPoissonOneLik-supports_rand_pval_for_incidence}{}}}
 \subsection{\code{InferenceCountKKCondPoissonOneLik$supports_rand_pval_for_incidence()}}{
+  Whether \code{compute_rand_two_sided_pval()} is actually
+  usable on this instance right now -- \code{FALSE} exactly when it
+  would \code{stop()}: an \code{incidence}-response instance with no
+  custom randomization statistic and a design not eligible for
+  design-randomization-based incidence inference (see
+  \code{private$should_use_design_randomization_for_incidence()}).
+  \code{TRUE} for every other case, including every non-incidence
+  response type. Public, self-contained (only reads already-set
+  instance state, no side effects), so \code{InferenceSuite} can
+  check this before attempting the sentinel instead of relying on
+  the \code{stop()} being silently swallowed into a \code{pval = NA}
+  "ok" row -- the single source of truth for both this check and
+  \code{compute_rand_two_sided_pval()}'s own guard, so the two can
+  never drift apart.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceCountKKCondPoissonOneLik$supports_rand_pval_for_incidence()}
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A single logical: \code{FALSE} exactly when \code{compute_rand_two_sided_pval()} would raise
+  an error for this instance (an incidence response on a design with no randomization basis
+  for incidence inference and no custom randomization statistic), \code{TRUE} otherwise.
+  Always \code{TRUE} for a non-incidence response.
   }
 }
 
@@ -379,6 +378,7 @@ values. Runs serially. Default \code{FALSE}.}
 \if{html}{\out{<a id="method-InferenceCountKKCondPoissonOneLik-compute_rand_two_sided_pval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceCountKKCondPoissonOneLik-compute_rand_two_sided_pval}{}}}
 \subsection{\code{InferenceCountKKCondPoissonOneLik$compute_rand_two_sided_pval()}}{
+  Computes a randomization-based p-value.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceCountKKCondPoissonOneLik$compute_rand_two_sided_pval(
@@ -396,23 +396,12 @@ values. Runs serially. Default \code{FALSE}.}
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{r}}{Number of randomization vectors. Default 501.}
       \item{\code{r}}{Number of randomization vectors.}
-      \item{\code{delta}}{Numeric. Null treatment effect value (default 0).}
-      \item{\code{delta}}{Numeric. Null treatment effect value (default 0).}
-      \item{\code{delta}}{Numeric. Null treatment effect value (default 0).}
-      \item{\code{delta}}{Numeric. Null treatment effect value (default 0).}
-      \item{\code{delta}}{Numeric. Null treatment effect value (default 0).}
-      \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{delta}}{Null difference.}
-      \item{\code{transform_responses}}{Type of transformation. Default "none".}
       \item{\code{transform_responses}}{Transformation.}
       \item{\code{na.rm}}{Remove NAs.}
-      \item{\code{show_progress}}{Show progress bar. Default TRUE.}
       \item{\code{show_progress}}{Show progress.}
-      \item{\code{permutations}}{Pre-computed permutations. Default NULL.}
       \item{\code{permutations}}{Pre-computed permutations.}
-      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
       \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
       \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"}; use
 \code{"greater"} for a non-negative, one-tailed-by-construction statistic.
@@ -428,6 +417,14 @@ removed); see
 \code{InferenceRand$compute_rand_two_sided_pval()}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar randomization p-value in \eqn{(0, 1]} (an exact Monte Carlo p-value, never
+  0; one-sided when \code{alternative} is not \code{"two.sided"}), or \code{NA_real_} when the
+  observed statistic is not estimable or too few randomization draws give a finite statistic.
+  Raises an error when the design does not support randomization inference, when
+  \code{supports_rand_pval_for_incidence()} is \code{FALSE}, or when \code{delta} is nonzero
+  for an incidence response.
   }
 }
 
@@ -479,6 +476,10 @@ removed); see
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment log-rate coefficient \eqn{\hat\beta_T} from the combined conditional-Poisson likelihood, a numeric scalar, or \code{NA_real_} when the fit fails;
+  cached on the object for the other inference methods.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -505,6 +506,11 @@ estimate.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
+  when the weighted fit fails.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -527,6 +533,10 @@ estimate.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), the interval from the procedure chosen with \code{set_testing_type()} (Wald, score, likelihood-ratio,
+  gradient, Bartlett-corrected likelihood-ratio, or its design-conservative variant). Both bounds are \code{NA} when that procedure's interval is unavailable.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -546,6 +556,10 @@ estimate.}
       \item{\code{delta}}{Numeric. Null treatment effect value (default 0).}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} from the procedure chosen with \code{set_testing_type()},
+  or \code{NA_real_} when that procedure's p-value is unavailable.
   }
 }
 
@@ -569,6 +583,12 @@ estimate.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -587,6 +607,11 @@ estimate.}
       \item{\code{delta}}{Numeric. Null treatment effect value (default 0).}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
   }
 }
 
@@ -609,6 +634,10 @@ estimate.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names): the union of the model-based score interval and the design-based Wald interval (the smaller lower bound and the larger upper bound).
+  If only one of the two is available that one is returned; both bounds are \code{NA} when neither is.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -629,6 +658,10 @@ estimate.}
       \item{\code{alpha}}{Numeric. Significance level (default 0.05).}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names): the union of the model-based likelihood-ratio interval and the design-based Wald interval (the smaller lower bound and the larger upper bound).
+  If only one of the two is available that one is returned; both bounds are \code{NA} when neither is.
   }
 }
 
@@ -651,6 +684,10 @@ estimate.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names): the union of the model-based gradient interval and the design-based Wald interval (the smaller lower bound and the larger upper bound).
+  If only one of the two is available that one is returned; both bounds are \code{NA} when neither is.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -669,6 +706,10 @@ estimate.}
       \item{\code{delta}}{Numeric. Null treatment effect value (default 0).}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar p-value in \eqn{[0, 1]}: the larger of the model-based score p-value and the design-based Wald p-value.
+  If only one of the two is available that one is returned; \code{NA_real_} when neither is.
   }
 }
 
@@ -689,6 +730,10 @@ estimate.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric scalar p-value in \eqn{[0, 1]}: the larger of the model-based likelihood-ratio p-value and the design-based Wald p-value.
+  If only one of the two is available that one is returned; \code{NA_real_} when neither is.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -707,6 +752,10 @@ estimate.}
       \item{\code{delta}}{Numeric. Null treatment effect value (default 0).}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar p-value in \eqn{[0, 1]}: the larger of the model-based gradient p-value and the design-based Wald p-value.
+  If only one of the two is available that one is returned; \code{NA_real_} when neither is.
   }
 }
 

@@ -169,6 +169,11 @@ InferenceSurvivalKMDiff = define_inference_class(
 		#'   \code{\link[EDI:InferenceNonParamBootstrap]{InferenceNonParamBootstrap}}.
 		#' @param subject_or_block_weights Row weights for the bootstrap sample.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @return The difference in weighted Kaplan-Meier medians (treated minus control) refit under
+		#'   \code{subject_or_block_weights}, a numeric scalar on the same scale as
+		#'   \code{compute_estimate()}, or \code{NA_real_} when a weighted curve never reaches 0.5. The
+		#'   cached standard error is reset to \code{NA}. Raises an error for left- or interval-censored
+		#'   data, which the weighted fit does not support.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			if (isTRUE(private$has_general_censoring)) {
 				stop(

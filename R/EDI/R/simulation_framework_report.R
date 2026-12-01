@@ -221,6 +221,8 @@ SimulationFrameworkReport = R6::R6Class("SimulationFrameworkReport",
       result[order(cond_exp_func_model, n, p, betaT, design, inference, inference_type)]
     },
     #' @description Print a concise summary of the report.
+    #' @return The report object, invisibly. Called for its side effect of printing the summary
+    #'   table to the console.
     print = function() {
       cat("SimulationFrameworkReport\n")
       sm = self$summarize()

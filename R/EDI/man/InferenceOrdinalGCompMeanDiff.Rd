@@ -289,6 +289,11 @@ the design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The g-computation standardized mean difference of the ordinal response (treated minus
+  control, in category-score units), a numeric scalar, or \code{NA_real_} when it cannot be estimated.
+  The value is cached on the object for the other inference methods.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -322,6 +327,11 @@ the design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The mean difference refit under \code{subject_or_block_weights}, a numeric scalar on the
+  same scale as \code{compute_estimate()}, or \code{NA_real_} when the weighted fit fails. The object's
+  ordinary cached fit is left unchanged.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -344,6 +354,12 @@ the design's imputed covariates.}
       \item{\code{alpha}}{The significance level (default 0.05).}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
   }
 }
 
@@ -368,6 +384,11 @@ the design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -391,6 +412,12 @@ the design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -413,6 +440,11 @@ the design's imputed covariates.}
       \item{\code{delta}}{The null treatment effect (default 0).}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
   }
 }
 

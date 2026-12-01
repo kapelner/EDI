@@ -439,6 +439,11 @@ resampling paths.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment-effect point estimate, a numeric scalar on this class's estimand
+  scale (see Details), or \code{NA_real_} when it cannot be estimated. The value is
+  cached on the object for the other inference methods.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -468,6 +473,10 @@ resampling paths.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), from the procedure chosen with \code{set_testing_type()}. Both bounds are \code{NA} when the model standard error is unavailable
+  (Wald: reason recorded, with an \code{edi_wald_unavailable_warning}, and no bootstrap is substituted) or when the fit is not estimable.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -493,6 +502,10 @@ resampling paths.}
       \item{\code{delta}}{The null treatment effect (default 0).}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} from the procedure chosen with \code{set_testing_type()}, or \code{NA_real_} when it is unavailable
+  (Wald: reason recorded, with an \code{edi_wald_unavailable_warning}, and no bootstrap is substituted) or when the fit is not estimable.
   }
 }
 

@@ -69,6 +69,17 @@ The procedure list is by declared capability; an object can still report a proce
 (for example a Bartlett correction) as unavailable through \code{get_supported_testing_types()}.
 }
 
+\examples{
+\donttest{
+seq_des = DesignSeqOneByOneKK14$new(n = 20, response_type = 'proportion')
+for (i in 1:20) {
+  seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+}
+seq_des$add_all_subject_responses(runif(20, 0.05, 0.95))
+inf = InferencePropKKGLMM$new(seq_des)
+inf$compute_estimate()
+}
+}
 \references{
 Kapelner, A. and Krieger, A. M. (2014). "Matching on-the-fly:
   Sequential allocation with higher power and efficiency." \emph{Biometrics},

@@ -336,42 +336,67 @@ NULL
 
 #' @R6method InferenceIncidGCompRiskDiff$compute_bootstrap_confidence_interval
 #' @template gcomp-bootstrap-confidence-interval
+#' @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha} bootstrap confidence
+#'   interval for the risk difference (on the risk difference scale), or \code{NA} bounds when the interval cannot be
+#'   computed.
 NULL
 
 #' @R6method InferenceIncidGCompRiskDiff$compute_bootstrap_two_sided_pval
 #' @template gcomp-bootstrap-two-sided-pval
+#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the risk difference
+#'   equals \code{delta} (default 0), or \code{NA_real_} when it cannot be computed.
 NULL
 
 #' @R6method InferenceIncidGCompRiskDiff$compute_bayesian_bootstrap_two_sided_pval
 #' @template gcomp-bayesian-bootstrap-two-sided-pval
+#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the risk difference
+#'   equals \code{delta} (default 0), or \code{NA_real_} when it cannot be computed.
 NULL
 
 #' @R6method InferenceIncidGCompRiskDiff$compute_bayesian_bootstrap_confidence_interval
 #' @template gcomp-bayesian-bootstrap-confidence-interval
+#' @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha} Bayesian-bootstrap credible
+#'   interval for the risk difference (on the risk difference scale), or \code{NA} bounds when the interval cannot be
+#'   computed.
 NULL
 
 #' @R6method InferenceIncidGCompRiskDiff$compute_jackknife_wald_two_sided_pval
 #' @template gcomp-jackknife-wald-two-sided-pval
+#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the risk difference
+#'   equals \code{delta} (default 0), or \code{NA_real_} when it cannot be computed.
 NULL
 
 #' @R6method InferenceIncidGCompRiskDiff$compute_jackknife_wald_confidence_interval
 #' @template gcomp-jackknife-wald-confidence-interval
+#' @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha} jackknife-Wald confidence
+#'   interval for the risk difference (on the risk difference scale), or \code{NA} bounds when the interval cannot be
+#'   computed.
 NULL
 
 #' @R6method InferenceIncidGCompRiskDiff$compute_subsampling_two_sided_pval
 #' @template gcomp-subsampling-two-sided-pval
+#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the risk difference
+#'   equals \code{delta} (default 0), or \code{NA_real_} when it cannot be computed.
 NULL
 
 #' @R6method InferenceIncidGCompRiskDiff$compute_subsampling_confidence_interval
 #' @template gcomp-subsampling-confidence-interval
+#' @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha} subsampling confidence
+#'   interval for the risk difference (on the risk difference scale), or \code{NA} bounds when the interval cannot be
+#'   computed.
 NULL
 
 #' @R6method InferenceIncidGCompRiskDiff$compute_m_out_of_n_bootstrap_two_sided_pval
 #' @template gcomp-m-out-of-n-bootstrap-two-sided-pval
+#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the risk difference
+#'   equals \code{delta} (default 0), or \code{NA_real_} when it cannot be computed.
 NULL
 
 #' @R6method InferenceIncidGCompRiskDiff$compute_m_out_of_n_bootstrap_confidence_interval
 #' @template gcomp-m-out-of-n-bootstrap-confidence-interval
+#' @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha} m-out-of-n bootstrap confidence
+#'   interval for the risk difference (on the risk difference scale), or \code{NA} bounds when the interval cannot be
+#'   computed.
 NULL
 
 #' G-Computation Risk-Ratio Inference for Binary Responses
@@ -534,42 +559,67 @@ NULL
 
 #' @R6method InferenceIncidGCompRiskRatio$compute_bootstrap_confidence_interval
 #' @template gcomp-bootstrap-confidence-interval
+#' @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha} bootstrap confidence
+#'   interval for the risk ratio (on the risk ratio scale), or \code{NA} bounds when the interval cannot be
+#'   computed.
 NULL
 
 #' @R6method InferenceIncidGCompRiskRatio$compute_bootstrap_two_sided_pval
 #' @template gcomp-bootstrap-two-sided-pval
+#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the risk ratio
+#'   equals \code{delta} (default 1), or \code{NA_real_} when it cannot be computed.
 NULL
 
 #' @R6method InferenceIncidGCompRiskRatio$compute_bayesian_bootstrap_two_sided_pval
 #' @template gcomp-bayesian-bootstrap-two-sided-pval
+#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the risk ratio
+#'   equals \code{delta} (default 1), or \code{NA_real_} when it cannot be computed.
 NULL
 
 #' @R6method InferenceIncidGCompRiskRatio$compute_bayesian_bootstrap_confidence_interval
 #' @template gcomp-bayesian-bootstrap-confidence-interval
+#' @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha} Bayesian-bootstrap credible
+#'   interval for the risk ratio (on the risk ratio scale), or \code{NA} bounds when the interval cannot be
+#'   computed.
 NULL
 
 #' @R6method InferenceIncidGCompRiskRatio$compute_jackknife_wald_two_sided_pval
 #' @template gcomp-jackknife-wald-two-sided-pval
+#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the risk ratio
+#'   equals \code{delta} (default 1), or \code{NA_real_} when it cannot be computed.
 NULL
 
 #' @R6method InferenceIncidGCompRiskRatio$compute_jackknife_wald_confidence_interval
 #' @template gcomp-jackknife-wald-confidence-interval
+#' @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha} jackknife-Wald confidence
+#'   interval for the risk ratio (on the risk ratio scale), or \code{NA} bounds when the interval cannot be
+#'   computed.
 NULL
 
 #' @R6method InferenceIncidGCompRiskRatio$compute_subsampling_two_sided_pval
 #' @template gcomp-subsampling-two-sided-pval
+#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the risk ratio
+#'   equals \code{delta} (default 1), or \code{NA_real_} when it cannot be computed (too few usable draws gives \code{NA} with a recorded reason and one \code{edi_procedure_na_warning}).
 NULL
 
 #' @R6method InferenceIncidGCompRiskRatio$compute_subsampling_confidence_interval
 #' @template gcomp-subsampling-confidence-interval
+#' @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha} subsampling confidence
+#'   interval for the risk ratio (on the risk ratio scale), or \code{NA} bounds when the interval cannot be
+#'   computed.
 NULL
 
 #' @R6method InferenceIncidGCompRiskRatio$compute_m_out_of_n_bootstrap_two_sided_pval
 #' @template gcomp-m-out-of-n-bootstrap-two-sided-pval
+#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the risk ratio
+#'   equals \code{delta} (default 1), or \code{NA_real_} when it cannot be computed (too few usable draws gives \code{NA} with a recorded reason and one \code{edi_procedure_na_warning}).
 NULL
 
 #' @R6method InferenceIncidGCompRiskRatio$compute_m_out_of_n_bootstrap_confidence_interval
 #' @template gcomp-m-out-of-n-bootstrap-confidence-interval
+#' @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha} m-out-of-n bootstrap confidence
+#'   interval for the risk ratio (on the risk ratio scale), or \code{NA} bounds when the interval cannot be
+#'   computed.
 NULL
 
 # DECISION-v1.1.0-TODO-272h: this class's constructor comes from a component or abstract

@@ -186,10 +186,13 @@ NULL
 
 #' @R6method InferenceIncidExactZhang$compute_estimate
 #' @template exact-zhang-compute-estimate
+#' @return The Haldane-Anscombe continuity-corrected log odds ratio from the pooled \eqn{2\times2} table, a numeric scalar.
 NULL
 
 #' @R6method InferenceIncidExactZhang$compute_exact_confidence_interval
 #' @template exact-zhang-compute-exact-confidence-interval
+#' @return A numeric vector of length 2, the lower and upper bounds of the exact confidence interval for the log odds ratio. Both bounds are \code{NA}
+#'   when the combined test rejects every log odds ratio (an empty confidence set; reason \code{"exact_ci_empty_acceptance_set"} recorded, with an \code{edi_procedure_na_warning}).
 NULL
 
 #' @R6method InferenceIncidExactZhang$compute_exact_two_sided_pval_for_treatment_effect

@@ -7,6 +7,7 @@ StandardModelCacheSource = list(
 	public = list(
 		#' @description Computes the treatment estimate using the underlying model.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -297,7 +298,8 @@ standard_model_cache_shared = function(private, estimate_only = FALSE, self = NU
 		private$cached_values$s_beta_hat_T = sqrt(ssq)
 		private$clear_nonestimable_state()
 	} else {
-		private$cache_nonestimable_se("model_standard_error_unavailable")
+		# A fit may name why its SE is NA (e.g. CoxPH icenReg, DECISION-v1.0.7-TODO-188b).
+		private$cache_nonestimable_se(model_output$se_na_reason %||% "model_standard_error_unavailable")
 	}
 }
 

@@ -111,6 +111,9 @@ SurvivalWeibullLikelihoodSource = list(
 		#' @param estimate_only If TRUE, skip standard-error computation and cache
 		#'   only the point estimate; used by randomization and bootstrap resampling
 		#'   paths.
+		#' @return The treatment-effect point estimate, a numeric scalar on this class's estimand
+		#'   scale (see the class description), or \code{NA_real_} when it cannot be estimated. The value is
+		#'   cached on the object for the other inference methods.
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -127,6 +130,10 @@ SurvivalWeibullLikelihoodSource = list(
 		#' @param estimate_only If \code{TRUE}, cache only the weighted point
 		#'   estimate. Otherwise, also cache the surrogate fit's treatment-coefficient
 		#'   standard error for studentized Bayesian-bootstrap inference.
+		#' @return The treatment-effect estimate refit under \code{subject_or_block_weights}, a numeric
+		#'   scalar on the log-time-ratio scale (\code{NA_real_} when the weighted surrogate fit
+		#'   fails). Raises an error for left- or interval-censored data, where the weighted surrogate
+		#'   fit is not supported.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			if (weights_are_effectively_constant(row_weights)) {
@@ -153,6 +160,7 @@ SurvivalWeibullLikelihoodSource = list(
 		#'   contract. Fits the model first if not already cached.
 		#' @param alpha Two-sided miscoverage rate; the returned interval targets
 		#'   \code{1 - alpha} coverage.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			private$shared(estimate_only = FALSE)
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
@@ -162,6 +170,7 @@ SurvivalWeibullLikelihoodSource = list(
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared Wald
 		#'   contract. Fits the model first if not already cached.
 		#' @param delta Log-time-ratio value under the null hypothesis.
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			private$shared(estimate_only = FALSE)
 			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
@@ -184,6 +193,8 @@ SurvivalWeibullLikelihoodSource = list(
 		#' @param min_fraction_usable_samples Minimum fraction of the \code{B} replicates that must be
 		#'   finite when \code{na.rm = TRUE}. Default 0.95. See
 		#'   \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.
+		#' @return A numeric scalar Bayesian-bootstrap two-sided p-value, or \code{NA_real_} when too
+		#'   few bootstrap replicates are finite. Raises an error for left- or interval-censored data.
 		compute_bayesian_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95){
 			if (isTRUE(private$has_general_censoring)) {
 				stop(
@@ -214,6 +225,9 @@ SurvivalWeibullLikelihoodSource = list(
 		#'   silently all-\code{NA} calibration distribution.
 		#' @param delta Null treatment effect value.
 		#' @param B Number of parametric-bootstrap replicates used for the correction.
+		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} from the Bartlett-corrected
+		#'   likelihood-ratio test, or \code{NA_real_} when the test cannot be computed. Raises an
+		#'   error for left- or interval-censored data.
 		compute_lik_ratio_bartlett_approx_two_sided_pval = function(delta = 0, B = 99){
 			if (isTRUE(private$has_general_censoring)) {
 				stop(
@@ -243,6 +257,7 @@ SurvivalWeibullLikelihoodSource = list(
 		#' @param zero_one_logit_clamp Clamp used for logit-transformed responses.
 		#' @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"};
 		#'   see \code{InferenceRand$compute_rand_two_sided_pval()}.
+		#' @template return-rand-two-sided-pval
 		compute_rand_two_sided_pval = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
 			# Pinned like compute_bayesian_bootstrap_two_sided_pval above --
 			# RandomizationTest's compute_rand_two_sided_pval is also a full

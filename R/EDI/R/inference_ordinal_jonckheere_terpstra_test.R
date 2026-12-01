@@ -95,6 +95,10 @@ InferenceOrdinalJonckheereTerpstraTest = define_inference_class(
 		#'   \tfrac12\widehat{\Pr}(Y_T=Y_C) - \tfrac12}, computed from the
 		#'   Mann-Whitney \eqn{U} statistic (see class documentation).
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @return The stochastic-superiority treatment effect
+		#'   \eqn{\widehat{\Pr}(Y_T > Y_C) + \tfrac12\widehat{\Pr}(Y_T=Y_C) - \tfrac12}, a numeric
+		#'   scalar in \eqn{[-1/2, 1/2]} (0 under no effect), or \code{NA_real_} when an arm is empty.
+		#'   The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
 			private$compute_asymptotic_jt_components(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -110,6 +114,7 @@ InferenceOrdinalJonckheereTerpstraTest = define_inference_class(
 		#' @param subject_or_block_weights Bootstrap weights at the subject/block level.
 		#' @param estimate_only Present for interface parity; this method never
 		#'   computes variance components regardless of its value.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			private$cached_values$beta_hat_T = private$weighted_superiority(private$y, private$w, row_weights) - 0.5
@@ -122,6 +127,8 @@ InferenceOrdinalJonckheereTerpstraTest = define_inference_class(
 		#'   the per-category treated counts, not the individual allocations (see the class
 		#'   description); when there are more than one million such count vectors, this
 		#'   method warns and returns the asymptotic normal p-value instead.
+		#' @return A numeric scalar exact two-sided p-value in \eqn{[0, 1]}. When the enumeration is
+		#'   too large it warns and returns the asymptotic normal p-value instead.
 		compute_exact_two_sided_pval_for_treatment_effect = function(){
 			private$compute_exact_jt_components()
 			private$cached_values$p_exact
@@ -131,6 +138,7 @@ InferenceOrdinalJonckheereTerpstraTest = define_inference_class(
 		#'   (\eqn{n_T n_C(n_T+n_C+1)/12}, no tie correction) as
 		#'   \code{clinfun::jonckheere.test()}; see class documentation.
 		#' @param alpha The significance level (default 0.05).
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
@@ -144,6 +152,7 @@ InferenceOrdinalJonckheereTerpstraTest = define_inference_class(
 		#'   class documentation and \code{$compute_exact_two_sided_pval_for_treatment_effect()}
 		#'   for the exact (non-approximate) alternative.
 		#' @param delta The null treatment effect (default 0).
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)

@@ -290,6 +290,10 @@ cache only the point estimate.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric scalar \eqn{\hat\beta_T = \hat p - 0.5} in \eqn{[-0.5, 0.5]}: \code{0} when every pair is tied (with \code{harden = TRUE}), or \code{NA_real_}
+  when there are no usable matched pairs (or all pairs are tied and \code{harden = FALSE}). The value is cached on the object.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -326,6 +330,10 @@ estimate.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The weighted \eqn{\hat\beta_T = \hat p^{(w)} - 0.5}, a numeric scalar in \eqn{[-0.5, 0.5]} (\code{0} when no pair casts an untied weighted vote),
+  or \code{NA_real_} when the design has no matched pairs. The standard error is left \code{NA}.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -351,6 +359,12 @@ targets \code{1 - alpha} coverage.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -375,6 +389,10 @@ targets \code{1 - alpha} coverage.}
       \item{\code{delta}}{The null value for \eqn{\beta_T}; must be \code{0}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for \eqn{H_0: \theta = 0.5}, or \code{NA_real_} when the test cannot be computed.
+  A non-zero \code{delta} raises an error when assertions are on.
   }
 }
 

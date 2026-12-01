@@ -45,6 +45,9 @@ ContinKKOLSIVWCSource = list(
 		#' @description Returns the class-specific treatment-effect estimate; see
 		#'   \code{\link[EDI:Inference]{Inference}}.
 		#' @param estimate_only Logical. If TRUE, skip variance component calculations.
+		#' @return The inverse-variance-weighted combination of the matched-pair and reservoir treatment
+		#'   estimates, a numeric scalar on the response's natural scale, or \code{NA_real_} when it
+		#'   cannot be estimated. The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -52,6 +55,7 @@ ContinKKOLSIVWCSource = list(
 		#' @description Uses the shared asymptotic confidence-interval contract; see
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param alpha Numeric. Significance level (default 0.05).
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			edi_asymp_ci_from_shared_s_and_df(private, alpha)
 		},
@@ -59,6 +63,10 @@ ContinKKOLSIVWCSource = list(
 		#'   Wald/asymptotic semantics documented in
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param delta Numeric. Null treatment effect value (default 0).
+		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the treatment effect is
+		#'   \code{delta}, or \code{NA_real_} when it cannot be computed. Only \code{delta = 0} is
+		#'   implemented: any other value raises an error (or returns \code{NA_real_} when assertions are
+		#'   switched off).
 		compute_asymp_two_sided_pval = function(delta = 0){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)

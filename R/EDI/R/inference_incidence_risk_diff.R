@@ -89,6 +89,9 @@ InferenceIncidRiskDiff = define_inference_class(
 		#' @param estimate_only If \code{TRUE}, skip the variance/degrees-of-freedom
 		#'   computation and return only \eqn{\hat\beta_T} (cheaper for
 		#'   simulation/randomization callers that never request inference).
+		#' @return The treatment-effect point estimate, a numeric scalar on this class's estimand
+		#'   scale (see the class description), or \code{NA_real_} when it cannot be estimated. The value is
+		#'   cached on the object for the other inference methods.
 		compute_estimate = function(estimate_only = FALSE){
 			if (estimate_only) {
 				if (!is.null(private$cached_values$beta_hat_T)) return(private$cached_values$beta_hat_T)
@@ -119,6 +122,7 @@ InferenceIncidRiskDiff = define_inference_class(
 		#'   endpoints near the boundary of the covariate space.
 		#' @param alpha Two-sided miscoverage rate; the returned interval has nominal
 		#'   coverage \eqn{1-\alpha}.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			private$shared(estimate_only = FALSE)
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
@@ -132,6 +136,7 @@ InferenceIncidRiskDiff = define_inference_class(
 		#'   (no residual degrees of freedom are ever cached for this class).
 		#' @param delta Null risk-difference value under \eqn{H_0} (default \code{0},
 		#'   no treatment effect).
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			private$shared(estimate_only = FALSE)
 			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
@@ -151,6 +156,7 @@ InferenceIncidRiskDiff = define_inference_class(
 		#' @param estimate_only Accepted for interface compatibility; standard errors
 		#'   are never computed for a single bootstrap replicate regardless of this
 		#'   flag (only the point estimate is used to build the bootstrap distribution).
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			X_full = private$build_design_matrix()

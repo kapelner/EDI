@@ -108,6 +108,8 @@ InferenceOrdinalKKGEE = define_inference_class(
 		#' @param estimate_only If \code{TRUE}, compute only the weighted point
 		#'   estimate. Has no effect on the weighted (non-uniform-weight) fallback
 		#'   path, which never computes a standard error regardless.
+		#' @return The treatment estimate (log odds ratio) under \code{subject_or_block_weights}, a numeric scalar. With effectively constant weights it is the unweighted GEE estimate;
+		#'   otherwise it comes from the approximating weighted proportional-odds fit, and the standard error is left \code{NA}. \code{NA_real_} when no row has a positive finite weight and a finite response, or the weighted fit fails.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			if (length(row_weights) > 0L && all(is.finite(row_weights)) &&
@@ -469,6 +471,8 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 		#'   computation and cache only the point estimate; used by randomization and
 		#'   bootstrap resampling paths where only \eqn{\hat\beta_T} is needed per
 		#'   replicate.
+		#' @return The treatment log-odds-ratio estimate \eqn{\hat\beta_T} from the ordinal random-intercept model, a numeric scalar, or \code{NA_real_} when it cannot be estimated.
+		#'   The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -481,6 +485,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 		#'   already cached.
 		#' @param alpha Two-sided miscoverage rate; the returned interval targets
 		#'   \code{1 - alpha} coverage.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			private$shared(estimate_only = FALSE)
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
@@ -492,6 +497,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 		#'   \eqn{t}/\eqn{z} test contract. Fits the model first if not already
 		#'   cached.
 		#' @param delta Treatment log-odds-ratio value under the null hypothesis.
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			private$shared(estimate_only = FALSE)
 			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
@@ -514,6 +520,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 		#'   bootstrap weights.
 		#' @param estimate_only If \code{TRUE}, compute only the weighted point
 		#'   estimate.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			if (weights_are_effectively_constant(row_weights)) {

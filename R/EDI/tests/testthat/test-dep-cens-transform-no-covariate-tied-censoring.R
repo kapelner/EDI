@@ -53,3 +53,33 @@ test_that("DepCensTransform names the reason when the censored times are fit exa
 	expect_true(is.na(est))
 	expect_identical(inf$get_nonestimable_reason(), "dep_cens_censoring_times_fit_exactly")
 })
+
+# DECISION-v1.0.7-TODO-201 (b): the fit is refused up front when the likelihood provably has no
+# maximum, even if some start would stop and report convergence. The check must not refuse a
+# design whose censored log-times are fit exactly but whose MLE still exists, which happens when
+# a dead subject outlives the exactly fitted censoring line.
+.dc_unbounded_reason = function(time, dead, X){
+	des = DesignFixedBernoulli$new(n = length(time), response_type = "survival", prob_T = 0.5, verbose = FALSE)
+	des$add_all_subjects_to_experiment(data.frame(row.names = seq_along(time)))
+	des$assign_w_to_all_subjects(w_precomputed = as.numeric(X[, 2]))
+	des$add_all_subject_responses(ys = ifelse(dead == 1, time, NA),
+		y_Ls = ifelse(dead == 1, NA, time), y_Rs = ifelse(dead == 1, NA, Inf))
+	inf = InferenceSurvivalDepCensTransformRegr$new(des, verbose = FALSE)
+	inf$.__enclos_env__$private$dep_cens_unbounded_likelihood_reason(X)
+}
+
+test_that("the unbounded-likelihood check flags ex0431 and spares a design with an MLE", {
+	d = .dc_ex0431
+	X = cbind(`(Intercept)` = 1, treatment = d$w)
+	expect_identical(.dc_unbounded_reason(d$time, d$dead, X), "dep_cens_censoring_times_fit_exactly")
+
+	# Censored subjects in both arms, each arm censored at one time, so [1, w] fits them exactly,
+	# but a treated subject dies after the treated censoring time: the line cannot sit above it.
+	w = rep(c(0, 1), each = 10)
+	time = c(1:8, 20, 20, 1:7, 30, 15, 15)
+	dead = c(rep(1, 8), 0, 0, rep(1, 8), 0, 0)
+	expect_null(.dc_unbounded_reason(time, dead, cbind(1, w)))
+	# The same layout with the late treated death moved before 15 is unbounded again.
+	time[18] = 14
+	expect_identical(.dc_unbounded_reason(time, dead, cbind(1, w)), "dep_cens_censoring_times_fit_exactly")
+})

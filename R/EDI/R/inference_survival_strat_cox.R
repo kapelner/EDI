@@ -230,6 +230,11 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		},
 		#' @description Computes an asymptotic confidence interval using the configured likelihood-backed test.
 		#' @param alpha Significance level 1 - \code{alpha}. Default 0.05.
+		#' @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
+		#'   \alpha} confidence interval for the log hazard ratio (names are the percentiles, e.g.
+		#'   \code{"2.5\%"} and \code{"97.5\%"}); a Wald interval when \code{get_testing_type()} is
+		#'   \code{"wald"} and a finite standard error is available, otherwise from the configured
+		#'   likelihood-based test. The bounds are \code{NA} when the interval cannot be computed.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			if (private$testing_type == "wald") {
 				private$shared(estimate_only = FALSE)
@@ -244,6 +249,10 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		},
 		#' @description Computes an asymptotic two-sided p-value using the configured likelihood-backed test.
 		#' @param delta Null treatment effect to test against. Default 0.
+		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis that the
+		#'   log hazard ratio equals \code{delta}, from the Wald test when \code{get_testing_type()} is
+		#'   \code{"wald"} and a finite standard error is available and from the configured
+		#'   likelihood-based test otherwise; \code{NA_real_} when it cannot be computed.
 		compute_asymp_two_sided_pval = function(delta = 0){
 			if (private$testing_type == "wald") {
 				private$shared(estimate_only = FALSE)
@@ -262,6 +271,7 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		#'   bootstrap weights.
 		#' @param estimate_only If \code{TRUE}, compute only the weighted point
 		#'   estimate.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			if (weights_are_effectively_constant(row_weights)) {
@@ -293,6 +303,8 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		#' @param pval_epsilon Unused (the method always errors).
 		#' @param show_progress Unused (the method always errors).
 		#' @param ci_search_control Unused.
+		#' @return Does not return: always raises an error, because randomization confidence intervals
+		#'   are not supported for the stratified Cox model.
 		compute_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
 			stop("Randomization confidence intervals are not supported for stratified Cox PH models because the estimator units (Log-Hazard Ratio) are inconsistent with the randomization test's required transformed scale (Log-Time Ratio / AFT effect).")
 		}

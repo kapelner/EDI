@@ -162,6 +162,10 @@ loading from a file, defaults to \code{0.05} and is used for both.}
     \preformatted{SimulationFrameworkReport$print()}
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The report object, invisibly. Called for its side effect of printing the summary
+  table to the console.
+  }
 }
 
 \if{html}{\out{<hr>}}

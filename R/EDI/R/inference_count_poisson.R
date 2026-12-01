@@ -249,6 +249,10 @@ InferenceCountPoisson = define_inference_class(
 		#' @param estimate_only If TRUE, skip standard-error computation and
 		#'   cache only the point estimate; used by randomization and
 		#'   bootstrap resampling paths.
+		#' @return The treatment-effect point estimate, a numeric scalar: the conditional log rate ratio
+		#'   \eqn{\hat\beta_T} by default, or the g-computation marginal rate difference or log rate ratio
+		#'   when \code{set_estimand()} selected a marginal estimand. \code{NA_real_} when the model
+		#'   cannot be fit. The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			estimand = self$get_estimand()
@@ -287,6 +291,7 @@ InferenceCountPoisson = define_inference_class(
 		#'   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
 		#'   union-with-jackknife-Wald combination rule.
 		#' @param alpha Significance level. Default 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
@@ -314,6 +319,7 @@ InferenceCountPoisson = define_inference_class(
 		#'   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
 		#'   max-with-jackknife-Wald combination rule.
 		#' @param delta Null treatment effect. Default 0.
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
@@ -340,6 +346,7 @@ InferenceCountPoisson = define_inference_class(
 		#'   combination rule and \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}
 		#'   for the underlying Wald contract.
 		#' @param alpha Significance level. Default 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_wald_confidence_interval = function(alpha = 0.05){
 			count_design_conservative_ci(private, alpha, private$compute_wald_confidence_interval_impl(alpha))
 		},
@@ -349,6 +356,7 @@ InferenceCountPoisson = define_inference_class(
 		#'   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
 		#'   combination rule.
 		#' @param delta Null treatment effect. Default 0.
+		#' @template return-asymp-two-sided-pval
 		compute_wald_two_sided_pval = function(delta = 0){
 			count_design_conservative_pval(private, delta, private$compute_wald_two_sided_pval_impl(delta))
 		},
@@ -361,6 +369,7 @@ InferenceCountPoisson = define_inference_class(
 		#'   information for the canonical log link); Wald inference always uses
 		#'   the observed information.
 		#' @param alpha Significance level. Default 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_score_confidence_interval = function(alpha = 0.05){
 			count_design_conservative_ci(private, alpha, private$compute_score_confidence_interval_impl(alpha))
 		},
@@ -369,6 +378,7 @@ InferenceCountPoisson = define_inference_class(
 		#'   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
 		#'   combination rule.
 		#' @param delta Null treatment effect. Default 0.
+		#' @template return-asymp-two-sided-pval
 		compute_score_two_sided_pval = function(delta = 0){
 			count_design_conservative_pval(private, delta, private$compute_score_two_sided_pval_impl(delta))
 		},
@@ -378,6 +388,7 @@ InferenceCountPoisson = define_inference_class(
 		#'   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
 		#'   combination rule.
 		#' @param alpha Significance level. Default 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_lik_ratio_confidence_interval = function(alpha = 0.05){
 			count_design_conservative_ci(private, alpha, private$compute_lik_ratio_confidence_interval_impl(alpha))
 		},
@@ -386,6 +397,7 @@ InferenceCountPoisson = define_inference_class(
 		#'   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
 		#'   combination rule.
 		#' @param delta Null treatment effect. Default 0.
+		#' @template return-asymp-two-sided-pval
 		compute_lik_ratio_two_sided_pval = function(delta = 0){
 			count_design_conservative_pval(private, delta, private$compute_lik_ratio_two_sided_pval_impl(delta))
 		},
@@ -397,6 +409,7 @@ InferenceCountPoisson = define_inference_class(
 		#'   and \code{compute_asymp_confidence_interval()}.
 		#' @param alpha Significance level. Default 0.05.
 		#' @param B Number of Monte-Carlo replicates used for the Bartlett factor.
+		#' @template return-asymp-confidence-interval
 		compute_lik_ratio_bartlett_approx_confidence_interval = function(alpha = 0.05, B = 99){
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
@@ -411,6 +424,7 @@ InferenceCountPoisson = define_inference_class(
 		#'   and \code{compute_asymp_two_sided_pval()}.
 		#' @param delta Null treatment effect. Default 0.
 		#' @param B Number of Monte-Carlo replicates used for the Bartlett factor.
+		#' @template return-asymp-two-sided-pval
 		compute_lik_ratio_bartlett_approx_two_sided_pval = function(delta = 0, B = 99){
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
 			private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta, B = B)
@@ -421,6 +435,7 @@ InferenceCountPoisson = define_inference_class(
 		#'  .
 		#' @param alpha Significance level. Default 0.05.
 		#' @param B Number of Monte-Carlo replicates when the approximate correction is used.
+		#' @template return-asymp-confidence-interval
 		compute_lik_ratio_bartlett_confidence_interval = function(alpha = 0.05, B = 99){
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
@@ -433,6 +448,7 @@ InferenceCountPoisson = define_inference_class(
 		#'  .
 		#' @param delta Null treatment effect. Default 0.
 		#' @param B Number of Monte-Carlo replicates when the approximate correction is used.
+		#' @template return-asymp-two-sided-pval
 		compute_lik_ratio_bartlett_two_sided_pval = function(delta = 0, B = 99){
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
 			private$compute_lik_ratio_bartlett_two_sided_pval_impl(delta, B = B, B_missing = missing(B))
@@ -443,6 +459,7 @@ InferenceCountPoisson = define_inference_class(
 		#'   see \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for
 		#'   the combination rule.
 		#' @param alpha Significance level. Default 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_gradient_confidence_interval = function(alpha = 0.05){
 			count_design_conservative_ci(private, alpha, private$compute_gradient_confidence_interval_impl(alpha))
 		},
@@ -451,6 +468,7 @@ InferenceCountPoisson = define_inference_class(
 		#'   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
 		#'   combination rule.
 		#' @param delta Null treatment effect. Default 0.
+		#' @template return-asymp-two-sided-pval
 		compute_gradient_two_sided_pval = function(delta = 0){
 			count_design_conservative_pval(private, delta, private$compute_gradient_two_sided_pval_impl(delta))
 		},
@@ -466,6 +484,7 @@ InferenceCountPoisson = define_inference_class(
 		#' @param show_progress Whether to show progress.
 		#' @param min_number_usable_samples Minimum usable bootstrap samples.
 		#' @param max_attempts_per_replicate Maximum attempts per replicate.
+		#' @template return-asymp-two-sided-pval
 		compute_lik_ratio_bootstrap_two_sided_pval = function(delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L){
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
 			# Hold the model p-value's NA warning (v1.0.6-TODO-148): it is shown only when the
@@ -497,6 +516,7 @@ InferenceCountPoisson = define_inference_class(
 		#' @param max_attempts_per_replicate Maximum attempts per replicate.
 		#' @param root_tolerance Root tolerance.
 		#' @param max_root_iterations Maximum root iterations.
+		#' @template return-asymp-confidence-interval
 		compute_lik_ratio_bootstrap_confidence_interval = function(alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L, root_tolerance = NULL, max_root_iterations = 8L){
 			# B too small for alpha errors up front (v1.0.6-TODO-151), before the design-based fallback.
 			edi_assert_lik_ratio_bootstrap_ci_B(B, alpha)
@@ -529,6 +549,7 @@ InferenceCountPoisson = define_inference_class(
 		#'   estimand-aware).
 		#' @param subject_or_block_weights Row weights for the bootstrap sample.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			X_data = private$get_X()

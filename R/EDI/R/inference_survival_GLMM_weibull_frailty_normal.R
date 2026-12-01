@@ -86,6 +86,7 @@ SurvivalGLMMWeibullFrailtyNormalIVWCSource = list(
 		#' @description Returns the model-specific log-time-ratio treatment estimate; see
 		#'   \code{\link[EDI:Inference]{Inference}}.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -94,6 +95,7 @@ SurvivalGLMMWeibullFrailtyNormalIVWCSource = list(
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param alpha                                   The confidence level in the computed
 		#'   confidence interval is 1 - \code{alpha}. The default is 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			edi_asymp_ci_from_shared_s_and_df(private, alpha)
 		},
@@ -101,6 +103,7 @@ SurvivalGLMMWeibullFrailtyNormalIVWCSource = list(
 		#'   treatment effect using the fitted parametric survival likelihood. See
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param delta                                   The null difference to test against. Default is 0.
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		}
@@ -404,6 +407,7 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 		#' @description Returns the model-specific combined-likelihood treatment estimate; see
 		#'   \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}.
 		#' @param estimate_only If \code{TRUE}, skip variance component calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared_combined_likelihood(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -415,6 +419,7 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 		#' @param estimate_only If \code{TRUE}, cache only the weighted point
 		#'   estimate. Otherwise, also cache the cluster-robust surrogate-fit
 		#'   standard error for studentized Bayesian-bootstrap inference.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			if (weights_are_effectively_constant(row_weights)) {
@@ -442,6 +447,7 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 		},
 		#' @description Computes an asymptotic confidence interval for the treatment effect.
 		#' @param alpha Significance level; the interval has confidence level 1 - \code{alpha}. Default 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			if (!identical(self$get_testing_type(), "wald")) {
 				return(private$compute_asymp_confidence_interval_generic(alpha = alpha))
@@ -451,6 +457,7 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 		},
 		#' @description Returns a 2-sided p-value for H0: beta_T = delta.
 		#' @param delta Null treatment effect value.
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			if (!identical(self$get_testing_type(), "wald")) {
 				return(private$compute_asymp_two_sided_pval_generic(delta = delta))
@@ -869,6 +876,16 @@ SurvivalGLMMWeibullFrailtyNormalOneLikLeafSource = list(
 #' approximation. The excess shrinks as n grows and is close to nominal by n =
 #' 200. With samples this small, use a larger sample or a randomization or
 #' bootstrap test.
+#' @examples
+#' \donttest{
+#' des = DesignSeqOneByOneKK14$new(n = 20, response_type = 'survival')
+#' for (i in 1:20) {
+#'   des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
+#' }
+#' des$add_all_subject_responses(rexp(20))
+#' inf = InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$new(des)
+#' inf$compute_estimate()
+#' }
 #' @eval rd_small_sample_section("InferenceSurvivalGLMMWeibullFrailtyNormalOneLik")
 #' @export
 # Migrated 2026-08-19 (fix_inference_hierarchy.md "Full-Likelihood

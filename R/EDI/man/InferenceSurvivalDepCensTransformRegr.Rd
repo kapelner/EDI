@@ -3,9 +3,6 @@
 \name{InferenceSurvivalDepCensTransformRegr}
 \alias{InferenceSurvivalDepCensTransformRegr}
 \title{Dependent-Censoring Transformation Inference for Survival Responses}
-\value{
-A single logical.
-}
 \description{
 Fits a joint bivariate log-normal transformation model for a latent event
 time \eqn{T^E_i} and a latent censoring time \eqn{T^C_i} that are allowed
@@ -43,21 +40,6 @@ warning rather than computing a value; the estimate, standard error and
 computed and returned whenever both endpoints are finite; they are never
 replaced based on width, sign, or agreement with a Wald interval. Numerical
 failures return \code{NA}.
-
-Whether \code{compute_rand_two_sided_pval()} is actually
-  usable on this instance right now -- \code{FALSE} exactly when it
-  would \code{stop()}: an \code{incidence}-response instance with no
-  custom randomization statistic and a design not eligible for
-  design-randomization-based incidence inference (see
-  \code{private$should_use_design_randomization_for_incidence()}).
-  \code{TRUE} for every other case, including every non-incidence
-  response type. Public, self-contained (only reads already-set
-  instance state, no side effects), so \code{InferenceSuite} can
-  check this before attempting the sentinel instead of relying on
-  the \code{stop()} being silently swallowed into a \code{pval = NA}
-  "ok" row -- the single source of truth for both this check and
-  \code{compute_rand_two_sided_pval()}'s own guard, so the two can
-  never drift apart.
 }
 \details{
 \strong{Small samples.} With covariate adjustment at n = 50, the score test
@@ -361,16 +343,41 @@ inf$compute_estimate()
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric vector of length \code{r} filled with \code{NA_real_}: randomization
+  inference is not supported for this model, so a warning of class
+  \code{edi_unsupported_procedure} is signalled and no distribution is computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceSurvivalDepCensTransformRegr-supports_rand_pval_for_incidence"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceSurvivalDepCensTransformRegr-supports_rand_pval_for_incidence}{}}}
 \subsection{\code{InferenceSurvivalDepCensTransformRegr$supports_rand_pval_for_incidence()}}{
+  Whether \code{compute_rand_two_sided_pval()} is actually
+  usable on this instance right now -- \code{FALSE} exactly when it
+  would \code{stop()}: an \code{incidence}-response instance with no
+  custom randomization statistic and a design not eligible for
+  design-randomization-based incidence inference (see
+  \code{private$should_use_design_randomization_for_incidence()}).
+  \code{TRUE} for every other case, including every non-incidence
+  response type. Public, self-contained (only reads already-set
+  instance state, no side effects), so \code{InferenceSuite} can
+  check this before attempting the sentinel instead of relying on
+  the \code{stop()} being silently swallowed into a \code{pval = NA}
+  "ok" row -- the single source of truth for both this check and
+  \code{compute_rand_two_sided_pval()}'s own guard, so the two can
+  never drift apart.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceSurvivalDepCensTransformRegr$supports_rand_pval_for_incidence()}
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A single logical: \code{FALSE} exactly when \code{compute_rand_two_sided_pval()} would raise
+  an error for this instance (an incidence response on a design with no randomization basis
+  for incidence inference and no custom randomization statistic), \code{TRUE} otherwise.
+  Always \code{TRUE} for a non-incidence response.
   }
 }
 
@@ -432,6 +439,11 @@ paths.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment-effect point estimate, a numeric scalar on this class's estimand
+  scale (see the class description), or \code{NA_real_} when it cannot be estimated. The value is
+  cached on the object for the other inference methods.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -459,6 +471,11 @@ bootstrap weights (unused).}
       \item{\code{estimate_only}}{Unused; accepted for the shared signature.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{NA_real_}: Bayesian-bootstrap re-estimation is not supported for this model,
+  so a warning of class \code{edi_unsupported_procedure} is signalled and no value is
+  computed.
   }
 }
 
@@ -497,6 +514,10 @@ bootstrap weights (unused).}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    \code{NA_real_}: Bayesian-bootstrap inference is not supported for this model, so a
+  warning of class \code{edi_unsupported_procedure} is signalled and no value is computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -532,6 +553,12 @@ bootstrap weights (unused).}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector \code{c(NA, NA)} (names are the percentiles, e.g.
+  \code{"2.5\%"} and \code{"97.5\%"}): Bayesian-bootstrap inference is not supported for
+  this model, so a warning of class \code{edi_unsupported_procedure} is signalled and no
+  interval is computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -552,6 +579,10 @@ bootstrap weights (unused).}
       \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{NA_real_}: jackknife inference is not supported for this model, so a warning
+  of class \code{edi_unsupported_procedure} is signalled and no value is computed.
   }
 }
 
@@ -574,6 +605,10 @@ bootstrap weights (unused).}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    \code{NA_real_}: jackknife inference is not supported for this model, so a warning
+  of class \code{edi_unsupported_procedure} is signalled and no value is computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -594,6 +629,10 @@ bootstrap weights (unused).}
       \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{NA_real_}: jackknife inference is not supported for this model, so a warning
+  of class \code{edi_unsupported_procedure} is signalled and no value is computed.
   }
 }
 
@@ -618,6 +657,10 @@ bootstrap weights (unused).}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    \code{NA_real_}: jackknife inference is not supported for this model, so a warning
+  of class \code{edi_unsupported_procedure} is signalled and no value is computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -640,6 +683,12 @@ bootstrap weights (unused).}
       \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A named numeric vector \code{c(NA, NA)} (names are the percentiles, e.g.
+  \code{"2.5\%"} and \code{"97.5\%"}): jackknife inference is not supported for this model,
+  so a warning of class \code{edi_unsupported_procedure} is signalled and no interval is
+  computed.
   }
 }
 
@@ -680,6 +729,10 @@ accepted for the shared signature (the result is \code{NA} for every value).}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    \code{NA_real_}: randomization inference is not supported for this model, so a
+  warning of class \code{edi_unsupported_procedure} is signalled and no value is computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -708,6 +761,12 @@ accepted for the shared signature (the result is \code{NA} for every value).}
       \item{\code{ci_search_control}}{Optional control list for the randomization-CI search.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A named numeric vector \code{c(NA, NA)} (names are the percentiles, e.g.
+  \code{"2.5\%"} and \code{"97.5\%"}): randomization inference is not supported for this
+  model, so a warning of class \code{edi_unsupported_procedure} is signalled and no interval
+  is computed.
   }
 }
 
@@ -745,6 +804,11 @@ resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_inte
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
+  bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
+  the interval is not finite.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -778,6 +842,11 @@ resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_inte
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
+  bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
+  the interval is not finite.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -810,6 +879,11 @@ resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_inte
 resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
+  bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
+  the interval is not finite.
   }
 }
 
@@ -846,6 +920,11 @@ resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_inte
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
+  bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
+  the interval is not finite.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -871,6 +950,12 @@ resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_inte
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -894,6 +979,11 @@ resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_inte
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -916,6 +1006,10 @@ resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_inte
       \item{\code{delta}}{Null treatment-effect value. Default 0.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided score-test p-value in \eqn{[0, 1]}, or \code{NA_real_}
+  when the test cannot be computed or its value is judged numerically unstable.
   }
 }
 
@@ -941,6 +1035,12 @@ resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_inte
       \item{\code{alpha}}{Significance level. Default 0.05.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
+  \alpha} likelihood-ratio confidence interval (names are the percentiles, e.g.
+  \code{"2.5\%"} and \code{"97.5\%"}); \code{c(NA, NA)} when the interval cannot be
+  computed.
   }
 }
 

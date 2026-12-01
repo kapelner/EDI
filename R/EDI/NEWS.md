@@ -147,8 +147,10 @@
   covariate-adjusted Poisson fit does not converge (e.g. quasi-separation).
   It refits with the same column-drop routine its bootstrap refit already
   used: covariates are dropped one at a time (last first) until a fit
-  converges with a finite treatment coefficient off the separation boundary,
-  ending at the treatment-only model if none does. The estimate, Wald
+  converges with a finite treatment coefficient and no fitted mean near zero
+  (below 1e-8 times the mean count, the sign of a fit stuck where a covariate
+  pattern has no events; DECISION-v1.0.7-TODO-183b), ending at the
+  treatment-only model if none does. The estimate, Wald
   interval and p-value, randomization p-value and bootstrap all use that
   reduced design, and each public call raises one
   `edi_covariate_dropped_warning` naming the dropped covariates (silent in
@@ -173,6 +175,12 @@
   intervals can change (on two `udca` outcomes the interval, previously built
   from a few non-diverged draws, now exceeds the stability cap and is `NA`)
   (DECISION-v1.0.7-TODO-188).
+  On left- and interval-censored data (the `icenReg::ic_sp()` path) the same
+  rule applies, but the standard error is `NA` (reason
+  `coxph_icenreg_nuisance_diverged`), since icenReg's bootstrap standard error
+  has no stability check; before, a finite diverged nuisance coefficient
+  passed silently with that standard error, and a non-finite one made the fit
+  non-estimable (DECISION-v1.0.7-TODO-188b).
 
 * When a covariate set is aliased with the treatment (for example a covariate
   equal to the treatment plus another covariate, or, in `InferenceContinLin`, a
@@ -211,14 +219,16 @@
   This can change probit and dependent-censoring likelihoods at extreme
   predictors (v1.0.7-TODO-60).
 
-* `InferenceSurvivalDepCensTransformRegr` now names the reason when its fit
-  fails because the model fits the censored (or the event) log-times exactly,
-  e.g. every censored subject censored at one time in one arm:
-  `dep_cens_censoring_times_fit_exactly` (or
-  `dep_cens_event_times_fit_exactly`) instead of `model_fit_unavailable`. That
-  scale then has no positive maximum-likelihood estimate. Before the
-  v1.0.7-TODO-60 log-CDF fix, such data could return an estimate from an
-  optimizer that stopped early, e.g. `Sleuth3::ex0431` (v1.0.7-TODO-201).
+* `InferenceSurvivalDepCensTransformRegr` now refuses up front, before any
+  optimizer start, a design on which its likelihood has no maximum: the model
+  fits the censored (or the event) log-times exactly and leaves every other
+  subject on the right side of that line, e.g. every censored subject censored
+  at one time in one arm. As that scale goes to 0 the likelihood grows without
+  bound, so any estimate returned there was an optimizer stopping point, not an
+  MLE. The estimate is NA with reason `dep_cens_censoring_times_fit_exactly`
+  (or `dep_cens_event_times_fit_exactly`); with covariates the model first
+  falls back to a smaller design. Before the v1.0.7-TODO-60 log-CDF fix such
+  data could return an estimate, e.g. `Sleuth3::ex0431` (v1.0.7-TODO-201).
 
 * KK21’s beta-regression weights now handle exact 0 and 1 proportion responses
   through the same interior clamp as the stepwise path. This can change future

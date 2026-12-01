@@ -139,6 +139,8 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 		#' @param estimate_only If TRUE, skip variance component calculations
 		#'   (standard error, degrees of freedom) needed for confidence
 		#'   intervals or p-values; only \eqn{\hat\beta_T} is returned.
+		#' @return The treatment-effect estimate \eqn{\hat\beta_T} (the conditional mean difference from the linear mixed model), a numeric scalar,
+		#'   or \code{NA_real_} when it cannot be estimated. The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -208,6 +210,7 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 		#'   likelihood-ratio and Bartlett-corrected types invert the matching test.
 		#' @param alpha The confidence level of the interval is \eqn{1 -
 		#'   \code{alpha}}. Default \code{0.05}.
+		#' @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), from the procedure chosen with \code{set_testing_type()} (Wald by default). Both bounds are \code{NA} when that procedure's interval is unavailable.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			# TODO-121: dispatch on the testing type (was: always Wald).
 			switch(
@@ -230,6 +233,8 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 		#'   types are also supported), the same test that
 		#'   \code{$compute_asymp_confidence_interval()} inverts.
 		#' @param delta The null treatment-effect value. Default \code{0}.
+		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} from the procedure chosen with \code{set_testing_type()} (Wald by default),
+		#'   or \code{NA_real_} when it is unavailable.
 		compute_asymp_two_sided_pval = function(delta = 0){
 			# TODO-121: dispatch on the testing type (was: always Wald).
 			switch(

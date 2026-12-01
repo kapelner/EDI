@@ -8,8 +8,6 @@
 #' \code{$compute_asymp_confidence_interval()} for the full weighting
 #' formula and usability conditions).
 #'
-#' @return  The setting-appropriate (see description) numeric estimate of the treatment effect
-#'
 #' @param estimate_only If \code{TRUE}, compute only the point estimate
 #'   \eqn{\hat\beta_T} and skip the variance-component computations needed
 #'   for confidence intervals or p-values (faster when only the point

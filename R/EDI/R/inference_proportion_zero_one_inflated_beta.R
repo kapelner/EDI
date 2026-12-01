@@ -136,6 +136,7 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 		#' @param estimate_only If TRUE, skip standard-error computation and cache
 		#'   only the point estimate; used by randomization and bootstrap resampling
 		#'   paths.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			if (identical(self$get_estimand(), "marginal_mean_diff")) {
@@ -202,6 +203,7 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 		#'   always current regardless of call order.
 		#' @param alpha Two-sided miscoverage rate; the returned interval
 		#'   targets \code{1 - alpha} coverage.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			self$compute_estimate(estimate_only = FALSE)
 			if (private$testing_type == "wald") {
@@ -216,6 +218,7 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 		#'   method's description for the marginal-estimand always-Wald note.
 		#' @param delta Null treatment-effect value under the current estimand
 		#'   (conditional log-odds-ratio, or marginal mean difference).
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			self$compute_estimate(estimate_only = FALSE)
 			if (private$testing_type == "wald") {
@@ -255,6 +258,10 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 		#'   no interior rows or every fit fails.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @return The reweighted treatment effect, a numeric scalar: the interior-row beta-regression
+		#'   log-odds-ratio under the default conditional estimand, or the g-computation marginal mean difference
+		#'   under \code{estimand = "marginal_mean_diff"}. \code{NA_real_} when there are no interior rows
+		#'   (\eqn{0 < y < 1}) or every fit fails. No standard error is computed.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
 			X = private$build_component_matrix(private$model_formula, private$best_X_colnames)

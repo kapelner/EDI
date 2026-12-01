@@ -112,6 +112,8 @@ InferenceOrdinalKKCondAdjCatLogitRegr = define_inference_class(
 		#' @param estimate_only If \code{TRUE}, skip standard-error computation and
 		#'   cache only the point estimate; used by randomization and bootstrap
 		#'   resampling paths.
+		#' @return The shared adjacent-category log-odds-ratio \eqn{\hat\beta_T}, a numeric scalar, or \code{NA_real_} when it cannot be estimated
+		#'   (fewer than two response categories, or no usable conditional-logit fit). The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -133,6 +135,8 @@ InferenceOrdinalKKCondAdjCatLogitRegr = define_inference_class(
 		#'   bootstrap weights.
 		#' @param estimate_only If \code{TRUE}, compute only the weighted point
 		#'   estimate.
+		#' @return The treatment estimate under \code{subject_or_block_weights}, a numeric scalar on the log-odds-ratio scale, or \code{NA_real_} when the weighted surrogate fit fails.
+		#'   With non-constant weights it comes from the weighted ordinal-logistic surrogate fit, and the cached standard error is set to \code{NA}.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			if (weights_are_effectively_constant(row_weights)) {
@@ -156,6 +160,7 @@ InferenceOrdinalKKCondAdjCatLogitRegr = define_inference_class(
 		#'   cached.
 		#' @param alpha Two-sided miscoverage rate; the returned interval targets
 		#'   \code{1 - alpha} coverage.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			private$shared()
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
@@ -164,6 +169,7 @@ InferenceOrdinalKKCondAdjCatLogitRegr = define_inference_class(
 		#'   p-value for the treatment coefficient, using the shared Wald semantics
 		#'   documented in \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param delta Null hypothesis treatment effect.
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			private$shared()
 			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)

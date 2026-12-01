@@ -97,6 +97,19 @@ The procedure list is by declared capability; an object can still report a proce
 (for example a Bartlett correction) as unavailable through \code{get_supported_testing_types()}.
 }
 
+\examples{
+\donttest{
+set.seed(1)
+seq_des = DesignSeqOneByOneKK14$new(n = 30, response_type = 'incidence')
+for (i in 1:30) {
+  seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+}
+seq_des$add_all_subject_responses(rbinom(30, 1, 0.5))
+inf = InferenceIncidKKCondLogitOneLik$new(seq_des)
+inf$compute_estimate()
+inf$compute_asymp_confidence_interval()
+}
+}
 \references{
 Kapelner, A., and Krieger, A. M. (2014). "Matching on-the-fly: Sequential
 allocation with higher power and efficiency." \emph{Biometrics}, 70(2),
@@ -338,6 +351,13 @@ see \code{InferenceRand$compute_rand_two_sided_pval()}.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric scalar randomization p-value in \eqn{[0, 1]} (the exact combined test for
+  eligible incidence designs, otherwise a permutation p-value; one-sided when
+  \code{alternative} is not \code{"two.sided"}), or \code{NA_real_} when the observed
+  combined-likelihood estimate is not estimable or too few randomization draws give a finite
+  statistic.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -396,6 +416,11 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment-effect point estimate, a numeric scalar on this class's estimand
+  scale (see the class description), or \code{NA_real_} when it cannot be estimated. The value is
+  cached on the object for the other inference methods.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -420,6 +445,11 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
+  when the weighted fit fails.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -440,6 +470,14 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
+  \alpha} confidence interval for the conditional log odds ratio (names are the percentiles,
+  e.g. \code{"2.5\%"} and \code{"97.5\%"}). The interval is a Wald interval when
+  \code{get_testing_type()} is \code{"wald"}, otherwise it is obtained by inverting the
+  configured likelihood-based test. The bounds are \code{NA} when the interval cannot be
+  computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -459,6 +497,12 @@ design's imputed covariates.}
       \item{\code{delta}}{Numeric. Null treatment effect value (default 0).}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis that the
+  treatment log odds ratio equals \code{delta}, from the Wald test when
+  \code{get_testing_type()} is \code{"wald"} and from the configured likelihood-based test
+  otherwise; \code{NA_real_} when the test cannot be computed.
   }
 }
 

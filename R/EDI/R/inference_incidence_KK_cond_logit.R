@@ -225,6 +225,9 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 		#' @description Computes the class-specific treatment-effect estimate; see
 		#'   \code{\link[EDI:Inference]{Inference}}.
 		#' @param estimate_only Logical. If TRUE, skip variance component calculations.
+		#' @return The treatment-effect point estimate, a numeric scalar on this class's estimand
+		#'   scale (see the class description), or \code{NA_real_} when it cannot be estimated. The value is
+		#'   cached on the object for the other inference methods.
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared_combined_likelihood(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -233,6 +236,7 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 		#'   Bayesian-bootstrap weights.
 		#' @param subject_or_block_weights Numeric vector. Row weights for bootstrap.
 		#' @param estimate_only Logical. If TRUE, skip variance component calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			if (weights_are_effectively_constant(row_weights)) {
@@ -252,6 +256,12 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 		#' @description Uses the shared asymptotic confidence-interval contract; see
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param alpha Numeric. Significance level (default 0.05).
+		#' @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
+		#'   \alpha} confidence interval for the conditional log odds ratio (names are the percentiles,
+		#'   e.g. \code{"2.5\%"} and \code{"97.5\%"}). The interval is a Wald interval when
+		#'   \code{get_testing_type()} is \code{"wald"}, otherwise it is obtained by inverting the
+		#'   configured likelihood-based test. The bounds are \code{NA} when the interval cannot be
+		#'   computed.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			if (!identical(self$get_testing_type(), "wald")) {
 				return(private$compute_asymp_confidence_interval_generic(alpha = alpha))
@@ -262,6 +272,10 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 		#' @description Uses the shared asymptotic two-sided p-value contract; see
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param delta Numeric. Null treatment effect value (default 0).
+		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis that the
+		#'   treatment log odds ratio equals \code{delta}, from the Wald test when
+		#'   \code{get_testing_type()} is \code{"wald"} and from the configured likelihood-based test
+		#'   otherwise; \code{NA_real_} when the test cannot be computed.
 		compute_asymp_two_sided_pval = function(delta = 0){
 			if (!identical(self$get_testing_type(), "wald")) {
 				return(private$compute_asymp_two_sided_pval_generic(delta = delta))
@@ -672,6 +686,18 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 #'   \href{https://en.wikipedia.org/wiki/Logistic_regression}{Logistic
 #'   regression} (orientation).
 #' @eval rd_small_sample_section("InferenceIncidKKCondLogitOneLik")
+#' @examples
+#' \donttest{
+#' set.seed(1)
+#' seq_des = DesignSeqOneByOneKK14$new(n = 30, response_type = 'incidence')
+#' for (i in 1:30) {
+#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+#' }
+#' seq_des$add_all_subject_responses(rbinom(30, 1, 0.5))
+#' inf = InferenceIncidKKCondLogitOneLik$new(seq_des)
+#' inf$compute_estimate()
+#' inf$compute_asymp_confidence_interval()
+#' }
 #' @export
 # Migrated 2026-08-19 (fix_inference_hierarchy.md "Full-Likelihood
 # Estimators" / "KK And IVWC Estimators"): see
@@ -716,6 +742,11 @@ InferenceIncidKKCondLogitOneLik = define_inference_class(
 		#'   Default \code{.Machine$double.eps}.
 		#' @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"};
 		#'   see \code{InferenceRand$compute_rand_two_sided_pval()}.
+		#' @return A numeric scalar randomization p-value in \eqn{[0, 1]} (the exact combined test for
+		#'   eligible incidence designs, otherwise a permutation p-value; one-sided when
+		#'   \code{alternative} is not \code{"two.sided"}), or \code{NA_real_} when the observed
+		#'   combined-likelihood estimate is not estimable or too few randomization draws give a finite
+		#'   statistic.
 		compute_rand_two_sided_pval = function(
 				r = 501, delta = 0, transform_responses = "none", na.rm = TRUE,
 				show_progress = TRUE, permutations = NULL, type = NULL,
@@ -831,6 +862,9 @@ IncidKKCondLogitIVWCSource = list(
 			#' @description Computes the class-specific treatment-effect estimate; see
 			#'   \code{\link[EDI:Inference]{Inference}}.
 			#' @param estimate_only Logical. If TRUE, skip variance component calculations.
+			#' @return The treatment-effect point estimate, a numeric scalar on this class's estimand
+			#'   scale (see the class description), or \code{NA_real_} when it cannot be estimated. The value is
+			#'   cached on the object for the other inference methods.
 			compute_estimate = function(estimate_only = FALSE){
 				private$shared(estimate_only = estimate_only)
 				private$cached_values$beta_hat_T
@@ -838,6 +872,7 @@ IncidKKCondLogitIVWCSource = list(
 			#' @description Uses the shared asymptotic confidence-interval contract; see
 			#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 			#' @param alpha Numeric. Significance level (default 0.05).
+			#' @template return-asymp-confidence-interval
 			compute_asymp_confidence_interval = function(alpha = 0.05){
 			private$shared(estimate_only = FALSE)
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
@@ -845,6 +880,7 @@ IncidKKCondLogitIVWCSource = list(
 		#' @description Uses the shared asymptotic two-sided p-value contract; see
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param delta Numeric. Null treatment effect value (default 0).
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			private$shared(estimate_only = FALSE)
 			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)

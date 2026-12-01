@@ -360,6 +360,16 @@ OrdinalCloglogLikelihoodSource = inference_component_source_parts(InferenceOrdin
 #'   "Regression Models for Ordinal Data." \emph{JRSS-B}, 42(2), 109-127.
 #' @seealso \url{https://en.wikipedia.org/wiki/Ordinal_regression}
 #'
+#' @examples
+#' \donttest{
+#' seq_des = DesignSeqOneByOneBernoulli$new(n = 10, response_type = 'ordinal')
+#' for (i in 1:10) {
+#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
+#' }
+#' seq_des$add_all_subject_responses(sample(1:4, 10, replace = TRUE))
+#' inf = InferenceOrdinalCloglogRegr$new(seq_des)
+#' inf$compute_estimate()
+#' }
 #' @eval rd_small_sample_section("InferenceOrdinalCloglogRegr")
 #' @export
 InferenceOrdinalCloglogRegr = define_inference_class(

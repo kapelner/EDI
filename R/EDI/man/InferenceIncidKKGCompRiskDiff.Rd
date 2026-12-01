@@ -3,16 +3,6 @@
 \name{InferenceIncidKKGCompRiskDiff}
 \alias{InferenceIncidKKGCompRiskDiff}
 \title{G-Computation Risk-Difference Inference for KK Designs with Binary Responses}
-\value{
-When \code{debug = FALSE} (default), a numeric vector of length \code{r}. When
-  \code{debug = TRUE}, a list with: \code{values}, \code{errors} (list of character
-  vectors, one per iteration), \code{warnings} (list of character vectors, one per
-  iteration), \code{num_errors}, \code{num_warnings},
-  \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
-  \code{prop_illegal_values}.
-
-A single logical.
-}
 \description{
 Fits an all-subject logistic working model \eqn{\mathrm{logit}\,P(Y=1\mid w,x) =
 \beta_0 + \beta_T w + \beta_X^\top x} for a KK incidence outcome using treatment
@@ -25,23 +15,6 @@ treated as clusters and reservoir subjects are treated as singletons when
 computing the sandwich covariance of the standardized estimator (the
 delta-method variance of the empirical mean of the two counterfactual-risk
 contrasts, not the naive logistic-regression coefficient variance).
-
-Computes the randomization distribution of the treatment effect estimate under the sharp null.
-
-Whether \code{compute_rand_two_sided_pval()} is actually
-  usable on this instance right now -- \code{FALSE} exactly when it
-  would \code{stop()}: an \code{incidence}-response instance with no
-  custom randomization statistic and a design not eligible for
-  design-randomization-based incidence inference (see
-  \code{private$should_use_design_randomization_for_incidence()}).
-  \code{TRUE} for every other case, including every non-incidence
-  response type. Public, self-contained (only reads already-set
-  instance state, no side effects), so \code{InferenceSuite} can
-  check this before attempting the sentinel instead of relying on
-  the \code{stop()} being silently swallowed into a \code{pval = NA}
-  "ok" row -- the single source of truth for both this check and
-  \code{compute_rand_two_sided_pval()}'s own guard, so the two can
-  never drift apart.
 }
 \details{
 This estimator has \code{likelihood_tier = "none"}: the fitted logistic model
@@ -253,6 +226,7 @@ Robins, J. (1986). A new approach to causal inference in
 \if{html}{\out{<a id="method-InferenceIncidKKGCompRiskDiff-approximate_randomization_distribution_beta_hat_T"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidKKGCompRiskDiff-approximate_randomization_distribution_beta_hat_T}{}}}
 \subsection{\code{InferenceIncidKKGCompRiskDiff$approximate_randomization_distribution_beta_hat_T()}}{
+  Computes the randomization distribution of the treatment effect estimate under the sharp null.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidKKGCompRiskDiff$approximate_randomization_distribution_beta_hat_T(
@@ -270,8 +244,6 @@ Robins, J. (1986). A new approach to causal inference in
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
-      \item{\code{delta}}{The null treatment effect on the estimand's own scale. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
       \item{\code{show_progress}}{Show progress bar. Default TRUE.}
@@ -284,16 +256,45 @@ values. Runs serially. Default \code{FALSE}.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    When \code{debug = FALSE} (default), a numeric vector of length \code{r} with one treatment-
+  effect estimate per randomization draw on this class's estimand scale; draws whose estimate
+  cannot be computed are \code{NA}. When \code{debug = TRUE}, a list with: \code{values},
+  \code{errors} (list of character vectors, one per iteration), \code{warnings} (list of
+  character vectors, one per iteration), \code{num_errors}, \code{num_warnings},
+  \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
+  \code{prop_illegal_values}.
+  }
 }
 
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidKKGCompRiskDiff-supports_rand_pval_for_incidence"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidKKGCompRiskDiff-supports_rand_pval_for_incidence}{}}}
 \subsection{\code{InferenceIncidKKGCompRiskDiff$supports_rand_pval_for_incidence()}}{
+  Whether \code{compute_rand_two_sided_pval()} is actually
+  usable on this instance right now -- \code{FALSE} exactly when it
+  would \code{stop()}: an \code{incidence}-response instance with no
+  custom randomization statistic and a design not eligible for
+  design-randomization-based incidence inference (see
+  \code{private$should_use_design_randomization_for_incidence()}).
+  \code{TRUE} for every other case, including every non-incidence
+  response type. Public, self-contained (only reads already-set
+  instance state, no side effects), so \code{InferenceSuite} can
+  check this before attempting the sentinel instead of relying on
+  the \code{stop()} being silently swallowed into a \code{pval = NA}
+  "ok" row -- the single source of truth for both this check and
+  \code{compute_rand_two_sided_pval()}'s own guard, so the two can
+  never drift apart.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidKKGCompRiskDiff$supports_rand_pval_for_incidence()}
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A single logical: \code{FALSE} exactly when \code{compute_rand_two_sided_pval()} would raise
+  an error for this instance (an incidence response on a design with no randomization basis
+  for incidence inference and no custom randomization statistic), \code{TRUE} otherwise.
+  Always \code{TRUE} for a non-incidence response.
   }
 }
 
@@ -315,6 +316,11 @@ values. Runs serially. Default \code{FALSE}.}
       \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The g-computation treatment effect, a numeric scalar: the standardized risk difference for
+  the risk-difference class and the standardized risk ratio for the risk-ratio class, or
+  \code{NA_real_} when the working model cannot be fit. The value is cached on the object.
   }
 }
 
@@ -424,6 +430,13 @@ values. Runs serially. Default \code{FALSE}.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
+  Wald confidence interval (names are the percentiles, e.g. \code{\"2.5\%\"} and
+  \code{\"97.5\%\"}), on the risk-difference scale or, for the risk-ratio class, the risk-ratio
+  scale (a delta-method interval exponentiated from the log scale). The bounds are \code{NA}
+  when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -446,6 +459,11 @@ values. Runs serially. Default \code{FALSE}.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric scalar two-sided Wald p-value in \eqn{[0, 1]} for the null that the effect equals
+  \code{delta} (the default \code{NULL} tests no effect: 0 for a risk difference, 1 for a risk
+  ratio), or \code{NA_real_} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -465,6 +483,11 @@ values. Runs serially. Default \code{FALSE}.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric scalar two-sided Wald p-value in \eqn{[0, 1]} for the null that the effect equals
+  \code{delta} (the default \code{NULL} tests no effect: 0 for a risk difference, 1 for a risk
+  ratio), or \code{NA_real_} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -483,6 +506,12 @@ values. Runs serially. Default \code{FALSE}.}
       \item{\code{alpha}}{The significance level (default 0.05).}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
+  Wald confidence interval (names are the percentiles, e.g. \code{\"2.5\%\"} and
+  \code{\"97.5\%\"}), on the risk-difference scale or, for the risk-ratio class, the risk-ratio
+  scale. The bounds are \code{NA} when the standard error cannot be computed.
   }
 }
 

@@ -610,32 +610,53 @@ NULL
 
 #' @R6method InferenceAllKKWilcoxIVWC$compute_estimate
 #' @template kk-wilcox-ivwc-compute-estimate
+#' @return The compound Hodges-Lehmann estimate of the treatment effect, a numeric scalar on
+#'   the response scale, or \code{NA_real_} when it cannot be estimated.
 NULL
 
 #' @R6method InferenceAllKKWilcoxIVWC$compute_asymp_confidence_interval
 #' @template kk-wilcox-ivwc-asymp-confidence-interval
+#' @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
+#'   \alpha} confidence interval for the treatment effect (names are the percentiles, e.g.
+#'   \code{"2.5\%"} and \code{"97.5\%"}). The bounds are \code{NA} when the standard error
+#'   cannot be computed.
 NULL
 
 #' @R6method InferenceAllKKWilcoxIVWC$compute_asymp_two_sided_pval
 #' @template kk-wilcox-ivwc-asymp-two-sided-pval
+#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis that the
+#'   treatment effect is zero, or \code{NA_real_} when it cannot be computed. A nonzero
+#'   \code{delta} is not implemented: it raises an error when assertions are enabled and
+#'   otherwise returns \code{NA_real_}.
 NULL
 
 #' @R6method InferenceAllKKWilcoxIVWC$compute_jackknife_estimate
 #' @template kk-wilcox-ivwc-jackknife-estimate
+#' @return \code{NA_real_}: jackknife inference is not supported for this model, so a warning
+#'   of class \code{edi_unsupported_procedure} is signalled and no value is computed.
 NULL
 
 #' @R6method InferenceAllKKWilcoxIVWC$compute_jackknife_bias_estimate
 #' @template kk-wilcox-ivwc-jackknife-bias-estimate
+#' @return \code{NA_real_}: jackknife inference is not supported for this model, so a warning
+#'   of class \code{edi_unsupported_procedure} is signalled and no value is computed.
 NULL
 
 #' @R6method InferenceAllKKWilcoxIVWC$compute_jackknife_std_error
 #' @template kk-wilcox-ivwc-jackknife-std-error
+#' @return \code{NA_real_}: jackknife inference is not supported for this model, so a warning
+#'   of class \code{edi_unsupported_procedure} is signalled and no value is computed.
 NULL
 
 #' @R6method InferenceAllKKWilcoxIVWC$compute_jackknife_wald_two_sided_pval
 #' @template kk-wilcox-ivwc-jackknife-wald-two-sided-pval
+#' @return \code{NA_real_}: jackknife inference is not supported for this model, so a warning
+#'   of class \code{edi_unsupported_procedure} is signalled and no value is computed.
 NULL
 
 #' @R6method InferenceAllKKWilcoxIVWC$compute_jackknife_wald_confidence_interval
 #' @template kk-wilcox-ivwc-jackknife-wald-confidence-interval
+#' @return The unnamed numeric vector \code{c(NA, NA)}: jackknife inference is not supported
+#'   for this model, so a warning of class \code{edi_unsupported_procedure} is signalled and no
+#'   interval is computed.
 NULL

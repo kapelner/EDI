@@ -162,6 +162,7 @@ ContinKKRobustRegrOneLikSource = list(
 		#'   common duplication contract.
 		#' @param verbose A flag indicating whether messages should be displayed.
 		#' @param make_fork_cluster Whether the duplicate should be allowed to create a fork cluster.
+		#' @return A new inference object of the same class, with the match-specific formulas kept and every cached fit result cleared.
 		duplicate = function(verbose = FALSE, make_fork_cluster = FALSE){
 			i = super$duplicate(verbose = verbose, make_fork_cluster = make_fork_cluster)
 			i
@@ -548,6 +549,16 @@ ContinKKRobustRegrOneLikSource = list(
 #'   one-likelihood combined-fit approach. Analogous Python API:
 #'   \href{https://www.statsmodels.org/stable/rlm.html}{statsmodels RLM}.
 #'
+#' @examples
+#' \donttest{
+#' seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'continuous')
+#' for (i in 1:10) {
+#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+#' }
+#' seq_des$add_all_subject_responses(rnorm(10))
+#' inf = InferenceContinKKRobustRegrOneLik$new(seq_des)
+#' inf$compute_estimate()
+#' }
 #' @eval rd_small_sample_section("InferenceContinKKRobustRegrOneLik")
 #' @export
 # Migrated 2026-08-18 (fix_inference_hierarchy.md "Quasi And Robust
@@ -618,20 +629,3 @@ NULL
 #' @R6method InferenceContinKKRobustRegrOneLik$compute_rand_two_sided_pval
 #' @template rand-compute-rand-two-sided-pval-params
 NULL
-#' Robust-Regression Combined-Likelihood Inference for KK Designs
-#'
-#' Fits a single stacked robust regression over matched-pair differences and
-#' reservoir observations for KK matching-on-the-fly designs with continuous
-#' responses, using the treatment indicator and, optionally, all recorded
-#' covariates as predictors.
-#'
-#' @examples
-#' \donttest{
-#' seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'continuous')
-#' for (i in 1:10) {
-#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
-#' }
-#' seq_des$add_all_subject_responses(rnorm(10))
-#' inf = InferenceContinKKRobustRegrOneLik$new(seq_des)
-#' inf$compute_estimate()
-#' }

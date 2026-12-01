@@ -3,43 +3,12 @@
 \name{InferenceSurvivalKKStratCoxPHIVWC}
 \alias{InferenceSurvivalKKStratCoxPHIVWC}
 \title{Stratified Cox / Standard Cox Compound Inference for KK Designs}
-\value{
-When \code{debug = FALSE} (default), a numeric vector of length \code{r}. When
-  \code{debug = TRUE}, a list with: \code{values}, \code{errors} (list of character
-  vectors, one per iteration), \code{warnings} (list of character vectors, one per
-  iteration), \code{num_errors}, \code{num_warnings},
-  \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
-  \code{prop_illegal_values}.
-
-A single logical.
-
-Randomization p-value.
-}
 \description{
 This class implements a compound estimator for KK matching-on-the-fly designs with
 survival responses. For matched pairs, it uses stratified Cox proportional hazards
 regression (each pair is a stratum). For reservoir subjects, it uses standard Cox
 regression. The two estimates (both log-hazard ratios) are combined via a
 variance-weighted linear combination.
-
-Computes the randomization distribution of the treatment effect estimate under the sharp null.
-
-Whether \code{compute_rand_two_sided_pval()} is actually
-  usable on this instance right now -- \code{FALSE} exactly when it
-  would \code{stop()}: an \code{incidence}-response instance with no
-  custom randomization statistic and a design not eligible for
-  design-randomization-based incidence inference (see
-  \code{private$should_use_design_randomization_for_incidence()}).
-  \code{TRUE} for every other case, including every non-incidence
-  response type. Public, self-contained (only reads already-set
-  instance state, no side effects), so \code{InferenceSuite} can
-  check this before attempting the sentinel instead of relying on
-  the \code{stop()} being silently swallowed into a \code{pval = NA}
-  "ok" row -- the single source of truth for both this check and
-  \code{compute_rand_two_sided_pval()}'s own guard, so the two can
-  never drift apart.
-
-Computes a randomization-based p-value.
 }
 \details{
 Under \code{harden = TRUE}, multivariate fits preserve the treatment column and
@@ -187,6 +156,7 @@ Observations." In Survival Analysis: State of the Art, 237-247. Springer.
 \if{html}{\out{<a id="method-InferenceSurvivalKKStratCoxPHIVWC-approximate_randomization_distribution_beta_hat_T"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceSurvivalKKStratCoxPHIVWC-approximate_randomization_distribution_beta_hat_T}{}}}
 \subsection{\code{InferenceSurvivalKKStratCoxPHIVWC$approximate_randomization_distribution_beta_hat_T()}}{
+  Computes the randomization distribution of the treatment effect estimate under the sharp null.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceSurvivalKKStratCoxPHIVWC$approximate_randomization_distribution_beta_hat_T(
@@ -204,27 +174,26 @@ Observations." In Survival Analysis: State of the Art, 237-247. Springer.
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
-      \item{\code{r}}{Number of randomization vectors.}
-      \item{\code{delta}}{The null difference to test against.
-Only zero (the default, testing for any treatment effect at all) is currently
-supported; a non-zero value raises an error, or returns \code{NA} when
-assertions are disabled.}
       \item{\code{delta}}{The null difference. Default 0.}
-      \item{\code{delta}}{Null difference.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
-      \item{\code{transform_responses}}{Transformation.}
       \item{\code{show_progress}}{Show progress bar. Default TRUE.}
-      \item{\code{show_progress}}{Show progress.}
       \item{\code{permutations}}{Pre-computed permutations. Default NULL.}
-      \item{\code{permutations}}{Pre-computed permutations.}
       \item{\code{debug}}{If \code{TRUE}, return a list with the distribution values and
 per-iteration diagnostics including error messages, warning messages, counts of each,
 and summary proportions for iterations with errors, warnings, and illegal (non-finite)
 values. Runs serially. Default \code{FALSE}.}
       \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
-      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    When \code{debug = FALSE} (default), a numeric vector of length \code{r} with one treatment-
+  effect estimate per randomization draw on this class's estimand scale; draws whose estimate
+  cannot be computed are \code{NA}. When \code{debug = TRUE}, a list with: \code{values},
+  \code{errors} (list of character vectors, one per iteration), \code{warnings} (list of
+  character vectors, one per iteration), \code{num_errors}, \code{num_warnings},
+  \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
+  \code{prop_illegal_values}.
   }
 }
 
@@ -232,10 +201,30 @@ values. Runs serially. Default \code{FALSE}.}
 \if{html}{\out{<a id="method-InferenceSurvivalKKStratCoxPHIVWC-supports_rand_pval_for_incidence"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceSurvivalKKStratCoxPHIVWC-supports_rand_pval_for_incidence}{}}}
 \subsection{\code{InferenceSurvivalKKStratCoxPHIVWC$supports_rand_pval_for_incidence()}}{
+  Whether \code{compute_rand_two_sided_pval()} is actually
+  usable on this instance right now -- \code{FALSE} exactly when it
+  would \code{stop()}: an \code{incidence}-response instance with no
+  custom randomization statistic and a design not eligible for
+  design-randomization-based incidence inference (see
+  \code{private$should_use_design_randomization_for_incidence()}).
+  \code{TRUE} for every other case, including every non-incidence
+  response type. Public, self-contained (only reads already-set
+  instance state, no side effects), so \code{InferenceSuite} can
+  check this before attempting the sentinel instead of relying on
+  the \code{stop()} being silently swallowed into a \code{pval = NA}
+  "ok" row -- the single source of truth for both this check and
+  \code{compute_rand_two_sided_pval()}'s own guard, so the two can
+  never drift apart.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceSurvivalKKStratCoxPHIVWC$supports_rand_pval_for_incidence()}
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A single logical: \code{FALSE} exactly when \code{compute_rand_two_sided_pval()} would raise
+  an error for this instance (an incidence response on a design with no randomization basis
+  for incidence inference and no custom randomization statistic), \code{TRUE} otherwise.
+  Always \code{TRUE} for a non-incidence response.
   }
 }
 
@@ -243,6 +232,7 @@ values. Runs serially. Default \code{FALSE}.}
 \if{html}{\out{<a id="method-InferenceSurvivalKKStratCoxPHIVWC-compute_rand_two_sided_pval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceSurvivalKKStratCoxPHIVWC-compute_rand_two_sided_pval}{}}}
 \subsection{\code{InferenceSurvivalKKStratCoxPHIVWC$compute_rand_two_sided_pval()}}{
+  Computes a randomization-based p-value.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceSurvivalKKStratCoxPHIVWC$compute_rand_two_sided_pval(
@@ -260,22 +250,12 @@ values. Runs serially. Default \code{FALSE}.}
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{r}}{Number of randomization vectors. Default 501.}
       \item{\code{r}}{Number of randomization vectors.}
-      \item{\code{delta}}{The null difference to test against.
-Only zero (the default, testing for any treatment effect at all) is currently
-supported; a non-zero value raises an error, or returns \code{NA} when
-assertions are disabled.}
-      \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{delta}}{Null difference.}
-      \item{\code{transform_responses}}{Type of transformation. Default "none".}
       \item{\code{transform_responses}}{Transformation.}
       \item{\code{na.rm}}{Remove NAs.}
-      \item{\code{show_progress}}{Show progress bar. Default TRUE.}
       \item{\code{show_progress}}{Show progress.}
-      \item{\code{permutations}}{Pre-computed permutations. Default NULL.}
       \item{\code{permutations}}{Pre-computed permutations.}
-      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
       \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
       \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"}; use
 \code{"greater"} for a non-negative, one-tailed-by-construction statistic.
@@ -291,6 +271,14 @@ removed); see
 \code{InferenceRand$compute_rand_two_sided_pval()}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar randomization p-value in \eqn{(0, 1]} (an exact Monte Carlo p-value, never
+  0; one-sided when \code{alternative} is not \code{"two.sided"}), or \code{NA_real_} when the
+  observed statistic is not estimable or too few randomization draws give a finite statistic.
+  Raises an error when the design does not support randomization inference, when
+  \code{supports_rand_pval_for_incidence()} is \code{FALSE}, or when \code{delta} is nonzero
+  for an incidence response.
   }
 }
 
@@ -345,6 +333,11 @@ both halves' variances, so a fresh call costs the same as a full fit.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment-effect point estimate, a numeric scalar on this class's estimand
+  scale (see Details), or \code{NA_real_} when it cannot be estimated. The value is
+  cached on the object for the other inference methods.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -367,6 +360,12 @@ both halves' variances, so a fresh call costs the same as a full fit.}
 confidence interval is 1 - \code{alpha}. The default is 0.05.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
   }
 }
 
@@ -391,6 +390,12 @@ supported; a non-zero value raises an error, or returns \code{NA} when
 assertions are disabled.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the treatment effect is
+  \code{delta}, or \code{NA_real_} when it cannot be computed. Only \code{delta = 0} is
+  implemented: any other value raises an error (or returns \code{NA_real_} when assertions are
+  switched off).
   }
 }
 

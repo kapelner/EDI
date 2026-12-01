@@ -283,6 +283,11 @@ C++ backend (\code{TRUE}, default) instead of \code{MASS::rlm} (\code{FALSE}).}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The robust-regression treatment coefficient, a numeric scalar on the response's natural
+  scale, or \code{NA_real_} (with a warning) when no usable robust fit was found. The value is
+  cached on the object.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -319,6 +324,11 @@ C++ backend (\code{TRUE}, default) instead of \code{MASS::rlm} (\code{FALSE}).}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
+  when the weighted fit fails.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -345,6 +355,12 @@ interval is 1 - \code{alpha}. The default is 0.05.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -368,6 +384,11 @@ interval is 1 - \code{alpha}. The default is 0.05.}
       \item{\code{delta}}{The null difference to test against. Default is zero.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
   }
 }
 

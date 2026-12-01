@@ -402,12 +402,20 @@ NULL
 
 #' @R6method InferenceAllKKMeanDiffIVWC$compute_estimate
 #' @template kk-mean-diff-ivwc-compute-estimate
+#' @return The compound mean-difference estimate of the treatment effect, a numeric scalar on
+#'   the response scale, or \code{NA_real_} when it cannot be estimated.
 NULL
 
 #' @R6method InferenceAllKKMeanDiffIVWC$compute_asymp_confidence_interval
 #' @template kk-mean-diff-ivwc-asymp-confidence-interval
+#' @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
+#'   \alpha} confidence interval for the treatment effect (names are the percentiles, e.g.
+#'   \code{"2.5\%"} and \code{"97.5\%"}). The bounds are \code{NA} when the standard error
+#'   cannot be computed.
 NULL
 
 #' @R6method InferenceAllKKMeanDiffIVWC$compute_asymp_two_sided_pval
 #' @template kk-mean-diff-ivwc-asymp-two-sided-pval
+#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis that the
+#'   treatment effect equals \code{delta}, or \code{NA_real_} when it cannot be computed.
 NULL

@@ -235,6 +235,11 @@ Liang, K.-Y., and Zeger, S. L. (1986). "Longitudinal Data
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment-effect point estimate, a numeric scalar on this class's estimand
+  scale (see the class description), or \code{NA_real_} when it cannot be estimated. The value is
+  cached on the object for the other inference methods.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -265,6 +270,11 @@ Liang, K.-Y., and Zeger, S. L. (1986). "Longitudinal Data
 computes variance components regardless of its value.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
+  when the weighted fit fails.
   }
 }
 
@@ -298,6 +308,13 @@ interval is 1 - \code{alpha}. The default is 0.05.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
+  \alpha} confidence interval for the treatment effect (names are the percentiles, e.g.
+  \code{"2.5\%"} and \code{"97.5\%"}), from the GEE sandwich standard error or, where in
+  effect, the jackknife variance. The bounds are \code{NA} when the standard error cannot be
+  computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -326,6 +343,12 @@ effect at all this is set to zero (the default); non-zero values are
 not yet supported.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis that the
+  treatment effect is zero, or \code{NA_real_} when it cannot be computed. A nonzero
+  \code{delta} is not implemented: it raises an error when assertions are enabled and
+  otherwise returns \code{NA_real_}.
   }
 }
 

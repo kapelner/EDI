@@ -41,6 +41,9 @@ InferenceMixinKKGEEShared = list(
 		#'   non-finite or implausibly extreme is treated as non-estimable rather
 		#'   than returned.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @return The treatment-effect point estimate, a numeric scalar on this class's estimand
+		#'   scale (see the class description), or \code{NA_real_} when it cannot be estimated. The value is
+		#'   cached on the object for the other inference methods.
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -56,6 +59,7 @@ InferenceMixinKKGEEShared = list(
 		#' @param subject_or_block_weights Row weights for the bootstrap sample.
 		#' @param estimate_only Present for interface parity; this method never
 		#'   computes variance components regardless of its value.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			beta_hat_T = private$fit_weighted_gee_with_fallback(row_weights)
@@ -83,6 +87,11 @@ InferenceMixinKKGEEShared = list(
 		#'   (quasi-)complete separation, with an \code{edi_logistic_separation_warning}.
 		#' @param alpha The confidence level in the computed confidence
 		#'   interval is 1 - \code{alpha}. The default is 0.05.
+		#' @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
+		#'   \alpha} confidence interval for the treatment effect (names are the percentiles, e.g.
+		#'   \code{"2.5\%"} and \code{"97.5\%"}), from the GEE sandwich standard error or, where in
+		#'   effect, the jackknife variance. The bounds are \code{NA} when the standard error cannot be
+		#'   computed.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
@@ -105,6 +114,10 @@ InferenceMixinKKGEEShared = list(
 		#' @param delta The null difference to test against. For any treatment
 		#'   effect at all this is set to zero (the default); non-zero values are
 		#'   not yet supported.
+		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis that the
+		#'   treatment effect is zero, or \code{NA_real_} when it cannot be computed. A nonzero
+		#'   \code{delta} is not implemented: it raises an error when assertions are enabled and
+		#'   otherwise returns \code{NA_real_}.
 		compute_asymp_two_sided_pval = function(delta = 0){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)

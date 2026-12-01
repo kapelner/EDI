@@ -8,4 +8,3 @@
 #'   reservoir), so it is not guaranteed to lie inside that interval.
 #' @param estimate_only Ignored for this estimator (the exact statistic is
 #'   always cheap to compute; there is no separate variance step to skip).
-#' @return The treatment estimate.

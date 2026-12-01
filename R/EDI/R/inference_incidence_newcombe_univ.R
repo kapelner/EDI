@@ -102,6 +102,7 @@ InferenceIncidNewcombeRiskDiff = define_inference_class(
 		#'   \eqn{\hat p_T - \hat p_C} (see class documentation for the full
 		#'   Newcombe interval method).
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -118,6 +119,7 @@ InferenceIncidNewcombeRiskDiff = define_inference_class(
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only Present for interface parity; this method never
 		#'   computes variance components regardless of its value.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
 			i_t = private$w == 1
@@ -147,6 +149,10 @@ InferenceIncidNewcombeRiskDiff = define_inference_class(
 		#'   confidence interval for the risk difference (see class documentation
 		#'   for the full formula), via \code{newcombe_independent_ci_cpp}.
 		#' @param alpha The significance level.
+		#' @return A named numeric vector of length 2, the lower and upper bounds of the
+		#'   \eqn{1 - \alpha} Newcombe hybrid Wilson-score interval for the risk difference (names are
+		#'   the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}); an unnamed
+		#'   \code{c(NA_real_, NA_real_)} when the event counts are unavailable.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			edi_warn_cluster_independence_once(self, private, "wald")
 			if (should_run_asserts()) {
@@ -171,6 +177,10 @@ InferenceIncidNewcombeRiskDiff = define_inference_class(
 		#'   if it remains inside as \eqn{\alpha} approaches one, the p-value is
 		#'   \eqn{1}.
 		#' @param delta The null risk difference.
+		#' @return A numeric scalar two-sided p-value in \eqn{[10^{-300}, 1]} for the null that the
+		#'   risk difference equals \code{delta}, found by inverting the Newcombe interval (a very
+		#'   strong effect returns the floor \eqn{10^{-300}}), or \code{NA_real_} when an arm is
+		#'   empty or the inversion fails.
 		compute_asymp_two_sided_pval = function(delta = 0){
 			edi_warn_cluster_independence_once(self, private, "wald")
 			if (should_run_asserts()) {

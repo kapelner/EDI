@@ -369,6 +369,11 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
+  when the weighted fit fails.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -388,6 +393,11 @@ design's imputed covariates.}
       \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Does not return a jackknife estimate: issues a warning of class
+  \code{edi_unsupported_procedure} (negative-binomial delete-one refits are unstable) and
+  returns \code{NA_real_}.
   }
 }
 
@@ -411,6 +421,11 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    Does not return a jackknife bias estimate: issues a warning of class
+  \code{edi_unsupported_procedure} (negative-binomial delete-one refits are unstable) and
+  returns \code{NA_real_}.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -432,6 +447,11 @@ design's imputed covariates.}
       \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Does not return a jackknife standard error: issues a warning of class
+  \code{edi_unsupported_procedure} (negative-binomial delete-one refits are unstable) and
+  returns \code{NA_real_}.
   }
 }
 
@@ -457,6 +477,11 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    Does not return a p-value: issues a warning of class
+  \code{edi_unsupported_procedure} (negative-binomial delete-one refits are unstable) and
+  returns \code{NA_real_}.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -480,6 +505,12 @@ design's imputed covariates.}
       \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Does not return an interval: issues a warning of class
+  \code{edi_unsupported_procedure} (negative-binomial delete-one refits are unstable) and
+  returns a named numeric vector of length 2 (the percentiles, e.g. \code{"2.5\%"} and
+  \code{"97.5\%"}) of \code{NA_real_}.
   }
 }
 

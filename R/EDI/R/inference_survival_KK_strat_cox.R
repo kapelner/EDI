@@ -67,6 +67,7 @@ SurvivalKKStratCoxIVWCSource = list(
 		#' @param estimate_only If TRUE, return a cached estimate when one exists. The
 		#'   estimate is always the inverse-variance-weighted combination, which needs
 		#'   both halves' variances, so a fresh call costs the same as a full fit.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -75,6 +76,7 @@ SurvivalKKStratCoxIVWCSource = list(
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param alpha                                   The confidence level in the computed
 		#'   confidence interval is 1 - \code{alpha}. The default is 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			edi_asymp_ci_from_shared_s_and_df(private, alpha)
 		},
@@ -85,6 +87,10 @@ SurvivalKKStratCoxIVWCSource = list(
 		#'   Only zero (the default, testing for any treatment effect at all) is currently
 		#'   supported; a non-zero value raises an error, or returns \code{NA} when
 		#'   assertions are disabled.
+		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the treatment effect is
+		#'   \code{delta}, or \code{NA_real_} when it cannot be computed. Only \code{delta = 0} is
+		#'   implemented: any other value raises an error (or returns \code{NA_real_} when assertions are
+		#'   switched off).
 		compute_asymp_two_sided_pval = function(delta = 0){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
@@ -543,6 +549,7 @@ SurvivalKKStratCoxOneLikPartialLikelihoodSource = list(
 		#' @description Returns the model-specific combined-likelihood treatment estimate; see
 		#'   \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}.
 		#' @param estimate_only If \code{TRUE}, skip variance component calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared_combined_likelihood(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -553,6 +560,7 @@ SurvivalKKStratCoxOneLikPartialLikelihoodSource = list(
 		#'   bootstrap weights.
 		#' @param estimate_only If \code{TRUE}, compute only the weighted point
 		#'   estimate.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			if (weights_are_effectively_constant(row_weights)) {
@@ -587,6 +595,7 @@ SurvivalKKStratCoxOneLikPartialLikelihoodSource = list(
 		},
 		#' @description Computes an asymptotic confidence interval for the treatment effect.
 		#' @param alpha Significance level; the interval has confidence level 1 - \code{alpha}. Default 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
@@ -611,6 +620,7 @@ SurvivalKKStratCoxOneLikPartialLikelihoodSource = list(
 		},
 		#' @description Returns a 2-sided p-value for H0: beta_T = delta.
 		#' @param delta Null treatment effect value.
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
@@ -824,6 +834,16 @@ SurvivalKKStratCoxOneLikPartialLikelihoodSource = list(
 #' Analysis for Large Numbers of Small Groups of Correlated Failure Time
 #' Observations." In Survival Analysis: State of the Art, 237-247. Springer.
 #' \doi{10.1007/978-94-015-7983-4_14}
+#' @examples
+#' \donttest{
+#' seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'survival')
+#' for (i in 1:10) {
+#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+#' }
+#' seq_des$add_all_subject_responses(runif(10))
+#' inf = InferenceSurvivalKKStratCoxPHOneLik$new(seq_des)
+#' inf$compute_estimate()
+#' }
 #' @eval rd_small_sample_section("InferenceSurvivalKKStratCoxPHOneLik")
 #' @export
 # Migrated 2026-08-18 (fix_inference_hierarchy.md "Partial-Likelihood

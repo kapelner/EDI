@@ -3,9 +3,6 @@
 \name{InferenceIncidGCompRiskRatio}
 \alias{InferenceIncidGCompRiskRatio}
 \title{G-Computation Risk-Ratio Inference for Binary Responses}
-\value{
-A numeric vector of bootstrap estimates.
-}
 \description{
 Fits a logistic working model, \eqn{\mathrm{logit}\,\Pr(Y_i=1\mid x_i) =
 x_i^\top\hat\beta}, for an incidence outcome using treatment and, optionally,
@@ -38,47 +35,6 @@ variability from a target population's covariate distribution.  Bootstrap,
 randomization, and jackknife methods remain available.
 \code{likelihood_tier = "none"} means that this class does not provide
 likelihood-ratio or score tests; it does not preclude its Wald inference.
-
-Uses the shared nonparametric bootstrap distribution contract; see
-  \code{\link[EDI:InferenceNonParamBootstrap]{InferenceNonParamBootstrap}}.
-
-Computes a bootstrap confidence interval for the treatment effect.
-
-Computes a bootstrap two-sided p-value for the treatment effect.
-
-Computes a Bayesian-bootstrap two-sided p-value for the treatment effect.
-
-Computes a Bayesian-bootstrap confidence interval for the treatment effect.
-
-Computes a jackknife-Wald two-sided p-value for the treatment effect.
-
-Computes a jackknife-Wald confidence interval for the treatment effect.
-
-Computes a PRW subsampling two-sided p-value for the treatment effect.
-  For the risk ratio the p-value is symmetric: the share of usable
-  pivot draws \eqn{\sqrt{b}(\log\widehat{RR}^* - \log\widehat{RR})} at least as large in absolute value
-  as \eqn{\sqrt{n}(\log\widehat{RR} - \log\delta)}, floored at \eqn{1/B}, because the small-sample
-  law of \eqn{\log\widehat{RR}^*} is skewed toward the observed effect and the equal-tailed rule doubled
-  that heavy tail. Null size at n = 80, nominal 0.05, equal-tailed to symmetric: subsampling 0.040 to
-  0.055 (KK 0.015 to 0.045), m-out-of-n 0.030 to 0.035 (KK 0.010 to 0.015). The risk difference keeps
-  the equal-tailed p-value.
-  See \strong{Subsampling and m-out-of-n} in
-  \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.
-
-Computes a PRW subsampling confidence interval for the treatment effect.
-
-Computes an m-out-of-n bootstrap two-sided p-value for the treatment effect.
-  For the risk ratio the p-value is symmetric: the share of usable
-  pivot draws \eqn{\sqrt{m}(\log\widehat{RR}^* - \log\widehat{RR})} at least as large in absolute value
-  as \eqn{\sqrt{n}(\log\widehat{RR} - \log\delta)}, floored at \eqn{1/B}, because the small-sample
-  law of \eqn{\log\widehat{RR}^*} is skewed toward the observed effect and the equal-tailed rule doubled
-  that heavy tail. Null size at n = 80, nominal 0.05, equal-tailed to symmetric: subsampling 0.040 to
-  0.055 (KK 0.015 to 0.045), m-out-of-n 0.030 to 0.035 (KK 0.010 to 0.015). The risk difference keeps
-  the equal-tailed p-value.
-  See \strong{Subsampling and m-out-of-n} in
-  \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.
-
-Computes an m-out-of-n bootstrap confidence interval for the treatment effect.
 }
 \details{
 \strong{Bayesian-bootstrap intervals.} The \code{type = "studentized"}
@@ -408,6 +364,8 @@ in \code{[0, 0.5)}. Default \code{.Machine$double.eps} (essentially no clamping)
 \if{html}{\out{<a id="method-InferenceIncidGCompRiskRatio-approximate_bootstrap_distribution_beta_hat_T"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskRatio-approximate_bootstrap_distribution_beta_hat_T}{}}}
 \subsection{\code{InferenceIncidGCompRiskRatio$approximate_bootstrap_distribution_beta_hat_T()}}{
+  Uses the shared nonparametric bootstrap distribution contract; see
+  \code{\link[EDI:InferenceNonParamBootstrap]{InferenceNonParamBootstrap}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidGCompRiskRatio$approximate_bootstrap_distribution_beta_hat_T(
@@ -423,54 +381,20 @@ in \code{[0, 0.5)}. Default \code{.Machine$double.eps} (essentially no clamping)
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of Bayesian-bootstrap samples.}
-      \item{\code{B}}{Number of Bayesian-bootstrap samples.}
-      \item{\code{B}}{Number of subsamples.}
-      \item{\code{B}}{Number of subsamples.}
-      \item{\code{B}}{Number of resamples.}
-      \item{\code{B}}{Number of resamples.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
       \item{\code{show_progress}}{Whether to show a progress bar.}
       \item{\code{debug}}{Whether to return diagnostics.}
       \item{\code{bootstrap_type}}{Optional resampling scheme.}
-      \item{\code{bootstrap_type}}{Optional empirical-resampling scheme.}
-      \item{\code{bootstrap_type}}{Optional empirical-resampling scheme.}
       \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
 (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
 resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    When \code{debug = FALSE} (default), a numeric vector of length \code{B} with one bootstrap
+  estimate of the risk difference per replicate (\code{NA} for a failed replicate). When
+  \code{debug = TRUE}, a list of the values with per-replicate diagnostics (errors and
+  warnings).
   }
 }
 
@@ -478,6 +402,7 @@ the missing-data step on each resample. See
 \if{html}{\out{<a id="method-InferenceIncidGCompRiskRatio-compute_bootstrap_confidence_interval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskRatio-compute_bootstrap_confidence_interval}{}}}
 \subsection{\code{InferenceIncidGCompRiskRatio$compute_bootstrap_confidence_interval()}}{
+  Computes a bootstrap confidence interval for the treatment effect.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidGCompRiskRatio$compute_bootstrap_confidence_interval(
@@ -495,75 +420,21 @@ the missing-data step on each resample. See
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default \code{0.05}.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
       \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of Bayesian-bootstrap samples.}
-      \item{\code{B}}{Number of Bayesian-bootstrap samples.}
-      \item{\code{B}}{Number of subsamples.}
-      \item{\code{B}}{Number of subsamples.}
-      \item{\code{B}}{Number of resamples.}
-      \item{\code{B}}{Number of resamples.}
       \item{\code{type}}{Bootstrap CI type. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{type}}{Bootstrap p-value type. See \code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.}
-      \item{\code{type}}{Bayesian-bootstrap p-value type. See \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.}
-      \item{\code{type}}{Bayesian-bootstrap CI type. See \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_confidence_interval}.}
-      \item{\code{type}}{P-value type.}
-      \item{\code{type}}{Confidence-interval type.}
-      \item{\code{type}}{P-value type.}
-      \item{\code{type}}{Confidence-interval type.}
-      \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
-      \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
-      \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
       \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
       \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
       \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite subsampled estimates required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite subsampled estimates required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite resampled estimates required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite resampled estimates required.}
       \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
 (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
 resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha} bootstrap confidence
+  interval for the risk ratio (on the risk ratio scale), or \code{NA} bounds when the interval cannot be
+  computed.
   }
 }
 
@@ -571,6 +442,7 @@ the missing-data step on each resample. See
 \if{html}{\out{<a id="method-InferenceIncidGCompRiskRatio-compute_bootstrap_two_sided_pval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskRatio-compute_bootstrap_two_sided_pval}{}}}
 \subsection{\code{InferenceIncidGCompRiskRatio$compute_bootstrap_two_sided_pval()}}{
+  Computes a bootstrap two-sided p-value for the treatment effect.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidGCompRiskRatio$compute_bootstrap_two_sided_pval(
@@ -589,117 +461,23 @@ the missing-data step on each resample. See
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{delta}}{Null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{delta}}{Null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of Bayesian-bootstrap samples.}
-      \item{\code{B}}{Number of Bayesian-bootstrap samples.}
-      \item{\code{B}}{Number of subsamples.}
-      \item{\code{B}}{Number of subsamples.}
-      \item{\code{B}}{Number of resamples.}
-      \item{\code{B}}{Number of resamples.}
-      \item{\code{type}}{Bootstrap CI type. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
       \item{\code{type}}{Bootstrap p-value type. See \code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.}
-      \item{\code{type}}{Bayesian-bootstrap p-value type. See \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.}
-      \item{\code{type}}{Bayesian-bootstrap CI type. See \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_confidence_interval}.}
-      \item{\code{type}}{P-value type.}
-      \item{\code{type}}{Confidence-interval type.}
-      \item{\code{type}}{P-value type.}
-      \item{\code{type}}{Confidence-interval type.}
-      \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
-      \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
-      \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
       \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
       \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
       \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite subsampled estimates required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite subsampled estimates required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite resampled estimates required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite resampled estimates required.}
       \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B} replicates that must be
 finite when \code{na.rm = TRUE}. Default 0.95. See
 \code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.}
-      \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B} replicates that must be
-finite when \code{na.rm = TRUE}. Default 0.95. See
-\code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.}
-      \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
-minimum fraction of the \code{B} subsamples that must be usable. A draw is unusable
-when it is degenerate (an arm with no events or only events, or a non-converged or
-separated logistic fit) or its fit fails. Below this fraction the method returns
-\code{NA} with a recorded reason and one \code{edi_procedure_na_warning}; otherwise it
-uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because degenerate
-draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
-null data sets were \code{NA}). See \strong{Subsampling and
-m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
-      \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
-minimum fraction of the \code{B} subsamples that must be usable. A draw is unusable
-when it is degenerate (an arm with no events or only events, or a non-converged or
-separated logistic fit) or its fit fails. Below this fraction the method returns
-\code{NA} with a recorded reason and one \code{edi_procedure_na_warning}; otherwise it
-uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because degenerate
-draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
-null data sets were \code{NA}). See \strong{Subsampling and
-m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
-      \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
-minimum fraction of the \code{B} resamples that must be usable. A draw is unusable
-when it is degenerate (an arm with no events or only events, or a non-converged or
-separated logistic fit) or its fit fails. Below this fraction the method returns
-\code{NA} with a recorded reason and one \code{edi_procedure_na_warning}; otherwise it
-uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because degenerate
-draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
-null data sets were \code{NA}). See \strong{Subsampling and
-m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
-      \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
-minimum fraction of the \code{B} resamples that must be usable. A draw is unusable
-when it is degenerate (an arm with no events or only events, or a non-converged or
-separated logistic fit) or its fit fails. Below this fraction the method returns
-\code{NA} with a recorded reason and one \code{edi_procedure_na_warning}; otherwise it
-uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because degenerate
-draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
-null data sets were \code{NA}). See \strong{Subsampling and
-m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
       \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
 (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
 resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the risk ratio
+  equals \code{delta} (default 1), or \code{NA_real_} when it cannot be computed.
   }
 }
 
@@ -707,6 +485,7 @@ the missing-data step on each resample. See
 \if{html}{\out{<a id="method-InferenceIncidGCompRiskRatio-compute_bayesian_bootstrap_two_sided_pval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskRatio-compute_bayesian_bootstrap_two_sided_pval}{}}}
 \subsection{\code{InferenceIncidGCompRiskRatio$compute_bayesian_bootstrap_two_sided_pval()}}{
+  Computes a Bayesian-bootstrap two-sided p-value for the treatment effect.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidGCompRiskRatio$compute_bayesian_bootstrap_two_sided_pval(
@@ -725,94 +504,21 @@ the missing-data step on each resample. See
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{delta}}{Null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{delta}}{Null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of bootstrap samples.}
       \item{\code{B}}{Number of Bayesian-bootstrap samples.}
-      \item{\code{B}}{Number of Bayesian-bootstrap samples.}
-      \item{\code{B}}{Number of subsamples.}
-      \item{\code{B}}{Number of subsamples.}
-      \item{\code{B}}{Number of resamples.}
-      \item{\code{B}}{Number of resamples.}
-      \item{\code{type}}{Bootstrap CI type. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{type}}{Bootstrap p-value type. See \code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.}
       \item{\code{type}}{Bayesian-bootstrap p-value type. See \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.}
-      \item{\code{type}}{Bayesian-bootstrap CI type. See \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_confidence_interval}.}
-      \item{\code{type}}{P-value type.}
-      \item{\code{type}}{Confidence-interval type.}
-      \item{\code{type}}{P-value type.}
-      \item{\code{type}}{Confidence-interval type.}
-      \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
-      \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
-      \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
       \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
       \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
       \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite subsampled estimates required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite subsampled estimates required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite resampled estimates required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite resampled estimates required.}
       \item{\code{weighting_unit_type}}{Optional resampling unit override.}
-      \item{\code{weighting_unit_type}}{Optional resampling unit override.}
-      \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B} replicates that must be
-finite when \code{na.rm = TRUE}. Default 0.95. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.}
       \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B} replicates that must be
 finite when \code{na.rm = TRUE}. Default 0.95. See
 \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.}
-      \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
-minimum fraction of the \code{B} subsamples that must be usable. A draw is unusable
-when it is degenerate (an arm with no events or only events, or a non-converged or
-separated logistic fit) or its fit fails. Below this fraction the method returns
-\code{NA} with a recorded reason and one \code{edi_procedure_na_warning}; otherwise it
-uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because degenerate
-draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
-null data sets were \code{NA}). See \strong{Subsampling and
-m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
-      \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
-minimum fraction of the \code{B} subsamples that must be usable. A draw is unusable
-when it is degenerate (an arm with no events or only events, or a non-converged or
-separated logistic fit) or its fit fails. Below this fraction the method returns
-\code{NA} with a recorded reason and one \code{edi_procedure_na_warning}; otherwise it
-uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because degenerate
-draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
-null data sets were \code{NA}). See \strong{Subsampling and
-m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
-      \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
-minimum fraction of the \code{B} resamples that must be usable. A draw is unusable
-when it is degenerate (an arm with no events or only events, or a non-converged or
-separated logistic fit) or its fit fails. Below this fraction the method returns
-\code{NA} with a recorded reason and one \code{edi_procedure_na_warning}; otherwise it
-uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because degenerate
-draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
-null data sets were \code{NA}). See \strong{Subsampling and
-m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
-      \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
-minimum fraction of the \code{B} resamples that must be usable. A draw is unusable
-when it is degenerate (an arm with no events or only events, or a non-converged or
-separated logistic fit) or its fit fails. Below this fraction the method returns
-\code{NA} with a recorded reason and one \code{edi_procedure_na_warning}; otherwise it
-uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because degenerate
-draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
-null data sets were \code{NA}). See \strong{Subsampling and
-m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the risk ratio
+  equals \code{delta} (default 1), or \code{NA_real_} when it cannot be computed.
   }
 }
 
@@ -820,6 +526,7 @@ m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGComp
 \if{html}{\out{<a id="method-InferenceIncidGCompRiskRatio-compute_bayesian_bootstrap_confidence_interval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskRatio-compute_bayesian_bootstrap_confidence_interval}{}}}
 \subsection{\code{InferenceIncidGCompRiskRatio$compute_bayesian_bootstrap_confidence_interval()}}{
+  Computes a Bayesian-bootstrap confidence interval for the treatment effect.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidGCompRiskRatio$compute_bayesian_bootstrap_confidence_interval(
@@ -837,52 +544,19 @@ m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGComp
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default \code{0.05}.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of bootstrap samples.}
       \item{\code{B}}{Number of Bayesian-bootstrap samples.}
-      \item{\code{B}}{Number of Bayesian-bootstrap samples.}
-      \item{\code{B}}{Number of subsamples.}
-      \item{\code{B}}{Number of subsamples.}
-      \item{\code{B}}{Number of resamples.}
-      \item{\code{B}}{Number of resamples.}
-      \item{\code{type}}{Bootstrap CI type. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{type}}{Bootstrap p-value type. See \code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.}
-      \item{\code{type}}{Bayesian-bootstrap p-value type. See \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.}
       \item{\code{type}}{Bayesian-bootstrap CI type. See \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_confidence_interval}.}
-      \item{\code{type}}{P-value type.}
-      \item{\code{type}}{Confidence-interval type.}
-      \item{\code{type}}{P-value type.}
-      \item{\code{type}}{Confidence-interval type.}
-      \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
-      \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
-      \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
       \item{\code{na.rm}}{Whether to remove non-finite bootstrap replicates.}
       \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
       \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite subsampled estimates required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite subsampled estimates required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite resampled estimates required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite resampled estimates required.}
-      \item{\code{weighting_unit_type}}{Optional resampling unit override.}
       \item{\code{weighting_unit_type}}{Optional resampling unit override.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha} Bayesian-bootstrap credible
+  interval for the risk ratio (on the risk ratio scale), or \code{NA} bounds when the interval cannot be
+  computed.
   }
 }
 
@@ -890,6 +564,7 @@ m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGComp
 \if{html}{\out{<a id="method-InferenceIncidGCompRiskRatio-compute_jackknife_wald_two_sided_pval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskRatio-compute_jackknife_wald_two_sided_pval}{}}}
 \subsection{\code{InferenceIncidGCompRiskRatio$compute_jackknife_wald_two_sided_pval()}}{
+  Computes a jackknife-Wald two-sided p-value for the treatment effect.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidGCompRiskRatio$compute_jackknife_wald_two_sided_pval(
@@ -902,14 +577,13 @@ m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGComp
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{delta}}{Null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{delta}}{Null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
       \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the risk ratio
+  equals \code{delta} (default 1), or \code{NA_real_} when it cannot be computed.
   }
 }
 
@@ -917,6 +591,7 @@ m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGComp
 \if{html}{\out{<a id="method-InferenceIncidGCompRiskRatio-compute_jackknife_wald_confidence_interval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskRatio-compute_jackknife_wald_confidence_interval}{}}}
 \subsection{\code{InferenceIncidGCompRiskRatio$compute_jackknife_wald_confidence_interval()}}{
+  Computes a jackknife-Wald confidence interval for the treatment effect.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidGCompRiskRatio$compute_jackknife_wald_confidence_interval(
@@ -928,15 +603,15 @@ m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGComp
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
       \item{\code{alpha}}{Significance level. Default \code{0.05}.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
       \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha} jackknife-Wald confidence
+  interval for the risk ratio (on the risk ratio scale), or \code{NA} bounds when the interval cannot be
+  computed.
   }
 }
 
@@ -944,6 +619,16 @@ m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGComp
 \if{html}{\out{<a id="method-InferenceIncidGCompRiskRatio-compute_subsampling_two_sided_pval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskRatio-compute_subsampling_two_sided_pval}{}}}
 \subsection{\code{InferenceIncidGCompRiskRatio$compute_subsampling_two_sided_pval()}}{
+  Computes a PRW subsampling two-sided p-value for the treatment effect.
+  For the risk ratio the p-value is symmetric: the share of usable
+  pivot draws \eqn{\sqrt{b}(\log\widehat{RR}^* - \log\widehat{RR})} at least as large in absolute value
+  as \eqn{\sqrt{n}(\log\widehat{RR} - \log\delta)}, floored at \eqn{1/B}, because the small-sample
+  law of \eqn{\log\widehat{RR}^*} is skewed toward the observed effect and the equal-tailed rule doubled
+  that heavy tail. Null size at n = 80, nominal 0.05, equal-tailed to symmetric: subsampling 0.040 to
+  0.055 (KK 0.015 to 0.045), m-out-of-n 0.030 to 0.035 (KK 0.010 to 0.015). The risk difference keeps
+  the equal-tailed p-value.
+  See \strong{Subsampling and m-out-of-n} in
+  \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidGCompRiskRatio$compute_subsampling_two_sided_pval(
@@ -962,55 +647,13 @@ m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGComp
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{delta}}{Null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{delta}}{Null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of Bayesian-bootstrap samples.}
-      \item{\code{B}}{Number of Bayesian-bootstrap samples.}
       \item{\code{B}}{Number of subsamples.}
-      \item{\code{B}}{Number of subsamples.}
-      \item{\code{B}}{Number of resamples.}
-      \item{\code{B}}{Number of resamples.}
       \item{\code{b}}{Subsample size. See \code{InferenceNonParamBootstrap$compute_subsampling_two_sided_pval}.}
-      \item{\code{b}}{Subsample size. See \code{InferenceNonParamBootstrap$compute_subsampling_confidence_interval}.}
-      \item{\code{type}}{Bootstrap CI type. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{type}}{Bootstrap p-value type. See \code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.}
-      \item{\code{type}}{Bayesian-bootstrap p-value type. See \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.}
-      \item{\code{type}}{Bayesian-bootstrap CI type. See \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_confidence_interval}.}
       \item{\code{type}}{P-value type.}
-      \item{\code{type}}{Confidence-interval type.}
-      \item{\code{type}}{P-value type.}
-      \item{\code{type}}{Confidence-interval type.}
       \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
       \item{\code{min_number_usable_samples}}{Minimum number of finite subsampled estimates required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite subsampled estimates required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite resampled estimates required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite resampled estimates required.}
       \item{\code{subsampling_type}}{Optional empirical-resampling scheme.}
-      \item{\code{subsampling_type}}{Optional empirical-resampling scheme.}
-      \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B} replicates that must be
-finite when \code{na.rm = TRUE}. Default 0.95. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.}
-      \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B} replicates that must be
-finite when \code{na.rm = TRUE}. Default 0.95. See
-\code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.}
       \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
 minimum fraction of the \code{B} subsamples that must be usable. A draw is unusable
 when it is degenerate (an arm with no events or only events, or a non-converged or
@@ -1020,54 +663,6 @@ uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because
 draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
 null data sets were \code{NA}). See \strong{Subsampling and
 m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
-      \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
-minimum fraction of the \code{B} subsamples that must be usable. A draw is unusable
-when it is degenerate (an arm with no events or only events, or a non-converged or
-separated logistic fit) or its fit fails. Below this fraction the method returns
-\code{NA} with a recorded reason and one \code{edi_procedure_na_warning}; otherwise it
-uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because degenerate
-draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
-null data sets were \code{NA}). See \strong{Subsampling and
-m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
-      \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
-minimum fraction of the \code{B} resamples that must be usable. A draw is unusable
-when it is degenerate (an arm with no events or only events, or a non-converged or
-separated logistic fit) or its fit fails. Below this fraction the method returns
-\code{NA} with a recorded reason and one \code{edi_procedure_na_warning}; otherwise it
-uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because degenerate
-draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
-null data sets were \code{NA}). See \strong{Subsampling and
-m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
-      \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
-minimum fraction of the \code{B} resamples that must be usable. A draw is unusable
-when it is degenerate (an arm with no events or only events, or a non-converged or
-separated logistic fit) or its fit fails. Below this fraction the method returns
-\code{NA} with a recorded reason and one \code{edi_procedure_na_warning}; otherwise it
-uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because degenerate
-draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
-null data sets were \code{NA}). See \strong{Subsampling and
-m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
       \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
 (default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
 the missing-data step on each resample. See
@@ -1075,12 +670,17 @@ the missing-data step on each resample. See
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the risk ratio
+  equals \code{delta} (default 1), or \code{NA_real_} when it cannot be computed (too few usable draws gives \code{NA} with a recorded reason and one \code{edi_procedure_na_warning}).
+  }
 }
 
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidGCompRiskRatio-compute_subsampling_confidence_interval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskRatio-compute_subsampling_confidence_interval}{}}}
 \subsection{\code{InferenceIncidGCompRiskRatio$compute_subsampling_confidence_interval()}}{
+  Computes a PRW subsampling confidence interval for the treatment effect.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidGCompRiskRatio$compute_subsampling_confidence_interval(
@@ -1100,54 +700,12 @@ the missing-data step on each resample. See
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default \code{0.05}.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of Bayesian-bootstrap samples.}
-      \item{\code{B}}{Number of Bayesian-bootstrap samples.}
       \item{\code{B}}{Number of subsamples.}
-      \item{\code{B}}{Number of subsamples.}
-      \item{\code{B}}{Number of resamples.}
-      \item{\code{B}}{Number of resamples.}
-      \item{\code{b}}{Subsample size. See \code{InferenceNonParamBootstrap$compute_subsampling_two_sided_pval}.}
       \item{\code{b}}{Subsample size. See \code{InferenceNonParamBootstrap$compute_subsampling_confidence_interval}.}
-      \item{\code{type}}{Bootstrap CI type. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{type}}{Bootstrap p-value type. See \code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.}
-      \item{\code{type}}{Bayesian-bootstrap p-value type. See \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.}
-      \item{\code{type}}{Bayesian-bootstrap CI type. See \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_confidence_interval}.}
-      \item{\code{type}}{P-value type.}
-      \item{\code{type}}{Confidence-interval type.}
-      \item{\code{type}}{P-value type.}
       \item{\code{type}}{Confidence-interval type.}
       \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
       \item{\code{min_number_usable_samples}}{Minimum number of finite subsampled estimates required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite subsampled estimates required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite resampled estimates required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite resampled estimates required.}
       \item{\code{subsampling_type}}{Optional empirical-resampling scheme.}
-      \item{\code{subsampling_type}}{Optional empirical-resampling scheme.}
-      \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B} replicates that must be
-finite when \code{na.rm = TRUE}. Default 0.95. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.}
-      \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B} replicates that must be
-finite when \code{na.rm = TRUE}. Default 0.95. See
-\code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.}
       \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
 minimum fraction of the \code{B} subsamples that must be usable. A draw is unusable
 when it is degenerate (an arm with no events or only events, or a non-converged or
@@ -1157,54 +715,6 @@ uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because
 draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
 null data sets were \code{NA}). See \strong{Subsampling and
 m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
-      \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
-minimum fraction of the \code{B} subsamples that must be usable. A draw is unusable
-when it is degenerate (an arm with no events or only events, or a non-converged or
-separated logistic fit) or its fit fails. Below this fraction the method returns
-\code{NA} with a recorded reason and one \code{edi_procedure_na_warning}; otherwise it
-uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because degenerate
-draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
-null data sets were \code{NA}). See \strong{Subsampling and
-m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
-      \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
-minimum fraction of the \code{B} resamples that must be usable. A draw is unusable
-when it is degenerate (an arm with no events or only events, or a non-converged or
-separated logistic fit) or its fit fails. Below this fraction the method returns
-\code{NA} with a recorded reason and one \code{edi_procedure_na_warning}; otherwise it
-uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because degenerate
-draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
-null data sets were \code{NA}). See \strong{Subsampling and
-m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
-      \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
-minimum fraction of the \code{B} resamples that must be usable. A draw is unusable
-when it is degenerate (an arm with no events or only events, or a non-converged or
-separated logistic fit) or its fit fails. Below this fraction the method returns
-\code{NA} with a recorded reason and one \code{edi_procedure_na_warning}; otherwise it
-uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because degenerate
-draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
-null data sets were \code{NA}). See \strong{Subsampling and
-m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
       \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
 (default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
 the missing-data step on each resample. See
@@ -1212,12 +722,27 @@ the missing-data step on each resample. See
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha} subsampling confidence
+  interval for the risk ratio (on the risk ratio scale), or \code{NA} bounds when the interval cannot be
+  computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidGCompRiskRatio-compute_m_out_of_n_bootstrap_two_sided_pval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskRatio-compute_m_out_of_n_bootstrap_two_sided_pval}{}}}
 \subsection{\code{InferenceIncidGCompRiskRatio$compute_m_out_of_n_bootstrap_two_sided_pval()}}{
+  Computes an m-out-of-n bootstrap two-sided p-value for the treatment effect.
+  For the risk ratio the p-value is symmetric: the share of usable
+  pivot draws \eqn{\sqrt{m}(\log\widehat{RR}^* - \log\widehat{RR})} at least as large in absolute value
+  as \eqn{\sqrt{n}(\log\widehat{RR} - \log\delta)}, floored at \eqn{1/B}, because the small-sample
+  law of \eqn{\log\widehat{RR}^*} is skewed toward the observed effect and the equal-tailed rule doubled
+  that heavy tail. Null size at n = 80, nominal 0.05, equal-tailed to symmetric: subsampling 0.040 to
+  0.055 (KK 0.015 to 0.045), m-out-of-n 0.030 to 0.035 (KK 0.010 to 0.015). The risk difference keeps
+  the equal-tailed p-value.
+  See \strong{Subsampling and m-out-of-n} in
+  \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidGCompRiskRatio$compute_m_out_of_n_bootstrap_two_sided_pval(
@@ -1236,74 +761,13 @@ the missing-data step on each resample. See
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{delta}}{The null treatment effect. Defaults to 0 for RD and 1 for RR.}
       \item{\code{delta}}{Null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{delta}}{Null treatment effect. Defaults to 0 for RD and 1 for RR.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of Bayesian-bootstrap samples.}
-      \item{\code{B}}{Number of Bayesian-bootstrap samples.}
-      \item{\code{B}}{Number of subsamples.}
-      \item{\code{B}}{Number of subsamples.}
-      \item{\code{B}}{Number of resamples.}
       \item{\code{B}}{Number of resamples.}
       \item{\code{m}}{Resample size. See \code{InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_two_sided_pval}.}
-      \item{\code{m}}{Resample size. See \code{InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_confidence_interval}.}
-      \item{\code{type}}{Bootstrap CI type. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{type}}{Bootstrap p-value type. See \code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.}
-      \item{\code{type}}{Bayesian-bootstrap p-value type. See \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.}
-      \item{\code{type}}{Bayesian-bootstrap CI type. See \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_confidence_interval}.}
       \item{\code{type}}{P-value type.}
-      \item{\code{type}}{Confidence-interval type.}
-      \item{\code{type}}{P-value type.}
-      \item{\code{type}}{Confidence-interval type.}
       \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite subsampled estimates required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite subsampled estimates required.}
       \item{\code{min_number_usable_samples}}{Minimum number of finite resampled estimates required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite resampled estimates required.}
-      \item{\code{bootstrap_type}}{Optional resampling scheme.}
       \item{\code{bootstrap_type}}{Optional empirical-resampling scheme.}
-      \item{\code{bootstrap_type}}{Optional empirical-resampling scheme.}
-      \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B} replicates that must be
-finite when \code{na.rm = TRUE}. Default 0.95. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.}
-      \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B} replicates that must be
-finite when \code{na.rm = TRUE}. Default 0.95. See
-\code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.}
-      \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
-minimum fraction of the \code{B} subsamples that must be usable. A draw is unusable
-when it is degenerate (an arm with no events or only events, or a non-converged or
-separated logistic fit) or its fit fails. Below this fraction the method returns
-\code{NA} with a recorded reason and one \code{edi_procedure_na_warning}; otherwise it
-uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because degenerate
-draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
-null data sets were \code{NA}). See \strong{Subsampling and
-m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
-      \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
-minimum fraction of the \code{B} subsamples that must be usable. A draw is unusable
-when it is degenerate (an arm with no events or only events, or a non-converged or
-separated logistic fit) or its fit fails. Below this fraction the method returns
-\code{NA} with a recorded reason and one \code{edi_procedure_na_warning}; otherwise it
-uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because degenerate
-draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
-null data sets were \code{NA}). See \strong{Subsampling and
-m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
       \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
 minimum fraction of the \code{B} resamples that must be usable. A draw is unusable
 when it is degenerate (an arm with no events or only events, or a non-converged or
@@ -1313,36 +777,6 @@ uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because
 draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
 null data sets were \code{NA}). See \strong{Subsampling and
 m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
-      \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
-minimum fraction of the \code{B} resamples that must be usable. A draw is unusable
-when it is degenerate (an arm with no events or only events, or a non-converged or
-separated logistic fit) or its fit fails. Below this fraction the method returns
-\code{NA} with a recorded reason and one \code{edi_procedure_na_warning}; otherwise it
-uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because degenerate
-draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
-null data sets were \code{NA}). See \strong{Subsampling and
-m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
       \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
 (default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
 the missing-data step on each resample. See
@@ -1350,12 +784,17 @@ the missing-data step on each resample. See
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the risk ratio
+  equals \code{delta} (default 1), or \code{NA_real_} when it cannot be computed (too few usable draws gives \code{NA} with a recorded reason and one \code{edi_procedure_na_warning}).
+  }
 }
 
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidGCompRiskRatio-compute_m_out_of_n_bootstrap_confidence_interval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskRatio-compute_m_out_of_n_bootstrap_confidence_interval}{}}}
 \subsection{\code{InferenceIncidGCompRiskRatio$compute_m_out_of_n_bootstrap_confidence_interval()}}{
+  Computes an m-out-of-n bootstrap confidence interval for the treatment effect.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidGCompRiskRatio$compute_m_out_of_n_bootstrap_confidence_interval(
@@ -1375,73 +814,12 @@ the missing-data step on each resample. See
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default \code{0.05}.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of bootstrap samples.}
-      \item{\code{B}}{Number of Bayesian-bootstrap samples.}
-      \item{\code{B}}{Number of Bayesian-bootstrap samples.}
-      \item{\code{B}}{Number of subsamples.}
-      \item{\code{B}}{Number of subsamples.}
       \item{\code{B}}{Number of resamples.}
-      \item{\code{B}}{Number of resamples.}
-      \item{\code{m}}{Resample size. See \code{InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_two_sided_pval}.}
       \item{\code{m}}{Resample size. See \code{InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_confidence_interval}.}
-      \item{\code{type}}{Bootstrap CI type. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{type}}{Bootstrap p-value type. See \code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.}
-      \item{\code{type}}{Bayesian-bootstrap p-value type. See \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.}
-      \item{\code{type}}{Bayesian-bootstrap CI type. See \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_confidence_interval}.}
-      \item{\code{type}}{P-value type.}
-      \item{\code{type}}{Confidence-interval type.}
-      \item{\code{type}}{P-value type.}
       \item{\code{type}}{Confidence-interval type.}
       \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{show_progress}}{Whether to show a progress bar.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite bootstrap samples required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite subsampled estimates required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite subsampled estimates required.}
       \item{\code{min_number_usable_samples}}{Minimum number of finite resampled estimates required.}
-      \item{\code{min_number_usable_samples}}{Minimum number of finite resampled estimates required.}
-      \item{\code{bootstrap_type}}{Optional resampling scheme.}
       \item{\code{bootstrap_type}}{Optional empirical-resampling scheme.}
-      \item{\code{bootstrap_type}}{Optional empirical-resampling scheme.}
-      \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B} replicates that must be
-finite when \code{na.rm = TRUE}. Default 0.95. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.}
-      \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B} replicates that must be
-finite when \code{na.rm = TRUE}. Default 0.95. See
-\code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.}
-      \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
-minimum fraction of the \code{B} subsamples that must be usable. A draw is unusable
-when it is degenerate (an arm with no events or only events, or a non-converged or
-separated logistic fit) or its fit fails. Below this fraction the method returns
-\code{NA} with a recorded reason and one \code{edi_procedure_na_warning}; otherwise it
-uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because degenerate
-draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
-null data sets were \code{NA}). See \strong{Subsampling and
-m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
-      \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
-minimum fraction of the \code{B} subsamples that must be usable. A draw is unusable
-when it is degenerate (an arm with no events or only events, or a non-converged or
-separated logistic fit) or its fit fails. Below this fraction the method returns
-\code{NA} with a recorded reason and one \code{edi_procedure_na_warning}; otherwise it
-uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because degenerate
-draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
-null data sets were \code{NA}). See \strong{Subsampling and
-m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
       \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
 minimum fraction of the \code{B} resamples that must be usable. A draw is unusable
 when it is degenerate (an arm with no events or only events, or a non-converged or
@@ -1451,42 +829,17 @@ uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because
 draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
 null data sets were \code{NA}). See \strong{Subsampling and
 m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
-      \item{\code{min_fraction_usable_samples}}{Risk ratio only (ignored for the risk difference):
-minimum fraction of the \code{B} resamples that must be usable. A draw is unusable
-when it is degenerate (an arm with no events or only events, or a non-converged or
-separated logistic fit) or its fit fails. Below this fraction the method returns
-\code{NA} with a recorded reason and one \code{edi_procedure_na_warning}; otherwise it
-uses the usable draws only. Default 0.8, lower than the bootstrap's 0.95 because degenerate
-draws concentrate in the data sets with an extreme estimate (at 0.95 up to 29\% of small
-null data sets were \code{NA}). See \strong{Subsampling and
-m-out-of-n} in \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
-resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
-      \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
-(default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
-the missing-data step on each resample. See
-\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
       \item{\code{reimpute_missing_vals_each_resample}}{Missing covariate values in the resamples: \code{FALSE}
 (default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
 the missing-data step on each resample. See
 \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha} m-out-of-n bootstrap confidence
+  interval for the risk ratio (on the risk ratio scale), or \code{NA} bounds when the interval cannot be
+  computed.
   }
 }
 

@@ -300,6 +300,10 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment log-odds-ratio shift \eqn{\hat\beta_T} at quantile \code{tau}, a numeric scalar, or \code{NA_real_} when the design matrix is degenerate or the
+  \pkg{quantreg} fit fails. The value is cached on the object.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -332,6 +336,9 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The reweighted treatment log-odds-ratio shift, a numeric scalar, or \code{NA_real_} under the same conditions as \code{compute_estimate()}.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -353,6 +360,12 @@ interval is 1 - \code{alpha}. The default is 0.05.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -372,6 +385,11 @@ interval is 1 - \code{alpha}. The default is 0.05.}
       \item{\code{delta}}{The null difference to test against. Default is zero.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
   }
 }
 

@@ -345,6 +345,13 @@ to \eqn{\tau}.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The restricted-mean-survival-time difference (treatment minus control) under the
+  supplied weights, a numeric scalar on the response-time scale; it is cached together with its
+  weighted Greenwood-type standard error (the standard error is skipped when
+  \code{estimate_only = TRUE}). Does not return for left- or interval-censored data: it raises an
+  error.
+  }
 }
 
 \if{html}{\out{<hr>}}

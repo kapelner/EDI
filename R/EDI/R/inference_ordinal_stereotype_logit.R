@@ -903,6 +903,16 @@ OrdinalStereotypeLikelihoodSource = list(
 #'
 #' @name InferenceOrdinalStereotypeLogitRegr
 #' @inheritSection InferenceContinOLS Blocking designs
+#' @examples
+#' \donttest{
+#' seq_des = DesignSeqOneByOneBernoulli$new(n = 10, response_type = 'ordinal')
+#' for (i in 1:10) {
+#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
+#' }
+#' seq_des$add_all_subject_responses(sample(1:4, 10, replace = TRUE))
+#' inf = InferenceOrdinalStereotypeLogitRegr$new(seq_des)
+#' inf$compute_estimate()
+#' }
 #' @eval rd_small_sample_section("InferenceOrdinalStereotypeLogitRegr")
 #' @export
 InferenceOrdinalStereotypeLogitRegr = define_inference_class(
@@ -923,6 +933,11 @@ InferenceOrdinalStereotypeLogitRegr = define_inference_class(
 	public = list(
 		#' @description Computes the treatment estimate and explains a non-estimable treatment-only fit.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @return The treatment-effect estimate, a numeric scalar on the stereotype-logit
+		#'   treatment-coefficient scale, cached for the other inference methods. \code{NA_real_}
+		#'   (with an explanatory warning) when the model cannot be fitted, including a
+		#'   treatment-only fit with three or more outcome categories, where the stereotype loadings
+		#'   are not identified.
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			reason = private$cached_values$nonestimable_reason

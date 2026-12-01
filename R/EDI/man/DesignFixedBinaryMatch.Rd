@@ -286,6 +286,9 @@ subject per pair must be treated.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    Called for its side effect of setting the treatment allocation; returns invisibly and has no useful value.
+  }
 }
 
 \if{html}{\out{<hr>}}

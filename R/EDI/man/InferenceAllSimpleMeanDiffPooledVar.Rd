@@ -3,9 +3,6 @@
 \name{InferenceAllSimpleMeanDiffPooledVar}
 \alias{InferenceAllSimpleMeanDiffPooledVar}
 \title{Simple Mean-Difference Inference with Pooled Variance}
-\value{
-A new \code{InferenceAllSimpleMeanDiffPooledVar} object.
-}
 \description{
 Fits the same unadjusted mean-difference point estimate as
 \code{\link[EDI:InferenceAllSimpleAverageDiff]{InferenceAllSimpleAverageDiff}},
@@ -25,40 +22,6 @@ provides asymptotic Wald, randomization, and bootstrap (including Bayesian
 bootstrap) confidence intervals and p-values. Warm starts are disabled for
 this class, since the simple mean difference is a closed-form estimator
 (no iterative fit to warm-start).
-
-Initialize simple pooled-variance mean-difference inference
-  for continuous responses and prepare the pooled standard-error
-  calculation used by
-  \code{\link[EDI:InferenceAllSimpleMeanDiffPooledVar]{InferenceAllSimpleMeanDiffPooledVar}}.
-  Disables warm starts (closed-form estimator) and asserts
-  \code{des_obj} has no censored observations (unsupported by this
-  class).
-
-Computes a \eqn{1-\alpha} level confidence interval for the
-  simple (unadjusted) mean-difference treatment effect
-  \eqn{\hat\beta_T = \bar y_T - \bar y_C}, using the classical
-  \strong{pooled equal-variance} Student's t-test formula (unlike
-  \code{\link[EDI:InferenceAllSimpleAverageDiff]{InferenceAllSimpleAverageDiff}}'s
-  Welch unequal-variance version): the pooled variance estimate
-  \eqn{s_p^2 = \left((n_T-1)s_T^2 + (n_C-1)s_C^2\right) / (n_T+n_C-2)}
-  gives standard error \eqn{\widehat{\mathrm{SE}}(\hat\beta_T) =
-  s_p\sqrt{1/n_T + 1/n_C}} with exact degrees of freedom \eqn{n_T + n_C -
-  2}; the interval is \eqn{\hat\beta_T \pm t_{\mathrm{df}, 1-\alpha/2}\,
-  \widehat{\mathrm{SE}}(\hat\beta_T)}. Assumes equal population
-  variances in the two arms — use
-  \code{\link[EDI:InferenceAllSimpleAverageDiff]{InferenceAllSimpleAverageDiff}}
-  instead when that assumption is doubtful. Requires at least 2
-  observations per arm; otherwise returns \code{c(NA, NA)}. See
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-  asymptotic confidence-interval contract this participates in.
-
-Computes a two-sided pooled-variance Student's t-test
-  p-value testing \eqn{H_0: \beta_T = \code{delta}}, from the same
-  pooled standard error and exact \eqn{n_T+n_C-2} degrees of freedom
-  used by \code{$compute_asymp_confidence_interval()} — see that
-  method's documentation for the full formula. See
-  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
-  asymptotic two-sided p-value contract this participates in.
 }
 \section{Small-sample behaviour}{
 
@@ -259,6 +222,13 @@ Student [Gosset, W. S.] (1908). "The Probable Error of a Mean."
 \if{html}{\out{<a id="method-InferenceAllSimpleMeanDiffPooledVar-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleMeanDiffPooledVar-initialize}{}}}
 \subsection{\code{InferenceAllSimpleMeanDiffPooledVar$new()}}{
+  Initialize simple pooled-variance mean-difference inference
+  for continuous responses and prepare the pooled standard-error
+  calculation used by
+  \code{\link[EDI:InferenceAllSimpleMeanDiffPooledVar]{InferenceAllSimpleMeanDiffPooledVar}}.
+  Disables warm starts (closed-form estimator) and asserts
+  \code{des_obj} has no censored observations (unsupported by this
+  class).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleMeanDiffPooledVar$new(
@@ -282,12 +252,32 @@ the responses and treatment assignments (no covariate adjustment). If \code{NULL
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new \code{InferenceAllSimpleMeanDiffPooledVar} object.
+  }
 }
 
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceAllSimpleMeanDiffPooledVar-compute_asymp_confidence_interval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleMeanDiffPooledVar-compute_asymp_confidence_interval}{}}}
 \subsection{\code{InferenceAllSimpleMeanDiffPooledVar$compute_asymp_confidence_interval()}}{
+  Computes a \eqn{1-\alpha} level confidence interval for the
+  simple (unadjusted) mean-difference treatment effect
+  \eqn{\hat\beta_T = \bar y_T - \bar y_C}, using the classical
+  \strong{pooled equal-variance} Student's t-test formula (unlike
+  \code{\link[EDI:InferenceAllSimpleAverageDiff]{InferenceAllSimpleAverageDiff}}'s
+  Welch unequal-variance version): the pooled variance estimate
+  \eqn{s_p^2 = \left((n_T-1)s_T^2 + (n_C-1)s_C^2\right) / (n_T+n_C-2)}
+  gives standard error \eqn{\widehat{\mathrm{SE}}(\hat\beta_T) =
+  s_p\sqrt{1/n_T + 1/n_C}} with exact degrees of freedom \eqn{n_T + n_C -
+  2}; the interval is \eqn{\hat\beta_T \pm t_{\mathrm{df}, 1-\alpha/2}\,
+  \widehat{\mathrm{SE}}(\hat\beta_T)}. Assumes equal population
+  variances in the two arms — use
+  \code{\link[EDI:InferenceAllSimpleAverageDiff]{InferenceAllSimpleAverageDiff}}
+  instead when that assumption is doubtful. Requires at least 2
+  observations per arm; otherwise returns \code{c(NA, NA)}. See
+  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+  asymptotic confidence-interval contract this participates in.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleMeanDiffPooledVar$compute_asymp_confidence_interval(
@@ -302,12 +292,25 @@ the responses and treatment assignments (no covariate adjustment). If \code{NULL
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the pooled-variance
+  \eqn{1 - \alpha} Student-t confidence interval for the difference in means (names are the
+  percentiles, e.g. \code{\"2.5\%\"} and \code{\"97.5\%\"}). Both bounds are \code{NA} (with a
+  warning) when an arm has fewer than 2 observations or the pooled standard error is not positive.
+  }
 }
 
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceAllSimpleMeanDiffPooledVar-compute_asymp_two_sided_pval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleMeanDiffPooledVar-compute_asymp_two_sided_pval}{}}}
 \subsection{\code{InferenceAllSimpleMeanDiffPooledVar$compute_asymp_two_sided_pval()}}{
+  Computes a two-sided pooled-variance Student's t-test
+  p-value testing \eqn{H_0: \beta_T = \code{delta}}, from the same
+  pooled standard error and exact \eqn{n_T+n_C-2} degrees of freedom
+  used by \code{$compute_asymp_confidence_interval()} — see that
+  method's documentation for the full formula. See
+  \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
+  asymptotic two-sided p-value contract this participates in.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleMeanDiffPooledVar$compute_asymp_two_sided_pval(delta = 0)}
@@ -319,6 +322,11 @@ the responses and treatment assignments (no covariate adjustment). If \code{NULL
       \item{\code{delta}}{Null treatment effect value.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided pooled-variance t-test p-value in \eqn{[0, 1]} for the null that
+  the difference in means equals \code{delta}, or \code{NA_real_} (with a warning) when the
+  pooled standard error cannot be computed.
   }
 }
 
@@ -346,6 +354,12 @@ the responses and treatment assignments (no covariate adjustment). If \code{NULL
       \item{\code{estimate_only}}{If TRUE, skip variance calculations.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The weighted difference in arm means (treated minus control), a numeric scalar, or
+  \code{NA_real_} when no row has a finite positive weight and a finite response or either
+  arm's total weight is not positive. The pooled-variance standard error and degrees of
+  freedom are cached for the studentized methods unless \code{estimate_only = TRUE}.
   }
 }
 

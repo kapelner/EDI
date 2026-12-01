@@ -155,6 +155,7 @@ InferencePropFractionalLogit = define_inference_class(
 		#' @param estimate_only If TRUE, skip variance component calculations; when
 		#'   combined with \code{harden = FALSE}, also switches to the
 		#'   \code{quasibinomial()} fast path.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			if (estimate_only) {
 				if (!is.null(private$cached_values$beta_hat_T)) return(private$cached_values$beta_hat_T)
@@ -181,6 +182,7 @@ InferencePropFractionalLogit = define_inference_class(
 		#'   path; a hardened-but-still-unreasonable fit is cached as nonestimable.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			row_weights = as.numeric(row_weights)

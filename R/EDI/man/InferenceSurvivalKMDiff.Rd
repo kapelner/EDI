@@ -412,6 +412,13 @@ seq_des_inf$compute_estimate()
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The difference in weighted Kaplan-Meier medians (treated minus control) refit under
+  \code{subject_or_block_weights}, a numeric scalar on the same scale as
+  \code{compute_estimate()}, or \code{NA_real_} when a weighted curve never reaches 0.5. The
+  cached standard error is reset to \code{NA}. Raises an error for left- or interval-censored
+  data, which the weighted fit does not support.
+  }
 }
 
 \if{html}{\out{<hr>}}

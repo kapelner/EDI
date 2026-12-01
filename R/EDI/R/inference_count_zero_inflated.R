@@ -235,6 +235,7 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 		#' @param estimate_only If TRUE, skip standard-error computation and cache
 		#'   only the point estimate; used by randomization and bootstrap
 		#'   resampling paths.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			za_poisson_estimand_estimate(self, private, estimate_only)
 		},
@@ -251,6 +252,7 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 		#'   directly) so the estimand-aware cache is always current regardless
 		#'   of call order.
 		#' @param alpha The significance level (default 0.05).
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			za_poisson_estimand_ci(self, private, alpha)
 		},
@@ -259,6 +261,7 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 		#'   description for the marginal-estimand path.
 		#' @param delta The null treatment effect under the current estimand
 		#'   (default 0).
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			za_poisson_estimand_pval(self, private, delta)
 		}
@@ -445,6 +448,7 @@ InferenceCountZeroInflatedNegBin = R6::R6Class("InferenceCountZeroInflatedNegBin
 		#' @param estimate_only If TRUE, skip standard-error computation and cache
 		#'   only the point estimate; used by randomization and bootstrap
 		#'   resampling paths.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			# No marginal-estimand branch: ZINB does not compose MarginalEstimand,

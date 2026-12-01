@@ -3,18 +3,6 @@
 \name{InferenceIncidExactZhang}
 \alias{InferenceIncidExactZhang}
 \title{Exact Zhang Combined-Test Incidence Inference}
-\value{
-A new \code{InferenceIncidExactZhang} object.
-
-The treatment estimate.
-
-A confidence interval. When the matched pairs and the reservoir
-  point to incompatible effects, the combined test can reject every log
-  odds ratio at level \code{alpha}; the confidence set is then empty and
-  both bounds are \code{NA}, with the reason
-  \code{"exact_ci_empty_acceptance_set"} recorded and an
-  \code{edi_procedure_na_warning}.
-}
 \description{
 Performs exact inference for a binary (incidence) outcome that
 \strong{combines} two exact component tests when the design has both
@@ -41,29 +29,6 @@ intervals are obtained by numerically inverting (bisection) the combined
 p-value as a function of the hypothesized log odds ratio, starting from a
 normal-approximation (Haldane-Anscombe MLE) interval as the search bracket.
 Requires a Bernoulli-capable or matching-capable design.
-
-Initialize exact Zhang combined-test incidence inference.
-  Requires \code{des_obj} to be Bernoulli-capable or
-  matching-capable, with an uncensored incidence response.
-
-Computes the Haldane-Anscombe continuity-corrected log odds
-  ratio \eqn{\log\left((n_{11}+0.5)(n_{00}+0.5) /
-  \left((n_{10}+0.5)(n_{01}+0.5)\right)\right)} from the pooled
-  \eqn{2\times2} table across all subjects (matched and reservoir
-  combined) — see class documentation for the full combined-test model.
-  On a matching design this estimate is not the quantity the exact
-  confidence interval inverts (that uses only the discordant pairs and the
-  reservoir), so it is not guaranteed to lie inside that interval.
-
-Computes an exact confidence interval for the log odds
-  ratio by inverting the combined matched-pairs + Fisher-exact p-value
-  (see class documentation for the full combination methodology). The
-  combined p-value is not monotone in the log odds ratio, so the set it
-  accepts can have gaps; the interval returned is the convex hull of that
-  set, the smallest interval containing every log odds ratio the test does
-  not reject (Blaker 2000; Fay 2010). On a matching design the interval is
-  not guaranteed to contain \code{compute_estimate()}, which uses the
-  pooled table over all subjects.
 }
 \details{
 Both component p-values are two-sided "minimum likelihood" exact p-values
@@ -202,6 +167,9 @@ discrete data. \emph{The R Journal}, 2(1), 53--58. \doi{10.32614/RJ-2010-008}
 \if{html}{\out{<a id="method-InferenceIncidExactZhang-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidExactZhang-initialize}{}}}
 \subsection{\code{InferenceIncidExactZhang$new()}}{
+  Initialize exact Zhang combined-test incidence inference.
+  Requires \code{des_obj} to be Bernoulli-capable or
+  matching-capable, with an uncensored incidence response.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidExactZhang$new(
@@ -225,12 +193,23 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new \code{InferenceIncidExactZhang} object.
+  }
 }
 
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidExactZhang-compute_estimate"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidExactZhang-compute_estimate}{}}}
 \subsection{\code{InferenceIncidExactZhang$compute_estimate()}}{
+  Computes the Haldane-Anscombe continuity-corrected log odds
+  ratio \eqn{\log\left((n_{11}+0.5)(n_{00}+0.5) /
+  \left((n_{10}+0.5)(n_{01}+0.5)\right)\right)} from the pooled
+  \eqn{2\times2} table across all subjects (matched and reservoir
+  combined) — see class documentation for the full combined-test model.
+  On a matching design this estimate is not the quantity the exact
+  confidence interval inverts (that uses only the discordant pairs and the
+  reservoir), so it is not guaranteed to lie inside that interval.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidExactZhang$compute_estimate(estimate_only = FALSE)}
@@ -244,12 +223,24 @@ always cheap to compute; there is no separate variance step to skip).}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The Haldane-Anscombe continuity-corrected log odds ratio from the pooled \eqn{2\times2} table, a numeric scalar.
+  }
 }
 
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidExactZhang-compute_exact_confidence_interval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidExactZhang-compute_exact_confidence_interval}{}}}
 \subsection{\code{InferenceIncidExactZhang$compute_exact_confidence_interval()}}{
+  Computes an exact confidence interval for the log odds
+  ratio by inverting the combined matched-pairs + Fisher-exact p-value
+  (see class documentation for the full combination methodology). The
+  combined p-value is not monotone in the log odds ratio, so the set it
+  accepts can have gaps; the interval returned is the convex hull of that
+  set, the smallest interval containing every log odds ratio the test does
+  not reject (Blaker 2000; Fay 2010). On a matching design the interval is
+  not guaranteed to contain \code{compute_estimate()}, which uses the
+  pooled table over all subjects.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidExactZhang$compute_exact_confidence_interval(
@@ -272,6 +263,10 @@ log odds ratio scale (capped at \code{1e-6}).}
 or \code{"min_p"}) inside the \code{"Zhang"} entry.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric vector of length 2, the lower and upper bounds of the exact confidence interval for the log odds ratio. Both bounds are \code{NA}
+  when the combined test rejects every log odds ratio (an empty confidence set; reason \code{"exact_ci_empty_acceptance_set"} recorded, with an \code{edi_procedure_na_warning}).
   }
 }
 

@@ -41,6 +41,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 		#'   cached as nonestimable and returns \code{NA}.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			X_full = private$build_design_matrix()
@@ -111,6 +112,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 		#'   unchanged.
 		#' @param alpha Two-sided miscoverage rate; the returned interval targets
 		#'   \code{1 - alpha} coverage.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			if (private$testing_type == "wald") {
 				if (edi_log_binomial_wald_unavailable_at_boundary(self, private)) return(edi_log_binomial_na_ci(alpha))
@@ -129,6 +131,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 		#'   is on the \eqn{\exp(X\beta) \le 1} boundary; see
 		#'   \code{compute_asymp_confidence_interval()}.
 		#' @param delta Null value of \eqn{\beta_T} (log risk ratio). Default 0.
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			if (private$testing_type == "wald") {
 				if (edi_log_binomial_wald_unavailable_at_boundary(self, private)) return(NA_real_)
@@ -145,6 +148,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 		#'   Use \code{compute_lik_ratio_confidence_interval()} there.
 		#' @param alpha Two-sided miscoverage rate; the returned interval targets
 		#'   \code{1 - alpha} coverage.
+		#' @template return-asymp-confidence-interval
 		compute_wald_confidence_interval = function(alpha = 0.05){
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
@@ -156,6 +160,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 		#'   \code{NA} (with the \code{edi_wald_mle_boundary_unavailable} warning)
 		#'   when the full-data MLE is on the \eqn{\exp(X\beta) \le 1} boundary.
 		#' @param delta Null value of \eqn{\beta_T} (log risk ratio). Default 0.
+		#' @template return-asymp-two-sided-pval
 		compute_wald_two_sided_pval = function(delta = 0){
 			if (edi_log_binomial_wald_unavailable_at_boundary(self, private)) return(NA_real_)
 			private$compute_wald_two_sided_pval_impl(delta)
@@ -170,6 +175,9 @@ IncidenceLogBinomialLikelihoodSource = list(
 		#'   unusable).
 		#' @param alpha Two-sided miscoverage rate; the returned interval targets
 		#'   \code{1 - alpha} coverage.
+		#' @return A numeric vector of length 2, the lower and upper bounds of the score-test
+		#'   \eqn{1 - \alpha} confidence interval for the log risk ratio. When the interval cannot be
+		#'   computed it is an unnamed \code{c(NA_real_, NA_real_)} and the failure is recorded.
 		compute_score_confidence_interval = function(alpha = 0.05){
 			# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
 			# migration ladders): was `super$compute_score_confidence_interval(...)`,
@@ -211,6 +219,9 @@ IncidenceLogBinomialLikelihoodSource = list(
 		#'   are kept (unless the Wald fit itself is unusable).
 		#' @param alpha Two-sided miscoverage rate; the returned interval targets
 		#'   \code{1 - alpha} coverage.
+		#' @return A numeric vector of length 2, the lower and upper bounds of the gradient-test
+		#'   \eqn{1 - \alpha} confidence interval for the log risk ratio. When the interval cannot be
+		#'   computed it is an unnamed \code{c(NA_real_, NA_real_)} and the failure is recorded.
 		compute_gradient_confidence_interval = function(alpha = 0.05){
 			# See compute_score_confidence_interval()'s comment above -- same
 			# super$ fix, same reason.

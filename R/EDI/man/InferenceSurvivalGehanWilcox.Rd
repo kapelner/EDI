@@ -374,6 +374,12 @@ seq_des_inf$compute_estimate()
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The Peto-Prentice weighted martingale-residual mean difference refit under
+  \code{subject_or_block_weights}, a numeric scalar on the same scale as
+  \code{compute_estimate()}. The cached standard error is reset to \code{NA}. Raises an error
+  for left- or interval-censored data, which the weighted fit does not support.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -501,6 +507,10 @@ null used by the randomization CI bisection algorithm.
       \item{\code{ci_search_control}}{Unused.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Does not return; always raises an error, because randomization confidence intervals are not
+  supported for this class.
   }
 }
 

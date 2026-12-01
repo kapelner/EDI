@@ -127,6 +127,7 @@ InferenceCountNegBin = define_inference_class(
 		#'   in either path (\code{s_beta_hat_T} is always \code{NA}).
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
 			X_data = private$get_X()
@@ -213,6 +214,9 @@ InferenceCountNegBin = define_inference_class(
 		#' @description Negative-binomial delete-one refits are unstable for
 		#'   jackknife inference; report explicit non-estimability.
 		#' @param unit Deletion unit. Default \code{"auto"}.
+		#' @return Does not return a jackknife estimate: issues a warning of class
+		#'   \code{edi_unsupported_procedure} (negative-binomial delete-one refits are unstable) and
+		#'   returns \code{NA_real_}.
 		compute_jackknife_estimate = function(unit = "auto"){
 			private$signal_unsupported_procedure("negbin_jackknife_not_supported")
 			NA_real_
@@ -222,6 +226,9 @@ InferenceCountNegBin = define_inference_class(
 		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
 		#'   jackknife contract.
 		#' @param unit Deletion unit. Default \code{"auto"}.
+		#' @return Does not return a jackknife bias estimate: issues a warning of class
+		#'   \code{edi_unsupported_procedure} (negative-binomial delete-one refits are unstable) and
+		#'   returns \code{NA_real_}.
 		compute_jackknife_bias_estimate = function(unit = "auto"){
 			private$signal_unsupported_procedure("negbin_jackknife_not_supported")
 			NA_real_
@@ -231,6 +238,9 @@ InferenceCountNegBin = define_inference_class(
 		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
 		#'   jackknife contract.
 		#' @param unit Deletion unit. Default \code{"auto"}.
+		#' @return Does not return a jackknife standard error: issues a warning of class
+		#'   \code{edi_unsupported_procedure} (negative-binomial delete-one refits are unstable) and
+		#'   returns \code{NA_real_}.
 		compute_jackknife_std_error = function(unit = "auto"){
 			private$signal_unsupported_procedure("negbin_jackknife_not_supported")
 			NA_real_
@@ -239,6 +249,9 @@ InferenceCountNegBin = define_inference_class(
 		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
 		#' @param delta Null treatment-effect value. Default 0.
 		#' @param unit Deletion unit. Default \code{"auto"}.
+		#' @return Does not return a p-value: issues a warning of class
+		#'   \code{edi_unsupported_procedure} (negative-binomial delete-one refits are unstable) and
+		#'   returns \code{NA_real_}.
 		compute_jackknife_wald_two_sided_pval = function(delta = 0, unit = "auto"){
 			private$signal_unsupported_procedure("negbin_jackknife_not_supported")
 			NA_real_
@@ -247,6 +260,10 @@ InferenceCountNegBin = define_inference_class(
 		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
 		#' @param alpha Significance level. Default 0.05.
 		#' @param unit Deletion unit. Default \code{"auto"}.
+		#' @return Does not return an interval: issues a warning of class
+		#'   \code{edi_unsupported_procedure} (negative-binomial delete-one refits are unstable) and
+		#'   returns a named numeric vector of length 2 (the percentiles, e.g. \code{"2.5\%"} and
+		#'   \code{"97.5\%"}) of \code{NA_real_}.
 		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
 			private$signal_unsupported_procedure("negbin_jackknife_not_supported")
 			ci = c(NA_real_, NA_real_)

@@ -3814,6 +3814,10 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     1.32, p 0.90), equal to `glm.fit` on the reduced design (the treatment-only fit gives 0.79). Test
     `test-robust-poisson-nonconverged-fit-drops-covariates.R` (partial drop equals the direct reduced fit, treatment-only
     endpoint, per-call warning, silent in resampling, converged fits untouched).
+  - Decided 2026-11-30 (owner): (c), reject a refit candidate whose smallest fitted mean is below 1e-8 times the
+    mean count, instead of one with a coefficient beyond |15|; see [DECISION-v1.0.7-TODO-183b](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-183b).
+    Implemented 2026-11-30 (agent, uncommitted): `robust_poisson_fit_on_zero_rate_boundary()` in
+    `inference_count_robust_poisson.R`, used by `robust_poisson_hardened_point_refit()`.
 
 <a id="todo-184"></a>
 
@@ -3995,7 +3999,13 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     not rebased here.
   - Left as is: the icenReg path (`generate_mod_icen()`, `coxph_icenreg_extreme_coefficients`) still voids the fit on
     any extreme coefficient.
-  - Owner decision pending: [DECISION-v1.0.7-TODO-188b](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-188b) (apply the treatment-only rule on the icenReg path too?).
+  - Decided 2026-11-30 (owner): (c), on the icenReg path a diverged nuisance coefficient keeps the treatment
+    estimate with the warning, and the SE is NA; see [DECISION-v1.0.7-TODO-188b](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-188b).
+    Implemented 2026-11-30 (agent, uncommitted): `generate_mod_icen()` in `inference_survival_coxph.R` voids the fit only
+    on the treatment coefficient, records the nuisance divergence (warning `se_reason`
+    `coxph_icenreg_nuisance_diverged`) and returns an NA SE with that reason (new optional `se_na_reason` field read
+    by `inference_all_abstract_asymp_lik_std_mod_cache.R`); `coxph_nuisance_diverged_wald_na()` now runs on this path
+    too. Tests added to `test-coxph-icen-extreme-coefficients-guard-reference.R`.
   - On `cgd` the score / LR / gradient p-values stay NA (with `edi_lik_test_unavailable_warning`):
     the null refit with the treatment fixed fails to converge when 12 center / hos.cat coefficients run off.
 
@@ -4418,8 +4428,16 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     finite estimate; embedded ex0431 gives NA with the new reason; ex0431 is GPL (>= 2), redistribution `yes`). The
     corpus runner on the working tree (`load_all`): all 5 calls `nonestimable` with the new reason, 0 regressions.
     The baseline is not refreshed yet (it runs against the installed EDI, which lacks the change).
-  - Owner decision pending: [DECISION-v1.0.7-TODO-201](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-201) (no MLE
-    when the censored log-times are fit exactly: rule the NA correct, refuse up front, or fit something else?).
+  - Decided 2026-11-30 (owner): (b), refuse up front; see [DECISION-v1.0.7-TODO-201](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-201).
+  - Ruling implemented 2026-11-30 (agent, uncommitted): new private `dep_cens_unbounded_likelihood_reason(X)` in
+    `inference_survival_dep_cens_transform.R`, called by `generate_mod()`'s `fit_fun` before any start on each design
+    the column-drop walk tries. It returns `dep_cens_censoring_times_fit_exactly` (or `..._event_times_...`) when X
+    fits that status's log-times exactly and some such coefficient vector keeps every other subject's log-time on or
+    below the fitted line (then sigma -> 0 sends the likelihood to infinity: a proof, so no design with an MLE is
+    refused). The post-failure label loop is gone. Tests added to `test-dep-cens-transform-no-covariate-tied-censoring.R`
+    (ex0431 flagged; a layout with a late treated death is not; moving that death back flags it); all 15 DepCens test
+    files pass under `load_all(compile = FALSE)`.
+  - Left: refresh the two ex0431 baseline rows (after the user rebuilds EDI), then tick.
 
 <a id="todo-202"></a>
 
@@ -4646,3 +4664,28 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     `fuzz (logistic_regression)` job are expected to find it again.
   - Done when: a `cpp_tests/` regression case covers it, the crash input is committed to
     `cpp_tests/fuzz/corpus/logistic_regression/` and replays clean, and a 60 s fuzz run is clean.
+
+<a id="todo-215"></a>
+
+- [ ] TODO-215 (added 2026-11-30, agent, owner request; from the review of calibration campaign `2026-11-15-e36c7710`):
+  **The calibration study's RMST truth is computed at the wrong horizon, so `InferenceSurvivalRestrictedMeanDiff`
+  fails non-null coverage at n = 50.** This is a bug in the check, not in EDI.
+  - Symptom: Wald coverage of the true estimand 0.73 at Fixed:Bernoulli n = 50 power50 (0.76 / 0.84 at
+    Bernoulli@0.2 power50 / power20), both `~.` and `~1`; n = 200 passes (0.93), and the null cells pass at every n.
+    Reproduced on the current tree (EDI installed 2026-11-30): 300 reps of Fixed:Bernoulli n = 50 power50 give
+    coverage 0.69, mean estimate 0.465 against the truth file's 0.927.
+  - Cause: with no user `tau`, the class uses the smaller arm's largest observed time
+    (`R/EDI/R/inference_survival_rmst.R:365`, `rmst_default_horizon()`), which grows with n.
+    `R/package_tests/calibration/calibrate_study_truths.R` takes each class's truth as its estimate on samples of
+    `--n-big` 20000, so the RMST truth is the difference at tau = 10-15, while n = 50 samples use tau = 3.56 (median;
+    10-90%: 2.5-5.0). On the study's DGP: n = 20000 at the default tau gives 0.85-0.92; n = 20000 with tau fixed at
+    3.56 gives 0.49-0.52; the n = 50 mean estimate is 0.485. The estimator is fine; the target is wrong. n = 200 is
+    close enough to pass.
+  - Fix (proposed): make the truth match the horizon each replicate uses. Either compute the RMST truth per replicate
+    at that replicate's own tau (e.g. tabulate the n-big RMST difference on a grid of fixed tau with
+    `InferenceSurvivalRestrictedMeanDiff$new(des, tau = t)` and interpolate in `cal_study_estimand_true()`), or have
+    the study pass a fixed `tau` to this class in both the shards and `calibrate_study_truths.R`. The second is simpler
+    but stops the study from testing the default horizon. Check other classes whose estimand depends on a
+    data-driven horizon or quantile the same way (e.g. `InferenceSurvivalKMDiff`).
+  - Done when: the next campaign's RMST non-null cells at n = 50 pass, or any that still fail have another cause
+    recorded here.

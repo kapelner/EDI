@@ -33,6 +33,9 @@ SurvivalDepCensTransformSource = list(
 		#' @param estimate_only If TRUE, skip standard-error computation and cache
 		#'   only the point estimate; used by randomization and bootstrap resampling
 		#'   paths.
+		#' @return The treatment-effect point estimate, a numeric scalar on this class's estimand
+		#'   scale (see the class description), or \code{NA_real_} when it cannot be estimated. The value is
+		#'   cached on the object for the other inference methods.
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -45,6 +48,9 @@ SurvivalDepCensTransformSource = list(
 		#' @param subject_or_block_weights Subject-, block-, cluster-, or matched-set
 		#'   bootstrap weights (unused).
 		#' @param estimate_only Unused; accepted for the shared signature.
+		#' @return \code{NA_real_}: Bayesian-bootstrap re-estimation is not supported for this model,
+		#'   so a warning of class \code{edi_unsupported_procedure} is signalled and no value is
+		#'   computed.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			tryCatch(self$compute_estimate(estimate_only = TRUE), error = function(e) NA_real_)
 			private$signal_unsupported_procedure("dep_cens_transform_bayesian_bootstrap_not_supported")
@@ -61,6 +67,8 @@ SurvivalDepCensTransformSource = list(
 		#' @param min_number_usable_samples Unused; accepted for the shared signature.
 		#' @param weighting_unit_type Unused; accepted for the shared signature.
 		#' @param min_fraction_usable_samples Unused; accepted for the shared signature.
+		#' @return \code{NA_real_}: Bayesian-bootstrap inference is not supported for this model, so a
+		#'   warning of class \code{edi_unsupported_procedure} is signalled and no value is computed.
 		compute_bayesian_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95){
 			# Same argument checks as the shared method, so a bad delta errors here too.
 			if (should_run_asserts()) assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
@@ -78,6 +86,10 @@ SurvivalDepCensTransformSource = list(
 		#' @param show_progress Unused; accepted for the shared signature.
 		#' @param min_number_usable_samples Unused; accepted for the shared signature.
 		#' @param weighting_unit_type Unused; accepted for the shared signature.
+		#' @return A named numeric vector \code{c(NA, NA)} (names are the percentiles, e.g.
+		#'   \code{"2.5\%"} and \code{"97.5\%"}): Bayesian-bootstrap inference is not supported for
+		#'   this model, so a warning of class \code{edi_unsupported_procedure} is signalled and no
+		#'   interval is computed.
 		compute_bayesian_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL){
 			# Same argument checks as the shared method, so a bad alpha errors here too.
 			if (should_run_asserts()) assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
@@ -91,6 +103,8 @@ SurvivalDepCensTransformSource = list(
 		#'   model; leave-one-out bias correction is unstable for the
 		#'   dependent-censoring transformation likelihood on small censored samples.
 		#' @param unit Deletion unit. Default \code{"auto"}.
+		#' @return \code{NA_real_}: jackknife inference is not supported for this model, so a warning
+		#'   of class \code{edi_unsupported_procedure} is signalled and no value is computed.
 		compute_jackknife_estimate = function(unit = "auto"){
 			tryCatch(self$compute_estimate(estimate_only = TRUE), error = function(e) NA_real_)
 			private$signal_unsupported_procedure("dep_cens_transform_jackknife_not_supported")
@@ -98,6 +112,8 @@ SurvivalDepCensTransformSource = list(
 		},
 		#' @description Reports jackknife bias estimate as unavailable for this model.
 		#' @param unit Deletion unit. Default \code{"auto"}.
+		#' @return \code{NA_real_}: jackknife inference is not supported for this model, so a warning
+		#'   of class \code{edi_unsupported_procedure} is signalled and no value is computed.
 		compute_jackknife_bias_estimate = function(unit = "auto"){
 			tryCatch(self$compute_estimate(estimate_only = TRUE), error = function(e) NA_real_)
 			private$signal_unsupported_procedure("dep_cens_transform_jackknife_not_supported")
@@ -105,6 +121,8 @@ SurvivalDepCensTransformSource = list(
 		},
 		#' @description Reports jackknife standard error as unavailable for this model.
 		#' @param unit Deletion unit. Default \code{"auto"}.
+		#' @return \code{NA_real_}: jackknife inference is not supported for this model, so a warning
+		#'   of class \code{edi_unsupported_procedure} is signalled and no value is computed.
 		compute_jackknife_std_error = function(unit = "auto"){
 			tryCatch(self$compute_estimate(estimate_only = TRUE), error = function(e) NA_real_)
 			private$signal_unsupported_procedure("dep_cens_transform_jackknife_not_supported")
@@ -113,6 +131,8 @@ SurvivalDepCensTransformSource = list(
 		#' @description Reports jackknife Wald two-sided p-value as unavailable for this model.
 		#' @param delta Null treatment-effect value. Default 0.
 		#' @param unit Deletion unit. Default \code{"auto"}.
+		#' @return \code{NA_real_}: jackknife inference is not supported for this model, so a warning
+		#'   of class \code{edi_unsupported_procedure} is signalled and no value is computed.
 		compute_jackknife_wald_two_sided_pval = function(delta = 0, unit = "auto"){
 			tryCatch(self$compute_estimate(estimate_only = TRUE), error = function(e) NA_real_)
 			private$signal_unsupported_procedure("dep_cens_transform_jackknife_not_supported")
@@ -121,6 +141,10 @@ SurvivalDepCensTransformSource = list(
 		#' @description Reports jackknife Wald confidence interval as unavailable for this model.
 		#' @param alpha Significance level. Default 0.05.
 		#' @param unit Deletion unit. Default \code{"auto"}.
+		#' @return A named numeric vector \code{c(NA, NA)} (names are the percentiles, e.g.
+		#'   \code{"2.5\%"} and \code{"97.5\%"}): jackknife inference is not supported for this model,
+		#'   so a warning of class \code{edi_unsupported_procedure} is signalled and no interval is
+		#'   computed.
 		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
 			tryCatch(self$compute_estimate(estimate_only = TRUE), error = function(e) NA_real_)
 			private$signal_unsupported_procedure("dep_cens_transform_jackknife_not_supported")
@@ -141,6 +165,8 @@ SurvivalDepCensTransformSource = list(
 		#' @param zero_one_logit_clamp Numerical clamp for logit transforms near 0/1.
 		#' @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"};
 		#'   accepted for the shared signature (the result is \code{NA} for every value).
+		#' @return \code{NA_real_}: randomization inference is not supported for this model, so a
+		#'   warning of class \code{edi_unsupported_procedure} is signalled and no value is computed.
 		compute_rand_two_sided_pval = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
 			# v1.0.6-TODO-209: accept (and validate) `alternative` like InferenceRand's method.
 			alternative = match.arg(alternative, c("two.sided", "greater", "less"))
@@ -154,6 +180,10 @@ SurvivalDepCensTransformSource = list(
 		#' @param pval_epsilon Bisection tolerance for the CI search.
 		#' @param show_progress Whether to show a progress bar.
 		#' @param ci_search_control Optional control list for the randomization-CI search.
+		#' @return A named numeric vector \code{c(NA, NA)} (names are the percentiles, e.g.
+		#'   \code{"2.5\%"} and \code{"97.5\%"}): randomization inference is not supported for this
+		#'   model, so a warning of class \code{edi_unsupported_procedure} is signalled and no interval
+		#'   is computed.
 		compute_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
 			tryCatch(self$compute_estimate(estimate_only = TRUE), error = function(e) NA_real_)
 			private$signal_unsupported_procedure("dep_cens_transform_randomization_not_supported")
@@ -172,6 +202,9 @@ SurvivalDepCensTransformSource = list(
 		#' @param reimpute_missing_vals_each_resample Missing covariate values in the resamples: \code{FALSE}
 		#'   (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
 		#'   resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
+		#' @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
+		#'   bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
+		#'   the interval is not finite.
 		compute_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, min_number_usable_samples = 10, show_progress = TRUE, na.rm = TRUE, type = NULL, reimpute_missing_vals_each_resample = FALSE){
 			reimpute = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
 			# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
@@ -214,6 +247,9 @@ SurvivalDepCensTransformSource = list(
 		#' @param reimpute_missing_vals_each_resample Missing covariate values in the resamples: \code{FALSE}
 		#'   (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
 		#'   resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
+		#' @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
+		#'   bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
+		#'   the interval is not finite.
 		compute_bootstrap_confidence_interval_basic = function(alpha = 0.05, B = 501, min_number_usable_samples = 10, show_progress = TRUE, na.rm = TRUE, reimpute_missing_vals_each_resample = FALSE){
 			# v1.0.7-TODO-190: NULL when the caller left it out, so an enclosing call's setting holds.
 			reimpute = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
@@ -256,6 +292,9 @@ SurvivalDepCensTransformSource = list(
 		#' @param reimpute_missing_vals_each_resample Missing covariate values in the resamples: \code{FALSE}
 		#'   (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
 		#'   resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
+		#' @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
+		#'   bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
+		#'   the interval is not finite.
 		compute_bootstrap_confidence_interval_bca = function(alpha = 0.05, B = 501, min_number_usable_samples = 10, show_progress = TRUE, na.rm = TRUE, reimpute_missing_vals_each_resample = FALSE){
 			# v1.0.7-TODO-190: NULL when the caller left it out, so an enclosing call's setting holds.
 			reimpute = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
@@ -278,6 +317,9 @@ SurvivalDepCensTransformSource = list(
 		#' @param reimpute_missing_vals_each_resample Missing covariate values in the resamples: \code{FALSE}
 		#'   (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
 		#'   resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
+		#' @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
+		#'   bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
+		#'   the interval is not finite.
 		compute_bootstrap_confidence_interval_studentized = function(alpha = 0.05, B = 501, min_number_usable_samples = 10, show_progress = TRUE, na.rm = TRUE, reimpute_missing_vals_each_resample = FALSE){
 			# v1.0.7-TODO-190: NULL when the caller left it out, so an enclosing call's setting holds.
 			reimpute = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
@@ -303,6 +345,9 @@ SurvivalDepCensTransformSource = list(
 		#' @param permutations Optional pre-computed permutations. Default NULL.
 		#' @param debug If \code{TRUE}, return diagnostics.
 		#' @param zero_one_logit_clamp Numerical clamp for logit transforms near 0/1.
+		#' @return A numeric vector of length \code{r} filled with \code{NA_real_}: randomization
+		#'   inference is not supported for this model, so a warning of class
+		#'   \code{edi_unsupported_procedure} is signalled and no distribution is computed.
 		approximate_randomization_distribution_beta_hat_T = function(r = 501, delta = 0, transform_responses = "none", show_progress = TRUE, permutations = NULL, debug = FALSE, zero_one_logit_clamp = .Machine$double.eps){
 			tryCatch(self$compute_estimate(estimate_only = TRUE), error = function(e) NA_real_)
 			private$signal_unsupported_procedure("dep_cens_transform_randomization_not_supported")
@@ -314,6 +359,7 @@ SurvivalDepCensTransformSource = list(
 		#'   contract. Fits the model first if not already cached.
 		#' @param alpha Two-sided miscoverage rate; the returned interval targets
 		#'   \code{1 - alpha} coverage.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			private$shared(estimate_only = FALSE)
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
@@ -324,6 +370,7 @@ SurvivalDepCensTransformSource = list(
 		#'   for the shared Wald contract. Fits the model first if not already
 		#'   cached.
 		#' @param delta Log-time-ratio value under the null hypothesis.
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			private$shared(estimate_only = FALSE)
 			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
@@ -334,6 +381,8 @@ SurvivalDepCensTransformSource = list(
 		#'   recorded as a score procedure failure, and the Wald estimate, standard
 		#'   error and \code{is_nonestimable()} are kept.
 		#' @param delta Null treatment-effect value. Default 0.
+			#' @return A numeric scalar two-sided score-test p-value in \eqn{[0, 1]}, or \code{NA_real_}
+			#'   when the test cannot be computed or its value is judged numerically unstable.
 			compute_score_two_sided_pval = function(delta = 0){
 				# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
 				# migration ladders): was `super$compute_score_two_sided_pval(...)`/
@@ -361,6 +410,10 @@ SurvivalDepCensTransformSource = list(
 			#'   and \code{is_nonestimable()} are kept (unless the Wald fit itself is
 			#'   unusable).
 			#' @param alpha Significance level. Default 0.05.
+			#' @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
+			#'   \alpha} likelihood-ratio confidence interval (names are the percentiles, e.g.
+			#'   \code{"2.5\%"} and \code{"97.5\%"}); \code{c(NA, NA)} when the interval cannot be
+			#'   computed.
 			compute_lik_ratio_confidence_interval = function(alpha = 0.05){
 				# Same super$-through-a-composed-class fix as elsewhere in this
 				# migration effort.
@@ -460,6 +513,59 @@ SurvivalDepCensTransformSource = list(
 			}
 			private$set_fit_warm_start(res$b, "params", fisher = res$fisher_information)
 			as.numeric(res$b[2])
+		},
+		# v1.0.7-TODO-201 (DECISION (b)). Returns a nonestimable reason when the
+		# likelihood on design X has no maximum, else NULL. Sufficient condition,
+		# checked for the censoring model (status 0) and the event model (status 1):
+		# (i) X fits the log-times of the rows with that status exactly, and
+		# (ii) some coefficient vector doing so puts every other row's log-time on
+		# or below that model's fitted line (X_other beta >= log y_other).
+		# Then, with the other parameters fixed, sending that model's sigma -> 0
+		# makes each of its own rows' density grow like 1 / sigma while every other
+		# row's factor P(that time exceeds y | y) stays bounded away from 0, so the
+		# likelihood rises without bound. This is a proof, so the check refuses no
+		# design that has an MLE. Example: Sleuth3::ex0431, where the only censored
+		# subjects are 3 treated ones all censored at 122.
+		dep_cens_unbounded_likelihood_reason = function(X){
+			log_y = log(as.numeric(private$y))
+			dead = as.numeric(private$dead)
+			if (!all(is.finite(log_y)) || !all(is.finite(X))) return(NULL)
+			for (status in c(0, 1)) {
+				rows = which(dead == status)
+				other = which(dead != status)
+				if (!length(rows)) next
+				X_s = X[rows, , drop = FALSE]
+				b_s = log_y[rows]
+				sv = svd(X_s, nu = 0L, nv = ncol(X_s))
+				d = sv$d
+				r = sum(d > max(dim(X_s)) * .Machine$double.eps * max(c(d, 0)) * 1e3)
+				if (r == 0L) next
+				V_r = sv$v[, seq_len(r), drop = FALSE]
+				beta0 = as.numeric(V_r %*% (crossprod(V_r, crossprod(X_s, b_s)) / d[seq_len(r)]^2))
+				resid = b_s - as.numeric(X_s %*% beta0)
+				if (!all(is.finite(resid)) || max(abs(resid)) > 1e-8 * max(1, abs(b_s))) next
+				reason = if (status == 0) "dep_cens_censoring_times_fit_exactly" else "dep_cens_event_times_fit_exactly"
+				if (!length(other)) return(reason)
+				A = X[other, , drop = FALSE]
+				b = log_y[other]
+				tol = 1e-7 * max(1, abs(b))
+				N = if (r < ncol(X_s)) sv$v[, (r + 1L):ncol(X_s), drop = FALSE] else NULL
+				if (is.null(N)) {
+					if (all(as.numeric(A %*% beta0) >= b - tol)) return(reason)
+					next
+				}
+				# Feasibility of A (beta0 + N z) >= b over z: minimize the squared
+				# hinge (convex); it reaches 0 exactly when the system is feasible.
+				AN = A %*% N
+				slack0 = b - as.numeric(A %*% beta0)
+				f = function(z) sum(pmax(0, slack0 - as.numeric(AN %*% z))^2)
+				g = function(z) -2 * as.numeric(crossprod(AN, pmax(0, slack0 - as.numeric(AN %*% z))))
+				opt = tryCatch(stats::optim(rep(0, ncol(N)), f, g, method = "BFGS",
+					control = list(maxit = 2000L, reltol = 1e-16)), error = function(e) NULL)
+				if (is.null(opt)) next
+				if (all(slack0 - as.numeric(AN %*% opt$par) <= tol)) return(reason)
+			}
+			NULL
 		},
 		# Retry ladder for a non-converged dep-cens fit; see generate_mod().
 		dep_cens_fit_retry = function(X_fit, failed = NULL, estimate_only = FALSE){
@@ -620,6 +726,7 @@ SurvivalDepCensTransformSource = list(
 				list(best = best, first = first)
 			}
 			X_full = private$build_design_matrix()
+			unbounded_reason = NULL
 			attempt = private$fit_with_hardened_qr_column_dropping(
 				X_full = X_full,
 				# required_cols must protect BOTH the intercept (col 1) and
@@ -638,6 +745,14 @@ SurvivalDepCensTransformSource = list(
 				# SurvivalGLMMWeibullFrailtyNormalOneLikSource.
 				required_cols = c(1L, 2L),
 				fit_fun = function(X_fit){
+					# v1.0.7-TODO-201 (DECISION (b)): refuse a design on which the
+					# likelihood provably has no maximum, before any start can stop
+					# at an arbitrary point and call it converged.
+					unbounded = private$dep_cens_unbounded_likelihood_reason(X_fit)
+					if (!is.null(unbounded)) {
+						unbounded_reason <<- unbounded
+						return(NULL)
+					}
 					ms = dep_cens_multistart_fit(X_fit)
 					res = ms$best
 					if (is.null(res)) {
@@ -678,24 +793,10 @@ SurvivalDepCensTransformSource = list(
 				private$cached_values$likelihood_test_context = list(X = attempt$X)
 			} else {
 				private$cached_values$likelihood_test_context = NULL
-				# v1.0.7-TODO-201: when the design fits the log-times of the censored
-				# (or of the dead) subjects exactly, e.g. administrative censoring at one
-				# time in one arm, that sub-model's scale has no positive MLE: the
-				# likelihood rises without bound as its sigma -> 0, so no start can
-				# converge. Name that reason instead of model_fit_unavailable. Only a
-				# label: it is checked after every fit already failed.
-				log_y = log(as.numeric(private$y))
-				for (status in c(0, 1)) {
-					rows = which(as.numeric(private$dead) == status)
-					if (!length(rows)) next
-					res = tryCatch(stats::lm.fit(X_full[rows, , drop = FALSE], log_y[rows])$residuals,
-						error = function(e) NULL)
-					if (!is.null(res) && all(is.finite(res)) && max(abs(res)) <= 1e-8 * max(1, abs(log_y[rows]))) {
-						private$cached_values$generate_mod_nonestimable_reason = if (status == 0)
-							"dep_cens_censoring_times_fit_exactly" else "dep_cens_event_times_fit_exactly"
-						break
-					}
-				}
+				# v1.0.7-TODO-201: name the reason when the fit was refused because
+				# the likelihood has no maximum on the design the walk ended on.
+				if (!is.null(unbounded_reason))
+					private$cached_values$generate_mod_nonestimable_reason = unbounded_reason
 			}
 			attempt$fit
 		},

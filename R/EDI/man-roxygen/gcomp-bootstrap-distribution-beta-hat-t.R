@@ -7,4 +7,7 @@
 #' @param reimpute_missing_vals_each_resample Missing covariate values in the resamples: \code{FALSE}
 #'   (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
 #'   resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
-#' @return A numeric vector of bootstrap estimates.
+#' @return When \code{debug = FALSE} (default), a numeric vector of length \code{B} with one bootstrap
+#'   estimate of the risk difference per replicate (\code{NA} for a failed replicate). When
+#'   \code{debug = TRUE}, a list of the values with per-replicate diagnostics (errors and
+#'   warnings).

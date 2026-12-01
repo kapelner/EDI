@@ -63,6 +63,9 @@ InferenceIncidGCompAbstract = R6::R6Class("InferenceIncidGCompAbstract",
 		},
 		#' @description Computes the g-computation treatment-effect estimate.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @return The standardized (g-computation) risk difference, a numeric scalar in \eqn{[-1, 1]},
+		#'   or \code{NA_real_} when it cannot be estimated (the reason is reported with a warning).
+		#'   The value is cached on the object for the other inference methods.
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			# v1.0.7-TODO-183: an NA estimate says why, on every call.
@@ -129,6 +132,9 @@ InferenceIncidGCompAbstract = R6::R6Class("InferenceIncidGCompAbstract",
 		},
 		#' @description Computes a 1 - \code{alpha} confidence interval.
 		#' @param alpha The confidence level in the computed confidence interval is 1 - \code{alpha}.
+		#' @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
+		#'   \alpha} Wald confidence interval for the standardized risk difference (not clamped to
+		#'   \eqn{[-1, 1]}). The bounds are \code{NA} when the standard error cannot be computed.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			edi_warn_cluster_independence_once(self, private, "wald")
 			if (should_run_asserts()) {
@@ -140,6 +146,9 @@ InferenceIncidGCompAbstract = R6::R6Class("InferenceIncidGCompAbstract",
 		#' @description Uses the shared asymptotic two-sided p-value contract; see
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param delta The null treatment effect. Defaults to 0 for RD and 1 for RR.
+		#' @return A numeric scalar two-sided Wald p-value in \eqn{[0, 1]} for the null hypothesis that
+		#'   the standardized risk difference equals \code{delta} (default 0), or \code{NA_real_} when
+		#'   it cannot be computed.
 		compute_asymp_two_sided_pval = function(delta = NULL){
 			edi_warn_cluster_independence_once(self, private, "wald")
 			private$shared(estimate_only = FALSE)
@@ -147,6 +156,9 @@ InferenceIncidGCompAbstract = R6::R6Class("InferenceIncidGCompAbstract",
 		},
 		#' @description Computes a Wald two-sided p-value for the treatment effect.
 		#' @param delta The null treatment effect. Defaults to 0 for RD and 1 for RR.
+		#' @return A numeric scalar two-sided Wald p-value in \eqn{[0, 1]} for the null hypothesis that
+		#'   the standardized risk difference equals \code{delta} (default 0), or \code{NA_real_} when
+		#'   it cannot be computed.
 		compute_wald_two_sided_pval = function(delta = NULL){
 			edi_warn_cluster_independence_once(self, private, "wald")
 			private$shared(estimate_only = FALSE)
@@ -155,6 +167,9 @@ InferenceIncidGCompAbstract = R6::R6Class("InferenceIncidGCompAbstract",
 		#' @description Uses the shared Wald confidence-interval contract; see
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param alpha The confidence level in the computed confidence interval is 1 - \code{alpha}.
+		#' @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 -
+		#'   \alpha} Wald confidence interval for the standardized risk difference (not clamped to
+		#'   \eqn{[-1, 1]}). The bounds are \code{NA} when the standard error cannot be computed.
 		compute_wald_confidence_interval = function(alpha = 0.05){
 			edi_warn_cluster_independence_once(self, private, "wald")
 			if (should_run_asserts()) {

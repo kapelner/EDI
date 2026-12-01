@@ -58,6 +58,7 @@ KKLWACoxIVWCPartialLikelihoodSource = list(
 		#' @param estimate_only If TRUE, omit only the final combined standard error;
 		#'   the matched and reservoir component variances are still fitted because
 		#'   they set the combination weights.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -66,6 +67,7 @@ KKLWACoxIVWCPartialLikelihoodSource = list(
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param alpha                                   The confidence level in the computed
 		#'   confidence interval is 1 - \code{alpha}. The default is 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			edi_asymp_ci_from_shared_s_and_df(private, alpha)
 		},
@@ -74,6 +76,9 @@ KKLWACoxIVWCPartialLikelihoodSource = list(
 		#'   error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param delta                                   The null log-hazard ratio to test against;
 		#'   only 0 (the default, testing for any treatment effect) is currently supported.
+		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null of no treatment
+		#'   effect (\code{delta = 0}), or \code{NA_real_} when it cannot be computed. A nonzero
+		#'   \code{delta} raises an error (returns \code{NA_real_} when assertions are disabled).
 		compute_asymp_two_sided_pval = function(delta = 0){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)

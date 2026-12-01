@@ -441,18 +441,31 @@ NULL
 
 #' @R6method InferenceAllSimpleAverageDiff$compute_asymp_confidence_interval
 #' @template simple-mean-diff-asymp-ci
+#' @return A named numeric vector of length 2, the lower and upper bounds of the Welch
+#'   \eqn{1 - \alpha} confidence interval for the difference in means (names are the percentiles,
+#'   e.g. \code{\"2.5\%\"} and \code{\"97.5\%\"}). The bounds are \code{NA} (with a warning) when an arm
+#'   has fewer than 2 observations or the standard error is not positive.
 NULL
 
 #' @R6method InferenceAllSimpleAverageDiff$compute_asymp_two_sided_pval
 #' @template simple-mean-diff-asymp-pval
+#' @return A numeric scalar two-sided Welch t-test p-value in \eqn{[0, 1]} for the null that the
+#'   difference in means equals \code{delta}, or \code{NA_real_} (with a warning) when the standard
+#'   error cannot be computed.
 NULL
 
 #' @R6method InferenceAllSimpleAverageDiff$compute_estimate
 #' @template simple-mean-diff-compute-estimate
+#' @return The difference in sample means (treated minus control), a numeric scalar, or
+#'   \code{NA_real_} if either arm has no observations.
 NULL
 
 #' @R6method InferenceAllSimpleAverageDiff$compute_estimate_with_bootstrap_weights
 #' @template simple-mean-diff-bootstrap-weights
+#' @return The weighted difference in arm means (treated minus control), a numeric scalar, or
+#'   \code{NA_real_} when no row has a finite positive weight and a finite response. The Welch
+#'   standard error and degrees of freedom are cached for the studentized methods unless
+#'   \code{estimate_only = TRUE}.
 NULL
 
 simulate_gaussian_two_arm_null = function(spec, null_fit, estimate_coefficients) {

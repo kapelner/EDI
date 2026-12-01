@@ -315,6 +315,10 @@ CoxPartialLikelihoodSource = list(
 #' \code{edi_coxph_nuisance_diverged_warning} naming the column(s). Its Wald
 #' standard error then comes from the generalized inverse of the information
 #' matrix, and is \code{NA} when the treatment variance is not stable there.
+#' On the \pkg{icenReg} path (left-/interval-censored data) the treatment
+#' estimate is likewise kept, but its standard error is \code{NA} (reason
+#' \code{coxph_icenreg_nuisance_diverged}), since the internal bootstrap
+#' standard error has no such stability check.
 #'
 #' @references Cox, D. R. (1972). "Regression Models and Life-Tables."
 #'   \emph{Journal of the Royal Statistical Society, Series B}, 34(2), 187-220,
@@ -446,6 +450,7 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 		#'   data). \code{NA} if the fit fails or the fitted treatment coefficient
 		#'   is numerically extreme.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			private$warn_coxph_nuisance_diverged() # DECISION-v1.0.7-TODO-188
@@ -453,6 +458,7 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 		},
 		#' @description Computes an asymptotic confidence interval using the configured likelihood-backed test.
 		#' @param alpha Significance level 1 - \code{alpha}. Default 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			if (coxph_nuisance_diverged_wald_na(self, private)) return(edi_wald_unavailable_na(self, private, alpha,
 				reason = private$cached_values$coxph_nuisance_se_reason))
@@ -466,6 +472,7 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 		},
 		#' @description Computes an asymptotic two-sided p-value using the configured likelihood-backed test.
 		#' @param delta Null treatment effect to test against. Default 0.
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			if (coxph_nuisance_diverged_wald_na(self, private)) return(edi_wald_unavailable_na(self, private,
 				reason = private$cached_values$coxph_nuisance_se_reason))
@@ -491,6 +498,10 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 		#'   bootstrap weights.
 		#' @param estimate_only Present for interface parity; this method never
 		#'   computes variance components regardless of its value.
+		#' @return The reweighted Cox log-hazard-ratio estimate, a numeric scalar, or \code{NA_real_} when the
+		#'   weighted fit fails or its treatment coefficient is non-finite or numerically extreme (cached as
+		#'   nonestimable). With effectively constant weights it returns the unweighted estimate. Does not return
+		#'   for left- or interval-censored data: it raises an error. No standard error is computed.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			if (isTRUE(private$has_general_censoring)) {
 				stop(
@@ -601,6 +612,9 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 					""
 				} else if (is.null(se_reason)) {
 					"Its Wald standard error comes from the generalized inverse of the information matrix."
+				} else if (identical(se_reason, "coxph_icenreg_nuisance_diverged")) {
+					paste0("Its Wald standard error is NA (reason: ", se_reason, "): icenReg's internal bootstrap ",
+						"standard error is not checked for stability when a nuisance coefficient diverges.")
 				} else {
 					paste0("Its Wald standard error is NA (reason: ", se_reason, "): the treatment variance is not ",
 						"stable in the near-singular information matrix.")
@@ -967,7 +981,14 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 				return(na_result)
 			}
 			coefs = as.numeric(fit$coefficients[covariate_names])
-			if (length(coefs) != ncol(X_fit) || !all(is.finite(coefs)) || private$cox_coefficients_extreme(coefs)) {
+			# DECISION-v1.0.7-TODO-188b (c): only the treatment coefficient (column 1 here) decides
+			# estimability. A diverged nuisance coefficient keeps the treatment estimate, with the
+			# edi_coxph_nuisance_diverged_warning, but its SE is NA: icenReg's internal bootstrap SE
+			# has no stability check like the generalized-inverse one of the partial-likelihood path.
+			private$cached_values$coxph_nuisance_se_reason = NULL
+			private$cached_values$coxph_nuisance_se_computed = FALSE
+			private$cached_values$coxph_diverged_nuisance = NULL
+			if (length(coefs) != ncol(X_fit) || private$cox_coefficients_extreme(coefs)) {
 				private$cache_nonestimable_estimate("coxph_icenreg_extreme_coefficients")
 				private$cached_values$likelihood_test_context = NULL
 				return(list(
@@ -979,6 +1000,23 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 				))
 			}
 			private$cached_values$likelihood_test_context = NULL
+			nuisance_diverged = length(setdiff(
+				cox_partial_likelihood_diverged_coefficients(coefs, private$cox_extreme_coef_threshold), 1L)) > 0L
+			if (nuisance_diverged && !isTRUE(estimate_only)) {
+				private$cached_values$coxph_nuisance_se_reason = "coxph_icenreg_nuisance_diverged"
+				private$cached_values$coxph_nuisance_se_computed = TRUE
+			}
+			private$record_coxph_nuisance_divergence(coefs, covariate_names)
+			if (nuisance_diverged && !isTRUE(estimate_only)) {
+				return(list(
+					beta_hat_T = coefs[1L],
+					ssq_b_2 = NA_real_,
+					b = c(0, coefs),
+					vcov = matrix(NA_real_, p1, p1),
+					neg_log_lik = -as.numeric(fit$llk %||% NA_real_),
+					se_na_reason = "coxph_icenreg_nuisance_diverged"
+				))
+			}
 			if (isTRUE(estimate_only)) {
 				return(list(
 					beta_hat_T = coefs[1L],
@@ -1127,7 +1165,8 @@ coxph_assert_partial_likelihood_available = function(private) {
 # unstable, so the Wald CI / p-value is NA with that reason, never a variance from the plain
 # inverse of the near-singular information (which the generic Wald fallback would try).
 coxph_nuisance_diverged_wald_na = function(self, private) {
-	if (private$testing_type != "wald" || isTRUE(private$has_general_censoring)) return(FALSE)
+	# Also on the icenReg path (DECISION-v1.0.7-TODO-188b (c)), whose SE is always NA in this case.
+	if (private$testing_type != "wald") return(FALSE)
 	private$shared(estimate_only = FALSE)
 	if (!length(private$cached_values$coxph_diverged_nuisance)) return(FALSE)
 	private$warn_coxph_nuisance_diverged()

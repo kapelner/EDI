@@ -658,7 +658,12 @@ patched_merge_external_r6methods = function(blocks) {
 			moved = logical(length(b$tags))
 			for (t in seq_along(b$tags)) {
 				tag = b$tags[[t]]
-				if (roxygen2:::r6_tag_type(tag, b) != "method") next
+				# An inline @template stands for the method tags it expands to
+				# (see patched_process_templates() below), but r6_tag_type() calls
+				# it "class", so it would stay behind in this block and render
+				# nowhere. Move it with the method's other tags.
+				inline_template = identical(tag$tag, "template") && !is.na(tag$line) && tag$line >= b$line
+				if (roxygen2:::r6_tag_type(tag, b) != "method" && !inline_template) next
 				meth = roxygen2:::find_method_for_tag(methods_df, tag)
 				if (is.na(meth)) next
 				row = methods_df[match(meth, methods_df$name), ]
@@ -691,6 +696,51 @@ patched_merge_external_r6methods = function(blocks) {
 unlockBinding("merge_external_r6methods", asNamespace("roxygen2"))
 assign("merge_external_r6methods", patched_merge_external_r6methods, envir = asNamespace("roxygen2"))
 lockBinding("merge_external_r6methods", asNamespace("roxygen2"))
+
+# ---------------------------------------------------------------------------
+# Templates inside R6 method blocks (v1.1.0-TODO-276).
+#
+# roxygen2's process_templates() tokenises each man-roxygen/ template with
+# file = "TEMPLATE" and line offset 0, and the tags it makes carry no
+# `r6method`. Template expansion runs after merge_external_r6methods() has
+# stamped `r6method` on every tag of an `@R6method Class$method` block, so the
+# expanded tags lose that target; find_method_for_tag() then matches them by
+# file and line, which never works for "TEMPLATE". The result: a template's
+# @description is dropped, its @return lands in the class-level \value{} (or
+# warns "can't find matching R6 method"), and only @param survives (params are
+# matched by name). This gives every expanded tag the file, line and
+# `r6method` of the @template tag that pulled it in, so a template means the
+# same thing as its text written at that spot: in an @R6method block it joins
+# that method, and in an inline method block it joins the method below it.
+# Outside R6 classes the file/line change only affects warning locations.
+# Same steps as roxygen2's own process_templates() (roxygen2 8.0.0.9000),
+# with each template's tags stamped right after it is parsed. (Stamping
+# afterwards by walking the result cannot tell two adjacent templates' tags
+# apart: both runs are file "TEMPLATE".)
+patched_process_templates = function(block, base_path) {
+	tags = roxygen2::block_get_tags(block, "template")
+	if (length(tags) == 0L) return(block)
+	templates = vapply(tags, function(x) x[["val"]], character(1))
+	paths = vapply(templates, roxygen2:::template_find, character(1), base_path = base_path)
+	var_tags = roxygen2::block_get_tags(block, "templateVar")
+	vars = stats::setNames(lapply(var_tags, function(x) x[["val"]][["description"]]),
+		vapply(var_tags, function(x) x[["val"]][["name"]], character(1)))
+	vars = lapply(vars, utils::type.convert, as.is = TRUE)
+	results = lapply(paths, roxygen2:::template_eval, vars = list2env(vars))
+	expanded = lapply(seq_along(results), function(k) {
+		parsed = roxygen2:::parse_tags(roxygen2:::tokenise_block(results[[k]], file = "TEMPLATE", offset = 0L))
+		lapply(parsed, function(x) {
+			x$file = tags[[k]]$file
+			x$line = tags[[k]]$line
+			if (!is.null(tags[[k]]$r6method)) x$r6method = tags[[k]]$r6method
+			x
+		})
+	})
+	roxygen2:::block_replace_tags(block, "template", expanded)
+}
+unlockBinding("process_templates", asNamespace("roxygen2"))
+assign("process_templates", patched_process_templates, envir = asNamespace("roxygen2"))
+lockBinding("process_templates", asNamespace("roxygen2"))
 
 # Drop each Ext method from every class but its host (they link to the host's
 # section instead), then move the host's Ext sections to their place in the

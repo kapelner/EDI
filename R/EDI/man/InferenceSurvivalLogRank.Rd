@@ -289,6 +289,11 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment-effect estimate, a numeric scalar on the martingale-residual
+  mean-difference scale (the difference in group-mean log-rank scores), or
+  \code{NA_real_} when it cannot be computed. The value is cached on the object.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -313,6 +318,12 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The martingale-residual mean difference refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}. The cached standard error and
+  log-rank score are reset to \code{NA}. Raises an error for left- or interval-censored data,
+  which the weighted fit does not support.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -336,6 +347,12 @@ bootstrap interval is substituted (call
       \item{\code{alpha}}{Significance level.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
   }
 }
 
@@ -388,6 +405,12 @@ bootstrap interval is substituted (call
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric scalar two-sided log-rank p-value in \eqn{[0, 1]} (the chi-squared p-value with
+  one degree of freedom, or \code{interval::ictest()}'s p-value under left- or interval-censoring),
+  or \code{NA_real_} when the null variance or p-value is unavailable. A non-zero
+  \code{delta} raises an error.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -418,6 +441,10 @@ time-ratio null used by the randomization CI algorithm.
       \item{\code{ci_search_control}}{Unused.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Does not return; always raises an error, because randomization confidence intervals are not
+  supported for this class.
   }
 }
 

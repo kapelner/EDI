@@ -33,6 +33,7 @@ CountLikelihoodPlumbingSource = list(
 		#'   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}
 		#'   p-value and confidence-interval methods.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			# v1.0.7-TODO-183: an NA estimate says why, on every call (the fit's recorded reason).

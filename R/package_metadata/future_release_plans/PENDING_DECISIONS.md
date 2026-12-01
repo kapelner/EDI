@@ -32,8 +32,6 @@ Last updated 2026-11-29.
 | [DECISION-v1.1.0-TODO-218](#DECISION-v1.1.0-TODO-218) | [v1.1.0-TODO-218](release_v1_1_0.md) | Should the stratified delete-1 jackknife replace leave-one-stratum-out for every `"block"` unit? |
 | [DECISION-v1.1.0-TODO-174b](#DECISION-v1.1.0-TODO-174b) | [v1.1.0-TODO-174](release_v1_1_0.md) | ZIP `~1`: make the robust score / LR / gradient its default too (reopens DECISION-v1.1.0-TODO-216)? |
 | [DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1) | [v1.1.0-TODO-1](release_v1_1_0.md) | The v1.1.0 Phase 0 decision batch (ten cascading plan decisions) |
-| [DECISION-v1.0.7-TODO-201](#DECISION-v1.0.7-TODO-201) | [v1.0.7-TODO-201](release_v1_0_7.md#todo-201) | DepCensTransform has no MLE when the censored log-times are fit exactly (Sleuth3::ex0431): rule the NA correct, refuse up front, or fit something else? |
-| [DECISION-v1.0.7-TODO-188b](#DECISION-v1.0.7-TODO-188b) | [v1.0.7-TODO-188](release_v1_0_7.md#todo-188) | CoxPH on left- / interval-censored data (icenReg path): apply the treatment-only divergence rule there too? |
 | [DECISION-v1.0.7-TODO-159](#DECISION-v1.0.7-TODO-159) | [v1.0.7-TODO-159](release_v1_0_7.md#todo-159) | Weibull `~1` model-based tests oversized from omitted covariates: accept the rows as inherent, or add robust tests? |
 | [DECISION-v1.0.7-TODO-156](#DECISION-v1.0.7-TODO-156) | [v1.0.7-TODO-156](release_v1_0_7.md#todo-156) | Quantile classes: confirm dropping the jackknife (agent's call), or keep it with a quantile-specific NA reason? |
 | [DECISION-v1.0.7-TODO-22](#DECISION-v1.0.7-TODO-22) | [v1.0.7-TODO-22](release_v1_0_7.md#todo-22) | KK risk-difference IVWC Wald test oversized at n = 50 on all KK designs: adjust the component variances, or accept the rows? |
@@ -322,53 +320,6 @@ Last updated 2026-11-29.
 - **Raised:** release file scoping, 2026-08-18.
 
 ## v1.0.7
-
-<a id="DECISION-v1.0.7-TODO-201"></a>
-### DECISION-v1.0.7-TODO-201: DepCensTransform has no MLE when the censored log-times are fit exactly: rule the NA correct, refuse up front, or fit something else?
-
-- **TODO:** [v1.0.7-TODO-201](release_v1_0_7.md#todo-201): **`InferenceSurvivalDepCensTransformRegr` no longer fits `Sleuth3::ex0431`.**
-- **Context:** in ex0431 (n = 58, no covariates) all 3 censored subjects are treated and censored at 122, so `[1, w]`
-  fits the censored log-times exactly and the likelihood rises without bound as sigma_cens -> 0. The 2026-11-26 `ok`
-  came from the old clamped `fast_log_pnorm()`, whose zeroed Mills ratio made LBFGS stop early; the v1.0.7-TODO-60
-  fix (e8054fe8, C++) removed that, so the fit is now NA. The agent added only a label: a failed fit on such data
-  reports `dep_cens_censoring_times_fit_exactly` (or `..._event_times_...`) instead of `model_fit_unavailable`.
-- **Options:**
-  (a) Rule the NA correct (agent's current state). Refresh the two baseline rows (all 5 calls become `nonestimable`
-  with the new reason, no TODO citation needed) and tick the TODO. Data where some start still reports "converged" on
-  the unbounded likelihood keep returning that estimate.
-  (b) (a) plus refuse up front: check the exact fit before fitting and return NA with the same reason even when a start
-  "converges". Changes results on such data. Evidence that those estimates are arbitrary: on a simulated look-alike one
-  start reports converged at log sigma_cens = -11.8 with rho on the clamp and beta_T = 0.04, while other starts stop at
-  beta_T = 0.43 and 0.73. The exact-fit check is a sufficient label, not a proof of unboundedness in every layout
-  (with a full-rank censored subset, later events in the same cell can bound it), so as a gate it may refuse a few
-  fits that do have an MLE.
-  (c) Return an estimate: e.g. a floor on sigma_cens, or a fallback to the independent-censoring log-normal AFT with a
-  warning. New methodology; the estimand under dependent censoring is then not what the class reports.
-  (d) Restore the old clamp: no. It brings back the gradient defect of v1.0.7-TODO-60.
-- **Evidence (2026-11-29, agent):** R-side bisect with the current `EDI.so` (f28707db, adffe077, e8054fe8, HEAD all
-  NA); nll along sigma_cens -> 0 is 255.6, 249.6, 237.6, 213.6, 165.8 at log sigma_cens = -2, -4, -8, -16, -32 (the
-  same under the old and new log-CDF); old vs true Mills ratio 0.14 vs 8.6 at w = -8.5. Details in the TODO.
-- **Recommendation (agent):** (b): the estimates it removes are optimizer stopping points, not MLEs. (a) if the owner
-  prefers no result changes in 1.0.7.
-- **Raised:** 2026-11-29, by the agent bisecting v1.0.7-TODO-201.
-
-<a id="DECISION-v1.0.7-TODO-188b"></a>
-### DECISION-v1.0.7-TODO-188b: CoxPH on left- / interval-censored data (icenReg path): apply the treatment-only divergence rule there too?
-
-- **TODO:** [v1.0.7-TODO-188](release_v1_0_7.md#todo-188): **`InferenceSurvivalCoxPHRegr` returns NA for the treatment effect when only a nuisance covariate's coefficient diverges.**
-- **Context:** [DECISION-v1.0.7-TODO-188](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-188) (option (b) plus a
-  warning) is implemented for the exact / right-censored partial-likelihood path. The left- / interval-censored path
-  (`generate_mod_icen()`, `icenReg::ic_sp(model = "ph")`) still marks the fit non-estimable
-  (`coxph_icenreg_extreme_coefficients`) when any coefficient is beyond |20|. Its SE is icenReg's own bootstrap, not
-  an information matrix, so the generalized-inverse check of the ruling does not carry over.
-- **Options:** (a) leave it (agent's call, current state): any extreme coefficient voids the icenReg fit;
-  (b) treatment-only rule there too, reporting the estimate with the warning and icenReg's bootstrap SE when finite
-  (that SE may be unstable when a nuisance coefficient runs off, and nothing checks it); (c) (b) but with an NA SE
-  whenever a nuisance coefficient diverged.
-- **Evidence:** none on real data: the crash corpus has no interval-censored CoxPH row with a diverged nuisance
-  coefficient. The existing mock test (`test-coxph-icen-extreme-coefficients-guard-reference.R`) pins (a).
-- **Recommendation (agent):** (a) until a real case shows up; (c) if consistency matters more.
-- **Raised:** 2026-11-29, by the agent implementing DECISION-v1.0.7-TODO-188.
 
 <a id="DECISION-v1.0.7-TODO-159"></a>
 ### DECISION-v1.0.7-TODO-159: Weibull `~1` model-based tests oversized from omitted covariates: accept the rows as inherent, or add robust tests?

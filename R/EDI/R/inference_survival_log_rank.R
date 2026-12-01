@@ -116,6 +116,9 @@ InferenceSurvivalLogRank = define_inference_class(
 		#'   group-mean scores" scale as the right-censored martingale-residual
 		#'   difference this method otherwise returns.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @return The treatment-effect estimate, a numeric scalar on the martingale-residual
+		#'   mean-difference scale (the difference in group-mean log-rank scores), or
+		#'   \code{NA_real_} when it cannot be computed. The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
 			private$compute_shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -124,6 +127,10 @@ InferenceSurvivalLogRank = define_inference_class(
 		#'   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @return The martingale-residual mean difference refit under \code{subject_or_block_weights}, a
+		#'   numeric scalar on the same scale as \code{compute_estimate()}. The cached standard error and
+		#'   log-rank score are reset to \code{NA}. Raises an error for left- or interval-censored data,
+		#'   which the weighted fit does not support.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			if (isTRUE(private$has_general_censoring)) {
 				stop(
@@ -146,6 +153,7 @@ InferenceSurvivalLogRank = define_inference_class(
 		#' bootstrap interval is substituted (call
 		#' \code{compute_bootstrap_confidence_interval()} for one).
 		#' @param alpha Significance level.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
@@ -178,6 +186,10 @@ InferenceSurvivalLogRank = define_inference_class(
 		#'   substituted (call \code{compute_bootstrap_two_sided_pval()}
 		#'   for one).
 		#' @param delta Null treatment effect to test against. Only \code{0} is supported.
+		#' @return A numeric scalar two-sided log-rank p-value in \eqn{[0, 1]} (the chi-squared p-value with
+		#'   one degree of freedom, or \code{interval::ictest()}'s p-value under left- or interval-censoring),
+		#'   or \code{NA_real_} when the null variance or p-value is unavailable. A non-zero
+		#'   \code{delta} raises an error.
 		compute_asymp_log_rank_two_sided_pval_for_treatment_effect = function(delta = 0){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
@@ -209,6 +221,8 @@ InferenceSurvivalLogRank = define_inference_class(
 		#' @param pval_epsilon Unused.
 		#' @param show_progress Unused.
 		#' @param ci_search_control Unused.
+		#' @return Does not return; always raises an error, because randomization confidence intervals are not
+		#'   supported for this class.
 		compute_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
 			stop("Randomization confidence intervals are not supported for InferenceSurvivalLogRank due to inconsistent estimator units on the log-rank score scale.")
 		}

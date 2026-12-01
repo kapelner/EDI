@@ -2074,7 +2074,7 @@ EDI_COMPONENT_SPECS = list(
 					),
 					provides_private_methods = c(
 						"nonparam_boot_compute_bootstrap_confidence_interval",
-						"dep_cens_percentile_bootstrap_ci", "dep_cens_validate_bootstrap_ci", "dep_cens_fit_retry",
+						"dep_cens_percentile_bootstrap_ci", "dep_cens_validate_bootstrap_ci", "dep_cens_fit_retry", "dep_cens_unbounded_likelihood_reason",
 						"compute_treatment_estimate_during_randomization_inference",
 						"supports_reusable_bootstrap_worker", "supports_likelihood_tests",
 						"get_likelihood_test_spec", "generate_mod", "supports_lik_ratio_param_bootstrap",

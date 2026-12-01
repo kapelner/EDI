@@ -569,40 +569,70 @@ NULL
 
 #' @R6method InferenceAllSimpleWilcox$compute_estimate
 #' @template simple-wilcox-compute-estimate
+#' @return The Hodges-Lehmann estimate of the location shift, the median of all
+#'   treatment-minus-control pairwise differences, as a numeric scalar on the response scale.
+#'   \code{NA_real_} when an arm is empty or the estimate is not finite. The value is cached on the
+#'   object for the other inference methods.
 NULL
 
 #' @R6method InferenceAllSimpleWilcox$compute_asymp_two_sided_pval
 #' @template simple-wilcox-asymp-two-sided-pval
+#' @return A numeric scalar two-sided Wilcoxon rank-sum p-value in \eqn{[0, 1]} for
+#'   \eqn{H_0: \beta_T = \code{delta}}, or \code{NA_real_} when an arm is empty or the test cannot be
+#'   computed.
 NULL
 
 #' @R6method InferenceAllSimpleWilcox$compute_asymp_confidence_interval
 #' @template simple-wilcox-asymp-confidence-interval
+#' @return An unnamed numeric vector of length 2, the lower and upper bounds of the
+#'   \eqn{1 - \alpha} Hodges-Lehmann interval on the response scale. Both bounds are \code{NA_real_}
+#'   when an arm is empty, when each arm is constant (a classed warning is signalled), or when
+#'   \code{stats::wilcox.test()} fails.
 NULL
 
 #' @R6method InferenceAllSimpleWilcox$compute_wald_two_sided_pval
 #' @template simple-wilcox-wald-two-sided-pval
+#' @return The same numeric scalar as \code{compute_asymp_two_sided_pval()}: the rank-sum
+#'   p-value in \eqn{[0, 1]}, or \code{NA_real_} when it cannot be computed.
 NULL
 
 #' @R6method InferenceAllSimpleWilcox$compute_wald_confidence_interval
 #' @template simple-wilcox-wald-confidence-interval
+#' @return The same unnamed length-2 numeric vector as \code{compute_asymp_confidence_interval()}:
+#'   the lower and upper bounds, both \code{NA_real_} when the interval cannot be computed.
 NULL
 
 #' @R6method InferenceAllSimpleWilcox$compute_jackknife_estimate
 #' @template simple-wilcox-jackknife-estimate
+#' @return Always \code{NA_real_}: this class does not support the jackknife estimate.
+#'   Calling it signals a warning of class \code{edi_unsupported_procedure} (reason
+#'   \code{"wilcox_hl_jackknife_not_supported"}) and leaves the fitted estimate untouched.
 NULL
 
 #' @R6method InferenceAllSimpleWilcox$compute_jackknife_bias_estimate
 #' @template simple-wilcox-jackknife-bias-estimate
+#' @return Always \code{NA_real_}: this class does not support the jackknife bias estimate.
+#'   Calling it signals a warning of class \code{edi_unsupported_procedure} (reason
+#'   \code{"wilcox_hl_jackknife_not_supported"}) and leaves the fitted estimate untouched.
 NULL
 
 #' @R6method InferenceAllSimpleWilcox$compute_jackknife_std_error
 #' @template simple-wilcox-jackknife-std-error
+#' @return Always \code{NA_real_}: this class does not support the jackknife standard error.
+#'   Calling it signals a warning of class \code{edi_unsupported_procedure} (reason
+#'   \code{"wilcox_hl_jackknife_not_supported"}) and leaves the fitted estimate untouched.
 NULL
 
 #' @R6method InferenceAllSimpleWilcox$compute_jackknife_wald_two_sided_pval
 #' @template simple-wilcox-jackknife-wald-two-sided-pval
+#' @return Always \code{NA_real_}: this class does not support the jackknife Wald p-value.
+#'   Calling it signals a warning of class \code{edi_unsupported_procedure} (reason
+#'   \code{"wilcox_hl_jackknife_not_supported"}) and leaves the fitted estimate untouched.
 NULL
 
 #' @R6method InferenceAllSimpleWilcox$compute_jackknife_wald_confidence_interval
 #' @template simple-wilcox-jackknife-wald-confidence-interval
+#' @return Always \code{c(NA_real_, NA_real_)} (unnamed): this class does not support the
+#'   jackknife-Wald interval. Calling it signals a warning of class \code{edi_unsupported_procedure}
+#'   (reason \code{"wilcox_hl_jackknife_not_supported"}).
 NULL

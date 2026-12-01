@@ -32,6 +32,10 @@ leaves the treatment estimate well defined: it is reported, as
 \code{edi_coxph_nuisance_diverged_warning} naming the column(s). Its Wald
 standard error then comes from the generalized inverse of the information
 matrix, and is \code{NA} when the treatment variance is not stable there.
+On the \pkg{icenReg} path (left-/interval-censored data) the treatment
+estimate is likewise kept, but its standard error is \code{NA} (reason
+\code{coxph_icenreg_nuisance_diverged}), since the internal bootstrap
+standard error has no such stability check.
 }
 \section{Small-sample behaviour}{
 
@@ -387,6 +391,11 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment-effect point estimate, a numeric scalar on this class's estimand
+  scale (see Details), or \code{NA_real_} when it cannot be estimated. The value is
+  cached on the object for the other inference methods.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -406,6 +415,12 @@ design's imputed covariates.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -424,6 +439,11 @@ design's imputed covariates.}
       \item{\code{delta}}{Null treatment effect to test against. Default 0.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
   }
 }
 
@@ -458,6 +478,12 @@ bootstrap weights.}
 computes variance components regardless of its value.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The reweighted Cox log-hazard-ratio estimate, a numeric scalar, or \code{NA_real_} when the
+  weighted fit fails or its treatment coefficient is non-finite or numerically extreme (cached as
+  nonestimable). With effectively constant weights it returns the unweighted estimate. Does not return
+  for left- or interval-censored data: it raises an error. No standard error is computed.
   }
 }
 

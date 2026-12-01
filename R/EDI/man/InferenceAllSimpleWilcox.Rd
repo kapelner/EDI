@@ -21,109 +21,6 @@ instead). This class has no likelihood tier (\code{likelihood_tier = "none"})
 and does not support the Bayesian bootstrap; its jackknife methods all report
 explicit non-estimability rather than computing a (statistically unreliable)
 delete-1 jackknife of the Hodges-Lehmann functional.
-
-Initialize simple Wilcoxon inference and prepare the
-  rank-based treatment statistic used by
-  \code{\link[EDI:InferenceAllSimpleWilcox]{InferenceAllSimpleWilcox}}.
-  Rejects \code{response_type = "incidence"} (Hodges-Lehmann degenerates
-  on binary data) and rejects censored survival data at construction; see
-  the class-level documentation for recommended alternatives in both
-  cases. Legal \code{response_type} values are \code{"continuous"},
-  \code{"count"}, \code{"proportion"}, \code{"survival"} (uncensored
-  only), and \code{"ordinal"}.
-
-Returns the \strong{Hodges-Lehmann} estimate of location
-  shift: the median of all pairwise treatment-minus-control differences
-  \eqn{y_{T,i} - y_{C,j}} (via \code{wilcox_hl_point_estimate_cpp()}), the
-  standard point estimate associated with the Wilcoxon rank-sum test.
-  Robust to outliers and does not assume normality or equal variances.
-
-Wilcoxon rank-sum test two-sided p-value testing
-  \eqn{H_0: \beta_T = \code{delta}} (via \code{stats::wilcox.test(yT, yC -
-  delta, exact = FALSE)$p.value}, the normal approximation with
-  continuity correction) — a genuine rank-based test, \strong{not} a
-  Wald test built from the Hodges-Lehmann estimate and its standard
-  error, despite living alongside \code{$compute_asymp_confidence_interval()}
-  in this class's "asymptotic" method family. For \code{delta != 0}, the
-  control arm's values are shifted by \code{delta} before testing, so the
-  test checks whether \eqn{y_T} and \eqn{y_C + \code{delta}} come from
-  the same distribution.
-
-Returns the Hodges-Lehmann confidence interval directly from
-  \code{stats::wilcox.test(yT, yC, conf.int = TRUE, exact = FALSE,
-  conf.level = 1 - alpha)} — the standard nonparametric interval
-  associated with the Wilcoxon rank-sum test, based on inverting the
-  rank-sum test statistic rather than a Wald normal-approximation
-  interval around \code{$compute_estimate()}'s point estimate (though the
-  two coincide asymptotically).
-
-Delegates to the genuine rank-based
-  \code{$compute_asymp_two_sided_pval()} rather than the generic
-  Wald-component z/t formula.
-
-  Fixed 2026-09-06: this class did not override
-  \code{compute_wald_two_sided_pval}, so it fell through to the
-  composed \code{Wald} component's generic
-  \code{(estimate - delta) / se} formula built from
-  \code{compute_estimate()} (the Hodges-Lehmann median-of-pairwise-
-  differences) and \code{get_standard_error()}. On heavily tied,
-  small-integer count/ordinal data the Hodges-Lehmann estimate lands
-  on exactly 0 far more often than a continuous estimator would, so
-  the Wald statistic came out exactly \code{0/se = 0} regardless of
-  \code{se}, forcing \code{p = 1} deterministically (observed:
-  pinned at 1 in ~75-98% of runs). The rank-based
-  \code{compute_asymp_two_sided_pval()} does not have this failure
-  mode.
-
-Delegates to the genuine rank-based
-  \code{$compute_asymp_confidence_interval()} rather than the
-  generic Wald normal-approximation interval, for the same reason
-  as \code{compute_wald_two_sided_pval} above.
-
-  Fixed 2026-09-06: the generic Wald component's normal-approximation
-  interval is built from \code{get_standard_error()}, which this
-  class derives by back-solving \code{se = (ci[2]-ci[1]) /
-  (2*1.96)} from \code{stats::wilcox.test()}'s own asymptotic CI
-  width. Under heavy ties, that root search can converge to a
-  numerically near-zero-width interval as a search artifact, not a
-  real sampling-uncertainty statement; that spurious near-zero SE
-  then produced a near-\code{[0,0]} Wald interval (observed in
-  over 1,200 rows of comprehensive-results data). The rank-based
-  \code{compute_asymp_confidence_interval()} inverts the rank-sum
-  test directly and does not go through this derived SE at all.
-
-Reports the jackknife point-estimate as explicitly
-  non-estimable for this Hodges-Lehmann estimator, rather than computing
-  a leave-one-out jackknife: the median-of-pairwise-differences
-  functional is not smooth enough for the delete-1 jackknife's
-  linear-approximation machinery to be reliable. This method exists
-  purely to record that unavailability (via
-  \code{private$cache_nonestimable_estimate()}) rather than silently
-  returning a misleading number; see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
-  jackknife contract this method participates in.
-
-Reports the jackknife bias-correction estimate as
-  non-estimable for this simple Wilcoxon estimator, for the same reason
-  as \code{$compute_jackknife_estimate()} (the Hodges-Lehmann functional
-  is not smooth enough for the delete-1 jackknife); see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
-  jackknife contract.
-
-Reports the jackknife standard error as non-estimable for
-  this simple Wilcoxon estimator, for the same reason as
-  \code{$compute_jackknife_estimate()}; see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
-  jackknife contract.
-
-Reports the jackknife-Wald p-value as non-estimable here,
-  for the same reason as \code{$compute_jackknife_estimate()}; see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
-
-Reports the jackknife-Wald confidence interval as
-  non-estimable here, for the same reason as
-  \code{$compute_jackknife_estimate()}; see
-  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
 }
 \section{Heavily tied count and ordinal data}{
 
@@ -325,6 +222,15 @@ Hodges, J. L., and Lehmann, E. L. (1963). "Estimates of Location
 \if{html}{\out{<a id="method-InferenceAllSimpleWilcox-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-initialize}{}}}
 \subsection{\code{InferenceAllSimpleWilcox$new()}}{
+  Initialize simple Wilcoxon inference and prepare the
+  rank-based treatment statistic used by
+  \code{\link[EDI:InferenceAllSimpleWilcox]{InferenceAllSimpleWilcox}}.
+  Rejects \code{response_type = "incidence"} (Hodges-Lehmann degenerates
+  on binary data) and rejects censored survival data at construction; see
+  the class-level documentation for recommended alternatives in both
+  cases. Legal \code{response_type} values are \code{"continuous"},
+  \code{"count"}, \code{"proportion"}, \code{"survival"} (uncensored
+  only), and \code{"ordinal"}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleWilcox$new(
@@ -359,6 +265,11 @@ Must be a positive integer. Default \code{50L}.}
 \if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_estimate"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_estimate}{}}}
 \subsection{\code{InferenceAllSimpleWilcox$compute_estimate()}}{
+  Returns the \strong{Hodges-Lehmann} estimate of location
+  shift: the median of all pairwise treatment-minus-control differences
+  \eqn{y_{T,i} - y_{C,j}} (via \code{wilcox_hl_point_estimate_cpp()}), the
+  standard point estimate associated with the Wilcoxon rank-sum test.
+  Robust to outliers and does not assume normality or equal variances.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleWilcox$compute_estimate(estimate_only = FALSE)}
@@ -371,12 +282,28 @@ Must be a positive integer. Default \code{50L}.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The Hodges-Lehmann estimate of the location shift, the median of all
+  treatment-minus-control pairwise differences, as a numeric scalar on the response scale.
+  \code{NA_real_} when an arm is empty or the estimate is not finite. The value is cached on the
+  object for the other inference methods.
+  }
 }
 
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_asymp_two_sided_pval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_asymp_two_sided_pval}{}}}
 \subsection{\code{InferenceAllSimpleWilcox$compute_asymp_two_sided_pval()}}{
+  Wilcoxon rank-sum test two-sided p-value testing
+  \eqn{H_0: \beta_T = \code{delta}} (via \code{stats::wilcox.test(yT, yC -
+  delta, exact = FALSE)$p.value}, the normal approximation with
+  continuity correction) — a genuine rank-based test, \strong{not} a
+  Wald test built from the Hodges-Lehmann estimate and its standard
+  error, despite living alongside \code{$compute_asymp_confidence_interval()}
+  in this class's "asymptotic" method family. For \code{delta != 0}, the
+  control arm's values are shifted by \code{delta} before testing, so the
+  test checks whether \eqn{y_T} and \eqn{y_C + \code{delta}} come from
+  the same distribution.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleWilcox$compute_asymp_two_sided_pval(delta = 0)}
@@ -386,10 +313,13 @@ Must be a positive integer. Default \code{50L}.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{delta}}{Null treatment effect. Default 0.}
-      \item{\code{delta}}{Null treatment effect. Default 0.}
-      \item{\code{delta}}{Null treatment-effect value. Default 0.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided Wilcoxon rank-sum p-value in \eqn{[0, 1]} for
+  \eqn{H_0: \beta_T = \code{delta}}, or \code{NA_real_} when an arm is empty or the test cannot be
+  computed.
   }
 }
 
@@ -397,6 +327,13 @@ Must be a positive integer. Default \code{50L}.}
 \if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_asymp_confidence_interval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_asymp_confidence_interval}{}}}
 \subsection{\code{InferenceAllSimpleWilcox$compute_asymp_confidence_interval()}}{
+  Returns the Hodges-Lehmann confidence interval directly from
+  \code{stats::wilcox.test(yT, yC, conf.int = TRUE, exact = FALSE,
+  conf.level = 1 - alpha)} — the standard nonparametric interval
+  associated with the Wilcoxon rank-sum test, based on inverting the
+  rank-sum test statistic rather than a Wald normal-approximation
+  interval around \code{$compute_estimate()}'s point estimate (though the
+  two coincide asymptotically).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleWilcox$compute_asymp_confidence_interval(alpha = 0.05)}
@@ -406,10 +343,14 @@ Must be a positive integer. Default \code{50L}.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    An unnamed numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} Hodges-Lehmann interval on the response scale. Both bounds are \code{NA_real_}
+  when an arm is empty, when each arm is constant (a classed warning is signalled), or when
+  \code{stats::wilcox.test()} fails.
   }
 }
 
@@ -417,6 +358,23 @@ Must be a positive integer. Default \code{50L}.}
 \if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_wald_two_sided_pval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_wald_two_sided_pval}{}}}
 \subsection{\code{InferenceAllSimpleWilcox$compute_wald_two_sided_pval()}}{
+  Delegates to the genuine rank-based
+  \code{$compute_asymp_two_sided_pval()} rather than the generic
+  Wald-component z/t formula.
+
+  Fixed 2026-09-06: this class did not override
+  \code{compute_wald_two_sided_pval}, so it fell through to the
+  composed \code{Wald} component's generic
+  \code{(estimate - delta) / se} formula built from
+  \code{compute_estimate()} (the Hodges-Lehmann median-of-pairwise-
+  differences) and \code{get_standard_error()}. On heavily tied,
+  small-integer count/ordinal data the Hodges-Lehmann estimate lands
+  on exactly 0 far more often than a continuous estimator would, so
+  the Wald statistic came out exactly \code{0/se = 0} regardless of
+  \code{se}, forcing \code{p = 1} deterministically (observed:
+  pinned at 1 in ~75-98% of runs). The rank-based
+  \code{compute_asymp_two_sided_pval()} does not have this failure
+  mode.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleWilcox$compute_wald_two_sided_pval(delta = 0)}
@@ -426,10 +384,12 @@ Must be a positive integer. Default \code{50L}.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{delta}}{Null treatment effect. Default 0.}
-      \item{\code{delta}}{Null treatment effect. Default 0.}
-      \item{\code{delta}}{Null treatment-effect value. Default 0.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The same numeric scalar as \code{compute_asymp_two_sided_pval()}: the rank-sum
+  p-value in \eqn{[0, 1]}, or \code{NA_real_} when it cannot be computed.
   }
 }
 
@@ -437,6 +397,22 @@ Must be a positive integer. Default \code{50L}.}
 \if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_wald_confidence_interval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_wald_confidence_interval}{}}}
 \subsection{\code{InferenceAllSimpleWilcox$compute_wald_confidence_interval()}}{
+  Delegates to the genuine rank-based
+  \code{$compute_asymp_confidence_interval()} rather than the
+  generic Wald normal-approximation interval, for the same reason
+  as \code{compute_wald_two_sided_pval} above.
+
+  Fixed 2026-09-06: the generic Wald component's normal-approximation
+  interval is built from \code{get_standard_error()}, which this
+  class derives by back-solving \code{se = (ci[2]-ci[1]) /
+  (2*1.96)} from \code{stats::wilcox.test()}'s own asymptotic CI
+  width. Under heavy ties, that root search can converge to a
+  numerically near-zero-width interval as a search artifact, not a
+  real sampling-uncertainty statement; that spurious near-zero SE
+  then produced a near-\code{[0,0]} Wald interval (observed in
+  over 1,200 rows of comprehensive-results data). The rank-based
+  \code{compute_asymp_confidence_interval()} inverts the rank-sum
+  test directly and does not go through this derived SE at all.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleWilcox$compute_wald_confidence_interval(alpha = 0.05)}
@@ -446,10 +422,12 @@ Must be a positive integer. Default \code{50L}.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The same unnamed length-2 numeric vector as \code{compute_asymp_confidence_interval()}:
+  the lower and upper bounds, both \code{NA_real_} when the interval cannot be computed.
   }
 }
 
@@ -457,6 +435,16 @@ Must be a positive integer. Default \code{50L}.}
 \if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_jackknife_estimate"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_jackknife_estimate}{}}}
 \subsection{\code{InferenceAllSimpleWilcox$compute_jackknife_estimate()}}{
+  Reports the jackknife point-estimate as explicitly
+  non-estimable for this Hodges-Lehmann estimator, rather than computing
+  a leave-one-out jackknife: the median-of-pairwise-differences
+  functional is not smooth enough for the delete-1 jackknife's
+  linear-approximation machinery to be reliable. This method exists
+  purely to record that unavailability (via
+  \code{private$cache_nonestimable_estimate()}) rather than silently
+  returning a misleading number; see
+  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
+  jackknife contract this method participates in.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleWilcox$compute_jackknife_estimate(unit = "auto")}
@@ -466,12 +454,13 @@ Must be a positive integer. Default \code{50L}.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Always \code{NA_real_}: this class does not support the jackknife estimate.
+  Calling it signals a warning of class \code{edi_unsupported_procedure} (reason
+  \code{"wilcox_hl_jackknife_not_supported"}) and leaves the fitted estimate untouched.
   }
 }
 
@@ -479,6 +468,12 @@ Must be a positive integer. Default \code{50L}.}
 \if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_jackknife_bias_estimate"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_jackknife_bias_estimate}{}}}
 \subsection{\code{InferenceAllSimpleWilcox$compute_jackknife_bias_estimate()}}{
+  Reports the jackknife bias-correction estimate as
+  non-estimable for this simple Wilcoxon estimator, for the same reason
+  as \code{$compute_jackknife_estimate()} (the Hodges-Lehmann functional
+  is not smooth enough for the delete-1 jackknife); see
+  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
+  jackknife contract.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleWilcox$compute_jackknife_bias_estimate(unit = "auto")}
@@ -488,12 +483,13 @@ Must be a positive integer. Default \code{50L}.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Always \code{NA_real_}: this class does not support the jackknife bias estimate.
+  Calling it signals a warning of class \code{edi_unsupported_procedure} (reason
+  \code{"wilcox_hl_jackknife_not_supported"}) and leaves the fitted estimate untouched.
   }
 }
 
@@ -501,6 +497,11 @@ Must be a positive integer. Default \code{50L}.}
 \if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_jackknife_std_error"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_jackknife_std_error}{}}}
 \subsection{\code{InferenceAllSimpleWilcox$compute_jackknife_std_error()}}{
+  Reports the jackknife standard error as non-estimable for
+  this simple Wilcoxon estimator, for the same reason as
+  \code{$compute_jackknife_estimate()}; see
+  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
+  jackknife contract.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleWilcox$compute_jackknife_std_error(unit = "auto")}
@@ -510,12 +511,13 @@ Must be a positive integer. Default \code{50L}.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Always \code{NA_real_}: this class does not support the jackknife standard error.
+  Calling it signals a warning of class \code{edi_unsupported_procedure} (reason
+  \code{"wilcox_hl_jackknife_not_supported"}) and leaves the fitted estimate untouched.
   }
 }
 
@@ -523,6 +525,9 @@ Must be a positive integer. Default \code{50L}.}
 \if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_jackknife_wald_two_sided_pval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_jackknife_wald_two_sided_pval}{}}}
 \subsection{\code{InferenceAllSimpleWilcox$compute_jackknife_wald_two_sided_pval()}}{
+  Reports the jackknife-Wald p-value as non-estimable here,
+  for the same reason as \code{$compute_jackknife_estimate()}; see
+  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleWilcox$compute_jackknife_wald_two_sided_pval(
@@ -534,16 +539,15 @@ Must be a positive integer. Default \code{50L}.}
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{delta}}{Null treatment effect. Default 0.}
-      \item{\code{delta}}{Null treatment effect. Default 0.}
       \item{\code{delta}}{Null treatment-effect value. Default 0.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
       \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Always \code{NA_real_}: this class does not support the jackknife Wald p-value.
+  Calling it signals a warning of class \code{edi_unsupported_procedure} (reason
+  \code{"wilcox_hl_jackknife_not_supported"}) and leaves the fitted estimate untouched.
   }
 }
 
@@ -551,6 +555,10 @@ Must be a positive integer. Default \code{50L}.}
 \if{html}{\out{<a id="method-InferenceAllSimpleWilcox-compute_jackknife_wald_confidence_interval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceAllSimpleWilcox-compute_jackknife_wald_confidence_interval}{}}}
 \subsection{\code{InferenceAllSimpleWilcox$compute_jackknife_wald_confidence_interval()}}{
+  Reports the jackknife-Wald confidence interval as
+  non-estimable here, for the same reason as
+  \code{$compute_jackknife_estimate()}; see
+  \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleWilcox$compute_jackknife_wald_confidence_interval(
@@ -563,15 +571,14 @@ Must be a positive integer. Default \code{50L}.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{alpha}}{Significance level. Default 0.05.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
-      \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
       \item{\code{unit}}{Deletion unit. Default \code{"auto"}.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Always \code{c(NA_real_, NA_real_)} (unnamed): this class does not support the
+  jackknife-Wald interval. Calling it signals a warning of class \code{edi_unsupported_procedure}
+  (reason \code{"wilcox_hl_jackknife_not_supported"}).
   }
 }
 

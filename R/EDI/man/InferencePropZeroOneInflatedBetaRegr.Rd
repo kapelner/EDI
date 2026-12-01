@@ -376,6 +376,11 @@ paths.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment-effect point estimate, a numeric scalar on this class's estimand
+  scale (see Details), or \code{NA_real_} when it cannot be estimated. The value is
+  cached on the object for the other inference methods.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -407,6 +412,12 @@ targets \code{1 - alpha} coverage.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -428,6 +439,11 @@ targets \code{1 - alpha} coverage.}
 (conditional log-odds-ratio, or marginal mean difference).}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
   }
 }
 
@@ -478,6 +494,12 @@ targets \code{1 - alpha} coverage.}
       \item{\code{estimate_only}}{If TRUE, skip variance calculations.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The reweighted treatment effect, a numeric scalar: the interior-row beta-regression
+  log-odds-ratio under the default conditional estimand, or the g-computation marginal mean difference
+  under \code{estimand = "marginal_mean_diff"}. \code{NA_real_} when there are no interior rows
+  (\eqn{0 < y < 1}) or every fit fails. No standard error is computed.
   }
 }
 

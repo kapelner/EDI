@@ -132,6 +132,8 @@ InferenceOrdinalPairedSignTest = define_inference_class("InferenceOrdinalPairedS
 		#'   \code{harden = FALSE}).
 		#' @param estimate_only If TRUE, skip the standard-error computation and
 		#'   cache only the point estimate.
+		#' @return A numeric scalar \eqn{\hat\beta_T = \hat p - 0.5} in \eqn{[-0.5, 0.5]}: \code{0} when every pair is tied (with \code{harden = TRUE}), or \code{NA_real_}
+		#'   when there are no usable matched pairs (or all pairs are tied and \code{harden = FALSE}). The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -152,6 +154,8 @@ InferenceOrdinalPairedSignTest = define_inference_class("InferenceOrdinalPairedS
 		#'   bootstrap weights.
 		#' @param estimate_only If \code{TRUE}, compute only the weighted point
 		#'   estimate.
+		#' @return The weighted \eqn{\hat\beta_T = \hat p^{(w)} - 0.5}, a numeric scalar in \eqn{[-0.5, 0.5]} (\code{0} when no pair casts an untied weighted vote),
+		#'   or \code{NA_real_} when the design has no matched pairs. The standard error is left \code{NA}.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
 			m_vec = private$m
@@ -205,6 +209,7 @@ InferenceOrdinalPairedSignTest = define_inference_class("InferenceOrdinalPairedS
 		#'   cached.
 		#' @param  alpha  				Two-sided miscoverage rate; the returned interval
 		#'   targets \code{1 - alpha} coverage.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			private$shared()
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
@@ -217,6 +222,8 @@ InferenceOrdinalPairedSignTest = define_inference_class("InferenceOrdinalPairedS
 		#'   test's null is fixed at no directional preference; a non-zero
 		#'   \code{delta} throws).
 		#' @param  delta  				The null value for \eqn{\beta_T}; must be \code{0}.
+		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for \eqn{H_0: \theta = 0.5}, or \code{NA_real_} when the test cannot be computed.
+		#'   A non-zero \code{delta} raises an error when assertions are on.
 		compute_asymp_two_sided_pval = function(delta = 0){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)

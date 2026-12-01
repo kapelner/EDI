@@ -289,10 +289,17 @@ NULL
 
 #' @R6method InferenceAllSimpleMeanDiffPooledVar$compute_asymp_confidence_interval
 #' @template simple-mean-diff-pooled-var-asymp-confidence-interval
+#' @return A named numeric vector of length 2, the lower and upper bounds of the pooled-variance
+#'   \eqn{1 - \alpha} Student-t confidence interval for the difference in means (names are the
+#'   percentiles, e.g. \code{\"2.5\%\"} and \code{\"97.5\%\"}). Both bounds are \code{NA} (with a
+#'   warning) when an arm has fewer than 2 observations or the pooled standard error is not positive.
 NULL
 
 #' @R6method InferenceAllSimpleMeanDiffPooledVar$compute_asymp_two_sided_pval
 #' @template simple-mean-diff-pooled-var-asymp-two-sided-pval
+#' @return A numeric scalar two-sided pooled-variance t-test p-value in \eqn{[0, 1]} for the null that
+#'   the difference in means equals \code{delta}, or \code{NA_real_} (with a warning) when the
+#'   pooled standard error cannot be computed.
 NULL
 
 #' @R6method InferenceAllSimpleMeanDiffPooledVar$compute_estimate_with_bootstrap_weights
@@ -303,4 +310,8 @@ NULL
 #'   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
 #' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 #' @param estimate_only If TRUE, skip variance calculations.
+#' @return The weighted difference in arm means (treated minus control), a numeric scalar, or
+#'   \code{NA_real_} when no row has a finite positive weight and a finite response or either
+#'   arm's total weight is not positive. The pooled-variance standard error and degrees of
+#'   freedom are cached for the studentized methods unless \code{estimate_only = TRUE}.
 NULL

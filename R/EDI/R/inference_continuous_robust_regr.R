@@ -86,6 +86,9 @@ InferenceContinRobustRegr = define_inference_class(
 		#'   covariate columns are dropped before fitting via
 		#'   \code{private$fit_with_hardened_qr_column_dropping()}.
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#' @return The robust-regression treatment coefficient, a numeric scalar on the response's natural
+		#'   scale, or \code{NA_real_} (with a warning) when no usable robust fit was found. The value is
+		#'   cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			if (identical(private$cached_values$nonestimable_reason, "robust_regression_fit_unavailable")) {
@@ -112,6 +115,7 @@ InferenceContinRobustRegr = define_inference_class(
 		#'   path it always uses internally.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = as.numeric(private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights))
 			X_fit = private$build_design_matrix()
@@ -180,6 +184,7 @@ InferenceContinRobustRegr = define_inference_class(
 		#'   asymptotic confidence-interval contract this delegates to.
 		#' @param alpha The confidence level in the computed confidence
 		#'   interval is 1 - \code{alpha}. The default is 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			edi_asymp_ci_from_shared_s_and_df(private, alpha)
 		},
@@ -190,6 +195,7 @@ InferenceContinRobustRegr = define_inference_class(
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
 		#'   asymptotic two-sided p-value contract this delegates to.
 		#' @param delta The null difference to test against. Default is zero.
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		}

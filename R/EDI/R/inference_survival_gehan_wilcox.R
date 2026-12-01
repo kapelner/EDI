@@ -112,6 +112,10 @@ InferenceSurvivalGehanWilcox = define_inference_class(
 		#'   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @return The Peto-Prentice weighted martingale-residual mean difference refit under
+		#'   \code{subject_or_block_weights}, a numeric scalar on the same scale as
+		#'   \code{compute_estimate()}. The cached standard error is reset to \code{NA}. Raises an error
+		#'   for left- or interval-censored data, which the weighted fit does not support.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			if (isTRUE(private$has_general_censoring)) {
 				stop(
@@ -224,6 +228,8 @@ InferenceSurvivalGehanWilcox = define_inference_class(
 		#' @param  pval_epsilon  Unused.
 		#' @param  show_progress  Unused.
 		#' @param ci_search_control Unused.
+		#' @return Does not return; always raises an error, because randomization confidence intervals are not
+		#'   supported for this class.
 		compute_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
 			stop("Randomization confidence intervals are not supported for InferenceSurvivalGehanWilcox due to inconsistent estimator units on the Peto-Prentice score scale.")
 		}

@@ -56,6 +56,17 @@
 #'   \code{\link[EDI:InferenceOrdinalPropOddsRegr]{InferenceOrdinalPropOddsRegr}}).
 #' @inheritSection InferenceContinOLS Blocking designs
 #' @eval rd_small_sample_section("InferenceOrdinalPartialProportionalOddsRegr")
+#' @examples
+#' \donttest{
+#' set.seed(1)
+#' seq_des = DesignSeqOneByOneBernoulli$new(n = 30, response_type = 'ordinal')
+#' for (i in 1:30) {
+#'   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
+#' }
+#' seq_des$add_all_subject_responses(sample(1:4, 30, replace = TRUE))
+#' inf = InferenceOrdinalPartialProportionalOddsRegr$new(seq_des)
+#' inf$compute_estimate()
+#' }
 #' @export
 InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 	classname = "InferenceOrdinalPartialProportionalOddsRegr",
@@ -136,6 +147,7 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 		#'   bootstrap weights.
 		#' @param estimate_only Present for interface parity; this method never
 		#'   computes variance components regardless of its value.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			if (weights_are_effectively_constant(row_weights)) {
