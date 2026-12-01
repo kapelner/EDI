@@ -144,6 +144,7 @@ Its other resampling methods are unaffected.
 \if{html}{\out{<a id="method-InferenceSurvivalGLMMWeibullFrailtyNormalIVWC-approximate_randomization_distribution_beta_hat_T"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceSurvivalGLMMWeibullFrailtyNormalIVWC-approximate_randomization_distribution_beta_hat_T}{}}}
 \subsection{\code{InferenceSurvivalGLMMWeibullFrailtyNormalIVWC$approximate_randomization_distribution_beta_hat_T()}}{
+  Computes the randomization distribution of the treatment effect estimate under the sharp null.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceSurvivalGLMMWeibullFrailtyNormalIVWC$approximate_randomization_distribution_beta_hat_T(
@@ -161,7 +162,6 @@ Its other resampling methods are unaffected.
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
-      \item{\code{delta}}{The null difference to test against. Default is 0.}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
       \item{\code{show_progress}}{Show progress bar. Default TRUE.}
@@ -173,6 +173,15 @@ values. Runs serially. Default \code{FALSE}.}
       \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    When \code{debug = FALSE} (default), a numeric vector of length \code{r} with one treatment-
+  effect estimate per randomization draw on this class's estimand scale; draws whose estimate
+  cannot be computed are \code{NA}. When \code{debug = TRUE}, a list with: \code{values},
+  \code{errors} (list of character vectors, one per iteration), \code{warnings} (list of
+  character vectors, one per iteration), \code{num_errors}, \code{num_warnings},
+  \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
+  \code{prop_illegal_values}.
   }
 }
 
@@ -358,9 +367,6 @@ confidence interval is 1 - \code{alpha}. The default is 0.05.}
   Compute the Weibull-frailty asymptotic p-value for the
   treatment effect using the fitted parametric survival likelihood. See
   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-
-
-  Computes the randomization distribution of the treatment effect estimate under the sharp null.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceSurvivalGLMMWeibullFrailtyNormalIVWC$compute_asymp_two_sided_pval(
@@ -372,16 +378,6 @@ confidence interval is 1 - \code{alpha}. The default is 0.05.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{delta}}{The null difference to test against. Default is 0.}
-      \item{\code{delta}}{The null difference. Default 0.}
-      \item{\code{r}}{Number of randomization vectors. Default 501.}
-      \item{\code{transform_responses}}{Type of transformation. Default "none".}
-      \item{\code{show_progress}}{Show progress bar. Default TRUE.}
-      \item{\code{permutations}}{Pre-computed permutations. Default NULL.}
-      \item{\code{debug}}{If \code{TRUE}, return a list with the distribution values and
-per-iteration diagnostics including error messages, warning messages, counts of each,
-and summary proportions for iterations with errors, warnings, and illegal (non-finite)
-values. Runs serially. Default \code{FALSE}.}
-      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
     }
     \if{html}{\out{</div>}}
   }

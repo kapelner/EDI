@@ -325,6 +325,7 @@ Comparable Python API:
 \if{html}{\out{<a id="method-InferenceSurvivalWeibullRegr-approximate_randomization_distribution_beta_hat_T"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceSurvivalWeibullRegr-approximate_randomization_distribution_beta_hat_T}{}}}
 \subsection{\code{InferenceSurvivalWeibullRegr$approximate_randomization_distribution_beta_hat_T()}}{
+  Computes the randomization distribution of the treatment effect estimate under the sharp null.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceSurvivalWeibullRegr$approximate_randomization_distribution_beta_hat_T(
@@ -341,28 +342,27 @@ Comparable Python API:
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{r}}{Number of randomization replicates.}
       \item{\code{r}}{Number of randomization vectors. Default 501.}
-      \item{\code{delta}}{Log-time-ratio value under the null hypothesis.}
-      \item{\code{delta}}{Null treatment effect value.}
-      \item{\code{delta}}{Null treatment effect value.}
-      \item{\code{delta}}{Null treatment effect shift.}
       \item{\code{delta}}{The null difference. Default 0.}
-      \item{\code{transform_responses}}{Response transform used for the randomization statistic.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
-      \item{\code{show_progress}}{Whether to print a progress bar.}
-      \item{\code{show_progress}}{Whether to print a progress bar.}
       \item{\code{show_progress}}{Show progress bar. Default TRUE.}
-      \item{\code{permutations}}{Optional pre-generated permutation matrix.}
       \item{\code{permutations}}{Pre-computed permutations. Default NULL.}
       \item{\code{debug}}{If \code{TRUE}, return a list with the distribution values and
 per-iteration diagnostics including error messages, warning messages, counts of each,
 and summary proportions for iterations with errors, warnings, and illegal (non-finite)
 values. Runs serially. Default \code{FALSE}.}
-      \item{\code{zero_one_logit_clamp}}{Clamp used for logit-transformed responses.}
       \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    When \code{debug = FALSE} (default), a numeric vector of length \code{r} with one treatment-
+  effect estimate per randomization draw on this class's estimand scale; draws whose estimate
+  cannot be computed are \code{NA}. When \code{debug = TRUE}, a list with: \code{values},
+  \code{errors} (list of character vectors, one per iteration), \code{warnings} (list of
+  character vectors, one per iteration), \code{num_errors}, \code{num_warnings},
+  \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
+  \code{prop_illegal_values}.
   }
 }
 
@@ -610,9 +610,6 @@ finite when \code{na.rm = TRUE}. Default 0.95. See
   data a nonzero null shift (\code{delta != 0}) rescales the treated
   subjects' censoring bounds \code{y_L} and \code{y_R} by
   \eqn{e^{\delta}}{exp(delta)}, as it rescales exact times.
-
-
-  Computes the randomization distribution of the treatment effect estimate under the sharp null.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceSurvivalWeibullRegr$compute_rand_two_sided_pval(
@@ -631,26 +628,16 @@ finite when \code{na.rm = TRUE}. Default 0.95. See
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{r}}{Number of randomization replicates.}
-      \item{\code{r}}{Number of randomization vectors. Default 501.}
       \item{\code{delta}}{Null treatment effect shift.}
-      \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{transform_responses}}{Response transform used for the randomization statistic.}
-      \item{\code{transform_responses}}{Type of transformation. Default "none".}
       \item{\code{na.rm}}{Drop non-finite draws. They are always dropped (\code{na.rm = FALSE} does not keep
 them); at least \eqn{\max(10, \lfloor r/10 \rfloor)}{max(10, floor(r/10))} finite draws are
 required, otherwise \code{NA}. See \code{InferenceRand$compute_rand_two_sided_pval()}.}
       \item{\code{show_progress}}{Whether to print a progress bar.}
-      \item{\code{show_progress}}{Show progress bar. Default TRUE.}
       \item{\code{permutations}}{Optional pre-generated permutation matrix.}
-      \item{\code{permutations}}{Pre-computed permutations. Default NULL.}
       \item{\code{zero_one_logit_clamp}}{Clamp used for logit-transformed responses.}
-      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
       \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"};
 see \code{InferenceRand$compute_rand_two_sided_pval()}.}
-      \item{\code{debug}}{If \code{TRUE}, return a list with the distribution values and
-per-iteration diagnostics including error messages, warning messages, counts of each,
-and summary proportions for iterations with errors, warnings, and illegal (non-finite)
-values. Runs serially. Default \code{FALSE}.}
     }
     \if{html}{\out{</div>}}
   }

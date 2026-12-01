@@ -243,6 +243,7 @@ inf$compute_estimate()
 \if{html}{\out{<a id="method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-approximate_randomization_distribution_beta_hat_T"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-approximate_randomization_distribution_beta_hat_T}{}}}
 \subsection{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$approximate_randomization_distribution_beta_hat_T()}}{
+  Computes the randomization distribution of the treatment effect estimate under the sharp null.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$approximate_randomization_distribution_beta_hat_T(
@@ -260,7 +261,6 @@ inf$compute_estimate()
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{r}}{Number of randomization vectors. Default 501.}
-      \item{\code{delta}}{Null treatment effect value.}
       \item{\code{delta}}{The null difference. Default 0.}
       \item{\code{transform_responses}}{Type of transformation. Default "none".}
       \item{\code{show_progress}}{Show progress bar. Default TRUE.}
@@ -272,6 +272,15 @@ values. Runs serially. Default \code{FALSE}.}
       \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    When \code{debug = FALSE} (default), a numeric vector of length \code{r} with one treatment-
+  effect estimate per randomization draw on this class's estimand scale; draws whose estimate
+  cannot be computed are \code{NA}. When \code{debug = TRUE}, a list with: \code{values},
+  \code{errors} (list of character vectors, one per iteration), \code{warnings} (list of
+  character vectors, one per iteration), \code{num_errors}, \code{num_warnings},
+  \code{prop_iterations_with_errors}, \code{prop_iterations_with_warnings}, and
+  \code{prop_illegal_values}.
   }
 }
 
@@ -486,9 +495,6 @@ standard error for studentized Bayesian-bootstrap inference.}
 \if{latex}{\out{\hypertarget{method-InferenceSurvivalGLMMWeibullFrailtyNormalOneLik-compute_asymp_two_sided_pval}{}}}
 \subsection{\code{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$compute_asymp_two_sided_pval()}}{
   Returns a 2-sided p-value for H0: beta_T = delta.
-
-
-  Computes the randomization distribution of the treatment effect estimate under the sharp null.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$compute_asymp_two_sided_pval(
@@ -500,16 +506,6 @@ standard error for studentized Bayesian-bootstrap inference.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{delta}}{Null treatment effect value.}
-      \item{\code{delta}}{The null difference. Default 0.}
-      \item{\code{r}}{Number of randomization vectors. Default 501.}
-      \item{\code{transform_responses}}{Type of transformation. Default "none".}
-      \item{\code{show_progress}}{Show progress bar. Default TRUE.}
-      \item{\code{permutations}}{Pre-computed permutations. Default NULL.}
-      \item{\code{debug}}{If \code{TRUE}, return a list with the distribution values and
-per-iteration diagnostics including error messages, warning messages, counts of each,
-and summary proportions for iterations with errors, warnings, and illegal (non-finite)
-values. Runs serially. Default \code{FALSE}.}
-      \item{\code{zero_one_logit_clamp}}{The clamping amount for exact 0 and 1 values when logging}
     }
     \if{html}{\out{</div>}}
   }
