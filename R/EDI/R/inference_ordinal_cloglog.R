@@ -169,7 +169,7 @@ InferenceOrdinalCloglogRegr = R6::R6Class("InferenceOrdinalCloglogRegr",
 		# and compute_param_bootstrap_pval(delta) tested -delta (v1.0.7-TODO-216).
 		# Every caller indexes the treatment column, so negating here is enough.
 		extract_param_bootstrap_estimate_coef = function(fit, j, field = NULL){
-			-InferenceExtParamBootstrapEstimate$private$extract_param_bootstrap_estimate_coef(fit, j, field = field)
+			-edi_extract_param_bootstrap_coef(fit, j, field = field)
 		},
 		supports_likelihood_tests = function(){
 			TRUE
@@ -432,6 +432,7 @@ InferenceOrdinalCloglogRegr = define_inference_class(
 			"supports_fisher_information",
 			"supports_lik_ratio_param_bootstrap",
 			"simulate_under_lik_null",
+			"extract_param_bootstrap_estimate_coef",
 			"generate_mod"
 		)
 	)

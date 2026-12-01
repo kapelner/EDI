@@ -77,9 +77,11 @@ test_that("R wrappers use the shared typed standard-error rejection", {
 	if (!dir.exists(r_dir)) skip("R source tree is unavailable")
 	read_r = function(name) paste(readLines(file.path(r_dir, name), warn = FALSE), collapse = "\n")
 
+	# A fit may name its own reason (se_na_reason, DECISION-v1.0.7-TODO-188b); the shared
+	# rejection still falls back to model_standard_error_unavailable.
 	expect_match(
 		read_r("inference_all_abstract_asymp_lik_std_mod_cache.R"),
-		'cache_nonestimable_se("model_standard_error_unavailable")', fixed = TRUE
+		'cache_nonestimable_se(model_output$se_na_reason %||% "model_standard_error_unavailable")', fixed = TRUE
 	)
 	# The zero-inflated and hurdle classes share this rejection through their common parent.
 	for (name in "inference_count_zero_augmented_poisson_abstract.R") {

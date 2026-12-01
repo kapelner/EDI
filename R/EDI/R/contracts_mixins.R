@@ -1651,6 +1651,7 @@ EDI_COMPONENT_SPECS = list(
 					"supports_likelihood_tests",
 					"supports_fisher_information",
 					"simulate_under_lik_null",
+					"extract_param_bootstrap_estimate_coef",
 					"get_likelihood_test_spec",
 					"generate_mod",
 					"build_design_matrix",
