@@ -4971,6 +4971,13 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     treat the HL shift on discrete responses once the CI is fixed).
   - Accepted rows: 474 coverage rows in `R/package_tests/calibration/calibration_study_accepted.csv` cite this TODO (level =
     the worse of the screening and confirmation values - 3 SE).
+  - Pre-push sign check (2026-12-02, agent): the part (a) step interval is closed at lattice points the class's own
+    test rejects. Ordinal large-effect replicate (Fixed:Bernoulli, prob_T 0.5 and 0.2, both formulas): HL estimate 1,
+    CI `[0, 1]`, but p at 0 is 4.5e-06 (1.1e-05 at prob_T 0.2) and p at 1 is 0.047 (0.054). The test accepts only the
+    open step (0, 1), so no closed interval can both contain the estimate and leave out every rejected point; stats'
+    `[2e-05, 0.99997]` passed the sign check only because it left out the estimate. The four `sign` rows are listed in
+    `R/package_tests/calibration/prepush_calibration_known_failures.csv` citing this TODO; delete them when (b) settles
+    how lattice endpoints are reported.
   - Done when: on tied data every Wilcox CI contains its HL estimate and has lower <= upper (regression test on an ordinal
     fixture), the study's handling of the discrete-response truth is decided and implemented, and the next campaign's
     Wilcox count / ordinal coverage cells pass; then prune the accepted rows.

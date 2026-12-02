@@ -1,1 +1,5 @@
-"response_type","inference_class","method","formula","check","reason"
+"response_type","prob_T","inference_class","method","formula","check","reason"
+"ordinal","0.5","InferenceAllSimpleWilcox","wald","~1","sign","v1.0.7-TODO-218: step CI [0, 1] is closed at lattice point 0 where the test itself rejects (p 4.5e-06); inherent to closing the open acceptance step (0, 1)"
+"ordinal","0.5","InferenceAllSimpleWilcox","wald","~.","sign","v1.0.7-TODO-218: step CI [0, 1] is closed at lattice point 0 where the test itself rejects (p 4.5e-06); inherent to closing the open acceptance step (0, 1)"
+"ordinal","0.2","InferenceAllSimpleWilcox","wald","~1","sign","v1.0.7-TODO-218: step CI [0, 1] is closed at lattice point 0 where the test itself rejects (p 4.5e-06); inherent to closing the open acceptance step (0, 1)"
+"ordinal","0.2","InferenceAllSimpleWilcox","wald","~.","sign","v1.0.7-TODO-218: step CI [0, 1] is closed at lattice point 0 where the test itself rejects (p 4.5e-06); inherent to closing the open acceptance step (0, 1)"
