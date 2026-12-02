@@ -30,7 +30,7 @@ exact_test_public = list(
 			}
 			exact_type = private$resolve_exact_type(type)
 			exact_args = private$normalize_exact_inference_args(exact_type, args_for_type = args_for_type)
-			private$compute_exact_confidence_interval_by_type(exact_type, alpha, exact_args)
+			edi_name_ci(private$compute_exact_confidence_interval_by_type(exact_type, alpha, exact_args), alpha)
 		},
 		#' @description Computes an exact two-sided p-value for the requested exact method.
 		#' @param delta            Null treatment effect on the log-odds-ratio scale.

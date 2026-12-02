@@ -256,8 +256,8 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
 			}
-			if (edi_testing_type_refuse(private, "score")) return(edi_testing_type_unsupported_na(self, private, "score", 2L))
-			private$compute_score_confidence_interval_impl(alpha)
+			if (edi_testing_type_refuse(private, "score")) return(edi_name_ci(edi_testing_type_unsupported_na(self, private, "score", 2L), alpha))
+			edi_name_ci(private$compute_score_confidence_interval_impl(alpha), alpha)
 		},
 
 		#' @description Computes the likelihood-ratio two-sided p-value regardless of
@@ -282,8 +282,8 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
 			}
-			if (edi_testing_type_refuse(private, "lik_ratio")) return(edi_testing_type_unsupported_na(self, private, "lik_ratio", 2L))
-			private$compute_lik_ratio_confidence_interval_impl(alpha)
+			if (edi_testing_type_refuse(private, "lik_ratio")) return(edi_name_ci(edi_testing_type_unsupported_na(self, private, "lik_ratio", 2L), alpha))
+			edi_name_ci(private$compute_lik_ratio_confidence_interval_impl(alpha), alpha)
 		},
 
 		#' @description Computes the approximate (Monte-Carlo) Bartlett-corrected likelihood-ratio
@@ -334,9 +334,9 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
 			}
 			if (edi_bartlett_refuse_up_front(private, "lik_ratio_bartlett_approx")) {
-				return(edi_bartlett_unsupported_na(self, private, "lik_ratio_bartlett_approx", 2L))
+				return(edi_name_ci(edi_bartlett_unsupported_na(self, private, "lik_ratio_bartlett_approx", 2L), alpha))
 			}
-			private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha, B = B)
+			edi_name_ci(private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha, B = B), alpha)
 		},
 
 		#' @description Computes the exact (closed-form analytic) Bartlett-corrected
@@ -371,9 +371,9 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
 			}
 			if (edi_bartlett_refuse_up_front(private, "lik_ratio_bartlett_exact")) {
-				return(edi_bartlett_unsupported_na(self, private, "lik_ratio_bartlett_exact", 2L))
+				return(edi_name_ci(edi_bartlett_unsupported_na(self, private, "lik_ratio_bartlett_exact", 2L), alpha))
 			}
-			private$compute_lik_ratio_bartlett_exact_confidence_interval_impl(alpha)
+			edi_name_ci(private$compute_lik_ratio_bartlett_exact_confidence_interval_impl(alpha), alpha)
 		},
 
 		#' @description Computes "the best available" Bartlett-corrected likelihood-ratio
@@ -442,8 +442,8 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
 			}
-			if (edi_testing_type_refuse(private, "gradient")) return(edi_testing_type_unsupported_na(self, private, "gradient", 2L))
-			private$compute_gradient_confidence_interval_impl(alpha)
+			if (edi_testing_type_refuse(private, "gradient")) return(edi_name_ci(edi_testing_type_unsupported_na(self, private, "gradient", 2L), alpha))
+			edi_name_ci(private$compute_gradient_confidence_interval_impl(alpha), alpha)
 		}
 	),
 	private = c(InferenceExtCIInversion$private, InferenceExtInformationMatrix$private, InferenceExtLikelihoodTestMemoization$private, list(

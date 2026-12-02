@@ -456,8 +456,9 @@ difference (add the unpooled SE to it; O(n) per draw), the reusable worker for m
 non-finite or zero follow the BRT studentized rules (`na.rm`, the classed NA reason, the warning once per call).
 
 The sequential Monte Carlo early-stop path and the Phipson–Smyth `(1 + b)/(1 + n)` rule apply unchanged to `T_b`.
-Cache keys for the randomization distribution must include `statistic`, so a studentized and a raw distribution
-never share a cache entry (same failure family as the stale worker cache bugs of v1.0.5).
+Cache keys for the randomization distribution must include `statistic`, and for the studentized statistic also
+`se_type` (it can change at will through `set_se_type()`, HC plan design point 1), so a studentized and a raw
+distribution, or two studentized ones with different SE types, never share a cache entry (same failure family as the stale worker cache bugs of v1.0.5).
 
 ### 4. Confidence intervals
 
@@ -489,6 +490,16 @@ failure as a bug and a small-n weak-null miss as a documented threshold.
    `permutations`) to the bit, for supplied permutations.
 5. **CI:** the studentized interval covers the average effect at ≥ nominal (minus MC error) in test 3's setting;
    the raw interval does not. The quadratic-SE shortcut equals fresh draws for the mean difference.
+   **Shape of p(δ)** (added 2026-12-02): the studentized p-value has to recompute the SE at every δ, so it need
+   not be monotone on either side of the estimate, and a bisection can stop at the wrong crossing. With the draws
+   held fixed (supplied `permutations`, or one seed), evaluate p(δ) on a dense grid of 200 points spanning twice
+   the reported interval, for the mean difference, one tier-2 GLM (logit) and one tier-3 likelihood class.
+   Check that:
+   - p(δ) is unimodal: non-decreasing up to its peak and non-increasing after it, allowing one Monte Carlo step
+     (1/(1 + B)) of slack;
+   - {δ : p(δ) > α} is a single interval;
+   - the bisection endpoints agree with the grid scan to within one grid step.
+   A class that fails the unimodality check gets a grid-scan fallback for its CI and a note on its help page.
 6. **Refusal:** an out-of-scope class refuses `"studentized"` with its reason; capability lists agree with the
    registry.
 7. **Cache separation:** a raw p-value, then a studentized one, then a raw one on the same object return the
@@ -537,7 +548,13 @@ failure as a bug and a small-n weak-null miss as a documented threshold.
     (a) the *spread* weak-null DGP and (b) a constant-shift alternative of power ≈ 0.8 for the raw test at n_T = 48.
     n_min is the smallest n_T at which the studentized test has weak-null size ≤ 0.05 + 2 MC SE **and** power
     ≥ 0.9 × the raw test's. The vignette prints the resulting per-family table. A family that passes at n_T = 10
-    gets no cutoff, and the bullet drops it. If no family needs one, the bullet goes away. The output always states which statistic ran and which null it
+    gets no cutoff, and the bullet drops it. If no family needs one, the bullet goes away.
+    **Dropped draws** (added 2026-12-02): every row of the TODO-7b / TODO-7d tables also reports the share of null
+    draws dropped because the SE was non-finite or zero (§3), as the mean over simulated data sets and the
+    largest single-data-set share, for both the observed SE and the null draws. A data set whose *observed* SE
+    fails can't be studentized at all; count those separately. These columns show whether a family's small-n size
+    or power problem comes from SE failure (HC3 leverage near 1, `nid` density near 0, an empty binary arm)
+    rather than from the reference distribution. The output always states which statistic ran and which null it
     > controls.
 
     Cite Wu & Ding (2021) and Chung & Romano (2013) there; mention that `compute_estimate()` is unaffected by
@@ -546,13 +563,17 @@ failure as a bug and a small-n weak-null miss as a documented threshold.
   add a sandwich SE where a group B class lacks one, and run plan test 3 against each group's stated null; move
   classes from Check to Yes as they pass. Each help page names the null its studentized test controls.
   Also run the n_min grid of TODO-7 (n_T ∈ {10, 15, 20, 30, 48}, weak-null size and constant-shift power against
-  the raw test) for the quantile (`nid`), KM-median and binary families, and record each family's n_min.
+  the raw test) for the quantile (`nid`), KM-median and binary families, and record each family's n_min. Each
+  table row carries the dropped-draw columns of TODO-7 (mean and maximum share of null draws with a non-finite or
+  zero SE, and the count of data sets whose observed SE failed).
 - [ ] TODO-7c: §2b: settle the KK question per design (KK14 by the stratified argument; KK21 and KK21stepwise by
   theory or a weak-null size simulation with response-dependent matching weights). Run it with the cluster SE each
   KK class will use (§2d: CR2 or the pair jackknife), not a per-subject HC type.
 - [ ] TODO-7d: HC1 small-sample gate for the 16 likelihood-tier classes of §2d (HC0/HC1 only). Once v1.1.0-TODO-294
   TODO-5 lands their sandwiches, rerun the §2c harness with HC1 over the n_T grid of TODO-7's n_min rule
-  ({10, 15, 20, 30, 48}; *spread* weak null plus a constant-shift power cell), which also yields this family's n_min. A
+  ({10, 15, 20, 30, 48}; *spread* weak null plus a constant-shift power cell), which also yields this family's n_min.
+  Report the dropped-draw columns of TODO-7 in every row (mean and maximum share of null draws with a non-finite or
+  zero SE, and the count of data sets whose observed SE failed). A
   class whose size is within 0.05 + 2 MC SE switches to `"studentized"`; one that is oversized keeps `"estimate"`, and
   the owner decides whether to add a minimum-n rule for its default (raise a DECISION then, with the numbers).
 - [ ] TODO-7e: `IncidNewcombeRiskDiff`: studentize with the unpooled Neyman SE of p̂₁ − p̂₀ (the `IncidWald` SE),

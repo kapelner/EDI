@@ -88,6 +88,7 @@ including the legacy IVWC and internal custom classes):
 - `hc_types_supported`: the HC types it can report today, at most the one hard-wired type;
 - `hc_types_applicable` and `cr_types_applicable`: what this plan will offer;
 - `hc_note`: why.
+- `se_type_default` (added by TODO-10): what `se_type = NULL` resolves to, following DECISION-v1.1.0-TODO-294.
 
 The registry is the source of truth; this table summarizes it.
 `R/EDI/tests/testthat/test-inference-robust-se-properties-registry.R` pins coverage and the vocabularies, and checks
@@ -133,6 +134,19 @@ sandwich reduces to CR0/CR1 on that GLM.
      and, on cluster designs, `"CR0"` to `"CR3"`.
    - A type the class's tier does not support errors with the tier's reason, not a silent fallback.
    - `get_se_type()` reports the type in force, and the result/print method shows it.
+   - `set_se_type(se_type)` (owner request 2026-12-02) changes it at will on an existing object, with the same
+     validation as the constructor; `NULL` goes back to the registry's `se_type_default` (TODO-10). It returns
+     `invisible(self)`, so calls chain. It follows the `set_likelihood_test_variance()` pattern
+     (`inference_all_abstract_asymp_lik.R:180`): validate first, so a refused type leaves the object unchanged;
+     do nothing if the type is unchanged; otherwise switch and invalidate what depends on the SE.
+   - Defined once on the shared base, not per class. A class whose registry entry accepts no `se_type` (the "Not
+     applicable" row) errors with its `hc_note`, the same as the constructor.
+   - **What a switch invalidates.** Only what reads the SE: the Wald SE, CI and p-value; the studentized
+     bootstrap and randomization-bootstrap pivots; the studentized randomization distribution and its inverted CI.
+     The fit, the point estimate, the raw (`"estimate"`) randomization distribution, the percentile bootstrap and
+     the LR / score / gradient tests stay cached. The resampling caches that store per-draw SEs are keyed by
+     `se_type` instead of being cleared, so switching back to a type already computed costs nothing; the same
+     key rule as `statistic` in the studentized plan §3.
 2. **One engine.** Write a C++ kernel `hc_meat_cpp(scores, resid, Xw, bread, type, cluster_ids)`. It returns the meat
    and, for the HC types, the per-unit ω; the bread stays per family.
    - Inputs: `scores` (n × p), the residuals `resid`, the (weighted) design `Xw` (X for OLS, W^½X for a GLM) and the
@@ -176,13 +190,23 @@ sandwich reduces to CR0/CR1 on that GLM.
    where HC0 was 0.09–0.105. Tier 3 classes (HC0/HC1 only) run HC1 at n_T = 24 and 48: this is the studentized
    plan's TODO-7d gate.
 6. **Python parity** for the classes exposed there.
+7. **Switching** (`set_se_type()`): on OLS, a logit GLM, a tier-3 likelihood and a KK class,
+   - `set_se_type(t)` after construction gives the same SE, CI and p-values as constructing with `se_type = t`, for
+     every type the class accepts;
+   - switching away and back returns bit-identical results, and the second switch back reuses the cached
+     per-draw SEs (no new draws, checked with a draw counter);
+   - the point estimate, the raw randomization p-value and the LR test p-value are unchanged by a switch and not
+     recomputed;
+   - a refused type errors and leaves `get_se_type()` and every cached result as before;
+   - `set_se_type(NULL)` restores `se_type_default`.
 
 ## TODOs
 
 - [ ] TODO-1: Verify the HC4/HC4m/HC5 formulas against `sandwich`, and settle the four "Check" classes (the
   registry fields exist since 2026-12-01; their notes say "Check in v1.1.0-TODO-294 TODO-1").
 - [ ] TODO-2: Tier 1: the `hc_meat_cpp` engine, extracted from the Lin/KK OLS HC2 code without changing behaviour
-  (golden test). `se_type` on OLS, LPM / risk difference and the two simple mean-difference classes. Tests 1–3.
+  (golden test). `se_type` on OLS, LPM / risk difference and the two simple mean-difference classes, together with
+  `set_se_type()` / `get_se_type()` on the shared base (later tiers inherit them). Tests 1–3 and 7.
   (Absorbs the old plan's TODO-1 to TODO-3.)
 - [ ] TODO-3: Cluster types CR0–CR3 for tier 1, built on per-cluster leverage blocks H_gg (not the diagonal).
   Generalize `cluster_robust_cr2_variance()` (OLS / Lin), which already does the block eigendecomposition and the
@@ -200,11 +224,23 @@ sandwich reduces to CR0/CR1 on that GLM.
   Test 5. Then update `studentized_randomization_test_weak_null.md` §2c, moving each class from "Yes after an SE fix"
   to "Yes".
 - [ ] TODO-8 (optional): `df_type = "bell_mccaffrey"` for HC2 / CR2 on tier 1.
-- [ ] TODO-9: Docs. Roxygen for `se_type` on every class, with its tier and the refused types. A short "Which robust
+- [ ] TODO-9: Docs. Roxygen for `se_type` and `set_se_type()` on every class, with its tier and the refused types. A short "Which robust
   SE?" section in the inference vignette: HC1 is Stata's default; HC2 is unbiased under homoskedasticity and equals
   the Neyman variance; HC3 is conservative at small n; HC4/HC4m/HC5 are for high-leverage designs. NEWS entry. Python
   parity.
 - [ ] TODO-10: Apply the owner's ruling on the default `se_type` (DECISION-v1.1.0-TODO-294).
+  - Record the ruling as a new registry field, `se_type_default`, in `EDI_INFERENCE_ROBUST_SE_PROPERTIES`
+    (`robust_se_props()` gains the argument), one value per concrete class: `robust_se_current` if the owner keeps
+    today's SEs, else HC2 where `hc_types_applicable` has it, HC1 for tier 3, and the cluster type for tier 4
+    (CR2 where `cr_types_applicable` has it, else CR1). Classes with no `se_type` (not applicable) get `NA`.
+  - `se_type = NULL` resolves through this field and nowhere else. The constructor, `get_se_type()`, print/summary,
+    and the studentized randomization statistic's default (v1.1.0-TODO-289) all read it; no class hardcodes the
+    rule.
+  - The registry test pins it: every `se_type_default` is `NA` or a member of that class's `hc_types_applicable` ∪
+    `cr_types_applicable` ∪ `"classical"` / `robust_se_current`; and for a sample of classes (OLS, a logit GLM, a
+    tier-3 likelihood, a KK class), a fit with `se_type = NULL` reports the same SE as one with
+    `se_type = <se_type_default>`.
+  - Until the ruling, `se_type_default` equals `robust_se_current`, so adding the field changes no numbers.
 - [ ] TODO-11 (added 2026-12-02): Tier 4 random-effects fits. Per-cluster scores of the marginal likelihood for
   `InferenceContinKKGLMM`, `InferenceIncidKKCondLogitGLMMOneLik`, `InferenceCountKKGLMM`, `InferencePropKKGLMM`,
   `InferenceOrdinalKKGLMM`, the 4 `InferenceOrdinalKKCLMM*` and both `InferenceSurvivalGLMMWeibullFrailty*OneLik`;

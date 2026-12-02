@@ -1623,11 +1623,47 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
     1. Profile one replicate per class at n = 200 and 1000: count fits per replicate (multistart starts, retries,
        `glmmTMB` / `ordinal::clmm` fallbacks, refits for each CI endpoint and testing type) and split time between
        native fit, fallback and R orchestration. Record it here; it decides which of steps 2–5 matter.
+       - **Done 2026-12-02 (agent, installed EDI 1.0.5, `DesignSeqOneByOneKK21`, calibration helpers, r = 501; scripts in
+         the session scratch dir, not kept).** Per replicate at n = 200: Count KK GLMM 327 s, Ordinal KK GLMM 166 s,
+         KK CLMM 169 s (94–96% inside the native kernel); Prop KK GLMM 12 s, Contin KK GLMM 5 s (mostly R; not worth
+         optimizing).
+       - **Largest cost, not in steps 2–5: the Count class's jackknife SE inflation**
+         (`.inflate_kk_onelik_standard_error_with_jackknife`, `inference_count_KK_combined.R` ~L317). Every
+         `compute_estimate()` runs 1 full fit plus a leave-one-unit-out refit per unit (107 at n = 200, 505 at
+         n = 1000), each with log sigma free, so each runs the 5-start multistart. The harness builds a new object per
+         task, so it repeats in all 10 tasks: 52% of the n = 200 replicate, 98–99% of the n = 1000 Wald task (125 s
+         `~1`, 235 s `~.`, matching the campaign's 123 s). Measured on the jackknife: log sigma fixed at the full fit
+         (1 start) 10x at n = 200, 4.3x at n = 1000 (Wald CI moved ~6e-5); 10 nodes 4x.
+       - **Randomization draws:** Count 1 fit/draw, warm, log sigma fixed, no multistart (0.07–0.13 s). Ordinal GLMM
+         and CLMM 1 fit/draw, warm but the multistart runs every draw (Ordinal GLMM has no switch), costing as much as
+         the cold observed fit; that is 81% (Ordinal GLMM) and 98% (CLMM) of their replicates. Measured on real CLMM
+         draws: no multistart 2.0–2.6x, 10 nodes 2.4–3.1x, 20 nodes + no multistart 3.6x (n = 1000) to 4.8x (n = 200);
+         draw estimates moved <= 3e-6 and the p-value did not change. Ordinal GLMM with log sigma fixed: 3.1x but the
+         estimates move up to 0.034, so that changes the statistic (rejected); 10 nodes 2.1x at 1e-7. KK CLMM's
+         existing `rand_score` costs 0.3–0.4 s against 60–105 s for `rand`.
+       - **Node counts (cold observed fit, n = 200, 60 → 10 nodes):** Count 0.25 → 0.06 s, Ordinal GLMM 0.48 → 0.08 s,
+         CLMM 0.26 → 0.10 s. Fitted sigma was small in these replicates (log sigma -5 to -1.4); DECISION-v1.0.6-TODO-48
+         found fixed 20 nodes inaccurate at sigma 2–2.6, so fewer nodes are safe only with step 2's adaptive rule.
+       - **Fallbacks:** none in 20 replicates per class (12 for Count, including 2,578 jackknife fits); one Count
+         `glmmTMB` fallback across all profiled draws. Ordinal GLMM failed to converge 2 of 40 (no fallback, NA estimate):
+         an accuracy issue, not a speed one.
+       - **Reuse:** one object reuses its full fit across its CI and p-value. Memoization is keyed by testing type, so
+         score, LR and gradient each refit the delta = 0 restricted fit, and the score and gradient CI searches share no
+         restricted fits (~7–14% of a replicate).
+       - **Verdict, by time saved:** (new step 1a) the Count jackknife, then step 3, step 2, step 5, step 4 (nothing to
+         gain).
+    1a. (added 2026-12-02 from step 1) **Count KK GLMM jackknife:** warm-start each leave-one-out refit from the full fit
+       with a single start (no multistart), and cache the jackknife on the design so the tasks of one replicate share it
+       (or run it only when a Wald SE is requested, if score / LR / gradient / rand never use the inflated SE: check
+       first). Measured 4–10x on the jackknife; with the cache, the non-randomization Count tasks at n = 1000 go from
+       ~1,400 s to ~100 s per replicate (extrapolated).
     2. Adaptive Gauss-Hermite quadrature (`performance_profiling_and_upgrades.md` TODO-153, already the scheduled
        accuracy fix): per-group mode-centred nodes should reach the 60-node accuracy with far fewer nodes. Keep its
        `glmer(nAGQ = 25)` / `ordinal::clmm` before/after gate.
     3. Warm-start every randomization refit and restricted fit from the observed fit, and skip the variance multistart
-       there when the warm start converges (the multistart exists for the cold observed fit).
+       there when the warm start converges (the multistart exists for the cold observed fit). Step 1: the largest listed
+       lever, 2.0–2.6x per KK CLMM draw (measured, estimates unchanged); Ordinal GLMM needs a no-multistart switch in
+       `fast_ordinal_glmm_cpp` first.
     4. Bring the fallback rate down so `glmmTMB` is the exception: report it, and fix the non-convergence causes in
        the native fit rather than widening the fallback.
     5. Reuse one full and one restricted fit across Wald, score, gradient, LR and the CI-endpoint p-values within a

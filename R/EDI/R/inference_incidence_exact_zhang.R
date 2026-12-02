@@ -40,7 +40,7 @@ ExactZhangIncidenceSource = list(
 				args_for_type = args_for_type,
 				pval_epsilon = pval_epsilon
 			)
-			private$compute_exact_confidence_interval_by_type(exact_type, alpha, exact_args)
+			edi_name_ci(private$compute_exact_confidence_interval_by_type(exact_type, alpha, exact_args), alpha)
 		}
 	),
 	private = list(

@@ -416,7 +416,7 @@ InferenceCountPoisson = define_inference_class(
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
 			}
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))
-			private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha, B = B)
+			edi_name_ci(private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha, B = B), alpha)
 		},
 		#' @description Approximate (Monte-Carlo) Bartlett-corrected likelihood-ratio
 		#'   p-value: the model-only test, not combined with the design-based

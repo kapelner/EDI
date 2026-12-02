@@ -5204,7 +5204,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
 
 <a id="todo-222"></a>
 
-- [ ] TODO-222 (added 2026-12-02, agent; from v1.0.7-TODO-220's calibration confirmation): **`InferenceOrdinalKKCondAdjCatLogitRegr`:
+- [x] TODO-222 (added 2026-12-02, agent; from v1.0.7-TODO-220's calibration confirmation): **`InferenceOrdinalKKCondAdjCatLogitRegr`:
   the |beta_T| <= 10 separation guard is skipped for treatment-only fits, so `~1` (and a `~.` fit reduced to the
   treatment column) reports a diverged estimate (beta_T = +-20.54, SE ~1e4) instead of NA.**
   - Cause: `ordinal_cond_clogit_shared_multi()` (`R/EDI/R/inference_ordinal_KK_cond_logit_abstract.R`) applies
@@ -5223,6 +5223,46 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     `fit_with_hardened_qr_column_dropping()` rely on `fit_ok` for a bound that the treatment-only shortcut skips.
   - Done when: a treatment-only separated fit is NA with a reason, with a test; NEWS entry (estimates that were +-20.5
     become NA).
+  - Status 2026-12-02 (agent, uncommitted): done. R only, no C++ change.
+    - Walk (`fit_with_hardened_qr_column_dropping()`, `R/EDI/R/inference_all_abstract.R`): the no-droppable-column path
+      (`!harden || ncol <= length(required_cols)`) now calls `fit_ok` on its one fit (an error inside `fit_ok` counts as
+      not accepted; control conditions still propagate), and every path that consults `fit_ok` adds
+      `fit_accepted = TRUE / FALSE` to the returned list (absent only on the zero-column path). The returned fit is
+      unchanged on every path, so no caller changes behaviour unless it reads the flag. Chose a flag over returning
+      `NULL`: the column-dropping path has always returned its last, rejected attempt when every subset fails, and
+      callers rely on that (e.g. risk difference keeps a finite estimate, v1.0.6-TODO-197).
+    - Caller (`ordinal_cond_clogit_shared_multi()`, `inference_ordinal_KK_cond_logit_abstract.R`): refuses
+      (`ordinal_cond_clogit_fit_unavailable`) when `isFALSE(attempt$fit_accepted)`. This also covers `~ .` fits whose
+      every subset failed, which used to come back as the last (treatment-only) attempt with the same +-20.54.
+    - Callers checked (all 53 `fit_ok` closures parsed from `R/EDI/R/*.R`): none reads the new field, so none changes;
+      the one `fit_ok` with a side effect (`InferenceIncidRiskDiff`'s `finite_estimate_fallback`) only records a fallback
+      used when the fit is `NULL`, so an extra call on the treatment-only path is harmless; all `fit_ok`s already handle
+      a `NULL` fit. Classes with the same latent problem (a bound only in `fit_ok`, kept fit when rejected) are listed in
+      v1.0.7-TODO-223 (new), not changed here.
+    - Test: `R/package_tests/testthat_bulk/test-hardened-walk-fit-ok-verdict-and-separated-treatment-only-cond-adj-cat-fit-is-na.R`
+      (the flag on each path, fit_ok errors, `harden = FALSE`; a KK14 n = 24 fixture whose treatment-only clogit fit
+      is beta_T = -20.54, SE 1.3e4: now NA with the reason for `~ 1` and `~ .`; an ordinary fit unchanged). Updated:
+      `test-ordinal-cond-clogit-shared-multi-guards-reference.R` (its mock walk now returns `fit_accepted`; the
+      |beta| = 10.5 case is now non-estimable) and `test-kk-gee-predictors-df-candidates-hardening-reference.R` (asserted
+      the exact `names(attempt)`). NEWS under "Changes that alter results / Ordinal responses".
+    - Tests run (`load_all(compile = FALSE)`): the 20 bulk files mentioning the walk, KKCondAdjCat or `cond_clogit`, plus
+      3 more walk callers' tests: all pass except `test-inference-hardened-qr-column-dropping-retry-reference.R` (1 error:
+      its standalone copy of the walk cannot find `edi_reduce_preserve_cols()`, in the rank-reduction block this change
+      does not touch; neither the test nor that helper differs from HEAD) and
+      `test-dep-cens-transform-bootstrap-ci-validation-zero-exclusion-width-guard-and-wald-fallback-reference.R` (4
+      failures on CI vector names in `dep_cens_validate_bootstrap_ci()`, unrelated).
+    - Calibration, ordinal, null, fresh reps 8001:9000 (KK21) / 8001:8500 (BinaryMatch), working tree, levels from
+      `analyze_calibration_study.R`:
+
+      | cell | reps | finite | \|beta_T\| > 10 | Wald size `~1` / `~.` | Wald coverage `~1` / `~.` | rand size `~1` / `~.` |
+      |---|---|---|---|---|---|---|
+      | SeqOneByOneKK21, n = 50 | 1000 | 0.794 | 0 (was 20 of 817 at 6001:7000) | 0.0013 / 0.000 | 0.999 / 1.000 | 0.005 / 0.025 |
+      | FixedBinaryMatch, n = 50 | 500 | 0.932 | 0 (was 12 of 947) | 0.009 / 0.006 | 0.991 / 0.994 | 0.009 / 0.022 |
+
+      All pass (cap 0.10 Wald, 0.05 rand). The rand size fell (`~1` 0.020 -> 0.005 on KK21): half the diverged fits had a
+      randomization p below 0.05 (10 of 20 on KK21, 8 of 12 on BinaryMatch at 6001:7000), because +-20.54 is extreme
+      against the redraws. Without those rows the old run's rand size was 0.0075 / 0.021 (KK21 `~1` / `~.`) and 0.009 /
+      0.027 (BinaryMatch), the same as now. The finite share drops by the 2-2.5% of fits that were diverged.
 
 <a id="todo-223"></a>
 
@@ -5250,3 +5290,20 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     estimate on purpose, v1.0.6-TODO-197). Each is a change that alters results (NEWS).
   - Done when: each listed class either honours `fit_accepted` (with a test and a measured count of affected fits on the
     calibration DGP) or has a comment saying why it keeps a rejected fit.
+
+- [ ] TODO-224 (added 2026-12-02, agent, owner request; regression from v1.0.7-TODO-222, commit `e52932e9`, not pushed): **`InferenceOrdinalStereotypeLogitRegr` (and `InferenceIncidBinomialIdentityRiskDiff`) crash with "`$ operator is invalid for atomic vectors`" when they reject a fit.**
+  - Cause: v1.0.7-TODO-222 made `fit_with_hardened_qr_column_dropping()` (`R/EDI/R/inference_all_abstract.R` ~L1506) return `list(fit, X, keep, fit_accepted)`. Two callers reject a fit with `attempt$fit = NULL`:
+    - `inference_ordinal_stereotype_logit.R:572`
+    - `inference_incidence_binomial_identity.R:369`
+
+    On a list that **deletes** the `fit` element. The next `attempt$fit` then partial-matches `fit_accepted`, a logical, so `is.null(attempt$fit)` is FALSE and `attempt$fit$params` errors. Before `fit_accepted` existed, `attempt$fit` was simply NULL, and the class returned NA with a reason.
+  - Repro: the `ordinal` design in `R/EDI/tests/testthat/test-na-result-warns-on-every-call.R` (n = 12, `y` equals `w` + 1, so the fit separates). `InferenceOrdinalStereotypeLogitRegr$new(d)$compute_estimate()` errors. That test's bootstrap/randomization block fails 18 times. Also fails on `2fc15a9a`, before the v1.1.0-TODO-292 CI-name edits, so those did not cause it.
+  - Fix:
+    - set the element without deleting it (`attempt["fit"] = list(NULL)`), or keep a local `fit` variable;
+    - read it with `attempt[["fit"]]` (exact match) in both files;
+    - grep `R/EDI/R` for other `$fit = NULL` / `$fit` reads on this return value. `$` partial matching on any list that gains a longer-named field is the general hazard.
+  - Done when:
+    - the repro returns NA with the class's nonestimable reason instead of erroring;
+    - `test-na-result-warns-on-every-call.R` passes;
+    - a test rejects a fit in both classes, and checks that the result is NA and that `attempt[["fit"]]` is NULL.
+

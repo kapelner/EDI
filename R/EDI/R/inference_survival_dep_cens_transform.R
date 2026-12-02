@@ -471,7 +471,7 @@ SurvivalDepCensTransformSource = list(
 		},
 		dep_cens_validate_bootstrap_ci = function(ci, alpha = 0.05){
 			ci = as.numeric(ci)
-			if (length(ci) >= 2L && all(is.finite(ci[1:2]))) return(ci[1:2])
+			if (length(ci) >= 2L && all(is.finite(ci[1:2]))) return(edi_name_ci(ci[1:2], alpha))
 			# Do not replace a bootstrap interval because of its sign, magnitude, or
 			# relation to a Wald interval.  Those data-dependent checks suppress
 			# bootstrap rejections selectively.  Genuine numerical failure remains
