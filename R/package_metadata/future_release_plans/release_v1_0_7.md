@@ -3040,3 +3040,38 @@ Found by the 2026-11-23 sweep of the audit reports and CI runs since 2026-11-21 
   - Repro: `Rscript R/package_tests/calibration/run_calibration_study.R --response-type continuous --design 'DesignFixediBCRD@prob_T=0.2' --n 200 --effect power20 --only InferenceContinQuantileRegr --reps 1:200 --out-dir "$TMPDIR/cal_repro"`. Campaign summary: https://github.com/kapelner/EDI/blob/calibration-results/campaigns/2026-11-15-e36c7710/README.md.
   - Done when: confirmation clears the four cells (close this TODO), or the cause is found and fixed, or the owner
     accepts the cells with a reason and calibration_study_accepted.csv rows citing this TODO.
+
+<a id="todo-181"></a>
+
+- [ ] TODO-181 (added 2026-12-02, agent, owner request; found in the v1.0.5 release-cut regeneration, wave 1 at f4eb9cd2): **Comprehensive harness: a watchdog relaunch re-records earlier timeout and error rows, so results CSVs carry duplicate ids and the wave merge overstates catch-all costs about 10x.**
+  - Symptom: wave 1's merged rows (`~/edi_release_1.0.5/work/c/rows/`, 15.35 M) hold about 234,000 duplicate ids:
+    34,759 timeout rows and about 199,000 `status = "error"` / skip rows (for example "randomization tests with delta
+    nonzero not supported", "design is not Fisher-exact"); only 2 duplicated `ok` result rows. Worst call:
+    `incidence-soybean-FixediBCRD-b0.0-other` (147 watchdog relaunches, 48,885 s wall) wrote the same rep-1 timeout row
+    for one `InferenceIncidBinomialIdentityRiskDiff` method up to 136 times (5,920 timeout rows for 91 distinct keys).
+  - Cause (read from the code, not yet confirmed by a test): on every relaunch the worker resumes from its CSV, and
+    `classify_comprehensive_existing_result_rows()` (`comprehensive_result_cache_classification.R`) leaves timeout rows
+    and non-`ok` rows out of `completed_rows_cache`, so the worker reaches those calls again. A call that killed an
+    earlier worker is in the watchdog's `outcomes.rds`, and `safe_call()` replays it through `handle_timeout()` /
+    `handle_error()`, which writes another row. An error raised in-process is simply run and recorded again. So each
+    relaunch appends one more copy of every earlier such row, and copies grow with the number of relaunches. The
+    v1.0.5-TODO-204 watchdog change (the restart cap counts only relaunches without progress) lets long calls relaunch
+    far more than 100 times, which makes this worse.
+  - Impact:
+    - Final tables are not affected: `finalize_comprehensive_study.R` keeps the last row per id.
+    - `merge_comprehensive_study_wave.R` sums `duration_time_sec` over a catch-all call's rows without deduplicating,
+      so `discovered.csv`'s `sec_per_rep` is inflated: 713,160 s for one rep of BinomialIdentityRiskDiff on soybean
+      (the whole call took 48,885 s). The wave-2 planner therefore estimated 43,308 job-hours; deduplicated it is about
+      4,460. Only scheduling order and packing are affected, not which pieces run.
+    - Results files are larger, and every relaunch re-runs the in-process error calls; unverified whether a timeout
+      that was caught in-process (not a kill) is also re-run for another 120 s on each relaunch.
+  - Fix:
+    1. Merge: compute `sec_per_rep` from rows deduplicated by `id` (`!duplicated(id, fromLast = TRUE)`, as finalize does).
+    2. Harness: within one watchdog session, treat every row already in the CSV as completed on relaunch (for example,
+       when `COMPREHENSIVE_ATTEMPT_MANIFEST_RESUME=1`, cache timeout and error rows too), or have `record_result()` skip
+       an id already written with the same outcome. A fresh invocation keeps today's retry of timeout and error rows.
+    3. Test: a fake worker under `run_comprehensive_tests_watchdog()` that is killed on several calls in turn writes
+       exactly one row per id.
+  - Not applied during the v1.0.5 release cut: main is frozen, and fixing it would mean another re-freeze. Waves 2+ of
+    that regeneration run with the bug; their final tables are still correct.
+

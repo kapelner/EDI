@@ -2800,6 +2800,9 @@ range, since the plan files' internal numbering did not change.
   usable — root-caused same day on user request): **`InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC`
   randomization distribution all-NA in production** —
   `../bug_fix_plans/v1_0_5/glmm_weibull_frailty_ivwc_estimate_only_na_pooling.md → TODO-1..7`.
+  - Release-cut regeneration, checked 2026-12-02 after wave 1 at f4eb9cd2: the catch-all calls ran this class (12
+    pieces; 360 rows at rep 1, 115 of them ok randomization rows), so its rows come from the regeneration and no
+    separate class-filtered run is needed (runbook step 0, "Not certainly subsumed"). Reps 2-50 run in wave 2.
   **Fixed 2026-09-23.** A plain arithmetic NA-propagation bug, unrelated to
   TODO-9/TODO-12 (no caching) or TODO-13 (no worker-state gating):
   `shared()`'s inverse-variance pooling weight (`w_star = ssq_r / (ssq_r +
@@ -15400,6 +15403,11 @@ HEAD `fe6ccc4b`); nothing here was run except the planner dry runs (base R + dat
      has no IVWC row, `is_skipped_inference_label()` skips every `IVWC` label (`comprehensive_tests.R` L3527-3530),
      yet the KK survival selector lists this class (L4441). After wave 1, `grep IVWC $W/c/discovered.csv`; if it is
      absent, TODO-14 needs its own class-filtered run (unverified which path wins).
+     **Checked 2026-12-02 (after wave 1, at f4eb9cd2): present.** The catch-all calls found 12 IVWC pieces
+     (`InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC` on abalone, diamonds and pte_example x FixedBinaryMatch and
+     KK21stepwise x beta_T 0 and 0.5); the merged survival rows hold 360 deduplicated IVWC rows at rep 1 (290 ok, 51
+     timeout, 19 error/skip), including 115 ok randomization rows. Wave 2 schedules reps 2-50. TODO-14 needs no
+     separate run; its step 3 rows come from this regeneration.
    - Passed when: each open v1.0.6 TODO touching `R/EDI` is landed or named deferred; a full R-CMD-check dispatched on HEAD shows no remaining test failures.
    - Passed 2026-11-25 (owner): the full dispatched R-CMD-check run 45403920576 on 4e83509a passed all 21 jobs
      (every OS leg, no-Suggests, native, openmp, valgrind, ASAN/UBSAN, rchk and the CRAN extras nold, gcc16, lto,
