@@ -214,6 +214,13 @@ cal_gen_y_variant <- function(dgp, X, eta) {
 # include the cell.
 CAL_UNEQUAL_PROB_T <- 0.2
 
+# Classes the scheduled fast tier leaves out of every cell (run_calibration_fast_tier.R).
+# InferenceIncidCMH (owner request 2026-12-02): its only fast-tier design is Bernoulli, where the SE is a Monte
+# Carlo over 5000 design draws; the monthly study calibrates it on the equal-size block design instead
+# (calibration_study_common.R, CAL_STUDY_CLASS_DESIGN_ONLY). The pre-push check has its own list
+# (PREPUSH_EXCLUDED_CLASSES in prepush_calibration_checks.R), which also holds it.
+CAL_FAST_TIER_EXCLUDED_CLASSES <- c("InferenceIncidCMH")
+
 # Canonical text form of prob_T for keys ("0.5", "0.2"); NA/missing means 0.5.
 cal_prob_T_label <- function(x) {
 	p <- suppressWarnings(as.numeric(x))

@@ -814,7 +814,7 @@ waiting for v4.0.0.
 | 1 | Studentized / bootstrap-t replicates (SE per replicate) | 65–330× / 50–115× | 2.6 → 2.9 s (logistic) | S (R fix, days) then M (native SE, 2–4 wk) | R fix: v1.2.0-TODO-264 (8–19×). Native: `CPPABI-405`, `CPPABI-703` | R fix: none. Native: rank 2 |
 | 2 | Nonparametric bootstrap batch executor (draws-in), GLM-type families | 10–70× / 7–60× | 137 → 378 ms (logistic) | L: 8–14 wk | `CPPABI-401`, `402`, `405` | rank 19 |
 | 3 | Jackknife batch executor (leave-one-out) | 10–12× / 10–13× | 125 ms → 1.5 s (logistic) | M: 2–4 wk on rank 2 | `CPPABI-407` (new), deletion units from `CPPABI-703` | rank 2 |
-| 4 | Randomization executor, families without a native distribution kernel (supplied assignments) | 8–11× / 5–6× | 119 → 236 ms (Poisson, r=200) | L (Phase 4) | `CPPABI-404` | rank 2; Phase D1 for native draws |
+| 4 | Randomization executor, families without a native distribution kernel (supplied assignments) | 8–11× / 5–6× | 119 → 236 ms (Poisson, r=200) | L (Phase 4); near-term prototype split into 17 ordered steps | near term: v1.2.0-TODO-270 (`../v1_2_0/native_randomization_refit_loop.md`). v4.0.0: `CPPABI-404` | rank 2; Phase D1 for native draws |
 | 5 | Randomization CI inversion in C++ (common random numbers, bisection) | 5–9× / 4–9× | Poisson r=101: 0.9 → 2.9 s | L–XL | `CPPABI-704` | rank 4 |
 | 6 | BCa intervals | 12–14× / 8–10× | 253 ms → 1.6 s (logistic) | S on ranks 2–3 | `CPPABI-703` | ranks 2, 3 |
 | 7 | Subsampling and m-out-of-n bootstrap | 14–19× / 9–15× | 128–137 → 149–153 ms | S on rank 2 | `CPPABI-703` | rank 2 |
@@ -1050,7 +1050,9 @@ coverage from the presence of a fit function.
   kernels exist for logistic and Poisson; add them for the other families
   (speedup ranking rank 9).
 - [ ] `CPPABI-404` Support supplied randomization assignment matrices and
-  predefined statistics/null transforms.
+  predefined statistics/null transforms. Prototyped near term by v1.2.0-TODO-270
+  (`../v1_2_0/native_randomization_refit_loop.md`), whose loop and family adapters
+  are R-free cores reused here.
 - [ ] `CPPABI-405` Add percentile, basic, Wald, and initial studentized
   summaries. Studentized needs a native per-replicate SE for each family
   (speedup ranking rank 1; the R-only worker fix is v1.2.0-TODO-264).

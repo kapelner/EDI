@@ -662,7 +662,7 @@ zhang_ci_exact_combined = function(inf_obj, alpha, pval_epsilon, combination_met
 			"The combined (", combination_method, ") exact test rejects every log odds ratio at alpha = ", format(alpha),
 			" (largest combined p-value found: ", format(signif(attr(inside, "max_pval"), 3)), "): the matched-pair and ",
 			"reservoir components point to incompatible effects, so the inverted confidence set is empty."))
-		return(c(NA_real_, NA_real_))
+		return(edi_na_ci(alpha))
 	}
 	edi_clear_procedure_failure(inf_obj$.__enclos_env__$private, procedure)
 	# The bounds are only starting scales for the bisection, but each must lie on its own side of `inside`.

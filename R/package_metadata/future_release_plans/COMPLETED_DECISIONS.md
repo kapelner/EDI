@@ -50,6 +50,7 @@ Last updated 2026-12-01.
 | [DECISION-v1.2.0-TODO-207](#DECISION-v1.2.0-TODO-207) | [v1.2.0-TODO-207](release_v1_2_0.md) | randomization p-values: (b+1)/(B+1) per tail, two-sided doubled and capped at 1 | 2026-11-23 |
 | [DECISION-v1.2.0-TODO-36](#DECISION-v1.2.0-TODO-36) | [v1.2.0-TODO-36](release_v1_2_0.md) | calibration campaigns on free GitHub-hosted runners only | undated |
 | [DECISION-v1.2.0-TODO-31](#DECISION-v1.2.0-TODO-31) | [v1.2.0-TODO-31](release_v1_2_0.md) | D1 (b): also accept Eigen-typed source strings (additive); Eigen-only deferred to v2.0.0-TODO-7b | 2026-10-13 |
+| [DECISION-v1.1.0-TODO-292](#DECISION-v1.1.0-TODO-292) | [v1.1.0-TODO-292](release_v1_1_0.md) | (a) percent names from `alpha` on every CI, success and failure, via `edi_ci_names()`; 4 significant digits, upper = 100 minus lower | 2026-12-02 |
 | [DECISION-v1.1.0-TODO-290g](#DECISION-v1.1.0-TODO-290g) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor` accepts only designs passed through the convenience function `design_strip_w()` (deep clone, w = NA, w-derived state cleared, returned object inert and read-only); X / y args only when the design lacks them | 2026-12-01 |
 | [DECISION-v1.1.0-TODO-290f](#DECISION-v1.1.0-TODO-290f) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: all classes compete by default (`cross_estimand = TRUE`); ICH E9(R1) users set `cross_estimand = FALSE` + an estimand, validated with checkmate against the design's applicable classes | 2026-12-01 |
 | [DECISION-v1.1.0-TODO-290e](#DECISION-v1.1.0-TODO-290e) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: gate the recommended CI on coverage >= nominal within Bonferroni tolerance; tests keep only the size gate | 2026-12-01 |
@@ -827,6 +828,28 @@ Last updated 2026-12-01.
 - **Rejected:** (a) the per-call adapter; (c) Eigen-only, deferred to `release_v2_0_0.md → TODO-7b` (a 1.x warning on Rcpp-typed sources pointing at the Eigen form is the deprecation path).
 
 ## v1.1.0
+
+<a id="DECISION-v1.1.0-TODO-292"></a>
+### DECISION-v1.1.0-TODO-292: Confidence-interval names: keep the alpha-based percent names (`"2.5%"`/`"97.5%"`) everywhere, or switch to `lower`/`upper`?
+
+- **TODO:** [v1.1.0-TODO-292](release_v1_1_0.md): one naming standard for every confidence interval EDI returns, on success and on failure.
+- **Raised:** 2026-12-02, agent, after the owner asked to make CI naming standard across the package and whether to use `"2.5%"`/`"97.5%"`.
+- **Context:** the CIs are length-2 numeric vectors. The de facto standard is `paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")`: 92 of 94 surveyed asymptotic CIs and every sampled bootstrap, Bayesian-bootstrap and randomization CI use it, and it is hand-written in 56 places. The exceptions are one unnamed success path (`InferenceAllSimpleWilcox`), one `lower`/`upper` failure path (KM-diff) and 25 unnamed `c(NA, NA)` failure returns.
+- **Options:**
+  - **(a) Percent names from `alpha` everywhere** (`"2.5%"`, `"97.5%"` at 0.05), through one helper.
+    - Fixes only the exceptions, so no current named result changes. It matches `quantile()` and how most of EDI already reads.
+    - The names change with `alpha`: `ci["2.5%"]` works only at `alpha = 0.05`, and CIs at different `alpha` don't `rbind` by name.
+    - Base `confint()` writes `"2.5 %"` (with a space), so code ported from `confint()` output still needs `ci[1]`/`ci[2]`.
+  - **(b) `lower` / `upper` everywhere.**
+    - Names don't depend on `alpha`, and work the same for every level and method.
+    - Renames the result of about 90 classes. Any user code that indexes by `"2.5%"` breaks, which conflicts with v1.1.0's additive rule and would need a deprecation cycle.
+  - **(c) (a) now, plus an `attr(ci, "conf_level")` or a `ci_as_lower_upper()` helper** for code that wants `alpha`-free access. Additive.
+- **Recommendation (agent, 2026-12-02):** (a). It changes only the inconsistent paths, so it is additive, and positional access `ci[1]`/`ci[2]` stays the `alpha`-free way. Add (c)'s attribute later only if a user asks for it.
+- **Ruling:** (a) with names rounded to 4 significant digits, 2026-12-02, owner: "do (a) percent names everywhere with rounding to 4 digits as recommended".
+- **Implementation (agent):** `edi_ci_names(alpha)` in `R/EDI/R/helper_bootstrap_ci.R`. The lower name is `100 * alpha / 2` to 4 significant digits; the upper is 100 minus the lower, so the upper never rounds up to `"100%"` (`alpha = 1e-5` gives `"0.0005%"`/`"99.9995%"`). `edi_na_ci(alpha)` is the all-`NA` interval. Names change only for an `alpha` whose half-tail percent has more than 4 significant digits (`alpha = 0.1 / 3`: `"1.666666666666667%"` becomes `"1.667%"`); every common `alpha` (0.1, 0.05, 0.01, 0.001) keeps its current names.
+- **Why:** the de facto standard already (92 of 94 surveyed asymptotic CIs), additive, and names state the level. No reason recorded for the rounding beyond the agent's note that long names such as `"1.66666666666667%"` are unreadable.
+- **Rejected:** (b) `lower`/`upper` (renames about 90 classes' results, breaks code that reads `"2.5%"`); (c) the `conf_level` attribute or a `ci_lower_upper()` helper (positional `ci[1]`/`ci[2]` already gives level-free access).
+- **Revisit if:** users ask for level-independent names; then add (c)'s helper, which stays additive.
 
 <a id="DECISION-v1.1.0-TODO-290g"></a>
 ### DECISION-v1.1.0-TODO-290g: `InferenceAdvisor`: what to do with a design that already carries the assignment?

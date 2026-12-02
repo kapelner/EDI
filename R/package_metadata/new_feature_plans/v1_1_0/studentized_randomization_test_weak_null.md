@@ -545,11 +545,14 @@ failure as a bug and a small-n weak-null miss as a documented threshold.
 - [ ] TODO-7b (first pass done 2026-12-01, §2c: SE audit + size simulation; remaining: the SE fixes listed in §2c, the GComp RR rerun on the log scale, cloglog once it loads): Groups A–C of §2a: verify each class's SE (sandwich / delta-method / Brunner–Munzel / kernel-density),
   add a sandwich SE where a group B class lacks one, and run plan test 3 against each group's stated null; move
   classes from Check to Yes as they pass. Each help page names the null its studentized test controls.
+  Also run the n_min grid of TODO-7 (n_T ∈ {10, 15, 20, 30, 48}, weak-null size and constant-shift power against
+  the raw test) for the quantile (`nid`), KM-median and binary families, and record each family's n_min.
 - [ ] TODO-7c: §2b: settle the KK question per design (KK14 by the stratified argument; KK21 and KK21stepwise by
   theory or a weak-null size simulation with response-dependent matching weights). Run it with the cluster SE each
   KK class will use (§2d: CR2 or the pair jackknife), not a per-subject HC type.
 - [ ] TODO-7d: HC1 small-sample gate for the 16 likelihood-tier classes of §2d (HC0/HC1 only). Once v1.1.0-TODO-294
-  TODO-5 lands their sandwiches, rerun the §2c harness on the *spread* cells at n_T = 24 and n_T = 48 with HC1. A
+  TODO-5 lands their sandwiches, rerun the §2c harness with HC1 over the n_T grid of TODO-7's n_min rule
+  ({10, 15, 20, 30, 48}; *spread* weak null plus a constant-shift power cell), which also yields this family's n_min. A
   class whose size is within 0.05 + 2 MC SE switches to `"studentized"`; one that is oversized keeps `"estimate"`, and
   the owner decides whether to add a minimum-n rule for its default (raise a DECISION then, with the numbers).
 - [ ] TODO-7e: `IncidNewcombeRiskDiff`: studentize with the unpooled Neyman SE of p̂₁ − p̂₀ (the `IncidWald` SE),

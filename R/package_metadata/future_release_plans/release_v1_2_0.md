@@ -1639,3 +1639,16 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
   - Done when: step 1's profile is recorded, the steps it justifies land with before/after timings and the accuracy
     gate, and the calibration cost table (`R/package_tests/calibration/calibration_study_costs.csv`) is re-measured for
     these classes.
+
+- [ ] TODO-270 (added 2026-12-02, agent, owner request; rank 4 of the C++ speedup ranking in
+  `../new_feature_plans/v4_0_0/migrate_EDI_into_shared_cpp_backend.md` § "Measured speedup ranking"): **Native
+  randomization refit loop for the classes without a native distribution kernel**
+  - Owning plan: `../new_feature_plans/v1_2_0/native_randomization_refit_loop.md → TODO-1..17`, in that order: copy the R
+    worker's warm-start rule (every redraw from the full-data fit), baseline and tolerance, the shared C++ redraw loop,
+    the R hybrid helper (unsettled redraws rerun through the R worker), then families: Poisson (reference, checked
+    against rank 4's measured 8–11× / 5–6×), logistic, NB, hurdle, zero-inflated, ordinal, stereotype, proportion,
+    survival, KK per-redraw pairs, `delta != 0` / transforms, GLMM / CLMM (after v1.2.0-TODO-269), re-measure.
+  - Why: the randomization p-value is 77% of calibration campaign CPU; hurdle + zero-inflated (~25%) are per-redraw R
+    overhead. Estimated campaign speedup ~1.3–1.4× through the plan's TODO-9, ~1.6–1.8× through TODO-13.
+  - v4.0.0 compatibility: rule 1 (R-free cores, thin Rcpp wrappers); the loop is the prototype of `CPPABI-404`.
+  - Done when: the plan's TODO-1..17 are each landed or closed with a measured reason.

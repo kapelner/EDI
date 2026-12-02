@@ -118,7 +118,7 @@ InferenceExtCIInversion = list(
 			if (!is.finite(p_est)) {
 				edi_warn_lik_test_unavailable_once(self, private, "gradient", est)
 				edi_record_procedure_failure(self, private, "gradient_test_unavailable", stage = "se") # TODO-116 (2026-10-22)
-				return(c(NA_real_, NA_real_))
+				return(edi_na_ci(alpha))
 			}
 			# p_est < alpha (test rejects at its own estimate) is left to
 			# pval_invert_ci_cpp's own short circuit, which returns the [est, est]
@@ -317,7 +317,7 @@ edi_invert_test_pval_confidence_interval = function(self, private, alpha, testin
 			if (!identical(testing_type, "wald")) edi_warn_lik_test_unavailable_once(self, private, testing_type, est)
 			failure_type = if (identical(testing_type, "wald") && !is.null(edi_lik_test_procedure(failure_testing_type))) failure_testing_type else testing_type
 			edi_record_procedure_failure(self, private, paste0(failure_type, "_test_unavailable"), stage = "se") # TODO-116 (2026-10-22)
-			return(c(NA_real_, NA_real_))
+			return(edi_na_ci(alpha))
 		}
 
 		ci_vals = pval_invert_ci_cpp(

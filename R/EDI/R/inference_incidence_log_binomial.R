@@ -178,7 +178,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 		#'   \code{1 - alpha} coverage.
 		#' @return A numeric vector of length 2, the lower and upper bounds of the score-test
 		#'   \eqn{1 - \alpha} confidence interval for the log risk ratio. When the interval cannot be
-		#'   computed it is an unnamed \code{c(NA_real_, NA_real_)} and the failure is recorded.
+		#'   computed both bounds are \code{NA_real_}, still named by percentile (\code{"2.5\%"} and \code{"97.5\%"} at \code{alpha = 0.05}), and the failure is recorded.
 		compute_score_confidence_interval = function(alpha = 0.05){
 			# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
 			# migration ladders): was `super$compute_score_confidence_interval(...)`,
@@ -196,7 +196,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 					if (grepl("'names' attribute", msg, fixed = TRUE) ||
 					    grepl("must be the same length as the vector", msg, fixed = TRUE)) {
 						edi_record_procedure_failure(self, private, "score_confidence_interval_unavailable", stage = "se") # TODO-116 (2026-10-22)
-						return(c(NA_real_, NA_real_))
+						return(edi_na_ci(alpha))
 					}
 					stop(e)
 				}
@@ -222,7 +222,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 		#'   \code{1 - alpha} coverage.
 		#' @return A numeric vector of length 2, the lower and upper bounds of the gradient-test
 		#'   \eqn{1 - \alpha} confidence interval for the log risk ratio. When the interval cannot be
-		#'   computed it is an unnamed \code{c(NA_real_, NA_real_)} and the failure is recorded.
+		#'   computed both bounds are \code{NA_real_}, still named by percentile (\code{"2.5\%"} and \code{"97.5\%"} at \code{alpha = 0.05}), and the failure is recorded.
 		compute_gradient_confidence_interval = function(alpha = 0.05){
 			# See compute_score_confidence_interval()'s comment above -- same
 			# super$ fix, same reason.
@@ -233,7 +233,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 					if (grepl("'names' attribute", msg, fixed = TRUE) ||
 					    grepl("must be the same length as the vector", msg, fixed = TRUE)) {
 						edi_record_procedure_failure(self, private, "gradient_confidence_interval_unavailable", stage = "se") # TODO-116 (2026-10-22)
-						return(c(NA_real_, NA_real_))
+						return(edi_na_ci(alpha))
 					}
 					stop(e)
 				}

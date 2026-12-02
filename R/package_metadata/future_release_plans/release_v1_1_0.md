@@ -2688,7 +2688,7 @@ ticked in their **owning plans**; this list is the release index.
   - Done when: no `stop("TO-DO")` remains in `R/EDI/R`; a test calls `compute_asymp_two_sided_pval(delta = 0.3)` on each class above, with assertions on and off, and gets the same finite value both ways, equal to the Wald formula; the `@return` text that says "only `delta = 0` is supported" is updated.
 
 - [ ] TODO-292 (added 2026-12-01, agent, owner request; found by the v1.1.0-TODO-276 docs agents; widened 2026-12-02 by the owner to one naming standard for every CI): **One naming standard for every confidence interval EDI returns, on success and on failure.**
-  - Standard (proposed; see the decision below): every `compute_*confidence_interval()` returns a length-2 numeric vector named `paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")` (`"2.5%"`, `"97.5%"` at `alpha = 0.05`; `quantile()`'s style), produced by one shared helper (e.g. `edi_ci_names(alpha)`, plus `edi_na_ci(alpha)` for the all-`NA` case). The helper also replaces the 56 hand-written `paste0(...)` copies.
+  - Standard: every `compute_*confidence_interval()` returns a length-2 numeric vector named by `edi_ci_names(alpha)`: the lower name is `100 * alpha / 2` to 4 significant digits plus `"%"`, the upper is 100 minus the lower (`"2.5%"`, `"97.5%"` at `alpha = 0.05`; `"1.667%"`, `"98.333%"` at `alpha = 0.1 / 3`). `edi_na_ci(alpha)` is the all-`NA` case. The helper also replaces the 56 hand-written `paste0(...)` copies.
   - Survey 2026-12-02 (installed build, `alpha = 0.1`, `DesignFixedBernoulli` or KK14 data, every exported non-IVWC class):
     - Asymptotic CI: 92 of the 94 classes that returned one are named `"5%"`/`"95%"`.
     - Bootstrap, Bayesian-bootstrap and randomization CIs on OLS, Poisson, KM-diff, Wilcox and Miettinen-Nurminen are all named the same way.
@@ -2711,7 +2711,7 @@ ticked in their **owning plans**; this list is the release index.
     - every `compute_*confidence_interval` method of every exported class names its result with the shared helper, on success and failure;
     - a test calls every CI method of every exported class at `alpha = 0.1` (B small), on data where it succeeds and, where one can be built, on data where it fails, and asserts `names(ci) == c("5%", "95%")`;
     - the `@return` templates (`return-asymp-confidence-interval` and the per-class texts) say the names are always present.
-  - Owner decision pending: [DECISION-v1.1.0-TODO-292](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-292) (name CIs `"2.5%"`/`"97.5%"`-style from `alpha` everywhere, or switch to `lower`/`upper`?).
+  - Decided 2026-12-02 (owner): (a) percent names everywhere, 4 significant digits; see [DECISION-v1.1.0-TODO-292](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-292).
 
 - [ ] TODO-293 (added 2026-12-01, agent, owner request; from the real-data null wave of v1.1.0-TODO-271 step 1): **`InferenceCountHurdlePoisson` at very small n with heavy-tailed counts: the sandwich Wald test is still anti-conservative, and the robust score / LR / gradient tests cannot reject.**
   - Data: `polyps` `number3m`, n = 22, Bernoulli redraws of w (sharp null), 200 redraws. The outcome has no zeros, so the hurdle part is separated on every redraw.

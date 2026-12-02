@@ -90,6 +90,7 @@ test_that("untied continuous Wilcox results are unchanged by the tied-data fix",
 		inf = InferenceAllSimpleWilcox$new(des, verbose = FALSE)
 		got = c(inf$compute_estimate(), inf$compute_asymp_confidence_interval(),
 			inf$compute_asymp_confidence_interval(0.1), inf$compute_asymp_two_sided_pval())
-		expect_equal(got, pinned[[s]], tolerance = 1e-10)
+		# v1.1.0-TODO-292 named the intervals ("2.5%"/"97.5%"); the pinned values are unchanged.
+		expect_equal(unname(got), pinned[[s]], tolerance = 1e-10)
 	}
 })

@@ -152,8 +152,8 @@ InferenceIncidNewcombeRiskDiff = define_inference_class(
 		#' @param alpha The significance level.
 		#' @return A named numeric vector of length 2, the lower and upper bounds of the
 		#'   \eqn{1 - \alpha} Newcombe hybrid Wilson-score interval for the risk difference (names are
-		#'   the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}); an unnamed
-		#'   \code{c(NA_real_, NA_real_)} when the event counts are unavailable.
+		#'   the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}); both bounds are
+		#'   \code{NA_real_}, with the same names, when the event counts are unavailable.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			edi_warn_cluster_independence_once(self, private, "wald")
 			if (should_run_asserts()) {

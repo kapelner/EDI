@@ -236,7 +236,7 @@ SimpleWilcoxSource = list(
 			ci = private$cached_values$wilcox_conf_int
 			# The cached interval is the 95% one computed in shared(); reusing it for any other
 			# alpha silently returned a 95% interval whatever level was requested.
-			if (isTRUE(all.equal(as.numeric(alpha), 0.05)) && !is.null(ci) && length(ci) == 2L && all(is.finite(ci))) return(as.numeric(ci))
+			if (isTRUE(all.equal(as.numeric(alpha), 0.05)) && !is.null(ci) && length(ci) == 2L && all(is.finite(ci))) return(edi_name_ci(as.numeric(ci), alpha))
 			yT = as.numeric(private$y[private$w == 1])
 			yC = as.numeric(private$y[private$w == 0])
 			if (length(yT) == 0L || length(yC) == 0L) return(edi_na_ci(alpha))
@@ -255,7 +255,7 @@ SimpleWilcoxSource = list(
 			)
 			if (is.null(mod)) return(edi_na_ci(alpha))
 			# v1.0.7-TODO-218: exact step-function inversion on tied responses.
-			wilcox_ci_with_tie_fix(yT, yC, mod$conf.int, alpha = alpha)
+			edi_name_ci(wilcox_ci_with_tie_fix(yT, yC, mod$conf.int, alpha = alpha), alpha)
 		},
 		# @description Delegates to the genuine rank-based
 		#   \code{$compute_asymp_two_sided_pval()} rather than the generic
@@ -680,8 +680,8 @@ NULL
 
 #' @R6method InferenceAllSimpleWilcox$compute_asymp_confidence_interval
 #' @template simple-wilcox-asymp-confidence-interval
-#' @return An unnamed numeric vector of length 2, the lower and upper bounds of the
-#'   \eqn{1 - \alpha} Hodges-Lehmann interval on the response scale. Both bounds are \code{NA_real_}
+#' @return A numeric vector of length 2, the lower and upper bounds of the
+#'   \eqn{1 - \alpha} Hodges-Lehmann interval, named by percentile (\code{"2.5\%"} and \code{"97.5\%"} at \code{alpha = 0.05}), on the response scale. Both bounds are \code{NA_real_}
 #'   when an arm is empty, when each arm is constant (a classed warning is signalled), or when
 #'   \code{stats::wilcox.test()} fails.
 NULL
@@ -694,7 +694,7 @@ NULL
 
 #' @R6method InferenceAllSimpleWilcox$compute_wald_confidence_interval
 #' @template simple-wilcox-wald-confidence-interval
-#' @return The same unnamed length-2 numeric vector as \code{compute_asymp_confidence_interval()}:
+#' @return The same named length-2 numeric vector as \code{compute_asymp_confidence_interval()}:
 #'   the lower and upper bounds, both \code{NA_real_} when the interval cannot be computed.
 NULL
 
@@ -728,7 +728,7 @@ NULL
 
 #' @R6method InferenceAllSimpleWilcox$compute_jackknife_wald_confidence_interval
 #' @template simple-wilcox-jackknife-wald-confidence-interval
-#' @return Always \code{c(NA_real_, NA_real_)} (unnamed): this class does not support the
+#' @return Always two \code{NA_real_} bounds, named by percentile (\code{"2.5\%"} and \code{"97.5\%"} at \code{alpha = 0.05}): this class does not support the
 #'   jackknife-Wald interval. Calling it signals a warning of class \code{edi_unsupported_procedure}
 #'   (reason \code{"wilcox_hl_jackknife_not_supported"}).
 NULL

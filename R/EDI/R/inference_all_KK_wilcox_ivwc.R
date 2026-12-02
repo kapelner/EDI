@@ -657,7 +657,7 @@ NULL
 
 #' @R6method InferenceAllKKWilcoxIVWC$compute_jackknife_wald_confidence_interval
 #' @template kk-wilcox-ivwc-jackknife-wald-confidence-interval
-#' @return The unnamed numeric vector \code{c(NA, NA)}: jackknife inference is not supported
+#' @return Two \code{NA_real_} bounds, named by percentile (\code{"2.5\%"} and \code{"97.5\%"} at \code{alpha = 0.05}): jackknife inference is not supported
 #'   for this model, so a warning of class \code{edi_unsupported_procedure} is signalled and no
 #'   interval is computed.
 NULL
