@@ -96,9 +96,20 @@ r6_thin_wrapper_calls = function(fn, name, gen, cand, cand_fn, resolve = r6_regi
 	# what it does, so a target like InferenceAsymp's
 	# compute_wald_confidence_interval (checks + one private$..._impl() call)
 	# counts as a one-call delegate.
+	# Likewise a refusal guard (`if (<cond>) return(...)`, no else: InferenceAsympLik's
+	# score / lik_ratio / gradient methods refuse a testing type the instance does not
+	# support, v1.0.7-TODO-221) and the CI-naming wrapper edi_name_ci(<call>, alpha) are
+	# not what the target does: its delegate is the call inside.
+	is_refusal_guard = function(s) {
+		is.call(s) && identical(s[[1L]], as.name("if")) && length(s) == 3L &&
+			is.call(s[[3L]]) && identical(s[[3L]][[1L]], as.name("return"))
+	}
 	cand_stmts = Filter(function(s) {
-		!(is.call(s) && identical(s[[1L]], as.name("if")) && identical(s[[2L]], quote(should_run_asserts())))
+		!(is.call(s) && identical(s[[1L]], as.name("if")) && identical(s[[2L]], quote(should_run_asserts()))) && !is_refusal_guard(s)
 	}, r6_body_statements(cand_fn))
+	cand_stmts = lapply(cand_stmts, function(s) {
+		if (is.call(s) && identical(s[[1L]], as.name("edi_name_ci")) && length(s) >= 2L) s[[2L]] else s
+	})
 	cand_obj = if (length(cand_stmts) == 1L) r6_dollar_call_object(cand_stmts[[1L]]) else NULL
 	cand_delegate = if (identical(cand_obj, as.name("private"))) as.character(cand_stmts[[1L]][[1L]][[3L]]) else NA_character_
 	calls_target = function(e) {
