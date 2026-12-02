@@ -1089,10 +1089,10 @@ InferencePropGCompMeanDiff = define_inference_class(
 			est = private$cached_values$md
 			se = private$cached_values$se_md
 			if (!is.finite(est) || !is.finite(se) || se <= 0){
-				return(c(NA_real_, NA_real_))
+				return(edi_na_ci(alpha))
 			}
 			ci = est + c(-1, 1) * z * se
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			names(ci) = edi_ci_names(alpha)
 			ci
 		},
 		compute_effect_pvalue = function(delta){

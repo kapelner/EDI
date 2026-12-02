@@ -64,7 +64,7 @@ allocations <- c("DesignFixedBernoulli" = 0.5, "DesignFixedBernoulli@prob_T=0.2"
 
 # (class, formula) pairs that tier 1 runs on the Bernoulli design, per response type.
 pairs_for <- function(rt) {
-	classes <- cal_study_classes(rt, "DesignFixedBernoulli", 200L)
+	classes <- cal_study_classes(rt, "DesignFixedBernoulli", 200L, restrict = FALSE) # keep design-restricted classes: they still need a truth
 	set.seed(1L)
 	X <- cal_study_gen_X(200L)
 	des <- cal_study_run_design("DesignFixedBernoulli", rt, X, cal_study_potential_outcomes(rt, X, 0))

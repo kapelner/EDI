@@ -260,8 +260,8 @@ InferenceJackknife = R6::R6Class("InferenceJackknife",
 		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
 			unit = private$normalize_jackknife_unit(unit)
 			if (private$mark_jackknife_nonestimable_if_block_unsupported(unit = unit)) {
-				ci = c(NA_real_, NA_real_)
-				names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+				ci = edi_na_ci(alpha)
+				names(ci) = edi_ci_names(alpha)
 				return(ci)
 			}
 			private$assert_jackknife_supported(unit = unit)
@@ -270,8 +270,8 @@ InferenceJackknife = R6::R6Class("InferenceJackknife",
 			}
 			jack_summary = private$compute_jackknife_summary(unit = unit)
 			se_j = jack_summary$std_error
-			ci = c(NA_real_, NA_real_)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			ci = edi_na_ci(alpha)
+			names(ci) = edi_ci_names(alpha)
 			if (!is.finite(jack_summary$estimate)) {
 				edi_warn_jackknife_na(self, private, "compute_jackknife_wald_confidence_interval()", fallback_reason = "jackknife_estimate_unavailable")
 				if (isTRUE(private$harden)) private$cache_procedure_failure("jackknife", "jackknife_estimate_unavailable")
@@ -708,8 +708,8 @@ edi_rr_jackknife_wald_two_sided_pval = function(self, private, delta = 1, unit =
 }
 
 edi_rr_jackknife_wald_confidence_interval = function(self, private, alpha = 0.05, unit = "auto"){
-	ci = c(NA_real_, NA_real_)
-	names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+	ci = edi_na_ci(alpha)
+	names(ci) = edi_ci_names(alpha)
 	s = edi_rr_jackknife_log_summary(self, private, unit = unit)
 	if (!is.null(s$reason)) {
 		edi_rr_jackknife_warn(self, private, "compute_jackknife_wald_confidence_interval()", s)

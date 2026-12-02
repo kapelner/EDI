@@ -530,8 +530,8 @@ gcomp_rr_resampling_two_sided_pval = function(self, private, family, delta, B, s
 #' @keywords internal
 #' @noRd
 gcomp_rr_resampling_confidence_interval = function(self, private, family, alpha, B, size, show_progress, min_number_usable_samples, resampling_type, min_fraction_usable_samples = 0.8){
-	ci = c(NA_real_, NA_real_)
-	names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+	ci = edi_na_ci(alpha)
+	names(ci) = edi_ci_names(alpha)
 	fam = gcomp_rr_resampling_family(self, family)
 	pivot = private$compute_rr_resampling_pivot(fam$distribution_fn, fam$size_arg_name, size, B, resampling_type, show_progress, alpha = alpha,
 		min_fraction_usable_samples = min_fraction_usable_samples)
@@ -575,8 +575,8 @@ gcomp_incid_rr_private_methods = list(
 	},
 	compute_rr_bootstrap_basic_confidence_interval = function(alpha = 0.05, B = 501, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L,
 			reimpute_missing_vals_each_resample = NULL){
-		ci = c(NA_real_, NA_real_)
-		names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+		ci = edi_na_ci(alpha)
+		names(ci) = edi_ci_names(alpha)
 		est = as.numeric(self$compute_estimate(estimate_only = FALSE))[1L]
 		if (!is.finite(est) || est <= 0) {
 			return(private$missing_bootstrap_ci(alpha, "bootstrap_original_estimate_unavailable", stage = "estimate"))
@@ -605,8 +605,8 @@ gcomp_incid_rr_private_methods = list(
 		ci
 	},
 	compute_rr_bayesian_bootstrap_log_confidence_interval = function(alpha = 0.05, B = 501, type = "basic", na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL){
-		ci = c(NA_real_, NA_real_)
-		names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+		ci = edi_na_ci(alpha)
+		names(ci) = edi_ci_names(alpha)
 		est = as.numeric(self$compute_estimate(estimate_only = FALSE))[1L]
 		if (!is.finite(est) || est <= 0) {
 			return(private$missing_bootstrap_ci(alpha, "bayesian_bootstrap_original_estimate_unavailable", stage = "estimate"))
@@ -976,7 +976,7 @@ gcomp_incid_compute_effect_confidence_interval = function(self, private, alpha, 
 		}
 		ci = exp(ci_log)
 	}
-	names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+	names(ci) = edi_ci_names(alpha)
 	ci
 }
 

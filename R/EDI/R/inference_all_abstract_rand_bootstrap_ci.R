@@ -167,7 +167,7 @@ InferenceRandBootstrapCI = R6::R6Class("InferenceRandBootstrapCI",
 				edi_warn_procedure_na(self, private, procedure = "randomization-bootstrap confidence interval",
 					reason = reason, detail = rand_bootstrap_ci_na_detail(reason))
 				ci = c(NA_real_, NA_real_)
-				names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+				names(ci) = edi_ci_names(alpha)
 				ci
 			}
 			# Common random numbers: one set of (row indices, fresh design assignment) draws
@@ -221,7 +221,7 @@ InferenceRandBootstrapCI = R6::R6Class("InferenceRandBootstrapCI",
 				}, error = function(e) NULL)
 				if (!is.null(ci_closed)) {
 					if (length(ci_closed) != 2L) return(missing_ci("rand_bootstrap_ci_closed_form_unavailable"))
-					names(ci_closed) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+					names(ci_closed) = edi_ci_names(alpha)
 					return(ci_closed)
 				}
 			}
@@ -352,7 +352,7 @@ InferenceRandBootstrapCI = R6::R6Class("InferenceRandBootstrapCI",
 				private$invert_rand_bootstrap_test_bisection(est, u, alpha, pval_epsilon, FALSE, show_progress, evaluate_pval, ci_timeout_deadline)
 			)
 			if (length(ci) != 2L || !all(is.finite(ci[1:2]))) return(missing_ci("rand_bootstrap_ci_bisection_failed"))
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			names(ci) = edi_ci_names(alpha)
 			ci
 		}
 	),

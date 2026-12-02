@@ -118,7 +118,7 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 				error = function(e){
 					edi_record_procedure_failure(self, private, "lik_ratio_confidence_interval_unavailable", stage = "se") # TODO-116 (2026-10-22)
 					ci = c(NA_real_, NA_real_)
-					names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+					names(ci) = edi_ci_names(alpha)
 					ci
 				}
 			)

@@ -26,6 +26,7 @@ Last updated 2026-12-02.
 | [DECISION-v1.3.0-TODO-5e](#DECISION-v1.3.0-TODO-5e) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm the effect statistics and default `min_effect` values of the p-value checks (plan §2B) |
 | [DECISION-v1.1.0-TODO-295](#DECISION-v1.1.0-TODO-295) | [v1.1.0-TODO-295](release_v1_1_0.md#todo-295) | `InferenceAllSimpleMeanDiffPooledVar` undercoverage now documented as inherent: keep the 2 accepted rows (reworded to cite the documentation) and close the TODO? |
 | [DECISION-v1.1.0-TODO-294](#DECISION-v1.1.0-TODO-294) | [v1.1.0-TODO-294](release_v1_1_0.md) | Default `se_type` once HC0-HC5 exist: keep each class's current SE, or switch the Wald SE to HC2 (HC1 where there is no hat matrix)? |
+| [DECISION-v1.1.0-TODO-292](#DECISION-v1.1.0-TODO-292) | [v1.1.0-TODO-292](release_v1_1_0.md) | Confidence-interval names: keep the alpha-based percent names (`"2.5%"`/`"97.5%"`) everywhere, or switch to `lower`/`upper`? |
 | [DECISION-v1.1.0-TODO-290j](#DECISION-v1.1.0-TODO-290j) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: selection settings inside `advisor_rule()` or top-level? |
 | [DECISION-v1.1.0-TODO-290i](#DECISION-v1.1.0-TODO-290i) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: how many replicates for the power and coverage runs? |
 | [DECISION-v1.1.0-TODO-290h](#DECISION-v1.1.0-TODO-290h) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: in what form does the user give the target effect(s)? |
@@ -195,6 +196,23 @@ Last updated 2026-12-02.
 - **Recommendation (agent):** (c). The randomization side gets the robust SE at once (as 289 requires); the much wider
   change to Wald outputs waits for the breaking-change release, with a NEWS deprecation note in v1.1.0.
 - **Raised:** 2026-12-01 by Claude while writing the plan.
+
+<a id="DECISION-v1.1.0-TODO-292"></a>
+### DECISION-v1.1.0-TODO-292: Confidence-interval names: keep the alpha-based percent names (`"2.5%"`/`"97.5%"`) everywhere, or switch to `lower`/`upper`?
+
+- **TODO:** [v1.1.0-TODO-292](release_v1_1_0.md): one naming standard for every confidence interval EDI returns, on success and on failure.
+- **Raised:** 2026-12-02, agent, after the owner asked to make CI naming standard across the package and whether to use `"2.5%"`/`"97.5%"`.
+- **Context:** the CIs are length-2 numeric vectors. The de facto standard is `paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")`: 92 of 94 surveyed asymptotic CIs and every sampled bootstrap, Bayesian-bootstrap and randomization CI use it, and it is hand-written in 56 places. The exceptions are one unnamed success path (`InferenceAllSimpleWilcox`), one `lower`/`upper` failure path (KM-diff) and 25 unnamed `c(NA, NA)` failure returns.
+- **Options:**
+  - **(a) Percent names from `alpha` everywhere** (`"2.5%"`, `"97.5%"` at 0.05), through one helper.
+    - Fixes only the exceptions, so no current named result changes. It matches `quantile()` and how most of EDI already reads.
+    - The names change with `alpha`: `ci["2.5%"]` works only at `alpha = 0.05`, and CIs at different `alpha` don't `rbind` by name.
+    - Base `confint()` writes `"2.5 %"` (with a space), so code ported from `confint()` output still needs `ci[1]`/`ci[2]`.
+  - **(b) `lower` / `upper` everywhere.**
+    - Names don't depend on `alpha`, and work the same for every level and method.
+    - Renames the result of about 90 classes. Any user code that indexes by `"2.5%"` breaks, which conflicts with v1.1.0's additive rule and would need a deprecation cycle.
+  - **(c) (a) now, plus an `attr(ci, "conf_level")` or a `ci_as_lower_upper()` helper** for code that wants `alpha`-free access. Additive.
+- **Recommendation (agent):** (a). It changes only the inconsistent paths, so it is additive, and positional access `ci[1]`/`ci[2]` stays the `alpha`-free way. Add (c)'s attribute later only if a user asks for it.
 
 <a id="DECISION-v1.1.0-TODO-290j"></a>
 ### DECISION-v1.1.0-TODO-290j: `InferenceAdvisor`: selection settings inside `advisor_rule()` or as top-level constructor arguments?

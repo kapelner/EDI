@@ -115,8 +115,8 @@ kk_cpoisson_glm_fallback_spec = function(ctx){
 	ok_model = length(model_ci) >= 2L && all(is.finite(model_ci[1:2]))
 	ok_design = length(design_ci) >= 2L && all(is.finite(design_ci[1:2]))
 	if (!ok_model && ok_design) .warn_kk_onelik_model_test_unavailable(owner, label)
-	ci = c(NA_real_, NA_real_)
-	names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+	ci = edi_na_ci(alpha)
+	names(ci) = edi_ci_names(alpha)
 	if (!ok_model && !ok_design) return(ci)
 	if (!ok_model) {
 		ci[] = design_ci[1:2]

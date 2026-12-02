@@ -558,8 +558,8 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 			edi_clear_procedure_failure(private, "bayesian_bootstrap")
 			private$cached_values$ci_call_failure_reason = NA_character_
 			on.exit({private$cached_values$ci_call_failure_reason <- NULL; private$cached_values$ci_call_ctx <- NULL}, add = TRUE)
-			ci = c(NA_real_, NA_real_)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			ci = edi_na_ci(alpha)
+			names(ci) = edi_ci_names(alpha)
 			if (!is.finite(est)) {
 				return(private$missing_bootstrap_ci(alpha, "bayesian_bootstrap_original_estimate_unavailable", stage = "estimate"))
 			}

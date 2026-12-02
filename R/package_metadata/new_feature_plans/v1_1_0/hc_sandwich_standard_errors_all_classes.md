@@ -218,42 +218,46 @@ sandwich reduces to CR0/CR1 on that GLM.
 
 ## References
 
+Every entry was checked on 2026-12-02 against Crossref and the publisher page (and IDEAS/RePEc and arXiv where they
+exist), with its DOI, arXiv id and RePEc handle recorded for the roxygen `@references`. Where no arXiv id or RePEc
+handle is listed, none was found.
+
 - White, H. (1980). A heteroskedasticity-consistent covariance matrix estimator and a direct test for
-  heteroskedasticity. *Econometrica* 48(4), 817–838.
+  heteroskedasticity. *Econometrica* 48(4), 817–838. doi:10.2307/1912934. RePEc: [RePEc:ecm:emetrp:v:48:y:1980:i:4:p:817-38](https://econpapers.repec.org/RePEc:ecm:emetrp:v:48:y:1980:i:4:p:817-38).
 - MacKinnon, J. G. and White, H. (1985). Some heteroskedasticity-consistent covariance matrix estimators with improved
-  finite sample properties. *Journal of Econometrics* 29(3), 305–325.
+  finite sample properties. *Journal of Econometrics* 29(3), 305–325. doi:10.1016/0304-4076(85)90158-7. RePEc: [RePEc:eee:econom:v:29:y:1985:i:3:p:305-325](https://econpapers.repec.org/RePEc:eee:econom:v:29:y:1985:i:3:p:305-325).
 - Long, J. S. and Ervin, L. H. (2000). Using heteroscedasticity consistent standard errors in the linear regression
-  model. *The American Statistician* 54(3), 217–224.
+  model. *The American Statistician* 54(3), 217–224. doi:10.1080/00031305.2000.10474549.
 - Cribari-Neto, F. (2004). Asymptotic inference under heteroskedasticity of unknown form. *Computational Statistics &
-  Data Analysis* 45(2), 215–233.
+  Data Analysis* 45(2), 215–233. doi:10.1016/S0167-9473(02)00366-3. RePEc: [RePEc:eee:csdana:v:45:y:2004:i:2:p:215-233](https://econpapers.repec.org/RePEc:eee:csdana:v:45:y:2004:i:2:p:215-233).
 - Cribari-Neto, F., Souza, T. C. and Vasconcellos, K. L. P. (2007). Inference under heteroskedasticity and leveraged
-  data. *Communications in Statistics — Theory and Methods* 36(10), 1877–1888.
+  data. *Communications in Statistics — Theory and Methods* 36(10), 1877–1888. doi:10.1080/03610920601126589. Erratum: *CSTM* 37(20), 3329–3330 (2008), doi:10.1080/03610920802109210.
 - Cribari-Neto, F. and da Silva, W. B. (2011). A new heteroskedasticity-consistent covariance matrix estimator for the
-  linear regression model. *AStA Advances in Statistical Analysis* 95(2), 129–146.
+  linear regression model. *AStA Advances in Statistical Analysis* 95(2), 129–146. doi:10.1007/s10182-010-0141-2. RePEc: [RePEc:spr:alstar:v:95:y:2011:i:2:p:129-146](https://econpapers.repec.org/RePEc:spr:alstar:v:95:y:2011:i:2:p:129-146).
 - Bell, R. M. and McCaffrey, D. F. (2002). Bias reduction in standard errors for linear regression with multi-stage
-  samples. *Survey Methodology* 28(2), 169–181.
+  samples. *Survey Methodology* 28(2), 169–181. No DOI; Statistics Canada catalogue no. 12-001-X20020029058.
 - Imbens, G. W. and Kolesár, M. (2016). Robust standard errors in small samples: some practical advice. *Review of
-  Economics and Statistics* 98(4), 701–712.
+  Economics and Statistics* 98(4), 701–712. doi:10.1162/REST_a_00552. RePEc: [RePEc:tpr:restat:v:98:y:2016:i:4:p:701-712](https://econpapers.repec.org/RePEc:tpr:restat:v:98:y:2016:i:4:p:701-712). Working paper: NBER w18478, doi:10.3386/w18478.
 - Zeileis, A. (2004). Econometric computing with HC and HAC covariance matrix estimators. *Journal of Statistical
-  Software* 11(10). (The `sandwich` package: the parity reference.)
+  Software* 11(10). (The `sandwich` package: the parity reference.) doi:10.18637/jss.v011.i10. RePEc: [RePEc:jss:jstsof:v:011:i10](https://econpapers.repec.org/RePEc:jss:jstsof:v:011:i10).
 - Lin, D. Y. and Wei, L. J. (1989). The robust inference for the Cox proportional hazards model. *JASA* 84(408),
-  1074–1078.
+  1074–1078. doi:10.1080/01621459.1989.10478874.
 - Wang, T. and Merkle, E. C. (2018). merDeriv: derivative computations for linear mixed effects models with
-  application to robust standard errors. *Journal of Statistical Software, Code Snippets* 87(1).
+  application to robust standard errors. *Journal of Statistical Software, Code Snippets* 87(1). doi:10.18637/jss.v087.c01.
 - Parente, P. M. D. C. and Santos Silva, J. M. C. (2016). Quantile regression with clustered data. *Journal of
-  Econometric Methods* 5(1), 1–15.
-- Hagemann, A. (2017). Cluster-robust bootstrap inference in quantile regression models. *JASA* 112(517), 446–456.
+  Econometric Methods* 5(1), 1–15. doi:10.1515/jem-2014-0011. RePEc: [RePEc:bpj:jecome:v:5:y:2016:i:1:p:1-15:n:5](https://econpapers.repec.org/RePEc:bpj:jecome:v:5:y:2016:i:1:p:1-15:n:5).
+- Hagemann, A. (2017). Cluster-robust bootstrap inference in quantile regression models. *JASA* 112(517), 446–456. doi:10.1080/01621459.2016.1148610. arXiv: [1407.7166](https://arxiv.org/abs/1407.7166). RePEc: [RePEc:taf:jnlasa:v:112:y:2017:i:517:p:446-456](https://econpapers.repec.org/RePEc:taf:jnlasa:v:112:y:2017:i:517:p:446-456).
 - Cluster-robust types (added 2026-12-02):
   - Liang, K.-Y. and Zeger, S. L. (1986). Longitudinal data analysis using generalized linear models. *Biometrika*
-    73(1), 13–22. (CR0.)
+    73(1), 13–22. (CR0.) doi:10.1093/biomet/73.1.13.
   - Kauermann, G. and Carroll, R. J. (2001). A note on the efficiency of sandwich covariance matrix estimation.
-    *JASA* 96(456), 1387–1396. (CR2-type bias correction for GEE.)
+    *JASA* 96(456), 1387–1396. (CR2-type bias correction for GEE.) doi:10.1198/016214501753382309.
   - Mancl, L. A. and DeRouen, T. A. (2001). A covariance estimator for GEE with improved small-sample properties.
-    *Biometrics* 57(1), 126–134. (CR3-type for GEE.)
+    *Biometrics* 57(1), 126–134. (CR3-type for GEE.) doi:10.1111/j.0006-341X.2001.00126.x. RePEc: [RePEc:bla:biomet:v:57:y:2001:i:1:p:126-134](https://econpapers.repec.org/RePEc:bla:biomet:v:57:y:2001:i:1:p:126-134).
   - Pustejovsky, J. E. and Tipton, E. (2018). Small-sample methods for cluster-robust variance estimation and
     hypothesis testing in fixed effects models. *Journal of Business & Economic Statistics* 36(4), 672–683. (CR2 with
-    Satterthwaite / Bell–McCaffrey df; `clubSandwich`.)
+    Satterthwaite / Bell–McCaffrey df; `clubSandwich`.) doi:10.1080/07350015.2016.1247004. arXiv: [1601.01981](https://arxiv.org/abs/1601.01981). RePEc: [RePEc:taf:jnlbes:v:36:y:2018:i:4:p:672-683](https://econpapers.repec.org/RePEc:taf:jnlbes:v:36:y:2018:i:4:p:672-683). Corrigendum: *JBES* 41(2), 650–652 (2023), doi:10.1080/07350015.2023.2174123.
 - Leverage-based jackknife (HC3 lineage): Hinkley, D. V. (1977). Jackknifing in unbalanced situations.
-  *Technometrics* 19(3), 285–292.
+  *Technometrics* 19(3), 285–292. doi:10.1080/00401706.1977.10489550.
 - Weak-null use of the SEs: see the references of `studentized_randomization_test_weak_null.md` (Neyman 1923/1990;
   Lin 2013; Zhao & Ding 2021; Bai, Romano & Shaikh 2022).

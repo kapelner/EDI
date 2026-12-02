@@ -239,8 +239,8 @@ CountLikelihoodPlumbingSource = list(
 			TRUE
 		},
 			count_likelihood_missing_ci = function(alpha = 0.05){
-				ci = c(NA_real_, NA_real_)
-				names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+				ci = edi_na_ci(alpha)
+				names(ci) = edi_ci_names(alpha)
 				ci
 			},
 		# v1.0.6-TODO-225: count_bootstrap_fallback_ci()/_pval(), the bootstrap

@@ -71,10 +71,10 @@ wilcox_rank_sum_step_ci = function(yT, yC, alpha = 0.05, correct = TRUE){
 	x = as.numeric(yT); y = as.numeric(yC)
 	x = x[is.finite(x)]; y = y[is.finite(y)]
 	nx = length(x); ny = length(y); n1 = nx + ny; N = as.numeric(nx) * ny
-	if (nx == 0L || ny == 0L) return(c(NA_real_, NA_real_))
+	if (nx == 0L || ny == 0L) return(edi_na_ci(alpha))
 	tx = rle(sort(x))$lengths; ty = rle(sort(y))$lengths
 	sigma0 = sqrt((nx * ny / 12) * ((n1 + 1) - (sum(tx^3 - tx) + sum(ty^3 - ty)) / (n1 * (n1 - 1))))
-	if (!is.finite(sigma0) || sigma0 <= 0) return(c(NA_real_, NA_real_))
+	if (!is.finite(sigma0) || sigma0 <= 0) return(edi_na_ci(alpha))
 	zq = stats::qnorm(alpha / 2, lower.tail = FALSE)
 	cc = if (correct) 0.5 else 0
 	# largest count c with z(c) < zq, and largest count c with z(c) <= -zq
@@ -239,12 +239,12 @@ SimpleWilcoxSource = list(
 			if (isTRUE(all.equal(as.numeric(alpha), 0.05)) && !is.null(ci) && length(ci) == 2L && all(is.finite(ci))) return(as.numeric(ci))
 			yT = as.numeric(private$y[private$w == 1])
 			yC = as.numeric(private$y[private$w == 0])
-			if (length(yT) == 0L || length(yC) == 0L) return(c(NA_real_, NA_real_))
+			if (length(yT) == 0L || length(yC) == 0L) return(edi_na_ci(alpha))
 			# v1.0.6-TODO-23: no test-inversion interval exists when each arm is constant
 			# (see shared()); say so instead of handing back a silent NA.
 			if (wilcox_each_arm_constant(yT, yC)) {
 				warn_wilcox_ci_each_arm_constant(class(self)[1L])
-				return(c(NA_real_, NA_real_))
+				return(edi_na_ci(alpha))
 			}
 			mod = tryCatch(
 				stats::wilcox.test(yT, yC, conf.int = TRUE, exact = FALSE, conf.level = 1 - alpha),
@@ -253,7 +253,7 @@ SimpleWilcoxSource = list(
 					NULL
 				}
 			)
-			if (is.null(mod)) return(c(NA_real_, NA_real_))
+			if (is.null(mod)) return(edi_na_ci(alpha))
 			# v1.0.7-TODO-218: exact step-function inversion on tied responses.
 			wilcox_ci_with_tie_fix(yT, yC, mod$conf.int, alpha = alpha)
 		},
@@ -351,7 +351,7 @@ SimpleWilcoxSource = list(
 		# @param unit Deletion unit. Default \code{"auto"}.
 		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
 			private$signal_unsupported_procedure("wilcox_hl_jackknife_not_supported")
-			c(NA_real_, NA_real_)
+			edi_na_ci(alpha)
 		}
 	),
 	private = list(

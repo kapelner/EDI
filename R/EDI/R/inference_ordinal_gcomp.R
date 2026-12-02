@@ -156,7 +156,7 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 			}
 			z_val = stats::qnorm(1 - alpha / 2)
 			ci = private$cached_values$md + c(-1, 1) * z_val * private$cached_values$se_md
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			names(ci) = edi_ci_names(alpha)
 			ci
 		},
 		#' @description Computes a two-sided Wald p-value testing \eqn{H_0:
@@ -198,7 +198,7 @@ InferenceOrdinalGCompMeanDiff = define_inference_class(
 			}
 			z_val = stats::qnorm(1 - alpha / 2)
 			ci = private$cached_values$md + c(-1, 1) * z_val * private$cached_values$se_md
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			names(ci) = edi_ci_names(alpha)
 			ci
 		},
 		#' @description Identical to \code{$compute_asymp_two_sided_pval()} (both

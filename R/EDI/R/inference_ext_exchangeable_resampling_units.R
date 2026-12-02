@@ -407,7 +407,7 @@ InferenceExtExchangeableResamplingUnits = list(
 			tau_n = private$resampling_scaling_factor(n_units, scaling)
 			q = stats::quantile(centered_scaled, probs = c(alpha / 2, 1 - alpha / 2), names = FALSE, type = 8)
 			ci = c(est - q[2L] / tau_n, est - q[1L] / tau_n)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			names(ci) = edi_ci_names(alpha)
 			ci
 		},
 		# symmetric = TRUE (v1.0.6-TODO-164, owner decision 2026-11-20; ratio estimands only):

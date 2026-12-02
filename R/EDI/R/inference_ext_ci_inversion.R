@@ -32,8 +32,8 @@ InferenceExtCIInversion = list(
 		# absurdly wide. `unavailable_reason` is the nonestimable-SE reason cached
 		# when neither the inverted CI nor the Wald fallback is usable.
 		finalize_inverted_ci = function(ci_vals, alpha, est, wald_ci, unavailable_reason, testing_type = NULL, procedure = edi_lik_test_procedure(testing_type)){
-			ci = if (length(ci_vals) == 2L) sort(as.numeric(ci_vals[1:2]), na.last = TRUE) else c(NA_real_, NA_real_)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			ci = if (length(ci_vals) == 2L) sort(as.numeric(ci_vals[1:2]), na.last = TRUE) else edi_na_ci(alpha)
+			names(ci) = edi_ci_names(alpha)
 			# An exact ci[1] == ci[2] is the root-finder's "test rejects at its own
 			# estimate" sentinel (e.g. pval_invert_ci_cpp's p(est) < alpha short
 			# circuit), not a genuine zero-width CI -- a real bisection/Newton result
@@ -71,9 +71,9 @@ InferenceExtCIInversion = list(
 					# procedure_failure_reason[[testing_type]] and keep the Wald state
 					# (falls back to cache_nonestimable_se when Wald itself is invalid).
 					edi_record_procedure_failure(self, private, unavailable_reason, stage = "se", procedure = procedure)
-					ci = c(NA_real_, NA_real_)
+					ci = edi_na_ci(alpha)
 				}
-				names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+				names(ci) = edi_ci_names(alpha)
 			}
 			ci
 		},
@@ -93,10 +93,10 @@ InferenceExtCIInversion = list(
 			if (is.null(spec)) return(private$invert_test_pval_confidence_interval(alpha, failure_testing_type = "gradient"))
 
 			est = self$compute_estimate()
-			if (!is.finite(est)) return(c(NA_real_, NA_real_))
+			if (!is.finite(est)) return(edi_na_ci(alpha))
 
 			j = as.integer(spec$j)
-			if (length(j) != 1L || !is.finite(j) || j < 1L) return(c(NA_real_, NA_real_))
+			if (length(j) != 1L || !is.finite(j) || j < 1L) return(edi_na_ci(alpha))
 
 			se = private$get_standard_error()
 			step = if (is.finite(se) && se > 0) se else max(abs(est), 1)
@@ -157,7 +157,7 @@ InferenceExtCIInversion = list(
 			}
 
 			est = self$compute_estimate()
-			if (!is.finite(est)) return(c(NA_real_, NA_real_))
+			if (!is.finite(est)) return(edi_na_ci(alpha))
 
 			full_eval =tryCatch(private$get_memoized_likelihood_test_eval(
 				delta = est,
@@ -272,7 +272,7 @@ edi_ci_inversion_max_bracket = function(private, step) {
 edi_invert_test_pval_confidence_interval = function(self, private, alpha, testing_type = private$testing_type, bartlett_B = NULL, failure_testing_type = NULL){
 		edi_warn_cluster_independence_once(self, private, "likelihood")
 		est = self$compute_estimate()
-		if (!is.finite(est)) return(c(NA_real_, NA_real_))
+		if (!is.finite(est)) return(edi_na_ci(alpha))
 
 		se = private$get_standard_error()
 		step = if (is.finite(se) && se > 0) se else max(abs(est), 1)

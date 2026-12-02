@@ -607,8 +607,8 @@ InferenceCountHurdleNegBin = define_inference_class(
 		#'   \code{edi_unsupported_procedure}.
 		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
 			private$signal_unsupported_procedure("hurdle_negbin_jackknife_not_supported")
-			ci = c(NA_real_, NA_real_)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			ci = edi_na_ci(alpha)
+			names(ci) = edi_ci_names(alpha)
 			ci
 		}
 	),

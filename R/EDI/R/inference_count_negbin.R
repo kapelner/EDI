@@ -267,8 +267,8 @@ InferenceCountNegBin = define_inference_class(
 		#'   \code{"97.5\%"}) of \code{NA_real_}.
 		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
 			private$signal_unsupported_procedure("negbin_jackknife_not_supported")
-			ci = c(NA_real_, NA_real_)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			ci = edi_na_ci(alpha)
+			names(ci) = edi_ci_names(alpha)
 			ci
 		}
 	),

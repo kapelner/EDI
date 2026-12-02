@@ -145,7 +145,7 @@ InferenceOrdinalJonckheereTerpstraTest = define_inference_class(
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
 			}
 			private$compute_asymptotic_jt_components()
-			if (!is.finite(private$cached_values$s_beta_hat_T)) return(c(NA_real_, NA_real_))
+			if (!is.finite(private$cached_values$s_beta_hat_T)) return(edi_na_ci(alpha))
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
 		},
 		#' @description Computes the asymptotic normal two-sided p-value, using the

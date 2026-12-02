@@ -63,7 +63,7 @@ InferenceExtQuantileRandCI = list(
 		nsim_rand = 499L,
 		ci_exact_zhang_combined = function(alpha, pval_epsilon, combination_method = "Fisher"){
 			est = self$compute_estimate()
-			if (!is.finite(est)) return(c(NA_real_, NA_real_))
+			if (!is.finite(est)) return(edi_na_ci(alpha))
 			KKstats = private$cached_values$KKstats
 			m   = KKstats$m
 			nRT = KKstats$nRT

@@ -1283,7 +1283,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 					}
 					stop("Bootstrap confidence interval is numerically unstable.")
 				}
-				names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+				names(ci) = edi_ci_names(alpha)
 				ci
 			}
 	)),
@@ -1538,8 +1538,8 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				}
 				if (is.character(cf)) private$cached_values$ci_call_failure_reason = reason
 			}
-			ci = c(NA_real_, NA_real_)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			ci = edi_na_ci(alpha)
+			names(ci) = edi_ci_names(alpha)
 			ci
 		},
 		check_bootstrap_replicate_deadline = function(label = "Bootstrap replicate"){
@@ -2645,7 +2645,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				if (is.character(private$cached_values$ci_call_failure_reason)) private$cached_values$ci_call_failure_reason = reason
 				edi_warn_bca_jackknife_unavailable(self, private, reason, "bootstrap confidence interval (type = \"bca\")",
 					n_units = length(jackknife$jack_all), unit_label = private$resolve_jackknife_unit("auto"))
-				return(c(NA_real_, NA_real_))
+				return(edi_na_ci(alpha))
 			}
 			private$bca_ci_core(boot_distr, alpha, est, jackknife$jack, reason_prefix = "bootstrap_bca_", strata = jackknife$strata, on_failure = function(reason){
 				edi_record_procedure_failure(self, private, reason, "se")

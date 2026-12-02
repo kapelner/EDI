@@ -2582,5 +2582,5 @@ za_unsupported_bootstrap_type = function(private, type) {
 }
 
 za_unavailable_interval = function(alpha) {
-	stats::setNames(c(NA_real_, NA_real_), paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%"))
+	edi_na_ci(alpha)
 }

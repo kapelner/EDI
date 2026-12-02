@@ -93,6 +93,30 @@ New capability `"randomization_studentized"` (registry + `capabilities()`), list
 §2. A class outside it refuses `statistic = "studentized"` with a reason, rather than silently studentizing with an SE
 that gives no weak-null guarantee. Python wrapper gets the same argument (parity test).
 
+**Always state the statistic and the null (added 2026-12-02, owner request).** Wherever a randomization p-value or
+CI is shown (`print()`, `summary()`, the results table, `InferenceSuite` output), print one line naming the
+statistic, its SE type and the null it controls, for both settings, so a user who expected the textbook raw test can
+see what ran. The line comes from the registry, not hand-written per class:
+- statistic and SE type: `statistic` in force, plus the SE that §2d says the statistic uses (`HC2`, `CR2`, `nid`,
+  `unpooled Neyman`, `Brunner–Munzel`, `pair jackknife`, …);
+- null: the class's estimand tag (`EDI_INFERENCE_ESTIMAND_TAGS`) mapped to a short null label. Average-effect
+  classes get "ATE = 0" (or "average risk difference = 0", "marginal log RR = 0", …). Group B, Cox, Weibull and the
+  logrank family get "limiting <model> coefficient = 0 (projection null)". Group C gets its named functional
+  ("P(Y₁ > Y₀) + ½P(=) = ½", "equal τ-quantiles"). RMST gets "RMST₁(τ) = RMST₀(τ)". The line adds
+  "depends on the censoring distribution" where §2a group D says so.
+- guarantee: "asymptotically, exact under the sharp null" for `"studentized"`, and "exact under the sharp null only"
+  for `"estimate"`.
+
+Examples:
+```
+Randomization test: studentized (HC2); controls H0: ATE = 0 asymptotically, exact under the sharp null.
+Randomization test: studentized (CR1, KK pairs); controls H0: limiting log-OR coefficient = 0 (projection null) asymptotically, exact under the sharp null.
+Randomization test: estimate (raw difference in means); exact under the sharp null H0: y_i(1) = y_i(0) + delta for all i only.
+```
+On a KK21 / KK21stepwise design, where §2b keeps `"estimate"`, the line says why ("studentized not offered on this
+design: see ?statistic"). The p-value object carries the same information as attributes (`statistic`, `se_type`,
+`null_label`), so scripts can read it without parsing text. Test 8.
+
 ### 2. Which SE, which classes (scope)
 
 The guarantee needs a SE that is consistent for (an upper bound on) the Neyman randomization variance, not a
@@ -224,7 +248,8 @@ finite-population theorem, which has no censoring, but not for the superpopulati
 which cover right-censored two-sample data, including **unequal censoring between arms**: Janssen & Mayer (2001),
 Brendel, Janssen, Mayer & Pauly (2014), Ditzhaus & Friedrich (2020), and for RMST Ditzhaus, Yu & Xu (2023). Horiguchi &
 Uno (2020) show the *unstudentized* RMST permutation test fails under unequal censoring, which is exactly the
-weak-null failure studentizing repairs. (Citations to verify in TODO-1.) What censoring changes is *which* null
+weak-null failure studentizing repairs. (References verified 2026-12-02; whether each theorem's conditions
+cover our estimators is TODO-7g.) What censoring changes is *which* null
 is controlled, and the conditions:
 - **Conditions:** censoring independent of the event time within each arm (given covariates for the regression
   classes). Informative censoring voids every weak-null guarantee (the raw test stays exact only under a sharp null on both
@@ -468,6 +493,10 @@ failure as a bug and a small-n weak-null miss as a documented threshold.
    registry.
 7. **Cache separation:** a raw p-value, then a studentized one, then a raw one on the same object return the
    first-call values.
+8. **Statistic and null are always stated:** for every class with a randomization test, under each allowed
+   `statistic`, `print()` and `summary()` contain the statistic / SE / null line of §1, and the p-value's
+   `statistic`, `se_type` and `null_label` attributes match the registry (§2d SE, estimand tag → null label). A
+   class whose estimand tag has no null label fails the test, so a new class cannot ship without one.
 
 ## TODOs
 
@@ -483,7 +512,36 @@ failure as a bug and a small-n weak-null miss as a documented threshold.
 - [ ] TODO-6: Procedure regime entries (§5); add a weak-null studentized cell to the stress study once
   DECISION-v1.1.0-TODO-288a is ruled.
 - [ ] TODO-7: Docs: roxygen for `statistic`, a "sharp null or weak null?" paragraph in the inference vignette that
-  recommends `"studentized"` when heterogeneous effects cannot be ruled out, NEWS entry, Python parity.
+  recommends `"studentized"` when heterogeneous effects cannot be ruled out, NEWS entry, Python parity. Also:
+  - The print / summary line of §1 (statistic, SE type, null, guarantee), the estimand-tag → null-label map in the
+    registry, and the p-value attributes; test 8.
+  - A vignette paragraph **"When to use `statistic = "estimate"`"** (added 2026-12-02, owner request). Draft:
+
+    > The studentized statistic is the default because it is never less valid than the raw estimate: both are exact
+    > under the sharp null, and only the studentized one also controls the weak null (average effect zero) when
+    > effects differ across units. Choose `statistic = "estimate"` when:
+    > - **You must match other software or a published analysis.** The textbook Fisher randomization test, `ri2`,
+    >   Stata's `ritest` and `coin` permute the raw estimate; EDI's studentized p-value will differ from theirs on
+    >   the same data.
+    > - **Your question is the sharp null itself**, "the treatment affects no unit" (or "shifts every unit by δ"),
+    >   and not "the average effect is zero". The raw test is exact for that question and is the classical choice.
+    > - **The sample is very small and the SE is unstable**, chiefly for the quantile, median and KM-median classes,
+    >   small binary samples and the HC0/HC1-only likelihood classes: fewer than **n_min** units per arm, where n_min
+    >   is the per-family cutoff in the table below. Under the sharp null both tests stay exact; below n_min the
+    >   studentized test loses its weak-null size control or a material share of power, so its advantage is gone.
+    >
+    > In every other case keep the default.
+
+    **n_min is measured, not guessed** (TODO-7d for the HC0/HC1 likelihood classes, TODO-7b for the quantile, median
+    and binary classes). For each family, run the §2c harness over n_T ∈ {10, 15, 20, 30, 48} (control arm 3×), with
+    (a) the *spread* weak-null DGP and (b) a constant-shift alternative of power ≈ 0.8 for the raw test at n_T = 48.
+    n_min is the smallest n_T at which the studentized test has weak-null size ≤ 0.05 + 2 MC SE **and** power
+    ≥ 0.9 × the raw test's. The vignette prints the resulting per-family table. A family that passes at n_T = 10
+    gets no cutoff, and the bullet drops it. If no family needs one, the bullet goes away. The output always states which statistic ran and which null it
+    > controls.
+
+    Cite Wu & Ding (2021) and Chung & Romano (2013) there; mention that `compute_estimate()` is unaffected by
+    `statistic` (it always reports the class's own estimate).
 - [ ] TODO-7b (first pass done 2026-12-01, §2c: SE audit + size simulation; remaining: the SE fixes listed in §2c, the GComp RR rerun on the log scale, cloglog once it loads): Groups A–C of §2a: verify each class's SE (sandwich / delta-method / Brunner–Munzel / kernel-density),
   add a sandwich SE where a group B class lacks one, and run plan test 3 against each group's stated null; move
   classes from Check to Yes as they pass. Each help page names the null its studentized test controls.
@@ -499,7 +557,7 @@ failure as a bug and a small-n weak-null miss as a documented threshold.
 - [ ] TODO-7f: `IncidKKNewcombeRiskDiff`: studentize with the paired risk-difference variance from the discordant-pair
   counts (Newcombe 1998 paired method; Tango 1998), with the reservoir's unpooled two-sample variance added for the
   combined estimator. It is the KK analogue of TODO-7e. Waits on §2b.
-- [ ] TODO-7g: Censored survival (§2a group D). Verify the cited studentized-permutation results (Janssen & Mayer 2001;
+- [ ] TODO-7g: Censored survival (§2a group D). Check that the cited studentized-permutation theorems (bibliography verified 2026-12-02) cover each class's estimator and SE (Janssen & Mayer 2001;
   Brendel et al. 2014; Ditzhaus & Friedrich 2020; Ditzhaus, Yu & Xu 2023) and run plan test 3 with arm-dependent
   censoring: equal RMST (resp. the named functional), unequal event-time spread, unequal censoring rates. RMST first.
   Each help page names its null and says whether that null depends on the censoring distribution. A row that passes
@@ -513,6 +571,10 @@ failure as a bug and a small-n weak-null miss as a documented threshold.
 
 ## References
 
+Every entry was checked on 2026-12-02 against Crossref and the publisher page (and IDEAS/RePEc and arXiv where they
+exist), with its DOI, arXiv id and RePEc handle recorded for the roxygen `@references`. Where no arXiv id or RePEc
+handle is listed, none was found.
+
 - Wu, J. and Ding, P. (2021). Randomization tests for weak null hypotheses in randomized experiments. *Journal of
   the American Statistical Association* 116(536), 1898–1913. doi:10.1080/01621459.2020.1750415.
   arXiv: [1809.07419](https://arxiv.org/abs/1809.07419).
@@ -522,59 +584,59 @@ failure as a bug and a small-n weak-null miss as a documented threshold.
   [2010.14555](https://arxiv.org/abs/2010.14555). RePEc:
   [RePEc:eee:econom:v:225:y:2021:i:2:p:278-294](https://econpapers.repec.org/RePEc:eee:econom:v:225:y:2021:i:2:p:278-294).
 - Chung, E. and Romano, J. P. (2013). Exact and asymptotically robust permutation tests. *Annals of Statistics*
-  41(2), 484–507.
+  41(2), 484–507. doi:10.1214/13-AOS1090. arXiv: [1304.5939](https://arxiv.org/abs/1304.5939).
 - DiCiccio, C. J. and Romano, J. P. (2017). Robust permutation tests for correlation and regression coefficients.
-  *Journal of the American Statistical Association* 112(519), 1211–1220.
+  *Journal of the American Statistical Association* 112(519), 1211–1220. doi:10.1080/01621459.2016.1202117. RePEc: [RePEc:taf:jnlasa:v:112:y:2017:i:519:p:1211-1220](https://econpapers.repec.org/RePEc:taf:jnlasa:v:112:y:2017:i:519:p:1211-1220).
 - Rosenblum, M. and van der Laan, M. J. (2009). Using regression models to analyze randomized trials: asymptotically
-  valid hypothesis tests despite incorrectly specified models. *Biometrics* 65(3), 937–945.
+  valid hypothesis tests despite incorrectly specified models. *Biometrics* 65(3), 937–945. doi:10.1111/j.1541-0420.2008.01177.x. RePEc: [RePEc:bla:biomet:v:65:y:2009:i:3:p:937-945](https://econpapers.repec.org/RePEc:bla:biomet:v:65:y:2009:i:3:p:937-945).
 - Brunner, E. and Munzel, U. (2000). The nonparametric Behrens–Fisher problem: asymptotic theory and a small-sample
-  approximation. *Biometrical Journal* 42(1), 17–25.
+  approximation. *Biometrical Journal* 42(1), 17–25. doi:10.1002/(SICI)1521-4036(200001)42:1<17::AID-BIMJ17>3.0.CO;2-U.
 - Imai, K. (2008). Variance identification and efficiency analysis in randomized experiments under the matched-pair
-  design. *Statistics in Medicine* 27(24), 4857–4873.
+  design. *Statistics in Medicine* 27(24), 4857–4873. doi:10.1002/sim.3337.
 - Ding, P., Feller, A. and Miratrix, L. (2016). Randomization inference for treatment effect variation. *JRSS-B*
-  78(3), 655–671.
-- Censored data (group D; added 2026-12-02 from memory, bibliographic details to verify in TODO-7g):
+  78(3), 655–671. doi:10.1111/rssb.12124. arXiv: [1412.5000](https://arxiv.org/abs/1412.5000). RePEc: [RePEc:bla:jorssb:v:78:y:2016:i:3:p:655-671](https://econpapers.repec.org/RePEc:bla:jorssb:v:78:y:2016:i:3:p:655-671).
+- Censored data (group D; added 2026-12-02; every entry below verified against Crossref / publisher / RePEc 2026-12-02):
   - Janssen, A. and Mayer, C.-D. (2001). Conditional studentized survival tests for randomly censored models.
-    *Scandinavian Journal of Statistics* 28(2), 283–293.
+    *Scandinavian Journal of Statistics* 28(2), 283–293. doi:10.1111/1467-9469.00237. RePEc: [RePEc:bla:scjsta:v:28:y:2001:i:2:p:283-293](https://econpapers.repec.org/RePEc:bla:scjsta:v:28:y:2001:i:2:p:283-293).
   - Brendel, M., Janssen, A., Mayer, C.-D. and Pauly, M. (2014). Weighted logrank permutation tests for randomly right
-    censored life science data. *Scandinavian Journal of Statistics* 41(3), 742–761.
+    censored life science data. *Scandinavian Journal of Statistics* 41(3), 742–761. doi:10.1111/sjos.12059. RePEc: [RePEc:bla:scjsta:v:41:y:2014:i:3:p:742-761](https://econpapers.repec.org/RePEc:bla:scjsta:v:41:y:2014:i:3:p:742-761).
   - Ditzhaus, M. and Friedrich, S. (2020). More powerful logrank permutation tests for two-sample survival data.
-    *Journal of Statistical Computation and Simulation* 90(12), 2209–2227.
+    *Journal of Statistical Computation and Simulation* 90(12), 2209–2227. doi:10.1080/00949655.2020.1773463. arXiv: [1807.05504](https://arxiv.org/abs/1807.05504).
   - Horiguchi, M. and Uno, H. (2020). On permutation tests for comparing restricted mean survival time with small
-    sample from randomized trials. *Statistics in Medicine* 39(20), 2655–2670.
+    sample from randomized trials. *Statistics in Medicine* 39(20), 2655–2670. doi:10.1002/sim.8565.
   - Ditzhaus, M., Yu, M. and Xu, J. (2023). Studentized permutation method for comparing two restricted mean survival
-    times with small sample from randomized trials. *Statistics in Medicine* 42(13), 2226–2240.
+    times with small sample from randomized trials. *Statistics in Medicine* 42(13), 2226–2240. doi:10.1002/sim.9720. arXiv: [2102.10186](https://arxiv.org/abs/2102.10186).
   - Lin, D. Y. and Wei, L. J. (1989). The robust inference for the Cox proportional hazards model. *JASA* 84(408),
-    1074–1078.
-  - Struthers, C. A. and Kalbfleisch, J. D. (1986). Misspecified proportional hazards models. *Biometrika* 73(2),
-    363–369.
+    1074–1078. doi:10.1080/01621459.1989.10478874.
+  - Struthers, C. A. and Kalbfleisch, J. D. (1986). Misspecified proportional hazard models. *Biometrika* 73(2),
+    363–369. doi:10.1093/biomet/73.2.363.
 - Cluster SEs for the KK classes (added 2026-12-02):
   - Parente, P. M. D. C. and Santos Silva, J. M. C. (2016). Quantile regression with clustered data. *Journal of
-    Econometric Methods* 5(1), 1–15.
-  - Hagemann, A. (2017). Cluster-robust bootstrap inference in quantile regression models. *JASA* 112(517), 446–456.
+    Econometric Methods* 5(1), 1–15. doi:10.1515/jem-2014-0011. RePEc: [RePEc:bpj:jecome:v:5:y:2016:i:1:p:1-15:n:5](https://econpapers.repec.org/RePEc:bpj:jecome:v:5:y:2016:i:1:p:1-15:n:5).
+  - Hagemann, A. (2017). Cluster-robust bootstrap inference in quantile regression models. *JASA* 112(517), 446–456. doi:10.1080/01621459.2016.1148610. arXiv: [1407.7166](https://arxiv.org/abs/1407.7166). RePEc: [RePEc:taf:jnlasa:v:112:y:2017:i:517:p:446-456](https://econpapers.repec.org/RePEc:taf:jnlasa:v:112:y:2017:i:517:p:446-456).
   - Newcombe, R. G. (1998). Improved confidence intervals for the difference between binomial proportions based on
-    paired data. *Statistics in Medicine* 17(22), 2635–2650.
+    paired data. *Statistics in Medicine* 17(22), 2635–2650. doi:10.1002/(SICI)1097-0258(19981130)17:22<2635::AID-SIM954>3.0.CO;2-C.
   - Tango, T. (1998). Equivalence test and confidence interval for the difference in proportions for the paired-sample
-    design. *Statistics in Medicine* 17(8), 891–908.
+    design. *Statistics in Medicine* 17(8), 891–908. doi:10.1002/(SICI)1097-0258(19980430)17:8<891::AID-SIM780>3.0.CO;2-B.
   - Wang, T. and Merkle, E. C. (2018). merDeriv: derivative computations for linear mixed effects models with
-    application to robust standard errors. *Journal of Statistical Software, Code Snippets* 87(1).
+    application to robust standard errors. *Journal of Statistical Software, Code Snippets* 87(1). doi:10.18637/jss.v087.c01.
 - Methods named in the class table and the SE choices (added 2026-12-02):
   - Neyman, J. (1923/1990). On the application of probability theory to agricultural experiments. Essay on
-    principles. Section 9. Translated by D. M. Dabrowska and T. P. Speed. *Statistical Science* 5(4), 465–472.
+    principles. Section 9. Translated by D. M. Dabrowska and T. P. Speed. *Statistical Science* 5(4), 465–472. doi:10.1214/ss/1177012031.
   - Lin, W. (2013). Agnostic notes on regression adjustments to experimental data: reexamining Freedman's critique.
-    *Annals of Applied Statistics* 7(1), 295–318.
+    *Annals of Applied Statistics* 7(1), 295–318. doi:10.1214/12-AOAS583. arXiv: [1208.2301](https://arxiv.org/abs/1208.2301).
   - Bai, Y., Romano, J. P. and Shaikh, A. M. (2022). Inference in experiments with matched pairs. *JASA* 117(540),
-    1726–1737.
+    1726–1737. doi:10.1080/01621459.2021.1883437. RePEc: [RePEc:taf:jnlasa:v:117:y:2022:i:540:p:1726-1737](https://econpapers.repec.org/RePEc:taf:jnlasa:v:117:y:2022:i:540:p:1726-1737). Working paper: cemmap CWP19/19, doi:10.1920/wp.cem.2019.1919.
   - Bell, R. M. and McCaffrey, D. F. (2002). Bias reduction in standard errors for linear regression with multi-stage
-    samples. *Survey Methodology* 28(2), 169–181.
-  - Hall, P. and Sheather, S. J. (1988). On the distribution of a studentized quantile. *JRSS-B* 50(3), 381–391.
+    samples. *Survey Methodology* 28(2), 169–181. No DOI; Statistics Canada catalogue no. 12-001-X20020029058.
+  - Hall, P. and Sheather, S. J. (1988). On the distribution of a studentized quantile. *JRSS-B* 50(3), 381–391. doi:10.1111/j.2517-6161.1988.tb01735.x.
   - DeLong, E. R., DeLong, D. M. and Clarke-Pearson, D. L. (1988). Comparing the areas under two or more correlated
-    receiver operating characteristic curves: a nonparametric approach. *Biometrics* 44(3), 837–845.
+    receiver operating characteristic curves: a nonparametric approach. *Biometrics* 44(3), 837–845. doi:10.2307/2531595.
   - Hodges, J. L. and Lehmann, E. L. (1963). Estimates of location based on rank tests. *Annals of Mathematical
-    Statistics* 34(2), 598–611.
+    Statistics* 34(2), 598–611. doi:10.1214/aoms/1177704172.
   - Greenwood, M. (1926). The natural duration of cancer. *Reports on Public Health and Medical Subjects* 33, 1–26.
-    London: HMSO.
+    London: HMSO. No DOI. Printed title: "A report on the natural duration of cancer" (Ministry of Health); pages 1–26 from secondary sources.
   - Phipson, B. and Smyth, G. K. (2010). Permutation p-values should never be zero: calculating exact p-values when
-    permutations are randomly drawn. *Statistical Applications in Genetics and Molecular Biology* 9(1), Article 39.
+    permutations are randomly drawn. *Statistical Applications in Genetics and Molecular Biology* 9(1), Article 39. doi:10.2202/1544-6115.1585. RePEc: [RePEc:bpj:sagmbi:v:9:y:2010:i:1:n:39](https://econpapers.repec.org/RePEc:bpj:sagmbi:v:9:y:2010:i:1:n:39).
   - Zhao, A. and Ding, P. (2024). No star is good news: a unified look at rerandomization based on p-values from
-    covariate balance tests. *Journal of Econometrics* 241(1), 105724. (Cited for TODO-1's rerandomization extension.)
+    covariate balance tests. *Journal of Econometrics* 241(1), 105724. (Cited for TODO-1's rerandomization extension.) doi:10.1016/j.jeconom.2024.105724. arXiv: [2112.10545](https://arxiv.org/abs/2112.10545). RePEc: [RePEc:eee:econom:v:241:y:2024:i:1:s0304407624000708](https://econpapers.repec.org/RePEc:eee:econom:v:241:y:2024:i:1:s0304407624000708).

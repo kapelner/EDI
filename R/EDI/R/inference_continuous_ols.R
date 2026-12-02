@@ -181,7 +181,7 @@ InferenceContinOLS = define_inference_class(
 			}
 			mult = if (!is.finite(df)) stats::qnorm(1 - alpha / 2) else stats::qt(1 - alpha / 2, df = df)
 			ci = c(est - mult * se, est + mult * se)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			names(ci) = edi_ci_names(alpha)
 			ci
 		},
 		#' @description Uses the shared asymptotic two-sided p-value contract; see

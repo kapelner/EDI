@@ -161,10 +161,10 @@ InferenceIncidNewcombeRiskDiff = define_inference_class(
 			}
 			private$shared()
 			counts = private$cached_values$counts
-			if (is.null(counts)) return(c(NA_real_, NA_real_))
+			if (is.null(counts)) return(edi_na_ci(alpha))
 			
 			ci = newcombe_independent_ci_cpp(counts$x_t, counts$n_t, counts$x_c, counts$n_c, alpha)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			names(ci) = edi_ci_names(alpha)
 			ci
 		},
 		#' @description Computes a two-sided p-value testing \eqn{H_0: p_T - p_C =

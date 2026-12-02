@@ -55,6 +55,7 @@ cal_roster_enumerate <- function(response_type, design_label, n_nominal = 50L, m
 		pval_only = CAL_STUDY_TIER1_PVAL_ONLY) {
 	des <- cal_study_throwaway_design(response_type, design_label, n_nominal)
 	classes <- sort(EDI:::applicable_inference_class_names_for_design(des))
+	classes <- classes[cal_study_class_design_allowed(classes, design_label)]   # same rule as cal_study_classes()
 	if (!length(classes)) return(NULL)
 	tasks <- cal_study_task_list(des, classes, methods)   # v1.0.7-TODO-219: minus the tasks the class never estimates
 	cls <- vapply(tasks, function(t) t$cls_name, character(1L))

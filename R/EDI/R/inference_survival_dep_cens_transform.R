@@ -96,8 +96,8 @@ SurvivalDepCensTransformSource = list(
 			if (should_run_asserts()) assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
 			tryCatch(self$compute_estimate(estimate_only = TRUE), error = function(e) NA_real_)
 			private$signal_unsupported_procedure("dep_cens_transform_bayesian_bootstrap_not_supported")
-			ci = c(NA_real_, NA_real_)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			ci = edi_na_ci(alpha)
+			names(ci) = edi_ci_names(alpha)
 			ci
 		},
 		#' @description Reports jackknife bias correction as unavailable for this
@@ -149,8 +149,8 @@ SurvivalDepCensTransformSource = list(
 		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
 			tryCatch(self$compute_estimate(estimate_only = TRUE), error = function(e) NA_real_)
 			private$signal_unsupported_procedure("dep_cens_transform_jackknife_not_supported")
-			ci = c(NA_real_, NA_real_)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			ci = edi_na_ci(alpha)
+			names(ci) = edi_ci_names(alpha)
 			ci
 		},
 		#' @description Reports randomization inference as unavailable for this
@@ -188,8 +188,8 @@ SurvivalDepCensTransformSource = list(
 		compute_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
 			tryCatch(self$compute_estimate(estimate_only = TRUE), error = function(e) NA_real_)
 			private$signal_unsupported_procedure("dep_cens_transform_randomization_not_supported")
-			ci = c(NA_real_, NA_real_)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			ci = edi_na_ci(alpha)
+			names(ci) = edi_ci_names(alpha)
 			ci
 		},
 		#' @description Bootstrap confidence interval with numerical validation only;
@@ -429,9 +429,9 @@ SurvivalDepCensTransformSource = list(
 				)
 				if (length(ci) != 2L || !all(is.finite(as.numeric(ci[1:2])))) {
 					edi_record_procedure_failure(self, private, "dep_cens_transform_lik_ratio_ci_unavailable", stage = "se") # TODO-116 (2026-10-22)
-					ci = c(NA_real_, NA_real_)
+					ci = edi_na_ci(alpha)
 				}
-				names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+				names(ci) = edi_ci_names(alpha)
 				ci
 			}
 	),
@@ -458,7 +458,7 @@ SurvivalDepCensTransformSource = list(
 			theta = theta[is.finite(theta)]
 			if (length(theta) < as.integer(min_number_usable_samples)) {
 				edi_record_procedure_failure(self, private, "dep_cens_transform_bootstrap_ci_unstable", "estimate")
-				out = c(NA_real_, NA_real_)
+				out = edi_na_ci(alpha)
 			} else {
 				out = as.numeric(stats::quantile(theta, probs = c(alpha / 2, 1 - alpha / 2), names = FALSE, type = 8))
 				if (length(out) < 2L || !all(is.finite(out))) {
@@ -466,7 +466,7 @@ SurvivalDepCensTransformSource = list(
 					out = c(NA_real_, NA_real_)
 				}
 			}
-			names(out) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			names(out) = edi_ci_names(alpha)
 			out
 		},
 		dep_cens_validate_bootstrap_ci = function(ci, alpha = 0.05){
@@ -477,8 +477,8 @@ SurvivalDepCensTransformSource = list(
 			# bootstrap rejections selectively.  Genuine numerical failure remains
 			# unavailable for every CI type.
 			edi_record_procedure_failure(self, private, "dep_cens_transform_bootstrap_ci_unstable", "se")
-			out = c(NA_real_, NA_real_)
-			names(out) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			out = edi_na_ci(alpha)
+			names(out) = edi_ci_names(alpha)
 			out
 		},
 		best_X_colnames = NULL,

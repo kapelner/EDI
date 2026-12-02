@@ -455,12 +455,12 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 					# v1.0.6-TODO-90: the per-delta p-value warnings are muffled during the search, so the CI warns once.
 					edi_warn_procedure_na(self, private, procedure = "randomization confidence interval",
 						reason = "rand_ci_search_bounds_failed", detail = rand_ci_na_detail())
-					ci = c(NA_real_, NA_real_)
+					ci = edi_na_ci(alpha)
 				} else {
 					ci = sort(fallback_ci[1:2])
 				}
-				if (length(ci) != 2L) ci = c(NA_real_, NA_real_)
-				names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+				if (length(ci) != 2L) ci = edi_na_ci(alpha)
+				names(ci) = edi_ci_names(alpha)
 				return(ci)
 			}
 			# Run the lower and upper bounds sequentially and reserve all available
@@ -481,10 +481,10 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 					edi_record_procedure_failure(self, private, "rand_ci_bisection_failed", "se")
 					edi_warn_procedure_na(self, private, procedure = "randomization confidence interval",
 						reason = "rand_ci_bisection_failed", detail = rand_ci_na_detail())
-					ci = c(NA_real_, NA_real_)
+					ci = edi_na_ci(alpha)
 				}
 			}
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			names(ci) = edi_ci_names(alpha)
 			ci
 		}
 	),

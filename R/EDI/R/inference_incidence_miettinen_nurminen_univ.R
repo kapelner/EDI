@@ -157,10 +157,10 @@ InferenceIncidMiettinenNurminenRiskDiff = define_inference_class(
 			}
 			private$shared()
 			counts = private$cached_values$mn_counts
-			if (is.null(counts)) return(c(NA_real_, NA_real_))
+			if (is.null(counts)) return(edi_na_ci(alpha))
 			
 			ci = mn_ci_cpp(counts$x_t, counts$n_t, counts$x_c, counts$n_c, counts$p_t, counts$p_c, alpha, pval_epsilon)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			names(ci) = edi_ci_names(alpha)
 			ci
 		},
 		#' @description Computes a two-sided Miettinen-Nurminen restricted-MLE

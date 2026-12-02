@@ -203,7 +203,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 			)
 			if (length(ci) < 2L || !all(is.finite(ci[1:2]))) {
 				edi_record_procedure_failure(self, private, "score_confidence_interval_unavailable", stage = "se") # TODO-116 (2026-10-22)
-				return(c(NA_real_, NA_real_))
+				return(edi_na_ci(alpha))
 			}
 			ci
 		},
@@ -240,7 +240,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 			)
 			if (length(ci) < 2L || !all(is.finite(ci[1:2]))) {
 				edi_record_procedure_failure(self, private, "gradient_confidence_interval_unavailable", stage = "se") # TODO-116 (2026-10-22)
-				return(c(NA_real_, NA_real_))
+				return(edi_na_ci(alpha))
 			}
 			ci
 		}
@@ -386,7 +386,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 			# CI -- visibly (TODO-190): classed warning + recorded reason.
 			ci_fallback = tryCatch(private$invert_lik_ratio_ci_newton(alpha), error = function(e) c(NA_real_, NA_real_))
 			if (length(ci_fallback) >= 2L && all(is.finite(ci_fallback[1:2]))) {
-				names(ci_fallback) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+				names(ci_fallback) = edi_ci_names(alpha)
 				edi_warn_log_binomial_gradient_ci_lik_ratio_substitution_once(self, private)
 				return(ci_fallback)
 			}
@@ -993,8 +993,8 @@ edi_warn_log_binomial_gradient_ci_lik_ratio_substitution_once = function(self, p
 }
 
 edi_log_binomial_na_ci = function(alpha) {
-	ci = c(NA_real_, NA_real_)
-	names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+	ci = edi_na_ci(alpha)
+	names(ci) = edi_ci_names(alpha)
 	ci
 }
 

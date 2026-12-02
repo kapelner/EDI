@@ -2,6 +2,28 @@
 # These functions intentionally do not access inference objects, caches, or
 # resampling state so callers can test and reuse the numerical operations directly.
 
+# v1.1.0-TODO-292 (DECISION-v1.1.0-TODO-292, ruled 2026-12-02: percent names everywhere, 4 significant
+# digits): the one naming rule for every confidence interval EDI returns, on success and on failure.
+# The lower name is 100 * alpha / 2 rounded to 4 significant digits; the upper is 100 minus the lower,
+# so the pair always describes the same level ("2.5%"/"97.5%" at alpha = 0.05, "1.667%"/"98.333%" at
+# alpha = 0.1 / 3) and the upper name never rounds to "100%". Use these instead of building names by hand.
+edi_ci_names = function(alpha) {
+	lo = signif(100 * alpha / 2, 4)
+	hi = round(100 - lo, 10)
+	paste0(format(c(lo, hi), scientific = FALSE, digits = 15, trim = TRUE, drop0trailing = TRUE), "%")
+}
+
+# Names a length-2 interval with edi_ci_names(alpha); any other length is returned unchanged.
+edi_name_ci = function(ci, alpha) {
+	if (length(ci) == 2L) names(ci) = edi_ci_names(alpha)
+	ci
+}
+
+# The all-NA interval a CI method returns when it cannot compute one, named like a successful one.
+edi_na_ci = function(alpha) {
+	stats::setNames(c(NA_real_, NA_real_), edi_ci_names(alpha))
+}
+
 bootstrap_ci_from_distribution = function(boot_distr, alpha, type, est = NULL){
 	type = tolower(type)
 	if (identical(type, "percentile")) {

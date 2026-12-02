@@ -748,7 +748,7 @@ InferenceCountPoisson = define_inference_class(
 		},
 		design_conservative_ci = function(model_ci, alpha = 0.05){
 			model_ci = as.numeric(model_ci)
-			if (length(model_ci) < 2L) model_ci = c(NA_real_, NA_real_)
+			if (length(model_ci) < 2L) model_ci = edi_na_ci(alpha)
 			model_ci = model_ci[1:2]
 			design_ci = private$design_jackknife_ci(alpha = alpha)
 			ci = if (all(is.finite(model_ci)) && all(is.finite(design_ci))) {
@@ -758,9 +758,9 @@ InferenceCountPoisson = define_inference_class(
 			} else if (all(is.finite(design_ci))) {
 				design_ci
 			} else {
-				c(NA_real_, NA_real_)
+				edi_na_ci(alpha)
 			}
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			names(ci) = edi_ci_names(alpha)
 			ci
 		},
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){

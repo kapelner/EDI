@@ -406,8 +406,8 @@ InferenceOrdinalPartialProportionalOddsRegr = define_inference_class(
 			missing_asymp_ci = function(alpha = 0.05, reason = "ppor_standard_error_unavailable"){
 				if (isTRUE(private$harden)) {
 					private$cache_nonestimable_se(reason)
-					ci = c(NA_real_, NA_real_)
-					names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+					ci = edi_na_ci(alpha)
+					names(ci) = edi_ci_names(alpha)
 					return(ci)
 				}
 				stop("Partial proportional-odds regression could not compute a finite model-based standard error.", call. = FALSE)

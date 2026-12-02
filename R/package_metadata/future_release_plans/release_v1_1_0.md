@@ -2687,25 +2687,31 @@ ticked in their **owning plans**; this list is the release index.
   - Additive: `delta = 0` is unchanged, and a nonzero `delta` used to error or return NA.
   - Done when: no `stop("TO-DO")` remains in `R/EDI/R`; a test calls `compute_asymp_two_sided_pval(delta = 0.3)` on each class above, with assertions on and off, and gets the same finite value both ways, equal to the Wald formula; the `@return` text that says "only `delta = 0` is supported" is updated.
 
-- [ ] TODO-292 (added 2026-12-01, agent, owner request; found by the v1.1.0-TODO-276 docs agents): **Confidence-interval methods return an unnamed `c(NA, NA)` on failure but a `"2.5%"`/`"97.5%"`-named vector on success.**
-  - Examples:
-    - `InferenceIncidMiettinenNurminenRiskDiff` (`inference_incidence_miettinen_nurminen_univ.R:159`)
-    - `InferenceIncidLogBinomial` score/gradient CIs (`inference_incidence_log_binomial.R:198, 205, 235, 242`)
-    - `InferencePropGCompMeanDiff` (`inference_proportion_gcomp.R:1091`)
-    - `InferenceAllSimpleWilcox` (`inference_all_simple_wilcox.R:149, 154, 163`)
-    - the dependent-censoring bootstrap (`inference_all_abstract_non_param_boot.R:2646`)
-    - also Newcombe, Zhang, Jonckheere-Terpstra, param-boot, rand-CI and CI-inversion helpers
-  - In total, `grep -n "return(c(NA_real_, NA_real_))" R/EDI/R/*.R` finds 25 sites.
-  - Other failure paths already name their NAs:
+- [ ] TODO-292 (added 2026-12-01, agent, owner request; found by the v1.1.0-TODO-276 docs agents; widened 2026-12-02 by the owner to one naming standard for every CI): **One naming standard for every confidence interval EDI returns, on success and on failure.**
+  - Standard (proposed; see the decision below): every `compute_*confidence_interval()` returns a length-2 numeric vector named `paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")` (`"2.5%"`, `"97.5%"` at `alpha = 0.05`; `quantile()`'s style), produced by one shared helper (e.g. `edi_ci_names(alpha)`, plus `edi_na_ci(alpha)` for the all-`NA` case). The helper also replaces the 56 hand-written `paste0(...)` copies.
+  - Survey 2026-12-02 (installed build, `alpha = 0.1`, `DesignFixedBernoulli` or KK14 data, every exported non-IVWC class):
+    - Asymptotic CI: 92 of the 94 classes that returned one are named `"5%"`/`"95%"`.
+    - Bootstrap, Bayesian-bootstrap and randomization CIs on OLS, Poisson, KM-diff, Wilcox and Miettinen-Nurminen are all named the same way.
+    - Exceptions on the success path: `InferenceAllSimpleWilcox$compute_asymp_confidence_interval()` returns an unnamed vector.
+    - Exceptions on the failure path: `inference_survival_km_diff.R:716` returns `c(lower = NA, upper = NA)`. `grep -n "return(c(NA_real_, NA_real_))" R/EDI/R/*.R` finds 25 unnamed `NA` returns, among them:
+      - `InferenceIncidMiettinenNurminenRiskDiff` (`inference_incidence_miettinen_nurminen_univ.R:159`)
+      - `InferenceIncidLogBinomial` score/gradient CIs (`inference_incidence_log_binomial.R:198, 205, 235, 242`)
+      - `InferencePropGCompMeanDiff` (`inference_proportion_gcomp.R:1091`)
+      - `InferenceAllSimpleWilcox` (`inference_all_simple_wilcox.R:149, 154, 163`)
+      - the dependent-censoring bootstrap (`inference_all_abstract_non_param_boot.R:2646`)
+      - the Newcombe, Zhang, Jonckheere-Terpstra, param-boot, rand-CI and CI-inversion helpers
+    - Not yet surveyed: jackknife-Wald, likelihood-ratio (incl. Bartlett), score, gradient, exact, subsampling, m-out-of-n and the `rr_*` CIs; the test below covers them.
+  - Three failure paths already return named `NA`s and fold into the helper:
     - `edi_log_binomial_na_ci()`
     - `helper_robust_sandwich.R:1309`
     - `inference_count_zero_augmented_poisson_abstract.R:2584`
-
-    So callers that index by name (`ci["2.5%"]`), or that `rbind` CIs from several classes, get `NA`, or columns that don't line up, only on the failure path.
-  - Fix: one shared helper, e.g. `edi_na_ci(alpha)` = `stats::setNames(c(NA_real_, NA_real_), paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%"))`. Replace every site whose success path names its bounds. Fold the three existing named-NA helpers into it.
-    - Sites whose success path returns an unnamed vector stay as they are. List them in this TODO, so a later pass can decide whether all CIs should be named.
-  - Additive: values are unchanged; only the `names` attribute is added on the NA path.
-  - Done when: a test checks every exported class on a dataset that makes its CI fail, and asserts that `names()` match the success path's names; the 25 sites are each either converted or listed as unnamed on success.
+  - Why: code that reads `ci["2.5%"]` or `rbind()`s CIs from several classes or methods gets `NA` or misaligned columns, but only for the classes and failure paths above.
+  - Additive: values never change; only `names` are added or corrected (KM-diff's `lower`/`upper` on failure becomes the percent names).
+  - Done when:
+    - every `compute_*confidence_interval` method of every exported class names its result with the shared helper, on success and failure;
+    - a test calls every CI method of every exported class at `alpha = 0.1` (B small), on data where it succeeds and, where one can be built, on data where it fails, and asserts `names(ci) == c("5%", "95%")`;
+    - the `@return` templates (`return-asymp-confidence-interval` and the per-class texts) say the names are always present.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-292](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-292) (name CIs `"2.5%"`/`"97.5%"`-style from `alpha` everywhere, or switch to `lower`/`upper`?).
 
 - [ ] TODO-293 (added 2026-12-01, agent, owner request; from the real-data null wave of v1.1.0-TODO-271 step 1): **`InferenceCountHurdlePoisson` at very small n with heavy-tailed counts: the sandwich Wald test is still anti-conservative, and the robust score / LR / gradient tests cannot reject.**
   - Data: `polyps` `number3m`, n = 22, Bernoulli redraws of w (sharp null), 200 redraws. The outcome has no zeros, so the hurdle part is separated on every redraw.

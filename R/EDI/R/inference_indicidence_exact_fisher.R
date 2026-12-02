@@ -98,7 +98,7 @@ ExactFisherIncidenceSource = list(
 		ci_exact_fisher = function(alpha){
 			test = private$get_exact_fisher_htest(alpha = alpha, delta_0 = 0)
 			ci = log(as.numeric(test$conf.int))
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			names(ci) = edi_ci_names(alpha)
 			ci
 		},
 		get_exact_fisher_log_or_estimate = function(){

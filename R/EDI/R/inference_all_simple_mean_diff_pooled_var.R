@@ -63,7 +63,7 @@ SimpleMeanDifferencePooledVarSource = list(
 			}
 			critical_val = stats::qt(1 - alpha / 2, df = pooled_stats$df)
 			ci = c(pooled_stats$estimate - critical_val * pooled_stats$se, pooled_stats$estimate + critical_val * pooled_stats$se)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			names(ci) = edi_ci_names(alpha)
 			ci
 		},
 		# @description Computes a two-sided pooled-variance Student's t-test

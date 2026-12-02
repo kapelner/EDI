@@ -241,8 +241,8 @@ InferenceMixinKKGEEShared = list(
 			)
 			if (length(ci) < 2L || any(!is.finite(ci[1:2])) || ci[1] > ci[2]) {
 				edi_record_procedure_failure(self, private, "kk_count_gee_jackknife_wald_calibration_unavailable", "se")
-				ci = c(NA_real_, NA_real_)
-				names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+				ci = edi_na_ci(alpha)
+				names(ci) = edi_ci_names(alpha)
 				return(ci)
 			}
 			ci

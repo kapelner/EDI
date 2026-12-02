@@ -296,7 +296,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 			edi_assert_lik_ratio_bootstrap_ci_B(B, alpha)
 			edi_clear_procedure_failure(private, "lik_ratio_bootstrap_ci")
 			est = self$compute_estimate()
-			if (!is.finite(est)) return(c(NA_real_, NA_real_))
+			if (!is.finite(est)) return(edi_na_ci(alpha))
 
 			# The p-value warns when it is NA (v1.0.6-TODO-148); the search calls it many
 			# times, so its warnings are muffled here and the interval reports its own NA.
@@ -341,7 +341,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 					"The bootstrap p-value at the estimate itself is NA",
 					if (length(pval_na_reason)) paste0(" (reason: ", pval_na_reason, ")") else "", "."))
 				ci = c(NA_real_, NA_real_)
-				names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+				names(ci) = edi_ci_names(alpha)
 				return(ci)
 			}
 			if (p_est < alpha) {
@@ -353,7 +353,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 					"The bootstrap p-value at the estimate is ", signif(p_est, 3), ", below alpha = ", alpha,
 					"; the likelihood-ratio statistic there is 0, so the bootstrap or null-fit machinery failed."))
 				ci = c(NA_real_, NA_real_)
-				names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+				names(ci) = edi_ci_names(alpha)
 				return(ci)
 			}
 
@@ -434,7 +434,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 				find_bound(direction = -1, seed = lower_seed),
 				find_bound(direction = 1, seed = upper_seed)
 			)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			names(ci) = edi_ci_names(alpha)
 			if (!all(is.finite(ci))) {
 				# B too small for alpha errors up front (v1.0.6-TODO-151), so this is a search failure.
 				warn_ci_na("lik_ratio_bootstrap_ci_bound_not_found", paste0(
@@ -565,7 +565,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 					stop("B must be at least min_number_usable_samples for parametric-bootstrap estimate bias correction.", call. = FALSE)
 				}
 			}
-			ci_names = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			ci_names = edi_ci_names(alpha)
 			batch = private$run_param_bootstrap_estimate_batch(
 				B = as.integer(B),
 				max_attempts_per_replicate = max_attempts_per_replicate,
@@ -575,7 +575,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 			if (is.null(batch) || batch$n_success < as.integer(min_number_usable_samples)) {
 				if (!is.null(batch) && !isTRUE(self$is_nonestimable("estimate")))
 					edi_param_boot_record_and_warn_na(self, private, "parametric-bootstrap confidence interval", "param_bootstrap_estimate_too_few_usable_replicates", "se")
-				ci = c(NA_real_, NA_real_)
+				ci = edi_na_ci(alpha)
 				names(ci) = ci_names
 				return(ci)
 			}

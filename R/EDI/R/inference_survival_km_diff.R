@@ -285,8 +285,8 @@ InferenceSurvivalKMDiff = define_inference_class(
 			# per-object flag (DECISION-v1.0.7-TODO-182 (a)).
 			if (!is.finite(private$cached_values$beta_hat_T)) {
 				private$explain_median_na(n0)
-				ci = c(NA_real_, NA_real_)
-				names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+				ci = edi_na_ci(alpha)
+				names(ci) = edi_ci_names(alpha)
 				return(ci)
 			}
 			if (is.na(private$cached_values$s_beta_hat_T)) {
@@ -299,7 +299,7 @@ InferenceSurvivalKMDiff = define_inference_class(
 			hw = private$mover_half_widths(arms)
 			d = private$cached_values$beta_hat_T
 			ci = c(d - hw[["lower"]], d + hw[["upper"]])
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			names(ci) = edi_ci_names(alpha)
 			ci
 		},
 		#' @description Computes a Wald-style 2-sided p-value based on the median difference

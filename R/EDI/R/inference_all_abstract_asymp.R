@@ -141,7 +141,7 @@ InferenceAsymp = R6::R6Class("InferenceAsymp",
 			critical_val = if (is.finite(df)) stats::qt(1 - alpha / 2, df = df) else stats::qnorm(1 - alpha / 2)
 			
 			ci = c(est - critical_val * se, est + critical_val * se)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			names(ci) = edi_ci_names(alpha)
 			ci
 		},
 		compute_wald_two_sided_pval_impl = function(delta){
@@ -195,7 +195,7 @@ InferenceAsymp = R6::R6Class("InferenceAsymp",
 			
 			mult = if (!is.finite(df)) stats::qnorm(1 - alpha / 2) else stats::qt(1 - alpha / 2, df = df)
 			ci = c(beta_hat_T - mult * s_beta_hat_T, beta_hat_T + mult * s_beta_hat_T)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			names(ci) = edi_ci_names(alpha)
 			ci
 		},
 		compute_z_or_t_two_sided_pval_from_s_and_df = function(delta){

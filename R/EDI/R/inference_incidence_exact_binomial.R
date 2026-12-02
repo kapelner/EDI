@@ -125,13 +125,13 @@ ExactBinomialIncidenceSource = list(
 			d_total = stats$d_plus + stats$d_minus
 			if (d_total <= 0L) {
 				private$cache_nonestimable_estimate("exact_binomial_no_discordant_pairs")
-				ci = c(NA_real_, NA_real_)
-				names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+				ci = edi_na_ci(alpha)
+				names(ci) = edi_ci_names(alpha)
 				return(ci)
 			}
 			ci_prob = stats::binom.test(stats$d_plus, d_total, conf.level = 1 - alpha)$conf.int
 			ci = stats::qlogis(ci_prob)
-			names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+			names(ci) = edi_ci_names(alpha)
 			ci
 		},
 		get_exact_binomial_log_or_estimate = function(){

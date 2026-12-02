@@ -146,14 +146,29 @@ cal_study_block_unit <- function(prob_T) {
 	stop("no block size up to 1000 gives a whole number of treated subjects at prob_T = ", prob_T)
 }
 
+# Block count giving EQUAL-SIZE blocks at n (owner request 2026-12-02): the largest B <= floor(sqrt(n)) (the design's
+# own default cap) that divides n into blocks holding a whole number of treated subjects at prob_T. Study n: 50 -> 5
+# blocks of 10, 200 -> 10 of 20, 1000 -> 25 of 40, at both prob_T = 0.5 and 0.2. NULL when no such B > 1 exists.
+cal_study_equal_block_count <- function(n, prob_T = 0.5) {
+	u <- cal_study_block_unit(prob_T)
+	ok <- Filter(function(b) n %% b == 0L && (n %/% b) %% u == 0L, seq.int(2L, max(2L, floor(sqrt(n)))))
+	if (length(ok)) as.integer(max(ok)) else NULL
+}
+
 # Constructor extras of a design: strata and block settings. At prob_T != 0.5 the block designs need block sizes
 # that are whole multiples of the allocation (their defaults 4 / 4,6,8 are for 1:1), so they get multiples of the
 # smallest such block; every other design is built with its defaults. A discovered design with no case here is
 # built with defaults (cal_study_smoke_check_designs() fails the roster job if that does not work).
-cal_study_design_extras <- function(design_name, prob_T = 0.5) {
+# DesignFixedOptimalBlocks is the study's EQUAL-SIZE block design (owner request 2026-12-02): its balanced k-means
+# blocks are exactly equal when B divides n, so it gets cal_study_equal_block_count(n) (its default
+# B = floor(sqrt(n)) = 7 / 14 / 31 divides none of the study n). That makes it the one blocking design where the
+# classes needing equal blocks (InferenceIncidCMH, InferenceIncidExtendedRobins) run; DesignFixedBlocking keeps the
+# unequal x4 x x5 strata. `n` NULL (a caller that does not know it) leaves B at the design default.
+cal_study_design_extras <- function(design_name, prob_T = 0.5, n = NULL) {
 	unit <- if (isTRUE(prob_T == 0.5)) NULL else cal_study_block_unit(prob_T)
 	switch(design_name,
 		DesignFixedBlocking = list(strata_cols = CAL_STUDY_STRATA, equal_block_sizes = FALSE),
+		DesignFixedOptimalBlocks = if (!is.null(n)) list(B = cal_study_equal_block_count(n, prob_T)) else list(),
 		# Exactly one acceptance rule is required (owner, 2026-11-17); before, the campaign ran it with neither, i.e.
 		# as complete randomization. The best 10% of draws by Mahalanobis distance.
 		DesignFixedRerandomization = list(prop_acceptable = 0.1),
@@ -300,7 +315,7 @@ cal_study_run_design <- function(design_label, response_type, X, po) {
 	entry <- cal_plan_entry(design_label)
 	n <- nrow(X)
 	gen <- get(entry$design, envir = asNamespace("EDI"))
-	args <- c(list(n = n, response_type = response_type), cal_study_design_extras(entry$design, entry$prob_T))
+	args <- c(list(n = n, response_type = response_type), cal_study_design_extras(entry$design, entry$prob_T, n))
 	if (!isTRUE(entry$prob_T == 0.5)) args$prob_T <- entry$prob_T
 	des <- do.call(gen$new, args)
 	fields <- names(po$y0)
@@ -404,10 +419,28 @@ cal_study_throwaway_design <- function(response_type, design_label, n_nominal) {
 	cal_study_run_design(design_label, response_type, X, cal_study_potential_outcomes(response_type, X, 0))
 }
 
+# Classes the study runs ONLY on the listed designs (any @prob_T variant of them), though the package would accept
+# them on more. Owner request 2026-12-02: InferenceIncidCMH only on the equal-size block design. Off a blocking
+# design its SE is a Monte Carlo average over se_est_num_vectors = 5000 fresh design draws per inference object, i.e.
+# per replicate, which on urn / greedy / Atkinson / greedy D-optimal cost ~2.6% of campaign 2026-11-15-e36c7710
+# (urn 99 s, greedy 189 s per replicate at n = 1000); on equal blocks it uses the closed-form block SE.
+CAL_STUDY_CLASS_DESIGN_ONLY <- list(
+	InferenceIncidCMH = "DesignFixedOptimalBlocks"
+)
+
+# Whether the study runs `inf_class` on `design_label` under CAL_STUDY_CLASS_DESIGN_ONLY (vectorised over classes).
+cal_study_class_design_allowed <- function(inf_class, design_label, only = CAL_STUDY_CLASS_DESIGN_ONLY) {
+	base <- sub("@.*$", "", design_label)
+	vapply(inf_class, function(k) is.null(only[[k]]) || base %in% only[[k]], logical(1L), USE.NAMES = FALSE)
+}
+
 # Classes applicable to a design for one response type, from the installed
-# package's registry, on a throwaway replicate of that design.
-cal_study_classes <- function(response_type, design_label, n_nominal) {
-	sort(EDI:::applicable_inference_class_names_for_design(cal_study_throwaway_design(response_type, design_label, n_nominal)))
+# package's registry, on a throwaway replicate of that design, minus CAL_STUDY_CLASS_DESIGN_ONLY's off-design
+# classes. `restrict = FALSE` keeps them: calibrate_study_truths.R reads the class set on DesignFixedBernoulli and
+# must still compute a truth for a class the study runs only on another design.
+cal_study_classes <- function(response_type, design_label, n_nominal, restrict = TRUE) {
+	cls <- sort(EDI:::applicable_inference_class_names_for_design(cal_study_throwaway_design(response_type, design_label, n_nominal)))
+	if (isTRUE(restrict)) cls[cal_study_class_design_allowed(cls, design_label)] else cls
 }
 
 # v1.0.7-TODO-219: class x procedure x formula tasks the study does not plan or run, because the class itself says the

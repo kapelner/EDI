@@ -1162,8 +1162,8 @@ edi_wald_unavailable_na = function(self, private, alpha = NULL, reason = "wald_s
 		),
 		warning_class = "edi_wald_unavailable_warning")
 	if (is.null(alpha)) return(NA_real_)
-	ci = c(NA_real_, NA_real_)
-	names(ci) = paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
+	ci = edi_na_ci(alpha)
+	names(ci) = edi_ci_names(alpha)
 	ci
 }
 
@@ -1306,7 +1306,7 @@ edi_wald_na_explained = function(self, private, est, se, alpha = NULL, df = NA_r
 		(!est_ok && edi_na_warning_raised_in_call(self))
 	if (already || !is.null(private$active_resampling_operation)) {
 		if (is.null(alpha)) return(NA_real_)
-		return(stats::setNames(c(NA_real_, NA_real_), paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")))
+		return(edi_na_ci(alpha))
 	}
 	edi_wald_unavailable_na(self, private, alpha = alpha, reason = reason %||% edi_wald_na_reason(private, est, se, df))
 }

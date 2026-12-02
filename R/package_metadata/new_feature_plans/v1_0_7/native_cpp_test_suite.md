@@ -210,8 +210,10 @@ compare the allocations bit for bit (allowed under D3: same binary).
     - the backward sum when one subject dominates (eta = 160);
     - a monotone likelihood, where the returned `neg_ll` must belong to the returned beta.
   - The fits are checked with both optimizers. 162 assertions, all passing.
-  - Not covered: a test that forces patch 08's guard to reject a candidate step. No tiny data set was found that
-    makes the step-halving accept an increase.
+  - Patch 08's guard rejecting a step: covered 2026-12-02 (agent). No data set can trigger it, because the Cox NLL
+    is convex and a true Newton direction always descends. The test instead passes a wrong `warm_start_fisher_info`
+    (negative, or 1e-12), which replaces the Hessian on the first iteration: the fit stops at the start, not
+    converged, not capped, with `neg_ll` belonging to the returned beta. With the guard deleted, the case fails.
 - [x] TODO-5: Target C (ASan/UBSan build; 2-3 fuzz harnesses with a crash corpus). Done 2026-11-29 (agent):
   - Harnesses `cpp_tests/fuzz/coxph.cpp` and `logistic_regression.cpp`, with shared decoding in `fuzz_input.h` and
     32 minimized seeds each in `fuzz/corpus/<name>/`. Both run the time-boxed 60 s.

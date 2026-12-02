@@ -191,7 +191,7 @@ KKWilcoxIVWCSource = list(
 		# @param unit Deletion unit. Default \code{"auto"}.
 		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
 			private$signal_unsupported_procedure("kk_wilcox_hl_jackknife_not_supported")
-			c(NA_real_, NA_real_)
+			edi_na_ci(alpha)
 		}
 	),
 	private = list(
