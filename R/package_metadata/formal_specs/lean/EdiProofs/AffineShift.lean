@@ -42,7 +42,7 @@ variable {K : Type*} [Field K]
 variable {m n p : Type*} [Fintype m] [Fintype n] [Fintype p] [DecidableEq p]
 
 /-- The j-th OLS coefficient, e_jᵀ (ZᵀZ)⁻¹ Zᵀ v. -/
-def olsCoef (Z : Matrix n p K) (j : p) (v : n → K) : K :=
+noncomputable def olsCoef (Z : Matrix n p K) (j : p) (v : n → K) : K :=
   (((Zᵀ * Z)⁻¹ * Zᵀ) *ᵥ v) j
 
 /-- Full rank is exactly what makes the coefficient of a design column equal 1. -/
@@ -100,7 +100,6 @@ theorem mem_bpSet (ds : List Draw) (t s : ℚ) :
 theorem t0_sub (x : Draw) (hc : x.c ≠ 0) (d t : ℚ) : t0 d x - t = x.c * (d - bp t x) := by
   unfold t0 bp
   field_simp
-  try ring
 
 /-- One draw's tail membership is the same at any two δ on the same side of its breakpoint. -/
 theorem tails_iff (x : Draw) (t d1 d2 : ℚ) (h : x.c = 0 ∨ SameSide (bp t x) d1 d2) :
