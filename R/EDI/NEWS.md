@@ -1382,6 +1382,25 @@
 
 ## New features
 
+* Every inference class has two new methods for its corrected point estimates.
+  `get_supported_estimate_types()` lists the estimate types the class can
+  compute: `"raw"` (always), `"param_bootstrap"` (when the parametric bootstrap
+  can simulate from the fitted model) and `"jackknife_bc"` (when the jackknife is
+  available). `compute_typed_estimate(estimate_type = "raw", ...)` passes `...`
+  to the type's named method and returns its result unchanged:
+  `compute_estimate()`, `compute_param_bootstrap_estimate()` or
+  `compute_jackknife_estimate()` (the jackknife bias-corrected estimate). It
+  stores no state, so `compute_estimate()` still returns the raw estimate, and an
+  unsupported type is an error of class `edi_estimate_type_not_supported` that
+  names the supported ones. Firth's penalized likelihood is not an estimate type,
+  since it is a different fit. The named methods stay as they are. The
+  negative-binomial, hurdle negative-binomial, zero-inflated / hurdle Poisson,
+  zero-inflated negative-binomial and dependent-censoring transformation classes,
+  whose jackknife methods always return `NA` as unsupported, now say so the way
+  the Wilcoxon classes already did, so `run_all_inference()` no longer builds
+  their always-`NA` jackknife rows (v1.1.0-TODO-5,
+  DECISION-v1.1.0-TODO-5a).
+
 * The KK CLMM classes (`InferenceOrdinalKKCLMM`, `...Probit`, `...Cauchit`,
   `...Cloglog`) offer an opt-in randomization statistic for large n:
   `compute_rand_two_sided_pval(type = "score")`. It is the score for the

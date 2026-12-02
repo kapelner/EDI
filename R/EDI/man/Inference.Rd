@@ -70,6 +70,8 @@ Defaults to the global budget unless overridden on the object.}
     \item \href{#method-Inference-set_estimand}{\code{Inference$set_estimand()}}
     \item \href{#method-Inference-get_estimand}{\code{Inference$get_estimand()}}
     \item \href{#method-Inference-get_supported_estimands}{\code{Inference$get_supported_estimands()}}
+    \item \href{#method-Inference-get_supported_estimate_types}{\code{Inference$get_supported_estimate_types()}}
+    \item \href{#method-Inference-compute_typed_estimate}{\code{Inference$compute_typed_estimate()}}
     \item \href{#method-Inference-get_model_formula}{\code{Inference$get_model_formula()}}
     \item \href{#method-Inference-set_optimization_alg}{\code{Inference$set_optimization_alg()}}
     \item \href{#method-Inference-get_optimization_alg}{\code{Inference$get_optimization_alg()}}
@@ -593,6 +595,76 @@ procedure labels as used in the \code{method} column of
   }
   \subsection{Returns}{
     Does not return on classes without the component.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Inference-get_supported_estimate_types"></a>}}
+\if{latex}{\out{\hypertarget{method-Inference-get_supported_estimate_types}{}}}
+\subsection{\code{Inference$get_supported_estimate_types()}}{
+  The point-estimate types this object can compute with
+  \code{$compute_typed_estimate()}. Each type is a different estimator
+  of the same estimand, computed from the same fitted model (a post-fit
+  correction), and has its own named method:
+  \itemize{
+    \item \code{"raw"}: \code{$compute_estimate()}, always available;
+    \item \code{"param_bootstrap"}: the parametric-bootstrap
+      bias-corrected estimate, \code{$compute_param_bootstrap_estimate()},
+      on classes whose parametric bootstrap can simulate from the fitted
+      model;
+    \item \code{"jackknife_bc"}: the delete-1 jackknife bias-corrected
+      estimate, \code{$compute_jackknife_estimate()}, on classes with the
+      \code{\link[EDI:InferenceJackknife]{jackknife}} that do not report it
+      as permanently unsupported.
+  }
+  The list is read from the class's capabilities; nothing is computed.
+  Firth's penalized-likelihood estimate is not an estimate type: it solves
+  a different estimating equation (a different fit), not a correction of
+  this one.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Inference$get_supported_estimate_types()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A character vector, starting with \code{"raw"}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Inference-compute_typed_estimate"></a>}}
+\if{latex}{\out{\hypertarget{method-Inference-compute_typed_estimate}{}}}
+\subsection{\code{Inference$compute_typed_estimate()}}{
+  Computes the treatment-effect point estimate of the given
+  type by calling that type's named method with \code{...}; see
+  \code{$get_supported_estimate_types()} for the types. The result is
+  exactly what the named method returns:
+  \code{compute_typed_estimate("raw", ...)} is
+  \code{$compute_estimate(...)},
+  \code{compute_typed_estimate("param_bootstrap", ...)} is
+  \code{$compute_param_bootstrap_estimate(...)} and
+  \code{compute_typed_estimate("jackknife_bc", ...)} is
+  \code{$compute_jackknife_estimate(...)}. This method stores no state: the
+  type is not remembered, and \code{$compute_estimate()} always returns
+  the raw estimate. Firth's penalized-likelihood estimate is not a type
+  (it is a different fit, not a correction of this one).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Inference$compute_typed_estimate(estimate_type = "raw", ...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{estimate_type}}{One of \code{$get_supported_estimate_types()}.
+Default \code{"raw"}.}
+      \item{\code{...}}{Arguments passed to the named method, e.g. \code{B} for
+\code{"param_bootstrap"} or \code{unit} for \code{"jackknife_bc"}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric treatment estimate, as returned by the named method.
   }
 }
 

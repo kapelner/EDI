@@ -646,6 +646,17 @@ inference_component_expect_reviewed_registry_baseline <- function(actual, baseli
 		baseline[[slot]][[kkmp_row]] <- paste(sort(unique(x)), collapse = "|")
 	}
 	expect_false(any(grepl("@InferenceAbstractKKModifiedPoisson", c(actual$public_methods, actual$private_methods), fixed = TRUE)))
+	# v1.1.0-TODO-5 (2026-12-02, DECISION-v1.1.0-TODO-5a, addition only): the Inference
+	# root gained the stateless estimate-type dispatcher get_supported_estimate_types()
+	# and compute_typed_estimate() (every class, root host). The same change made the
+	# classes whose jackknife methods are permanent unsupported stubs (NegBin,
+	# HurdleNegBin, DepCensTransform, the zero-augmented abstract) override
+	# jackknife_always_nonestimable() to TRUE; that name was already listed on those
+	# hosts (the Jackknife component's default), so the private surface is unchanged.
+	baseline$public_methods <- vapply(baseline$public_methods, function(s) {
+		x <- strsplit(s, "|", fixed = TRUE)[[1L]]
+		paste(sort(unique(c(x, "compute_typed_estimate@Inference", "get_supported_estimate_types@Inference"))), collapse = "|")
+	}, character(1L), USE.NAMES = FALSE)
 	rownames(actual) <- rownames(baseline) <- NULL
 	expect_identical(nrow(actual), 106L)
 	expect_identical(actual$class, baseline$class)

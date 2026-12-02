@@ -28,7 +28,6 @@ Last updated 2026-12-02.
 | [DECISION-v1.1.0-TODO-290j](#DECISION-v1.1.0-TODO-290j) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: selection settings inside `advisor_rule()` or top-level? |
 | [DECISION-v1.1.0-TODO-290i](#DECISION-v1.1.0-TODO-290i) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: how many replicates for the power and coverage runs? |
 | [DECISION-v1.1.0-TODO-290h](#DECISION-v1.1.0-TODO-290h) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: in what form does the user give the target effect(s)? |
-| [DECISION-v1.1.0-TODO-288a](#DECISION-v1.1.0-TODO-288a) | [v1.1.0-TODO-288](release_v1_1_0.md) | Calibration stress study: `hetero_arm` (variance differs by arm) breaks the sharp null; keep it as a report-only weak-null cell, or drop it? |
 | [DECISION-v1.1.0-TODO-272e](#DECISION-v1.1.0-TODO-272e) | [v1.1.0-TODO-272](release_v1_1_0.md) | Move `InferenceNonParamBootstrap`'s 9 public m-out-of-n / subsampling wrappers into the Ext lists, though it reorders the class's help page? |
 | [DECISION-v1.1.0-TODO-272d](#DECISION-v1.1.0-TODO-272d) | [v1.1.0-TODO-272](release_v1_1_0.md) | Make the InferenceAsymp CI default return NA (instead of erroring) on a missing SE, so 14 duplicate `compute_asymp_confidence_interval` overrides can be deleted? |
 | [DECISION-v1.1.0-TODO-272c](#DECISION-v1.1.0-TODO-272c) | [v1.1.0-TODO-272](release_v1_1_0.md) | Beta / ZOIB regression: pin `InferenceRandCI`'s randomization p-value (like FractionalLogit) instead of `InferenceRand`'s? |
@@ -39,9 +38,9 @@ Last updated 2026-12-02.
 | [DECISION-v1.1.0-TODO-262](#DECISION-v1.1.0-TODO-262) | [v1.1.0-TODO-262](release_v1_1_0.md) | `InferenceSurvivalKKStratCoxPHOneLik` gradient test 0.12 at n = 50 `~.` (confirmed, not a bug): accept as small-sample with an accepted row, or document / restrict the test? |
 | [DECISION-v1.1.0-TODO-218](#DECISION-v1.1.0-TODO-218) | [v1.1.0-TODO-218](release_v1_1_0.md) | Should the stratified delete-1 jackknife replace leave-one-stratum-out for every `"block"` unit? |
 | [DECISION-v1.1.0-TODO-174b](#DECISION-v1.1.0-TODO-174b) | [v1.1.0-TODO-174](release_v1_1_0.md) | ZIP `~1`: make the robust score / LR / gradient its default too (reopens DECISION-v1.1.0-TODO-216)? |
+| [DECISION-v1.1.0-TODO-5d](#DECISION-v1.1.0-TODO-5d) | [v1.1.0-TODO-5](release_v1_1_0.md) | Mark the always-`NA` jackknife of NegBin / HurdleNegBin / ZIP / ZINB / HurdlePoisson / DepCensTransform as permanently unsupported (drops their `run_all_inference()` jackknife rows)? |
 | [DECISION-v1.1.0-TODO-5c](#DECISION-v1.1.0-TODO-5c) | [v1.1.0-TODO-5](release_v1_1_0.md) | Keep the named `compute_param_bootstrap_*` / `compute_jackknife_*` methods once `estimate_type` exists, or deprecate them? |
 | [DECISION-v1.1.0-TODO-5b](#DECISION-v1.1.0-TODO-5b) | [v1.1.0-TODO-5](release_v1_1_0.md) | Should `compute_estimate()` follow `estimate_type`, or stay raw with a separate typed method? |
-| [DECISION-v1.1.0-TODO-5a](#DECISION-v1.1.0-TODO-5a) | [v1.1.0-TODO-5](release_v1_1_0.md) | Implement `estimate_type` at all, and as a stateful switch or a stateless dispatcher? |
 | [DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1) | [v1.1.0-TODO-1](release_v1_1_0.md) | The v1.1.0 Phase 0 decision batch (ten cascading plan decisions) |
 | [DECISION-v1.0.7-TODO-219](#DECISION-v1.0.7-TODO-219) | [v1.0.7-TODO-219](release_v1_0_7.md#todo-219) | Calibration study: should low-yield cells (results finite in under half the replicates) fail the gate, and at what floor? |
 | [DECISION-v1.0.7-TODO-218](#DECISION-v1.0.7-TODO-218) | [v1.0.7-TODO-218](release_v1_0_7.md#todo-218) | Wilcox (Hodges-Lehmann) on count / ordinal responses: how should the calibration study treat its lattice-valued truth? |
@@ -226,26 +225,6 @@ Last updated 2026-12-02.
 - **Recommendation (agent):** (b): practitioners plan in either "10-point risk difference" or "odds ratio 1.5", and the
   conversion already exists for both directions.
 - **Raised:** 2026-12-01 by Claude while writing the canonical constructor.
-
-<a id="DECISION-v1.1.0-TODO-288a"></a>
-### DECISION-v1.1.0-TODO-288a: Calibration stress study: `hetero_arm` (variance differs by arm) breaks the sharp null; keep it as a report-only weak-null cell, or drop it?
-
-- **TODO:** [v1.1.0-TODO-288](release_v1_1_0.md): **Calibration stress study.** Plan:
-  `../new_feature_plans/v1_1_0/calibration_stress_study.md`.
-- **Context:** the owner's list includes "variance that differs by treatment arm". With different error SDs in the two
-  arms, y(1) != y(0) for most subjects, so the sharp null is false even when the means are equal. Randomization tests
-  then promise nothing at any n (an unstudentized permutation test can be badly sized under unequal variances and
-  unequal arm sizes), and classes whose estimand is not the mean difference (median, quantile, rank-based) have a
-  nonzero true effect. Every other stress scenario keeps the sharp null.
-- **Options:**
-  - (a) keep it, continuous mean-difference classes only, as a weak-null cell (mean difference 0): reported, never a
-    bug TODO for any regime. Shows how badly OLS / unstudentized rand tests break under heteroskedasticity at small n,
-    which is useful for the docs (and for the HC standard errors plan, `heteroskedasticity_robust_standard_errors.md`).
-  - (b) drop it, so the stress study is purely sharp-null as the plan's principle 1 says.
-  - (c) replace it with a sharp-null scenario that still has heteroskedasticity: error variance depending on a
-    covariate (not on the arm). Keeps the sharp null and tests model-based SEs under heteroskedasticity.
-- **Recommendation (agent):** (c), plus (a) if the owner wants the weak-null picture.
-- **Raised:** 2026-12-01 by Claude while writing the plan.
 
 <a id="DECISION-v1.1.0-TODO-272e"></a>
 ### DECISION-v1.1.0-TODO-272e: Move `InferenceNonParamBootstrap`'s 9 public m-out-of-n / subsampling wrappers into the Ext lists, though it reorders the class's help page?
@@ -490,12 +469,47 @@ Last updated 2026-12-02.
 - **Recommendation (agent, 2026-11-25):** (a), for consistency with HurdlePoisson, after checking the n = 50 `~.` NAs.
 - **Raised:** 2026-11-26, split from DECISION-v1.1.0-TODO-174 at the owner's request.
 
+<a id="DECISION-v1.1.0-TODO-5d"></a>
+### DECISION-v1.1.0-TODO-5d: Mark the always-`NA` jackknife of NegBin / HurdleNegBin / ZIP / ZINB / HurdlePoisson / DepCensTransform as permanently unsupported?
+
+- **TODO:** [v1.1.0-TODO-5](release_v1_1_0.md) step 1 (`expanded_estimate_report.md` TODO-2), the stateless
+  dispatcher of [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a).
+- **Context:** `get_supported_estimate_types()` must list `"jackknife_bc"` only where the jackknife estimate exists.
+  The `jackknife` capability alone over-reports: six classes compose the Jackknife component but override every
+  jackknife method with a stub that warns `edi_unsupported_procedure` and returns `NA` for every dataset
+  (`InferenceCountNegBin`, `InferenceCountHurdleNegBin`, the zero-augmented Poisson abstract and so
+  `InferenceCountHurdlePoisson` / `InferenceCountZeroInflatedPoisson` / `InferenceCountZeroInflatedNegBin`, and
+  `InferenceSurvivalDepCensTransformRegr`). The package already has a per-class flag for exactly this,
+  `private$jackknife_always_nonestimable()` (default FALSE, TRUE on the two Wilcoxon classes), which
+  `run_all_inference()` reads (`inference_class_jackknife_always_nonestimable()`, `inference_suite.R`) to skip
+  building a doomed `"jackknife"` task. The step 1 agent set that flag to TRUE on the four hosts above and the
+  dispatcher reads it.
+- **Side effect:** `run_all_inference()` no longer builds the `"jackknife"` rows of these six classes. Those rows were
+  always `NA` with an "unsupported" reason (`test-suite-unsupported-procedure-message.R` pins one such row for NegBin;
+  it calls `run_all_inference_one_class(method = "jackknife")` directly and still passes). `comprehensive_tests.R` does
+  not use the filter, so its CSVs keep their rows. The jackknife methods themselves are unchanged.
+- **Options:**
+  - (a) **Keep it (as built):** one flag means "jackknife permanently unsupported" for the suite and the dispatcher
+    alike; the suite stops printing always-`NA` rows, as it already does for the Wilcoxon classes.
+  - (b) **Revert the flag on these classes and add a second, dispatcher-only predicate**
+    (e.g. `private$supports_jackknife_bc_estimate()`, FALSE on the six): the suite keeps its `NA` rows (they show the
+    reason), at the cost of two flags that say the same thing.
+  - (c) **Revert and let the dispatcher list `"jackknife_bc"` on these classes**, so
+    `compute_typed_estimate("jackknife_bc")` returns `NA` with the unsupported warning instead of erroring.
+- **Evidence (2026-12-02, Claude):** before/after runs of the jackknife-refusal reference tests for NegBin, ZIP/hurdle
+  and DepCens, the Wilcoxon suite-filter tests, the suite contract tests and
+  `test-suite-unsupported-procedure-message.R` pass unchanged; `inference_class_jackknife_always_nonestimable()` is
+  now TRUE for all six and still FALSE for `InferenceContinOLS`.
+- **Recommendation (Claude, 2026-12-02):** (a). It reuses the flag built for this purpose, and the rows dropped from
+  the suite never carried a number.
+- **Raised:** 2026-12-02, by Claude (v1.1.0-TODO-5 step 1 agent).
+
 <a id="DECISION-v1.1.0-TODO-5c"></a>
 ### DECISION-v1.1.0-TODO-5c: Keep the named `compute_param_bootstrap_*` / `compute_jackknife_*` methods once `estimate_type` exists, or deprecate them?
 
 - **TODO:** [v1.1.0-TODO-5](release_v1_1_0.md) step 1 (**Corrections track, core**), i.e.
   `expanded_estimate_report.md` TODO-4 (open question 2). Only matters if
-  [DECISION-v1.1.0-TODO-5a](#DECISION-v1.1.0-TODO-5a) is "go".
+  [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a) is "go" (ruled 2026-12-02: (b), a stateless dispatcher).
 - **Context:** the classes already expose each corrected estimate as a named public method:
   `compute_param_bootstrap_estimate()` / `_pval()` / `_confidence_interval()` (`inference_all_abstract_param_boot.R`,
   on in every class whose `supports_lik_ratio_param_bootstrap()` is TRUE) and, since the plan was written, `compute_jackknife_estimate(unit)` /
@@ -516,7 +530,7 @@ Last updated 2026-12-02.
 ### DECISION-v1.1.0-TODO-5b: Should `compute_estimate()` itself follow `estimate_type`, or stay the raw estimate with a separate typed method?
 
 - **TODO:** [v1.1.0-TODO-5](release_v1_1_0.md) step 1, i.e. `expanded_estimate_report.md` TODO-3 (open question 1).
-  Only matters if [DECISION-v1.1.0-TODO-5a](#DECISION-v1.1.0-TODO-5a) is "go".
+  Only matters if [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a) is "go" (ruled 2026-12-02: (b), a stateless dispatcher).
 - **Options:**
   - (a) `compute_estimate()` always returns the raw estimate; the corrected estimate comes from a new method
     (working name `compute_typed_estimate(estimate_type = ...)`, or the named methods of DECISION-v1.1.0-TODO-5c).
@@ -531,46 +545,6 @@ Last updated 2026-12-02.
 - **Recommendation (Claude, 2026-12-02):** (a).
 - **Raised:** 2026-12-02, by Claude (v1.1.0-TODO-5 step 1 agent).
 
-<a id="DECISION-v1.1.0-TODO-5a"></a>
-### DECISION-v1.1.0-TODO-5a: Implement `estimate_type` at all, and as a stateful switch or a stateless dispatcher?
-
-- **TODO:** [v1.1.0-TODO-5](release_v1_1_0.md) step 1 (`expanded_estimate_report.md` TODO-2..5). This is step 1 of
-  [DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1) (`expanded_estimate_report.md` TODO-1, "decide whether to
-  implement this at all") split out on its own, so the corrections track can start without the whole Phase 0 sitting.
-- **Context:** the plan says not to start TODO-2..5 until its TODO-1 is decided; it is not, so the step 1 agent wrote
-  no code. The report proposes an `estimate_type` field copied from `testing_type`: `set_estimate_type()` /
-  `get_estimate_type()`, `get_supported_estimate_types()`, an `estimate_type_key()` cache key, values `"raw"`,
-  `"param_bootstrap"`, later `"cox_snell"` / `"jackknife_bc"`, Firth excluded (a different fit, not a post-fit
-  transform; plan TODO-5). Its point is to fix the API shape before `bias_correction_cox_snell.md` (its TODO-4 waits on
-  this) and `cordeiro_mccullagh_bias_correction_report.md` (its TODO-2 proposes `compute_bias_corrected_estimate()`)
-  add more methods.
-- **Evidence (2026-12-02, Claude):**
-  - What the plan feared already happened once: the jackknife bias-corrected estimate shipped as named methods
-    (`compute_jackknife_estimate(unit)`, `compute_jackknife_bias_estimate(unit)`), so there are now two such families.
-  - Both families take tuning arguments (`B`, ...; `unit`), which a one-string stateful switch does not carry.
-  - The `estimand` axis that `marginal_estimand_report.md` TODO-3 landed uses `"conditional"`,
-    `"marginal_mean_diff"`, `"marginal_ratio"` (`inference_all_abstract_marginal_estimand.R`); none of the proposed
-    `estimate_type` values collide with it.
-  - Firth is not implemented anywhere yet (only comments mention it), so excluding it costs nothing now.
-- **Options:**
-  - (a) **Stateful switch as the report proposes**: setter/getter, supported-values query, cache key; per-type
-    arguments stored by the setter (`set_estimate_type("jackknife_bc", unit = "auto")`). Mirrors `testing_type`;
-    adds mutable state and a cache-key layer to every corrected-estimate path.
-  - (b) **Stateless dispatcher (Claude's variant)**: `get_supported_estimate_types()` (capability-driven: `"raw"`
-    always, `"param_bootstrap"` when `supports_param_bootstrap_estimate()`, `"jackknife_bc"` when the jackknife is
-    supported, `"cox_snell"` later) plus `compute_typed_estimate(estimate_type = "raw", ...)` that forwards `...` to the
-    named method. No object state, no new cache key; gives the Suite, path audits and simulation framework one loop over
-    estimate types; new corrections add a named method plus one value.
-  - (c) **No `estimate_type`**: each correction keeps adding named methods (`compute_cox_snell_estimate()`,
-    `compute_bias_corrected_estimate()`), no introspection. Then `expanded_estimate_report.md` closes as "not pursued"
-    and the Cox-Snell / Cordeiro-McCullagh plans pick their own names.
-- **Recommendation (Claude, 2026-12-02):** (b). It keeps what the report wanted (one vocabulary, a supported-values
-  query, Firth off the axis) without the state and cache-key cost that only pays off when the switch drives
-  `compute_estimate()`, which DECISION-v1.1.0-TODO-5b recommends against. If (a) is chosen instead, 5b and 5c still
-  apply. Whatever the ruling, the value names (`"raw"`, `"param_bootstrap"`, `"jackknife_bc"`, `"cox_snell"`) also need
-  confirming.
-- **Raised:** 2026-12-02, by Claude (v1.1.0-TODO-5 step 1 agent).
-
 <a id="DECISION-v1.1.0-TODO-1"></a>
 ### DECISION-v1.1.0-TODO-1: The v1.1.0 Phase 0 decision batch (ten cascading plan decisions)
 
@@ -579,7 +553,7 @@ Last updated 2026-12-02.
   and decided yes there, 2026-08-18), plus `expanded_estimate_report.md → TODO-1` (moved back the same day). Take them
   in this order, because the decisions cascade:
   1. `expanded_estimate_report.md → TODO-1` (`estimate_type` design; blocks the API shape of steps 3 and 5 below);
-     split out 2026-12-02 as [DECISION-v1.1.0-TODO-5a](#DECISION-v1.1.0-TODO-5a), with its follow-ups 5b and 5c;
+     split out 2026-12-02 as [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a) (ruled 2026-12-02: (b), stateless dispatcher), with its follow-ups 5b and 5c;
   2. `firth_penalties_report.md → TODO-1` + `l1_l2_penalties_all_likelihood_paths_report.md → TODO-1` (joint
      penalized-fitting inference semantics);
   3. `median_bias_correction_likelihood_paths_report.md → TODO-1` (after Firth);

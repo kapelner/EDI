@@ -62,6 +62,7 @@ Last updated 2026-12-02.
 | [DECISION-v1.1.0-TODO-289b](#DECISION-v1.1.0-TODO-289b) | [v1.1.0-TODO-289](release_v1_1_0.md) | (a) studentized default also for the 26 conditional-coefficient classes, once each has a sandwich SE (KK: once its design clears §2b) | 2026-12-01 |
 | [DECISION-v1.1.0-TODO-289](#DECISION-v1.1.0-TODO-289) | [v1.1.0-TODO-289](release_v1_1_0.md) | (b) studentized randomization statistic is the default in v1.1.0 for in-scope classes; others keep the estimate | 2026-12-01 |
 | [DECISION-v1.1.0-TODO-288b](#DECISION-v1.1.0-TODO-288b) | [v1.1.0-TODO-288](release_v1_1_0.md) | (a): `exact` failures count as bugs only on the design(s) the test is tied to; reported elsewhere | 2026-12-01 |
+| [DECISION-v1.1.0-TODO-288a](#DECISION-v1.1.0-TODO-288a) | [v1.1.0-TODO-288](release_v1_1_0.md) | (a) refined: keep `hetero_arm` as a report-only weak-null cell on studentized-default classes, plain statistic alongside | 2026-12-02 |
 | [DECISION-v1.1.0-TODO-275](#DECISION-v1.1.0-TODO-275) | [v1.1.0-TODO-275](release_v1_1_0.md) | C++ safety lint Phase 2: (b) text name resolution in pre-push | 2026-11-29 |
 | [DECISION-v1.1.0-TODO-273b](#DECISION-v1.1.0-TODO-273b) | [v1.1.0-TODO-273](release_v1_1_0.md) | (d) weekly cascade over clusters not in the content-hash cache, no cap; amended 2026-11-29: Haiku and Sonnet both screen | 2026-11-29 |
 | [DECISION-v1.1.0-TODO-273a](#DECISION-v1.1.0-TODO-273a) | [v1.1.0-TODO-273](release_v1_1_0.md) | (b) issue plus one PR applying the mechanical decision-file fixes; contradictions stay in the issue | 2026-11-29 |
@@ -88,6 +89,7 @@ Last updated 2026-12-02.
 | [DECISION-v1.1.0-TODO-61](#DECISION-v1.1.0-TODO-61) | [v1.1.0-TODO-61](release_v1_1_0.md) | Cox ties: Efron default, Breslow available | 2026-10-19 |
 | [DECISION-v1.1.0-TODO-48](#DECISION-v1.1.0-TODO-48) | [v1.1.0-TODO-48](release_v1_1_0.md) | portable build by default everywhere; `EDI_PORTABLE=0` opt-in | 2026-10-14 |
 | [DECISION-v1.1.0-TODO-15c](#DECISION-v1.1.0-TODO-15c) | [v1.1.0-TODO-15c](release_v1_1_0.md) | full hard `dead` -> `uncensored` rename, no compat alias | 2026-08-19 |
+| [DECISION-v1.1.0-TODO-5a](#DECISION-v1.1.0-TODO-5a) | [v1.1.0-TODO-5](release_v1_1_0.md) | (b) stateless dispatcher: `get_supported_estimate_types()` + `compute_typed_estimate()` forwarding to the named methods | 2026-12-02 |
 | [DECISION-v1.1.0-TODO-1a](#DECISION-v1.1.0-TODO-1a) | [v1.1.0-TODO-1](release_v1_1_0.md) | Cox-family randomization CI: refuse, like the stratified class | 2026-09-06 |
 | [DECISION-v1.0.7-TODO-213](#DECISION-v1.0.7-TODO-213) | [v1.1.0-TODO-277](release_v1_1_0.md#todo-277) | every recommendation (one `covariate_drop` control argument, `"diagnostic"` order, defaults may change results); all of M1-M7 in v1.1.0 | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-203](#DECISION-v1.0.7-TODO-203) | [v1.0.7-TODO-203](release_v1_0_7.md#todo-203) | (a) design order at every column-reduction site, plus a once-per-object warning when the treatment is not identified from the covariates | 2026-11-29 |
@@ -1185,6 +1187,38 @@ Last updated 2026-12-02.
 - **Revisit if:** a class's documented design list turns out to be missing or wrong; fix the list, not the rule.
 - **Raised:** 2026-12-01 by Claude while writing the plan.
 
+<a id="DECISION-v1.1.0-TODO-288a"></a>
+### DECISION-v1.1.0-TODO-288a: Calibration stress study: `hetero_arm` (variance differs by arm) breaks the sharp null; keep it as a report-only weak-null cell, or drop it?
+
+- **TODO:** [v1.1.0-TODO-288](release_v1_1_0.md): **Calibration stress study.** Plan:
+  `../new_feature_plans/v1_1_0/calibration_stress_study.md`.
+- **Context:** the owner's list includes "variance that differs by treatment arm". With different error SDs in the two
+  arms, y(1) != y(0) for most subjects, so the sharp null is false even when the means are equal. Randomization tests
+  then promise nothing at any n (an unstudentized permutation test can be badly sized under unequal variances and
+  unequal arm sizes), and classes whose estimand is not the mean difference (median, quantile, rank-based) have a
+  nonzero true effect. Every other stress scenario keeps the sharp null.
+- **Options:**
+  - (a) keep it, continuous mean-difference classes only, as a weak-null cell (mean difference 0): reported, never a
+    bug TODO for any regime. Shows how badly OLS / unstudentized rand tests break under heteroskedasticity at small n,
+    which is useful for the docs (and for the HC standard errors plan, `heteroskedasticity_robust_standard_errors.md`).
+  - (b) drop it, so the stress study is purely sharp-null as the plan's principle 1 says.
+  - (c) replace it with a sharp-null scenario that still has heteroskedasticity: error variance depending on a
+    covariate (not on the arm). Keeps the sharp null and tests model-based SEs under heteroskedasticity.
+- **Recommendation (agent):** (c), plus (a) if the owner wants the weak-null picture.
+- **Ruling:** (a), refined, 2026-12-02, owner. Keep `hetero_arm` as a weak-null cell (average effect 0, arm SDs
+  differ, unequal arm sizes, e.g. n_T = 20 / n_C = 80 with SDs 4 and 1 as in v1.1.0-TODO-289's done-when), run only on
+  classes whose default randomization statistic is studentized (v1.1.0-TODO-289), each with the plain `"estimate"`
+  statistic alongside for contrast. Reported, never a bug TODO for any procedure: under the weak null the studentized
+  test is only asymptotically (conservatively) valid. The finding to watch is a studentized test with a robust SE
+  still well above alpha at the largest n. Median / quantile / rank estimands are out (their true effect is not 0).
+- **Why:** v1.1.0-TODO-289 makes the studentized statistic the default and names this cell as its calibration target;
+  it is the only stress cell where the plain and studentized statistics differ (both are exact under the sharp null).
+  Owner agreed to the agent's analysis ("yes").
+- **Rejected:** (b) drop the cell (would leave v1.1.0-TODO-289 untested); (c) not adopted as a replacement; a
+  covariate-dependent-variance sharp-null cell can still be added later, as it tests model-based Wald SEs.
+- **Revisit if:** the set of studentized-default classes changes (it grows as robust SEs land, v1.1.0-TODO-294).
+- **Raised:** 2026-12-01 by Claude while writing the plan.
+
 <a id="DECISION-v1.1.0-TODO-275"></a>
 ### DECISION-v1.1.0-TODO-275: C++ safety lint, Phase 2: how should it follow calls out of an OpenMP region?
 
@@ -1794,6 +1828,55 @@ Last updated 2026-12-02.
 - **Ruling:** (b) full rename: R, C++ and Python binding identifiers / args / columns all renamed; no `spec$dead` backward-compat alias (a hard break). The item later moved to `release_v1_4_0.md → TODO-2`; the decision is unchanged, only its release slot, 2026-08-19, owner (user decision)
 - **Why:** The package is still pre-1.0.0-frozen public API territory for this field.
 - **Rejected:** (a) R-layer-only; a compat alias.
+
+<a id="DECISION-v1.1.0-TODO-5a"></a>
+### DECISION-v1.1.0-TODO-5a: Implement `estimate_type` at all, and as a stateful switch or a stateless dispatcher?
+
+- **TODO:** [v1.1.0-TODO-5](release_v1_1_0.md) step 1 (`expanded_estimate_report.md` TODO-2..5). This is step 1 of
+  [DECISION-v1.1.0-TODO-1](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-1) (`expanded_estimate_report.md` TODO-1, "decide whether to
+  implement this at all") split out on its own, so the corrections track can start without the whole Phase 0 sitting.
+- **Context:** the plan says not to start TODO-2..5 until its TODO-1 is decided; it is not, so the step 1 agent wrote
+  no code. The report proposes an `estimate_type` field copied from `testing_type`: `set_estimate_type()` /
+  `get_estimate_type()`, `get_supported_estimate_types()`, an `estimate_type_key()` cache key, values `"raw"`,
+  `"param_bootstrap"`, later `"cox_snell"` / `"jackknife_bc"`, Firth excluded (a different fit, not a post-fit
+  transform; plan TODO-5). Its point is to fix the API shape before `bias_correction_cox_snell.md` (its TODO-4 waits on
+  this) and `cordeiro_mccullagh_bias_correction_report.md` (its TODO-2 proposes `compute_bias_corrected_estimate()`)
+  add more methods.
+- **Evidence (2026-12-02, Claude):**
+  - What the plan feared already happened once: the jackknife bias-corrected estimate shipped as named methods
+    (`compute_jackknife_estimate(unit)`, `compute_jackknife_bias_estimate(unit)`), so there are now two such families.
+  - Both families take tuning arguments (`B`, ...; `unit`), which a one-string stateful switch does not carry.
+  - The `estimand` axis that `marginal_estimand_report.md` TODO-3 landed uses `"conditional"`,
+    `"marginal_mean_diff"`, `"marginal_ratio"` (`inference_all_abstract_marginal_estimand.R`); none of the proposed
+    `estimate_type` values collide with it.
+  - Firth is not implemented anywhere yet (only comments mention it), so excluding it costs nothing now.
+- **Options:**
+  - (a) **Stateful switch as the report proposes**: setter/getter, supported-values query, cache key; per-type
+    arguments stored by the setter (`set_estimate_type("jackknife_bc", unit = "auto")`). Mirrors `testing_type`;
+    adds mutable state and a cache-key layer to every corrected-estimate path.
+  - (b) **Stateless dispatcher (Claude's variant)**: `get_supported_estimate_types()` (capability-driven: `"raw"`
+    always, `"param_bootstrap"` when `supports_param_bootstrap_estimate()`, `"jackknife_bc"` when the jackknife is
+    supported, `"cox_snell"` later) plus `compute_typed_estimate(estimate_type = "raw", ...)` that forwards `...` to the
+    named method. No object state, no new cache key; gives the Suite, path audits and simulation framework one loop over
+    estimate types; new corrections add a named method plus one value.
+  - (c) **No `estimate_type`**: each correction keeps adding named methods (`compute_cox_snell_estimate()`,
+    `compute_bias_corrected_estimate()`), no introspection. Then `expanded_estimate_report.md` closes as "not pursued"
+    and the Cox-Snell / Cordeiro-McCullagh plans pick their own names.
+- **Recommendation (Claude, 2026-12-02):** (b). It keeps what the report wanted (one vocabulary, a supported-values
+  query, Firth off the axis) without the state and cache-key cost that only pays off when the switch drives
+  `compute_estimate()`, which DECISION-v1.1.0-TODO-5b recommends against. If (a) is chosen instead, 5b and 5c still
+  apply. Whatever the ruling, the value names (`"raw"`, `"param_bootstrap"`, `"jackknife_bc"`, `"cox_snell"`) also need
+  confirming.
+- **Raised:** 2026-12-02, by Claude (v1.1.0-TODO-5 step 1 agent).
+- **Ruling:** (b) stateless dispatcher: `get_supported_estimate_types()` reports what the class can do (e.g.
+  `c("raw", "param_bootstrap", "jackknife_bc")`); `compute_typed_estimate("jackknife_bc", unit = "auto")` forwards to the
+  existing named method; no stored state, no new cache key; a new correction adds one named method plus one value.
+  2026-12-02, owner.
+- **Why:** No reason recorded (owner chose Claude's recommendation).
+- **Rejected:** (a) stateful switch mirroring `testing_type`; (c) no `estimate_type` at all.
+- **Still open:** the value names (`"raw"`, `"param_bootstrap"`, `"jackknife_bc"`, `"cox_snell"`) were used in the
+  ruling as given; [DECISION-v1.1.0-TODO-5b](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5b) and
+  [DECISION-v1.1.0-TODO-5c](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5c) remain pending.
 
 <a id="DECISION-v1.1.0-TODO-1a"></a>
 ### DECISION-v1.1.0-TODO-1a: Cox-family randomization CI on the wrong scale: refuse it, or fix it?

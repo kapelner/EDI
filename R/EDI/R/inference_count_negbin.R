@@ -76,6 +76,7 @@ InferenceCountNegBin = define_inference_class(
 			"simulate_under_lik_null", "get_likelihood_test_spec",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
+			"jackknife_always_nonestimable",
 			"supports_reusable_bootstrap_worker", "create_bootstrap_worker_state",
 			"load_bootstrap_sample_into_worker", "compute_bootstrap_worker_estimate",
 			"get_supported_testing_types_impl",
@@ -273,6 +274,12 @@ InferenceCountNegBin = define_inference_class(
 		}
 	),
 	private = list(
+		# Delete-1 refits are unstable for this model, so every jackknife method
+		# above reports unsupported for every dataset: a per-class constant (see
+		# InferenceJackknife). Read by run_all_inference() (no doomed "jackknife"
+		# task) and by get_supported_estimate_types() (no "jackknife_bc").
+		# v1.1.0-TODO-5, 2026-12-02.
+		jackknife_always_nonestimable = function() TRUE,
 		cached_mod = NULL,
 		cached_vc_params = NULL,
 		best_X_colnames = NULL,

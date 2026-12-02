@@ -41,7 +41,7 @@ and 18%; with 10,000, 99.7% and 64% (computed with `qbinom` / `pbinom`, 2026-12-
 
 ## Principles
 
-1. **Sharp null only.** Every stress cell has effect 0 with y(0) = y(1) for every subject, which the study's
+1. **Sharp null** (one exception, `hetero_arm`). Every other stress cell has effect 0 with y(0) = y(1) for every subject, which the study's
    potential-outcomes generator already gives (`cal_study_potential_outcomes()`: both arms drawn from the same RNG
    state). Then every procedure's estimand sits at its null value, whatever the model, so a misspecified model (a
    Poisson fit to overdispersed counts, a Gaussian model to t3 errors) still has an unambiguous truth. No power
@@ -79,7 +79,7 @@ n values), so a failure points at its cause. A full factorial is not affordable 
 | `t3` | continuous | t3 errors (scaled to unit variance) | |
 | `lognormal` | continuous | lognormal errors, centred | |
 | `outliers` | continuous | 5% of subjects get an error of +-10 SD | |
-| `hetero_arm` | continuous | error variance differs by arm (SD 1 vs 3) | **Not a sharp-null cell**: y(1) != y(0). See Decision a. |
+| `hetero_arm` | continuous | weak null: average effect 0, error SD differs by arm, unequal arm sizes (e.g. n_T = 20 / n_C = 80, SDs 4 and 1, plus the stress n values) | **Not a sharp-null cell** (y(1) != y(0)); the calibration target of v1.1.0-TODO-289. Runs only the classes whose default randomization statistic is studentized, each also with `statistic = "estimate"` for contrast. Reported, never a bug TODO: the studentized test is only asymptotically valid under the weak null; watch for one with a robust SE still well above alpha at the largest n. Mean-type estimands only (DECISION-v1.1.0-TODO-288a). |
 | `skewed_X` | all six | x1-x3 lognormal instead of normal | |
 | `leverage_X` | all six | one or two subjects per trial with x1 at 6-8 SD | |
 | `rare_level_X` | all six | x4 with P(level 1) = 0.05 | Often one level is empty at n = 10; classes must drop or handle it. |
@@ -149,9 +149,9 @@ finite-sample cell already outside its interval (a likely bug, filed at once rat
 - The monthly study's results for an unchanged commit are byte-identical before and after this work (the scenario
   plumbing does not touch the `default` path).
 
-## Open decisions
+## Decisions
 
-- [DECISION-v1.1.0-TODO-288a](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-288a):
-  `hetero_arm` breaks the sharp null; keep it as a report-only weak-null cell, or drop it?
+- Decided 2026-12-02 (owner): keep `hetero_arm` as a report-only weak-null cell on the studentized-default classes; see
+  [DECISION-v1.1.0-TODO-288a](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-288a).
 - Decided 2026-12-01 (owner): `exact` is gated only on the design(s) it is tied to; see
   [DECISION-v1.1.0-TODO-288b](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-288b).

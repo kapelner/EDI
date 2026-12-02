@@ -1023,6 +1023,7 @@ InferenceSurvivalDepCensTransformRegr = define_inference_class(
 			"supports_lik_ratio_param_bootstrap", "simulate_under_lik_null",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
+			"jackknife_always_nonestimable",
 			"create_bootstrap_worker_state", "load_bootstrap_sample_into_worker",
 			"compute_bootstrap_worker_estimate", "get_supported_testing_types_impl",
 			"get_standard_error", "get_degrees_of_freedom", "make_warm_fit_null_wrapper",
@@ -1031,6 +1032,14 @@ InferenceSurvivalDepCensTransformRegr = define_inference_class(
 			"supports_bartlett_likelihood_ratio_approx", "get_bartlett_factor_approx",
 			"get_complexity_tier"
 		)
+	),
+	private = list(
+		# Jackknife is not supported for this model, so every jackknife method
+		# of SurvivalDepCensTransform reports unsupported for every dataset: a per-class constant (see
+		# InferenceJackknife). Read by run_all_inference() (no doomed "jackknife"
+		# task) and by get_supported_estimate_types() (no "jackknife_bc").
+		# v1.1.0-TODO-5, 2026-12-02.
+		jackknife_always_nonestimable = function() TRUE
 	)
 )
 

@@ -547,6 +547,82 @@ Inference = R6::R6Class("Inference",
 		get_supported_estimands = function(){
 			private$stop_estimand_not_supported("get_supported_estimands()")
 		},
+		#' @description The point-estimate types this object can compute with
+		#'   \code{$compute_typed_estimate()}. Each type is a different estimator
+		#'   of the same estimand, computed from the same fitted model (a post-fit
+		#'   correction), and has its own named method:
+		#'   \itemize{
+		#'     \item \code{"raw"}: \code{$compute_estimate()}, always available;
+		#'     \item \code{"param_bootstrap"}: the parametric-bootstrap
+		#'       bias-corrected estimate, \code{$compute_param_bootstrap_estimate()},
+		#'       on classes whose parametric bootstrap can simulate from the fitted
+		#'       model;
+		#'     \item \code{"jackknife_bc"}: the delete-1 jackknife bias-corrected
+		#'       estimate, \code{$compute_jackknife_estimate()}, on classes with the
+		#'       \code{\link[EDI:InferenceJackknife]{jackknife}} that do not report it
+		#'       as permanently unsupported.
+		#'   }
+		#'   The list is read from the class's capabilities; nothing is computed.
+		#'   Firth's penalized-likelihood estimate is not an estimate type: it solves
+		#'   a different estimating equation (a different fit), not a correction of
+		#'   this one.
+		#' @return A character vector, starting with \code{"raw"}.
+		get_supported_estimate_types = function(){
+			types = "raw"
+			pboot_ok = isTRUE(self$supports("parametric_likelihood_bootstrap")) &&
+				is.function(self$compute_param_bootstrap_estimate) &&
+				is.function(private$supports_param_bootstrap_estimate) &&
+				isTRUE(private$supports_param_bootstrap_estimate())
+			if (pboot_ok) types = c(types, "param_bootstrap")
+			jk_ok = isTRUE(self$supports("jackknife")) &&
+				is.function(self$compute_jackknife_estimate) &&
+				!(is.function(private$jackknife_always_nonestimable) &&
+					isTRUE(private$jackknife_always_nonestimable()))
+			if (jk_ok) types = c(types, "jackknife_bc")
+			types
+		},
+		#' @description Computes the treatment-effect point estimate of the given
+		#'   type by calling that type's named method with \code{...}; see
+		#'   \code{$get_supported_estimate_types()} for the types. The result is
+		#'   exactly what the named method returns:
+		#'   \code{compute_typed_estimate("raw", ...)} is
+		#'   \code{$compute_estimate(...)},
+		#'   \code{compute_typed_estimate("param_bootstrap", ...)} is
+		#'   \code{$compute_param_bootstrap_estimate(...)} and
+		#'   \code{compute_typed_estimate("jackknife_bc", ...)} is
+		#'   \code{$compute_jackknife_estimate(...)}. This method stores no state: the
+		#'   type is not remembered, and \code{$compute_estimate()} always returns
+		#'   the raw estimate. Firth's penalized-likelihood estimate is not a type
+		#'   (it is a different fit, not a correction of this one).
+		#' @param estimate_type One of \code{$get_supported_estimate_types()}.
+		#'   Default \code{"raw"}.
+		#' @param ... Arguments passed to the named method, e.g. \code{B} for
+		#'   \code{"param_bootstrap"} or \code{unit} for \code{"jackknife_bc"}.
+		#' @return A numeric treatment estimate, as returned by the named method.
+		compute_typed_estimate = function(estimate_type = "raw", ...){
+			known = c(raw = "compute_estimate", param_bootstrap = "compute_param_bootstrap_estimate",
+				jackknife_bc = "compute_jackknife_estimate")
+			if (!is.character(estimate_type) || length(estimate_type) != 1L || is.na(estimate_type)) {
+				stop("`estimate_type` must be a single character string.", call. = FALSE)
+			}
+			supported = self$get_supported_estimate_types()
+			if (!estimate_type %in% supported) {
+				cls = class(self)[1L]
+				stop(structure(
+					class = c("edi_estimate_type_not_supported", "error", "condition"),
+					list(
+						message = sprintf("%s %s estimate_type = \"%s\". Supported values are: %s.",
+							cls, if (estimate_type %in% names(known)) "does not support" else "has no",
+							estimate_type, paste0("\"", supported, "\"", collapse = ", ")),
+						call = NULL,
+						inference_class = cls,
+						estimate_type = estimate_type,
+						supported = supported
+					)
+				))
+			}
+			self[[known[[estimate_type]]]](...)
+		},
 		#' @description Return the model formula used for covariate adjustment.
 		#' @return A formula object or \code{NULL}.
 		get_model_formula = function(){
