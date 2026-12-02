@@ -857,15 +857,17 @@ request), not yet measured.** Each fills a gap the 40 measured rows leave:
 a class that still calls an R package's solver, a family or path no row
 covers, or a design capability described only in prose. Measure each with
 the same setup as ranks 1–40 (`CPPABI-006`) before scheduling it, and put it
-in measured order. Items marked **R-pkg** replace an R package's solver,
+in measured order. (Corrected 2026-12-02: ranks 41 and 43 were first listed as
+R-package replacements; their fits are already native, see the rows.) Items
+marked **R-pkg** replace an R package's solver,
 which this plan otherwise leaves `R-backed`; each needs a go at decision
 checkpoint 5 (model capability plus demand).
 
 | Rank | Conversion | Evidence (code) | Plan item | Depends on |
 |---|---|---|---|---|
-| 41 | Native CLMM for the KK ordinal mixed models (**R-pkg**: `ordinal::clmm`) | `inference_ordinal_KK_clmm_abstract.R` has no `_cpp` call; ~870 s per randomization p-value at n = 1000 (v1.2.0 benchmark case, `InferenceOrdinalKKCLMM`) | `CPPABI-306` | `CPPABI-302` |
-| 42 | Native GEE fallback for the KK GEE classes (**R-pkg**: `geepack::geeglm`) | `inference_mixin_kk_gee_shared.R` ~L672, ~L719: `gee_pairs_singletons_cpp` falls back to geepack | `CPPABI-307` | `CPPABI-302` |
-| 43 | Zero-inflated Poisson / NB (**R-pkg**: `pscl::zeroinfl`, `glmmTMB`) | `inference_count_zero_inflated.R` has no `_cpp` call | `CPPABI-308` | `CPPABI-301` |
+| 41 | KK CLMM classes in the executor (corrected 2026-12-02: the fit is already native, `fast_ordinal_clmm_cpp`; `ordinal::clmm` is only the `use_rcpp = FALSE` path) | ~1.4 s per randomization draw at n = 1000 is the native 60-node quadrature fit itself, so the gain is algorithmic: v1.2.0-TODO-269 | `CPPABI-306` | `CPPABI-302`, v1.2.0-TODO-269 |
+| 42 | Native GEE for the KK GEE classes (**R-pkg**: `multgee::ordLORgee` for ordinal, which has no native path; `geepack::geeglm` fallback for count) | `inference_ordinal_KK_combined.R` ~L83, ~L167; `inference_mixin_kk_gee_shared.R` ~L672, ~L719 | `CPPABI-307` | `CPPABI-302` |
+| 43 | Zero-inflated Poisson / NB in the executor (corrected 2026-12-02: fits are already native by default through `InferenceCountZeroAugmentedPoissonAbstract`; `glmmTMB` is only the `use_rcpp = FALSE` path) | 2–7 ms per draw, barely growing with n: per-draw R orchestration, which the executor removes | `CPPABI-308` | rank 2 |
 | 44 | Weibull frailty GLMM (normal and log-gamma) in the executor | `inference_survival_GLMM_weibull_frailty_*.R`; grouped family | `CPPABI-309` | `CPPABI-302`, rank 2 |
 | 45 | KK conditional-likelihood families (conditional logit, conditional Poisson, conditional adjacent-category, cond-logit GLMM) in the executor | `inference_incidence_KK_cond_logit*.R`, `inference_count_KK_cond_poisson.R`, `inference_ordinal_KK_cond_*.R` | `CPPABI-310` | rank 2 |
 | 46 | Stratified Cox, KK stratified Cox and KK LWA Cox in the executor | `inference_survival_strat_cox.R`, `..._KK_strat_cox.R`, `..._KK_lwa_cox*.R` (rank 15 covers plain Cox only) | `CPPABI-311` | rank 15 |
@@ -883,6 +885,7 @@ checkpoint 5 (model capability plus demand).
 | 58 | `InferenceSuite`: many inference classes on one analysis handle, sharing fits | `inference_suite.R` | `CPPABI-606` | rank 14 |
 | 59 | Native blocked / clustered sampling replacing `randomizr` | the Tier A audit above ("must be reimplemented natively"); prose only until now | `CPPABI-D102` | `CPPABI-D003` |
 | 60 | Whole-trial simulation driver: design → draws → inference in one native call (power and size studies) | ranks 10, 14 and 40 all note the cost is felt in simulation studies | `CPPABI-D401` | Phase D4, rank 14 |
+| 61 | KK GLMM classes (count, ordinal, proportion, continuous): cheaper native fits, then the executor (added 2026-12-02, owner request) | Calibration campaign 2026-11-15-e36c7710: ~10% of all CPU time; `InferenceCountKKGLMM` Wald 123 s per replicate at n = 1000, randomization 222 s. Fits are already native (`fast_poisson_glmm_cpp`, `fast_ordinal_glmm_cpp`, `fast_gaussian_lmm_cpp`, `fast_clogit_plus_glmm_cpp`), with `glmmTMB` fallbacks | near term: v1.2.0-TODO-269; v4.0.0: `CPPABI-315` | `CPPABI-302` |
 
 **Forward-compatibility rules for the near-term items (2026-12-01, owner
 request: nothing done early may need rewriting for this migration).** The
@@ -1014,12 +1017,13 @@ slice matches R within declared statistical and numerical tolerances.
 - [ ] `CPPABI-306`..`314` (added 2026-12-01, speedup ranking candidates
   41–49; measure first, `CPPABI-006`). Items replacing an R package's solver
   need a go at decision checkpoint 5.
-  - [ ] `CPPABI-306` Native CLMM (cumulative-link mixed model, adaptive
-    quadrature) for the KK ordinal mixed models, replacing `ordinal::clmm`.
-  - [ ] `CPPABI-307` Native GEE path for the KK GEE classes with no
-    `geepack::geeglm` fallback.
-  - [ ] `CPPABI-308` Zero-inflated Poisson and NB, replacing
-    `pscl::zeroinfl` / `glmmTMB`.
+  - [ ] `CPPABI-306` KK CLMM classes in the executor, on the native
+    `fast_ordinal_clmm_cpp` fit (already native; corrected 2026-12-02) after
+    v1.2.0-TODO-269 has cut its per-fit cost.
+  - [ ] `CPPABI-307` Native GEE for the KK GEE classes: an ordinal GEE
+    replacing `multgee::ordLORgee`, and no `geepack::geeglm` fallback for count.
+  - [ ] `CPPABI-308` Zero-inflated Poisson and NB in the executor (fits are
+    already native; corrected 2026-12-02).
   - [ ] `CPPABI-309` Weibull frailty GLMM (normal and log-gamma) evaluators.
   - [ ] `CPPABI-310` KK conditional-likelihood evaluators (conditional logit,
     conditional Poisson, conditional adjacent-category, cond-logit GLMM).
@@ -1029,6 +1033,10 @@ slice matches R within declared statistical and numerical tolerances.
   - [ ] `CPPABI-313` ZOIB, zero-augmented Poisson and composite-likelihood count.
   - [ ] `CPPABI-314` Adjacent-category and stereotype ordinal models, with
     the stereotype multistart in C++.
+- [ ] `CPPABI-315` (added 2026-12-02, speedup ranking rank 61) KK GLMM
+  evaluators (Poisson, cumulative-logit, Gaussian LMM, clogit + GLMM) under
+  `CPPABI-302`, built on the R-free cores v1.2.0-TODO-269 leaves behind, with
+  no `glmmTMB` fallback inside the core.
 
 Gate: bindings can query support before a call and never infer inference
 coverage from the presence of a fit function.

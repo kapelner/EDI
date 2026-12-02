@@ -1605,3 +1605,37 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
   - v4.0.0 compatibility: follow rule 2 of the plan's forward-compatibility rules; the native version is `CPPABI-703`.
   - Done when: smoothed CIs are identical (same seed) before and after for every class with a reusable worker, a test
     pins that the worker path is taken, and the timing is recorded here.
+
+- [ ] TODO-269 (added 2026-12-02, agent, owner request; rank 61 of the C++ speedup ranking in
+  `../new_feature_plans/v4_0_0/migrate_EDI_into_shared_cpp_backend.md` § "Measured speedup ranking"): **Cut the per-fit
+  cost of the native KK GLMM / CLMM fits**
+  - Classes: `InferenceCountKKGLMM`, `InferenceOrdinalKKGLMM`, `InferencePropKKGLMM`, `InferenceContinKKGLMM`, and the
+    four `InferenceOrdinalKKCLMM*` classes (same quadrature engine).
+  - Problem: in calibration campaign 2026-11-15-e36c7710 the KK GLMM classes took ~10% of all CPU time and the CLMM
+    classes' randomization p-values another 18%. `InferenceCountKKGLMM` costs 123 s per replicate for Wald alone at
+    n = 1000 (0.6 s at n = 50) and 222 s for the randomization p-value; KK CLMM costs ~1.4 s per randomization draw at
+    n = 1000. The fits are already native (`fast_poisson_glmm_cpp`, `fast_ordinal_glmm_cpp`, `fast_ordinal_clmm_cpp`,
+    `fast_gaussian_lmm_cpp`, `fast_clogit_plus_glmm_cpp`), so the cost is the fits themselves and how many are run:
+    fixed 60-node non-adaptive Gauss-Hermite rules (`KK_CLMM_N_GH = 60L`, `inference_ordinal_KK_clmm_abstract.R` L7;
+    `n_gh = 60L` in `inference_count_KK_combined.R` ~L443; DECISION-v1.0.6-TODO-48), a variance multistart per fit,
+    and a `glmmTMB` fallback when the native fit does not converge (`inference_count_KK_combined.R` ~L299).
+  - Steps, in order:
+    1. Profile one replicate per class at n = 200 and 1000: count fits per replicate (multistart starts, retries,
+       `glmmTMB` / `ordinal::clmm` fallbacks, refits for each CI endpoint and testing type) and split time between
+       native fit, fallback and R orchestration. Record it here; it decides which of steps 2–5 matter.
+    2. Adaptive Gauss-Hermite quadrature (`performance_profiling_and_upgrades.md` TODO-153, already the scheduled
+       accuracy fix): per-group mode-centred nodes should reach the 60-node accuracy with far fewer nodes. Keep its
+       `glmer(nAGQ = 25)` / `ordinal::clmm` before/after gate.
+    3. Warm-start every randomization refit and restricted fit from the observed fit, and skip the variance multistart
+       there when the warm start converges (the multistart exists for the cold observed fit).
+    4. Bring the fallback rate down so `glmmTMB` is the exception: report it, and fix the non-convergence causes in
+       the native fit rather than widening the fallback.
+    5. Reuse one full and one restricted fit across Wald, score, gradient, LR and the CI-endpoint p-values within a
+       replicate (check the existing likelihood-test memoization covers these classes).
+  - v4.0.0 compatibility: rule 1 of the plan's forward-compatibility rules (any new or changed kernel is an
+    `EDI_CORE_ONLY` R-free core with a thin Rcpp wrapper); the cores are reused by `CPPABI-315` / `CPPABI-306`.
+  - Estimates move at tolerance level (adaptive quadrature changes numerics): ship inside the numerical-equivalence
+    tiers or as a documented default change, as TODO-153's gate says.
+  - Done when: step 1's profile is recorded, the steps it justifies land with before/after timings and the accuracy
+    gate, and the calibration cost table (`R/package_tests/calibration/calibration_study_costs.csv`) is re-measured for
+    these classes.

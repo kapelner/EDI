@@ -241,3 +241,44 @@ TEST_CASE("Cox: a non-finite covariate or warm start gives an unavailable fit, n
         CHECK(std::isnan(coef(r)));
     }
 }
+
+// --- Descent guard firing (patch 08) -------------------------------------------------------------------------------
+TEST_CASE("Cox: Newton rejects a step that halving cannot make descend and stops at its own point", "[cox][patch08]") {
+    // The Cox NLL is convex, so a true Newton direction always descends and the guard
+    // (`if (!(ll_candidate < ll + tol)) break;`) cannot fire on real data. A caller-supplied warm_start_fisher_info
+    // replaces the Hessian on the first iteration, so a wrong one gives a step that 10 halvings cannot rescue: a
+    // negative "information" points uphill, and a tiny one overshoots by ~1e12. Before patch 08 such a candidate was
+    // accepted unconditionally (Survey 2: a fit diverged to bT = 166 reporting converged = TRUE).
+    const Data data{{1, 2, 3, 4, 5, 6}, {1, 1, 1, 1, 1, 1}, {1, 0, 1, 1, 0, 0}};
+    Eigen::VectorXd y(6), dead(6);
+    Eigen::MatrixXd X(6, 1);
+    for (int i = 0; i < 6; ++i) { y[i] = data.t[i]; dead[i] = data.d[i]; X(i, 0) = data.x[i]; }
+    const Eigen::VectorXd start = Eigen::VectorXd::Zero(1);
+    auto fit_with_info = [&](std::optional<Eigen::MatrixXd> info) {
+        return fast_coxph_regression_internal(X, y, dead, start, false, false, 100, 1e-9, std::nullopt, std::nullopt,
+                                              "newton_raphson", info);
+    };
+
+    double g0 = 0, h0 = 0;
+    const double nll0 = data.nll_grad_hess(0.0, g0, h0);
+    REQUIRE(std::abs(g0) > 0.1);  // the start is not the optimum, so any uphill step really increases the NLL
+    REQUIRE(h0 > 0);
+
+    SECTION("control: the true information at the start converges to an interior optimum") {
+        const edi::ResultMap r = fit_with_info(Eigen::MatrixXd::Constant(1, 1, h0));
+        CHECK(get<bool>(r, "converged"));
+        CHECK(std::abs(coef(r)) > 0.1);
+        CHECK(get<double>(r, "neg_ll") < nll0);
+    }
+    for (double bad : {-h0, 1e-12}) {
+        DYNAMIC_SECTION("warm_start_fisher_info = " << bad) {
+            const edi::ResultMap r = fit_with_info(Eigen::MatrixXd::Constant(1, 1, bad));
+            CHECK_FALSE(get<bool>(r, "converged"));
+            CHECK_FALSE(get<bool>(r, "hit_iteration_cap"));
+            CHECK(get<int>(r, "num_iter") == 0);
+            CHECK(coef(r) == 0.0);  // the rejected candidate is not taken
+            // neg_ll belongs to the returned beta.
+            CHECK_THAT(get<double>(r, "neg_ll"), WithinRel(nll0, 1e-14));
+        }
+    }
+}

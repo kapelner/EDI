@@ -243,3 +243,17 @@ sandwich reduces to CR0/CR1 on that GLM.
 - Parente, P. M. D. C. and Santos Silva, J. M. C. (2016). Quantile regression with clustered data. *Journal of
   Econometric Methods* 5(1), 1–15.
 - Hagemann, A. (2017). Cluster-robust bootstrap inference in quantile regression models. *JASA* 112(517), 446–456.
+- Cluster-robust types (added 2026-12-02):
+  - Liang, K.-Y. and Zeger, S. L. (1986). Longitudinal data analysis using generalized linear models. *Biometrika*
+    73(1), 13–22. (CR0.)
+  - Kauermann, G. and Carroll, R. J. (2001). A note on the efficiency of sandwich covariance matrix estimation.
+    *JASA* 96(456), 1387–1396. (CR2-type bias correction for GEE.)
+  - Mancl, L. A. and DeRouen, T. A. (2001). A covariance estimator for GEE with improved small-sample properties.
+    *Biometrics* 57(1), 126–134. (CR3-type for GEE.)
+  - Pustejovsky, J. E. and Tipton, E. (2018). Small-sample methods for cluster-robust variance estimation and
+    hypothesis testing in fixed effects models. *Journal of Business & Economic Statistics* 36(4), 672–683. (CR2 with
+    Satterthwaite / Bell–McCaffrey df; `clubSandwich`.)
+- Leverage-based jackknife (HC3 lineage): Hinkley, D. V. (1977). Jackknifing in unbalanced situations.
+  *Technometrics* 19(3), 285–292.
+- Weak-null use of the SEs: see the references of `studentized_randomization_test_weak_null.md` (Neyman 1923/1990;
+  Lin 2013; Zhao & Ding 2021; Bai, Romano & Shaikh 2022).

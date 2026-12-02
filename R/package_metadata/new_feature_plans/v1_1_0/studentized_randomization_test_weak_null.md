@@ -558,3 +558,23 @@ failure as a bug and a small-n weak-null miss as a documented threshold.
     design. *Statistics in Medicine* 17(8), 891–908.
   - Wang, T. and Merkle, E. C. (2018). merDeriv: derivative computations for linear mixed effects models with
     application to robust standard errors. *Journal of Statistical Software, Code Snippets* 87(1).
+- Methods named in the class table and the SE choices (added 2026-12-02):
+  - Neyman, J. (1923/1990). On the application of probability theory to agricultural experiments. Essay on
+    principles. Section 9. Translated by D. M. Dabrowska and T. P. Speed. *Statistical Science* 5(4), 465–472.
+  - Lin, W. (2013). Agnostic notes on regression adjustments to experimental data: reexamining Freedman's critique.
+    *Annals of Applied Statistics* 7(1), 295–318.
+  - Bai, Y., Romano, J. P. and Shaikh, A. M. (2022). Inference in experiments with matched pairs. *JASA* 117(540),
+    1726–1737.
+  - Bell, R. M. and McCaffrey, D. F. (2002). Bias reduction in standard errors for linear regression with multi-stage
+    samples. *Survey Methodology* 28(2), 169–181.
+  - Hall, P. and Sheather, S. J. (1988). On the distribution of a studentized quantile. *JRSS-B* 50(3), 381–391.
+  - DeLong, E. R., DeLong, D. M. and Clarke-Pearson, D. L. (1988). Comparing the areas under two or more correlated
+    receiver operating characteristic curves: a nonparametric approach. *Biometrics* 44(3), 837–845.
+  - Hodges, J. L. and Lehmann, E. L. (1963). Estimates of location based on rank tests. *Annals of Mathematical
+    Statistics* 34(2), 598–611.
+  - Greenwood, M. (1926). The natural duration of cancer. *Reports on Public Health and Medical Subjects* 33, 1–26.
+    London: HMSO.
+  - Phipson, B. and Smyth, G. K. (2010). Permutation p-values should never be zero: calculating exact p-values when
+    permutations are randomly drawn. *Statistical Applications in Genetics and Molecular Biology* 9(1), Article 39.
+  - Zhao, A. and Ding, P. (2024). No star is good news: a unified look at rerandomization based on p-values from
+    covariate balance tests. *Journal of Econometrics* 241(1), 105724. (Cited for TODO-1's rerandomization extension.)
