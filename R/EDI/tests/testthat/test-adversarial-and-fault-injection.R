@@ -245,7 +245,15 @@ test_that("asymptotic CI width responds to alpha for every cheap class (no cache
 			wide = tryCatch(suppressWarnings(inst$compute_asymp_confidence_interval(alpha = 0.05)), error = function(e) c(NA, NA))
 			narrow = tryCatch(suppressWarnings(inst$compute_asymp_confidence_interval(alpha = 0.5)), error = function(e) c(NA, NA))
 			if (!all(is.finite(c(wide, narrow)))) next
-			if (!(diff(narrow) < diff(wide))) insensitive = c(insensitive, sprintf("%s (%s)", cls, rt))
+			# On tied responses (counts, binary) a test-inversion interval moves in steps between
+			# order statistics of the integer pairwise differences, so its 50% and 95% versions can
+			# legitimately coincide: InferenceAllSimpleWilcox's exact step inversion
+			# (v1.0.7-TODO-218) gives [0, 1] at both levels on the count design. There it must only
+			# not widen; strict narrowing is required on untied responses, where a level-blind
+			# cached interval is unambiguous.
+			tied = anyDuplicated(benign[[rt]]$get_y()) > 0L
+			stuck = if (tied) diff(narrow) > diff(wide) else !(diff(narrow) < diff(wide))
+			if (stuck) insensitive = c(insensitive, sprintf("%s (%s)", cls, rt))
 		}
 	}
 	expect_equal(insensitive, character())
