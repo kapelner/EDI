@@ -474,7 +474,7 @@ treatment effect at all this is set to zero (the default).}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    The unnamed numeric vector \code{c(NA, NA)}: jackknife inference is not supported
+    Two \code{NA_real_} bounds, named by percentile (\code{"2.5\%"} and \code{"97.5\%"} at \code{alpha = 0.05}): jackknife inference is not supported
   for this model, so a warning of class \code{edi_unsupported_procedure} is signalled and no
   interval is computed.
   }

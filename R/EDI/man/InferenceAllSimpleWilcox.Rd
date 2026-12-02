@@ -357,8 +357,8 @@ Must be a positive integer. Default \code{50L}.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    An unnamed numeric vector of length 2, the lower and upper bounds of the
-  \eqn{1 - \alpha} Hodges-Lehmann interval on the response scale. Both bounds are \code{NA_real_}
+    A numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} Hodges-Lehmann interval, named by percentile (\code{"2.5\%"} and \code{"97.5\%"} at \code{alpha = 0.05}), on the response scale. Both bounds are \code{NA_real_}
   when an arm is empty, when each arm is constant (a classed warning is signalled), or when
   \code{stats::wilcox.test()} fails.
   }
@@ -436,7 +436,7 @@ Must be a positive integer. Default \code{50L}.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    The same unnamed length-2 numeric vector as \code{compute_asymp_confidence_interval()}:
+    The same named length-2 numeric vector as \code{compute_asymp_confidence_interval()}:
   the lower and upper bounds, both \code{NA_real_} when the interval cannot be computed.
   }
 }
@@ -586,7 +586,7 @@ Must be a positive integer. Default \code{50L}.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Always \code{c(NA_real_, NA_real_)} (unnamed): this class does not support the
+    Always two \code{NA_real_} bounds, named by percentile (\code{"2.5\%"} and \code{"97.5\%"} at \code{alpha = 0.05}): this class does not support the
   jackknife-Wald interval. Calling it signals a warning of class \code{edi_unsupported_procedure}
   (reason \code{"wilcox_hl_jackknife_not_supported"}).
   }

@@ -675,7 +675,7 @@ design's imputed covariates.}
   \subsection{Returns}{
     A numeric vector of length 2, the lower and upper bounds of the score-test
   \eqn{1 - \alpha} confidence interval for the log risk ratio. When the interval cannot be
-  computed it is an unnamed \code{c(NA_real_, NA_real_)} and the failure is recorded.
+  computed both bounds are \code{NA_real_}, still named by percentile (\code{"2.5\%"} and \code{"97.5\%"} at \code{alpha = 0.05}), and the failure is recorded.
   }
 }
 
@@ -710,7 +710,7 @@ design's imputed covariates.}
   \subsection{Returns}{
     A numeric vector of length 2, the lower and upper bounds of the gradient-test
   \eqn{1 - \alpha} confidence interval for the log risk ratio. When the interval cannot be
-  computed it is an unnamed \code{c(NA_real_, NA_real_)} and the failure is recorded.
+  computed both bounds are \code{NA_real_}, still named by percentile (\code{"2.5\%"} and \code{"97.5\%"} at \code{alpha = 0.05}), and the failure is recorded.
   }
 }
 
