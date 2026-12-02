@@ -1,1 +1,11 @@
-{}
+{
+ "unt-40ce61af4cd5": {
+  "evidence": "R/EDI/R/inference_all_abstract_bayesian_bootstrap.R:223-229 `if (!isTRUE(private$use_reusable_bootstrap_worker())) actual_cores = 1L`; :230 `if (actual_cores > 1L)` is therefore entered only when use_reusable_bootstrap_worker() is TRUE; :231 tests the same predicate again, and the else at :238-249 needs it FALSE. Nothing between :223 and :231 changes state: use_reusable_bootstrap_worker (R/EDI/R/inference_all_abstract.R:1022-1026) reads only reusable_bootstrap_worker_enabled and supports_reusable_bootstrap_worker(), and neither changes in between.",
+  "file": "R/EDI/R/inference_all_abstract_bayesian_bootstrap.R",
+  "first_line": 239,
+  "fn": "approximate_bayesian_bootstrap_distribution_beta_hat_T",
+  "found_at": "2026-12-02T07:23:15+00:00",
+  "last_line": 248,
+  "text": "This is the warm-up closure for the non-reusable (per-draw duplicate()) worker inside the actual_cores > 1 block. Just above it, actual_cores is forced to 1 whenever use_reusable_bootstrap_worker() is FALSE. So the block is entered only when that same predicate is TRUE, and its else branch (the non-reusable warm-up) can never run."
+ }
+}
