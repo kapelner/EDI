@@ -1404,6 +1404,262 @@ infer_inference_likelihood_properties = function(name) {
 	)
 }
 
+# Robust (sandwich) standard errors, audited 2026-12-01 (v1.1.0-TODO-294,
+# new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md; the per-class SE
+# audit is in new_feature_plans/v1_1_0/studentized_randomization_test_weak_null.md §2c).
+# Every concrete class has one entry. The fields are:
+#
+# robust_se_current: the SE the class reports for the treatment estimate today
+#   (vocabulary EDI_ROBUST_SE_CURRENT_KINDS): "classical" (model-based: inverse Fisher
+#   information or homoskedastic sigma^2 (X'X)^-1), "pooled" / "unpooled" (two-sample
+#   variances), "HC0" / "HC2" (heteroskedasticity-consistent sandwich of that type),
+#   "CR0" / "CR2" (cluster-robust: KK pairs or GEE clusters), "delta_HC0" / "delta_CR0" /
+#   "delta_classical" (delta method on a working fit's sandwich or model covariance),
+#   "m_estimator" (M-estimator sandwich), "nid" (quantreg Hendricks-Koenker sandwich),
+#   "jackknife_max" (max of the model SE and a jackknife SE), "rank_based" (rank,
+#   placement-value or null-variance SEs), "design_based" (variance over the design's
+#   own assignment distribution), "combined" (an IVWC combination of per-part SEs),
+#   "none" (no SE) and "user" (the user supplies the statistic).
+# hc_types_supported: the HC types (EDI_HC_SE_TYPES) the class can report today. No class
+#   lets the user choose (there is no se_type argument yet), so this is at most the one
+#   hard-wired type.
+# hc_types_applicable: the HC types v1.1.0-TODO-294 will offer. All seven need a
+#   hat-matrix diagonal for HC2-HC5, so: linear models (exact hat matrix) and GLMs
+#   (weighted hat matrix) get all seven; likelihood or M-estimators without a hat matrix
+#   get HC0 and HC1 only; classes whose units are correlated (KK pairs, GEE clusters)
+#   get none, because a unit-level HC sandwich ignores the correlation: they get the
+#   cluster analogues instead.
+# cr_types_applicable: the cluster-robust types (EDI_CR_SE_TYPES) v1.1.0-TODO-294 will
+#   offer: CR0-CR3 where a hat matrix exists, CR0-CR1 otherwise.
+# hc_note: why the class does or does not support each type.
+EDI_HC_SE_TYPES = c("HC0", "HC1", "HC2", "HC3", "HC4", "HC4m", "HC5")
+EDI_CR_SE_TYPES = c("CR0", "CR1", "CR2", "CR3")
+EDI_ROBUST_SE_CURRENT_KINDS = c(
+	"classical", "pooled", "unpooled", "HC0", "HC2", "CR0", "CR2",
+	"delta_HC0", "delta_CR0", "delta_classical", "m_estimator", "nid", "jackknife_max",
+	"rank_based", "design_based", "combined", "none", "user"
+)
+
+robust_se_props = function(current, supported = character(), applicable = character(),
+		cr = character(), note) {
+	list(
+		robust_se_current = current,
+		hc_types_supported = supported,
+		hc_types_applicable = applicable,
+		cr_types_applicable = cr,
+		hc_note = note
+	)
+}
+
+EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
+	all_hc = EDI_HC_SE_TYPES
+	hc01 = c("HC0", "HC1")
+	all_cr = EDI_CR_SE_TYPES
+	cr01 = c("CR0", "CR1")
+	# Tier 1: linear models, exact hat matrix.
+	lin_note = "Linear model with an exact hat matrix: all seven HC types apply (HC2-HC5 use the leverage h_ii); CR0-CR3 on cluster designs."
+	# Tier 2: GLMs, weighted hat matrix W^(1/2) X (X'WX)^-1 X'W^(1/2), as in sandwich::vcovHC.glm.
+	glm_note = "GLM: all seven HC types apply, using working residuals and the leverage of the weighted hat matrix (as sandwich::vcovHC.glm); CR0-CR3 on cluster designs."
+	# Tier 3: likelihood / M-estimators with no hat matrix.
+	lik_note = "Likelihood model with no hat matrix: only HC0 (score sandwich) and HC1 (x n/(n-p)) apply; HC2-HC5 need a leverage h_ii, which this model does not define. CR0-CR1 on cluster designs."
+	# Tier 4: correlated units.
+	kk_note = "Units are correlated within KK pairs (or GEE clusters): a unit-level HC sandwich would ignore that correlation, so no HC type applies; the cluster-robust analogues do."
+	ivwc_note = "Legacy IVWC class: its SE is an inverse-variance combination of per-part SEs, not a single fit's covariance, so no sandwich type applies. Follows its OneLik sibling; never public."
+	none_note = function(why) paste("Not applicable:", why)
+	# Corrected 2026-12-02: random-effects OneLik fits were first listed "not applicable". Each pair's (or
+	# reservoir subject's) random effect is integrated out on its own (Laplace / adaptive quadrature), so
+	# each cluster contributes its own score of the marginal likelihood; summing those per cluster with the
+	# observed information as bread is a valid cluster sandwich (merDeriv + sandwich for lme4 fits).
+	glmm_note = "Random-effects (GLMM / CLMM) OneLik fit: the model SE is model-based. A unit-level HC sandwich would ignore the random-effect clustering, so no HC type applies; the robust version is a cluster sandwich on the per-cluster (KK pair or reservoir subject) scores of the marginal likelihood, with the observed information as bread (as merDeriv::estfun.glmerMod + sandwich). No hat matrix, so CR0-CR1. The treatment coefficient is cluster-specific (conditional)."
+	rank_why = "the SE is rank-based or derived from the test's null distribution, not from a regression fit with residuals."
+	design_why = "the SE is design-based (computed over the design's own assignment distribution), not a model sandwich."
+	closed_why = "closed-form two-by-two interval or SE; it already uses unpooled arm variances where it has an SE, and has no regression residuals."
+	exact_why = "exact conditional test with no SE."
+	quant_why = "quantile regression has its own SE family (quantreg 'nid' sandwich, 'ker', 'iid'); HC types are defined for least-squares-type residuals and do not apply."
+	props = list(
+		# ---- Tier 1 ----
+		InferenceAllSimpleAverageDiff = robust_se_props("unpooled", character(), all_hc, all_cr,
+			paste(lin_note, "OLS on the treatment indicator alone: the class's unpooled (Neyman) variance s_T^2/n_T + s_C^2/n_C is what HC2 gives there; HC0 is the same with n_k instead of n_k - 1.")),
+		InferenceAllSimpleMeanDiffPooledVar = robust_se_props("pooled", character(), all_hc, all_cr,
+			paste(lin_note, "Its pooled variance is the classical OLS SE on the treatment indicator; HC2 would give the unpooled (Neyman) variance.")),
+		InferenceContinOLS = robust_se_props("classical", character(), all_hc, all_cr,
+			paste(lin_note, "Reports the homoskedastic sigma^2 (X'X)^-1 SE today (CR2 only on cluster designs).")),
+		InferenceContinLin = robust_se_props("HC2", "HC2", all_hc, all_cr,
+			paste(lin_note, "HC2 is hard-wired today (CR2 on cluster designs).")),
+		InferenceIncidRiskDiff = robust_se_props("HC0", "HC0", all_hc, all_cr,
+			paste(lin_note, "Linear probability model; HC0 is hard-wired today.")),
+		InferenceContinKKOLSOneLik = robust_se_props("HC2", "HC2", all_hc, all_cr,
+			paste(lin_note, "HC2 is hard-wired on its OLS parts today; on KK designs the pair parts are correlated, so the cluster types are the right ones there.")),
+		# ---- Tier 2 ----
+		InferenceIncidLogRegr = robust_se_props("classical", character(), all_hc, all_cr, glm_note),
+		InferenceIncidProbitRegr = robust_se_props("classical", character(), all_hc, all_cr, glm_note),
+		InferenceIncidLogBinomial = robust_se_props("classical", character(), all_hc, all_cr,
+			paste(glm_note, "Fits at the boundary of the feasible region (fitted p = 1) have h_ii undefined or near 1: HC2-HC5 return NA there.")),
+		InferenceIncidModifiedPoisson = robust_se_props("HC0", "HC0", all_hc, all_cr,
+			paste(glm_note, "Zou's HC0 sandwich is hard-wired today.")),
+		InferenceIncidBinomialIdentityRiskDiff = robust_se_props("classical", character(), all_hc, all_cr,
+			paste(glm_note, "Identity-link binomial; its inverse-information SE equals the unpooled SE only without covariates.")),
+		InferenceCountPoisson = robust_se_props("classical", character(), all_hc, all_cr, glm_note),
+		InferenceCountQuasiPoisson = robust_se_props("classical", character(), all_hc, all_cr,
+			paste(glm_note, "Reports phi (X'WX)^-1 today, which corrects overdispersion but not heteroskedasticity of unknown form.")),
+		InferenceCountRobustPoisson = robust_se_props("HC0", "HC0", all_hc, all_cr,
+			paste(glm_note, "HC0 is hard-wired today; at small n with heavy tails HC0 runs slightly liberal (studentized plan §2c), where HC2/HC3 help.")),
+		InferenceCountNegBin = robust_se_props("classical", character(), all_hc, all_cr,
+			paste(glm_note, "theta is held at its estimate (the sandwich-package convention).")),
+		InferencePropFractionalLogit = robust_se_props("classical", character(), all_hc, all_cr,
+			paste(glm_note, "Quasi-binomial GLM; reports the Bernoulli inverse information x phi today, not the usual QMLE sandwich.")),
+		InferenceIncidGCompRiskDiff = robust_se_props("delta_HC0", "HC0", all_hc, all_cr,
+			paste(glm_note, "Delta method on the logistic working fit's HC0 covariance today; every HC type propagates through the same delta method.")),
+		InferenceIncidGCompRiskRatio = robust_se_props("delta_HC0", "HC0", all_hc, all_cr,
+			paste(glm_note, "Delta method on the logistic working fit's HC0 covariance today.")),
+		InferencePropGCompMeanDiff = robust_se_props("delta_HC0", "HC0", all_hc, all_cr,
+			paste(glm_note, "Delta method on the working fit's HC0 covariance today, with model-based fallbacks (variance_fallback_methods).")),
+		# ---- Tier 3 ----
+		InferencePropBetaRegr = robust_se_props("classical", character(), hc01, cr01,
+			paste(lik_note, "Beta regression with a precision parameter: no standard hat matrix for the sandwich ladder.")),
+		InferencePropZeroOneInflatedBetaRegr = robust_se_props("classical", character(), hc01, cr01, lik_note),
+		InferenceCountHurdlePoisson = robust_se_props("HC0", "HC0", hc01, cr01,
+			paste(lik_note, "A count-block HC0 sandwich is computed today, with a model-based fallback.")),
+		InferenceCountZeroInflatedPoisson = robust_se_props("HC0", "HC0", hc01, cr01,
+			paste(lik_note, "An HC0 sandwich is computed today, with a model-based fallback.")),
+		InferenceCountHurdleNegBin = robust_se_props("classical", character(), hc01, cr01, lik_note),
+		InferenceCountZeroInflatedNegBin = robust_se_props("classical", character(), hc01, cr01,
+			paste(lik_note, "Its sandwich is attempted but handles only Poisson scores, so it silently falls back to the model covariance today.")),
+		InferenceOrdinalPropOddsRegr = robust_se_props("classical", character(), hc01, cr01, lik_note),
+		InferenceOrdinalPartialProportionalOddsRegr = robust_se_props("classical", character(), hc01, cr01, lik_note),
+		InferenceOrdinalAdjCatLogitRegr = robust_se_props("classical", character(), hc01, cr01, lik_note),
+		InferenceOrdinalContRatioRegr = robust_se_props("classical", character(), hc01, cr01, lik_note),
+		InferenceOrdinalCloglogRegr = robust_se_props("classical", character(), hc01, cr01, lik_note),
+		InferenceOrdinalCauchitRegr = robust_se_props("classical", character(), hc01, cr01, lik_note),
+		InferenceOrdinalOrderedProbitRegr = robust_se_props("classical", character(), hc01, cr01, lik_note),
+		InferenceOrdinalStereotypeLogitRegr = robust_se_props("classical", character(), hc01, cr01,
+			paste(lik_note, "Near beta_T = 0 the score parameters are not identified, so any sandwich there is unreliable.")),
+		InferenceOrdinalGCompMeanDiff = robust_se_props("delta_classical", character(), hc01, cr01,
+			paste(lik_note, "Delta method on the ordinal working fit's model covariance today; HC0/HC1 would replace that covariance.")),
+		InferenceContinRobustRegr = robust_se_props("m_estimator", character(), hc01, cr01,
+			"M-estimator: its asymptotic variance is already a sandwich (HC0-type) with the psi-function weights; HC1 adds the n/(n-p) factor. HC2-HC5 need a leverage for the weighted fit, which robust regression does not standardly define."),
+		InferenceSurvivalWeibullRegr = robust_se_props("classical", character(), hc01, cr01,
+			paste(lik_note, "Censored-data likelihood: the score sandwich is HC0; no hat matrix.")),
+		InferenceSurvivalCoxPHRegr = robust_se_props("classical", character(), hc01, cr01,
+			paste(lik_note, "Partial likelihood: HC0 is the Lin-Wei (1989) robust variance; no hat matrix.")),
+		InferenceSurvivalStratCoxPHRegr = robust_se_props("classical", character(), hc01, cr01,
+			paste(lik_note, "Stratified partial likelihood: HC0 is the Lin-Wei robust variance.")),
+		# ---- Tier 4: correlated units, cluster types only ----
+		InferenceIncidKKGEE = robust_se_props("CR0", character(), character(), all_cr,
+			paste(kk_note, "GEE robust (CR0) today; CR2/CR3 are the Kauermann-Carroll and Mancl-DeRouen small-sample versions.")),
+		InferencePropKKGEE = robust_se_props("CR0", character(), character(), all_cr,
+			paste(kk_note, "GEE robust (CR0) today.")),
+		InferenceCountPoissonKKGEE = robust_se_props("CR0", character(), character(), all_cr,
+			paste(kk_note, "GEE robust (CR0) today.")),
+		InferenceOrdinalKKGEE = robust_se_props("CR0", character(), character(), cr01,
+			paste(kk_note, "multgee robust variance (CR0) today; ordinal GEE has no hat matrix, so CR0-CR1 only.")),
+		InferenceIncidKKModifiedPoisson = robust_se_props("CR0", character(), character(), all_cr,
+			paste(kk_note, "Pair-cluster sandwich (CR0) today.")),
+		InferenceIncidKKGCompRiskDiff = robust_se_props("delta_CR0", character(), character(), all_cr,
+			paste(kk_note, "Delta method on a pair-cluster sandwich today.")),
+		InferenceIncidKKGCompRiskRatio = robust_se_props("delta_CR0", character(), character(), all_cr,
+			paste(kk_note, "Delta method on a pair-cluster sandwich today.")),
+		InferenceIncidKKCondLogitOneLik = robust_se_props("classical", character(), character(), cr01,
+			paste(kk_note, "Conditional logit: the robust version is a stratum (pair) cluster sandwich; no hat matrix, so CR0-CR1.")),
+		InferenceCountKKCondPoissonOneLik = robust_se_props("jackknife_max", character(), character(), cr01,
+			paste(kk_note, "Reports max(model SE, jackknife SE) today; no hat matrix, so CR0-CR1.")),
+		InferenceCountKKHurdlePoissonOneLik = robust_se_props("jackknife_max", character(), character(), cr01,
+			paste(kk_note, "Reports max(model SE, jackknife SE) today; no hat matrix, so CR0-CR1.")),
+		InferenceContinKKRobustRegrOneLik = robust_se_props("m_estimator", character(), character(), cr01,
+			paste(kk_note, "M-estimator sandwich today; the pair-cluster version is CR0-CR1.")),
+		InferenceSurvivalKKWeibullMarginal = robust_se_props("classical", character(), character(), cr01,
+			paste(kk_note, "Marginal Weibull over pairs: the robust version is a pair-cluster score sandwich (CR0-CR1).")),
+		InferenceOrdinalKKCondAdjCatLogitRegr = robust_se_props("classical", character(), character(), cr01,
+			paste(kk_note, "Conditional adjacent-category logit on stacked rows: the rows of one subject are correlated and the model SE ignores it; the fix is a subject-cluster CR0-CR1, not an HC type.")),
+		InferenceSurvivalKKLWACoxPHOneLik = robust_se_props("classical", character(), character(), cr01,
+			paste(kk_note, "Check in v1.1.0-TODO-294 TODO-1: the Lee-Wei-Amato marginal Cox model's natural robust SE is the pair-cluster (CR0) sandwich.")),
+		InferenceSurvivalKKStratCoxPHOneLik = robust_se_props("classical", character(), character(), cr01,
+			paste(kk_note, "Check in v1.1.0-TODO-294 TODO-1: pair-stratified Cox; the robust version is a cluster score sandwich.")),
+		InferenceSurvivalDepCensTransformRegr = robust_se_props("classical", character(), character(), character(),
+			"Check in v1.1.0-TODO-294 TODO-1: dependent-censoring transformation model (copula); whether a score sandwich is valid with the dependence parameter estimated is not settled, so no type is listed yet."),
+		# ---- Random-effects OneLik fits: cluster sandwich on marginal-likelihood scores (tier 4) ----
+		InferenceContinKKGLMM = robust_se_props("classical", character(), character(), all_cr,
+			paste(glmm_note, "Exception: the linear mixed model has a GLS hat matrix, so CR2-CR3 also apply (clubSandwich::vcovCR on lmer).")),
+		InferenceIncidKKCondLogitGLMMOneLik = robust_se_props("classical", character(), character(), cr01, glmm_note),
+		InferenceCountKKGLMM = robust_se_props("jackknife_max", character(), character(), cr01,
+			paste(glmm_note, "Reports max(model SE, delete-one-matched-set jackknife SE) today, already a pair-cluster robust SE.")),
+		InferencePropKKGLMM = robust_se_props("classical", character(), character(), cr01, glmm_note),
+		InferenceOrdinalKKGLMM = robust_se_props("classical", character(), character(), cr01, glmm_note),
+		InferenceOrdinalKKCLMM = robust_se_props("classical", character(), character(), cr01, glmm_note),
+		InferenceOrdinalKKCLMMCloglog = robust_se_props("classical", character(), character(), cr01, glmm_note),
+		InferenceOrdinalKKCLMMCauchit = robust_se_props("classical", character(), character(), cr01, glmm_note),
+		InferenceOrdinalKKCLMMProbit = robust_se_props("classical", character(), character(), cr01, glmm_note),
+		InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik = robust_se_props("classical", character(), character(), cr01,
+			paste(glmm_note, "Frailty is the random effect; the censored-data score sandwich is the standard frailty robust SE.")),
+		InferenceSurvivalGLMMWeibullFrailtyNormalOneLik = robust_se_props("classical", character(), character(), cr01,
+			paste(glmm_note, "Frailty is the random effect; the censored-data score sandwich is the standard frailty robust SE.")),
+		# ---- Quantile regression: own SE axis; cluster version exists (Parente & Santos Silva 2016) ----
+		InferenceContinQuantileRegr = robust_se_props("nid", character(), character(), cr01,
+			paste(quant_why, "On cluster designs the cluster-robust quantile sandwich of Parente & Santos Silva (2016) applies: CR0 with the kernel-density bread, CR1 its df scaling.")),
+		InferencePropQuantileRegr = robust_se_props("nid", character(), character(), cr01,
+			paste(quant_why, "On cluster designs the cluster-robust quantile sandwich of Parente & Santos Silva (2016) applies: CR0 with the kernel-density bread, CR1 its df scaling.")),
+		InferenceContinKKQuantileRegrOneLik = robust_se_props("nid", character(), character(), cr01,
+			paste(quant_why, "The 'nid' SE ignores the KK pairing; the pair-cluster version is the Parente & Santos Silva (2016) cluster sandwich (CR0, CR1), or Hagemann's (2017) wild gradient bootstrap.")),
+		InferencePropKKQuantileRegrOneLik = robust_se_props("nid", character(), character(), cr01,
+			paste(quant_why, "The 'nid' SE ignores the KK pairing; the pair-cluster version is the Parente & Santos Silva (2016) cluster sandwich (CR0, CR1), or Hagemann's (2017) wild gradient bootstrap.")),
+		# ---- Not applicable ----
+		InferenceAllSimpleWilcox = robust_se_props("rank_based", character(), character(), character(), none_note(rank_why)),
+		InferenceOrdinalRidit = robust_se_props("rank_based", character(), character(), character(),
+			none_note(paste(rank_why, "Its DeLong placement-value SE is already unpooled."))),
+		InferenceOrdinalJonckheereTerpstraTest = robust_se_props("rank_based", character(), character(), character(), none_note(rank_why)),
+		InferenceOrdinalPairedSignTest = robust_se_props("rank_based", character(), character(), character(), none_note(rank_why)),
+		InferenceSurvivalLogRank = robust_se_props("rank_based", character(), character(), character(), none_note(rank_why)),
+		InferenceSurvivalGehanWilcox = robust_se_props("rank_based", character(), character(), character(), none_note(rank_why)),
+		InferenceSurvivalKMDiff = robust_se_props("rank_based", character(), character(), character(),
+			none_note("Kaplan-Meier median difference; its SE comes from the KM variance (Greenwood), not a regression fit.")),
+		InferenceSurvivalRestrictedMeanDiff = robust_se_props("rank_based", character(), character(), character(),
+			none_note("RMST difference; its SE comes from the KM-based (Greenwood-type) variance of the area under the curve, not a regression fit.")),
+		InferenceIncidCMH = robust_se_props("design_based", character(), character(), character(), none_note(design_why)),
+		InferenceIncidExtendedRobins = robust_se_props("design_based", character(), character(), character(), none_note(design_why)),
+		InferenceBaiAdjustedTKK14 = robust_se_props("design_based", character(), character(), character(),
+			none_note("Bai-Romano-Shaikh adjusted variance for matched pairs, already robust to heterogeneity by construction; not a regression sandwich.")),
+		InferenceBaiAdjustedTKK21 = robust_se_props("design_based", character(), character(), character(),
+			none_note("Bai-Romano-Shaikh adjusted variance for matched pairs, already robust to heterogeneity by construction; not a regression sandwich.")),
+		InferenceIncidWald = robust_se_props("unpooled", character(), character(), character(), none_note(closed_why)),
+		InferenceIncidMiettinenNurminenRiskDiff = robust_se_props("unpooled", character(), character(), character(), none_note(closed_why)),
+		InferenceIncidNewcombeRiskDiff = robust_se_props("none", character(), character(), character(),
+			none_note("closed-form Wilson hybrid interval with no SE at all (get_standard_error() errors); an unpooled SE would have to be added for Wald-type use.")),
+		InferenceIncidKKNewcombeRiskDiff = robust_se_props("none", character(), character(), character(),
+			none_note(paste(closed_why, "No sandwich type applies, but a pair-aware SE exists outside the HC/CR family: the paired risk-difference variance from the discordant-pair counts (Newcombe 1998 paired method; Tango 1998). Tracked in studentized_randomization_test_weak_null.md TODO-7f."))),
+		InferenceIncidExactBinomial = robust_se_props("none", character(), character(), character(), none_note(exact_why)),
+		InferenceIncidExactFisher = robust_se_props("none", character(), character(), character(), none_note(exact_why)),
+		InferenceIncidExactZhang = robust_se_props("none", character(), character(), character(), none_note(exact_why)),
+		InferenceRandCustom = robust_se_props("user", character(), character(), character(),
+			none_note("the user supplies the statistic (and any SE).")),
+		InferenceCustomAsymp = robust_se_props("user", character(), character(), character(),
+			none_note("internal custom-statistic class; the user supplies the statistic.")),
+		InferenceCustomBoot = robust_se_props("user", character(), character(), character(),
+			none_note("internal custom-statistic class; the user supplies the statistic.")),
+		InferenceCustomRand = robust_se_props("user", character(), character(), character(),
+			none_note("internal custom-statistic class; the user supplies the statistic."))
+	)
+	ivwc = c(
+		"InferenceAllKKMeanDiffIVWC", "InferenceAllKKWilcoxIVWC", "InferenceContinKKOLSIVWC",
+		"InferenceContinKKQuantileRegrIVWC", "InferenceContinKKRobustRegrIVWC",
+		"InferenceCountKKHurdlePoissonIVWC", "InferenceIncidKKCondLogitGLMMIVWC",
+		"InferenceIncidKKCondLogitIVWC", "InferencePropKKQuantileRegrIVWC",
+		"InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC", "InferenceSurvivalGLMMWeibullFrailtyNormalIVWC",
+		"InferenceSurvivalKKLWACoxPHIVWC", "InferenceSurvivalKKRankRegrIVWC", "InferenceSurvivalKKStratCoxPHIVWC"
+	)
+	for (nm in ivwc) props[[nm]] = robust_se_props("combined", character(), character(), character(), ivwc_note)
+	props
+})
+
+infer_inference_robust_se_properties = function(name) {
+	EDI_INFERENCE_ROBUST_SE_PROPERTIES[[name]] %||% list(
+		robust_se_current = NA_character_,
+		hc_types_supported = NA_character_,
+		hc_types_applicable = NA_character_,
+		cr_types_applicable = NA_character_,
+		hc_note = NA_character_
+	)
+}
+
 validate_likelihood_parameter_layout = function(layout, name) {
 	if (is.null(layout)) return(invisible(TRUE))
 	bad = function(why) stop(sprintf("Inference metadata for %s has invalid `parameter_layout`: %s", name, why), call. = FALSE)
@@ -2680,6 +2936,15 @@ validate_inference_class_metadata = function(metadata) {
 	}
 	check_vocab("mle_nonexistence", EDI_LIKELIHOOD_MLE_NONEXISTENCE_CAUSES)
 	check_vocab("boundary_parameters", EDI_LIKELIHOOD_BOUNDARY_PARAMETERS)
+	check_vocab("robust_se_current", EDI_ROBUST_SE_CURRENT_KINDS)
+	check_vocab("hc_types_supported", EDI_HC_SE_TYPES)
+	check_vocab("hc_types_applicable", EDI_HC_SE_TYPES)
+	check_vocab("cr_types_applicable", EDI_CR_SE_TYPES)
+	if (is.character(metadata$hc_types_supported) && is.character(metadata$hc_types_applicable) &&
+			!identical(metadata$hc_types_applicable, NA_character_) &&
+			!all(metadata$hc_types_supported %in% metadata$hc_types_applicable)) {
+		stop(sprintf("Inference metadata for %s lists an HC type as supported that is not applicable.", metadata$name), call. = FALSE)
+	}
 	if (!is.null(metadata$nonregular_points) && !is.character(metadata$nonregular_points)) {
 		stop(sprintf("Inference metadata for %s has invalid `nonregular_points`.", metadata$name), call. = FALSE)
 	}
@@ -4062,7 +4327,10 @@ populate_inference_class_registry = function(ns = environment(populate_inference
 			),
 				# mle_nonexistence, boundary_parameters, parameter_layout, derivatives,
 				# nonregular_points (see EDI_INFERENCE_LIKELIHOOD_PROPERTIES).
-				infer_inference_likelihood_properties(name)
+				infer_inference_likelihood_properties(name),
+				# robust_se_current, hc_types_supported, hc_types_applicable,
+				# cr_types_applicable, hc_note (see EDI_INFERENCE_ROBUST_SE_PROPERTIES).
+				infer_inference_robust_se_properties(name)
 			),
 			direct_components = if (is.null(declaration)) infer_inference_direct_components(name) else declaration$components
 		)

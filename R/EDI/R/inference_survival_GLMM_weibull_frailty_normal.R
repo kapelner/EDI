@@ -70,6 +70,7 @@ SurvivalGLMMWeibullFrailtyNormalIVWCSource = list(
 		#'   design's imputed covariates.
 		#' @param verbose  		Whether to print progress messages.
 		#' @param optimization_alg Optimization algorithm to use.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, optimization_alg = NULL){
 			# The concrete leaf's optimization_alg setter, then the old
 			# abstract's body. The abstract's smart_cold_start_default parameter
@@ -395,6 +396,7 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 		#' @param verbose Whether to print progress messages.
 		#' @param optimization_alg Optimization algorithm to use.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, optimization_alg = NULL, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "survival")

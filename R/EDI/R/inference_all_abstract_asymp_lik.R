@@ -134,12 +134,14 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 			invisible(self)
 		},
 		#' @description Gets the asymptotic testing method used by p-values and CIs.
+		#' @return A character string, the testing type set with \code{set_testing_type()} (e.g. \code{"wald"}, \code{"score"}, \code{"lik_ratio"}).
 		get_testing_type = function(){
 			private$testing_type
 		},
 		#' @description Gets the score-test information matrix preference. Wald inference always uses the observed information; the
 		#'   information preference (\code{set_information_preference()}) applies to
 		#'   score tests and score confidence intervals only.
+		#' @return A character string, the information preference set with \code{set_information_preference()}.
 		get_information_preference = function(){
 			private$information_preference
 		},
@@ -189,6 +191,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#' @description Gets the variance the score, gradient and likelihood-ratio
 		#'   tests are calibrated with (\code{"model"} or \code{"robust"}); see
 		#'   \code{set_likelihood_test_variance()}.
+		#' @return A character string, \code{"model"} or \code{"robust"}.
 		get_likelihood_test_variance = function(){
 			private$likelihood_test_variance
 		},
@@ -196,10 +199,12 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#'   \code{"observed"} or \code{"legacy"}) used by the most recent score-test
 		#'   computation, or \code{NULL} before one. Wald standard errors always
 		#'   use the observed information and do not change this value.
+		#' @return A character string (\code{"fisher"}, \code{"observed"} or \code{"legacy"}), or \code{NULL} before any score-test computation.
 		get_information_source_used = function(){
 			private$information_source_used
 		},
 		#' @description Gets the asymptotic testing methods supported by this inference object.
+		#' @return A character vector of the testing types \code{set_testing_type()} accepts for this object.
 		get_supported_testing_types = function(){
 			private$get_supported_testing_types_with_bartlett()
 		},
@@ -221,6 +226,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#'   \code{InferenceIncidBinomialIdentityRiskDiff} and
 		#'   \code{InferenceIncidLogBinomial} come from their IRLS fits' expected
 		#'   information, as \code{glm()} reports for these non-canonical links.
+		#' @return A character vector of the preferences \code{set_information_preference()} accepts for this object.
 		get_supported_information_preferences = function(){
 			private$get_supported_information_preferences_impl()
 		},
@@ -231,7 +237,10 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#'   information instead. Compare with
 		#'   \code{compute_asymp_two_sided_pval()} for configured-test dispatch.
 		#' @param delta Null treatment effect.
+		#' @template return-asymp-two-sided-pval
 		compute_score_two_sided_pval = function(delta = 0){
+			# v1.0.7-TODO-221: a Wald-only instance refuses instead of computing the test.
+			if (edi_testing_type_refuse(private, "score")) return(edi_testing_type_unsupported_na(self, private, "score", 1L))
 			private$compute_score_two_sided_pval_impl(delta)
 		},
 		#' @description Computes the score confidence interval regardless of configured
@@ -242,10 +251,12 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#'   \code{compute_asymp_confidence_interval()} for configured-test
 		#'   dispatch.
 		#' @param alpha Significance level. Default 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_score_confidence_interval = function(alpha = 0.05){
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
 			}
+			if (edi_testing_type_refuse(private, "score")) return(edi_testing_type_unsupported_na(self, private, "score", 2L))
 			private$compute_score_confidence_interval_impl(alpha)
 		},
 
@@ -255,7 +266,9 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#'   composite likelihood as described in
 		#'   \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}.
 		#' @param delta Null treatment effect.
+		#' @template return-asymp-two-sided-pval
 		compute_lik_ratio_two_sided_pval = function(delta = 0){
+			if (edi_testing_type_refuse(private, "lik_ratio")) return(edi_testing_type_unsupported_na(self, private, "lik_ratio", 1L))
 			private$compute_lik_ratio_two_sided_pval_impl(delta)
 		},
 
@@ -264,10 +277,12 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#'   candidate treatment effects. Compare with score and gradient intervals
 		#'   in this class.
 		#' @param alpha Significance level. Default 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_lik_ratio_confidence_interval = function(alpha = 0.05){
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
 			}
+			if (edi_testing_type_refuse(private, "lik_ratio")) return(edi_testing_type_unsupported_na(self, private, "lik_ratio", 2L))
 			private$compute_lik_ratio_confidence_interval_impl(alpha)
 		},
 
@@ -290,6 +305,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#' @param delta Null treatment effect. Default 0.
 		#' @param B Number of Monte-Carlo replicates used to estimate the Bartlett
 		#'   factor. Default 99.
+		#' @template return-asymp-two-sided-pval
 		compute_lik_ratio_bartlett_approx_two_sided_pval = function(delta = 0, B = 99){
 			# v1.0.7-TODO-138: say why instead of running into an unexplained NA.
 			if (edi_bartlett_refuse_up_front(private, "lik_ratio_bartlett_approx")) {
@@ -312,6 +328,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#' @param alpha Significance level. Default 0.05.
 		#' @param B Number of Monte-Carlo replicates used to estimate the Bartlett
 		#'   factor. Default 99.
+		#' @template return-asymp-confidence-interval
 		compute_lik_ratio_bartlett_approx_confidence_interval = function(alpha = 0.05, B = 99){
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
@@ -333,6 +350,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#' involves no simulation and no Monte-Carlo replicate count.
 		#'
 		#' @param delta Null treatment effect. Default 0.
+		#' @template return-asymp-two-sided-pval
 		compute_lik_ratio_bartlett_exact_two_sided_pval = function(delta = 0){
 			# v1.0.7-TODO-138: say why instead of running into an unexplained NA.
 			if (edi_bartlett_refuse_up_front(private, "lik_ratio_bartlett_exact")) {
@@ -347,6 +365,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#' exact, bespoke analytic Bartlett correction factor.
 		#'
 		#' @param alpha Significance level. Default 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_lik_ratio_bartlett_exact_confidence_interval = function(alpha = 0.05){
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
@@ -381,6 +400,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#'   supplied but the exact factor is used (so \code{B} has no effect), a
 		#'   warning is issued; \code{B} left at its default is silently ignored in
 		#'   that case. Default 99.
+		#' @template return-asymp-two-sided-pval
 		compute_lik_ratio_bartlett_two_sided_pval = function(delta = 0, B = 99){
 			private$compute_lik_ratio_bartlett_two_sided_pval_impl(delta, B = B, B_missing = missing(B))
 		},
@@ -399,6 +419,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#' @param alpha Significance level. Default 0.05.
 		#' @param B Number of Monte-Carlo replicates, used only when the exact factor
 		#'   is unavailable and the approximate factor is used instead. Default 99.
+		#' @template return-asymp-confidence-interval
 		compute_lik_ratio_bartlett_confidence_interval = function(alpha = 0.05, B = 99){
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
@@ -408,16 +429,20 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 
 		#' @description Computes the gradient two-sided p-value regardless of configured testing type.
 		#' @param delta Null treatment effect.
+		#' @template return-asymp-two-sided-pval
 		compute_gradient_two_sided_pval = function(delta = 0){
+			if (edi_testing_type_refuse(private, "gradient")) return(edi_testing_type_unsupported_na(self, private, "gradient", 1L))
 			private$compute_gradient_two_sided_pval_impl(delta)
 		},
 
 		#' @description Computes the gradient confidence interval regardless of configured testing type.
 		#' @param alpha Significance level. Default 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_gradient_confidence_interval = function(alpha = 0.05){
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
 			}
+			if (edi_testing_type_refuse(private, "gradient")) return(edi_testing_type_unsupported_na(self, private, "gradient", 2L))
 			private$compute_gradient_confidence_interval_impl(alpha)
 		}
 	),
@@ -735,4 +760,59 @@ edi_stop_bartlett_unsupported = function(self){
 		"See supports_bartlett_likelihood_ratio_exact() / supports_bartlett_likelihood_ratio_approx().",
 		call. = FALSE
 	)
+}
+
+#' Whether a direct score / lik_ratio / gradient call should be refused.
+#'
+#' v1.0.7-TODO-221: the public \code{compute_score_*()},
+#' \code{compute_lik_ratio_*()} and \code{compute_gradient_*()} methods ran the
+#' shared likelihood-test machinery whatever \code{get_supported_testing_types()}
+#' said, so a Wald-only class that composes the likelihood-test component
+#' returned results it does not offer (\code{InferenceIncidModifiedPoisson}: tests
+#' of the Poisson working model with its model-based variance, not the
+#' sandwich variance the class reports; \code{InferencePropFractionalLogit}: an
+#' NA p-value next to a "score" interval equal to the Wald one). TRUE when the
+#' instance's supported testing types are known and lack \code{testing_type}.
+#'
+#' On left- or interval-censored data (\code{has_general_censoring}) a class
+#' keeps its own, more specific refusal, raised further down the call
+#' (\code{InferenceSurvivalCoxPHRegr} stops with "Cox partial-likelihood
+#' inference is not supported for left-/interval-censored survival data"), as
+#' \code{edi_bartlett_refuse_up_front()} does for the Bartlett methods.
+#'
+#' @keywords internal
+#' @noRd
+edi_testing_type_refuse = function(private, testing_type) {
+	if (isTRUE(private$has_general_censoring)) return(FALSE)
+	supported = tryCatch(private$get_supported_testing_types_with_bartlett(), error = function(e) NULL)
+	is.character(supported) && length(supported) > 0L && !(testing_type %in% supported)
+}
+
+#' NA result, with an \code{edi_unsupported_procedure} warning, for a refused
+#' score / lik_ratio / gradient call (see \code{edi_testing_type_refuse()}).
+#'
+#' The warning also inherits \code{edi_lik_test_unavailable_warning}, as the
+#' Bartlett refusal does; fields \code{testing_type} and \code{reason}. The fit
+#' and its caches are untouched.
+#'
+#' @keywords internal
+#' @noRd
+edi_testing_type_unsupported_na = function(self, private, testing_type, len = 1L) {
+	supported = tryCatch(private$get_supported_testing_types_with_bartlett(), error = function(e) character())
+	reason = paste0(testing_type, "_test_not_supported")
+	private$cached_values$unsupported_procedure_reason = reason
+	warning(structure(
+		class = c("edi_unsupported_procedure", "edi_lik_test_unavailable_warning", "warning", "condition"),
+		list(
+			message = paste0(
+				class(self)[1L], ": the ", testing_type, " test is not supported by this class (supported testing types: ",
+				paste(supported, collapse = ", "), "); returning NA. Suppress with suppressWarnings(expr, classes = ",
+				"\"edi_unsupported_procedure\")."
+			),
+			call = NULL,
+			testing_type = testing_type,
+			reason = reason
+		)
+	))
+	rep(NA_real_, len)
 }

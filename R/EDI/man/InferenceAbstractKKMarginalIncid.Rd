@@ -146,6 +146,11 @@ Abstract class for all-subject marginal incidence inference in KK designs
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    The treatment-effect estimate refit under \code{subject_or_block_weights}, a
+  numeric scalar on the same scale as \code{compute_estimate()}, or \code{NA_real_}
+  when the weighted fit fails.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -177,6 +182,9 @@ design's imputed covariates.}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A new object of this class.
   }
 }
 

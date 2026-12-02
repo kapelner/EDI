@@ -180,6 +180,7 @@ InferencePropBetaRegr = define_inference_class(
 		#' @param smart_cold_start_default Whether to use smart cold start values by default.
 		#' @param optimization_alg Character scalar specifying the optimization algorithm. 
 		#'   Default is dispatched via policy.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "proportion")

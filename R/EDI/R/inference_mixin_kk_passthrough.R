@@ -182,6 +182,7 @@ InferenceMixinKKPassThrough = list(
 		#'   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
 		#' @param subject_or_block_weights Bootstrap weights at the subject or block level.
 		#' @param estimate_only If TRUE, skip variance calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE) {
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			

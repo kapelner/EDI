@@ -180,6 +180,9 @@ Abstract class for asymptotic inference.
     \preformatted{InferenceAsymp$get_supported_testing_types()}
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A character vector of the testing types \code{set_testing_type()} accepts for this object (\code{"wald"} for a Wald-only class).
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -234,6 +237,11 @@ Abstract class for asymptotic inference.
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -255,6 +263,12 @@ Abstract class for asymptotic inference.
       \item{\code{alpha}}{Significance level. Default 0.05.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
   }
 }
 

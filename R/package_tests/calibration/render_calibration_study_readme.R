@@ -201,6 +201,10 @@ add_page("flags.md", "Screen flags and confirmation verdicts", flag_body)
 # Bias, coverage away from the null, designs.
 blk <- function(prefix) { i <- which(startsWith(names(blocks), prefix)); if (length(i)) unlist(blocks[i], use.names = FALSE) else character() }
 add_page("null-bias.md", "Null bias", c(blk("Null bias"), ""))
+# Low yield (v1.0.7-TODO-219): the cells whose p-values or CIs are NA in most replicates (analyze_calibration_study.R).
+ly <- blk("Low yield")
+add_page("low-yield.md", "Low-yield cells", c(if (length(ly)) c(ly, "Table: [`summary/low_yield_summary.csv`](summary/low_yield_summary.csv).")
+	else "No low-yield statistics for this campaign (its analysis predates the low-yield report, v1.0.7-TODO-219).", ""))
 nn <- c(blk("Coverage at beta_T"), blk("Bias at beta_T"))
 add_page("nonnull.md", "Coverage and bias away from the null", c(if (length(nn)) nn else "No power cells in this campaign yet.", ""))
 dc <- file.path(cdir, "summary", "design_comparison.csv")
@@ -318,6 +322,8 @@ data_body <- c(
 	"  [`summary/confirmation_summary.csv`](summary/confirmation_summary.csv) (every cell the screen flagged, with its confirmation verdict),",
 	if (file.exists(file.path(cdir, "summary", "triage.csv")))
 		"  [`summary/triage.csv`](summary/triage.csv) (failing cells grouped by class x procedure x metric, with pattern, worst cell and a command to reproduce it),",
+	if (file.exists(file.path(cdir, "summary", "low_yield_summary.csv")))
+		"  [`summary/low_yield_summary.csv`](summary/low_yield_summary.csv) (cells with finite p-values or CIs in fewer than half the replicates),",
 	"  [`summary/null_bias_summary.csv`](summary/null_bias_summary.csv) (with the `bias_sd_large_n` flag),",
 	"  [`summary/power_summary.csv`](summary/power_summary.csv) (power, and coverage of the true estimand),",
 	"  [`summary/nonnull_bias_summary.csv`](summary/nonnull_bias_summary.csv) (bias at beta_T != 0, with `bias_sd_large_n`),",
@@ -336,7 +342,7 @@ data_body <- c(
 	"  `rand_score` for the KK CLMM classes in campaigns that have it),",
 	"  `formula` (`~1` or `~.`), `beta_T_hat` (treatment-effect estimate), `ci_beta_T_a` / `ci_beta_T_b` (95% CI",
 	"  ends; NA for `rand` and `rand_score`, p-value only), `pval` (two-sided, H0: beta_T = `null_value`), `null_value` (0 on the",
-	"  class's scale), `fit_secs`, `status` (`ok`, `nonestimable`, `error`), `message` (error text), then the cell:",
+	"  class's scale), `fit_secs`, `status` (`ok`, `nonestimable`, `unsupported` (the class refused the procedure), `error`), `message` (error text), then the cell:",
 	"  `response_type`, `design`, `prob_T`, `n` (as run), `n_nominal` (as planned; pair-switching runs 52 for 50),",
 	"  `p` (covariates), `rep` (sets the seed: the same `rep` is the same subjects on every design), `effect_label`",
 	"  (`null`, `power20`, `power50`, `power80`), `beta_T` (the true effect, 0 under the null) and `estimand_true`",
@@ -367,6 +373,7 @@ commit_link <- function(sha) sprintf("[`%s`](https://github.com/%s/commit/%s)", 
 toc <- c("| Page | Contents |", "|---|---|",
 	sprintf("| [Failing cells: %s](%s) | %s |", rts, fail_files[rts], fail_label[rts]),
 	"| [Screen flags and confirmation](flags.md) | every test the screen flagged, with its confirmation verdict |",
+	"| [Low-yield cells](low-yield.md) | cells whose p-values or CIs are NA in most replicates, so mostly untested |",
 	"| [Null bias](null-bias.md) | bias at beta_T = 0, `bias_sd_large_n` flag (reported, not gated) |",
 	"| [Coverage and bias away from the null](nonnull.md) | gated coverage of the true estimand, bias at beta_T != 0 |",
 	"| [Design comparison and power](designs.md) | paired power tests between designs |",

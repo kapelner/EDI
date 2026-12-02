@@ -288,6 +288,9 @@ Monte Carlo randomization p-value (see \code{[PhipsonSmyth2010]}
     \preformatted{InferenceRandBootstrap$get_supported_rand_bootstrap_pval_types()}
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A character vector of the \code{type} values \code{compute_rand_bootstrap_two_sided_pval()} accepts for this object (\code{"smoothed"} is dropped where smoothing is unsupported).
+  }
 }
 
 \if{html}{\out{<hr>}}

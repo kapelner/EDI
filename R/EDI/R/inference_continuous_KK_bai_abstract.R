@@ -37,6 +37,7 @@ BaiAdjustedTSource = list(
 		#'   combination of the Bai et al
 		#' matched pairs estimate with the reservoir estimate, or just the Bai et al estimate by itself.
 		#'
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, convex_flag = FALSE){
 			if (should_run_asserts()) {
 				if (!check_package_installed("nbpMatching")) {

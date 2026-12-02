@@ -75,6 +75,7 @@ ContinKKRobustRegrIVWCSource = list(
 		#'   robust-regression kernel. Set \code{FALSE} to fall back to \pkg{MASS}.
 		#' @param verbose  		Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart starting values for the optimizer.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, method = "MM", maxit = NULL, acc = NULL, start_with_ols = TRUE, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "continuous")

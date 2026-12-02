@@ -128,11 +128,13 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		# run_all_inference()'s planned `methods` argument `type` fan-out.
 		#' @description Returns the \code{type} values
 		#'   \code{compute_bootstrap_two_sided_pval()} accepts.
+		#' @return A character vector of the \code{type} values \code{compute_bootstrap_two_sided_pval()} accepts.
 		get_supported_bootstrap_pval_types = function(){
 			private$bootstrap_pval_types
 		},
 		#' @description Returns the \code{type} values
 		#'   \code{compute_bootstrap_confidence_interval()} accepts.
+		#' @return A character vector of the \code{type} values \code{compute_bootstrap_confidence_interval()} accepts.
 		get_supported_bootstrap_ci_types = function(){
 			private$bootstrap_ci_types
 		},

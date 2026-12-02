@@ -211,6 +211,9 @@ displayed to the user. Default is \code{FALSE}.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}

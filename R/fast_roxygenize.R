@@ -864,7 +864,15 @@ add_component_method_links = function(r6data, inherited, current_package) {
 			next
 		}
 		owner = r6_component_method_owner(gen, rows$name[i], chain)
-		if (!is.na(owner)) rows$classname[i] = owner
+		if (!is.na(owner)) {
+			rows$classname[i] = owner
+		} else {
+			# No page documents it (a method the class keeps public but off every page, e.g. the
+			# allowlisted get_cmh_se_w_mat / inject_cmh_se_w_mat, DECISION-v1.1.0-TODO-272f): a link
+			# to the parent's page would point at an anchor that does not exist, so drop it.
+			parent_entry = get0(rows$classname[i], envir = .fast_roxygenize_r6_index, inherits = FALSE)
+			if (!is.null(parent_entry) && isTRUE(parent_entry$own_page)) keep[i] = FALSE
+		}
 	}
 	rows = rows[keep, , drop = FALSE]
 	# Public methods on neither the class's own page nor its inherited list.

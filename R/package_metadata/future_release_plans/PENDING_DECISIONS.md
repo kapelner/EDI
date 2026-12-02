@@ -13,7 +13,7 @@ ruling, the reasons and the date added; the TODO's pointer line becomes `  - Dec
 newest first, and within a release, TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-12-01.
+Last updated 2026-12-02.
 
 ## Summary
 
@@ -24,6 +24,11 @@ Last updated 2026-12-01.
 | [DECISION-v4.0.0-TODO-5a](#DECISION-v4.0.0-TODO-5a) | [v4.0.0-TODO-5](release_v4_0_0.md) | GPU backends: implement at all? |
 | [DECISION-v1.3.0-TODO-5j](#DECISION-v1.3.0-TODO-5j) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm no C++ change in v1.3.0 (computability checks use the R-side redraw cache; no per-redraw failure reasons)? |
 | [DECISION-v1.3.0-TODO-5e](#DECISION-v1.3.0-TODO-5e) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm the effect statistics and default `min_effect` values of the p-value checks (plan §2B) |
+| [DECISION-v1.1.0-TODO-295](#DECISION-v1.1.0-TODO-295) | [v1.1.0-TODO-295](release_v1_1_0.md#todo-295) | `InferenceAllSimpleMeanDiffPooledVar` undercoverage now documented as inherent: keep the 2 accepted rows (reworded to cite the documentation) and close the TODO? |
+| [DECISION-v1.1.0-TODO-294](#DECISION-v1.1.0-TODO-294) | [v1.1.0-TODO-294](release_v1_1_0.md) | Default `se_type` once HC0-HC5 exist: keep each class's current SE, or switch the Wald SE to HC2 (HC1 where there is no hat matrix)? |
+| [DECISION-v1.1.0-TODO-290j](#DECISION-v1.1.0-TODO-290j) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: selection settings inside `advisor_rule()` or top-level? |
+| [DECISION-v1.1.0-TODO-290i](#DECISION-v1.1.0-TODO-290i) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: how many replicates for the power and coverage runs? |
+| [DECISION-v1.1.0-TODO-290h](#DECISION-v1.1.0-TODO-290h) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: in what form does the user give the target effect(s)? |
 | [DECISION-v1.1.0-TODO-288a](#DECISION-v1.1.0-TODO-288a) | [v1.1.0-TODO-288](release_v1_1_0.md) | Calibration stress study: `hetero_arm` (variance differs by arm) breaks the sharp null; keep it as a report-only weak-null cell, or drop it? |
 | [DECISION-v1.1.0-TODO-272e](#DECISION-v1.1.0-TODO-272e) | [v1.1.0-TODO-272](release_v1_1_0.md) | Move `InferenceNonParamBootstrap`'s 9 public m-out-of-n / subsampling wrappers into the Ext lists, though it reorders the class's help page? |
 | [DECISION-v1.1.0-TODO-272d](#DECISION-v1.1.0-TODO-272d) | [v1.1.0-TODO-272](release_v1_1_0.md) | Make the InferenceAsymp CI default return NA (instead of erroring) on a missing SE, so 14 duplicate `compute_asymp_confidence_interval` overrides can be deleted? |
@@ -34,9 +39,13 @@ Last updated 2026-12-01.
 | [DECISION-v1.1.0-TODO-218](#DECISION-v1.1.0-TODO-218) | [v1.1.0-TODO-218](release_v1_1_0.md) | Should the stratified delete-1 jackknife replace leave-one-stratum-out for every `"block"` unit? |
 | [DECISION-v1.1.0-TODO-174b](#DECISION-v1.1.0-TODO-174b) | [v1.1.0-TODO-174](release_v1_1_0.md) | ZIP `~1`: make the robust score / LR / gradient its default too (reopens DECISION-v1.1.0-TODO-216)? |
 | [DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1) | [v1.1.0-TODO-1](release_v1_1_0.md) | The v1.1.0 Phase 0 decision batch (ten cascading plan decisions) |
+| [DECISION-v1.0.7-TODO-219](#DECISION-v1.0.7-TODO-219) | [v1.0.7-TODO-219](release_v1_0_7.md#todo-219) | Calibration study: should low-yield cells (results finite in under half the replicates) fail the gate, and at what floor? |
+| [DECISION-v1.0.7-TODO-218](#DECISION-v1.0.7-TODO-218) | [v1.0.7-TODO-218](release_v1_0_7.md#todo-218) | Wilcox (Hodges-Lehmann) on count / ordinal responses: how should the calibration study treat its lattice-valued truth? |
 | [DECISION-v1.0.7-TODO-159](#DECISION-v1.0.7-TODO-159) | [v1.0.7-TODO-159](release_v1_0_7.md#todo-159) | Weibull `~1` model-based tests oversized from omitted covariates: accept the rows as inherent, or add robust tests? |
 | [DECISION-v1.0.7-TODO-156](#DECISION-v1.0.7-TODO-156) | [v1.0.7-TODO-156](release_v1_0_7.md#todo-156) | Quantile classes: confirm dropping the jackknife (agent's call), or keep it with a quantile-specific NA reason? |
 | [DECISION-v1.0.7-TODO-22](#DECISION-v1.0.7-TODO-22) | [v1.0.7-TODO-22](release_v1_0_7.md#todo-22) | KK risk-difference IVWC Wald test oversized at n = 50 on all KK designs: adjust the component variances, or accept the rows? |
+| [DECISION-v1.0.7-TODO-21](#DECISION-v1.0.7-TODO-21) | [v1.0.7-TODO-21](release_v1_0_7.md#todo-21) | Calibration fixes confirmed on fresh seeds by targeted runs (v1.0.7-TODO-21 / 23 / 169 / 220): prune v1.0.7-TODO-21's 4 accepted rows and tick the TODOs now, or wait for the next campaign? |
+| [DECISION-v1.0.7-TODO-13](#DECISION-v1.0.7-TODO-13) | [v1.0.7-TODO-13](release_v1_0_7.md#todo-13) | ZIP / ZINB tests oversized at n = 50 from zero-part separation and theta-at-cap fits: accept the rows as small-sample (move to v1.1.0), or refuse tests on those fits? |
 | [DECISION-v1.0.6-TODO-409a](#DECISION-v1.0.6-TODO-409a) | [v1.0.6-TODO-227](release_v1_0_6.md#todo-227) | Calibration planner: keep halving a dead unit's shards below 4 replicates, or rely on the 180-minute timeout alone? |
 | [DECISION-v1.0.6-TODO-409b](#DECISION-v1.0.6-TODO-409b) | [v1.0.6-TODO-227](release_v1_0_6.md#todo-227) | Calibration planner: after three dead 1-replicate shards, abandon the whole unit or only those replicates? |
 | [DECISION-v1.0.6-TODO-403](#DECISION-v1.0.6-TODO-403) | [v1.0.7-TODO-100](release_v1_0_7.md#todo-100) | Objects saved under another EDI version keep their old method code: document only, warn on load, or rebind methods? |
@@ -130,6 +139,114 @@ Last updated 2026-12-01.
 - **Raised:** 2026-11-29 by Claude while writing up DECISION-v1.3.0-TODO-5c.
 
 ## v1.1.0
+
+<a id="DECISION-v1.1.0-TODO-295"></a>
+### DECISION-v1.1.0-TODO-295: `InferenceAllSimpleMeanDiffPooledVar` undercoverage now documented as inherent: keep the 2 accepted rows (reworded to cite the documentation) and close the TODO?
+
+- **TODO:** [v1.1.0-TODO-295](release_v1_1_0.md#todo-295): **`InferenceAllSimpleMeanDiffPooledVar` on counts at prob_T
+  0.2: the pooled-variance Wald CI undercovers at power80.**
+- **Context:** the pooled (equal-variance) SE is the class's definition. At prob_T 0.2 under power80 the small treated
+  arm has the larger count variance, so the pooled SE is too small: coverage 0.925 on 5,000 confirmation replicates
+  (Fixed:Bernoulli@0.2, n = 200, `~.` and `~1`, which are one cell because the class ignores covariates) against 0.95.
+  Two accepted rows (`R/package_tests/calibration/calibration_study_accepted.csv`, level 0.865) cite this TODO with the
+  Behrens-Fisher explanation. The TODO's Done-when asks for documentation (or an HC option) and for the rows to be
+  pruned or kept citing the documentation. The rule that every accepted row cites an open TODO conflicts with closing
+  a TODO whose cells stay failing by design; DECISION-v1.1.0-TODO-216 / -217 (2026-11-19) closed such TODOs as
+  "inherent, documented" with their rows kept.
+- **Evidence (2026-12-02, agent):** roxygen + Rd now state the direction of the error, that it persists at any n, the
+  measured example, and that `InferenceAllSimpleAverageDiff` is the robust counterpart. Checked numerically: the Welch SE
+  of `InferenceAllSimpleAverageDiff` equals the HC2 sandwich SE of the OLS of y on (1, w) (0.7899917 both, n = 60
+  count data at prob_T 0.2), and this class's SE equals that regression's classical SE (0.5734757). So an HC option
+  here (v1.1.0-TODO-294 lists the class in tier 1) only reproduces another class, and does not move the default.
+- **Options:**
+  - (a) Inherent, documented: keep both rows, reword their reason to cite the documentation (e.g. "v1.1.0-TODO-295
+    (inherent, documented in the class roxygen 2026-12-02): pooled SE with unequal arms and arm-dependent variance"),
+    and tick v1.1.0-TODO-295, as in DECISION-v1.1.0-TODO-216 / -217. The cell keeps passing the gate at 0.865.
+  - (b) Keep the rows as they are and v1.1.0-TODO-295 open as their standing citation (no reword). Nothing changes,
+    but an open TODO with no remaining work stays in the release file.
+  - (c) Prune the rows: the cell then fails every campaign (coverage 0.925, below its gate level), which reports a
+    documented property of the class as a failure.
+  - (d) Change the class's default SE to the HC2 / Welch one: it would then be `InferenceAllSimpleAverageDiff` under
+    another name (the class exists to offer the pooled t-test), and a default change under the release rule.
+- **Recommendation (agent):** (a), matching the precedent of DECISION-v1.1.0-TODO-216 / -217.
+- **Raised:** 2026-12-02, by the agent working v1.1.0-TODO-295.
+
+<a id="DECISION-v1.1.0-TODO-294"></a>
+### DECISION-v1.1.0-TODO-294: Default `se_type` once HC0-HC5 exist: keep each class's current SE, or switch the Wald SE to HC2 (HC1 where there is no hat matrix)?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich standard errors for every applicable inference
+  class.** Plan: `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md`.
+- **Context:** most classes report a model-based SE (OLS homoskedastic; GLMs, beta, ordinal by inverse information).
+  The plan adds `se_type` with `NULL` = current behaviour. Under DECISION-v1.1.0-TODO-289 / -289b the studentized
+  randomization statistic becomes the default only for classes with a robust SE, and the 2026-12-01 simulation
+  (studentized plan §2c) showed that a model-based SE does not restore weak-null size (0.11-0.37 at alpha 0.05),
+  while HC0 runs slightly over at n_T = 24 (0.09-0.105). The 1.x rule says defaults reproduce the prior release;
+  289 already made one exception.
+- **Options:**
+  - (a) Wald SE default unchanged (`se_type = NULL`); the studentized randomization statistic uses HC2 internally
+    (HC1 for tier 3, CR2 / CR1 on clusters) regardless of the Wald `se_type`. Only randomization p-values / CIs change,
+    which 289 already ruled.
+  - (b) switch the Wald default too, to HC2 (tier 1-2), HC1 (tier 3), CR2 / CR1 (clusters), for every applicable class:
+    Wald SEs, CIs and p-values change for most classes in v1.1.0 (a second exception to the 1.x rule). Matches
+    `estimatr`'s HC2 default; one SE per class everywhere.
+  - (c) as (a) in v1.1.0, then (b) in v2.0.0 (the release for deferred breaking changes).
+- **Evidence:** the §2c simulation (above); HC2 equals the Neyman variance for the difference in means and is
+  unbiased under homoskedasticity; `InferenceContinLin` already defaults to HC2.
+- **Recommendation (agent):** (c). The randomization side gets the robust SE at once (as 289 requires); the much wider
+  change to Wald outputs waits for the breaking-change release, with a NEWS deprecation note in v1.1.0.
+- **Raised:** 2026-12-01 by Claude while writing the plan.
+
+<a id="DECISION-v1.1.0-TODO-290j"></a>
+### DECISION-v1.1.0-TODO-290j: `InferenceAdvisor`: selection settings inside `advisor_rule()` or as top-level constructor arguments?
+
+- **TODO:** [v1.1.0-TODO-290](release_v1_1_0.md): **`InferenceAdvisor`.** Plan:
+  `../new_feature_plans/v1_1_0/inference_advisor.md` (§2 constructor).
+- **Context:** `alpha`, `candidates`, `size_target`, `size_power`, `coverage_target`, `ranking`, `summary_map`,
+  `auc_levels`, `fallback` and `Nrep_power` decide the recommendation; the rest of the constructor says what data and
+  design to use.
+- **Options:**
+  - (a) a separate `advisor_rule()` object (hashed into the provenance record as one unit; reusable across runs and
+    printable on its own);
+  - (b) all top-level arguments of `InferenceAdvisor$new()` (one call, no helper; the provenance hashes the arguments).
+- **Recommendation (agent):** (a): it keeps the constructor short and makes "which rule chose this" one object in the
+  output.
+- **Raised:** 2026-12-01 by Claude while writing the canonical constructor.
+
+<a id="DECISION-v1.1.0-TODO-290i"></a>
+### DECISION-v1.1.0-TODO-290i: `InferenceAdvisor`: how many replicates for the power and coverage runs?
+
+- **TODO:** [v1.1.0-TODO-290](release_v1_1_0.md): **`InferenceAdvisor`.** Plan:
+  `../new_feature_plans/v1_1_0/inference_advisor.md` (§2 constructor).
+- **Context:** size redraws are derived from the 0.07 / 80% target (DECISION-v1.1.0-TODO-290d), and the coverage gate
+  uses the mirror target (coverage 0.93), so the coverage runs need about the same counts (~2,000 at K_ci = 30).
+  Power has no gate; its precision only matters for ranking: the standard error of a power estimate is at most
+  0.5 / sqrt(N) (0.016 at N = 1,000).
+- **Options:**
+  - (a) one count for power and coverage, derived from the coverage target (~2,000 at K_ci = 30);
+  - (b) derive coverage as in (a), and a smaller fixed default for power-only cells (e.g. 1,000), user-settable;
+  - (c) a single user-set `Nrep_power` with a warning when it cannot resolve the coverage target.
+- **Recommendation (agent):** (a): the coverage runs and the power runs are the same simulated datasets (coverage reuses
+  the power runs), so deriving one count from the coverage target costs nothing extra and gives power a standard error
+  of about 0.011.
+- **Raised:** 2026-12-01 by Claude while writing the canonical constructor.
+
+<a id="DECISION-v1.1.0-TODO-290h"></a>
+### DECISION-v1.1.0-TODO-290h: `InferenceAdvisor`: in what form does the user give the target effect(s)?
+
+- **TODO:** [v1.1.0-TODO-290](release_v1_1_0.md): **`InferenceAdvisor`.** Plan:
+  `../new_feature_plans/v1_1_0/inference_advisor.md` (§2 constructor).
+- **Context:** power and coverage are computed at target effects; each class has its own parameter `delta_c`, converted
+  from the generator's `betaT` by the potential-outcome-table fit (plan §5), and cross-class comparison uses a common
+  marginal axis.
+- **Options:**
+  - (a) marginal axis only: risk difference (incidence), mean difference (continuous, count, proportion), RMST or
+    median difference (survival), a common shift on the latent scale (ordinal);
+  - (b) (a), or alternatively a class-scale value tied to one class (e.g. `effects = list(class = "InferenceIncidLogit",
+    value = log(1.5))`), converted to the marginal axis and then to every other class's `delta_c`;
+  - (c) the generator's `betaT` directly (simplest to implement, least interpretable).
+- **Recommendation (agent):** (b): practitioners plan in either "10-point risk difference" or "odds ratio 1.5", and the
+  conversion already exists for both directions.
+- **Raised:** 2026-12-01 by Claude while writing the canonical constructor.
 
 <a id="DECISION-v1.1.0-TODO-288a"></a>
 ### DECISION-v1.1.0-TODO-288a: Calibration stress study: `hetero_arm` (variance differs by arm) breaks the sharp null; keep it as a report-only weak-null cell, or drop it?
@@ -331,6 +448,8 @@ Last updated 2026-12-01.
   ZIP has the same cause (omitted covariates overdisperse the count part) and the same opt-in
   (`set_likelihood_test_variance("robust")`); its default is still `"model"`. 434 confirmed failing campaign tests
   (score / LR / gradient, `~1`, all n) carry accepted rows citing v1.1.0-TODO-216.
+  On 2026-12-01 the triage of the finished campaign added 465 more rows citing v1.1.0-TODO-216 for the same `~1`
+  tests at the power effects (coverage of the true estimand 0.75-0.85, n = 50 and 200); option (a) prunes them too.
 - **Evidence (2026-11-25, v1.1.0-TODO-174 agent):** ZIP on its own DGP, `~1`: model 0.150-0.168, robust 0.042-0.048
   (n = 200, 1000); `~.` n >= 200: robust 0.038-0.050; robust CI coverage 0.95-0.98. Caveat: ZIP at n = 50 `~.` gives
   NA robust p-values in about 40% of reps (the known degenerate small-sample cell, model size 0.13 there).
@@ -375,6 +494,65 @@ Last updated 2026-12-01.
 - **Raised:** release file scoping, 2026-08-18.
 
 ## v1.0.7
+
+<a id="DECISION-v1.0.7-TODO-219"></a>
+### DECISION-v1.0.7-TODO-219: Calibration study: should low-yield cells (results finite in under half the replicates) fail the gate, and at what floor?
+
+- **TODO:** [v1.0.7-TODO-219](release_v1_0_7.md#todo-219): **The calibration gate does not track yield: cells whose p-value
+  or CI is NA in every replicate are silently untested, and the roster plans procedures some classes never support.**
+- **Context:** the gate tests a cell only on its finite results (at least 30), so a cell whose p-values or CIs are mostly NA
+  drops out unseen. v1.0.7-TODO-219 (2026-12-02, agent, uncommitted) stopped planning the tasks classes declare never
+  estimable and added a low-yield report: a cell with at least 30 replicates whose finite p-value share, or (null cells of a
+  procedure with a CI) finite CI share, is below 0.5 is listed in `low_yield_summary.csv`, the summary's "Low yield"
+  section and the README's `low-yield.md`. It is reported only; `analyze_calibration_study.R --gate-yield` also counts
+  these cells in `gate_failures.txt` (the number the workflow's Gate verdict fails on), and `--min-yield` sets the floor.
+  The workflow passes neither flag today.
+- **Options:**
+  (a) Report only (current default). The campaign's verdict is unchanged; low yield is visible on its own README page and
+  in the summary line, but a class that silently stops producing results does not turn the campaign red.
+  (b) Gate at 0.5: add `--gate-yield` to the workflow's analyze step. A low-yield cell fails like a size / coverage
+  failure. Needs a way to exempt the by-design low-yield cells first (a yield exemption list, not built yet, or roster
+  skips), or the campaign is red for known reasons: e.g. KMDiff's small-arm Wald and LogBinomial's boundary NAs.
+  (c) Gate with a lower floor (e.g. 0.2, `--min-yield 0.2 --gate-yield`), so only near-total loss fails, and report the
+  0.2-0.5 band.
+  (d) Gate only cells that fall from adequate yield in the previous campaign (a regression check). Needs a comparison
+  against the previous campaign's statistics; not built.
+- **Evidence:** re-analysis of campaign 2026-11-15-e36c7710 with the new code: 1,499 low-yield cells at floor 0.5, of which
+  1,254 belong to tasks the new roster no longer plans. The remaining 245 would fail under (b): LogBinomial Wald `~.` 101
+  (NA at boundary MLEs by design, v1.0.7-TODO-7), BetaRegr rand `~1` 62 (fixed since that campaign's pin), KMDiff Wald 44
+  (small treated arm, by design since v1.0.6-TODO-225), KKCondAdjCat 26 (bug, v1.0.7-TODO-220), CMH Wald 6 (design no
+  longer planned), KKCondLogitGLMMOneLik 6 (v1.0.7-TODO-21). Size / coverage gate unchanged (177 failing cells before and
+  after, same accepted file).
+- **Recommendation (agent):** (a) for the next campaign, then (b) once that campaign's low-yield list contains only cells
+  with an open TODO or a documented by-design reason (each then needs an exemption or a roster skip).
+- **Raised:** 2026-12-02, by the agent implementing v1.0.7-TODO-219.
+
+<a id="DECISION-v1.0.7-TODO-218"></a>
+### DECISION-v1.0.7-TODO-218: Wilcox (Hodges-Lehmann) on count / ordinal responses: how should the calibration study treat its lattice-valued truth?
+
+- **TODO:** [v1.0.7-TODO-218](release_v1_0_7.md#todo-218): **`InferenceAllSimpleWilcox` on discrete responses: the Wald CI
+  often excludes its own Hodges-Lehmann estimate, and the study's truth is a lattice value, so 474 non-null coverage cells
+  fail.**
+- **Context:** the CI bug (part (a): 62.5% of ordinal CIs exclude the estimate, 2.5% inverted) is a package fix either
+  way. Part (b) is a choice: on count / ordinal data the HL shift is an integer-valued step function, so the n = 20000
+  "truth" is exactly 0 or 1 while finite-n estimates average 0.12-1.43. Even a correct CI is then held to a degenerate
+  target, and the study cannot say whether the class is calibrated away from the null.
+- **Options:**
+  (a) Stop gating non-null coverage of `InferenceAllSimpleWilcox` on count and ordinal responses (keep the null cells,
+  which pass); report the cells only. Simplest; the HL estimand on lattice data is left untested.
+  (b) Give the study a smooth target for discrete y: e.g. the HL shift of the jittered / mid-rank-interpolated outcome,
+  computed in `calibrate_study_truths.R`, and make the class report the matching interpolated estimate. Changes the
+  class's estimate on tied data (a documented default change).
+  (c) Keep the lattice truth, fix only the CI, and accept whatever coverage results as a documented property of HL on
+  tied data (rows keep citing v1.0.7-TODO-218 with an "inherent" reason).
+- **Evidence:** campaign 2026-11-15-e36c7710 `nonnull_bias_summary.csv` (truth 0 / 1, mean estimates above); local check
+  2026-12-01 in the TODO (ordinal, Fixed:Bernoulli n = 200 power80, 40 reps: estimate 0 in 37, coverage 0.375).
+  After the part (a) CI fix (2026-12-02, agent, uncommitted), the same cell gives coverage 1.00 of the truth 0, with
+  30% of the 80 intervals degenerate `[0, 0]`: on lattice data the fixed interval over-covers a lattice truth rather
+  than under-covering it, so option (c) would now pass this cell for a reason that says little about the class.
+- **Recommendation (agent):** fix the CI first, then (a) unless the owner wants the interpolated estimator for its own
+  sake; (c) would accept coverage that says nothing about the class.
+- **Raised:** 2026-12-01, by the agent triaging campaign 2026-11-15-e36c7710.
 
 <a id="DECISION-v1.0.7-TODO-159"></a>
 ### DECISION-v1.0.7-TODO-159: Weibull `~1` model-based tests oversized from omitted covariates: accept the rows as inherent, or add robust tests?
@@ -471,6 +649,93 @@ Last updated 2026-12-01.
   keeps the Wald/IVWC structure and moves size into 0.04-0.06); (e) if the owner wants no method change before
   v1.0.7-TODO-64 is settled.
 - **Raised:** 2026-11-27, by the agent investigating v1.0.7-TODO-22.
+
+<a id="DECISION-v1.0.7-TODO-21"></a>
+### DECISION-v1.0.7-TODO-21: Calibration fixes confirmed on fresh seeds by targeted runs (v1.0.7-TODO-21 / 23 / 169 / 220): prune v1.0.7-TODO-21's 4 accepted rows and tick the TODOs now, or wait for the next campaign?
+
+- **TODO:** [v1.0.7-TODO-21](release_v1_0_7.md#todo-21): **`InferenceIncidKKCondLogitGLMMOneLik`: likelihood-ratio and
+  score tests oversized at n = 50 on matched designs** (bug fixed 2026-11-27). Also covers
+  [v1.0.7-TODO-23](release_v1_0_7.md#todo-23) (log-binomial given log-link data),
+  [v1.0.7-TODO-169](release_v1_0_7.md#todo-169) (cauchit classes given latent-Cauchy data) and
+  [v1.0.7-TODO-220](release_v1_0_7.md#todo-220) (KKCondAdjCat `~1` fix), each of which points here.
+- **Context:** all four fixes landed after campaign 2026-11-15-e36c7710 and each TODO waits for the next campaign to
+  confirm its cells. v1.0.7-TODO-21's "Still open" keeps its 4 accepted rows (`calibration_study_accepted.csv`,
+  LR on FixedBinaryMatch / KK21 / KK21stepwise and score on FixedBinaryMatch, n = 50 `~.`, levels 0.225-0.36) until a
+  campaign confirms. No accepted row cites v1.0.7-TODO-23, -169 or -220. Accepted rows that stay hide a regression: a
+  0.36 level would let the score test fail at 0.30 unseen.
+- **Evidence (2026-12-02, agent):** targeted runs of `run_calibration_study.R` on the working tree
+  (`load_all(compile = FALSE)`), null, independent seeds (reps 6001:8000, never drawn by the campaign or the earlier
+  checks), 2,000 replicates per cell (500-1,000 for KKCondAdjCat), levels from `analyze_calibration_study.R`. Tables in
+  each TODO's 2026-12-02 status.
+  - v1.0.7-TODO-21: the 4 accepted cells measure 0.031-0.089 (MCSE <= 0.007) against the 0.10 cap, p >= 0.59; coverage
+    0.94-0.98. Not covered: KK21stepwise `~.` gradient 0.114 (p = 0.052).
+  - v1.0.7-TODO-23: FixedBlocking@0.2, SeqOneByOneBernoulli, SeqOneByOneiBCRD@0.2 at n = 1000: all four tests 0.047-0.055
+    against 0.0525, p >= 0.32. Two of the campaign's four flagged n = 1000 designs, and n = 200, not run.
+  - v1.0.7-TODO-169: n = 200 / 1000 cauchit cells (FixediBCRD@0.2, RandomBlockSize@0.2 at n = 1000, FixedBinaryMatch
+    at n = 200; KKCLMMCauchit Wald on BinaryMatch n = 200) all pass (worst 0.0675 vs 0.0625, p = 0.19). n = 50
+    FixedGreedy@0.2 `~.` LR / gradient 0.113 / 0.117 stay over the cap (p = 0.03 / 0.007): the small-sample case the
+    TODO leaves to v1.1.0-TODO-181, with no accepted row yet.
+  - v1.0.7-TODO-220: KK21 / BinaryMatch n = 50 and KK21 n = 200: `~1` finite in 82-100% (was 0%), Wald and rand pass
+    (n = 50 Wald very conservative, <= 0.009). Side bug opened as v1.0.7-TODO-222.
+- **Options:**
+  (a) Prune v1.0.7-TODO-21's 4 accepted rows now and tick v1.0.7-TODO-21 / 23 / 169 / 220 on the targeted evidence.
+  The next campaign then gates those cells at the schedule's levels; a regression fails visibly. Risk: designs not
+  sampled here (e.g. LogBinomial FixedRerandomization@0.2 n = 1000, KKCondAdjCat on KK14) are confirmed only by that
+  campaign, after the TODOs are closed.
+  (b) Prune the 4 rows now (they can only hide failures; the fixed cells pass with a wide margin), but keep the four
+  TODOs open until the next campaign confirms, as their Done-when texts say.
+  (c) Change nothing until the next campaign (current plan). The 4 stale rows stay in force for that campaign, so it
+  cannot show whether the LR / score cells regressed past 0.10 but below 0.225-0.36.
+  Separately, for v1.0.7-TODO-169: add accepted rows for the n = 50 FixedGreedy@0.2 cauchit LR / gradient cells citing
+  v1.1.0-TODO-181 (level = observed + 3 SE, about 0.135 / 0.14), or let the campaign flag them first.
+- **Recommendation (agent):** (b): drop the 4 rows before the next campaign, keep the TODOs open for its confirmation,
+  and let the campaign flag the n = 50 cauchit cells before adding v1.1.0-TODO-181 rows (sampled at one design only).
+- **Raised:** 2026-12-02, by the agent running the targeted confirmations.
+
+<a id="DECISION-v1.0.7-TODO-13"></a>
+### DECISION-v1.0.7-TODO-13: ZIP / ZINB Wald and likelihood tests oversized at n = 50: accept as small-sample boundary behaviour, or refuse the tests on boundary fits?
+
+- **TODO:** [v1.0.7-TODO-13](release_v1_0_7.md#todo-13): **`InferenceCountZeroInflatedNegBin` /
+  `InferenceCountZeroInflatedPoisson`: likelihood and Wald tests oversized at n = 50.**
+- **Context:** no numerical bug found. The excess sits in the fits whose MLE is on a boundary: the zero-inflation
+  part is separated (an arm's fitted zero-inflation probability goes to 0, its coefficient to -Inf; EDI already reports
+  the zero-part coefficients as NA with an `edi_zero_part_separation_warning`) or, for ZINB, theta is at its upper cap
+  (log theta 9.21, the NB part collapsing to Poisson). On a checked separated ZIP fit EDI matches `pscl::zeroinfl`
+  (count treatment -1.1617 vs -1.1613, SE 0.273 vs 0.275). The regularity the Wald / score / LR / gradient tests need
+  fails there: the treated arm's zeros are all absorbed by the count part, the estimate is pulled away from 0 and its
+  SE is too small. The share of such fits falls fast with n, so the cells pass by n = 200 except for two known effects
+  (below). The robust likelihood-test variance does not help (ZIP robust score 0.004 on the same separated fit; ZINB
+  has no robust option).
+- **Evidence (2026-12-02, current tree, `load_all(compile = FALSE)`, the fast tier's own data and seeds:
+  `count_zip` / `count_zinb` DGP, Fixed:Bernoulli, null, 1000 replicates per cell, alpha 0.05, MCSE ~0.007):**
+  - Size at n = 50 / 100 / 200, worst of the four tests: ZINB `~.` prob_T 0.5: 0.140 / 0.082 / 0.071; ZINB `~.` 0.2:
+    0.115 / 0.088 / 0.075; ZIP `~.` 0.2: 0.125 / 0.084 / 0.058; ZIP `~1` 0.2: 0.111 / 0.080 / 0.058.
+  - Share of boundary fits (separated zero part; ZINB also theta at cap) at n = 50 / 100 / 200: ZINB `~.` 0.5: 0.35 +
+    0.16 / 0.19 + 0.04 / 0.07 + 0.00; ZIP `~.` 0.2: 0.38 / 0.11 / 0.01.
+  - n = 50, rejection rate (Wald / score / LR / gradient) by fit type, e.g. ZINB `~.` prob_T 0.5: interior (49%)
+    0.099 / 0.105 / 0.068 / 0.051, theta at cap (16%) 0.136 / 0.136 / 0.130 / 0.142, separated (35%) 0.196 / 0.134 /
+    0.213 / 0.091. ZIP `~.` 0.2: interior (62%) 0.096 / 0.046 / 0.039 / 0.036, separated (38%) 0.180 / 0.166 / 0.171 /
+    0.174. ZIP `~1` 0.2: interior 0.082 / 0.049 / 0.049 / 0.047, separated (12%) 0.32-0.37.
+  - The "suspicious" ZINB Wald `~.` prob_T 0.5 cell is 0.140 now (0.137 in the 2026-11-09 nightly): interior fits
+    0.099 (mean SE 0.388 vs SD of the estimate 0.446), boundary fits 0.14-0.20; 0.072 at n = 100, 0.066 at n = 200.
+  - Not boundary: (i) ZIP `~1` prob_T 0.5 LR / gradient 0.071 / 0.072 at n = 200 is the known `~1` omitted-covariate
+    overdispersion (DECISION-v1.1.0-TODO-216, DECISION-v1.1.0-TODO-174b); (ii) ZINB score runs 0.056-0.075 at
+    n = 200 in every cell, also in interior fits (0.071 / 0.072 `~.`), while its Wald / LR / gradient are 0.046-0.066:
+    a mild ZINB-score excess worth its own look (information choice for theta), not a boundary effect.
+- **Options:**
+  - (a) Accept: the `v1.0.7 TODO-13` rows stay, their reason rewritten to "small-sample boundary fits (separated
+    zero part / theta at cap), passes by n = 200"; add the "Small samples" roxygen note to both classes; move the item to
+    v1.1.0's corrections track (penalized / Firth-type zero part, or bootstrap-calibrated tests), per the TODO's entry
+    rule 3. No result changes.
+  - (b) Refuse on boundary fits: return NA (with the existing separation warning's reason) for the Wald and
+    likelihood tests when the zero part is separated or theta is at its cap, as InferenceIncidLogBinomial's Wald does
+    at boundary MLEs (v1.0.7-TODO-7). Removes most of the excess from the gated cells, but at n = 50 30-50% of fits
+    would give no test (a low-yield cell under v1.0.7-TODO-219), and it changes results users get today.
+  - (c) Fix now: a penalized zero part (e.g. Firth or a weak normal prior on the zero-inflation coefficients) so the MLE
+    always exists. A method change with its own calibration; too large for v1.0.7.
+- **Recommendation (agent, 2026-12-02):** (a), with (c) as the v1.1.0 item, and a separate small v1.1.0 look at the
+  ZINB score excess (evidence (ii)).
+- **Raised:** 2026-12-02, by the agent investigating v1.0.7-TODO-13.
 
 ## v1.0.6
 

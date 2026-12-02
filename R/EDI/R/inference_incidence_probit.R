@@ -20,6 +20,7 @@ IncidenceProbitLikelihoodSource = list(
 		#' @param harden  		Whether to apply robustness measures.
 		#' @param optimization_alg  Optimization algorithm to use. Default is dispatched via policy.
 		#' @param max_abs_reasonable_coef Cap for reasonable probit coefficients.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, harden = TRUE, optimization_alg = NULL, max_abs_reasonable_coef = 10){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "incidence")

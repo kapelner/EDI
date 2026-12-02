@@ -10,6 +10,97 @@ wilcox_each_arm_constant = function(yT, yC){
 		all(yT == yT[1L]) && all(yC == yC[1L])
 }
 
+# Order statistics D_(k) (1-based) of the n_T * n_C pairwise differences
+# D = yT_i - yC_j, without forming D when it is large (bisection on the count
+# #(D <= t), then a snap to the exact difference just above the bracket).
+#
+#' @keywords internal
+#' @noRd
+wilcox_pairwise_diff_order_stats = function(x, y, k){
+	x = sort(as.numeric(x)); y = sort(as.numeric(y))
+	nx = length(x); ny = length(y); N = as.numeric(nx) * ny
+	k = as.numeric(k)
+	if (N <= 4e6) {
+		d = as.numeric(outer(x, y, "-"))
+		return(sort(d, partial = sort(unique(k)))[k])
+	}
+	count_le = function(t) sum(ny - findInterval(x - t, y, left.open = TRUE))
+	vapply(k, function(kk){
+		lo = x[1L] - y[ny]; hi = x[nx] - y[1L]
+		if (kk <= 1 || count_le(lo) >= kk) return(lo)
+		if (kk >= N) return(hi)
+		# invariant: count_le(lo) < kk <= count_le(hi), so D_(kk) is in (lo, hi]
+		for (it in 1:200) {
+			mid = lo + 0.5 * (hi - lo)
+			if (mid <= lo || mid >= hi) break
+			if (count_le(mid) >= kk) hi = mid else lo = mid
+		}
+		# the smallest pairwise difference strictly above lo
+		j = findInterval(x - lo, y, left.open = TRUE)
+		ok = j >= 1L
+		min(x[ok] - y[j[ok]])
+	}, numeric(1))
+}
+
+# v1.0.7-TODO-218: the rank-sum test-inversion CI computed exactly on tied data.
+#
+# stats::wilcox.test(conf.int = TRUE, exact = FALSE) finds each bound with
+# uniroot(tol = 1e-4) on the continuity-corrected, ties-corrected z(delta). That z
+# is a step function of delta that jumps only at the pairwise differences D. On
+# untied data each jump is one count wide and uniroot lands within 1e-4 of it,
+# which is harmless. On lattice data (ordinal, count) the jumps are huge and sit on
+# the lattice, the Hodges-Lehmann estimate (the median of D) sits on a jump too, and
+# the 1e-4 fuzz puts the root on either side of it: [2.1e-05, 0.99997] around an
+# estimate of 0, or both bounds around the same jump and inverted
+# ([4.0e-05, 1.1e-05]).
+#
+# Exact version: between jumps there are no cross-arm ties, so z depends on delta
+# only through c(delta) = #(D > delta), with the within-arm ties correction sigma0:
+# z = (c - N/2 - 0.5 sign(c - N/2)) / sigma0. The lower bound is the jump where z
+# falls below z_{1-alpha/2}, the upper the jump where it reaches -z_{1-alpha/2}; both
+# are order statistics D_(k) of the pairwise differences (the closure of the
+# acceptance region, as in the classical Hodges-Lehmann / Moses interval, with the
+# normal-approximation k). Since z >= 0 just left of the median of D and <= 0 just
+# right of it, lower <= HL estimate <= upper always. On untied data this agrees
+# with stats::wilcox.test to its uniroot tolerance (1e-4); the class uses it only
+# when the responses have ties, so untied results are unchanged.
+#
+#' @keywords internal
+#' @noRd
+wilcox_rank_sum_step_ci = function(yT, yC, alpha = 0.05, correct = TRUE){
+	x = as.numeric(yT); y = as.numeric(yC)
+	x = x[is.finite(x)]; y = y[is.finite(y)]
+	nx = length(x); ny = length(y); n1 = nx + ny; N = as.numeric(nx) * ny
+	if (nx == 0L || ny == 0L) return(c(NA_real_, NA_real_))
+	tx = rle(sort(x))$lengths; ty = rle(sort(y))$lengths
+	sigma0 = sqrt((nx * ny / 12) * ((n1 + 1) - (sum(tx^3 - tx) + sum(ty^3 - ty)) / (n1 * (n1 - 1))))
+	if (!is.finite(sigma0) || sigma0 <= 0) return(c(NA_real_, NA_real_))
+	zq = stats::qnorm(alpha / 2, lower.tail = FALSE)
+	cc = if (correct) 0.5 else 0
+	# largest count c with z(c) < zq, and largest count c with z(c) <= -zq
+	t_hi = ceiling(N / 2 + cc + zq * sigma0) - 1
+	s_lo = floor(N / 2 - cc - zq * sigma0)
+	# like stats, truncate an unbounded side to the extreme pairwise difference
+	k_lo = max(1, N - t_hi)
+	k_hi = if (s_lo < 0) N else min(N, N - s_lo)
+	wilcox_pairwise_diff_order_stats(x, y, c(k_lo, k_hi))
+}
+
+# The class's asymptotic CI: stats::wilcox.test's interval on untied responses
+# (unchanged), the exact step-function inversion above when the responses are tied.
+#
+#' @keywords internal
+#' @noRd
+wilcox_ci_with_tie_fix = function(yT, yC, stats_ci, alpha = 0.05){
+	stats_ci = as.numeric(stats_ci)
+	if (length(stats_ci) != 2L || !all(is.finite(stats_ci))) return(stats_ci)
+	pooled = c(as.numeric(yT), as.numeric(yC))
+	pooled = pooled[is.finite(pooled)]
+	if (anyDuplicated(pooled) == 0L) return(stats_ci)
+	ci = wilcox_rank_sum_step_ci(yT, yC, alpha = alpha)
+	if (length(ci) == 2L && all(is.finite(ci))) ci else stats_ci
+}
+
 #' Classed warning for the Wilcoxon CI that does not exist when each arm is
 #' constant.
 #' @keywords internal
@@ -135,7 +226,9 @@ SimpleWilcoxSource = list(
 		#   associated with the Wilcoxon rank-sum test, based on inverting the
 		#   rank-sum test statistic rather than a Wald normal-approximation
 		#   interval around \code{$compute_estimate()}'s point estimate (though the
-		#   two coincide asymptotically).
+		#   two coincide asymptotically). On tied responses the bounds come from
+		#   the exact step-function inversion wilcox_rank_sum_step_ci() instead
+		#   (v1.0.7-TODO-218).
 		# @param alpha Significance level. Default 0.05.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			edi_warn_cluster_independence_once(self, private, "wald")
@@ -161,7 +254,8 @@ SimpleWilcoxSource = list(
 				}
 			)
 			if (is.null(mod)) return(c(NA_real_, NA_real_))
-			as.numeric(mod$conf.int)
+			# v1.0.7-TODO-218: exact step-function inversion on tied responses.
+			wilcox_ci_with_tie_fix(yT, yC, mod$conf.int, alpha = alpha)
 		},
 		# @description Delegates to the genuine rank-based
 		#   \code{$compute_asymp_two_sided_pval()} rather than the generic
@@ -415,7 +509,8 @@ SimpleWilcoxSource = list(
 				return(invisible(NULL))
 			}
 			beta = private$hl_point_estimate(private$y, private$w)
-			ci   = mod$conf.int
+			# v1.0.7-TODO-218: exact step-function inversion on tied responses.
+			ci   = wilcox_ci_with_tie_fix(yT, yC, mod$conf.int, alpha = 0.05)
 			se   = if (length(ci) == 2L) (ci[2] - ci[1]) / (2 * 1.96) else NA_real_
 			private$cached_values$beta_hat_T       = if (length(beta) == 1L && is.finite(beta)) beta else NA_real_
 			private$cached_values$s_beta_hat_T     = if (length(se)   == 1L && is.finite(se) && se > 0) se else NA_real_
@@ -565,6 +660,7 @@ InferenceAllSimpleWilcox = define_inference_class(
 
 #' @R6method InferenceAllSimpleWilcox$initialize
 #' @template simple-wilcox-initialize
+#' @template return-new
 NULL
 
 #' @R6method InferenceAllSimpleWilcox$compute_estimate

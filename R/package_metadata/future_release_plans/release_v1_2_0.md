@@ -853,6 +853,14 @@ Ticked in owning plans; this list is the index.
       - evidence for the early-stopping decision (v1.0.7-TODO-14);
       - a step-1 real-data null measurement (v1.1.0-TODO-271).
     - Tick once `e36c7710` publishes as `complete`. No workflow was dispatched or touched.
+  - **Status 2026-12-01 (agent): the first complete campaign finished.** `2026-11-15-e36c7710` published as
+    `complete` at 2026-12-01 05:39 UTC (analyze job of run 46571658297, wave 63): 19,800,436 of 19,802,000 replicates,
+    21,219 of 21,226 cells complete, 7 abandoned (the null units of `InferenceOrdinalKKCLMMCloglog` / `...Probit`
+    that hit the slow-unit cap). Gate: 3,874 tests flagged, 3,479 confirmed failing, 395 cleared; **2,748 failing
+    cells** with the acceptance list pinned to `e36c7710` (empty there), 2,059 with the current list. Triage of every
+    failing cell (2026-12-01/02, agent): covered by an open TODO, fixed since the pin, CMH-contaminated
+    (v1.0.6-TODO-8), or new v1.0.7-TODO-218 / -219 and v1.1.0-TODO-295. Not ticked: whether "published from
+    `main`'s workflow" is met is for the owner to confirm.
 
 ## Standing constraints
 
@@ -1543,6 +1551,8 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
     `supports_reusable_bootstrap_worker()` is TRUE; keep the clone path as the fallback for classes without it.
   - Expected: 8–19× in R alone. The native per-family SE (the rest of the 50–330×) is
     `migrate_EDI_into_shared_cpp_backend.md → CPPABI-405` / `CPPABI-703` (v4.0.0).
+  - v4.0.0 compatibility: follow rule 2 of `migrate_EDI_into_shared_cpp_backend.md` § "Measured speedup ranking"
+    (forward-compatibility rules) so the hook is the per-replicate contract `CPPABI-401`/`405` reuse, not throwaway glue.
   - Done when: studentized CIs and p-values are identical (same seed) before and after for every class with a reusable
     worker, a test pins that the worker path is taken, and the timing is recorded here.
 
@@ -1555,6 +1565,8 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
   - Fix: residualize the permutation matrix against Z in one C++ call (reuse the QR / Householder kernels already in
     `src/`), or cache `qr_Z` and its residual projector across calls with the same Z.
   - Expected: mean diff 5–7× (n = 200) / 3–5× (n = 1000); OLS 2–3× / 1.5–3×. Effort S–M; no dependencies.
+  - v4.0.0 compatibility: follow rule 1 of `migrate_EDI_into_shared_cpp_backend.md` § "Measured speedup ranking"
+    (forward-compatibility rules) so the residualizer moves into `libedi_core` unchanged.
   - Done when: p-values match to 1e-12 on the existing randomization tests and the timing is recorded here.
 
 - [ ] TODO-266 (added 2026-11-30, agent, owner request; row 18 of the 2026-11-30 C++ speedup ranking; low priority):
@@ -1564,6 +1576,9 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
     p-value kernel (`src/zhang_exact_speedups.cpp`). Moving the inversion loop into C++ measured 6× at n = 200 and 2× at
     n = 1000, but absolute times are small (2.7 → 4.7 ms). Coordinate with v1.2.0-TODO-29 (precomputed hypergeometric
     log-densities in the same kernel).
+  - v4.0.0 compatibility: follow rule 1 of `migrate_EDI_into_shared_cpp_backend.md` § "Measured speedup ranking"
+    (forward-compatibility rules) (R-free core, root search over a C++ callable); `zhang_exact_speedups.cpp` is Rcpp-typed
+    today, so do not add more Rcpp-typed core to it.
   - Done when: CIs are identical to the R loop on the Zhang tests, or the item is closed as not worth it.
 
 - [ ] TODO-267 (added 2026-11-30, agent, owner request; row 20 of the 2026-11-30 C++ speedup ranking): **Expose the
@@ -1572,4 +1587,21 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
     explicit seed and use RRng. Binding them in `python/` is a new Python capability (no R speedup), effort of days.
     This is the partial, early piece of `migrate_EDI_into_shared_cpp_backend.md → Phase D1`; do not invent a new RNG
     here (`CPPABI-D003` decides RRng vs Philox).
+  - v4.0.0 compatibility: follow rule 3 of `migrate_EDI_into_shared_cpp_backend.md` § "Measured speedup ranking"
+    (forward-compatibility rules) (report the RNG used, so a later `CPPABI-D003` RNG is a versioned option).
   - Done when: Python draws match R draws under the same seed for each exposed design, with tests in `python/tests/`.
+
+- [ ] TODO-268 (added 2026-12-01, agent, owner request; rank 22 of the C++ speedup ranking in
+  `../new_feature_plans/v4_0_0/migrate_EDI_into_shared_cpp_backend.md` § "Measured speedup ranking"): **Route the
+  smoothed bootstrap CI through the reusable bootstrap worker (R only)**
+  - Problem: `approximate_bootstrap_statistics_beta_hat_T(smooth = TRUE)`
+    (`R/EDI/R/inference_all_abstract_non_param_boot.R` ~L2453; the `!require_se && !smooth` gate ~L2462) skips the
+    reusable worker and calls `bootstrap_subset_inference(boot_draw, smooth = TRUE)` (~L2431), cloning a Design and an
+    Inference per replicate. Same root cause as v1.2.0-TODO-264. Logistic: 2.3 s at n = 200, 2.4 s at n = 1000;
+    the native path measured 55–75× / 45–55×.
+  - Fix: let the worker apply the smoothing (continuous y is perturbed, `bootstrap_subset_inference()` ~L2336) in
+    `load_bootstrap_sample_into_worker()`, sharing
+    v1.2.0-TODO-264's hook; keep the clone path as the fallback.
+  - v4.0.0 compatibility: follow rule 2 of the plan's forward-compatibility rules; the native version is `CPPABI-703`.
+  - Done when: smoothed CIs are identical (same seed) before and after for every class with a reusable worker, a test
+    pins that the worker path is taken, and the timing is recorded here.

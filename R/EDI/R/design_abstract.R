@@ -151,14 +151,17 @@ Design = R6::R6Class("Design",
 		#'   design (sequential KK or its fixed binary-match equivalent)? Default
 		#'   \code{FALSE}; overridden to \code{TRUE} on
 		#'   \code{DesignSeqOneByOneKK14} and \code{DesignFixedBinaryMatch}.
+		#' @return A logical scalar: \code{TRUE} for KK matching-capable designs, \code{FALSE} otherwise.
 		is_a_kk_matching_capable = function() FALSE,
 		#' @description Characterization: is this a cluster-structured design?
 		#'   Default \code{FALSE}; overridden to \code{TRUE} on
 		#'   \code{DesignFixedCluster} and \code{DesignFixedBlockedCluster}.
+		#' @return A logical scalar: \code{TRUE} for cluster-structured designs, \code{FALSE} otherwise.
 		is_a_cluster_capable = function() FALSE,
 		#' @description Characterization: is this a Bernoulli-randomized design?
 		#'   Default \code{FALSE}; overridden to \code{TRUE} on
 		#'   \code{DesignSeqOneByOneBernoulli} and \code{DesignFixedBernoulli}.
+		#' @return A logical scalar: \code{TRUE} for Bernoulli-randomized designs, \code{FALSE} otherwise.
 		is_a_bernoulli_capable = function() FALSE,
 		#' @description Initialize an experimental design
 		#'
@@ -318,6 +321,7 @@ Design = R6::R6Class("Design",
 		#' @param y_R For a censored survival response, the upper bound of the
 		#'   event-time interval. Right-censored: \code{Inf}. Left-/
 		#'   interval-censored: the confirmed-by time / interval upper bound.
+		#' @return Called for its side effect of recording subject \code{t}'s response; the return value is not meaningful.
 		add_one_subject_response = function(t, y = NULL, y_L = NULL, y_R = NULL) {
 			# Always enforced, and before the checkmate asserts so the message is
 			# the same with asserts on or off (v1.0.6-TODO-53): an NA y used to be
@@ -436,6 +440,7 @@ Design = R6::R6Class("Design",
 		#'   subject with an exact response in \code{ys}. Right-censored:
 		#'   \code{Inf}. Left-/interval-censored: the confirmed-by time /
 		#'   interval upper bound.
+		#' @return Called for its side effect of recording every subject's response; the return value is not meaningful.
 		add_all_subject_responses = function(ys = NULL, y_Ls = NULL, y_Rs = NULL) {
 			if (is.null(ys)) ys = rep(NA_real_, private$t)
 			if (is.null(y_Ls)) y_Ls = rep(NA_real_, private$t)
@@ -504,6 +509,7 @@ Design = R6::R6Class("Design",
 		#' @description For analysis on already-completed experimental data
 		#'
 		#' @param w A \{0,1\} vector of subject assignments (1 = treated, 0 = control).
+		#' @return Called for its side effect of replacing the stored assignments with \code{w}; the return value is not meaningful.
 		overwrite_all_subject_assignments = function(w) {
 			# One body for both families (v1.0.6-TODO-106): DesignFixed no longer overrides it.
 			# The w being overwritten is the whole trial's, so all subjects must be in: for
@@ -531,6 +537,7 @@ Design = R6::R6Class("Design",
 			private$fixed_sample
 		},
 		#' @description Asserts if all subjects arrived.
+		#' @return \code{NULL}, invisibly, when the check passes; otherwise an error.
 		assert_all_subjects_arrived = function(){
 			if (should_run_asserts()) {
 				# && with the fixed_sample test first: with n = NULL, private$n is NULL and `&` gave
@@ -541,6 +548,7 @@ Design = R6::R6Class("Design",
 			}
 		},
 		#' @description Asserts if all responses are recorded.
+		#' @return \code{NULL}, invisibly, when the check passes; otherwise an error.
 		assert_all_responses_recorded = function(){
 			if (should_run_asserts()) {
 				self$assert_all_subjects_arrived()
@@ -568,6 +576,7 @@ Design = R6::R6Class("Design",
 		#'   Atkinson, Pocock-Simon, KK, urn, matching, factorial and observational designs).
 		#' @param always If \code{TRUE}, check even when asserts are disabled via
 		#'   \code{options(edi.run_asserts = FALSE)}.
+		#' @return \code{NULL}, invisibly, when the check passes; otherwise an error.
 		assert_even_allocation = function(always = FALSE){
 			if (always || should_run_asserts()) {
 				if (private$prob_T != 0.5){
@@ -576,6 +585,7 @@ Design = R6::R6Class("Design",
 			}
 		},
 		#' @description Checks if the experiment has a fixed sample size.
+		#' @return \code{NULL}, invisibly, when the check passes; otherwise an error.
 		assert_fixed_sample = function(){
 			if (should_run_asserts()) {
 				if (!private$fixed_sample){
@@ -977,6 +987,7 @@ Design = R6::R6Class("Design",
 		#' @param transform_fun A function that takes y_original and returns a new y.
 		#' @param transformed_response_type The response type of the transformed y.
 		#' @param ordinal_levels If the transformed response type is "ordinal", the labels for the levels.
+		#' @return The transformed response vector, invisibly.
 		transform_y = function(transform_fun, transformed_response_type, ordinal_levels = NULL) {
 			if (should_run_asserts()) {
 				assertFunction(transform_fun)

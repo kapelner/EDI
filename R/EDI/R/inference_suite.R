@@ -744,6 +744,36 @@ inference_class_supports_bartlett_exact = function(nm, des_obj, params = list())
 	}, error = function(e) FALSE)
 }
 
+#' The likelihood-test sentinels whose availability is a testing type of the
+#' instance (`get_supported_testing_types()`), not only the class-level
+#' `"likelihood_tests"` capability (v1.0.7-TODO-221).
+#'
+#' @keywords internal
+#' @noRd
+EDI_INFERENCE_SUITE_TESTING_TYPE_SENTINELS = c("score", "lik_ratio", "gradient")
+
+#' Testing types an instance of class `nm` on `des_obj` supports
+#' (`get_supported_testing_types()`), from a disposable instance (no fit).
+#'
+#' v1.0.7-TODO-221: score / lik_ratio / gradient were gated only by the
+#' class-level `"likelihood_tests"` capability, which every class composing the
+#' likelihood-test component has, so a Wald-only instance
+#' (`InferenceIncidModifiedPoisson`, `InferencePropFractionalLogit`) still got
+#' those rows. Returns `NULL` (no filtering) when the class cannot be
+#' constructed or has no such accessor, so discovery never aborts here.
+#'
+#' @keywords internal
+#' @noRd
+inference_class_supported_testing_types = function(nm, des_obj, params = list()) {
+	tryCatch({
+		cls = get(nm, envir = getNamespace("EDI"))
+		inf_obj = do.call(cls$new, c(list(des_obj = des_obj), params))
+		if (!is.function(inf_obj$get_supported_testing_types)) return(NULL)
+		types = inf_obj$get_supported_testing_types()
+		if (is.character(types)) types else NULL
+	}, error = function(e) NULL)
+}
+
 #' Whether concrete class `nm` reports jackknife as *permanently*
 #' unsupported (`jackknife_always_nonestimable()`, a per-class constant --
 #' see `inference_all_abstract_jackknife.R`'s own docs), not merely
@@ -827,6 +857,15 @@ run_all_inference_class_applicable_methods = function(nm, methods, des_obj = NUL
 	}
 	if ("jackknife" %in% methods && inference_class_jackknife_always_nonestimable(nm)) {
 		methods = setdiff(methods, "jackknife")
+	}
+	# v1.0.7-TODO-221: no score / lik_ratio / gradient task for an instance whose
+	# get_supported_testing_types() lacks that type (a Wald-only class that still
+	# composes the likelihood-test component).
+	if (!is.null(des_obj) && any(EDI_INFERENCE_SUITE_TESTING_TYPE_SENTINELS %in% methods)) {
+		supported_types = inference_class_supported_testing_types(nm, des_obj, params)
+		if (is.character(supported_types)) {
+			methods = setdiff(methods, setdiff(EDI_INFERENCE_SUITE_TESTING_TYPE_SENTINELS, supported_types))
+		}
 	}
 	Filter(function(m) inference_class_has_method(nm, m, des_obj), methods)
 }
@@ -1002,6 +1041,17 @@ run_all_inference_capability_refusal_reason = function(inf_obj, capability) {
 		if (is.null(detail)) "" else paste0(": ", detail))
 }
 
+#' Why `run_all_inference()` skips testing-type sentinel `method` for `inf_obj`
+#' (v1.0.7-TODO-221).
+#'
+#' @keywords internal
+#' @noRd
+run_all_inference_testing_type_refusal_reason = function(inf_obj, method) {
+	supported = tryCatch(inf_obj$get_supported_testing_types(), error = function(e) character())
+	sprintf("the %s test is not supported by this class (supported testing types: %s)",
+		method, if (length(supported)) paste(supported, collapse = ", ") else "none")
+}
+
 run_all_inference_call_ci_for_method = function(inf_obj, alpha, method, type = NA_character_, resample_counts = NULL) {
 	entry = Find(function(e) identical(e$label, method), EDI_INFERENCE_SUITE_CI_METHOD_PRIORITY)
 	if (is.null(entry)) {
@@ -1034,6 +1084,14 @@ run_all_inference_call_ci_for_method = function(inf_obj, alpha, method, type = N
 			!(method %in% tryCatch(inf_obj$get_supported_testing_types(), error = function(e) character()))) {
 		return(list(lower = NA_real_, upper = NA_real_, method = NA_character_,
 			skipped = "this class has no Bartlett correction"))
+	}
+	# v1.0.7-TODO-221: the same per-instance check for score / lik_ratio / gradient
+	# (a task built for another formula, or by a caller that skipped the task filter).
+	if (method %in% EDI_INFERENCE_SUITE_TESTING_TYPE_SENTINELS &&
+			is.function(inf_obj$get_supported_testing_types) &&
+			!(method %in% tryCatch(inf_obj$get_supported_testing_types(), error = function(e) character()))) {
+		return(list(lower = NA_real_, upper = NA_real_, method = NA_character_,
+			skipped = run_all_inference_testing_type_refusal_reason(inf_obj, method)))
 	}
 	call_args = list(alpha = alpha)
 	if (!is.na(type) && method %in% EDI_INFERENCE_SUITE_TYPED_SENTINELS) {
@@ -1098,6 +1156,13 @@ run_all_inference_call_pval_for_method = function(inf_obj, method, type = NA_cha
 			is.function(inf_obj$get_supported_testing_types) &&
 			!(method %in% tryCatch(inf_obj$get_supported_testing_types(), error = function(e) character()))) {
 		return(list(pval = NA_real_, method = NA_character_, skipped = "this class has no Bartlett correction"))
+	}
+	# v1.0.7-TODO-221: see the CI side.
+	if (method %in% EDI_INFERENCE_SUITE_TESTING_TYPE_SENTINELS &&
+			is.function(inf_obj$get_supported_testing_types) &&
+			!(method %in% tryCatch(inf_obj$get_supported_testing_types(), error = function(e) character()))) {
+		return(list(pval = NA_real_, method = NA_character_,
+			skipped = run_all_inference_testing_type_refusal_reason(inf_obj, method)))
 	}
 	# "rand" degrades to "no capability" (not a silent NA from a caught
 	# error) when `compute_rand_two_sided_pval()` would itself `stop()` --
@@ -4827,6 +4892,7 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 		#'   design's own model formula and design matrix are what individual
 		#'   \code{Inference} classes actually consult when later constructed from this
 		#'   suite's discovered class list.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, inference_params = list()) {
 			if (should_run_asserts()) {
 				assertClass(des_obj, "Design")

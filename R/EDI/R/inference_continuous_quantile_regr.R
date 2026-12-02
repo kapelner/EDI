@@ -265,6 +265,7 @@ InferenceContinQuantileRegr = define_inference_class(
 		#'   design's imputed covariates.
 		#' @param tau The quantile \eqn{\tau \in (0, 1)} to estimate (default 0.5, i.e. median regression).
 		#' @param verbose Whether to print progress messages. Default \code{FALSE}.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, tau = 0.5,  verbose = FALSE){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "continuous")

@@ -40,6 +40,7 @@ InferenceAsymp = R6::R6Class("InferenceAsymp",
 			private$compute_wald_two_sided_pval_impl(delta)
 		},
 		#' @description Gets the asymptotic testing methods supported by this inference object.
+		#' @return A character vector of the testing types \code{set_testing_type()} accepts for this object (\code{"wald"} for a Wald-only class).
 		get_supported_testing_types = function(){
 			private$get_supported_testing_types_impl()
 		},
@@ -75,6 +76,7 @@ InferenceAsymp = R6::R6Class("InferenceAsymp",
 		#'   error, and the available degrees of freedom; compare with
 		#'   \code{compute_asymp_two_sided_pval()} for configured-test dispatch.
 		#' @param delta Null treatment effect.
+		#' @template return-asymp-two-sided-pval
 		compute_wald_two_sided_pval = function(delta = 0){
 			private$compute_wald_two_sided_pval_impl(delta)
 		},
@@ -83,6 +85,7 @@ InferenceAsymp = R6::R6Class("InferenceAsymp",
 		#'   error, and the available degrees of freedom; compare with
 		#'   \code{compute_asymp_confidence_interval()} for configured-test dispatch.
 		#' @param alpha Significance level. Default 0.05.
+		#' @template return-asymp-confidence-interval
 		compute_wald_confidence_interval = function(alpha = 0.05){
 			if (should_run_asserts()) {
 				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)

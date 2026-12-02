@@ -34,11 +34,12 @@ known estimability limitation at high covariate counts, which applies here
 too.
 }
 \examples{
-seq_des = DesignSeqOneByOneKK14$new(n = 10, response_type = 'incidence')
-for (i in 1:10) {
+set.seed(1)
+seq_des = DesignSeqOneByOneKK14$new(n = 30, response_type = 'incidence')
+for (i in 1:30) {
   seq_des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
 }
-seq_des$add_all_subject_responses(rbinom(10, 1, 0.5))
+seq_des$add_all_subject_responses(rbinom(30, 1, 0.5))
 inf = InferenceIncidKKCondLogitGLMMIVWC$new(seq_des)
 inf$compute_estimate()
 }
@@ -237,6 +238,9 @@ of returning a diverged estimate.}
 (\code{"lbfgs"}).}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A new object of this class.
   }
 }
 

@@ -89,6 +89,7 @@ InferenceIncidNewcombeRiskDiff = define_inference_class(
 		#'   unadjusted and its estimate, confidence interval and p-value use only the
 		#'   treatment assignments and responses.
 		#' @param verbose Whether to print progress messages.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "incidence")

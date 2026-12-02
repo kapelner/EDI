@@ -50,6 +50,7 @@ Last updated 2026-12-01.
 | [DECISION-v1.2.0-TODO-207](#DECISION-v1.2.0-TODO-207) | [v1.2.0-TODO-207](release_v1_2_0.md) | randomization p-values: (b+1)/(B+1) per tail, two-sided doubled and capped at 1 | 2026-11-23 |
 | [DECISION-v1.2.0-TODO-36](#DECISION-v1.2.0-TODO-36) | [v1.2.0-TODO-36](release_v1_2_0.md) | calibration campaigns on free GitHub-hosted runners only | undated |
 | [DECISION-v1.2.0-TODO-31](#DECISION-v1.2.0-TODO-31) | [v1.2.0-TODO-31](release_v1_2_0.md) | D1 (b): also accept Eigen-typed source strings (additive); Eigen-only deferred to v2.0.0-TODO-7b | 2026-10-13 |
+| [DECISION-v1.1.0-TODO-290g](#DECISION-v1.1.0-TODO-290g) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor` accepts only designs passed through the convenience function `design_strip_w()` (deep clone, w = NA, w-derived state cleared, returned object inert and read-only); X / y args only when the design lacks them | 2026-12-01 |
 | [DECISION-v1.1.0-TODO-290f](#DECISION-v1.1.0-TODO-290f) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: all classes compete by default (`cross_estimand = TRUE`); ICH E9(R1) users set `cross_estimand = FALSE` + an estimand, validated with checkmate against the design's applicable classes | 2026-12-01 |
 | [DECISION-v1.1.0-TODO-290e](#DECISION-v1.1.0-TODO-290e) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: gate the recommended CI on coverage >= nominal within Bonferroni tolerance; tests keep only the size gate | 2026-12-01 |
 | [DECISION-v1.1.0-TODO-290d](#DECISION-v1.1.0-TODO-290d) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: checks must catch true size 0.07 (coverage 0.93) with 80% power under Bonferroni; redraws derived (~2,000 at K = 30) | 2026-12-01 |
@@ -826,6 +827,41 @@ Last updated 2026-12-01.
 - **Rejected:** (a) the per-call adapter; (c) Eigen-only, deferred to `release_v2_0_0.md → TODO-7b` (a 1.x warning on Rcpp-typed sources pointing at the Eigen form is the deprecation path).
 
 ## v1.1.0
+
+<a id="DECISION-v1.1.0-TODO-290g"></a>
+### DECISION-v1.1.0-TODO-290g: `InferenceAdvisor`: what to do with a design that already carries the assignment?
+
+- **TODO:** [v1.1.0-TODO-290](release_v1_1_0.md): **`InferenceAdvisor`.** Plan:
+  `../new_feature_plans/v1_1_0/inference_advisor.md` (§2, TODO-1, TODO-1b).
+- **Context:** a finished design holds `X`, `y` and `w`, so the separate `X` / `y` arguments are mostly redundant, but
+  passing the design passes `w`. The plan first refused assigned designs, forcing users with a finished trial to
+  rebuild one. Stripping needs more than resetting `private$w`: unassigned is `rep(NA_real_, n)`, the public
+  overwrite method rejects that, and several fields are derived from `w` (KK `m`, KK21 weights, the redraw and
+  subject-data caches, component state).
+- **Options:**
+  - (a) keep refusing assigned designs;
+  - (b) accept them and strip `w` inside the constructor;
+  - (c) an exported convenience function `design_strip_w()` that returns a stripped deep clone, and the constructor
+    accepts only designs that went through it.
+- **Ruling:** (c), 2026-12-01, owner: "you can make a convenience method InferenceAdvisor$new(design =
+  design_strip_w(design), X = NULL, y = NULL) and only accept designs that went through that method".
+- **Implementation in the plan (agent):** `design_strip_w()` deep-clones and calls a private
+  `reset_assignment_state()` (per-family overrides) that sets `w` to `NA`, clears `w`-derived state and sets an
+  `inert` flag (see the amendment below); the constructor checks the flag and that `w` is all `NA`.
+  The audit test: two finished designs differing only in `w` give `identical()` private state after stripping.
+- **Why:** the owner's words above; stripping is explicit at the call site, done in one auditable place, and the user's
+  own object is not modified.
+- **Rejected:** (a), (b).
+- **Amended 2026-12-01 (owner):** "design_strip_w should also inactivate the design that is returned. You can no
+  longer add subjects, etc. It should be inert read-only object. Throw errors if users try to treat it as a real
+  design". Plan: an `inert` flag; a private `assert_not_inert()` guard on every state-changing method (subjects,
+  assignments, responses, draws, resampling, imputation); read-only accessors still work; every consumer except
+  `InferenceAdvisor$new()` refuses it; `$clone()` stays inert. The advisor never unlocks it: it reads the class and
+  constructor arguments via a read-only `get_design_spec()` and `SimulationFramework` builds fresh designs per replicate
+  (owner question 2026-12-01 on whitelisting redraws; not needed). Test: every public method outside a read-only allowlist errors on an inert instance of every design
+  class.
+- **Revisit if:** a design family's `w`-derived state cannot be cleared without breaking redraws; then that family
+  rebuilds from its constructor arguments instead of clone-and-reset.
 
 <a id="DECISION-v1.1.0-TODO-290f"></a>
 ### DECISION-v1.1.0-TODO-290f: `InferenceAdvisor`: limit default candidates to classes targeting the user's stated estimand?

@@ -21,7 +21,8 @@
 >   assume a studentized FRT exists to call. They should use this plan's argument.
 > - v1.1.0-TODO-288 / [DECISION-v1.1.0-TODO-288a](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-288a)
 >   (the stress study's `hetero_arm` weak-null cell): that cell is this plan's natural calibration target.
-> - `heteroskedasticity_robust_standard_errors.md`: supplies the HC2 SE the regression-adjusted statistic needs.
+> - `hc_sandwich_standard_errors_all_classes.md` (v1.1.0-TODO-294, superseding `heteroskedasticity_robust_standard_errors.md`):
+>   supplies the robust SEs (HC0–HC5, CR0–CR3) this statistic needs.
 > - `brent_ci_inversion.md`: the studentized CI loses the affine-shift reuse (§4), so its cost rides on the search.
 
 ## Why
@@ -149,7 +150,8 @@ responses with censoring is **No** (the mean of censored times is not the averag
 | Class | Why "check" |
 |---|---|
 | `InferenceBaiAdjustedTKK14`, `InferenceBaiAdjustedTKK21` | KK matched pairs; the Bai-Romano-Shaikh adjusted SE is the natural weak-null SE for pairs, but the sequential KK assignment's replay distribution needs the theory confirmed |
-| `InferenceContinKKOLSOneLik`, `InferenceContinKKGLMM`, `InferenceIncidKKGCompRiskDiff`, `InferenceIncidKKNewcombeRiskDiff` | KK designs (pairs + reservoir); weak-null theory for the combined pair/reservoir estimator not established |
+| `InferenceContinKKOLSOneLik`, `InferenceIncidKKGCompRiskDiff` | KK designs (pairs + reservoir); weak-null theory for the combined pair/reservoir estimator not established |
+| `InferenceContinKKGLMM`, `InferenceIncidKKNewcombeRiskDiff` | **Revised 2026-12-02 (§2d):** both get a pair-aware SE (`ContinKKGLMM`: CR0–CR3 on the LMM, v1.1.0-TODO-294 TODO-11; KK Newcombe: the paired risk-difference variance, TODO-7f), so both wait only on §2b. Superseded wording: no plan supplies one |
 | `InferenceContinRobustRegr`, `InferenceContinKKRobustRegrOneLik` | tagged `mean_difference`, but an M-estimator targets a location shift, which differs from the average effect under heterogeneity |
 
 The other 63 classes have nonlinear or non-average estimands. They are not all "No": each group below tests a
@@ -166,7 +168,8 @@ target a conditional coefficient and fall back to group B's null.
 
 | Classes | SE | Covariates passed |
 |---|---|---|
-| `InferenceIncidLogRegr`, `InferenceIncidProbitRegr`, `InferencePropBetaRegr`, `InferencePropFractionalLogit` | sandwich (HC0/HC2) | → group B null |
+| `InferenceIncidLogRegr`, `InferenceIncidProbitRegr`, `InferencePropFractionalLogit` | sandwich (HC0/HC2) | → group B null |
+| `InferencePropBetaRegr` | sandwich (HC0/HC1 only: likelihood tier, §2d) | → group B null |
 | `InferenceIncidLogBinomial`, `InferenceIncidModifiedPoisson`, `InferenceCountPoisson`, `InferenceCountQuasiPoisson`, `InferenceCountRobustPoisson`, `InferenceCountNegBin` | sandwich | still average-effect null (log link, collapsible) |
 | `InferenceIncidGCompRiskRatio` | delta-method / sandwich | still average-effect null (marginal by construction) |
 | `InferenceIncidKKGEE`, `InferencePropKKGEE`, `InferenceCountPoissonKKGEE`, `InferenceIncidKKModifiedPoisson`, `InferenceIncidKKGCompRiskRatio` | GEE / pair-cluster sandwich | as above, **and** subject to the KK design question (§2b) |
@@ -183,6 +186,10 @@ arms still differ, e.g. in spread (DiCiccio & Romano 2017; Rosenblum & van der L
 the randomization test keeps sharp-null exactness. The help page must say it tests the
 projection null, **not** "average effect 0". Two conditions before a class switches: it has a sandwich SE (several GLMM/CLMM
 classes report only a model-based SE; add one or leave the class on `"estimate"`), and its KK subset clears §2b.
+**Update 2026-12-02 (§2d):** the 9 random-effects classes in this group (the KK GLMM / CLMM and
+`IncidKKCondLogitGLMMOneLik`) get a CR0/CR1 cluster sandwich on per-cluster marginal-likelihood scores
+(v1.1.0-TODO-294 TODO-11; CR0–CR3 for `ContinKKGLMM`), so they stay in group B and wait on §2b. The non-KK
+likelihood-tier classes get HC0/HC1 only and switch after TODO-7d.
 
 | Family | Classes |
 |---|---|
@@ -210,17 +217,38 @@ for any statistic), so instability costs power, not validity. To move to Yes: pa
 `InferenceAllSimpleWilcox` reports a Hodges–Lehmann shift; its studentized test would test the Mann–Whitney null,
 not "shift = 0", and the help page must say so.
 
-**D. Censored survival (13) — No. Keep `"estimate"`.**
-`InferenceSurvivalCoxPHRegr`, `InferenceSurvivalStratCoxPHRegr`, `InferenceSurvivalKKLWACoxPHOneLik`,
-`InferenceSurvivalKKStratCoxPHOneLik`, `InferenceSurvivalWeibullRegr`, `InferenceSurvivalKKWeibullMarginal`,
-`InferenceSurvivalDepCensTransformRegr`, `InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik`,
-`InferenceSurvivalGLMMWeibullFrailtyNormalOneLik`, `InferenceSurvivalLogRank`, `InferenceSurvivalGehanWilcox`,
-`InferenceSurvivalKMDiff`, `InferenceSurvivalRestrictedMeanDiff`.
-Reason: the Wu & Ding framework has fixed potential outcomes and no censoring. A randomization test on censored data
-is exact only under a sharp null on both event and censoring times; when censoring differs by arm, the permuted data
-satisfy no weak null on the event times, so studentizing has no guarantee to offer. Revisit for
-`InferenceSurvivalRestrictedMeanDiff` (a mean of truncated time, closest to an average effect) if an IPCW-studentized
-randomization result turns up.
+**D. Censored survival (13) — Check (revised 2026-12-02; was "No"). Keep `"estimate"` until each row is verified.**
+
+*Correction (agent, 2026-12-02).* This group first said censoring rules studentizing out. That holds for Wu & Ding's
+finite-population theorem, which has no censoring, but not for the superpopulation studentized-permutation results,
+which cover right-censored two-sample data, including **unequal censoring between arms**: Janssen & Mayer (2001),
+Brendel, Janssen, Mayer & Pauly (2014), Ditzhaus & Friedrich (2020), and for RMST Ditzhaus, Yu & Xu (2023). Horiguchi &
+Uno (2020) show the *unstudentized* RMST permutation test fails under unequal censoring, which is exactly the
+weak-null failure studentizing repairs. (Citations to verify in TODO-1.) What censoring changes is *which* null
+is controlled, and the conditions:
+- **Conditions:** censoring independent of the event time within each arm (given covariates for the regression
+  classes). Informative censoring voids every weak-null guarantee (the raw test stays exact only under a sharp null on both
+  event and censoring times). The SE must be consistent for the
+  estimator's variance with arm-specific censoring (KM / Greenwood per arm, or the Lin–Wei robust sandwich).
+- **Estimands whose limit does not depend on censoring:** RMST to τ, survival at t, KM median, provided τ / t lies
+  within both arms' follow-up. The null is censoring-free, the cleanest case.
+- **Estimands whose limit does depend on censoring:** a Cox coefficient under non-proportional hazards (the
+  Struthers–Kalbfleisch limit), Weibull / AFT under misspecification, and the logrank / Gehan functionals (their
+  weights involve the at-risk process, so the censoring pattern). The controlled null is "that censoring-dependent
+  functional = 0", a projection null as in group B. It is censoring-free only when the model holds (PH for Cox).
+
+| Classes | Statistic / SE | Null controlled | Status |
+|---|---|---|---|
+| `InferenceSurvivalRestrictedMeanDiff` | RMST difference / per-arm KM (Greenwood-type) SE | RMST₁(τ) = RMST₀(τ) | **Check, likely Yes** (Ditzhaus, Yu & Xu 2023) |
+| `InferenceSurvivalKMDiff` | KM median difference / per-arm KM-quantile SE | equal medians | Check (median SE unstable at small n, as for quantiles) |
+| `InferenceSurvivalLogRank`, `InferenceSurvivalGehanWilcox` | studentized weighted logrank (variance estimated without assuming equal hazards) | weighted hazard-difference functional = 0 | Check (Janssen & Mayer 2001; Brendel et al. 2014; Ditzhaus & Friedrich 2020) |
+| `InferenceSurvivalCoxPHRegr`, `InferenceSurvivalStratCoxPHRegr` | Cox coefficient / Lin–Wei robust (HC0/HC1) | limiting partial-likelihood coefficient = 0 (censoring-dependent unless PH) | Check, after v1.1.0-TODO-294 |
+| `InferenceSurvivalWeibullRegr` | coefficient / score sandwich (HC0/HC1) | limiting coefficient = 0 (censoring-dependent unless the model holds) | Check, after v1.1.0-TODO-294 |
+| `InferenceSurvivalKKLWACoxPHOneLik`, `InferenceSurvivalKKStratCoxPHOneLik`, `InferenceSurvivalKKWeibullMarginal`, `InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik`, `InferenceSurvivalGLMMWeibullFrailtyNormalOneLik` | coefficient / pair-cluster sandwich (CR0/CR1) | as the row above, conditional on pairs | Check, after v1.1.0-TODO-294 **and** §2b |
+| `InferenceSurvivalDepCensTransformRegr` | — | — | No: dependent censoring is modelled, and whether a sandwich is valid with the copula parameter estimated is unsettled (registry note) |
+
+To move a row to Yes, run plan test 3 with an arm-dependent censoring DGP: equal RMST (or the named functional),
+unequal event-time spread, and unequal censoring rates (TODO-7g).
 
 **— (3): no randomization test:** `InferenceIncidExactFisher`, `InferenceIncidExactZhang`,
 `InferenceIncidExactBinomial` (exact conditional tests).
@@ -292,16 +320,86 @@ build fails to load it: "private method contract mismatch", matching the uncommi
 4. **Binary outcomes gain little unadjusted**: under the weak null the two arms' margins are equal, so the raw test is
    already valid; the gain is for counts, proportions, continuous, ordinal and quantile/rank estimands.
 
-**Status after the checks** (supersedes the §2a statuses where they differ):
+**Status after the checks** (supersedes the §2a statuses where they differ; refined again by §2d):
 
 | Status | Classes |
 |---|---|
 | **Yes, ready now** (robust SE in place; default `"studentized"`) | `AllSimpleAverageDiff`, `ContinLin` (HC2), `IncidRiskDiff` (HC0), `IncidWald`, `IncidMiettinenNurminenRiskDiff`, `IncidCMH`, `IncidGCompRiskDiff`, `PropGCompMeanDiff`, `IncidModifiedPoisson`, `ContinQuantileRegr`, `PropQuantileRegr`, `OrdinalRidit` |
-| **Yes after an SE fix** (default switches when the fix lands) | `AllSimpleMeanDiffPooledVar` (studentize with the unpooled SE, not its pooled one); `ContinOLS` (**reports the homoskedastic SE, not HC2**: add HC2); `IncidNewcombeRiskDiff` (**has no SE**: add the unpooled one); `IncidBinomialIdentityRiskDiff`, `OrdinalGCompMeanDiff` (model-based: add HC0/HC2 / sandwich delta); `CountRobustPoisson` (HC0 → HC2/HC3); group A `IncidLogRegr`, `IncidProbitRegr`, `PropBetaRegr`, `PropFractionalLogit`, `IncidLogBinomial`, `CountPoisson`, `CountQuasiPoisson`, `CountNegBin` (add a sandwich); group B non-KK (`CountHurdleNegBin`, `CountZeroInflatedNegBin` — its sandwich silently falls back to the model vcov —, `PropZeroOneInflatedBetaRegr`, the 9 non-KK ordinal regressions) |
+| **Yes after an SE fix** (default switches when the fix lands; the fixes are `hc_sandwich_standard_errors_all_classes.md`, v1.1.0-TODO-294) | `AllSimpleMeanDiffPooledVar` (studentize with the unpooled SE, not its pooled one); `ContinOLS` (**reports the homoskedastic SE, not HC2**: add HC2); `IncidNewcombeRiskDiff` (**has no SE**: add the unpooled one); `IncidBinomialIdentityRiskDiff`, `OrdinalGCompMeanDiff` (model-based: add HC0/HC2 / sandwich delta); `CountRobustPoisson` (HC0 → HC2/HC3); group A `IncidLogRegr`, `IncidProbitRegr`, `PropBetaRegr`, `PropFractionalLogit`, `IncidLogBinomial`, `CountPoisson`, `CountQuasiPoisson`, `CountNegBin` (add a sandwich); group B non-KK (`CountHurdleNegBin`, `CountZeroInflatedNegBin` — its sandwich silently falls back to the model vcov —, `PropZeroOneInflatedBetaRegr`, the 9 non-KK ordinal regressions) |
 | **Yes with a different statistic** | `AllSimpleWilcox`, `OrdinalJonckheereTerpstraTest`: studentize with Brunner–Munzel, not the class's own SE |
 | **Yes for the sandwich part already present, null check pending** | `CountHurdlePoisson`, `CountZeroInflatedPoisson` (count-block sandwich exists; no *spread* null was constructible for them, *dist* passes); `IncidGCompRiskRatio` (delta-HC0 exists; rerun centred on log RR) |
 | **KK (§2b)** | every KK class, incl. those with a GEE / cluster sandwich already (`IncidKKGEE`, `PropKKGEE`, `CountPoissonKKGEE`, `IncidKKModifiedPoisson`, `IncidKKGCompRiskRatio`, `OrdinalKKGEE`, KK quantile); `IncidExtendedRobins` (its own docs say its SE is anti-conservative on pairs) |
 | **Blocked** | `OrdinalCloglogRegr` (rerun once the installed build loads it) |
+
+### 2d. Re-audit against the robust-SE registry (2026-12-02)
+
+The registry now records, per class, the SE it reports today (`robust_se_current`), the HC types it computes
+(`hc_types_supported`), and the HC / CR types `hc_sandwich_standard_errors_all_classes.md` (v1.1.0-TODO-294) can give
+it (`hc_types_applicable`, `cr_types_applicable`; `EDI:::EDI_INFERENCE_ROBUST_SE_PROPERTIES`). Crossing those with
+§2a–§2c gives the table below. **It supersedes the §2c status table.** `hc_types_supported` is hand-maintained until
+v1.1.0-TODO-294's parity tests pin it; "ready now" still rests on the §2c simulations, not on the registry.
+
+| Studentized test | n | Classes and the SE the statistic uses |
+|---|---|---|
+| **Ready now** | 12 | `AllSimpleAverageDiff`, `IncidWald`, `IncidMiettinenNurminenRiskDiff` (unpooled Neyman); `ContinLin` (HC2); `IncidRiskDiff`, `IncidModifiedPoisson` (HC0, → HC2 when v1.1.0-TODO-294 lands); `IncidGCompRiskDiff`, `PropGCompMeanDiff` (delta-HC0); `IncidCMH` (stratified Neyman); `ContinQuantileRegr`, `PropQuantileRegr` (`nid`); `OrdinalRidit` (DeLong) |
+| **After v1.1.0-TODO-294, HC2/HC3 available** | 12 | `AllSimpleMeanDiffPooledVar` (HC2 = unpooled Neyman), `ContinOLS`, `IncidBinomialIdentityRiskDiff`, `CountRobustPoisson`, `IncidLogRegr`, `IncidProbitRegr`, `IncidLogBinomial`, `PropFractionalLogit`, `CountPoisson`, `CountQuasiPoisson`, `CountNegBin` (tiers 1–2, all seven HC types); `IncidGCompRiskRatio` (delta-HC0 today; its log-RR null rerun is still pending) |
+| **After v1.1.0-TODO-294, HC0/HC1 only** | 16 | `PropBetaRegr`, `OrdinalGCompMeanDiff`, `CountHurdlePoisson`, `CountHurdleNegBin`, `CountZeroInflatedPoisson`, `CountZeroInflatedNegBin`, `PropZeroOneInflatedBetaRegr`, the 8 non-KK ordinal regressions (`PropOdds`, `PartialProportionalOdds`, `AdjCatLogit`, `ContRatio`, `Cloglog`, `Cauchit`, `OrderedProbit`, `StereotypeLogit`), `ContinRobustRegr` (also still the §2a estimand check). Likelihood tier: no hat matrix, so no HC2+. **Gate: TODO-7d** |
+| **Different statistic** | 2 | `AllSimpleWilcox`, `OrdinalJonckheereTerpstraTest`: Brunner–Munzel |
+| **Borrowed SE** | 1 | `IncidNewcombeRiskDiff`: closed-form interval, no SE of its own, and v1.1.0-TODO-294 rates it not applicable. The statistic studentizes with `IncidWald`'s unpooled Neyman SE (same estimand, p̂₁ − p̂₀). **TODO-7e** |
+| **KK, pair-aware robust SE available; waits on §2b** | 29 | `BaiAdjustedTKK14`, `BaiAdjustedTKK21` (Bai–Romano–Shaikh); `ContinKKOLSOneLik` (reports HC2 today, **must studentize with CR2** on pairs); `IncidKKGEE`, `PropKKGEE`, `CountPoissonKKGEE`, `IncidKKModifiedPoisson`, `IncidKKGCompRiskDiff`, `IncidKKGCompRiskRatio` (CR0 today, CR2/CR3 after v1.1.0-TODO-294); `OrdinalKKGEE`, `IncidKKCondLogitOneLik`, `OrdinalKKCondAdjCatLogitRegr`, `ContinKKRobustRegrOneLik` (CR0/CR1 after v1.1.0-TODO-294; the last also has the estimand check); `CountKKCondPoissonOneLik`, `CountKKHurdlePoissonOneLik` (already robust: `jackknife_max` = max(model SE, delete-one-matched-set jackknife SE), a pair-cluster jackknife close to CR3 and conservative); `OrdinalPairedSignTest` (studentized sign statistic); `IncidExtendedRobins` (its design SE is anti-conservative on pairs: use CR2 or the pair jackknife instead); the 9 random-effects classes `ContinKKGLMM` (CR0–CR3: the LMM has a GLS hat matrix), `CountKKGLMM` (already robust: pair jackknife), `PropKKGLMM`, `OrdinalKKGLMM`, `OrdinalKKCLMM`, `OrdinalKKCLMMCloglog`, `OrdinalKKCLMMCauchit`, `OrdinalKKCLMMProbit`, `IncidKKCondLogitGLMMOneLik` (CR0/CR1 on per-cluster scores of the marginal likelihood, v1.1.0-TODO-294 TODO-11; projection null); `ContinKKQuantileRegrOneLik`, `PropKKQuantileRegrOneLik` (`nid` ignores the pairing: Parente & Santos Silva 2016 pair-cluster sandwich, v1.1.0-TODO-294 TODO-12); `IncidKKNewcombeRiskDiff` (paired risk-difference variance from the discordant pairs, TODO-7f) |
+| **Censored survival: Check** | 13 | group D, revised 2026-12-02 (was "No"). Studentized permutation tests are asymptotically valid on right-censored data with arm-dependent censoring (Janssen & Mayer 2001; Ditzhaus, Yu & Xu 2023 for RMST); the null is censoring-free for RMST / survival at t / median, censoring-dependent for Cox, Weibull and the logrank family. `DepCensTransformRegr` stays No. Gate: TODO-7g (KK ones also §2b) |
+| **No randomization test** | 3 | `IncidExactFisher`, `IncidExactZhang`, `IncidExactBinomial` |
+
+Total 88. Changes from §2a–§2c:
+1. **Group B keeps its random-effects classes** (corrected 2026-12-02; a first draft of this section dropped them). A
+   OneLik GLMM / CLMM fit integrates each pair's random effect out separately, so each pair (and each reservoir
+   subject) contributes its own marginal-likelihood score; summing scores per cluster with the observed information
+   as bread is a valid cluster sandwich (`merDeriv` + `sandwich` for `lme4`). They get CR0/CR1 (CR0–CR3 for the LMM)
+   from v1.1.0-TODO-294 TODO-11 and wait on §2b like the other KK classes.
+2. **The KK quantile classes** get a pair-cluster quantile sandwich (Parente & Santos Silva 2016; v1.1.0-TODO-294
+   TODO-12), and `IncidKKNewcombeRiskDiff` the paired risk-difference variance (TODO-7f). No KK class is left without
+   a pair-aware robust SE.
+3. **16 classes get HC0/HC1 at best.** §2c finding 3 showed HC0 oversized at n_T = 24 (0.09–0.105); HC1 is HC0 times
+   n/(n − p), a small correction. Their default switch is gated on TODO-7d.
+4. **`PropBetaRegr`** gets HC0/HC1, not HC2 (§2a group A said "HC0/HC2"; betareg has no hat matrix in our fit).
+5. **`IncidNewcombeRiskDiff`** gets its SE here (TODO-7e), not from v1.1.0-TODO-294.
+6. **KK classes studentize with the cluster SE** (CR2, or the pair jackknife), never a per-subject HC type, which would
+   ignore the pairing. `ContinKKOLSOneLik`'s HC2 and `IncidExtendedRobins`' design SE are replaced for the statistic.
+7. **`CountKKCondPoissonOneLik` and `CountKKHurdlePoissonOneLik` already have a robust SE** (the pair jackknife), so
+   they wait only on §2b, not on v1.1.0-TODO-294.
+
+**Which HC tier gives the weak-null property.** All of them, asymptotically. The Wu & Ding guarantee (exact under the
+sharp null, asymptotically conservative under the weak null) needs an SE that is consistent for, or conservative for,
+the estimator's randomization variance under heterogeneous effects. Every HC0–HC5 / HC4m and CR0–CR3 sandwich is; the
+model-based ("classical") SE is not (§2c: 0.11–0.37 at α = 0.05). The tier decides two other things:
+- **The null tested.** A collapsible estimand (identity / log link, G-computation, unadjusted contrasts) tests the
+  average effect. A non-collapsible coefficient (logit, probit, beta, fractional logit with covariates; every tier 3
+  model) tests the projection null: the working model's limiting treatment coefficient is 0.
+- **Small-sample quality.** HC2 is exactly the Neyman variance for the difference in means; Lin + HC2 is conservative
+  (Zhao & Ding 2021); HC3 is more conservative still. HC0 was oversized at n_T = 24 (0.09–0.105, §2c finding 3), and
+  HC1 only rescales it. So tiers 1–2 (HC2/HC3 available) are on firm ground. Tier 3 (HC0/HC1 only) is asymptotically
+  valid but gated on TODO-7d.
+
+The statistic uses the best SE the tier offers, as in the second column below. That is independent of the `se_type`
+the user picks for Wald output, and DECISION-v1.1.0-TODO-294 governs the default there.
+
+| Tier (v1.1.0-TODO-294) | SE for the statistic | Null controlled | Classes | When |
+|---|---|---|---|---|
+| **1. Linear** | HC2 (= Neyman); HC3 if a conservative SE is wanted | average effect | `AllSimpleAverageDiff`, `AllSimpleMeanDiffPooledVar`, `ContinOLS`, `ContinLin`, `IncidRiskDiff` | `AllSimpleAverageDiff` (Neyman), `ContinLin`, `IncidRiskDiff` now; `PooledVar`, `OLS` after v1.1.0-TODO-294 |
+| **2. GLM, collapsible** (identity / log link, G-computation) | HC2/HC3; delta method for G-computation | average effect (marginal RD / RR / rate ratio) | `IncidBinomialIdentityRiskDiff`, `IncidLogBinomial`, `IncidModifiedPoisson`, `CountPoisson`, `CountQuasiPoisson`, `CountRobustPoisson`, `CountNegBin`, `IncidGCompRiskDiff`, `IncidGCompRiskRatio`, `PropGCompMeanDiff` | `ModifiedPoisson`, `GCompRiskDiff`, `PropGCompMeanDiff` now (HC0); the rest after v1.1.0-TODO-294 (`GCompRiskRatio` also after its log-RR rerun) |
+| **2. GLM, non-collapsible** | HC2/HC3 | average effect unadjusted; projection null with covariates | `IncidLogRegr`, `IncidProbitRegr`, `PropFractionalLogit` | after v1.1.0-TODO-294 |
+| **3. Likelihood** | HC1 (HC0/HC1 only) | projection null (`OrdinalGCompMeanDiff`: average effect on the score scale) | `PropBetaRegr`, `PropZeroOneInflatedBetaRegr`, `OrdinalGCompMeanDiff`, `CountHurdlePoisson`, `CountHurdleNegBin`, `CountZeroInflatedPoisson`, `CountZeroInflatedNegBin`, the 8 non-KK ordinal regressions, `ContinRobustRegr`† | after v1.1.0-TODO-294 TODO-5 **and** TODO-7d |
+| **3. Likelihood, censored** | Lin–Wei robust / score sandwich (HC0/HC1) | limiting coefficient = 0; censoring-dependent unless the model holds (PH for Cox) | `SurvivalCoxPHRegr`, `SurvivalStratCoxPHRegr`, `SurvivalWeibullRegr` | Check: after v1.1.0-TODO-294 TODO-5 and TODO-7g |
+| **4. Cluster (KK pairs)** | CR2/CR3 or the pair jackknife; CR0/CR1 (CR1 preferred) where no hat matrix | average effect (GEE, OLS, G-computation) or projection null (conditional models), conditional on the pairs | CR0–CR3: `ContinKKOLSOneLik`, `IncidKKGEE`, `PropKKGEE`, `CountPoissonKKGEE`, `IncidKKModifiedPoisson`, `IncidKKGCompRiskDiff`, `IncidKKGCompRiskRatio`. CR0/CR1: `OrdinalKKGEE`, `IncidKKCondLogitOneLik`, `OrdinalKKCondAdjCatLogitRegr`, `ContinKKRobustRegrOneLik`†. Pair jackknife: `CountKKCondPoissonOneLik`, `CountKKHurdlePoissonOneLik`, `CountKKGLMM`. Marginal-likelihood cluster sandwich (TODO-11): `ContinKKGLMM` (CR0–CR3), `PropKKGLMM`, `OrdinalKKGLMM`, the 4 `OrdinalKKCLMM*`, `IncidKKCondLogitGLMMOneLik` (CR0/CR1). Pair-cluster quantile sandwich (TODO-12): `ContinKKQuantileRegrOneLik`, `PropKKQuantileRegrOneLik` | §2b (TODO-7c): KK14 expected yes; KK21 / KK21stepwise open. CR0/CR1-only classes also need the TODO-7d check |
+| **4. Cluster, censored** | pair-cluster score sandwich (CR0/CR1) | as tier 3 censored, conditional on the pairs | `SurvivalKKLWACoxPHOneLik`, `SurvivalKKStratCoxPHOneLik`, `SurvivalKKWeibullMarginal`, `SurvivalGLMMWeibullFrailtyLoggammaOneLik`, `SurvivalGLMMWeibullFrailtyNormalOneLik` | Check: after v1.1.0-TODO-294, TODO-7g and §2b |
+| **Not applicable, own robust SE** | that SE | as named per class (§2a group C) | stratified Neyman: `IncidCMH`, `IncidExtendedRobins` (on KK pairs: CR2 or the pair jackknife instead). Unpooled Neyman: `IncidWald`, `IncidMiettinenNurminenRiskDiff`, `IncidNewcombeRiskDiff` (borrowed, TODO-7e). `nid`: `ContinQuantileRegr`, `PropQuantileRegr`. DeLong / Brunner–Munzel: `OrdinalRidit`, `AllSimpleWilcox`, `OrdinalJonckheereTerpstraTest`. Pair-based: `BaiAdjustedTKK14`, `BaiAdjustedTKK21`, `OrdinalPairedSignTest`, `IncidKKNewcombeRiskDiff` (paired RD variance, TODO-7f). Censored, per-arm KM: `SurvivalRestrictedMeanDiff`, `SurvivalKMDiff`; studentized weighted logrank: `SurvivalLogRank`, `SurvivalGehanWilcox` | mostly now; Wilcox / JT after Brunner–Munzel; Newcombe after TODO-7e; KK ones after §2b; survival ones after TODO-7g |
+| **No** | — | raw estimate only (sharp null) | `SurvivalDepCensTransformRegr` (sandwich validity with the copula parameter estimated is unsettled); the 3 exact tests have no randomization test at all | — |
+
+† M-estimator: its location-shift estimand differs from the average effect under heterogeneity; §2a estimand check
+still open. Legacy IVWC classes follow their `*OneLik` sibling. Once TODO-2 lands, pin this table with a registry test:
+each class's `randomization_studentized` capability and default must match its row, and its SE for the statistic
+must be one its registry `hc_types_applicable` / `cr_types_applicable` / `robust_se_current` allows (extends plan
+test 1).
 
 ### 2b. The KK design question (gates every KK class above)
 
@@ -390,9 +488,25 @@ failure as a bug and a small-n weak-null miss as a documented threshold.
   add a sandwich SE where a group B class lacks one, and run plan test 3 against each group's stated null; move
   classes from Check to Yes as they pass. Each help page names the null its studentized test controls.
 - [ ] TODO-7c: §2b: settle the KK question per design (KK14 by the stratified argument; KK21 and KK21stepwise by
-  theory or a weak-null size simulation with response-dependent matching weights).
+  theory or a weak-null size simulation with response-dependent matching weights). Run it with the cluster SE each
+  KK class will use (§2d: CR2 or the pair jackknife), not a per-subject HC type.
+- [ ] TODO-7d: HC1 small-sample gate for the 16 likelihood-tier classes of §2d (HC0/HC1 only). Once v1.1.0-TODO-294
+  TODO-5 lands their sandwiches, rerun the §2c harness on the *spread* cells at n_T = 24 and n_T = 48 with HC1. A
+  class whose size is within 0.05 + 2 MC SE switches to `"studentized"`; one that is oversized keeps `"estimate"`, and
+  the owner decides whether to add a minimum-n rule for its default (raise a DECISION then, with the numbers).
+- [ ] TODO-7e: `IncidNewcombeRiskDiff`: studentize with the unpooled Neyman SE of p̂₁ − p̂₀ (the `IncidWald` SE),
+  computed per draw; the class's reported Newcombe interval is unchanged. Plan test 3 on the incidence cells.
+- [ ] TODO-7f: `IncidKKNewcombeRiskDiff`: studentize with the paired risk-difference variance from the discordant-pair
+  counts (Newcombe 1998 paired method; Tango 1998), with the reservoir's unpooled two-sample variance added for the
+  combined estimator. It is the KK analogue of TODO-7e. Waits on §2b.
+- [ ] TODO-7g: Censored survival (§2a group D). Verify the cited studentized-permutation results (Janssen & Mayer 2001;
+  Brendel et al. 2014; Ditzhaus & Friedrich 2020; Ditzhaus, Yu & Xu 2023) and run plan test 3 with arm-dependent
+  censoring: equal RMST (resp. the named functional), unequal event-time spread, unequal censoring rates. RMST first.
+  Each help page names its null and says whether that null depends on the censoring distribution. A row that passes
+  takes the studentized default by the same rule as the other classes (DECISION-v1.1.0-TODO-289 / 289b).
 - [ ] TODO-8: Make `"studentized"` the default for the "Yes" classes and for each group B class as it gains a
-  sandwich SE (DECISION-v1.1.0-TODO-289b; KK classes per §2b) (DECISION-v1.1.0-TODO-289, decided 2026-12-01):
+  sandwich SE (DECISION-v1.1.0-TODO-289b; KK classes per §2b; the class list is §2d; censored survival per TODO-7g;
+  `SurvivalDepCensTransformRegr` stays on `"estimate"`) (DECISION-v1.1.0-TODO-289, decided 2026-12-01):
   NEWS entry under "changed defaults" naming the classes and `statistic = "estimate"` as the way back; update every
   test and reference CSV that pins a randomization p-value or CI of those classes (comprehensive_tests, calibration
   truths, benchmark reports), regenerating rather than loosening.
@@ -419,3 +533,28 @@ failure as a bug and a small-n weak-null miss as a documented threshold.
   design. *Statistics in Medicine* 27(24), 4857–4873.
 - Ding, P., Feller, A. and Miratrix, L. (2016). Randomization inference for treatment effect variation. *JRSS-B*
   78(3), 655–671.
+- Censored data (group D; added 2026-12-02 from memory, bibliographic details to verify in TODO-7g):
+  - Janssen, A. and Mayer, C.-D. (2001). Conditional studentized survival tests for randomly censored models.
+    *Scandinavian Journal of Statistics* 28(2), 283–293.
+  - Brendel, M., Janssen, A., Mayer, C.-D. and Pauly, M. (2014). Weighted logrank permutation tests for randomly right
+    censored life science data. *Scandinavian Journal of Statistics* 41(3), 742–761.
+  - Ditzhaus, M. and Friedrich, S. (2020). More powerful logrank permutation tests for two-sample survival data.
+    *Journal of Statistical Computation and Simulation* 90(12), 2209–2227.
+  - Horiguchi, M. and Uno, H. (2020). On permutation tests for comparing restricted mean survival time with small
+    sample from randomized trials. *Statistics in Medicine* 39(20), 2655–2670.
+  - Ditzhaus, M., Yu, M. and Xu, J. (2023). Studentized permutation method for comparing two restricted mean survival
+    times with small sample from randomized trials. *Statistics in Medicine* 42(13), 2226–2240.
+  - Lin, D. Y. and Wei, L. J. (1989). The robust inference for the Cox proportional hazards model. *JASA* 84(408),
+    1074–1078.
+  - Struthers, C. A. and Kalbfleisch, J. D. (1986). Misspecified proportional hazards models. *Biometrika* 73(2),
+    363–369.
+- Cluster SEs for the KK classes (added 2026-12-02):
+  - Parente, P. M. D. C. and Santos Silva, J. M. C. (2016). Quantile regression with clustered data. *Journal of
+    Econometric Methods* 5(1), 1–15.
+  - Hagemann, A. (2017). Cluster-robust bootstrap inference in quantile regression models. *JASA* 112(517), 446–456.
+  - Newcombe, R. G. (1998). Improved confidence intervals for the difference between binomial proportions based on
+    paired data. *Statistics in Medicine* 17(22), 2635–2650.
+  - Tango, T. (1998). Equivalence test and confidence interval for the difference in proportions for the paired-sample
+    design. *Statistics in Medicine* 17(8), 891–908.
+  - Wang, T. and Merkle, E. C. (2018). merDeriv: derivative computations for linear mixed effects models with
+    application to robust standard errors. *Journal of Statistical Software, Code Snippets* 87(1).

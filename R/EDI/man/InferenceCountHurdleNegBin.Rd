@@ -376,6 +376,9 @@ The treatment is always included, so \code{~ 1} fits the hurdle
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}

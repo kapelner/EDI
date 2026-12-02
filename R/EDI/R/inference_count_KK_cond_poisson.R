@@ -294,6 +294,7 @@ CountKKHurdlePoissonIVWCSource = list(
 		#' @param optimization_alg Optimization algorithm. Default is dispatched via policy.
 		#' @param verbose A flag indicating whether messages should be displayed.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, optimization_alg = NULL, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "count")
@@ -844,6 +845,7 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 		#' @param optimization_alg Optimization algorithm.
 		#' @param verbose A flag indicating whether messages should be displayed.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, optimization_alg = NULL, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "count")
@@ -1798,6 +1800,7 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 		#' @param model_formula Optional formula for covariate adjustment.
 		#' @param verbose A flag indicating whether messages should be displayed.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "count")

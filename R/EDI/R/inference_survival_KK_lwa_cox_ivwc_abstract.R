@@ -40,6 +40,7 @@ KKLWACoxIVWCPartialLikelihoodSource = list(
 		#'   reused. If a formula is provided, a new design matrix is constructed from the
 		#'   design's imputed covariates.
 		#' @param verbose  		Whether to print progress messages.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE){
 			# The concrete leaf's assertFormula check, then the old abstract's
 			# body. The abstract's smart_cold_start_default parameter was never

@@ -75,6 +75,7 @@ InferenceCountQuasiPoisson = define_inference_class(
 		#' @param verbose  		Whether to print progress messages.
 		#' @param harden  		Whether to apply robustness measures.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, harden = TRUE){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "count")

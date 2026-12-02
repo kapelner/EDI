@@ -146,6 +146,7 @@ InferenceContinKKQuantileRegrIVWC = define_inference_class(
 		#' infer <- InferenceContinKKQuantileRegrIVWC$new(seq_des, verbose = FALSE)
 		#' infer
 		#'
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, tau = 0.5,  verbose = FALSE){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "continuous")

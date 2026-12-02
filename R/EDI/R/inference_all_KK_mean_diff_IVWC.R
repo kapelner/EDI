@@ -398,6 +398,7 @@ InferenceAllKKMeanDiffIVWC = define_inference_class(
 
 #' @R6method InferenceAllKKMeanDiffIVWC$initialize
 #' @template kk-mean-diff-ivwc-initialize
+#' @template return-new
 NULL
 
 #' @R6method InferenceAllKKMeanDiffIVWC$compute_estimate

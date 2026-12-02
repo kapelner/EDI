@@ -64,6 +64,7 @@ InferenceContinRobustRegr = define_inference_class(
 		#'   C++ backend (\code{TRUE}, default) instead of \code{MASS::rlm} (\code{FALSE}).
 		#' @param verbose Whether to print progress messages. Default \code{FALSE}.
 		#' @param smart_cold_start_default Whether to use smart starting values for the optimizer.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, method = "MM", use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "continuous")

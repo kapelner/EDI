@@ -93,30 +93,60 @@ test_that("no roxygen block sits on a pinned (non-function) R6 method", {
 })
 
 # v1.1.0-TODO-276: every documented method of an exported class says what it returns, and every exported
-# class except the legacy IVWC classes and InferenceRandCustom has an example.
-test_that("every method section of an exported class has a Returns subsection", {
+# class except the legacy IVWC classes and InferenceRandCustom has an example. The Returns check covers the
+# class's own method sections, `$new()` included (man-roxygen/return-new.R), and every inherited-method
+# section the page links to on another page (e.g. Inference.Rd, InferenceAsympLik.Rd), since that is where
+# a reader of the exported page lands. Only roxygen's generated `clone()` is exempt.
+rd_method_section_has_returns = function(lines, cls, method) {
+	starts = grep(paste0("^\\\\subsection\\{\\\\code\\{", cls, "\\$[A-Za-z0-9_.]+\\(\\)\\}\\}\\{$"), lines)
+	s = starts[grepl(paste0("$", method, "()}}{"), lines[starts], fixed = TRUE)]
+	if (!length(s)) return(NA)
+	s = s[[1L]]
+	hr = grep("^\\\\if\\{html\\}\\{\\\\out\\{<hr>\\}\\}", lines)
+	e = min(c(hr[hr > s], starts[starts > s], length(lines)))
+	any(grepl("\\subsection{Returns}", lines[s:e], fixed = TRUE))
+}
+
+test_that("every method section of an exported class, and every inherited section it links to, has a Returns subsection", {
 	man_dir = rd_constructor_man_dir()
 	skip_if(is.na(man_dir), "man/ source directory not reachable from the test working directory")
 	ns = asNamespace("EDI")
 	exported = getNamespaceExports("EDI")
 	generators = exported[vapply(exported, function(x) inherits(get(x, envir = ns), "R6ClassGenerator"), logical(1))]
+	page_cache = new.env(parent = emptyenv())
+	page_lines = function(cls) {
+		if (is.null(page_cache[[cls]])) {
+			rd = file.path(man_dir, paste0(cls, ".Rd"))
+			page_cache[[cls]] = if (file.exists(rd)) readLines(rd, warn = FALSE) else character()
+		}
+		page_cache[[cls]]
+	}
 	missing = character()
+	checked = character()
 	for (cls in sort(generators)) {
-		rd = file.path(man_dir, paste0(cls, ".Rd"))
-		if (!file.exists(rd)) next
-		lines = readLines(rd, warn = FALSE)
+		lines = page_lines(cls)
+		if (!length(lines)) next
 		starts = grep(paste0("^\\\\subsection\\{\\\\code\\{", cls, "\\$[A-Za-z0-9_.]+\\(\\)\\}\\}\\{$"), lines)
-		hr = grep("^\\\\if\\{html\\}\\{\\\\out\\{<hr>\\}\\}", lines)
 		for (s in starts) {
 			method = sub(".*\\$([A-Za-z0-9_.]+)\\(\\).*", "\\1", lines[s])
-			if (method %in% c("new", "clone")) next
-			e = min(c(hr[hr > s], starts[starts > s], length(lines)))
-			if (!any(grepl("\\subsection{Returns}", lines[s:e], fixed = TRUE))) missing = c(missing, paste0(cls, "$", method, "()"))
+			if (method == "clone") next
+			if (!isTRUE(rd_method_section_has_returns(lines, cls, method))) missing = c(missing, paste0(cls, "$", method, "()"))
+		}
+		# Inherited-method links: <a href='../../EDI/html/<Base>.html#method-<Base>-<method>'>
+		links = regmatches(lines, regexpr("html/[A-Za-z0-9_.]+\\.html#method-[A-Za-z0-9_.]+-[A-Za-z0-9_.]+'", lines))
+		for (lk in unique(links)) {
+			base = sub("^html/([A-Za-z0-9_.]+)\\.html#.*$", "\\1", lk)
+			method = sub(paste0("^.*#method-", base, "-([A-Za-z0-9_.]+)'$"), "\\1", lk)
+			key = paste0(base, "$", method, "()")
+			if (base == cls || method == "clone" || key %in% checked) next
+			checked = c(checked, key)
+			has = rd_method_section_has_returns(page_lines(base), base, method)
+			if (!isTRUE(has)) missing = c(missing, paste0(key, if (is.na(has)) " (linked, but no such section)" else " (inherited)"))
 		}
 	}
 	expect(length(missing) == 0L, paste0(
 		"Method sections with no Returns (add @return or a man-roxygen/return-*.R @template):\n",
-		paste0("  ", missing, collapse = "\n")))
+		paste0("  ", unique(missing), collapse = "\n")))
 })
 
 test_that("every exported class except the legacy IVWC classes has an example", {

@@ -437,6 +437,7 @@ NULL
 
 #' @R6method InferenceAllSimpleAverageDiff$initialize
 #' @template simple-mean-diff-initialize
+#' @template return-new
 NULL
 
 #' @R6method InferenceAllSimpleAverageDiff$compute_asymp_confidence_interval

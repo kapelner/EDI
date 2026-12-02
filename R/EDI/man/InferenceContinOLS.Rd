@@ -331,6 +331,9 @@ may be redrawn when the drawn sample fails validity screening. Default \code{50L
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}

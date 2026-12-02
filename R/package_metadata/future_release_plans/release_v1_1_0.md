@@ -753,7 +753,7 @@ ticked in their **owning plans**; this list is the release index.
   `count_exposure_offset.md → TODO-1..5` — `exposure =` on every count
   class and kernel; unlocks the standard rate-ratio trial analysis
   (inference audit #5, rank 1). Small; no dependencies.
-- [ ] TODO-17b: **HC-robust standard errors** (added 2026-08-27):
+- [ ] TODO-17b: **→ superseded 2026-12-01 by v1.1.0-TODO-294** (`hc_sandwich_standard_errors_all_classes.md`, HC0-HC5 for every applicable class; this item's five TODOs are its TODO-1..3 and TODO-9). **HC-robust standard errors** (added 2026-08-27):
   `heteroskedasticity_robust_standard_errors.md → TODO-1..5` — `se_type =
   HC0..HC3` on `InferenceContinOLS` and `InferenceIncidRiskDiff`; shared
   sandwich helper extracted from the Lin class (inference audit #1). Small;
@@ -2565,6 +2565,20 @@ ticked in their **owning plans**; this list is the release index.
     differs. All 11 examples run under `load_all(compile = FALSE)` in 0.5 s or less each. Left: the `R CMD check`
     run on an installed build. The two unused templates (`return-rand-distribution-beta-hat-t.R`,
     `return-supports-rand-pval-incidence.R`; the `rand-*` templates cover those methods) were deleted 2026-12-01.
+  - Status 2026-12-02 (agent, owner request): two more holes closed. (1) The 56 methods documented on unexported base
+    pages (`Design`, `Inference`, `InferenceAsympLik`, the bootstrap bases, the KK abstract bases), which every exported
+    page links to as inherited methods, now have `@return` (mostly the existing `return-asymp-*` / `return-compute-estimate`
+    / `return-estimate-with-bootstrap-weights` templates). (2) Every `$new()` has a Returns via
+    `man-roxygen/return-new.R`. The guard now checks `$new()` too and follows every inherited-method link to the
+    linked section; a mutation test (one Returns removed from `InferenceAsympLik.Rd`) fails it. `fast_roxygenize.R` no
+    longer links an inherited method that no page documents: KK21's two links to the nonexistent
+    `DesignSeqOneByOneKK14` CMH sections (DECISION-v1.1.0-TODO-272f allowlist) were dead anchors.
+    Examples: all 172 example sections run (`\donttest{}` included) under `load_all(compile = FALSE)` with 0 errors;
+    the two that warned (n too small to identify the treatment effect: `InferenceMLEorKMSummaryTable`,
+    `InferenceIncidKKCondLogitGLMMIVWC`) now use n = 30. Vignettes: the code of all 13 vignettes and 15 articles runs,
+    display-only (`eval = FALSE`) ones included; fixed the last snippet of `articles/relation-to-other-packages.Rmd`,
+    which used undefined `X` and `y`. `articles/try-edi-in-your-browser.Rmd` needs `webr` (by design); its other chunks
+    run. Still left: the real `R CMD check` on an installed build (a full compile; owner's call).
 
 - [ ] TODO-278 (added 2026-12-01, agent, owner request; first of six "make the audits improve themselves" items, v1.1.0-TODO-278..283, highest leverage first): **Score every audit: accepted findings, cost per accepted finding, time to merge.**
   - Why: without a score, a change to an audit (prompt, model, thresholds) cannot be shown to be an improvement. v1.1.0-TODO-279..283 all need this as their yardstick.
@@ -2631,6 +2645,7 @@ ticked in their **owning plans**; this list is the release index.
   - Decided 2026-12-01 (owner): `"studentized"` is the default now for in-scope classes (exception to the 1.x default rule); see [DECISION-v1.1.0-TODO-289](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-289).
   - Decided 2026-12-01 (owner): studentized default also for the conditional-coefficient classes once each has a sandwich SE (KK: once its design clears plan §2b); see [DECISION-v1.1.0-TODO-289b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-289b).
   - Checks run 2026-12-01 (plan §2c; harness and results in `R/package_tests/studentized_rand_weak_null_prototype/`): studentizing restores size only with a robust SE (model SE: 0.11-0.37 at alpha 0.05; sandwich / nid / DeLong / Brunner-Munzel: 0.045-0.09). 12 classes ready now; `InferenceContinOLS` reports the homoskedastic SE (not HC2), `InferenceIncidNewcombeRiskDiff` has no SE, and most GLM, ordinal and NB-type classes need a sandwich SE before their default switches.
+  - Re-audit 2026-12-02 against the robust-SE registry (plan §2d, supersedes the §2c status table): 12 ready now; 12 after v1.1.0-TODO-294 with HC2/HC3; 16 likelihood-tier classes get HC0/HC1 only and switch after an HC1 size check (plan TODO-7d); `InferenceIncidNewcombeRiskDiff` borrows the unpooled SE (plan TODO-7e); all 29 KK classes get a pair-aware robust SE (CR types, the pair jackknife, the marginal-likelihood cluster sandwich for the GLMM/CLMM fits, a cluster quantile sandwich, the paired Newcombe variance) and wait on §2b; censored survival revised from "No" to "Check" (studentized permutation tests stay asymptotically valid under arm-dependent censoring; plan TODO-7g), except `InferenceSurvivalDepCensTransformRegr`.
 
 - [ ] TODO-290 (added 2026-12-01, agent, owner request): **`InferenceAdvisor`: choose the inference procedure from the design, X and pooled y, never the assignment.**
   - Plan: `../new_feature_plans/v1_1_0/inference_advisor.md`.
@@ -2644,6 +2659,10 @@ ticked in their **owning plans**; this list is the release index.
   - Decided 2026-12-01 (owner): coverage gate on the recommended CI only (>= nominal within Bonferroni tolerance); see [DECISION-v1.1.0-TODO-290e](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-290e).
   - Decided 2026-12-01 (owner): no rule locking; `w` is never passed, the after run makes the choice, hashes kept as optional provenance, docs cite ICH E9 blind review; see [DECISION-v1.1.0-TODO-290b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-290b).
   - Decided 2026-12-01 (owner): all classes compete by default; ICH E9(R1) users set `cross_estimand = FALSE` and a valid estimand (checkmate); design object required; see [DECISION-v1.1.0-TODO-290f](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-290f).
+  - Decided 2026-12-01 (owner): the advisor accepts only designs passed through `design_strip_w()` (stripped deep clone, inert and read-only: any other use errors); see [DECISION-v1.1.0-TODO-290g](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-290g).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-290h](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-290h) (form of `effects`).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-290i](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-290i) (replicates for the power / coverage runs).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-290j](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-290j) (selection settings in `advisor_rule()` or top-level).
 
 - [ ] TODO-291 (added 2026-12-01, agent, owner request; found by the v1.1.0-TODO-276 docs agents): **Wald p-values at a nonzero `delta`: 10 code paths refuse it, and what they do depends on the assertions switch.**
   - The 9 paths below test `if (delta == 0)` and call `compute_z_or_t_two_sided_pval_from_s_and_df(delta)`. That helper already computes `(beta_hat_T - delta) / s_beta_hat_T` (`inference_all_abstract_asymp.R` ~L210), so the guard buys nothing. Otherwise they `stop()` when `should_run_asserts()` is on and return a bare `NA_real_` (no classed warning, no reason) when it is off. Five of them stop with the literal message `"TO-DO"`:
@@ -2697,6 +2716,49 @@ ticked in their **owning plans**; this list is the release index.
   - Done when: on the `polyps` null redraws the Wald size is within the binomial band of 0.05, or the class documents the small-n limitation and the CIs no longer silently fall back to a too-narrow Wald interval.
 
 - [ ] ~~TODO-192~~ **→ moved 2026-11-10 to `release_v1_0_7.md → TODO-9`** (owner approval of the v1.0.6 triage): Realistic proportion data for `tune_EDI_for_this_machine()`.
+
+- [ ] TODO-294 (added 2026-12-01, agent, owner request; supersedes v1.1.0-TODO-17b; unblocks v1.1.0-TODO-289): **HC0-HC5 sandwich standard errors for every applicable inference class.**
+  - Plan: `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md`.
+  - Today no class lets the user choose its treatment SE: HC2 is hard-wired in `InferenceContinLin` and the KK OLS fits, HC0 in risk difference, modified/robust Poisson, G-computation and the GEE classes, and HC3/HC4/HC4m/HC5 exist nowhere. `InferenceContinOLS` reports the homoskedastic SE, and `InferenceCountZeroInflatedNegBin`'s sandwich silently falls back to the model vcov.
+  - Adds `se_type = NULL | "classical" | "HC0" | "HC1" | "HC2" | "HC3" | "HC4" | "HC4m" | "HC5"` (and `"CR0"`-`"CR3"` on cluster designs) by tier: linear classes (exact hat matrix) and GLMs (weighted hat matrix) get all seven HC types; likelihood / M-estimator classes without a hat matrix (beta, ZOIB, hurdle, ZI, ordinal, robust regression, Weibull, Cox) get HC0/HC1; KK pair-level classes get the CR analogues; random-effects, quantile, rank, design-based, closed-form 2x2 and exact classes refuse it. One C++ meat engine; parity with `sandwich::vcovHC` / `vcovCL` / `clubSandwich`.
+  - Done when: every tier 1-4 class matches `sandwich` for each offered type, `se_type = NULL` reproduces the current golden outputs, unsupported types refuse with a reason, and the studentized-randomization harness shows HC2/HC3 at or below 0.05 + MC error on the count and proportion cells where HC0 was 0.09-0.105.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-294](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294) (default `se_type`: keep each class's current SE, or switch the Wald SE to HC2 / HC1?).
+
+<a id="todo-295"></a>
+
+- [ ] TODO-295 (added 2026-12-01, agent, owner request; from calibration campaign 2026-11-15-e36c7710): **`InferenceAllSimpleMeanDiffPooledVar`
+  on counts at prob_T 0.2: the pooled-variance Wald CI undercovers at power80.**
+  - Symptom: Fixed:Bernoulli@0.2, n = 200, power80, count, Wald coverage 0.908 for both `~.` and `~1` (the class ignores
+    covariates, so it is one cell twice) on 500 screening replicates and 0.925 on 5,000 confirmation replicates, against
+    level 0.95 (rule `rate_check`: its convergence verdict is `slower`).
+  - Suspected cause: the Behrens-Fisher case. At power80 the treated arm's count mean, and so its variance, is higher,
+    while the treated arm is the small one (about 40 of 200); the pooled variance is weighted toward the control arm and
+    understates the SE of the difference. The Welch-type `InferenceAllSimpleAverageDiff` gives 0.928 on the same cell
+    (held to 0.90, so it passes). Not a code bug: the equal-variance assumption is what the class is.
+  - Fix (candidates): say in the class roxygen that the pooled SE is anti-conservative under unequal allocation with
+    unequal arm variances and point to `InferenceAllSimpleAverageDiff`; or, with v1.1.0-TODO-294, offer an HC SE.
+  - Accepted rows: 2 coverage rows (effect power80) in `R/package_tests/calibration/calibration_study_accepted.csv` cite
+    this TODO.
+  - Done when: documented (or an HC option added) and the accepted rows either pruned or kept citing the documentation.
+  - Status 2026-12-02 (agent, uncommitted): documented; the accepted-row wording is with the owner. No code change, no
+    calibration run (the TODO's 5,000-replicate confirmation already measures the cell).
+    - Class roxygen (`R/EDI/R/inference_all_simple_mean_diff_pooled_var.R`) and `man/InferenceAllSimpleMeanDiffPooledVar.Rd`
+      (hand-synced, `tools::checkRd` gives the same 3 pre-existing non-ASCII notes as HEAD): the description now says
+      which way the error goes (the pooled variance is weighted toward the larger arm, so a smaller arm with the larger
+      variance makes the SE too small and the Wald CI undercover, at any n; the reverse is conservative; equal arms
+      coincide to first order), gives the measured example (counts, prob_T 0.2, n = 200, coverage 0.925 on 5,000 data
+      sets against 0.95), and points to `InferenceAllSimpleAverageDiff`.
+    - HC note: checked numerically (Fixed:Bernoulli@0.2 count data, n = 60) that `InferenceAllSimpleAverageDiff`'s
+      Welch SE sqrt(s_T^2/n_T + s_C^2/n_C) equals the HC2 sandwich SE of the OLS of y on (1, w) to all printed digits
+      (0.7899917 both), and this class's pooled SE equals that regression's classical SE (0.5734757). The docs now say
+      so: `InferenceAllSimpleAverageDiff` already is this class's heteroskedasticity-robust counterpart. So an HC
+      option on this class (v1.1.0-TODO-294, which lists it in tier 1) adds nothing a user cannot get today, and the
+      accepted cells stay failing at this class's default whatever DECISION-v1.1.0-TODO-294 rules.
+    - Not ticked: the two accepted rows (`calibration_study_accepted.csv`, count Fixed:Bernoulli@0.2 n = 200 power80
+      coverage, `~.` and `~1`, level 0.865) cite this TODO and the Behrens-Fisher cause, not the documentation; changing
+      their wording (or the TODO they cite) is the owner's call.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-295](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-295) (pooled-variance
+    undercoverage now documented as inherent: keep the 2 accepted rows citing the documentation and close this TODO?).
 
 ## Standing constraints
 

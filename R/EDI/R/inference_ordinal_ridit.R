@@ -120,6 +120,7 @@ InferenceOrdinalRidit = define_inference_class(
 		#'   may be redrawn when the drawn sample fails validity screening. If all attempts
 		#'   fail the replicate is recorded as \code{NA}, silently reducing the effective \code{B}.
 		#'   Must be a positive integer. Default \code{50L}.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, reference = "control", verbose = FALSE, max_resample_attempts = 50L){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "ordinal")

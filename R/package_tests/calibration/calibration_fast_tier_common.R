@@ -361,6 +361,20 @@ cal_extra_pval <- function(inf_obj, label, extras = CAL_EXTRA_PVAL_PROCEDURES) {
 	list(pval = NA_real_, method = label, error = "returned a non-finite p-value")
 }
 
+# v1.0.7-TODO-219: the class's refusal of a procedure, or NA. `warnings`: the messages of edi_unsupported_procedure
+# warnings signalled during the procedure's calls (the class's own "not supported" signal, e.g.
+# InferenceSurvivalDepCensTransformRegr's rand); `errors`: the suite's error texts, matched against the package's
+# testing-type refusals (InferencePropFractionalLogit's score: "does not expose a likelihood-test specification").
+# "test is not supported by this class": EDI's own skip reason for a testing type the instance lacks (v1.0.7-TODO-221).
+CAL_REFUSAL_PATTERNS <- c("does not expose a likelihood-test specification", "does not support testing_type",
+	"this procedure is not supported by", "test is not supported by this class")
+cal_procedure_refused <- function(warnings = NULL, errors = NULL) {
+	if (length(warnings)) return(warnings[[1L]])
+	errors <- as.character(errors[!is.na(errors)])
+	hit <- errors[vapply(errors, function(e) any(vapply(CAL_REFUSAL_PATTERNS, grepl, logical(1L), x = e, fixed = TRUE)), logical(1L))]
+	if (length(hit)) hit[[1L]] else NA_character_
+}
+
 # The (class, formula, method) tasks cal_run_tasks() runs for `classes` on one design, without fitting anything:
 # one per row it returns. The study's roster (build_calibration_study_roster.R) counts these. Labels of
 # CAL_EXTRA_PVAL_PROCEDURES in `methods` are not sentinels: they are added after EDI builds the rest.
@@ -376,8 +390,12 @@ cal_task_list <- function(des, classes, methods = CAL_METHODS) {
 # `methods` defaults to the four fast analytic procedures; methods listed in
 # `pval_only` get a p-value but no CI (the published study runs the randomization
 # p-value in its monthly tier and the randomization CI in a slower one).
-cal_run_tasks <- function(des, classes, alpha = CAL_ALPHA, endpoints = FALSE, methods = CAL_METHODS, pval_only = character()) {
-	tasks <- cal_task_list(des, classes, methods)
+# `tasks` (optional): a task list already built for `classes` (the published study passes cal_study_task_list()).
+# status: "ok" (a finite p-value or CI), "nonestimable" (the procedure ran and returned NA), "unsupported" (the class
+# refused the procedure: an edi_unsupported_procedure warning, or a testing type it does not support; its p-value and CI
+# are recorded as NA even when the class handed back a substitute interval, v1.0.7-TODO-219), "error" (the fit errored).
+cal_run_tasks <- function(des, classes, alpha = CAL_ALPHA, endpoints = FALSE, methods = CAL_METHODS, pval_only = character(), tasks = NULL) {
+	if (is.null(tasks)) tasks <- cal_task_list(des, classes, methods)
 	if (!length(tasks)) return(NULL)
 	rows <- lapply(tasks, function(task) {
 		t0 <- proc.time()[["elapsed"]]
@@ -391,10 +409,13 @@ cal_run_tasks <- function(des, classes, alpha = CAL_ALPHA, endpoints = FALSE, me
 			inf_obj <- do.call(get(task$cls_name, envir = asNamespace("EDI"))$new, c(list(des_obj = des), params))
 			row$estimate <- as.numeric(inf_obj$compute_estimate())[1L]
 			row$null_value <- cal_null_value(inf_obj)
+			refusal <- NULL
+			on_refusal <- function(w) refusal <<- c(refusal, conditionMessage(w))
 			ci <- if (task$method %in% pval_only) list(lower = NA_real_, upper = NA_real_, error = NULL)
-				else EDI:::run_all_inference_call_ci_for_method(inf_obj, alpha, task$method)
-			pv <- if (task$method %in% names(CAL_EXTRA_PVAL_PROCEDURES)) cal_extra_pval(inf_obj, task$method)
-				else EDI:::run_all_inference_call_pval_for_method(inf_obj, task$method)
+				else withCallingHandlers(EDI:::run_all_inference_call_ci_for_method(inf_obj, alpha, task$method),
+					edi_unsupported_procedure = on_refusal)
+			pv <- withCallingHandlers(if (task$method %in% names(CAL_EXTRA_PVAL_PROCEDURES)) cal_extra_pval(inf_obj, task$method)
+				else EDI:::run_all_inference_call_pval_for_method(inf_obj, task$method), edi_unsupported_procedure = on_refusal)
 			row$ci_a <- ci$lower
 			row$ci_b <- ci$upper
 			row$pval <- pv$pval
@@ -405,6 +426,16 @@ cal_run_tasks <- function(des, classes, alpha = CAL_ALPHA, endpoints = FALSE, me
 			}
 			row$status <- if (is.finite(row$pval) || (is.finite(row$ci_a) && is.finite(row$ci_b))) "ok" else "nonestimable"
 			row$message <- cal_clean_msg(ci$error %||% pv$error)
+			refused <- cal_procedure_refused(refusal, c(ci$error, pv$error, ci$skipped, pv$skipped))
+			if (!is.na(refused)) {
+				row$status <- "unsupported"
+				row$ci_a <- NA_real_
+				row$ci_b <- NA_real_
+				row$pval <- NA_real_
+				row$p_at_ci_a <- NA_real_
+				row$p_at_ci_b <- NA_real_
+				row$message <- cal_clean_msg(refused)
+			}
 			row
 		}), error = function(e) {
 			row$message <- cal_clean_msg(conditionMessage(e))

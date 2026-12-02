@@ -106,6 +106,7 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 		#'   otherwise \code{~ .}, meaning treatment plus all available covariates.
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, model_formula_zero_one = NULL, verbose = FALSE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "proportion")

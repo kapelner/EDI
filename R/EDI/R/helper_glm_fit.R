@@ -1973,7 +1973,10 @@ fast_negbin_regression_with_var <- function(X, y, j = 2, optimization_alg = "lbf
 #' @keywords internal
 clogit_helper = function(y_m, X_m, w_m, strata_m){
 	p     = if (is.null(X_m) || ncol(X_m) == 0L) 0L else ncol(X_m)
-	X_mat = if (p > 0L) as.matrix(X_m) else matrix(nrow = length(y_m), ncol = 0L)
+	# v1.0.7-TODO-220: the no-covariate matrix must be double; a logical zero-column matrix makes
+	# collect_discordant_pairs_cpp() (an Eigen::MatrixXd map) stop with "Wrong R type for mapped matrix".
+	X_mat = if (p > 0L) as.matrix(X_m) else matrix(numeric(0), nrow = length(y_m), ncol = 0L)
+	storage.mode(X_mat) = "double"
 
 	res = collect_discordant_pairs_cpp(as.double(y_m), as.double(w_m), X_mat, as.integer(strata_m))
 	nd  = res$nd

@@ -51,6 +51,7 @@ DesignFixed = R6::R6Class("DesignFixed",
 		#'   allocation is used directly and
 		#'   \code{draw_ws_according_to_design} is not called (avoids re-running a
 		#'   costly allocation search, e.g. for \code{DesignFixedGreedy}).
+		#' @return Called for its side effect of assigning every subject to an arm; the return value is not meaningful.
 		assign_w_to_all_subjects = function(w_precomputed = NULL){
 			private$assert_n_known_for_assignment()
 			if (!is.null(w_precomputed)) {

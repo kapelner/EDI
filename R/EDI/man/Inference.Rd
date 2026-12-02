@@ -122,6 +122,9 @@ likelihood-based models. Explicit starts always override this object-level polic
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -180,6 +183,9 @@ likelihood-based models. Explicit starts always override this object-level polic
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    Nothing: this base method always raises an error. Exact-inference classes override it and return a numeric scalar p-value in \eqn{[0, 1]}.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -200,6 +206,9 @@ likelihood-based models. Explicit starts always override this object-level polic
       \item{\code{...}}{Other arguments passed to the method.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Nothing: this base method always raises an error. Exact-inference classes override it and return a numeric vector of length 2, the lower and upper confidence bounds.
   }
 }
 
@@ -222,6 +231,9 @@ likelihood-based models. Explicit starts always override this object-level polic
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    Nothing: this base method always raises an error. Classes with asymptotic inference override it and return a numeric scalar p-value in \eqn{[0, 1]}.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -242,6 +254,9 @@ likelihood-based models. Explicit starts always override this object-level polic
       \item{\code{alpha}}{Significance level.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Nothing: this base method always raises an error. Classes with asymptotic inference override it and return a numeric vector of length 2, the lower and upper confidence bounds.
   }
 }
 
@@ -648,6 +663,9 @@ unless the policy names another optimizer for the class (for example
     \preformatted{Inference$get_optimization_alg()}
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A character string naming the optimizer, or \code{NULL} when none has been set.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -673,6 +691,9 @@ unless the policy names another optimizer for the class (for example
       \item{\code{seed}}{Integer seed for reproducibility.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Called for its side effect of storing \code{seed} on the object; the return value is not meaningful.
   }
 }
 

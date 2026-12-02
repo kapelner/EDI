@@ -80,6 +80,9 @@ loading from a file, defaults to \code{0.05} and is used for both.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}

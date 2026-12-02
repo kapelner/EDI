@@ -78,6 +78,12 @@ test_that("one constant arm only is unaffected: CI still comes from stats::wilco
 	des$add_all_subject_responses(y)
 	inf = InferenceAllSimpleWilcox$new(des, verbose = FALSE)
 	ref = stats::wilcox.test(y[w == 1], y[w == 0], conf.int = TRUE, exact = FALSE)
-	expect_equal(expect_no_warning(inf$compute_asymp_confidence_interval()), as.numeric(ref$conf.int))
+	# v1.0.7-TODO-218: the treated arm is tied, so the class inverts the rank-sum step
+	# function exactly; its bounds sit on the same jumps as stats' uniroot (tol 1e-4)
+	# roots, at pairwise differences, and bracket the HL estimate.
+	ci = expect_no_warning(inf$compute_asymp_confidence_interval())
+	expect_equal(ci, as.numeric(ref$conf.int), tolerance = 2e-4, scale = 1)
+	expect_true(all(ci %in% as.numeric(outer(y[w == 1], y[w == 0], "-"))))
+	expect_true(ci[1] <= inf$compute_estimate() && inf$compute_estimate() <= ci[2])
 	expect_null(inf$.__enclos_env__$private$cached_values$procedure_failure_reason$wald)
 })

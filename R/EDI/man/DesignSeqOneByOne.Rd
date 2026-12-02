@@ -184,6 +184,9 @@ the imputation forests once \code{t} has grown by this proportion since the last
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -203,6 +206,9 @@ the imputation forests once \code{t} has grown by this proportion since the last
       \item{\code{allow_new_cols}}{Allow new features in the new subject's covariates.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Called for its side effect of enrolling the subject and drawing its assignment; the return value is not meaningful.
   }
 }
 
@@ -280,6 +286,9 @@ the imputation forests once \code{t} has grown by this proportion since the last
     \if{html}{\out{<div class="r">}}
     \preformatted{DesignSeqOneByOne$print_current_subject_assignment()}
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{NULL}, invisibly; called to print the current subject's assignment.
   }
 }
 

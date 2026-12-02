@@ -109,6 +109,9 @@ top of the existing nonparametric bootstrap infrastructure.
     \preformatted{InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_pval_types()}
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A character vector of the \code{type} values \code{compute_bayesian_bootstrap_two_sided_pval()} accepts.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -121,6 +124,9 @@ top of the existing nonparametric bootstrap infrastructure.
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceBayesianBootstrap$get_supported_bayesian_bootstrap_ci_types()}
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A character vector of the \code{type} values \code{compute_bayesian_bootstrap_confidence_interval()} accepts.
   }
 }
 

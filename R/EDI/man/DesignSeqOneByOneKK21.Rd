@@ -145,9 +145,7 @@ Kapelner, A., and Krieger, A. M. (2014). "Matching on-the-fly: Sequential
 }
 \if{html}{\out{<details><summary>+ inherited public methods from DesignSeqOneByOneKK14</summary>
 <ul>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-get_cmh_se_w_mat'><code>DesignSeqOneByOneKK14$get_cmh_se_w_mat()</code></a></li>
   <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-get_matching_cluster_ids'><code>DesignSeqOneByOneKK14$get_matching_cluster_ids()</code></a></li>
-  <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-inject_cmh_se_w_mat'><code>DesignSeqOneByOneKK14$inject_cmh_se_w_mat()</code></a></li>
   <li><a href='../../EDI/html/DesignSeqOneByOneKK14.html#method-DesignSeqOneByOneKK14-is_a_kk_matching_capable'><code>DesignSeqOneByOneKK14$is_a_kk_matching_capable()</code></a></li>
 </ul>
 </details>

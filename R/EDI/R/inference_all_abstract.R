@@ -55,6 +55,7 @@ Inference = R6::R6Class("Inference",
 		#'   likelihood-based models. Explicit starts always override this object-level policy.
 		#'   \code{NULL} (default) consults the global cold-start dispatch policy.
 		#' @param seed Integer seed for reproducibility.
+		#' @template return-new
 		initialize = function(des_obj, verbose = FALSE, harden = TRUE, model_formula = NULL, smart_cold_start_default = NULL, seed = NULL){
 			if (is.null(smart_cold_start_default)) {
 				smart_cold_start_default = edi_cold_start_dispatch_policy(class(self)[1])
@@ -271,6 +272,7 @@ Inference = R6::R6Class("Inference",
 		#'   inference override this; inference objects that do not support exact methods
 		#'   throw an error.
 		#' @param ... Other arguments passed to the method.
+		#' @return Nothing: this base method always raises an error. Exact-inference classes override it and return a numeric scalar p-value in \eqn{[0, 1]}.
 		compute_exact_two_sided_pval_for_treatment_effect = function(...){
 			stop("Exact inference is only supported for exact inference classes.")
 		},
@@ -278,6 +280,7 @@ Inference = R6::R6Class("Inference",
 		#'   inference override this; inference objects that do not support exact methods
 		#'   throw an error.
 		#' @param ... Other arguments passed to the method.
+		#' @return Nothing: this base method always raises an error. Exact-inference classes override it and return a numeric vector of length 2, the lower and upper confidence bounds.
 		compute_exact_confidence_interval = function(...){
 			stop("Exact inference is only supported for exact inference classes.")
 		},
@@ -285,6 +288,7 @@ Inference = R6::R6Class("Inference",
 		#'   asymptotic inference override this; inference objects that do not support
 		#'   asymptotic methods throw an error.
 		#' @param delta Null treatment effect.
+		#' @return Nothing: this base method always raises an error. Classes with asymptotic inference override it and return a numeric scalar p-value in \eqn{[0, 1]}.
 		compute_asymp_two_sided_pval = function(delta = 0){
 			stop("Asymptotic inference is not implemented for this inference class.")
 		},
@@ -292,6 +296,7 @@ Inference = R6::R6Class("Inference",
 		#'   asymptotic inference override this; inference objects that do not support
 		#'   asymptotic methods throw an error.
 		#' @param alpha Significance level.
+		#' @return Nothing: this base method always raises an error. Classes with asymptotic inference override it and return a numeric vector of length 2, the lower and upper confidence bounds.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			stop("Asymptotic inference is not implemented for this inference class.")
 		},
@@ -584,6 +589,7 @@ Inference = R6::R6Class("Inference",
 			invisible(self)
 		},
 		#' @description Return the optimizer used by likelihood-based inference implementations.
+		#' @return A character string naming the optimizer, or \code{NULL} when none has been set.
 		get_optimization_alg = function(){
 			private$optimization_alg
 		},
@@ -596,6 +602,7 @@ Inference = R6::R6Class("Inference",
 		#'   permutation-cache key. Without any seed the draws come from the global RNG
 		#'   stream at the first call and are then cached on the design.
 		#' @param seed Integer seed for reproducibility.
+		#' @return Called for its side effect of storing \code{seed} on the object; the return value is not meaningful.
 		set_seed = function(seed) { private$seed = seed },
 		#' @description Drop the design-level cache of randomization permutations
 		#'   (shared by every inference object built on this design), so the next
@@ -1497,6 +1504,10 @@ Inference = R6::R6Class("Inference",
 			edi_warn_covariate_dropped_once(self, private, col_names[sort(dropped_idx)], cls$reason, cls$diverged)
 		},
 		fit_with_hardened_qr_column_dropping = function(X_full, fit_fun, fit_ok, required_cols = 1L, implicit_intercept = FALSE){
+			# Returns list(fit, X, keep, fit_accepted). `fit_accepted` is fit_ok's verdict
+			# on the returned fit (TRUE / FALSE); it is absent only on the zero-column path,
+			# where fit_ok is not consulted. A FALSE fit still comes back (the caller
+			# decides), as it always has (v1.0.7-TODO-222).
 			fit_error = function(e) {
 				if (is_edi_control_condition(e)) stop(e)
 				NULL
@@ -1565,6 +1576,7 @@ Inference = R6::R6Class("Inference",
 					keep = keep_all
 				)
 				if (isTRUE(fit_ok(fast_attempt$fit, fast_attempt$X, fast_attempt$keep))) {
+					fast_attempt$fit_accepted = TRUE
 					return(fast_attempt)
 				}
 			}
@@ -1580,7 +1592,18 @@ Inference = R6::R6Class("Inference",
 				)
 			}
 			if (!private$harden || ncol(X_mat) <= length(required_cols)){
-				return(attempt_fit(seq_len(ncol(X_mat))))
+				# v1.0.7-TODO-222: no column can be dropped here, so the fit is returned
+				# as is, but fit_ok still judges it and the verdict is reported as
+				# `fit_accepted`, as on every other path. A caller whose fit_ok carries a
+				# bound its own post-fit check lacks (e.g. |beta_T| <= 10) can then refuse
+				# a treatment-only fit the same way it refuses a covariate fit whose every
+				# column subset failed. An error inside fit_ok counts as not accepted.
+				only_attempt = attempt_fit(seq_len(ncol(X_mat)))
+				only_attempt$fit_accepted = tryCatch(
+					isTRUE(fit_ok(only_attempt$fit, only_attempt$X, only_attempt$keep)),
+					error = function(e) { if (is_edi_control_condition(e)) stop(e); FALSE }
+				)
+				return(only_attempt)
 			}
 			# Threshold models (ordinal cumulative-link / continuation-ratio / stereotype) have no
 			# intercept column in X but an implicit one per stage: a set of columns that sums to a
@@ -1628,8 +1651,10 @@ Inference = R6::R6Class("Inference",
 			best_attempt = attempt_fit(keep)
 			rank_attempt = best_attempt
 			if (isTRUE(fit_ok(best_attempt$fit, best_attempt$X, best_attempt$keep))){
+				best_attempt$fit_accepted = TRUE
 				return(best_attempt)
 			}
+			best_attempt$fit_accepted = FALSE
 			if (!length(removable)){
 				return(best_attempt)
 			}
@@ -1642,10 +1667,14 @@ Inference = R6::R6Class("Inference",
 					# changes the model; say so (once per object, silent inside
 					# resampling, no numeric change). Collinear drops stay silent.
 					if (is.function(private$warn_hardened_column_drop)) private$warn_hardened_column_drop(X_mat, rank_attempt, setdiff(keep, keep_try))
+					attempt$fit_accepted = TRUE
 					return(attempt)
 				}
+				attempt$fit_accepted = FALSE
 				best_attempt = attempt
 			}
+			# Every subset failed fit_ok: the last attempt comes back, flagged
+			# `fit_accepted = FALSE` (v1.0.7-TODO-222).
 			best_attempt
 		}
 	)

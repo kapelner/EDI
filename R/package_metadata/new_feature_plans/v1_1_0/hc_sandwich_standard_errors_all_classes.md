@@ -1,0 +1,245 @@
+# HC0–HC5 Sandwich Standard Errors for Every Applicable Inference Class
+
+> **Release:** v1.1.0-TODO-294 (`../../future_release_plans/release_v1_1_0.md`). Added 2026-12-01 (agent, owner
+> request).
+>
+> **Supersedes:** `heteroskedasticity_robust_standard_errors.md` (v1.1.0-TODO-17b: HC0–HC3 on `InferenceContinOLS` and
+> `InferenceIncidRiskDiff` only). Its five TODOs are this plan's TODO-1 to TODO-3 and TODO-9; that file stays as the
+> record.
+>
+> **Unblocks:** `studentized_randomization_test_weak_null.md` (v1.1.0-TODO-289) §2c "Yes after an SE fix": about 30
+> classes get the studentized randomization default only once they have a robust SE
+> (DECISION-v1.1.0-TODO-289 / -289b). The §2c simulation showed that studentizing with a model-based SE leaves the
+> weak-null size at 0.11–0.37 (α = 0.05), and that HC0 itself runs slightly over (0.09–0.105) with 24 treated subjects
+> and heavy tails.
+>
+> **Owner decision pending:** [DECISION-v1.1.0-TODO-294](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294)
+> (default `se_type`: keep each class's current SE, or switch to HC2 / HC1?).
+
+## Why
+
+As of 2026-12-01 (SE audit, studentized plan §2c):
+
+- No class lets the user choose the treatment SE. Robust SEs exist only where a class hard-wires one:
+  - **HC2:** `InferenceContinLin` and the KK OLS fits (`robust_post_fit_speedups.cpp`);
+  - **HC0:** `InferenceIncidRiskDiff`, `InferenceIncidModifiedPoisson`, `InferenceCountRobustPoisson`, the
+    G-computation classes, and the GEE / cluster-sandwich KK classes;
+  - **HC1:** only as an n/(n−k) factor inside the zero-augmented Poisson robust score and LR tests, not as a Wald SE.
+- HC3, HC4, HC4m and HC5 are not implemented anywhere.
+- Every other class reports a model-based SE, including `InferenceContinOLS` (homoskedastic σ²(XᵀX)⁻¹), all the GLMs,
+  beta regression and the ordinal models. `InferenceCountZeroInflatedNegBin` attempts a sandwich, but it handles only
+  Poisson scores and silently falls back to the model vcov.
+
+Robust SEs are the default reporting standard in economics and political-science RCTs (HC1 in Stata, HC2 in
+`estimatr`). They are also the precondition for the studentized randomization default.
+
+## The estimators
+
+All have the form V̂ = B · M · B, with bread B and meat M = Σᵢ ωᵢ sᵢ sᵢᵀ, where sᵢ is unit i's score contribution.
+For OLS, B = (XᵀX)⁻¹, sᵢ = xᵢ eᵢ, hᵢᵢ is the leverage, n the sample size and p the number of coefficients.
+`sandwich::vcovHC` implements every one of these types, so it is the parity reference.
+
+| Type | ωᵢ (multiplier on eᵢ²) | Reference |
+|---|---|---|
+| HC0 | 1 | White 1980 |
+| HC1 | n / (n − p) | Hinkley 1977; MacKinnon & White 1985 |
+| HC2 | 1 / (1 − hᵢᵢ) | MacKinnon & White 1985 |
+| HC3 | 1 / (1 − hᵢᵢ)² | MacKinnon & White 1985 (≈ jackknife) |
+| HC4 | 1 / (1 − hᵢᵢ)^δᵢ, δᵢ = min(4, n hᵢᵢ / p) | Cribari-Neto 2004 |
+| HC4m | 1 / (1 − hᵢᵢ)^δᵢ, δᵢ = min(1, n hᵢᵢ / p) + min(1.5, n hᵢᵢ / p) | Cribari-Neto & da Silva 2011 |
+| HC5 | 1 / √((1 − hᵢᵢ)^αᵢ), αᵢ = min(n hᵢᵢ / p, max(4, k n h_max / p)), k = 0.7 | Cribari-Neto, Souza & Vasconcellos 2007 |
+
+Verify each formula against `sandwich:::meatHC` before coding (TODO-1); the parity tests pin them.
+
+**GLMs.** The same ladder applies, using the working residuals, the IRLS weights W and the leverage of the weighted
+hat matrix H = W^½ X (XᵀWX)⁻¹ XᵀW^½. This is what `sandwich::vcovHC.glm` does. For NB, θ is held at its estimate (the
+`sandwich` convention); the docs say so.
+
+**Cluster designs (KK pairs, cluster-randomized designs).**
+- Use the cluster analogues on the cluster score sums: CR0, CR1 (G/(G − 1) · (n − 1)/(n − p)), CR2 (Bell–McCaffrey)
+  and CR3 (≈ cluster jackknife; Mancl–DeRouen for GEE). `InferenceContinOLS` / `InferenceContinLin` already use CR2
+  on cluster designs (`cluster_robust_cr2_variance()` in `R/helper_robust_sandwich.R`).
+- **CR2 and CR3 need each cluster's full leverage block, not the hat diagonal.** For cluster g, take
+  H_gg = X_g B X_gᵀ (for a GLM, W_g^½ X_g (XᵀWX)⁻¹ X_gᵀ W_g^½), an n_g × n_g block that includes the off-diagonal
+  h_ij within the cluster. Then adjust the cluster residual vector: CR2 uses ẽ_g = (I − H_gg)^(−½) e_g and CR3 uses
+  ẽ_g = (I − H_gg)⁻¹ e_g. The meat is Σ_g X_gᵀ ẽ_g ẽ_gᵀ X_g (for a GLM, X_g and e_g are the
+  W^½-weighted design rows and working residuals, matching `clubSandwich`). The diagonal alone gives HC2/HC3 on clustered data, which is a different
+  (and wrong) estimator. CR0 and CR1 need no leverage at all.
+  - Cost: one symmetric eigendecomposition of an n_g × n_g block per cluster. For KK designs that is a 2 × 2 block
+    per pair and 1 × 1 per reservoir singleton; for cluster-randomized designs n_g can be large, so the bound is
+    O(Σ n_g³) and must be documented.
+  - Singular I − H_gg: this happens whenever the model has a cluster-level fixed effect (pair dummies, a covariate
+    constant within a pair), because H_gg then has an eigenvalue of 1. Follow Bell & McCaffrey, `clubSandwich` and
+    the existing `cluster_robust_cr2_variance()`: use the Moore–Penrose inverse (square root), dropping eigenvalues
+    below 1e-10 relative. Return NA (`"leverage_one"`) only when the whole block is zero, i.e. the cluster
+    contributes no information. Parity test 1 pins this against `clubSandwich::vcovCR`.
+- HC4, HC4m and HC5 have no standard cluster version (their weights are per-unit functions of hᵢᵢ, with no agreed
+  block analogue). On cluster designs they are refused with a reason.
+
+**Leverage of 1.** If any hᵢᵢ = 1, HC2 to HC5 are undefined for that unit. Return NA with the classed reason
+`"leverage_one"`, mirroring the existing NA-warning contract (DECISION-v1.0.7-TODO-182); never divide by zero.
+
+## Which classes get which types
+
+The tier depends on whether a hat matrix is defined. **In the registry since 2026-12-01:**
+`EDI_INFERENCE_ROBUST_SE_PROPERTIES` in `R/EDI/R/inference_class_registry.R` records, for every concrete class (106,
+including the legacy IVWC and internal custom classes):
+- `robust_se_current`: the SE it reports today;
+- `hc_types_supported`: the HC types it can report today, at most the one hard-wired type;
+- `hc_types_applicable` and `cr_types_applicable`: what this plan will offer;
+- `hc_note`: why.
+
+The registry is the source of truth; this table summarizes it.
+`R/EDI/tests/testthat/test-inference-robust-se-properties-registry.R` pins coverage and the vocabularies, and checks
+the recorded current SE live for OLS (classical), the risk difference (HC0) and Poisson (classical). When a class
+gains `se_type`, update its `hc_types_supported` in the same change.
+
+| Tier | Types offered | Classes |
+|---|---|---|
+| **1. Linear (exact hat matrix)** | HC0–HC5; CR0–CR3 on cluster designs | `InferenceContinOLS`, `InferenceContinLin`, `InferenceIncidRiskDiff` (LPM), `InferenceAllSimpleAverageDiff` and `InferenceAllSimpleMeanDiffPooledVar` (OLS on w alone: HC0 is the unpooled variance with n denominators, HC2 is exactly the Neyman variance, "classical" is the pooled one), `InferenceContinKKOLSOneLik` (+ its legacy IVWC sibling) |
+| **2. GLM (weighted hat matrix)** | HC0–HC5; CR0–CR3 on cluster designs | `InferenceIncidLogRegr`, `InferenceIncidProbitRegr`, `InferenceIncidLogBinomial`, `InferenceIncidModifiedPoisson`, `InferenceIncidBinomialIdentityRiskDiff`, `InferenceCountPoisson`, `InferenceCountQuasiPoisson`, `InferenceCountRobustPoisson`, `InferenceCountNegBin`, `InferencePropFractionalLogit`; and through the delta method on their working fit: `InferenceIncidGCompRiskDiff`, `InferenceIncidGCompRiskRatio`, `InferencePropGCompMeanDiff` |
+| **3. Likelihood / M-estimator without a hat matrix** | HC0, HC1 (the meat on per-unit scores, × n/(n − p) for HC1); CR0, CR1 on cluster designs. HC2–HC5 refused | `InferencePropBetaRegr`, `InferencePropZeroOneInflatedBetaRegr`, `InferenceCountHurdlePoisson`, `InferenceCountHurdleNegBin`, `InferenceCountZeroInflatedPoisson`, `InferenceCountZeroInflatedNegBin` (fixes its silent Poisson-only fallback), the 8 non-KK ordinal regressions (`PropOdds`, `PartialProportionalOdds`, `AdjCatLogit`, `ContRatio`, `Cloglog`, `Cauchit`, `OrderedProbit`, `StereotypeLogit`), `InferenceOrdinalGCompMeanDiff` (delta method), `InferenceContinRobustRegr` (M-estimator sandwich), `InferenceSurvivalWeibullRegr`, `InferenceSurvivalCoxPHRegr` and `InferenceSurvivalStratCoxPHRegr` (Lin–Wei robust = HC0 type) |
+| **4. Cluster-level only (pair / stratum scores)** | CR0–CR3 where a GLM hat is defined, otherwise CR0, CR1 | `InferenceIncidKKGEE`, `InferencePropKKGEE`, `InferenceCountPoissonKKGEE`, `InferenceOrdinalKKGEE` (CR0 today), `InferenceIncidKKModifiedPoisson`, `InferenceIncidKKGCompRiskDiff`, `InferenceIncidKKGCompRiskRatio`, `InferenceIncidKKCondLogitOneLik`, `InferenceCountKKCondPoissonOneLik`, `InferenceCountKKHurdlePoissonOneLik`, `InferenceContinKKRobustRegrOneLik`, `InferenceSurvivalKKWeibullMarginal`; **random-effects OneLik fits (added 2026-12-02, TODO-11):** `InferenceContinKKGLMM` (CR0–CR3: the LMM has a GLS hat matrix), `InferenceIncidKKCondLogitGLMMOneLik`, `InferenceCountKKGLMM`, `InferencePropKKGLMM`, `InferenceOrdinalKKGLMM`, the 4 `InferenceOrdinalKKCLMM*`, both `InferenceSurvivalGLMMWeibullFrailty*OneLik` (CR0/CR1); **quantile regression on cluster designs (TODO-12):** `InferenceContinKKQuantileRegrOneLik`, `InferencePropKKQuantileRegrOneLik`, and `InferenceContinQuantileRegr` / `InferencePropQuantileRegr` on cluster designs (CR0/CR1, Parente & Santos Silva 2016; their HC axis stays `nid` / `ker` / `iid`) |
+| **Check (TODO-1)** | decide per class | `InferenceSurvivalDepCensTransformRegr`, `InferenceSurvivalKKLWACoxPHOneLik`, `InferenceSurvivalKKStratCoxPHOneLik`, `InferenceOrdinalKKCondAdjCatLogitRegr` (stacked rows of one subject are correlated: needs a subject-cluster CR, not HC) |
+| **Not applicable** | none; `se_type` refused | HC types for random-effects models and quantile regression (their cluster types are in tier 4 since 2026-12-02; quantile regression keeps its own `nid` / `ker` / `iid` axis for unit-level SEs); rank / nonparametric / design-based SEs (`AllSimpleWilcox`, `OrdinalRidit`, `OrdinalJonckheereTerpstraTest`, `OrdinalPairedSignTest`, `SurvivalLogRank`, `SurvivalGehanWilcox`, `SurvivalKMDiff`, `SurvivalRestrictedMeanDiff`, `IncidCMH`, `IncidExtendedRobins`, `BaiAdjustedTKK14/21`); closed-form 2×2 intervals (`IncidWald`, `IncidNewcombeRiskDiff`, `IncidMiettinenNurminenRiskDiff`, `IncidKKNewcombeRiskDiff`); exact tests (`IncidExactFisher`, `IncidExactZhang`, `IncidExactBinomial`) |
+
+**Consequence for the studentized randomization test (v1.1.0-TODO-289, §2d of
+`studentized_randomization_test_weak_null.md`, 2026-12-02).** Studentizing needs a robust SE, so "Not applicable" here
+means:
+- `IncidKKNewcombeRiskDiff` studentizes with the paired risk-difference variance (that plan's TODO-7f), not an HC/CR
+  type;
+- `IncidNewcombeRiskDiff` studentizes with `IncidWald`'s unpooled SE there (that plan's TODO-7e), not here;
+- the rank, design-based and quantile classes use their own robust SE (Brunner–Munzel, stratified Neyman, `nid`).
+The 16 tier-3 classes that get only HC0/HC1 switch to the studentized default only after that plan's TODO-7d HC1
+size check. **Corrected 2026-12-02:** the 9 KK random-effects classes and the two KK quantile classes were first
+listed here as keeping the raw estimate; they are tier 4 (TODO-11, TODO-12), so every KK class has a pair-aware
+robust SE and waits only on that plan's §2b.
+
+**Why the random-effects fits get a cluster sandwich.** A OneLik GLMM / CLMM / frailty fit integrates each cluster's
+random effect out separately (Laplace or adaptive quadrature), so the marginal log-likelihood is a sum over clusters
+(KK pairs, reservoir subjects as singletons) and each cluster has its own score U_g(θ̂). The cluster sandwich
+B · Σ_g U_g U_gᵀ · B, with B the inverse observed information over all parameters (fixed effects and variance
+components), is consistent whether or not the random-effect distribution is right, as for GEE. This is what
+`merDeriv::estfun.glmerMod` + `sandwich` computes for `lme4` fits (Wang & Merkle 2018). The treatment coefficient
+stays cluster-specific (conditional), so the studentized test controls the projection null. When the variance
+component is estimated at its boundary (σ_b = 0), drop its score row and column; the fit is then the GLM and the
+sandwich reduces to CR0/CR1 on that GLM.
+
+## Design
+
+1. **API.** `initialize(..., se_type = NULL)` on every tier 1–4 class.
+   - `NULL` means the class's current SE, so numbers are unchanged until DECISION-v1.1.0-TODO-294 is ruled.
+   - Accepted values: `"classical"` (model-based), `"HC0"`, `"HC1"`, `"HC2"`, `"HC3"`, `"HC4"`, `"HC4m"`, `"HC5"`
+     and, on cluster designs, `"CR0"` to `"CR3"`.
+   - A type the class's tier does not support errors with the tier's reason, not a silent fallback.
+   - `get_se_type()` reports the type in force, and the result/print method shows it.
+2. **One engine.** Write a C++ kernel `hc_meat_cpp(scores, resid, Xw, bread, type, cluster_ids)`. It returns the meat
+   and, for the HC types, the per-unit ω; the bread stays per family.
+   - Inputs: `scores` (n × p), the residuals `resid`, the (weighted) design `Xw` (X for OLS, W^½X for a GLM) and the
+     family's `bread`. From `Xw` and `bread` the kernel forms what each type needs itself: the diagonal hᵢᵢ for
+     HC2–HC5 / HC4m, and the per-cluster blocks H_gg for CR2 / CR3 (see "Cluster designs" above). It never takes a
+     precomputed diagonal, so it can't be called with only `h` for a CR2/CR3 request.
+   - HC0, HC1, CR0 and CR1 skip the leverage computation entirely.
+   - CR2's Bell–McCaffrey df (TODO-8) needs the same per-cluster (I − H_gg)^(−½) matrices; the kernel can return them
+     on request, so the df code doesn't recompute them.
+   - Tier 3 likelihoods have no hat matrix: they pass `Xw = NULL`, and any type needing leverage is refused there
+     (consistent with tier 3 = HC0/HC1 only).
+   - Extend `robust_post_fit_speedups.cpp`, which already computes the hat diagonal for HC2 (tier 1).
+   - Add a weighted-hat helper for `edi_glm` fits (tier 2).
+   - Add per-unit score extraction for the tier 3 likelihoods; most already have analytic scores for the score tests.
+   - Compile only touched files with `EDI_UNITY=0`, per CLAUDE.md.
+3. **Everything downstream uses it.** The Wald CI and p-value, the studentized bootstrap and randomization-bootstrap
+   pivots, and the studentized randomization statistic (v1.1.0-TODO-289) all read the SE of the `se_type` in force.
+   For the randomization statistic, the default resolution follows DECISION-v1.1.0-TODO-294.
+4. **Degrees of freedom.** Tier 1 keeps the t(n − p) reference.
+   - An optional `df_type = "bell_mccaffrey"` gives HC2 / CR2 with the Bell–McCaffrey df (Imbens & Kolesár 2016),
+     the best-studied small-sample fix for one coefficient (TODO-8).
+   - Tiers 2–4 use the normal reference, as today.
+5. **Likelihood-based tests are unchanged.** LR, score and gradient tests keep their own variance contract. The
+   existing zero-augmented `set_likelihood_test_variance("robust")` stays separate and is documented as such.
+
+## Tests (each ships with its TODO)
+
+1. **Parity:** for every tier 1–2 class and every type, the SE matches `sandwich::vcovHC(fit, type = …)` on the
+   equivalent `lm` / `glm` / `glm.nb` fit to 1e-8 relative. Cluster types match `sandwich::vcovCL` (CR0/CR1) and
+   `clubSandwich::vcovCR` (CR2/CR3), where installed, including a design whose I − H_gg is singular (a pair-level
+   covariate) and one with unequal cluster sizes. A check that CR2 ≠ HC2 on paired data guards against the engine
+   being fed only the diagonal. Tier 3 HC0 matches `sandwich::sandwich()` on `betareg`, `polr`,
+   `pscl::hurdle` / `zeroinfl` and `survreg`; HC1 matches HC0 × n/(n − p).
+2. **No-op:** `se_type = NULL` reproduces the current golden SEs, CIs and p-values for every class.
+   `InferenceContinLin` and the KK OLS classes are unchanged after the engine extraction.
+3. **Refusal:** each unsupported type errors with its tier reason. HC4/HC4m/HC5 on cluster designs refuse.
+   `leverage_one` gives NA plus the warning.
+4. **ZINB:** the new tier 3 sandwich differs from the model vcov on overdispersed data (the silent fallback is gone).
+5. **Size:** rerun the studentized plan's harness (`R/package_tests/studentized_rand_weak_null_prototype/`) with HC0,
+   HC2 and HC3 on the count and proportion spread cells at n_T = 24. Expected: HC2/HC3 at or below 0.05 + MC error,
+   where HC0 was 0.09–0.105. Tier 3 classes (HC0/HC1 only) run HC1 at n_T = 24 and 48: this is the studentized
+   plan's TODO-7d gate.
+6. **Python parity** for the classes exposed there.
+
+## TODOs
+
+- [ ] TODO-1: Verify the HC4/HC4m/HC5 formulas against `sandwich`, and settle the four "Check" classes (the
+  registry fields exist since 2026-12-01; their notes say "Check in v1.1.0-TODO-294 TODO-1").
+- [ ] TODO-2: Tier 1: the `hc_meat_cpp` engine, extracted from the Lin/KK OLS HC2 code without changing behaviour
+  (golden test). `se_type` on OLS, LPM / risk difference and the two simple mean-difference classes. Tests 1–3.
+  (Absorbs the old plan's TODO-1 to TODO-3.)
+- [ ] TODO-3: Cluster types CR0–CR3 for tier 1, built on per-cluster leverage blocks H_gg (not the diagonal).
+  Generalize `cluster_robust_cr2_variance()` (OLS / Lin), which already does the block eigendecomposition and the
+  pseudo-inverse, into the engine; golden test that OLS / Lin CR2 SEs and df are unchanged. Add a parity case with a
+  pair-level covariate (singular I − H_gg) against `clubSandwich::vcovCR`. Old plan's TODO-4 (KK OLS pass-through)
+  lands here.
+- [ ] TODO-4: Tier 2: weighted-hat leverage for `edi_glm`, `se_type` on the ten GLM classes, delta-method propagation
+  into the three G-computation classes. Tests 1–3.
+- [ ] TODO-5: Tier 3: per-unit scores and HC0/HC1 for beta, ZOIB, hurdle, ZI (including the ZINB fix), the 8 ordinal
+  models, ordinal G-computation, robust regression, Weibull and Cox. Tests 1, 3, 4.
+- [ ] TODO-6: Tier 4: CR0–CR3 / CR0–CR1 for the KK GEE, marginal, G-computation, conditional and robust-regression
+  classes. CR2/CR3 only where the class can supply the weighted design W^½X and its bread to form the H_gg blocks;
+  the rest get CR0/CR1.
+- [ ] TODO-7: Wire `se_type` into the studentized bootstrap, randomization-bootstrap and randomization statistics.
+  Test 5. Then update `studentized_randomization_test_weak_null.md` §2c, moving each class from "Yes after an SE fix"
+  to "Yes".
+- [ ] TODO-8 (optional): `df_type = "bell_mccaffrey"` for HC2 / CR2 on tier 1.
+- [ ] TODO-9: Docs. Roxygen for `se_type` on every class, with its tier and the refused types. A short "Which robust
+  SE?" section in the inference vignette: HC1 is Stata's default; HC2 is unbiased under homoskedasticity and equals
+  the Neyman variance; HC3 is conservative at small n; HC4/HC4m/HC5 are for high-leverage designs. NEWS entry. Python
+  parity.
+- [ ] TODO-10: Apply the owner's ruling on the default `se_type` (DECISION-v1.1.0-TODO-294).
+- [ ] TODO-11 (added 2026-12-02): Tier 4 random-effects fits. Per-cluster scores of the marginal likelihood for
+  `InferenceContinKKGLMM`, `InferenceIncidKKCondLogitGLMMOneLik`, `InferenceCountKKGLMM`, `InferencePropKKGLMM`,
+  `InferenceOrdinalKKGLMM`, the 4 `InferenceOrdinalKKCLMM*` and both `InferenceSurvivalGLMMWeibullFrailty*OneLik`;
+  CR0/CR1 (CR0–CR3 for the LMM via its GLS hat matrix). Handle the boundary variance component as above. Parity:
+  `merDeriv` + `sandwich` on the `lme4` equivalent, and `clubSandwich::vcovCR` for the LMM.
+- [ ] TODO-12 (added 2026-12-02): Cluster-robust quantile-regression SE (Parente & Santos Silva 2016: cluster-summed
+  subgradient scores, kernel-density bread) as CR0/CR1 for `InferenceContinKKQuantileRegrOneLik`,
+  `InferencePropKKQuantileRegrOneLik`, and the non-KK quantile classes on cluster designs. Parity: `quantreg`'s
+  cluster bootstrap (`boot.rq` with `cluster =`) within MC error. Hagemann's (2017) wild gradient bootstrap is the
+  small-G alternative, kept for later.
+
+## References
+
+- White, H. (1980). A heteroskedasticity-consistent covariance matrix estimator and a direct test for
+  heteroskedasticity. *Econometrica* 48(4), 817–838.
+- MacKinnon, J. G. and White, H. (1985). Some heteroskedasticity-consistent covariance matrix estimators with improved
+  finite sample properties. *Journal of Econometrics* 29(3), 305–325.
+- Long, J. S. and Ervin, L. H. (2000). Using heteroscedasticity consistent standard errors in the linear regression
+  model. *The American Statistician* 54(3), 217–224.
+- Cribari-Neto, F. (2004). Asymptotic inference under heteroskedasticity of unknown form. *Computational Statistics &
+  Data Analysis* 45(2), 215–233.
+- Cribari-Neto, F., Souza, T. C. and Vasconcellos, K. L. P. (2007). Inference under heteroskedasticity and leveraged
+  data. *Communications in Statistics — Theory and Methods* 36(10), 1877–1888.
+- Cribari-Neto, F. and da Silva, W. B. (2011). A new heteroskedasticity-consistent covariance matrix estimator for the
+  linear regression model. *AStA Advances in Statistical Analysis* 95(2), 129–146.
+- Bell, R. M. and McCaffrey, D. F. (2002). Bias reduction in standard errors for linear regression with multi-stage
+  samples. *Survey Methodology* 28(2), 169–181.
+- Imbens, G. W. and Kolesár, M. (2016). Robust standard errors in small samples: some practical advice. *Review of
+  Economics and Statistics* 98(4), 701–712.
+- Zeileis, A. (2004). Econometric computing with HC and HAC covariance matrix estimators. *Journal of Statistical
+  Software* 11(10). (The `sandwich` package: the parity reference.)
+- Lin, D. Y. and Wei, L. J. (1989). The robust inference for the Cox proportional hazards model. *JASA* 84(408),
+  1074–1078.
+- Wang, T. and Merkle, E. C. (2018). merDeriv: derivative computations for linear mixed effects models with
+  application to robust standard errors. *Journal of Statistical Software, Code Snippets* 87(1).
+- Parente, P. M. D. C. and Santos Silva, J. M. C. (2016). Quantile regression with clustered data. *Journal of
+  Econometric Methods* 5(1), 1–15.
+- Hagemann, A. (2017). Cluster-robust bootstrap inference in quantile regression models. *JASA* 112(517), 446–456.

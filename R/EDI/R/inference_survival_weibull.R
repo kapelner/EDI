@@ -96,6 +96,7 @@ SurvivalWeibullLikelihoodSource = list(
 		#'   class). \code{NULL} (the default) uses the optimization dispatch policy
 		#'   (\code{\link{get_optimization_dispatch_policy}}), which gives \code{"lbfgs"}.
 		#'   Can be changed later with \code{$set_optimization_alg()}.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "survival")

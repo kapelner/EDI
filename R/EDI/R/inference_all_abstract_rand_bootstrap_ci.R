@@ -35,6 +35,7 @@ InferenceRandBootstrapCI = R6::R6Class("InferenceRandBootstrapCI",
 		# get_supported_rand_bootstrap_pval_types() for the p-value side.
 		#' @description Returns the \code{type} values
 		#'   \code{compute_rand_bootstrap_confidence_interval()} accepts.
+		#' @return A character vector of the \code{type} values \code{compute_rand_bootstrap_confidence_interval()} accepts for this object (\code{"smoothed"} is dropped where smoothing is unsupported).
 		get_supported_rand_bootstrap_ci_types = function(){
 			types = private$rand_bootstrap_ci_types
 			incidence_ci_blocked = identical(private$des_obj_priv_int$response_type, "incidence") &&

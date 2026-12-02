@@ -60,6 +60,7 @@ InferenceIncidKKModifiedPoisson = R6::R6Class("InferenceIncidKKModifiedPoisson",
 		#' @param verbose Whether to print progress messages. Default \code{FALSE}.
 		#' @param smart_cold_start_default Whether to use smart cold start values by default for the model fit. \code{NULL}
 		#'   (default) consults the global cold-start dispatch policy.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
 			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
 		},

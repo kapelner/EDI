@@ -134,6 +134,7 @@ KKQuantileRegrIVWCSource = list(
 		#' @param verbose                 A flag indicating whether messages should be displayed.
 		#'   Default is \code{FALSE}.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, tau = 0.5, transform_y_fn = identity,  verbose = FALSE, smart_cold_start_default = NULL){
 			.init_kk_quantile_regr_ivwc(self, private, super, des_obj, model_formula, tau, transform_y_fn, verbose, smart_cold_start_default)
 		},

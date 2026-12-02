@@ -1,0 +1,87 @@
+library(testthat)
+library(EDI)
+
+# v1.0.7-TODO-221: InferenceIncidModifiedPoisson and InferencePropFractionalLogit are Wald-only
+# (get_supported_testing_types() is "wald") but compose the likelihood-test component. Their
+# public compute_score_* / compute_lik_ratio_* / compute_gradient_* methods computed anyway
+# (ModifiedPoisson: tests of the Poisson working model with its model-based variance, not the
+# sandwich variance the class reports; FractionalLogit: an NA p-value next to a "score" CI equal
+# to the Wald one), and InferenceSuite$run_all_inference() reported those rows. Direct calls now
+# return NA with an edi_unsupported_procedure warning, and the suite plans no such task.
+
+wald_only_design <- function(response_type, n = 50L, seed = 1L) {
+	set.seed(seed)
+	des <- DesignFixedBernoulli$new(n = n, response_type = response_type, verbose = FALSE)
+	X <- data.frame(x1 = rnorm(n), x2 = rnorm(n))
+	des$add_all_subjects_to_experiment(X)
+	des$assign_w_to_all_subjects()
+	w <- des$get_w()
+	y <- if (identical(response_type, "incidence")) rbinom(n, 1, plogis(-0.3 + 0.6 * w + 0.4 * X$x1)) else
+		pmin(pmax(rbeta(n, 2 + w, 3), 0.01), 0.99)
+	des$add_all_subject_responses(y)
+	des
+}
+
+wald_only_cases <- list(
+	list(cls = "InferenceIncidModifiedPoisson", response_type = "incidence", control = "InferenceIncidLogRegr"),
+	list(cls = "InferencePropFractionalLogit", response_type = "proportion", control = "InferencePropBetaRegr")
+)
+
+test_that("direct score / lik_ratio / gradient calls on a Wald-only class return NA with edi_unsupported_procedure", {
+	for (case in wald_only_cases) {
+		des <- wald_only_design(case$response_type)
+		inf <- get(case$cls)$new(des, verbose = FALSE)
+		expect_identical(inf$get_supported_testing_types(), "wald", info = case$cls)
+		expect_true(is.finite(inf$compute_asymp_two_sided_pval()), info = case$cls)
+		for (tt in c("score", "lik_ratio", "gradient")) {
+			pv <- NULL
+			expect_warning(pv <- inf[[paste0("compute_", tt, "_two_sided_pval")]](), class = "edi_unsupported_procedure")
+			expect_identical(pv, NA_real_, info = paste(case$cls, tt))
+			ci <- NULL
+			expect_warning(ci <- inf[[paste0("compute_", tt, "_confidence_interval")]](), class = "edi_unsupported_procedure")
+			expect_true(length(ci) == 2L && all(is.na(ci)), info = paste(case$cls, tt))
+		}
+		# The fit is untouched: the Wald results are what they were.
+		expect_true(is.finite(inf$compute_estimate()), info = case$cls)
+		expect_true(all(is.finite(inf$compute_asymp_confidence_interval())), info = case$cls)
+	}
+})
+
+test_that("a class that supports the likelihood tests still computes them directly", {
+	des <- wald_only_design("incidence")
+	inf <- InferenceIncidLogRegr$new(des, verbose = FALSE)
+	expect_no_warning(p <- inf$compute_score_two_sided_pval())
+	expect_true(is.finite(p))
+})
+
+test_that("run_all_inference() plans no score / lik_ratio / gradient row for a Wald-only class", {
+	for (case in wald_only_cases) {
+		des <- wald_only_design(case$response_type)
+		tasks <- EDI:::run_all_inference_build_tasks(c(case$cls, case$control), list(~ .),
+			c("wald", "score", "lik_ratio", "gradient"), des_obj = des)
+		methods_of <- function(cls) vapply(Filter(function(t) identical(t$cls_name, cls), tasks), `[[`, "", "method")
+		expect_setequal(methods_of(case$cls), "wald")
+		expect_setequal(methods_of(case$control), c("wald", "score", "lik_ratio", "gradient"))
+
+		res <- suppressMessages(utils::capture.output(out <- InferenceSuite$new(des)$run_all_inference(
+			screen = TRUE, plots = FALSE, classes = c(case$cls, case$control),
+			methods = c("wald", "score", "lik_ratio", "gradient"), compute_conf_intervals = TRUE,
+			output_dir = tempdir())))
+		tab <- out$results_table
+		expect_identical(tab$method[tab$inference_class == case$cls], "wald", info = case$cls)
+		expect_setequal(tab$method[tab$inference_class == case$control], c("wald", "score", "lik_ratio", "gradient"))
+	}
+})
+
+test_that("the suite's call-time check skips a testing type the instance does not support", {
+	des <- wald_only_design("incidence")
+	inf <- InferenceIncidModifiedPoisson$new(des, verbose = FALSE)
+	for (tt in c("score", "lik_ratio", "gradient")) {
+		ci <- expect_no_warning(EDI:::run_all_inference_call_ci_for_method(inf, 0.05, tt))
+		expect_true(is.na(ci$lower) && is.na(ci$upper) && is.na(ci$method))
+		expect_match(ci$skipped, "not supported by this class", fixed = TRUE)
+		pv <- expect_no_warning(EDI:::run_all_inference_call_pval_for_method(inf, tt))
+		expect_true(is.na(pv$pval) && is.na(pv$method))
+		expect_match(pv$skipped, "not supported by this class", fixed = TRUE)
+	}
+})

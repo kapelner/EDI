@@ -122,6 +122,9 @@ seq_des_inf$compute_rand_bootstrap_confidence_interval(alpha = 0.05, B = 101)
     \preformatted{InferenceRandBootstrapCI$get_supported_rand_bootstrap_ci_types()}
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A character vector of the \code{type} values \code{compute_rand_bootstrap_confidence_interval()} accepts for this object (\code{"smoothed"} is dropped where smoothing is unsupported).
+  }
 }
 
 \if{html}{\out{<hr>}}

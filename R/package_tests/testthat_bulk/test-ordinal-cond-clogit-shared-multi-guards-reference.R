@@ -46,7 +46,8 @@ make_mock_env <- function(priv, y = priv$y, mod_override = NULL) {
 		e$required_cols <- required_cols
 		mod <- if (is.null(mod_override)) fit_fun(X_full) else mod_override
 		e$fit_ok_result <- fit_ok(mod, X_full, seq_len(ncol(X_full)))
-		list(fit = mod, X = X_full, keep = seq_len(ncol(X_full)))
+		# The real walk reports fit_ok's verdict as fit_accepted (v1.0.7-TODO-222).
+		list(fit = mod, X = X_full, keep = seq_len(ncol(X_full)), fit_accepted = isTRUE(e$fit_ok_result))
 	}
 	e
 }
@@ -105,7 +106,8 @@ test_that("fit_ok rejects divergent, non-finite and zero-variance conditional-lo
 	cases <- list(
 		usable = list(mod = list(b = c(1.5, 0.2), ssq_b_j = 0.3), ok = TRUE, estimable = TRUE),
 		at_ceiling = list(mod = list(b = c(10, 0), ssq_b_j = 1), ok = TRUE, estimable = TRUE),
-		divergent = list(mod = list(b = c(10.5, 0), ssq_b_j = 1), ok = FALSE, estimable = TRUE),
+		# v1.0.7-TODO-222: a fit fit_ok rejects for |beta| > 10 is now refused by the driver too.
+		divergent = list(mod = list(b = c(10.5, 0), ssq_b_j = 1), ok = FALSE, estimable = FALSE),
 		zero_var = list(mod = list(b = c(1, 0), ssq_b_j = 0), ok = FALSE, estimable = FALSE),
 		na_var = list(mod = list(b = c(1, 0), ssq_b_j = NA_real_), ok = FALSE, estimable = FALSE),
 		na_beta = list(mod = list(b = c(NA_real_, 0), ssq_b_j = 1), ok = FALSE, estimable = FALSE)

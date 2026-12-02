@@ -244,6 +244,9 @@ is provided, a new design matrix is constructed from the design's imputed covari
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}

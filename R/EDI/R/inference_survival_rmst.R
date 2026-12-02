@@ -125,6 +125,7 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 		#'   falls below \eqn{\tau}, the smaller maximum is used for that resample. For
 		#'   left-/interval-censored data the Turnbull step function is integrated exactly up
 		#'   to \eqn{\tau}.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, tau = NULL) {
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "survival")

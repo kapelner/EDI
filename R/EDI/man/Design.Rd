@@ -251,6 +251,9 @@ The base implementation returns \code{FALSE}. Designs that compose
     \preformatted{Design$is_a_kk_matching_capable()}
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A logical scalar: \code{TRUE} for KK matching-capable designs, \code{FALSE} otherwise.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -265,6 +268,9 @@ The base implementation returns \code{FALSE}. Designs that compose
     \preformatted{Design$is_a_cluster_capable()}
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A logical scalar: \code{TRUE} for cluster-structured designs, \code{FALSE} otherwise.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -278,6 +284,9 @@ The base implementation returns \code{FALSE}. Designs that compose
     \if{html}{\out{<div class="r">}}
     \preformatted{Design$is_a_bernoulli_capable()}
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A logical scalar: \code{TRUE} for Bernoulli-randomized designs, \code{FALSE} otherwise.
   }
 }
 
@@ -400,6 +409,9 @@ interval-censored: the confirmed-by time / interval upper bound.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    Called for its side effect of recording subject \code{t}'s response; the return value is not meaningful.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -435,6 +447,9 @@ interval upper bound.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    Called for its side effect of recording every subject's response; the return value is not meaningful.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -453,6 +468,9 @@ interval upper bound.}
       \item{\code{w}}{A \{0,1\} vector of subject assignments (1 = treated, 0 = control).}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Called for its side effect of replacing the stored assignments with \code{w}; the return value is not meaningful.
   }
 }
 
@@ -481,6 +499,9 @@ interval upper bound.}
     \preformatted{Design$assert_all_subjects_arrived()}
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    \code{NULL}, invisibly, when the check passes; otherwise an error.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -492,6 +513,9 @@ interval upper bound.}
     \if{html}{\out{<div class="r">}}
     \preformatted{Design$assert_all_responses_recorded()}
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{NULL}, invisibly, when the check passes; otherwise an error.
   }
 }
 
@@ -531,6 +555,9 @@ interval upper bound.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    \code{NULL}, invisibly, when the check passes; otherwise an error.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -542,6 +569,9 @@ interval upper bound.}
     \if{html}{\out{<div class="r">}}
     \preformatted{Design$assert_fixed_sample()}
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{NULL}, invisibly, when the check passes; otherwise an error.
   }
 }
 
@@ -1228,6 +1258,9 @@ interval upper bound.}
       \item{\code{ordinal_levels}}{If the transformed response type is "ordinal", the labels for the levels.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The transformed response vector, invisibly.
   }
 }
 

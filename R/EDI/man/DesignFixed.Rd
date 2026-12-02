@@ -147,6 +147,9 @@ costly allocation search, e.g. for \code{DesignFixedGreedy}).}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    Called for its side effect of assigning every subject to an arm; the return value is not meaningful.
+  }
 }
 
 \if{html}{\out{<hr>}}

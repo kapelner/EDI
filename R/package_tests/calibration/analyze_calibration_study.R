@@ -26,7 +26,12 @@
 #   confirmation. The level tested against is the size_null / coverage_null column of
 #   calibration_summary.csv and power_summary.csv, the rule that set it rule_size / rule_coverage / rule.
 #
-# Reported, never gated: size at 0.10, yield, bias at the power effects (as null
+# Low yield (v1.0.7-TODO-219, cal_gate_low_yield() in calibration_study_stats.R): a cell with at least 30 replicates whose
+# share of finite p-values (or, for a null cell of a procedure with a CI, of finite CIs) is below --min-yield (default
+# 0.5) is a low-yield cell, its own failure kind: listed in low_yield_summary.csv and the "Low yield" section, with
+# yield_p / yield_ci / low_yield columns in calibration_summary.csv and power_summary.csv. Reported, not gated, unless
+# --gate-yield, which also counts them in gate_failures.txt (owner decision pending: DECISION-v1.0.7-TODO-219).
+# Reported, never gated: size at 0.10, bias at the power effects (as null
 # bias, against estimand_true; flag bias_sd_large_n when |bias| / SD > 0.1 at the largest n), null bias (mean of estimate - null
 # value, SD, bias / SD, z-test; share of estimates below the null value with an
 # exact sign test, a median-unbiasedness check that, unlike a median, merges across
@@ -37,11 +42,12 @@
 # power_summary.csv (power and coverage of the true estimand), nonnull_bias_summary.csv,
 # pvalue_curves.csv, confirm_cells.csv (the flagged tests, read by the planner),
 # confirmation_summary.csv, calibration_summary.md, gate_failures.txt, triage.csv (failing cells grouped by class x
-# procedure x metric, calibration_study_triage.R).
+# procedure x metric, calibration_study_triage.R), low_yield_summary.csv (the low-yield null and power cells).
 #
 # Usage: Rscript R/package_tests/calibration/analyze_calibration_study.R --stats-dir DIR \
 #          --out-dir DIR [--accepted FILE] [--title TEXT] [--note TEXT] [--summary-md FILE] [--final]
 #          [--confirm-min-n 500] [--convergence FILE] [--plan FILE] [--confirm-reps 5000] [--slow-confirm-reps 1000]
+#          [--min-yield 0.5] [--gate-yield]
 # --convergence: convergence_summary.csv of the same stats (default <out-dir>/convergence_summary.csv; run
 # convergence_calibration_study.R first); absent = no rate check.
 # --stats-dir holds tests.csv.gz and est.csv.gz.
@@ -97,6 +103,10 @@ plan_path <- arg_value("--plan", file.path(dirname(normalizePath(stats_dir, must
 FAMILY_ALPHA <- 0.01
 SCREEN_Q <- 0.05
 MIN_FINITE <- 30L
+# Low yield (v1.0.7-TODO-219): the floor, and whether low-yield cells count in gate_failures.txt (off by default).
+min_yield <- as.numeric(arg_value("--min-yield", as.character(CAL_GATE_MIN_YIELD)))
+gate_yield <- "--gate-yield" %in% args
+stopifnot(length(min_yield) == 1L, is.finite(min_yield), min_yield >= 0, min_yield <= 1)
 NULL_BIAS_STD_FLAG <- CAL_GATE_BIAS_SD_FLAG
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
@@ -158,6 +168,7 @@ s$size <- ifelse(s$n_p > 0, s$rej / s$n_p, NA_real_)
 s$size_10 <- ifelse(s$n_p > 0, s$rej10 / s$n_p, NA_real_)
 s$coverage <- ifelse(s$n_ci > 0, s$cov / s$n_ci, NA_real_)
 s$yield <- pmax(s$n_p, s$n_ci) / s$reps
+s[c("yield_p", "yield_ci", "low_yield", "low_yield_side")] <- cal_gate_low_yield(s, min_yield, MIN_FINITE, ci_side = TRUE)
 s$mean_fit_secs <- s$fit_secs / s$reps
 # Levels from the rate-derived rule (calibration_study_stats.R), one row per cell, with the
 # registry's expectation and n_eff (the convergence study's computation) next to it. "Largest n"
@@ -242,6 +253,7 @@ pw$power <- ifelse(pw$n_p > 0, pw$rej / pw$n_p, NA_real_)
 pw$power_se <- sqrt(pw$power * (1 - pw$power) / pmax(pw$n_p, 1))
 pw$coverage <- ifelse(pw$n_ci > 0, pw$cov / pw$n_ci, NA_real_)
 pw$truth_available <- pw$n_ci > 0 | !(pw$reps > 0)
+pw[c("yield_p", "yield_ci", "low_yield", "low_yield_side")] <- cal_gate_low_yield(pw, min_yield, MIN_FINITE, ci_side = FALSE)
 max_n_power <- if (have_plan) cal_plan_largest_n(plan, FALSE) else max_of(pw$n_nominal)
 pw$unit_done <- unit_complete(pw)
 pw$cell_done <- cell_complete(pw)
@@ -391,7 +403,7 @@ utils::write.csv(nb_est, file.path(out_dir, "nonnull_bias_summary.csv"), row.nam
 # Power.
 pw <- pw[order(!pw$fail_coverage, cal_rt_rank(pw$response_type), pw$inf_class, pw$inf_procedure, pw$formula, pw$n, pw$effect_label,
 	pw$design), c(cell_cols, "effect_label", "reps", "n_p", "rej", "power", "power_se", "n_ci", "cov", "coverage",
-	"truth_available", "regime", "n_eff", "n_eff_rule", "n_eff_flag", "expected_order", "basis", "regularity", "rule_coverage",
+	"truth_available", "yield_p", "yield_ci", "low_yield", "low_yield_side", "regime", "n_eff", "n_eff_rule", "n_eff_flag", "expected_order", "basis", "regularity", "rule_coverage",
 	"rate_verdict_coverage", "coverage_null", "p_coverage", "q_coverage", "fail_coverage", "note")]
 utils::write.csv(pw, file.path(out_dir, "power_summary.csv"), row.names = FALSE)
 
@@ -452,6 +464,15 @@ md <- c(md, sprintf(paste("Levels (TODO-200): finite-sample procedures 0.05 / 0.
 	if (nrow(s)) paste(sprintf("%s %d", names(table(s$rule_size)), as.integer(table(s$rule_size))), collapse = ", ") else "none"), "")
 n_cons <- sum(s$note == "conservative (expected: model SE ignores the design)")
 if (n_cons) md <- c(md, sprintf("%d design-mismatch null cell(s) are conservative (expected: model SE ignores the design); reported, never failed.", n_cons), "")
+# Low yield (v1.0.7-TODO-219): one table of the null and power cells below the floor.
+ly_cols <- c(cell_cols, "effect_label", "reps", "n_p", "n_ci", "yield_p", "yield_ci", "low_yield_side")
+low_yield <- rbind(s[s$low_yield, ly_cols, drop = FALSE], pw[pw$low_yield, ly_cols, drop = FALSE])
+low_yield <- low_yield[order(cal_rt_rank(low_yield$response_type), low_yield$inf_class, low_yield$inf_procedure, low_yield$formula,
+	match(low_yield$effect_label, CAL_PLAN_EFFECTS), low_yield$n, low_yield$design), , drop = FALSE]
+utils::write.csv(low_yield, file.path(out_dir, "low_yield_summary.csv"), row.names = FALSE)
+n_low_yield <- nrow(low_yield)
+md <- c(md, sprintf("Low-yield cells (finite p-values, or finite CIs, in fewer than %g of the replicates; at least %d replicates): **%d** (%s).",
+	min_yield, MIN_FINITE, n_low_yield, if (gate_yield) "gated: counted as failing cells" else "reported, not gated"), "")
 if (nrow(fails)) md <- c(md,
 	"| response | design | class | procedure | formula | n | n_eff | order (basis) | size | coverage | finite | accepted | note |",
 	"|---|---|---|---|---|---|---|---|---|---|---|---|---|",
@@ -461,6 +482,19 @@ if (nrow(fails)) md <- c(md,
 		lv_cell(fails$size, fails$fail_size, fails$size_null, fails$rule_size),
 		lv_cell(fails$coverage, fails$fail_coverage, fails$coverage_null, fails$rule_coverage),
 		as.integer(pmax(fails$n_p, fails$n_ci)), as.integer(fails$reps), fails$accepted, fails$note), "")
+md <- c(md, sprintf("### Low yield (%s)", if (gate_yield) "gated" else "reported, not gated"), "",
+	sprintf(paste("%d cell(s) with at least %d replicates have a finite p-value, or (null cells of a procedure with a CI) a finite CI, in fewer",
+		"than %g of their replicates (`low_yield_summary.csv`). The size / coverage tests use only the finite results, so these cells are",
+		"mostly untested: a class that stops producing results shows up here."), n_low_yield, MIN_FINITE, min_yield), "")
+if (n_low_yield) {
+	shown <- utils::head(low_yield, 300L)
+	md <- c(md, "| response | design | class | procedure | formula | n | effect | replicates | finite p | finite CI | low |",
+		"|---|---|---|---|---|---|---|---|---|---|---|",
+		sprintf("| %s | %s | %s | %s | %s | %d | %s | %d | %s | %s | %s |", shown$response_type, short_design(shown$design, shown$prob_T),
+			sub("^Inference", "", shown$inf_class), shown$inf_procedure, shown$formula, as.integer(shown$n), shown$effect_label,
+			as.integer(shown$reps), fmt(shown$yield_p, 2), ifelse(is.na(shown$yield_ci), "", fmt(shown$yield_ci, 2)), shown$low_yield_side),
+		if (n_low_yield > nrow(shown)) sprintf("(%d shown of %d; all in `low_yield_summary.csv`.)", nrow(shown), n_low_yield) else NULL, "")
+}
 md <- c(md, "### Null bias (reported, not gated)", "",
 	if (K_bias > 0) sprintf("%d estimand cells; flagged (z-test at 0.01 / %d and |bias| / SD > %g): **%d**.", nrow(b), K_bias,
 		NULL_BIAS_STD_FLAG, nrow(flagged))
@@ -526,7 +560,10 @@ if (nrow(pw)) {
 }
 # Failing cells, not tests: a cell failing both size and coverage counts once
 # (the workflow's gate and the results index both read this as a cell count).
-writeLines(as.character(nrow(fails) + sum(pw$fail_coverage, na.rm = TRUE)), file.path(out_dir, "gate_failures.txt"))
+# With --gate-yield (v1.0.7-TODO-219) the low-yield cells count too (a cell both failing and low yield counts once).
+n_gate <- nrow(fails) + sum(pw$fail_coverage, na.rm = TRUE)
+if (gate_yield) n_gate <- n_gate + sum(s$low_yield & !(s$fail_size | s$fail_coverage)) + sum(pw$low_yield & !pw$fail_coverage)
+writeLines(as.character(n_gate), file.path(out_dir, "gate_failures.txt"))
 # Failure triage: the failing cells grouped by class x procedure x metric (calibration_study_triage.R), read by
 # triage_calibration_study.R to draft release-plan TODOs. Provisional (campaign_final FALSE) until --final.
 utils::write.csv(cal_triage_groups(out_dir, max_n = if (have_plan) max(plan$n) else NA, final = final),

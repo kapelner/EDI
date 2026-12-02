@@ -218,6 +218,7 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 		# get_supported_rand_bootstrap_ci_types() for the CI side.
 		#' @description Returns the \code{type} values
 		#'   \code{compute_rand_bootstrap_two_sided_pval()} accepts.
+		#' @return A character vector of the \code{type} values \code{compute_rand_bootstrap_two_sided_pval()} accepts for this object (\code{"smoothed"} is dropped where smoothing is unsupported).
 		get_supported_rand_bootstrap_pval_types = function(){
 			types = private$rand_bootstrap_pval_types
 			if (!rand_bootstrap_smoothing_supported(self, private$des_obj_priv_int$response_type)) types = setdiff(types, "smoothed")

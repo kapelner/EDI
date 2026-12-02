@@ -96,6 +96,7 @@ InferenceOrdinalKKCondAdjCatLogitRegr = define_inference_class(
 		#' @param verbose Flag for progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values by default.
 		#' @param harden Whether to apply robustness measures.
+		#' @template return-new
 		initialize = function(des_obj, verbose = FALSE, harden = TRUE, model_formula = NULL, smart_cold_start_default = NULL){
 			# No per-class assertResponseType() here: the root
 			# Inference$initialize() enforces the registry's response_types

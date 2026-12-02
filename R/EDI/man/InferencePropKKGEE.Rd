@@ -243,6 +243,9 @@ or always use \code{geepack::geeglm} directly (\code{FALSE}, requires
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}

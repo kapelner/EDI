@@ -53,6 +53,7 @@ SimulationFrameworkReport = R6::R6Class("SimulationFrameworkReport",
     #'   \eqn{= 1 - \alpha}) always uses the alpha the confidence intervals were
     #'   built at, the framework's, whatever \code{alpha} is given here.  When
     #'   loading from a file, defaults to \code{0.05} and is used for both.
+    #' @template return-new
     initialize = function(sim_or_filename, alpha = NULL) {
       if (is.character(sim_or_filename)) {
         private$.init_from_file(sim_or_filename, alpha %||% 0.05)

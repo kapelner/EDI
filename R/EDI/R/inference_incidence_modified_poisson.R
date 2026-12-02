@@ -23,6 +23,7 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 			#' @param smart_cold_start_default   Whether to use smart cold start values.
 			#' @param max_abs_reasonable_coef Cap for reasonable modified-Poisson coefficients.
 			#' @param max_abs_reasonable_linear_predictor Cap for reasonable fitted log means.
+			#' @template return-new
 			initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, harden = TRUE, max_abs_reasonable_coef = 25, max_abs_reasonable_linear_predictor = 25){
 				if (should_run_asserts()) {
 					assertResponseType(des_obj$get_response_type(), "incidence")

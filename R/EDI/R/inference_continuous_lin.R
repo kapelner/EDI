@@ -102,6 +102,7 @@ InferenceContinLin = define_inference_class(
 		#' @param verbose Whether to print progress messages.
 		#' @param harden Flag for consistent API.
 		#' @param smart_cold_start_default Flag for consistent API.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, harden = TRUE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "continuous")

@@ -1609,6 +1609,7 @@ R/EDI/tests/testthat/test-inference-likelihood-concave-registry.R,coverage,30,bo
 R/EDI/tests/testthat/test-inference-likelihood-properties-registry.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-inference-migration-harness.R,coverage,1.3,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-inference-registry-uses-declared-metadata.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-inference-robust-se-properties-registry.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-inference-suite-discovery.R,coverage,3.9,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-inference-suite-param-boot-ci-minimum-B-errors-before-fitting.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-inference-suite-r-and-B-reach-resampling-procedures.R,coverage,30,bootstrap

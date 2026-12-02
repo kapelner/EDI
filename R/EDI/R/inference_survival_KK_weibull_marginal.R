@@ -17,6 +17,7 @@ SurvivalKKWeibullMarginalSource = list(
 		#' @param des_obj A completed KK or BinaryMatch design with survival response.
 		#' @param model_formula Optional formula for covariate adjustment.
 		#' @param verbose Whether to print progress messages.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "survival")

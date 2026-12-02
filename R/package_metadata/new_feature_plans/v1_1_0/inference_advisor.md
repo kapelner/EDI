@@ -59,8 +59,118 @@ Caveats the documentation must state:
 - **Weak null.** If effects vary across units, pooled `y` depends on `w`; selection is then only approximately
   harmless. Studentized statistics are the default candidates for that reason.
 
-**Enforced by the signature.** `InferenceAdvisor$new(design, X = NULL, y = NULL, baselines = NULL, rule,
-cross_estimand = TRUE, estimand = NULL, ...)` has no argument for `w`.
+**The constructor (canonical, 2026-12-01).** Comments cite the owner rulings; defaults without one are the agent's
+proposal. There is no argument for `w`, and `design` must have gone through `design_strip_w()`.
+
+```r
+adv = InferenceAdvisor$new(
+  design,                     # required; must come from design_strip_w() (inert, w all NA)          [290g]
+  X               = NULL,     # only if the design has no subjects (sequential before the trial,
+                              #   simulated future trial); error if the design already has X
+  cov_draw_method = NULL,     # alternative to X for sequential designs with no pilot rows
+  y               = NULL,     # blind review: pooled y for a design without responses;
+                              #   error if the design already has y
+  baselines       = NULL,     # required when there is no y (design stage): list of assumed outcome
+                              #   models; size must pass on every one (worst case)
+  effects,                    # target effect(s) for power / coverage                       [open: 290h]
+  cross_estimand  = TRUE,     # all applicable classes compete                                      [290f]
+  estimand        = NULL,     # required with cross_estimand = FALSE; checkmate::assertChoice against
+                              #   the estimand tags of the design's applicable classes              [290f]
+  rule            = advisor_rule(),                                             # [open: 290j, placement]
+  rand_ci         = FALSE,    # randomization CIs "not assessed" unless TRUE
+  num_cores       = 1L,
+  seed            = NULL
+)
+adv$advise()   # table + recommended test / CI pair + provenance record
+
+advisor_rule(
+  alpha            = 0.05,
+  candidates       = NULL,               # NULL = every applicable class x method
+  size_target      = 0.07,               # true size the size check must catch ...                  [290d]
+  size_power       = 0.80,               # ... with this power; Nrep_W_size derived from these and K [290d]
+  coverage_target  = 0.93,               # mirror target for the CI coverage gate              [290d, 290e]
+  ranking          = "worst_case_power", # tie-break: shortest median CI width among CIs passing
+                                         #   the coverage gate                                      [290c]
+  summary_map      = NULL,               # optional pooled-summary -> candidate filter
+  auc_levels       = c(0.6, 0.7, 0.8),
+  fallback         = "studentized_rand",
+  Nrep_power       = NULL                # replicates for the power / coverage runs          [open: 290i]
+)
+```
+
+Fixed by rulings, no argument: size pass "<= alpha within Bonferroni tolerance" (290a); coverage gate on the
+recommended CI only (290e); no rule locking, provenance record instead (290b). Open:
+[DECISION-v1.1.0-TODO-290h](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-290h) (form of
+`effects`), [DECISION-v1.1.0-TODO-290i](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-290i)
+(replicates for the power / coverage runs),
+[DECISION-v1.1.0-TODO-290j](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-290j) (selection
+settings inside `advisor_rule()` or top-level).
+
+**`design_strip_w()` (owner, 2026-12-01,
+[DECISION-v1.1.0-TODO-290g](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-290g)).** An exported
+convenience function; typical use `InferenceAdvisor$new(design = design_strip_w(design))`. It returns a deep clone of
+the design with the assignment removed, and leaves the user's object untouched:
+
+```r
+design_strip_w = function(design){
+  checkmate::assertR6(design, "Design")
+  d = design$clone(deep = TRUE)
+  d$.__enclos_env__$private$reset_assignment_state()   # w = NA; w-derived state cleared; stripped flag set
+  d
+}
+```
+
+- Unassigned is `rep(NA_real_, n)`, the convention `DesignFixed` initializes with (`design_fixed_abstract.R:118`), not
+  `NULL`. The public `overwrite_all_subject_assignments()` cannot do this (it asserts a 0/1 vector).
+- `reset_assignment_state()` is a private method on `Design`, extended by each family that holds state derived from
+  `w`: KK match ids `m`, KK21 `covariate_weights` / `iteration_weights`, `permutations_cache`,
+  `all_subject_data_cache`, and component state such as `xm_structural` and `boot_pair_rows`. Precedent: the
+  KK21-stepwise redraw already resets `w`, `m` and both weight fields before replaying arrivals
+  (`design_seq_one_by_one_KK21_stepwise.R:274`). It keeps `X` and `y` (and arrival order for sequential designs).
+- It sets a private flag, `inert = TRUE`, that only this function sets.
+- Works on an unassigned design too (e.g. a blinded statistician's design spec with `X` added): it then only clears
+  caches and makes it inert.
+
+**The returned design is inert and read-only (owner, 2026-12-01, amendment to DECISION-v1.1.0-TODO-290g).** It is a
+container for the advisor, not a design:
+
+- Every public method that changes state errors: adding subjects (`add_subject_to_experiment_and_assign()`,
+  `add_all_subjects_to_experiment()`), assigning (`assign_w_to_all_subjects()`,
+  `overwrite_all_subject_assignments()`), adding responses (`add_one_subject_response()`,
+  `add_all_subject_responses()`), drawing or resampling assignments (`draw_ws_according_to_design()`,
+  `resample_assignment()`, bootstrap draws), imputation and anything else that writes private state. Message: "this
+  design was made by design_strip_w() and is read-only; it can only be passed to InferenceAdvisor$new()".
+- Read-only accessors still work (`get_X()`, `get_y()`, `get_response_type()`, `get_n()`, `is_fixed_sample_size()`,
+  `get_design_spec()`, `print()`; `get_w()` returns the all-`NA` vector).
+- Every other consumer refuses it: `Inference*$new()`, `InferenceSuite$new()`, `SimulationFramework$new()` and
+  `save`/`load` paths error with the same message. Only `InferenceAdvisor$new()` accepts it.
+- The flag cannot be cleared through the public API, and `$clone()` of an inert design is still inert.
+- Mechanism: one private guard, `assert_not_inert(method_name)`, called at the top of every state-changing method on
+  `Design` and its families (and by the other consumers' constructors). Auditable by test: for every design class, call
+  every public method on an inert instance; each one not in a short read-only allowlist must error with the message.
+  A new public method that forgets the guard fails that test.
+- **How the advisor still redraws: it never needs to unlock the object.** `SimulationFramework` does not reuse a
+  design object; for every replicate it builds a fresh one from a class and constructor arguments
+  (`design_classes_and_params`, `.build_design()` in `simulations_framework.R`), adds `X`, and runs that design's own
+  randomization. So the advisor reads the spec from the inert design through a read-only accessor,
+  `get_design_spec()` (class generator + the constructor arguments the design was built with), and passes
+  `design_classes_and_params = list(<Class> = <args>)`. Drawing, resampling and every other state change stay blocked
+  on the user's object, and no unlocked copy exists anywhere. Needs: each `Design` records its constructor arguments in
+  `initialize()` (no such record exists today), and the advisor passes them all explicitly, so
+  `.build_design()`'s auto-injected defaults (`strata_cols`, `cluster_col`, `factors`, `prop_acceptable`) never apply.
+
+**The constructor accepts only stripped designs.** It checks the `inert` flag and, independently, that `design$get_w()` is all
+`NA` (the one place the advisor may call `get_w()`); otherwise an error: "pass design_strip_w(design)". From then on the
+advisor holds only the stripped clone.
+
+**Where `X` and `y` come from.** The stripped design is the single source when it holds them; the arguments are only
+for designs that do not:
+
+- `X`: required when the design has no subjects (a sequential design before the trial, a simulated future trial), as
+  real or pilot rows; otherwise `cov_draw_method`. Passing `X` when the design already has `X` is an error.
+- `y`: the blind-review route (a statistician with `X` and pooled `y` but no treatment codes builds an unassigned
+  design, strips it, and passes `y`). Passing `y` when the design already has `y` is an error. With neither, before
+  mode needs `baselines`.
 
 **The design object is required** (`checkmate::assertR6(design, "Design")`, no default). It is the source of three
 things the advisor cannot work without: the assignment mechanism that every redraw follows, the response type
@@ -84,9 +194,7 @@ with checkmate, in the constructor:
 The help page and vignette state: a user who wants to follow ICH E9(R1) must set `cross_estimand = FALSE` and name the
 estimand from the protocol (§11).
 
-The constructor also refuses `w` in any form: the design passed in must be unassigned (a design spec, or a fresh clone with assignments stripped), and
-a design that carries a realized `w` or responses-by-arm is an error. Nothing derived from `w`
-can reach `SimulationFramework`.
+Nothing derived from `w` can reach `SimulationFramework`.
 
 ## 3. Two modes, one engine
 
@@ -356,10 +464,21 @@ against the PDFs on 2026-12-01; the help page and vignette cite these.
 
 Phase A (core, continuous + incidence):
 
-- [ ] TODO-1: `InferenceAdvisor` R6 class skeleton: constructor contract (required `design` via
-  `checkmate::assertR6`; no `w`; refuse an assigned design and `custom_dgp`; `cross_estimand` / `estimand` validation
-  of §2), modes, `$advise()`, print/summary. Tests: missing design errors; assigned design errors; no code path reads
-  `w`; `cross_estimand = FALSE` with no estimand, or one not valid for the design's response type (e.g.
+- [ ] TODO-1: `design_strip_w()`, `Design` recording its constructor arguments plus the read-only `get_design_spec()`, and `Design`'s private `reset_assignment_state()` (one override per design family
+  with `w`-derived state; assigning methods clear the stripped flag). Tests: (i) **no dependence on `w`**: two finished
+  copies of the same design with the same `X` and `y` but different `w` give `identical()` private state after
+  `design_strip_w()`, for every design class (catches any forgotten `w`-derived field, including in future classes);
+  (ii) **inert**: on a stripped instance of every design class, every public method outside the read-only allowlist
+  errors with the design_strip_w() message, and `Inference*$new()`, `InferenceSuite$new()` and
+  `SimulationFramework$new()` refuse it; `$clone()` stays inert; (iii) `get_design_spec()` round-trips: for every class,
+  a design rebuilt by `SimulationFramework` from the spec redraws with the same distribution as the original (same
+  constructor arguments, no auto-injected defaults); (iv) the user's original object is unchanged.
+- [ ] TODO-1b: `InferenceAdvisor` R6 class skeleton: constructor contract (required `design` via
+  `checkmate::assertR6`; accept only a `design_strip_w()` design (flag and all-`NA` `w`); `X` / `y` only when the design
+  lacks them; refuse `custom_dgp`; `cross_estimand` / `estimand` validation
+  of §2), modes, `$advise()`, print/summary. Tests: missing design errors; an unstripped design errors with the
+  `design_strip_w()` hint; `X` or `y` passed when the design has them errors; outside the constructor check, no code
+  path calls `get_w()` (a test double throws); `cross_estimand = FALSE` with no estimand, or one not valid for the design's response type (e.g.
   `"log_hazard_ratio"` on an incidence design), errors with the valid choices listed; `cross_estimand = TRUE` with an
   estimand errors; `cross_estimand = FALSE` restricts candidates to that tag.
 - [ ] TODO-2: `SimulationFramework`: per-class truth from `make_estimand_fn` (additive; default unchanged). Tests:
@@ -383,6 +502,10 @@ Phase A (core, continuous + incidence):
   pooled `y`, no lock check.
   - Decided 2026-12-01 (owner): no rule locking; the after run makes the choice, provenance hashes only; see [DECISION-v1.1.0-TODO-290b](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-290b).
   - Decided 2026-12-01 (owner): all classes compete by default; `cross_estimand = FALSE` + a valid `estimand` (checkmate, from the design's applicable classes) for ICH E9(R1); see [DECISION-v1.1.0-TODO-290f](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-290f).
+  - Decided 2026-12-01 (owner): only designs passed through `design_strip_w()` are accepted; see [DECISION-v1.1.0-TODO-290g](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-290g).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-290h](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-290h) (form of `effects`).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-290i](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-290i) (replicates for the power / coverage runs).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-290j](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-290j) (selection settings in `advisor_rule()` or top-level).
 - [ ] TODO-9: `InferenceSuite$run_all_inference(advice = )`: provenance line, size-valid-only Cauchy combination.
 - [ ] TODO-10: Sequential designs: verify the treatment hook timing for `DesignSeqOneByOne*`; per-arrival outcome
   generation for response-adaptive designs (KK21); arrival-order replay in after mode.

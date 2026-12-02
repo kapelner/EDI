@@ -15,14 +15,12 @@ where the common denominator is a summary table from a glm.
 ## Method `InferenceMLEorKMSummaryTable$compute_estimate()`
 ## ------------------------------------------------
 
-seq_des = DesignSeqOneByOneBernoulli$new(n = 6, response_type = "continuous")
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[1, 2 : 10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[2, 2 : 10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[3, 2 : 10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[4, 2 : 10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[5, 2 : 10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[6, 2 : 10])
-seq_des$add_all_subject_responses(c(4.71, 1.23, 4.78, 6.11, 5.95, 8.43))
+set.seed(1)
+seq_des = DesignSeqOneByOneBernoulli$new(n = 30, response_type = "continuous")
+for (i in 1:30) {
+  seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[i, 2 : 10])
+}
+seq_des$add_all_subject_responses(round(rnorm(30, mean = 5), 2))
 
 seq_des_inf = InferenceContinOLS$new(seq_des)
 seq_des_inf$compute_estimate()
@@ -168,14 +166,12 @@ seq_des_inf$compute_estimate()
   }
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
-    \preformatted{seq_des = DesignSeqOneByOneBernoulli$new(n = 6, response_type = "continuous")
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[1, 2 : 10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[2, 2 : 10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[3, 2 : 10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[4, 2 : 10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[5, 2 : 10])
-seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[6, 2 : 10])
-seq_des$add_all_subject_responses(c(4.71, 1.23, 4.78, 6.11, 5.95, 8.43))
+    \preformatted{set.seed(1)
+seq_des = DesignSeqOneByOneBernoulli$new(n = 30, response_type = "continuous")
+for (i in 1:30) {
+  seq_des$add_one_subject_to_experiment_and_assign(MASS::biopsy[i, 2 : 10])
+}
+seq_des$add_all_subject_responses(round(rnorm(30, mean = 5), 2))
 
 seq_des_inf = InferenceContinOLS$new(seq_des)
 seq_des_inf$compute_estimate()

@@ -20,6 +20,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @param harden                Whether to apply robustness measures.
 		#' @param max_abs_reasonable_coef Cap for reasonable log-binomial coefficients.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, harden = TRUE, max_abs_reasonable_coef = 25){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "incidence")

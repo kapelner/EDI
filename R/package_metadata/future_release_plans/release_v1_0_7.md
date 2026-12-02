@@ -334,6 +334,32 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   - Done when: the cells pass the fast-tier gate at nominal and the `v1.0.7 TODO-13` rows are pruned; or the owner
     rules the excess inherent, and the rows stay with a reason saying why. A "Small samples" roxygen note is added to
     both classes if any rows remain at release.
+  - Status 2026-12-02 (agent, uncommitted): investigated; no bug found, no package change. The excess is boundary-fit
+    small-sample behaviour, details and evidence in the decision below.
+    - Run: current tree (`load_all(compile = FALSE)`), the fast tier's own data and seeds (`cal_gen_X()`, `cal_gen_y()`
+      with `count_zip` / `count_zinb`, the `cal_run_rep()` seed formula, effect 0), Fixed:Bernoulli prob_T 0.5 / 0.2,
+      `~1` / `~.`, n = 50 / 100 / 200, 1000 replicates per cell (24,000 fits per class pair, about 15 min on 3 cores).
+      Per fit: estimate, SE, Wald / score / LR / gradient p-values (direct calls), zero-part coefficients, log theta.
+    - Size (worst of the four tests) at n = 50 / 100 / 200: ZINB `~.` 0.5 0.140 / 0.082 / 0.071, `~.` 0.2 0.115 / 0.088 /
+      0.075, `~1` 0.2 0.116 / 0.091 / 0.064, `~1` 0.5 0.119 / 0.076 / 0.071; ZIP `~.` 0.2 0.125 / 0.084 / 0.058, `~.` 0.5
+      0.095 / 0.081 / 0.058, `~1` 0.2 0.111 / 0.080 / 0.058, `~1` 0.5 0.069 / 0.083 / 0.072. Fit errors: 0-5 per 1000.
+    - Cause: fits whose zero part is separated (EDI reports its coefficients NA with an
+      `edi_zero_part_separation_warning`; 3-41% of n = 50 fits, 0-14% at n = 200) and ZINB fits with theta at its cap
+      (9-19% at n = 50, under 1% at n = 200). At n = 50 these reject 0.07-0.48 (mostly 0.11-0.21), interior fits mostly
+      0.04-0.10. On a
+      checked separated fit EDI agrees with `pscl::zeroinfl`, so the fit is the (non-regular) MLE, not a failed fit;
+      no ridge / near-singular-information pattern of the v1.0.5 TODO-169 / 185 kind (zero-part |coef| > 8 in under 1%
+      of fits). SE vs SD of the estimate at n = 50 (ZINB `~.` 0.5): mean SE 0.381 vs SD 0.510 overall, 0.388 vs 0.446 in
+      interior fits; at n = 200 0.200 vs 0.209.
+    - "Suspicious" ZINB Wald `~.` 0.5: 0.140 at n = 50 (interior fits 0.099, theta-at-cap 0.136, separated 0.196), 0.072 /
+      0.066 at n = 100 / 200: boundary fits plus a small-sample SE deficit, not a separate defect.
+    - Left over at n = 200 (not boundary): ZIP `~1` 0.5 LR / gradient 0.071 / 0.072 is the known `~1` omitted-covariate
+      effect (DECISION-v1.1.0-TODO-216 / DECISION-v1.1.0-TODO-174b); ZINB score 0.056-0.075 in every cell, also in
+      interior fits, while ZINB Wald / LR / gradient are 0.046-0.066 (worth a v1.1.0 look; no NEW TODO opened, it is in
+      the decision's recommendation).
+    - Not done (needs the ruling): the Done-when items. Scripts and per-fit CSVs: `/tmp/claude-1000/w/` (`zi_study.R`, `zi_analyze.R`, `zi_n{50,100,200}.csv`).
+  - Owner decision pending: [DECISION-v1.0.7-TODO-13](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-13) (accept the n = 50
+    rows as small-sample boundary behaviour and move to v1.1.0, or refuse the tests on boundary fits?).
 
 <a id="todo-14"></a>
 <!-- pre-split-id: 1.0.6/17; 2026-11-25 -->
@@ -545,6 +571,28 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   - Still open: the 4 accepted rows in `calibration_study_accepted.csv` stay until a campaign re-run confirms the cells
     pass; then delete them. Residual, minor: 3 of 79 KK21 score p-values still differ fresh vs after the score CI
     (e.g. 0.105 vs 0.132), flat directions of quasi-separated null fits; no size effect seen (0.038 vs 0.039).
+  - Status 2026-12-02 (agent, uncommitted): targeted confirmation on independent seeds passes all 4 accepted cells.
+    `run_calibration_study.R` on the working tree (`pkgload::load_all(compile = FALSE)` wrapper; the installed `EDI.so`,
+    no `R/EDI/src` change pending), null, n = 50, reps 6001:8000 (2,000 replicates; the campaign drew 1..~1,000 and
+    10001+, so these are fresh draws), levels from `analyze_calibration_study.R` with an empty accepted file (cap 0.10 /
+    0.90 at n = 50). Size (MCSE) / n finite / CI coverage:
+
+    | cell | `~.` LR | `~.` score | `~.` gradient | `~.` Wald | `~1` LR / score |
+    |---|---|---|---|---|---|
+    | FixedBinaryMatch | 0.056 (0.007) / 1232 / 0.976 | 0.031 (0.005) / 1228 / 0.981 | 0.064 (0.008) / 998 / 0.980 | 0.000 / 836 / 1.000 | 0.059 / 0.031 |
+    | SeqOneByOneKK21 | 0.082 (0.007) / 1438 / 0.950 | 0.057 (0.006) / 1435 / 0.964 | 0.098 (0.008) / 1331 / 0.952 | 0.008 / 1091 / 0.992 | 0.062 / 0.054 |
+    | SeqOneByOneKK21stepwise | 0.089 (0.007) / 1491 / 0.944 | 0.063 (0.006) / 1490 / 0.958 | 0.114 (0.009) / 1382 / 0.957 | 0.007 / 1097 / 0.993 | 0.056 / 0.051 |
+
+    The 4 accepted cells (LR on all three designs, score on BinaryMatch; accepted levels 0.225-0.36) are all under the
+    0.10 cap (one-sided binomial p >= 0.59), down from 0.18-0.29 in the campaign; coverage 0.94-0.98. Not covered by an
+    accepted row: KK21stepwise `~.` gradient 0.114 is 1.6 MCSE above the cap (p = 0.052, not a gate failure at this n;
+    KK21 0.098), which the next campaign may screen. Yield of `~.` at n = 50 is 42-75% (Wald 42-55%): the documented
+    few-discordant-pairs nonestimability (`joint_likelihood_nonestimable`, |coef| bound; ~12 discordant pairs for 6
+    parameters), not this bug; checked on 8 NA replicates. The `~.` Wald is very conservative there (size 0.000-0.008),
+    since only fits away from separation survive. Rows are not pruned on a targeted run (this TODO's "Still open" waits
+    for a campaign).
+  - Owner decision pending: [DECISION-v1.0.7-TODO-21](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-21) (prune the 4
+    accepted rows now on the targeted evidence, and may targeted confirmations tick v1.0.7-TODO-21 / 23 / 169 / 220?).
 
 <a id="todo-22"></a>
 <!-- pre-split-id: 1.0.6/28; 2026-11-25 -->
@@ -645,6 +693,25 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
       confirming campaign). The n = 50 FixediBCRD@0.2 score size row now cites v1.1.0-TODO-178, level 0.155 (0.107 + 3
       SE). No fast-tier row cited this TODO.
     - Stays open until a campaign on the new data confirms the n = 200 / 1000 cells pass.
+  - Status 2026-12-02 (agent, uncommitted): targeted confirmation on independent seeds; the n = 1000 cells pass on the
+    log-link data. Working tree under `load_all(compile = FALSE)` (installed `EDI.so`, no `R/EDI/src` change pending),
+    `run_calibration_study.R`, null, reps 6001:8000 (2,000 fresh replicates, not the campaign's 1..~1,000 or 10001+, nor
+    the 1..400 of the 2026-11-27 check), procedures Wald / score / LR / gradient (rand left out for time). Level from
+    `analyze_calibration_study.R` (rule `unknown` at the largest n: 0.0525 / 0.9475). Size (MCSE ~0.005), score / LR /
+    gradient / Wald:
+
+    | cell, n = 1000 | `~.` | `~.` coverage | `~1` |
+    |---|---|---|---|
+    | FixedBlocking@0.2 | 0.050 / 0.052 / 0.052 / 0.049 | 0.948-0.951 | 0.048-0.051 |
+    | SeqOneByOneBernoulli@0.5 | 0.048 / 0.047 / 0.048 / 0.047 | 0.953 | 0.047-0.048 |
+    | SeqOneByOneiBCRD@0.2 | 0.055 / 0.051 / 0.052 / 0.053 | 0.945-0.949 | 0.043-0.050 |
+
+    Every one-sided binomial p against 0.0525 is >= 0.32 (worst: iBCRD@0.2 `~.` score 0.055, p = 0.32). Wald finite in
+    99.5% of `~.` replicates. Not run (time): FixedRerandomization@0.2 and FixedBernoulli@0.5 n = 1000, FixedBernoulli
+    n = 200, and the n = 50 prob_T 0.2 score rows (v1.1.0-TODO-178). No accepted row cites this TODO, so nothing to prune;
+    it stays open for the campaign unless the owner rules otherwise.
+  - Owner decision pending: [DECISION-v1.0.7-TODO-21](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-21) (may targeted
+    confirmations tick v1.0.7-TODO-21 / 23 / 169 / 220, and prune v1.0.7-TODO-21's 4 accepted rows?).
 
 <a id="todo-24"></a>
 <!-- pre-split-id: 1.0.6/31; 2026-11-25 -->
@@ -3448,6 +3515,30 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
     correct model, since there are no truths for KK classes), power 0.50 / 0.48. No accepted row names this class.
   - Same pattern: [DECISION-v1.0.7-TODO-23](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-23) (log-binomial class given
     logistic data), pending at the time, ruled the same way later on 2026-11-27 (dgp `incidence_log`).
+  - Status 2026-12-02 (agent, uncommitted): targeted confirmation on independent seeds; the n = 200 / 1000 cells pass on
+    the latent-Cauchy data. Working tree under `load_all(compile = FALSE)` (installed `EDI.so`, no `R/EDI/src` change
+    pending), `run_calibration_study.R`, null, reps 6001:8000 (2,000 fresh replicates; the 2026-11-26/27 checks and the
+    campaign used 1..1,000 and 10001+), Wald / score / LR / gradient (rand left out for time; the KK CLMM class Wald only,
+    its rand / rand_score refit per draw and do not depend on the response model). Levels from
+    `analyze_calibration_study.R`. Size (MCSE ~0.005), Wald / score / LR / gradient:
+
+    | class, cell | n | level | `~.` | `~.` coverage | `~1` |
+    |---|---|---|---|---|---|
+    | CauchitRegr FixediBCRD@0.2 | 1000 | 0.0625 (rate) | 0.046 / 0.047 / 0.047 / 0.047 | 0.953-0.954 | 0.044-0.046 |
+    | CauchitRegr SeqOneByOneRandomBlockSize@0.2 | 1000 | 0.0625 | 0.054 / 0.052 / 0.055 / 0.055 | 0.945-0.948 | 0.050-0.051 |
+    | CauchitRegr FixedBinaryMatch | 200 | 0.0625 | 0.056 / 0.056 / 0.065 / 0.068 | 0.933-0.945 | 0.030-0.034 |
+    | CauchitRegr FixedGreedy@0.2 | 50 | 0.10 (cap) | 0.061 / 0.055 / **0.113** / **0.117** | 0.892-0.942 | 0.014-0.053 |
+    | KKCLMMCauchit FixedBinaryMatch (Wald) | 200 | 0.10 (unknown) | 0.056 | 0.944 | 0.042 |
+
+    n = 200 / 1000: every cell passes (worst BinaryMatch n = 200 `~.` gradient 0.0675, p = 0.19; LR 0.065, p = 0.33).
+    n = 50 FixedGreedy@0.2 (about 10 treated): score 0.055 confirms the v1.0.6-TODO-142 fix (campaign 0.170), but LR /
+    gradient stay over the cap (0.113, p = 0.03; 0.117, p = 0.007), as on the campaign seeds (0.096 / 0.104); this is
+    the small-sample case this TODO's Done-when leaves to v1.1.0-TODO-181 (no accepted row covers it yet; the next
+    campaign may flag it). Not run (time): RandomBlockSize@0.5 n = 1000, FixediBCRD@0.2 n = 200, FixedRerandomization@0.2
+    / SeqOneByOneBernoulli n = 50, KKCLMMCauchit on KK14 / KK21.
+  - Owner decision pending: [DECISION-v1.0.7-TODO-21](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-21) (may targeted
+    confirmations tick v1.0.7-TODO-21 / 23 / 169 / 220, and add v1.1.0-TODO-181 rows for the n = 50 cauchit LR /
+    gradient cells?).
 
 ### Audit triage sweep, 2026-11-23
 Found by the 2026-11-23 sweep of the audit reports and CI runs since 2026-11-21 22:30 UTC.
@@ -4832,3 +4923,323 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     the first cold fit already false-converges.
   - Done when: the `cgd` `~.` null redraw sizes match the `smart_cold_start = FALSE` numbers above, and a regression
     test with an event-free factor level matches `survreg`'s log-likelihood and treatment estimate.
+
+<a id="todo-218"></a>
+
+- [ ] TODO-218 (added 2026-12-01, agent, owner request; from calibration campaign 2026-11-15-e36c7710): **`InferenceAllSimpleWilcox`
+  on discrete responses (count, ordinal): the Wald CI often excludes its own Hodges-Lehmann estimate (sometimes lower > upper),
+  and the study's truth is a lattice value, so 474 non-null coverage cells fail.**
+  - Symptom (campaign, power cells only; the null cells pass): Wald coverage of the true estimand, averaged over designs,
+    ordinal 0.37-0.69 at power80 and 0.55-0.87 at power20 / power50 (n = 50 and 200), count 0.77-0.86 at n = 200 power50 /
+    power80 (n = 50 passes). 332 ordinal + 142 count cells, both formulas, 21 designs. Continuous and proportion responses
+    pass (0.96-0.98). The same cells carry the class's bias flags at n = 200 (198 count, 140 ordinal; reported, not gated).
+  - (a) Package: local check 2026-12-01 (installed EDI, harness `run_calibration_study.R`, ordinal, DesignFixedBernoulli,
+    n = 200, power80, reps 1:40): the HL estimate is 0 in 37 of 40 fits, but 62.5% of the 80 Wald CIs exclude the estimate
+    (e.g. [2.1e-05, 0.99997] with estimate 0) and 2.5% are inverted ([4.0e-05, 1.1e-05]). Coverage of the truth 0 was
+    0.375, as in the campaign. On heavily tied data the rank-sum inversion returns bounds a hair inside the lattice step
+    instead of the step itself. Look at how the CI is inverted (the `stats::wilcox.test(conf.int = TRUE)`-style search in
+    `R/EDI/R/inference_all_simple_wilcox.R` and its kernel) when the statistic is a step function of delta.
+  - Part (a) fixed 2026-12-02 (agent, uncommitted): cause: the class returned `stats::wilcox.test(conf.int = TRUE,
+    exact = FALSE)$conf.int` as is (`compute_asymp_confidence_interval()` and `shared()`), and stats finds each bound
+    with `uniroot(tol = 1e-4)` on the ties-corrected, continuity-corrected z(delta), a step function that jumps only at
+    the pairwise differences. On lattice data the jumps are large and the HL estimate (median of the differences) sits
+    on one, so the 1e-4 fuzz lands the root on either side of it (excludes the estimate) or both roots around the same
+    jump (inverted). On 2,000 random tied fixtures the stats interval excluded the median or was inverted in 315.
+    Fix: new `wilcox_rank_sum_step_ci()` (pure R, no C++) inverts the step function exactly: between jumps z depends
+    on delta only through #(D > delta) with the within-arm ties correction, so the bounds are order statistics
+    D_(k) of the pairwise differences (selected without forming D when n_T n_C > 4e6); lower <= HL <= upper by
+    construction. Used only when the responses have ties (`wilcox_ci_with_tie_fix()`), so untied results are
+    bit-identical; on tied data each bound is on the same jump stats finds (max |exact - stats| 9.8e-5 over the 2,000
+    fixtures), at the lattice value. The SE back-solved from the CI width follows; a degenerate `[0, 0]` interval
+    (the test rejects every shift but the estimate: 15 of 40 reps of an n = 200, 4-level ordinal fixture, where stats
+    gave about `[-5e-05, 4e-05]`) leaves that SE `NA`. Bootstrap, randomization and the other resampling CIs of the
+    class do not use this inversion (checked on the fixture: they contain the estimate). Siblings:
+    `InferenceAllKKWilcoxIVWC` and `InferenceSurvivalGehanWilcox` build z/t intervals around their estimates, so they
+    cannot exclude them; KK Wilcox does take its point estimate from `stats::wilcox.test()$estimate` (the uniroot root
+    of z = 0, fuzzed the same way on tied data, e.g. 2e-05 for 0), not fixed here. Test:
+    `R/EDI/tests/testthat/test-simple-wilcox-tied-data-ci-contains-hl-estimate.R` (ordinal and count fixtures, stats
+    agreement, bisection path, pinned untied values); `test-simple-wilcox-constant-arms-estimate-pval-and-ci.R`
+    (bulk) now compares to stats with tolerance 2e-4. NEWS entry under Bug fixes / Inference. Harness re-check
+    (`run_calibration_study.R` under `load_all(compile = FALSE)`, ordinal, DesignFixedBernoulli, n = 200, power80,
+    reps 1:40, 80 Wald CIs): 0 exclude the estimate (was 62.5%), 0 inverted (was 2.5%), 30% degenerate `[0, 0]`,
+    coverage of the truth 0 now 1.00 (was 0.375). Remaining: part (b) and the next campaign.
+  - (b) Check: `calibrate_study_truths.R` takes the n = 20000 estimate as the truth; on lattice y the HL shift is exactly 0
+    (ordinal at every power effect; count at power20 / power50) or 1 (count power80), while the n = 50 mean estimate is
+    0.16-0.47 (ordinal) and 0.12-1.43 (count). The finite-n estimator does not converge smoothly to an interior target, so
+    even a correct CI is held to a degenerate truth.
+  - Owner decision pending: [DECISION-v1.0.7-TODO-218](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-218) (how the study should
+    treat the HL shift on discrete responses once the CI is fixed).
+  - Accepted rows: 474 coverage rows in `R/package_tests/calibration/calibration_study_accepted.csv` cite this TODO (level =
+    the worse of the screening and confirmation values - 3 SE).
+  - Done when: on tied data every Wilcox CI contains its HL estimate and has lower <= upper (regression test on an ordinal
+    fixture), the study's handling of the discrete-response truth is decided and implemented, and the next campaign's
+    Wilcox count / ordinal coverage cells pass; then prune the accepted rows.
+
+<a id="todo-219"></a>
+
+- [ ] TODO-219 (added 2026-12-01, agent, owner request; from calibration campaign 2026-11-15-e36c7710): **The calibration gate
+  does not track yield: cells whose p-value or CI is NA in every replicate are silently untested, and the roster plans
+  procedures some classes never support.** A bug in the check.
+  - The gate tests a cell only when it has at least 30 finite p-values / CIs (`MIN_FINITE`, `analyze_calibration_study.R`);
+    yield is reported, never gated. Zero- or low-yield cells in the campaign (`calibration_summary.csv`, null stage):
+    - `InferenceSurvivalKMDiff` Wald, n = 50, prob_T 0.2: n_p = n_ci = 0 on SeqOneByOneiBCRD, RandomBlockSize and SPBR; on
+      the Fixed designs n_p was about 20% while n_ci was about 97%. On the installed build (2026-12-01) both are NA in
+      20 of 20 reps on Fixed:Bernoulli@0.2 ("returned a non-finite interval"): the Brookmeyer-Crowley bound of the
+      10-subject treated arm is unavailable and the Wald no longer falls back to the bootstrap (v1.0.6-TODO-225). So
+      the class's small-arm Wald is never tested; its 6 failing power80 coverage cells (0.836-0.851, n = 50 prob_T 0.2,
+      campaign build) are moot on the current build.
+    - `InferenceOrdinalStereotypeLogitRegr` `~1`: all five procedures NA everywhere (nonestimable by design, documented
+      in the class: a treatment-only stereotype fit is not identified). 33 designs x 3 n planned for nothing.
+    - `InferenceSurvivalDepCensTransformRegr` `rand`: NA everywhere ("dep_cens_transform_randomization_not_supported").
+    - `InferencePropFractionalLogit` score / LR / gradient: p-value NA everywhere; on the installed build
+      `get_supported_testing_types()` is only `"wald"`, yet the harness records status "ok" with the message "does not
+      expose a likelihood-test specification" and a CI.
+    - `InferenceOrdinalKKCondAdjCatLogitRegr` `~1`: Wald and rand NA in every rep on the KK designs ("returned a non-finite
+      interval / p-value"), and `~.` at n = 50 only 59%. Not documented as unsupported: find out whether a treatment-only
+      conditional adjacent-category fit is meant to be nonestimable; if not, it is a package bug (move it to its own TODO).
+    - `InferenceIncidCMH` Wald on DesignFixedOptimal: 0% at every n (the current roster no longer runs CMH there).
+    - `InferencePropBetaRegr` `rand` `~1`, n = 200 / 1000: 0% in the campaign; finite on the installed build (2 of 2 reps,
+      Fixed:Bernoulli n = 200), so fixed since the pin; re-check in the next campaign.
+    - Covered elsewhere, listed for completeness: `InferenceIncidLogBinomial` Wald 32-46% (NA at boundary MLEs by design,
+      v1.0.7-TODO-7); `InferenceIncidKKCondLogitGLMMOneLik` `~.` n = 50 37-76% (v1.0.7-TODO-21).
+  - Fix: (1) the roster skips class x procedure x formula combinations the class declares unsupported or always
+    nonestimable (`get_supported_testing_types()`, the stereotype `~1` rule); (2) the harness records a procedure the
+    class refuses as an error, not status "ok"; (3) the gate (or the README) reports every supported cell whose yield is
+    below a floor (e.g. 0.5) as its own failure kind, so a class that silently stops producing results fails visibly.
+  - Done when: the next campaign plans no always-NA cells and its README lists low-yield cells, with a test of the gate
+    on a synthetic stats file with a zero-yield cell.
+  - Status 2026-12-02 (agent, uncommitted): the three fixes are in; left unticked because v1.0.7-TODO-220 must land
+    before the next campaign plans no always-NA cell, the gate-vs-report choice is the owner's, and the campaign has not run.
+    - (1) Roster: `cal_study_task_list()` (`R/package_tests/calibration/calibration_study_common.R`), used by both the
+      roster job (`cal_roster_enumerate()`) and the runner (`cal_study_run_rep()`), drops a task when the class's own
+      `get_supported_testing_types()` (instance on the replicate's design with the task's formula, no fit) lacks its
+      testing type, or when it matches `CAL_STUDY_UNSUPPORTED_TASKS` (stereotype `~1`, all procedures;
+      DepCensTransformRegr `rand`; each entry cites the class's documentation). Roster diff for the current campaign
+      config (6 response types x 33 design labels at n = 50, installed EDI of 2026-12-01): no (response type, design,
+      class) row disappears (2,219 before and after), the plan loses 6,615 of its 130,050 tests (m_total 123,435). Dropped
+      tasks (class x procedure x formula on one design label) / planned cells (x n x effect): IncidModifiedPoisson
+      score / lik_ratio / gradient 198 / 1,782; PropFractionalLogit score / lik_ratio / gradient 198 / 1,782;
+      OrdinalStereotypeLogitRegr `~1`, all five procedures 163 / 1,467; SurvivalDepCensTransformRegr `rand` 62 / 558.
+      ModifiedPoisson was not in the list above: its instance is Wald-only (and its docs say only Wald inference is
+      exposed), yet the suite returned finite score / LR / gradient results that the campaign gated as ordinary cells;
+      moved to v1.0.7-TODO-221.
+    - (2) Harness: `cal_run_tasks()` (`calibration_fast_tier_common.R`) records status `unsupported`, with p-value and CI
+      NA and the refusal as message, when the class signals `edi_unsupported_procedure` or the suite's error is a
+      testing-type refusal (`cal_procedure_refused()`). Before, FractionalLogit `score` was "ok" with the Wald interval
+      counted as score coverage. Checked with `cal_run_tasks()` on the installed EDI (FractionalLogit score / LR /
+      gradient, DepCensTransformRegr rand: all `unsupported`) and with `run_calibration_study.R` (2 replicates each of
+      FractionalLogit, DepCensTransformRegr and StereotypeLogitRegr on Fixed:Bernoulli n = 50: only the planned tasks
+      are written, all `ok`).
+    - (3) Gate: `cal_gate_low_yield()` (`calibration_study_stats.R`) and `analyze_calibration_study.R`: a cell with at
+      least 30 replicates whose share of finite p-values, or (null cells of a procedure with a CI) of finite CIs, is
+      below `--min-yield` (default 0.5) is a low-yield cell: `low_yield_summary.csv`, `yield_p` / `yield_ci` /
+      `low_yield` columns in `calibration_summary.csv` and `power_summary.csv`, a "Low yield" section, and a README page
+      `low-yield.md` linked from the master and data pages (`render_calibration_study_readme.R`). Reported, not gated by
+      default; `--gate-yield` also counts them in `gate_failures.txt`. Re-analysis of campaign 2026-11-15-e36c7710: gate
+      unchanged (177 failing cells with the current accepted file, before and after; every other column identical),
+      1,499 low-yield cells, 1,254 of them cells that (1) no longer plans. The other 245: LogBinomial Wald `~.` 101
+      (v1.0.7-TODO-7), BetaRegr rand `~1` 62 (fixed since the pin, see above), KMDiff Wald 44, KKCondAdjCat 26
+      (v1.0.7-TODO-220), CMH Wald 6, KKCondLogitGLMMOneLik 6 (v1.0.7-TODO-21).
+    - Test: `R/package_tests/testthat_bulk/test-calibration-low-yield-and-unsupported-procedures.R` (zero-yield cell in a
+      synthetic stats file, the README page, `--gate-yield` / `--min-yield`, the refusal helper, and roster / harness on
+      the installed EDI); the roster-vs-runner checks in `test-calibration-class-major-order.R` and
+      `test-calibration-kk-clmm-score-randomization-procedure.R` now use `cal_study_task_list()`.
+    - `InferenceOrdinalKKCondAdjCatLogitRegr` `~1`: a package bug, not by design (a zero-column logical matrix reaches
+      C++); it also explains the `~.` 59% at n = 50. Moved to v1.0.7-TODO-220 and not added to the roster skip.
+    - `InferenceSurvivalKMDiff` small-arm Wald: by design (v1.0.6-TODO-225: no bootstrap fallback). `survfit()`'s 95%
+      Brookmeyer-Crowley upper limit for the treated arm's median is NA when that arm is small: at n = 50, prob_T 0.2
+      (treated arm about 12 subjects, 8 events) it was NA in 10 of 10 replicates; at prob_T 0.5, 40-50% of arms; at n = 200,
+      18 of 20 replicates are finite. Data-dependent, so not skipped; the low-yield report now lists those cells. No
+      package change.
+  - Owner decision pending: [DECISION-v1.0.7-TODO-219](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-219) (should low-yield
+    cells fail the gate, and at what floor?).
+
+<a id="todo-220"></a>
+
+- [ ] TODO-220 (added 2026-12-02, agent; from v1.0.7-TODO-219): **`InferenceOrdinalKKCondAdjCatLogitRegr`: every
+  treatment-only fit (`~1`) is NA, and `~.` loses fits at n = 50, because `clogit_helper()` hands C++ a logical
+  zero-column matrix.** A package bug.
+  - Cause: `clogit_helper()` (`R/EDI/R/helper_glm_fit.R`, the `X_mat` line) builds the no-covariate matrix as
+    `matrix(nrow = length(y_m), ncol = 0L)`, which is logical; `collect_discordant_pairs_cpp()` maps it as
+    `Eigen::Map<Eigen::MatrixXd>` and stops with "Wrong R type for mapped matrix". `ordinal_cond_clogit_shared_multi()`
+    (`inference_ordinal_KK_cond_logit_abstract.R`) fits inside `fit_with_hardened_qr_column_dropping()`, which swallows the
+    error, so the estimate is cached as `ordinal_cond_clogit_fit_unavailable`. That happens for `~1` always, and for `~.`
+    whenever the column-dropping retries get down to the treatment column alone. Nothing in the class's documentation or
+    in the conditional adjacent-category model makes a treatment-only fit non-identified. `clogit_helper()` has no other
+    caller.
+  - Repro (no fit needed):
+    `EDI:::collect_discordant_pairs_cpp(c(1, 0, 1, 0), c(1, 0, 0, 1), matrix(nrow = 4, ncol = 0), c(1L, 1L, 2L, 2L))`
+    errors; the same call with `matrix(numeric(0), nrow = 4, ncol = 0)` returns `nd = 2`.
+  - Evidence (installed EDI of 2026-12-01, harness `cal_study_run_rep()`, ordinal, null, 20 replicates per cell, share of
+    finite Wald p-values `~1` / `~.`): installed build: KK21 n = 50 0.00 / 0.70, n = 200 0.00 / 1.00; BinaryMatch 0.00 / 0.85
+    and 0.00 / 1.00; KK14 0.00 / 0.60 and 0.00 / 1.00. With `clogit_helper()` replaced in the namespace by the same code
+    using `matrix(numeric(0), nrow = length(y_m), ncol = 0L)` (R only, no C++ change): KK21 1.00 / 1.00 at both n;
+    BinaryMatch 1.00 / 1.00; KK14 0.90 / 0.90 and 1.00 / 1.00. Campaign 2026-11-15-e36c7710: 24 low-yield `~1` cells (Wald,
+    rand) and 2 `~.` cells (v1.0.7-TODO-219's re-analysis).
+  - Fix: the one line in `clogit_helper()`; a regression test that `~1` on a KK ordinal fixture gives a finite estimate,
+    SE and p-value. Estimates change wherever they used to be NA (no other result changes), so check the class's golden
+    / reference tests, and expect new KKCondAdjCat `~1` rows in the next campaign.
+  - Done when: fixed with the test, and the next campaign's KKCondAdjCat cells are no longer low yield.
+  - Status 2026-12-02 (agent, uncommitted): fixed; left unticked only for the campaign item. R only, no C++ change and
+    no rebuild needed beyond the user's next install.
+    - Fix: `clogit_helper()` (`R/EDI/R/helper_glm_fit.R`) builds the covariate-free matrix as
+      `matrix(numeric(0), nrow = length(y_m), ncol = 0L)` and forces `storage.mode(X_mat) = "double"` (so an integer
+      or logical covariate frame cannot hit the same Eigen map either). NEWS entry under Bug fixes / Inference.
+    - Test: `R/package_tests/testthat_bulk/test-ordinal-kk-cond-adj-cat-logit-treatment-only-fit.R` (the helper with an
+      empty covariate frame; `~1` on KK14 and KK21 gives a finite estimate, SE, p-value and a CI containing the
+      estimate; a `~.` fit whose covariates are all dropped equals the `~1` fit). With the old line put back in the
+      namespace it fails (1 error, 9 failures); with the fix it passes.
+    - Class and KK cond-logit tests (current tree, `load_all(compile = FALSE)`), before and after: the 9 files
+      `test-ordinal-kk-cond-adj-cat-logit-{weighted-bootstrap,deferred-fit-and-ordinal-guard,migration-golden}`,
+      `test-ordinal-cond-clogit-shared-multi-guards-reference`, `test-ordinal-gcomp-and-conditional-setup-contracts`,
+      `test-kk-cond-logit-ivwc-se-after-estimate-only-call`, `test-kk-clogit-onelik-pairs-and-reservoir-only-branches-reference`,
+      `test-incidence-kk-classes-match-stacked-logistic-geeglm-and-poisson-references`,
+      `test-infer-inference-response-types-and-likelihood-tier-name-rules-and-registry-agreement-reference`: all pass
+      (the golden test does not use `~1`, so no golden value changed).
+    - Other zero-column matrices: 18 `matrix(nrow = ..., ncol = 0)` / `matrix(NA, ...)` sites in `R/EDI/R` build logical
+      zero-column matrices. A sweep wrapped every `.Call`-backed `*_cpp` function in the namespace to log any
+      non-double zero-column matrix argument, then fitted all 46 non-abstract KK / GLMM / frailty classes on a KK14 design
+      (n = 80, two seeds, `~1` and `~.`, estimate plus asymptotic CI): every result finite, and the only hit was
+      `fast_cpoisson_combined_with_var_cpp` (`InferenceCountKKCondPoissonOneLik`, `X_r` from
+      `inference_count_KK_cond_poisson.R` ~L2021 / ~L2308), whose arguments are `NumericMatrix`, which Rcpp coerces from
+      logical, so it works. The other sites are replaced by `cbind()` branches before any C++ call. Only
+      `Eigen::Map<Eigen::MatrixXd>` arguments reject a logical matrix.
+    - Hidden-bug note (not redesigned): `fit_with_hardened_qr_column_dropping()` (`R/EDI/R/inference_all_abstract.R`
+      ~L1507, `fit_error`) turns every non-control error from `fit_fun` into `NULL`, i.e. "fit failed, drop a column",
+      so a programming error (wrong R type for a C++ map, a typo'd argument) looks the same as a non-converging fit and
+      shows up only as NA results or spurious "dropped covariate(s)" warnings. A cheap guard would be to re-raise (or at
+      least record in the nonestimable reason) errors whose message matches Rcpp type / argument errors ("Wrong R type",
+      "unused argument", "could not find function"); left for the owner.
+  - Status 2026-12-02 (agent, uncommitted): targeted confirmation on the working tree (`load_all(compile = FALSE)`;
+    installed `EDI.so`, no `R/EDI/src` change pending): `~1` and `~.` now give results and pass the gate on the KK
+    designs. `run_calibration_study.R`, ordinal, null, all of the class's procedures (Wald, rand), fresh seeds
+    (reps 6001:7000 at n = 50, 6001:6500 at n = 200; the campaign drew 1..~1,000 and 10001+). Levels from
+    `analyze_calibration_study.R` (Wald: cap 0.10 at n = 50, rate 0.075 at n = 200; rand: finite 0.05):
+
+    | cell | reps | finite share `~1` / `~.` | Wald size `~1` / `~.` | Wald coverage `~1` / `~.` | rand size `~1` / `~.` |
+    |---|---|---|---|---|---|
+    | SeqOneByOneKK21, n = 50 | 1000 | 0.82 / 0.82 | 0.009 / 0.002 | 0.991 / 0.998 | 0.020 / 0.033 |
+    | FixedBinaryMatch, n = 50 | 1000 | 0.95 / 0.95 | 0.006 / 0.001 | 0.994 / 0.999 | 0.017 / 0.035 |
+    | SeqOneByOneKK21, n = 200 | 500 | 1.00 / 1.00 | 0.046 (0.009) / 0.038 (0.009) | 0.954 / 0.962 | 0.038 / 0.042 |
+
+    Before the fix `~1` was 0% finite on these designs. No cell fails (size tests are one-sided). The remaining n = 50
+    NAs (18% / 5%) are the same replicates for both formulas and come from the class's own |beta| <= 10
+    quasi-separation guard (`ordinal_cond_clogit_fit_unavailable` after `fit_ok` rejects every column subset; checked on 4
+    replicates), not from the bug. Two side findings, neither a gate failure: the n = 50 Wald is very conservative (size
+    <= 0.009; |z| 99th percentile 1.83: estimates are ratios of a few discordant counts), and the separation guard is
+    skipped for treatment-only fits, so 2-2.4% of n = 50 fits report beta_T = +-20.54 with SE ~1e4 (p ~ 0.999); opened as
+    v1.0.7-TODO-222. Not run (time): KK14 and KK21stepwise, BinaryMatch n = 200. Stays open for the campaign item.
+  - Owner decision pending: [DECISION-v1.0.7-TODO-21](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-21) (may targeted
+    confirmations tick v1.0.7-TODO-21 / 23 / 169 / 220?).
+
+<a id="todo-221"></a>
+
+- [x] TODO-221 (added 2026-12-02, agent; from v1.0.7-TODO-219): **`InferenceSuite$run_all_inference()` runs score /
+  lik_ratio / gradient for classes whose instance supports only Wald, and reports numbers for them.**
+  - `run_all_inference_call_ci_for_method()` / `run_all_inference_call_pval_for_method()` (`R/EDI/R/inference_suite.R`)
+    check `get_supported_testing_types()` only for the two Bartlett sentinels; score / lik_ratio / gradient pass on the
+    class-level `likelihood_tests` capability. Found by v1.0.7-TODO-219's roster diff (installed EDI of 2026-12-01,
+    Fixed:Bernoulli n = 50); among the study's classes only these two:
+    - `InferencePropFractionalLogit` (`get_supported_testing_types()` = `"wald"`): p-value NA ("does not expose a
+      likelihood-test specification") but a CI equal to the Wald interval to six digits, labelled score / lik_ratio /
+      gradient.
+    - `InferenceIncidModifiedPoisson` (`"wald"`; its documentation says only Wald inference is exposed, not likelihood-ratio,
+      score or gradient tests): finite p-values (0.226 for all three against Wald 0.104 on that replicate) and CIs, so the
+      suite gives results the class says it does not offer. Campaign 2026-11-15-e36c7710 gated them as ordinary cells.
+  - The calibration study no longer plans these tasks (`cal_study_task_list()`), but `run_all_inference()` users still get
+    the rows.
+  - Fix: no task (as for the Bartlett sentinels and v1.0.7-TODO-131) for a testing-type sentinel the instance's
+    `get_supported_testing_types()` lacks; check whether ModifiedPoisson's public score / LR / gradient methods also
+    return numbers, and refuse them there too if so.
+  - Done when: `run_all_inference()` returns no score / lik_ratio / gradient row for either class, with a test.
+  - Status 2026-12-02 (agent, uncommitted): done. R only, no C++ change.
+    - Why ModifiedPoisson returned numbers: it composes the likelihood-test component (capability
+      `likelihood_tests`, from the component, not from `supports_likelihood_tests()`, which is FALSE), and the public
+      `compute_score_*()` / `compute_lik_ratio_*()` / `compute_gradient_*()` methods
+      (`R/EDI/R/inference_all_abstract_asymp_lik.R`) called their `_impl` without consulting
+      `get_supported_testing_types()`; only `set_testing_type()` did. So the calls were wrongly allowed, and the
+      Wald-only declaration is right: they were tests of the Poisson working model with the model-based variance
+      (Var = mu), which on binary data overstates the variance (the class's own comment measured the naive Wald at
+      0.26% size against 5%), not the Zou sandwich inference the class documents. On a Fixed:Bernoulli n = 50 replicate:
+      Wald (sandwich) p 0.028, score / LR / gradient 0.143 / 0.137 / 0.132. Offering robust (sandwich-calibrated)
+      score / LR tests through the `likelihood_test_variance = "robust"` mechanism (v1.1.0-TODO-174) would be a new
+      feature, not a fix; not pursued, no owner decision opened.
+    - Survey (all exported classes with the `likelihood_tests` capability, constructed on a Bernoulli / KK14 design,
+      n = 80): 39 classes; only ModifiedPoisson and FractionalLogit had a supported-types set without score / LR /
+      gradient, and both returned output for them (ModifiedPoisson finite p and CI; FractionalLogit NA p, finite CI).
+      Every other class supports all three.
+    - Fix, direct calls: the six public methods now return NA (p-value) / `c(NA, NA)` (CI) with an
+      `edi_unsupported_procedure` warning (also `edi_lik_test_unavailable_warning`, fields `testing_type` / `reason`)
+      when the instance's supported types lack the test (`edi_testing_type_refuse()` /
+      `edi_testing_type_unsupported_na()`, same file). On left- / interval-censored data the class keeps its own refusal
+      (Cox's "partial-likelihood inference is not supported" error, `test-coxph-general-censoring-non-wald-testing-type-rejected-reference.R`
+      unchanged), mirroring `edi_bartlett_refuse_up_front()`.
+    - Fix, suite (`R/EDI/R/inference_suite.R`): `run_all_inference_class_applicable_methods()` drops score / lik_ratio /
+      gradient for an instance whose `get_supported_testing_types()` lacks them (`inference_class_supported_testing_types()`,
+      one disposable construction per class, no fit), and `run_all_inference_call_ci_for_method()` /
+      `_pval_for_method()` skip such a sentinel at call time with a reason (for a task built another way), as they already
+      did for the Bartlett sentinels. On Fixed:Bernoulli n = 50 the suite now returns only the Wald row for each class
+      (LogRegr / BetaRegr controls keep all four).
+    - Test: `R/package_tests/testthat_bulk/test-wald-only-classes-refuse-score-lik-ratio-gradient-calls-and-suite-rows.R`.
+      NEWS entry under Bug fixes / Inference.
+    - Tests run (current tree, `load_all(compile = FALSE)`): the 155 bulk files mentioning
+      `get_supported_testing_types`, ModifiedPoisson, FractionalLogit or `run_all_inference`: two needed updating and
+      now pass (`test-calibration-low-yield-and-unsupported-procedures.R`, which now writes FractionalLogit's unfiltered
+      `score` tasks by hand because EDI no longer plans them, and the calibration harness counts the suite's new skip
+      reason as a refusal, `CAL_REFUSAL_PATTERNS` / `cal_run_tasks()` in `calibration_fast_tier_common.R`; and the Cox
+      general-censoring test, after the `has_general_censoring` carve-out). Five files fail for reasons outside this
+      change (no file they test was edited here): `test-mixin-contracts.R` (ModifiedPoisson `max_abs_reasonable_coef`
+      not in the declared component state), `test-inference-component-call-graph-acceptance-reference.R`
+      (ModifiedPoisson "has no parsed definition"), `test-simple-estimator-migration-baseline.R` (private method count
+      +1 on five simple classes), `test-asymp-lik-testing-type-and-information-preference-api-reference.R` (expects the
+      pre-v1.0.7-TODO-138 "testing_type must be one of" message), `test-asymp-ci-and-pval-defined-for-every-supported-testing-type.R`
+      (GComp risk-ratio Wald p-value "delta must be strictly positive").
+
+<a id="todo-222"></a>
+
+- [ ] TODO-222 (added 2026-12-02, agent; from v1.0.7-TODO-220's calibration confirmation): **`InferenceOrdinalKKCondAdjCatLogitRegr`:
+  the |beta_T| <= 10 separation guard is skipped for treatment-only fits, so `~1` (and a `~.` fit reduced to the
+  treatment column) reports a diverged estimate (beta_T = +-20.54, SE ~1e4) instead of NA.**
+  - Cause: `ordinal_cond_clogit_shared_multi()` (`R/EDI/R/inference_ordinal_KK_cond_logit_abstract.R`) applies
+    `abs(mod$b[1]) <= 10` only through `fit_ok`, which `fit_with_hardened_qr_column_dropping()`
+    (`R/EDI/R/inference_all_abstract.R` ~L1589) never calls when the matrix has no more columns than `required_cols`
+    (`return(attempt_fit(...))`, unchecked). The caller's own check (~L80) tests only finiteness and `ssq_b_j > 0`.
+    Covariate fits whose every subset fails `fit_ok` are NA ("ordinal_cond_clogit_fit_unavailable"), while the same
+    data with `~1` returns the separated estimate: the two formulas disagree on what counts as estimable.
+  - Evidence (calibration harness, ordinal, null, reps 6001:7000, working tree): SeqOneByOneKK21 n = 50: 20 of 817
+    finite `~1` Wald rows have |beta_T| > 10 (all +-20.54, CI about +-25,000, p ~ 0.999), and 20 `~.` rows with the
+    identical value; FixedBinaryMatch n = 50: 12 + 12 of 947; SeqOneByOneKK21 n = 200: none. Calibration is not hurt
+    (p ~ 1 only makes the Wald more conservative), but estimates and bias summaries carry +-20.5 values.
+  - Fix (small, R only): in `ordinal_cond_clogit_shared_multi()` cache `ordinal_cond_clogit_fit_unavailable` (or a
+    separation-specific reason) when `abs(mod$b[1]) > 10` after the column-dropping call, so every path applies the
+    same guard; regression test with a separated KK fixture for `~1`. Check whether other callers of
+    `fit_with_hardened_qr_column_dropping()` rely on `fit_ok` for a bound that the treatment-only shortcut skips.
+  - Done when: a treatment-only separated fit is NA with a reason, with a test; NEWS entry (estimates that were +-20.5
+    become NA).
+
+<a id="todo-223"></a>
+
+- [ ] TODO-223 (added 2026-12-02, agent; from v1.0.7-TODO-222's caller survey): **Other callers of the hardened
+  column-dropping walk keep a fit their own `fit_ok` rejects, when no column can be dropped (`~ 1`) or every subset
+  failed.**
+  - `fit_with_hardened_qr_column_dropping()` (`R/EDI/R/inference_all_abstract.R`) returns its fit whether or not
+    `fit_ok` accepted it; since v1.0.7-TODO-222 it reports the verdict as `attempt$fit_accepted` (TRUE / FALSE) on every
+    path. Only `InferenceOrdinalKKCondAdjCatLogitRegr` reads it. A caller whose `fit_ok` holds a bound that its own
+    post-fit check lacks reports the rejected fit: on the treatment-only path (`ncol <= length(required_cols)`, i.e. `~ 1`
+    when the required columns are all the columns, or `harden = FALSE`), and when every column subset fails.
+  - Static survey 2026-12-02 (not measured): `fit_ok` bounds not re-checked after the walk in
+    - `InferenceSurvivalKKStratCoxPHOneLik` and the KK LWA Cox OneLik classes (converged, |beta_T| and SE <=
+      `max_abs_reasonable_coef`; `required_cols = 1L`, so `~ 1` is the treatment-only path);
+    - `InferenceSurvivalGLMMWeibullFrailtyNormalOneLik`'s combined fit (converged, |beta|, SE bounds; `required_cols = c(1, 2)`);
+    - `InferenceOrdinalAdjCatLogitRegr` (|beta_T| <= `max_abs_reasonable_coef`; `required_cols = 1L`);
+    - `InferenceSurvivalDepCensTransformRegr` (|beta_T| bound; `required_cols = c(1, 2)`);
+    - `InferencePropBetaRegr` / `InferencePropFractionalLogit` (max |b| <= 100; all-subsets-failed path only);
+    - convergence-only `fit_ok`s (Poisson / quasi-Poisson / ordered probit `require_convergence`), and the
+      "reasonable fit" checks of log-binomial, binomial-identity and modified Poisson, where the caller may or may not
+      re-check (the logit and probit classes do re-check).
+  - Fix per class: refuse (NA with a reason) when `isFALSE(attempt$fit_accepted)`, as the KK conditional-logit driver
+    now does, after checking that the rejected fits are really unusable (some `fit_ok`s may be stricter on purpose,
+    e.g. requiring an SE where an estimate alone is still worth returning; the risk-difference class keeps a finite
+    estimate on purpose, v1.0.6-TODO-197). Each is a change that alters results (NEWS).
+  - Done when: each listed class either honours `fit_accepted` (with a test and a measured count of affected fits on the
+    calibration DGP) or has a comment saying why it keeps a rejected fit.

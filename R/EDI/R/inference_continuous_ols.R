@@ -110,6 +110,7 @@ InferenceContinOLS = define_inference_class(
 		#'   may be redrawn when the drawn sample fails validity screening. Default \code{50L}.
 		#' @param harden  		Whether to apply robustness measures.
 		#' @param smart_cold_start_default Flag for consistent API.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, max_resample_attempts = 50L, harden = TRUE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "continuous")

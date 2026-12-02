@@ -1174,6 +1174,18 @@
 
 ### Ordinal responses
 
+* `InferenceOrdinalKKCondAdjCatLogitRegr` now returns `NA` (reason
+  `ordinal_cond_clogit_fit_unavailable`) for a quasi-separated conditional-logit
+  fit with |beta_T| > 10 under every formula. The class's separation guard
+  ran only inside the hardened column-dropping walk's acceptance check, which
+  the walk skipped when no column could be dropped, so `~ 1` (and a `~ .` fit
+  reduced to the treatment column) reported the diverged estimate, typically
+  beta_T = +-20.54 with an SE of about 1e4 and a Wald p-value near 1, on about
+  2% of n = 50 KK fits. Those estimates, CIs and p-values become `NA`. The walk
+  (`fit_with_hardened_qr_column_dropping()`, internal) now reports its
+  acceptance verdict on every path, and this class honours it
+  (v1.0.7-TODO-222).
+
 * The KK CLMM classes (`InferenceOrdinalKKCLMM`, `...Probit`, `...Cauchit`,
   `...Cloglog`) integrate the random intercept with a 60-node Gauss-Hermite rule
   instead of 20 (owner ruling, v1.0.6-TODO-13; the Poisson GLMM made the same
@@ -1582,6 +1594,43 @@
   run and says so, with certificate `"annealing_converged"` (v1.0.6-TODO-183).
 
 ### Inference
+
+* `InferenceOrdinalKKCondAdjCatLogitRegr` now fits the treatment-only model.
+  Every `model_formula = ~1` fit used to return `NA` (estimate, SE, p-value,
+  CI, randomization test), and a covariate fit returned `NA` whenever its
+  column-dropping retries got down to the treatment column alone (about a third
+  of `~.` fits at n = 50 in the calibration study). The covariate-free
+  conditional-logit step handed the compiled pair collector a logical
+  zero-column matrix, which it rejects; the error was caught and the fit
+  recorded as unavailable. Results change only where they were `NA`
+  (v1.0.7-TODO-220).
+
+* `InferenceIncidModifiedPoisson` and `InferencePropFractionalLogit`, whose
+  `get_supported_testing_types()` is `"wald"`, no longer return score,
+  likelihood-ratio or gradient results. Their `compute_score_*()`,
+  `compute_lik_ratio_*()` and `compute_gradient_*()` methods now return `NA`
+  with an `edi_unsupported_procedure` warning, as `set_testing_type()` already
+  refused those types, and `InferenceSuite$run_all_inference()` no longer
+  lists those rows for them. Before, ModifiedPoisson returned tests of its
+  Poisson working model with the model-based variance (on binary data that
+  variance is too large, so the tests were conservative and disagreed with the
+  class's sandwich Wald results), and FractionalLogit returned an `NA` p-value
+  next to a "score" interval that was its Wald interval. Among the other
+  classes, only `InferenceSurvivalCoxPHRegr` on left- or interval-censored data
+  is Wald-only, and it keeps its own error (v1.0.7-TODO-221).
+
+* `InferenceAllSimpleWilcox`'s asymptotic (and Wald) confidence interval now
+  contains its Hodges-Lehmann estimate and has lower <= upper on tied responses
+  (ordinal, count, rounded data). The interval came straight from
+  `stats::wilcox.test(conf.int = TRUE, exact = FALSE)`, whose `uniroot(tol =
+  1e-4)` search over the rank-sum statistic, a step function of the shift,
+  lands a hair on either side of a lattice jump: `[2.1e-05, 0.99997]` around an
+  estimate of 0, or `[4.0e-05, 1.1e-05]`, in 62.5% of the calibration study's
+  ordinal fits. On tied data the class now inverts the step function exactly: the
+  bounds are the pairwise differences at the same jumps (here `[0, 1]`, or
+  `[0, 0]` when the test rejects every shift but the estimate). Untied
+  responses keep `stats::wilcox.test`'s interval unchanged; the SE back-solved
+  from the interval width follows the new interval (v1.0.7-TODO-218).
 
 * `InferenceCountHurdleNegBin` no longer stalls for minutes to hours in a
   randomization confidence interval. The count part's expected information

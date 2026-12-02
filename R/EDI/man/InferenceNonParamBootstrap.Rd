@@ -263,6 +263,9 @@ Politis, D. N., Romano, J. P., and Wolf, M. (1999).
     \preformatted{InferenceNonParamBootstrap$get_supported_bootstrap_pval_types()}
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A character vector of the \code{type} values \code{compute_bootstrap_two_sided_pval()} accepts.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -275,6 +278,9 @@ Politis, D. N., Romano, J. P., and Wolf, M. (1999).
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceNonParamBootstrap$get_supported_bootstrap_ci_types()}
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A character vector of the \code{type} values \code{compute_bootstrap_confidence_interval()} accepts.
   }
 }
 

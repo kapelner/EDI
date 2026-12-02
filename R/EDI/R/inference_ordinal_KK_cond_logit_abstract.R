@@ -77,7 +77,12 @@ ordinal_cond_clogit_shared_multi = function(private_env, expand_fun, trials_fun)
 		}
 	)
 	mod = attempt$fit
-	if (is.null(mod) || !is.finite(mod$b[1]) || !is.finite(mod$ssq_b_j) || mod$ssq_b_j <= 0){
+	# v1.0.7-TODO-222: the walk returns its fit even when fit_ok rejected it (a
+	# treatment-only fit is never walked, and a covariate fit whose every column
+	# subset fails comes back last-tried). Honour fit_ok's verdict, so the
+	# |beta_T| <= 10 separation guard holds for `~ 1` as it does for covariate fits.
+	if (is.null(mod) || isFALSE(attempt$fit_accepted) ||
+			!is.finite(mod$b[1]) || !is.finite(mod$ssq_b_j) || mod$ssq_b_j <= 0){
 		private_env$cache_nonestimable_estimate("ordinal_cond_clogit_fit_unavailable")
 		return(invisible(NULL))
 	}

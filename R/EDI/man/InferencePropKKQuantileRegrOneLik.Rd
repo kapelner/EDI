@@ -237,6 +237,9 @@ between 0 and 1. Default is 0.5.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}

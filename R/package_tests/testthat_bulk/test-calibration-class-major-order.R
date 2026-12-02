@@ -153,7 +153,8 @@ test_that("roster enumeration matches the classes and rows the runner runs, with
 			des = roster_env$cal_study_throwaway_design(rt, dl, n)
 			for (k in seq_len(nrow(r))) {
 				# One class alone (the runner's --only) enumerates the same rows as the roster counts.
-				tk = get("cal_task_list", envir = globalenv())(des, r$inf_class[[k]], roster_env$CAL_STUDY_TIER1_METHODS)
+				# The runner's task list (cal_study_task_list(), v1.0.7-TODO-219: minus the tasks the class never estimates).
+				tk = roster_env$cal_study_task_list(des, r$inf_class[[k]], roster_env$CAL_STUDY_TIER1_METHODS)
 				expect_identical(length(tk), r$n_size[[k]], info = paste(rt, dl, n, r$inf_class[[k]]))
 				expect_identical(sum(vapply(tk, function(t) !(t$method %in% roster_env$CAL_STUDY_TIER1_PVAL_ONLY), logical(1L))), r$n_cov[[k]], info = paste(rt, dl, n, r$inf_class[[k]]))
 			}

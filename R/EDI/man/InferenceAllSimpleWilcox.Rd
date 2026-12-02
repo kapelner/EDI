@@ -259,6 +259,9 @@ Must be a positive integer. Default \code{50L}.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -333,7 +336,14 @@ Must be a positive integer. Default \code{50L}.}
   associated with the Wilcoxon rank-sum test, based on inverting the
   rank-sum test statistic rather than a Wald normal-approximation
   interval around \code{$compute_estimate()}'s point estimate (though the
-  two coincide asymptotically).
+  two coincide asymptotically). On tied responses (ordinal, count, rounded
+  data) the rank-sum statistic is a step function of the shift with large
+  jumps on the lattice, and \code{stats::wilcox.test()}'s \code{uniroot()}
+  search lands a hair on either side of them; there the class inverts the
+  step function exactly, so the bounds are pairwise differences
+  \eqn{y_{T,i} - y_{C,j}} and always bracket the Hodges-Lehmann estimate
+  (v1.0.7-TODO-218). Untied responses get \code{stats::wilcox.test()}'s
+  interval unchanged.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAllSimpleWilcox$compute_asymp_confidence_interval(alpha = 0.05)}

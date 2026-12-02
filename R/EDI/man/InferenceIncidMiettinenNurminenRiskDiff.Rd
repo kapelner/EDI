@@ -250,6 +250,9 @@ treatment assignments and responses.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
   \subsection{Examples}{
     \if{html}{\out{<div class="r example copy">}}
     \preformatted{seq_des = DesignSeqOneByOneBernoulli$new(n = 20, response_type = "incidence")

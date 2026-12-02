@@ -212,6 +212,12 @@ kernels are Python-bound in `edi_kernels` (quantile regression is a natural
 candidate), build them from the start as `EDI_CORE_ONLY`-split
 `edi::ResultMap` cores plus thin Rcpp wrappers; if they stay R-only,
 `Rcpp::List` at the boundary is acceptable per that spec's TODO-14 decision.
+**Amended 2026-12-01 (agent, owner request):** build the `EDI_CORE_ONLY`-split
+core in every case, Python-bound or not. The v4.0.0 shared backend
+(`../v4_0_0/migrate_EDI_into_shared_cpp_backend.md → CPPABI-414`, speedup
+ranking rank 33) drives this solver from the native batch executor, so an
+Rcpp-typed core would have to be rewritten there; `Rcpp::List` stays only in
+the thin wrapper.
 
 ## R Integration
 

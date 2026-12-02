@@ -14,8 +14,22 @@ Welch's unequal-variance version: pooled variance \eqn{s_p^2 =
 — see \code{$compute_asymp_confidence_interval()} for the full formula.
 This assumes the two arms have equal population variance; prefer
 \code{\link[EDI:InferenceAllSimpleAverageDiff]{InferenceAllSimpleAverageDiff}}
-when that assumption is doubtful, since the pooled estimator's nominal
-coverage degrades under heteroskedasticity with unequal arm sizes. This
+when that assumption is doubtful. With unequal arm sizes the pooled variance
+is weighted toward the larger arm, so when the smaller arm has the larger
+variance the pooled standard error is too small and the Wald interval
+undercovers (and the test is oversized), however large \eqn{n} is; when the
+smaller arm has the smaller variance it is conservative instead. Example:
+counts with \code{prob_T = 0.2} (about 40 of 200 treated) and a treatment
+that raises the mean, and so the variance, of the treated arm: the 95\%
+interval covered 0.925 of 5,000 simulated data sets, against 0.95. With equal
+arm sizes (\code{prob_T = 0.5}) the pooled and unpooled standard errors
+coincide to first order. The unpooled (Welch) standard error of
+\code{InferenceAllSimpleAverageDiff},
+\eqn{\sqrt{s_T^2/n_T + s_C^2/n_C}}, is exactly the HC2
+heteroskedasticity-consistent (sandwich) standard error of the regression
+of \eqn{y} on the treatment indicator, while this class's pooled standard
+error is that regression's classical one; that class is therefore the
+heteroskedasticity-robust counterpart of this one. This
 class does not support censored survival data (enforced at construction).
 This class has no likelihood tier (\code{likelihood_tier = "none"}) and
 provides asymptotic Wald, randomization, and bootstrap (including Bayesian

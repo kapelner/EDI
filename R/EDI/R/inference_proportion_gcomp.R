@@ -128,6 +128,7 @@ InferencePropGCompMeanDiff = define_inference_class(
 		#'   Must be a positive integer. Default \code{50L}.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @param harden  		Whether to apply robustness measures.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, prob_clip_eps = 1e-6, prob_clip_strong_eps = 1e-4,
 			max_resample_attempts = 50L, smart_cold_start_default = NULL, harden = TRUE,
 			variance_fallback_methods = c(

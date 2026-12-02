@@ -34,6 +34,7 @@ ContinKKRobustRegrOneLikSource = list(
 		#' @param use_rcpp Logical. If \code{TRUE} (default), use the internal Rcpp IRLS
 		#'   robust-regression kernel. Set \code{FALSE} to fall back to \pkg{MASS}.
 		#' @param verbose  		Whether to print progress messages.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, method = "MM", maxit = NULL, acc = NULL, start_with_ols = TRUE, use_rcpp = TRUE, verbose = FALSE){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "continuous")

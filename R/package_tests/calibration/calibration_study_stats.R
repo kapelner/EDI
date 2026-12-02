@@ -135,6 +135,32 @@ CAL_GATE_NOMINAL <- c(size = 0.05, coverage = 0.95)
 # Bias is reported, not gated: flagged when |bias| / SD exceeds this at the campaign's largest n.
 CAL_GATE_BIAS_SD_FLAG <- 0.1
 
+# Low yield (v1.0.7-TODO-219). A cell is tested only on its finite results (analyze_calibration_study.R's MIN_FINITE),
+# so a cell whose p-values or CIs are NA in most replicates used to drop out of the gate unseen. A cell with at least
+# CAL_GATE_MIN_YIELD_REPS replicates is LOW YIELD when the share of replicates with a finite p-value (yield_p), or with a
+# finite CI (yield_ci; not for the p-value-only procedures, nor for power cells, where a class with no true estimand has
+# no coverage), is below CAL_GATE_MIN_YIELD. Reported as its own failure kind; whether it also counts in the gate is
+# analyze_calibration_study.R's --gate-yield (owner decision DECISION-v1.0.7-TODO-219, PENDING_DECISIONS.md).
+CAL_GATE_MIN_YIELD <- 0.5
+CAL_GATE_MIN_YIELD_REPS <- 30L
+# Kept in sync with CAL_STUDY_TIER1_PVAL_ONLY (calibration_study_common.R, which needs EDI; this file does not).
+CAL_GATE_PVAL_ONLY_PROCEDURES <- c("rand", "rand_score")
+
+# Yield columns of a null (ci_side = TRUE) or power (ci_side = FALSE) cell table with reps, n_p, n_ci, inf_procedure:
+# yield_p, yield_ci (NA where not judged), low_yield and low_yield_side ("p-value", "CI", "p-value and CI" or "").
+cal_gate_low_yield <- function(d, floor = CAL_GATE_MIN_YIELD, min_reps = CAL_GATE_MIN_YIELD_REPS, ci_side = TRUE) {
+	reps <- as.numeric(d$reps)
+	yield_p <- ifelse(reps > 0, as.numeric(d$n_p) / reps, NA_real_)
+	judge_ci <- isTRUE(ci_side) & !(d$inf_procedure %in% CAL_GATE_PVAL_ONLY_PROCEDURES)
+	yield_ci <- ifelse(judge_ci & reps > 0, as.numeric(d$n_ci) / reps, NA_real_)
+	enough <- !is.na(reps) & reps >= min_reps
+	low_p <- enough & !is.na(yield_p) & yield_p < floor
+	low_ci <- enough & !is.na(yield_ci) & yield_ci < floor
+	data.frame(yield_p = yield_p, yield_ci = yield_ci, low_yield = low_p | low_ci,
+		low_yield_side = ifelse(low_p & low_ci, "p-value and CI", ifelse(low_p, "p-value", ifelse(low_ci, "CI", ""))),
+		stringsAsFactors = FALSE)
+}
+
 # Size level for effective n `n_eff` and order `a` (vectorised); the coverage level is 1 minus it.
 cal_gate_size_level <- function(n_eff, a) {
 	pmin(CAL_GATE_CAP, CAL_GATE_NOMINAL[["size"]] + (CAL_GATE_CAP - CAL_GATE_NOMINAL[["size"]]) * (CAL_GATE_N_CAP / n_eff)^a)

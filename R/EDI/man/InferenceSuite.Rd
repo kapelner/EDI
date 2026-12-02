@@ -255,6 +255,9 @@ Defaults to an empty list (no extra arguments for any class).}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}

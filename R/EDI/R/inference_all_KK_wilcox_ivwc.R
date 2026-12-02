@@ -606,6 +606,7 @@ InferenceAllKKWilcoxIVWC = define_inference_class(
 
 #' @R6method InferenceAllKKWilcoxIVWC$initialize
 #' @template kk-wilcox-ivwc-initialize
+#' @template return-new
 NULL
 
 #' @R6method InferenceAllKKWilcoxIVWC$compute_estimate

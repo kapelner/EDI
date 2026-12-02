@@ -317,6 +317,9 @@ the types in its \code{get_supported_testing_types()}.}
     \preformatted{InferenceAsympLik$get_testing_type()}
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A character string, the testing type set with \code{set_testing_type()} (e.g. \code{"wald"}, \code{"score"}, \code{"lik_ratio"}).
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -330,6 +333,9 @@ the types in its \code{get_supported_testing_types()}.}
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAsympLik$get_information_preference()}
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A character string, the information preference set with \code{set_information_preference()}.
   }
 }
 
@@ -391,6 +397,9 @@ the types in its \code{get_supported_testing_types()}.}
     \preformatted{InferenceAsympLik$get_likelihood_test_variance()}
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A character string, \code{"model"} or \code{"robust"}.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -406,6 +415,9 @@ the types in its \code{get_supported_testing_types()}.}
     \preformatted{InferenceAsympLik$get_information_source_used()}
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A character string (\code{"fisher"}, \code{"observed"} or \code{"legacy"}), or \code{NULL} before any score-test computation.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -417,6 +429,9 @@ the types in its \code{get_supported_testing_types()}.}
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAsympLik$get_supported_testing_types()}
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A character vector of the testing types \code{set_testing_type()} accepts for this object.
   }
 }
 
@@ -447,6 +462,9 @@ the types in its \code{get_supported_testing_types()}.}
     \preformatted{InferenceAsympLik$get_supported_information_preferences()}
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A character vector of the preferences \code{set_information_preference()} accepts for this object.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -470,6 +488,11 @@ the types in its \code{get_supported_testing_types()}.}
       \item{\code{delta}}{Null treatment effect.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
   }
 }
 
@@ -496,6 +519,12 @@ the types in its \code{get_supported_testing_types()}.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -519,6 +548,11 @@ the types in its \code{get_supported_testing_types()}.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -540,6 +574,12 @@ the types in its \code{get_supported_testing_types()}.}
       \item{\code{alpha}}{Significance level. Default 0.05.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
   }
 }
 
@@ -579,6 +619,11 @@ factor. Default 99.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -612,6 +657,12 @@ factor. Default 99.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -639,6 +690,11 @@ involves no simulation and no Monte-Carlo replicate count.
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -662,6 +718,12 @@ exact, bespoke analytic Bartlett correction factor.
       \item{\code{alpha}}{Significance level. Default 0.05.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
   }
 }
 
@@ -703,6 +765,11 @@ that case. Default 99.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -736,6 +803,12 @@ is unavailable and the approximate factor is used instead. Default 99.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -755,6 +828,11 @@ is unavailable and the approximate factor is used instead. Default 99.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis
+  that the treatment effect equals \code{delta}, or \code{NA_real_} when the test
+  cannot be computed.
+  }
 }
 
 \if{html}{\out{<hr>}}
@@ -773,6 +851,12 @@ is unavailable and the approximate factor is used instead. Default 99.}
       \item{\code{alpha}}{Significance level. Default 0.05.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A named numeric vector of length 2, the lower and upper bounds of the
+  \eqn{1 - \alpha} confidence interval for the treatment effect on this class's
+  estimand scale (names are the percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}).
+  The bounds are \code{NA} when the standard error cannot be computed.
   }
 }
 

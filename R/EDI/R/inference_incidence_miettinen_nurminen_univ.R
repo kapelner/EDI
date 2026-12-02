@@ -78,6 +78,7 @@ InferenceIncidMiettinenNurminenRiskDiff = define_inference_class(
 		#' }
 		#' seq_des_inf = InferenceIncidMiettinenNurminenRiskDiff$new(seq_des)
 		#' seq_des_inf$compute_estimate()
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "incidence")

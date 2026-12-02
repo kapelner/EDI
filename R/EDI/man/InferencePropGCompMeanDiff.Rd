@@ -323,6 +323,9 @@ An empty vector always returns \code{NA} variance.}
     }
     \if{html}{\out{</div>}}
   }
+  \subsection{Returns}{
+    A new object of this class.
+  }
 }
 
 \if{html}{\out{<hr>}}

@@ -683,6 +683,7 @@ SimulationFramework = R6::R6Class("SimulationFramework",
     #'   When no \code{*_ci} type is requested, \code{coverage} is omitted from
     #'   \code{SimulationFrameworkReport$summarize()}.  When no \code{*_pval}
     #'   type is requested, \code{power} is omitted.
+    #' @template return-new
     initialize = function(
       response_type,
       design_classes_and_params = NULL,

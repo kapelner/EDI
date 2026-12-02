@@ -56,8 +56,8 @@ depends on it.
   (`CPPABI-D001..`) — land the ABI, the evaluator, draws-in inference, and
   the design handle, with the dual-backend window, before any downstream
   binding work. The plan's "Measured speedup ranking (2026-11-30)" maps each
-  measured C++ conversion to its `CPPABI-*` item; the four that need no new
-  architecture are v1.2.0-TODO-264..267.
+  measured C++ conversion to its `CPPABI-*` item; the five that need no new
+  architecture are v1.2.0-TODO-264..268.
 - [ ] TODO-2: **Additional language bindings**
   `more_language_bindings.md → TODO-1..` — execute only after TODO-1's ABI,
   release, and ownership decisions are complete.

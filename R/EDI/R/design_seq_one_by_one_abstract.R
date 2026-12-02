@@ -82,6 +82,7 @@ DesignSeqOneByOne = R6::R6Class("DesignSeqOneByOne",
 		#'   the imputation forests once \code{t} has grown by this proportion since the last fit
 		#'   (default \code{0.25}: 25\%). A number greater than 0.
 		#' @param ... Extra arguments passed to the \code{Design} superclass.
+		#' @template return-new
 		initialize = function(
 				response_type,
 				prob_T = 0.5,
@@ -112,6 +113,7 @@ DesignSeqOneByOne = R6::R6Class("DesignSeqOneByOne",
 		#'
 		#' @param x_new A data frame with one row representing the new subject's covariates.
 		#' @param allow_new_cols Allow new features in the new subject's covariates.
+		#' @return Called for its side effect of enrolling the subject and drawing its assignment; the return value is not meaningful.
 		add_one_subject = function(x_new, allow_new_cols = TRUE){
 			# v1.0.6-TODO-219: a fixed-n design takes exactly n subjects. Subject n + 1 used to be
 			# accepted (t = n + 1, w grew, get_n() stayed n). Always enforced.
@@ -336,6 +338,7 @@ DesignSeqOneByOne = R6::R6Class("DesignSeqOneByOne",
 			private$with_derived_seed("redraw", super$draw_ws_according_to_design(r))
 		},
 		#' @description Prints the current subject's assignment.
+		#' @return \code{NULL}, invisibly; called to print the current subject's assignment.
 		print_current_subject_assignment = function(){
 			cat("Subject number", private$t, "is assigned to", ifelse(private$w[private$t] == 1, "TREATMENT", "CONTROL"), "via design", class(self)[1], "\n")
 		}

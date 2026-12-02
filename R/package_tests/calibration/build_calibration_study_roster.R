@@ -10,8 +10,10 @@
 #       [--response-types all] [--designs all] [--n 50] [--prev-stats-dir DIR]
 #
 # Enumeration (no fitting): per (response type, design label incl. `@prob_T`) the classes are
-# cal_study_classes(), the runner's own function, and each class's rows are cal_task_list(), the task
-# enumeration cal_run_tasks() fits (formula x procedure, minus tasks without a method). Columns: response_type,
+# cal_study_classes(), the runner's own function, and each class's rows are cal_study_task_list(), the task
+# enumeration cal_study_run_rep() fits (formula x procedure, minus tasks without a method and, v1.0.7-TODO-219, minus
+# the tasks the class declares never estimable: a testing type its get_supported_testing_types() refuses, or an entry
+# of CAL_STUDY_UNSUPPORTED_TASKS in calibration_study_common.R). Columns: response_type,
 # design, matched (the package's is_a_kk_matching_capable(): the matched-pair class set), design_rank (sort order of the design, cal_study_design_rank(); the planner has no design list of its own),
 # inf_class, n_size (rows with a p-value: formula x procedure), n_cov (rows with a CI: the same without
 # the p-value-only `rand` and `rand_score`), secs_n50. The designs are cal_study_designs(): discovered from the installed EDI, after a
@@ -54,7 +56,7 @@ cal_roster_enumerate <- function(response_type, design_label, n_nominal = 50L, m
 	des <- cal_study_throwaway_design(response_type, design_label, n_nominal)
 	classes <- sort(EDI:::applicable_inference_class_names_for_design(des))
 	if (!length(classes)) return(NULL)
-	tasks <- cal_task_list(des, classes, methods)
+	tasks <- cal_study_task_list(des, classes, methods)   # v1.0.7-TODO-219: minus the tasks the class never estimates
 	cls <- vapply(tasks, function(t) t$cls_name, character(1L))
 	has_ci <- vapply(tasks, function(t) !(t$method %in% pval_only), logical(1L))
 	# Every class of the design gets a row, even one whose tasks all dropped out (n_size 0): the planner then has no test for it.

@@ -141,7 +141,7 @@ test_that("roster and runner: rand_score is a size test without a CI, for the KK
 	r = st$cal_roster_enumerate("ordinal", "DesignSeqOneByOneKK14", 50L)
 	des = st$cal_study_throwaway_design("ordinal", "DesignSeqOneByOneKK14", 50L)
 	for (k in seq_len(nrow(r))) {
-		tk = get("cal_task_list", envir = globalenv())(des, r$inf_class[[k]], st$CAL_STUDY_TIER1_METHODS)
+		tk = st$cal_study_task_list(des, r$inf_class[[k]], st$CAL_STUDY_TIER1_METHODS)   # the runner's (v1.0.7-TODO-219)
 		m = vapply(tk, `[[`, "", "method")
 		n_rs = sum(m == "rand_score")
 		if (r$inf_class[[k]] %in% CLMM_CLASSES && score_ok) expect_identical(n_rs, sum(m == "rand"), info = r$inf_class[[k]])

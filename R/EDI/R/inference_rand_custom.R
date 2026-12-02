@@ -116,6 +116,7 @@ InferenceRandCustom = define_inference_class(
 		#' @param custom_randomization_statistic_function See class description.
 		#' @param custom_randomization_statistic_cpp See class description.
 		#' @param verbose See class description.
+		#' @template return-new
 		initialize = function(des_obj, custom_randomization_statistic_function = NULL, custom_randomization_statistic_cpp = NULL, verbose = FALSE){
 			if (!is.null(custom_randomization_statistic_function) && !is.null(custom_randomization_statistic_cpp)) {
 				stop("Supply custom_randomization_statistic_function or custom_randomization_statistic_cpp, not both.", call. = FALSE)

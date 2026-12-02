@@ -97,6 +97,7 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 		#' @param verbose A flag indicating whether messages should be displayed.
 		#' @param harden Whether to apply robustness measures.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, harden = TRUE, smart_cold_start_default = NULL){
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "ordinal")
@@ -117,6 +118,7 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 		#'   the cumulative-link mixed model and caching the treatment coefficient for
 		#'   related \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} methods.
 		#' @param estimate_only Logical. If TRUE, skip variance component calculations.
+		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
@@ -126,6 +128,7 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 		#' @param subject_or_block_weights Numeric vector. Subject- or block-level
 		#'   bootstrap weights (expanded internally to row weights).
 		#' @param estimate_only Logical. If TRUE, skip variance component calculations.
+		#' @template return-estimate-with-bootstrap-weights
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
 			row_weights = private$expand_subject_or_block_weights_to_row_weights(subject_or_block_weights)
 			if (all(is.finite(row_weights) & row_weights > 0) &&
@@ -147,6 +150,7 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 		#'   the treatment coefficient using the fitted-model standard error. See
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param alpha Numeric. Significance level (default 0.05).
+		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			edi_asymp_ci_from_shared_s_and_df(private, alpha)
 		},
@@ -156,6 +160,7 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 		#' @param delta Numeric. Null treatment effect value (default 0); only 0 is
 		#'   supported, and a nonzero value returns \code{NA} (or errors when
 		#'   assertions are enabled).
+		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
@@ -755,6 +760,7 @@ InferenceOrdinalKKCLMM = R6::R6Class("InferenceOrdinalKKCLMM",
 		#' @param use_rcpp Use internal Rcpp implementation (default \code{TRUE}).
 		#' @param verbose Print messages?
 		#' @param smart_cold_start_default Use smart cold start values?
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
 			super$initialize(des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
 		}
@@ -801,6 +807,7 @@ InferenceOrdinalKKCLMMProbit = R6::R6Class("InferenceOrdinalKKCLMMProbit",
 		#' @param use_rcpp Use internal Rcpp implementation (default \code{TRUE}).
 		#' @param verbose Print messages?
 		#' @param smart_cold_start_default Use smart cold start values?
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
 			super$initialize(des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
 		}
@@ -847,6 +854,7 @@ InferenceOrdinalKKCLMMCauchit = R6::R6Class("InferenceOrdinalKKCLMMCauchit",
 		#' @param use_rcpp Use internal Rcpp implementation (default \code{TRUE}).
 		#' @param verbose Print messages?
 		#' @param smart_cold_start_default Use smart cold start values?
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
 			super$initialize(des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
 		}
@@ -893,6 +901,7 @@ InferenceOrdinalKKCLMMCloglog = R6::R6Class("InferenceOrdinalKKCLMMCloglog",
 		#' @param use_rcpp Use internal Rcpp implementation (default \code{TRUE}).
 		#' @param verbose Print messages?
 		#' @param smart_cold_start_default Use smart cold start values?
+		#' @template return-new
 		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
 			super$initialize(des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
 		}

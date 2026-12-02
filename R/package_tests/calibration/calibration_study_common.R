@@ -362,7 +362,9 @@ cal_study_run_rep <- function(response_type, design_label, n_nominal, effect_lab
 		# Covariate balance of this replicate's assignment (calibration_study_balance.R), from the first DGP's run:
 		# every DGP reuses X, and only a response-adaptive design (KK21) assigns differently under another DGP.
 		if (isTRUE(balance) && is.null(bal)) bal <- cal_balance_metrics(X, des$get_w())
-		tab <- rbind(tab, cal_run_tasks(des, classes[dgps == dgp], methods = methods, pval_only = pval_only))
+		# v1.0.7-TODO-219: the study's task list (cal_study_task_list()), the one the roster counts.
+		tab <- rbind(tab, cal_run_tasks(des, classes[dgps == dgp], methods = methods, pval_only = pval_only,
+			tasks = cal_study_task_list(des, classes[dgps == dgp], methods)))
 		if (!identical(effect_label, "null") && !is.null(horizon_truths))
 			for (cls in intersect(classes[dgps == dgp], names(CAL_STUDY_HORIZON_CLASSES))) horizons[[cls]] <- cal_study_replicate_horizon(des, cls)
 	}
@@ -406,4 +408,69 @@ cal_study_throwaway_design <- function(response_type, design_label, n_nominal) {
 # package's registry, on a throwaway replicate of that design.
 cal_study_classes <- function(response_type, design_label, n_nominal) {
 	sort(EDI:::applicable_inference_class_names_for_design(cal_study_throwaway_design(response_type, design_label, n_nominal)))
+}
+
+# v1.0.7-TODO-219: class x procedure x formula tasks the study does not plan or run, because the class itself says the
+# result is always NA. Two sources, both read from the class rather than from the campaign's results:
+#   (a) testing types the instance refuses: a likelihood-test procedure (CAL_STUDY_TESTING_TYPE_PROCEDURES) the class's
+#       own get_supported_testing_types() does not list (e.g. InferencePropFractionalLogit is Wald-only, yet the suite's
+#       class-level capabilities still build its score / lik_ratio / gradient tasks, which then returned a p-value of NA
+#       and a Wald interval labelled with the refused procedure). The instance is built on the replicate's design with the
+#       task's formula, without fitting.
+#   (b) CAL_STUDY_UNSUPPORTED_TASKS: refusals the class documents but exposes through no query method. Each entry cites
+#       the class documentation it comes from; formula / procedures NULL = every formula / procedure.
+# Anything else that comes back NA is yield, measured and reported by the gate (analyze_calibration_study.R, low yield).
+CAL_STUDY_TESTING_TYPE_PROCEDURES <- c("score", "lik_ratio", "gradient", "lik_ratio_bartlett_approx", "lik_ratio_bartlett_exact")
+CAL_STUDY_UNSUPPORTED_TASKS <- list(
+	# ?InferenceOrdinalStereotypeLogitRegr (Details): "With 3 or more response categories, a treatment-only fit (formula
+	# ~ 1, or every covariate dropped) is always reported non-estimable (reason
+	# stereotype_treatment_only_fit_not_identified)" (owner ruling 2026-11-08). The study's ordinal response has 4 levels.
+	list(inf_class = "InferenceOrdinalStereotypeLogitRegr", formula = "~1", procedures = NULL,
+		reason = "stereotype_treatment_only_fit_not_identified"),
+	# ?InferenceSurvivalDepCensTransformRegr, compute_rand_two_sided_pval(): "randomization inference is not supported for
+	# this model", NA with an edi_unsupported_procedure warning (dep_cens_transform_randomization_not_supported).
+	list(inf_class = "InferenceSurvivalDepCensTransformRegr", formula = NULL, procedures = "rand",
+		reason = "dep_cens_transform_randomization_not_supported")
+)
+
+# Why `task` is never estimable for its class, or NA when it may be. `testing_types` caches the instance query per
+# (class, formula) within one call of cal_study_task_list(); `registry` is injectable for tests.
+cal_study_task_unsupported_reason <- function(task, des, testing_types = new.env(), registry = CAL_STUDY_UNSUPPORTED_TASKS) {
+	fml <- if (is.null(task$model_formula)) "" else deparse1(task$model_formula)
+	for (e in registry) {
+		if (!identical(e$inf_class, task$cls_name)) next
+		if (!is.null(e$formula) && !identical(e$formula, fml)) next
+		if (!is.null(e$procedures) && !(task$method %in% e$procedures)) next
+		return(e$reason)
+	}
+	if (!(task$method %in% CAL_STUDY_TESTING_TYPE_PROCEDURES)) return(NA_character_)
+	key <- paste(task$cls_name, fml, sep = "\r")
+	if (!exists(key, envir = testing_types, inherits = FALSE)) {
+		params <- if (is.null(task$model_formula)) list() else list(model_formula = task$model_formula)
+		types <- tryCatch(suppressWarnings(suppressMessages({
+			inf <- do.call(get(task$cls_name, envir = asNamespace("EDI"))$new, c(list(des_obj = des), params))
+			if (is.function(inf$get_supported_testing_types)) as.character(inf$get_supported_testing_types()) else NULL
+		})), error = function(e) NULL)
+		# NULL (no query, or the class cannot be built here): keep the task; the runner then records what happens.
+		assign(key, types, envir = testing_types)
+	}
+	types <- get(key, envir = testing_types, inherits = FALSE)
+	if (is.null(types) || task$method %in% types) NA_character_ else sprintf("testing_type_not_supported (%s)", paste(types, collapse = ", "))
+}
+
+# The study's tasks for `classes` on `des`: cal_task_list() minus the tasks the class says are never estimable (above).
+# Used by both the roster (build_calibration_study_roster.R) and the runner (cal_study_run_rep()), so the roster counts
+# exactly the rows a shard writes. The dropped tasks are attr(, "unsupported"): cls_name, formula, method, reason.
+cal_study_task_list <- function(des, classes, methods = CAL_STUDY_TIER1_METHODS, registry = CAL_STUDY_UNSUPPORTED_TASKS) {
+	tasks <- cal_task_list(des, classes, methods)
+	if (!length(tasks)) return(tasks)
+	cache <- new.env()
+	why <- vapply(tasks, cal_study_task_unsupported_reason, character(1L), des = des, testing_types = cache, registry = registry)
+	keep <- is.na(why)
+	out <- tasks[keep]
+	drop <- tasks[!keep]
+	attr(out, "unsupported") <- data.frame(cls_name = vapply(drop, `[[`, "", "cls_name"),
+		formula = vapply(drop, function(t) if (is.null(t$model_formula)) "" else deparse1(t$model_formula), ""),
+		method = vapply(drop, `[[`, "", "method"), reason = unname(why[!keep]), stringsAsFactors = FALSE)
+	out
 }
