@@ -405,8 +405,11 @@ model-based ("classical") SE is not (§2c: 0.11–0.37 at α = 0.05). The tier d
   HC1 only rescales it. So tiers 1–2 (HC2/HC3 available) are on firm ground. Tier 3 (HC0/HC1 only) is asymptotically
   valid but gated on TODO-7d.
 
-The statistic uses the best SE the tier offers, as in the second column below. That is independent of the `se_type`
-the user picks for Wald output, and DECISION-v1.1.0-TODO-294 governs the default there.
+The statistic uses the `se_type` in force, one SE per object for Wald output and the statistic alike (HC plan design
+point 3; changeable with `set_se_type()`). Its default is the one DECISION-v1.1.0-TODO-294 ruled on 2026-12-02 (HC2
+on tiers 1–2, HC1 on tier 3, CR2 or else CR1 on clusters), which is the second column below. A user who sets a
+non-robust type (`"classical"`) gets a studentized statistic without the weak-null guarantee; print/summary say so
+(§1, "Always state the statistic and the null").
 
 | Tier (v1.1.0-TODO-294) | SE for the statistic | Null controlled | Classes | When |
 |---|---|---|---|---|
@@ -654,6 +657,9 @@ handle is listed, none was found.
   - Bell, R. M. and McCaffrey, D. F. (2002). Bias reduction in standard errors for linear regression with multi-stage
     samples. *Survey Methodology* 28(2), 169–181. No DOI; Statistics Canada catalogue no. 12-001-X20020029058.
   - Hall, P. and Sheather, S. J. (1988). On the distribution of a studentized quantile. *JRSS-B* 50(3), 381–391. doi:10.1111/j.2517-6161.1988.tb01735.x.
+  - Hauck, W. W. and Donner, A. (1977). Wald's test as applied to hypotheses in logit analysis. *JASA* 72(360a),
+    851–853. (Near separation, the SE grows with the coefficient, so the studentized ratio stays bounded; §3.)
+    doi:10.1080/01621459.1977.10479969.
   - DeLong, E. R., DeLong, D. M. and Clarke-Pearson, D. L. (1988). Comparing the areas under two or more correlated
     receiver operating characteristic curves: a nonparametric approach. *Biometrics* 44(3), 837–845. doi:10.2307/2531595.
   - Hodges, J. L. and Lehmann, E. L. (1963). Estimates of location based on rank tests. *Annals of Mathematical

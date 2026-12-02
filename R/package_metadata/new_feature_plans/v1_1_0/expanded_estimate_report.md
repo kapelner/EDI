@@ -217,7 +217,12 @@ decided, check which `estimand` values `marginal_estimand_report.md →
 TODO-3` already landed on.
 
 - [ ] TODO-1: **Make a decision about whether to implement this at all — ask the user.** Do not start the items below until that decision is recorded here.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-5a](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5a) (implement `estimate_type` at all, and as a stateful switch or a stateless dispatcher?). Split out 2026-12-02 from step 1 of DECISION-v1.1.0-TODO-1.
 - [ ] TODO-2: If pursued: implement `estimate_type` mirroring `testing_type` (get/set, `get_supported_estimate_types()`, `estimate_type_key()` cache key) scoped to pure post-fit transforms (`"raw"`, `"param_bootstrap"`, later `"cox_snell"`/`"jackknife_bc"`), now on the `ParametricLikelihoodBootstrap` component with capability-driven method presence.
+  - Status 2026-12-02 (Claude, v1.1.0-TODO-5 step 1): not started; gated on TODO-1 (DECISION-v1.1.0-TODO-5a). Found since this plan was written: the jackknife bias correction already shipped as named methods (`compute_jackknife_estimate(unit)`, `compute_jackknife_bias_estimate(unit)`), so `"jackknife_bc"` would wrap an existing method, and both families take tuning arguments (`B`, `unit`) that a one-string switch does not carry.
 - [ ] TODO-3: Resolve open question 1: whether `compute_estimate()` itself dispatches on `estimate_type` or a new typed method does (the report leans against mutating `compute_estimate()`'s meaning).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-5b](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5b) (should `compute_estimate()` follow `estimate_type`, or stay raw with a separate typed method?).
 - [ ] TODO-4: Resolve open question 2: keep the dedicated `compute_param_bootstrap_*` methods as thin wrappers or deprecate them once the switch exists.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-5c](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5c) (keep the named `compute_param_bootstrap_*` / `compute_jackknife_*` methods, or deprecate them?).
 - [ ] TODO-5: Keep Firth off this axis (it is a different fitting method, not a post-fit transform), per the report's recommendation.
+  - Status 2026-12-02 (Claude, v1.1.0-TODO-5 step 1): not ticked; nothing to keep Firth off until the axis exists (TODO-2). Every option in DECISION-v1.1.0-TODO-5a excludes Firth, and Firth is not implemented anywhere in `R/EDI/R` yet (only comments mention it).

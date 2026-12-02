@@ -25,7 +25,6 @@ Last updated 2026-12-02.
 | [DECISION-v1.3.0-TODO-5j](#DECISION-v1.3.0-TODO-5j) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm no C++ change in v1.3.0 (computability checks use the R-side redraw cache; no per-redraw failure reasons)? |
 | [DECISION-v1.3.0-TODO-5e](#DECISION-v1.3.0-TODO-5e) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm the effect statistics and default `min_effect` values of the p-value checks (plan §2B) |
 | [DECISION-v1.1.0-TODO-295](#DECISION-v1.1.0-TODO-295) | [v1.1.0-TODO-295](release_v1_1_0.md#todo-295) | `InferenceAllSimpleMeanDiffPooledVar` undercoverage now documented as inherent: keep the 2 accepted rows (reworded to cite the documentation) and close the TODO? |
-| [DECISION-v1.1.0-TODO-294](#DECISION-v1.1.0-TODO-294) | [v1.1.0-TODO-294](release_v1_1_0.md) | Default `se_type` once HC0-HC5 exist: keep each class's current SE, or switch the Wald SE to HC2 (HC1 where there is no hat matrix)? |
 | [DECISION-v1.1.0-TODO-290j](#DECISION-v1.1.0-TODO-290j) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: selection settings inside `advisor_rule()` or top-level? |
 | [DECISION-v1.1.0-TODO-290i](#DECISION-v1.1.0-TODO-290i) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: how many replicates for the power and coverage runs? |
 | [DECISION-v1.1.0-TODO-290h](#DECISION-v1.1.0-TODO-290h) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: in what form does the user give the target effect(s)? |
@@ -35,9 +34,14 @@ Last updated 2026-12-02.
 | [DECISION-v1.1.0-TODO-272c](#DECISION-v1.1.0-TODO-272c) | [v1.1.0-TODO-272](release_v1_1_0.md) | Beta / ZOIB regression: pin `InferenceRandCI`'s randomization p-value (like FractionalLogit) instead of `InferenceRand`'s? |
 | [DECISION-v1.1.0-TODO-272b](#DECISION-v1.1.0-TODO-272b) | [v1.1.0-TODO-272](release_v1_1_0.md) | Class-architecture audit: keep the provisional thresholds, or retune before the first scheduled run? |
 | [DECISION-v1.1.0-TODO-268](#DECISION-v1.1.0-TODO-268) | [v1.1.0-TODO-268](release_v1_1_0.md) | Turn on the sequential-MC early stop for the standalone randomization p-value (p-values change), and for which classes? |
+| [DECISION-v1.1.0-TODO-264](#DECISION-v1.1.0-TODO-264) | [v1.1.0-TODO-264](release_v1_1_0.md) | `InferenceOrdinalKKCLMM` n = 1000 null bias re-measured at -0.05..-0.01 SD on complete replicates: tick on this targeted evidence, or wait for the next campaign? |
 | [DECISION-v1.1.0-TODO-263](#DECISION-v1.1.0-TODO-263) | [v1.1.0-TODO-263](release_v1_1_0.md) | `InferenceSurvivalRestrictedMeanDiff`: the default horizon (smaller arm's largest time) is null-biased under unequal allocation; document only, or change the default horizon rule? |
+| [DECISION-v1.1.0-TODO-262](#DECISION-v1.1.0-TODO-262) | [v1.1.0-TODO-262](release_v1_1_0.md) | `InferenceSurvivalKKStratCoxPHOneLik` gradient test 0.12 at n = 50 `~.` (confirmed, not a bug): accept as small-sample with an accepted row, or document / restrict the test? |
 | [DECISION-v1.1.0-TODO-218](#DECISION-v1.1.0-TODO-218) | [v1.1.0-TODO-218](release_v1_1_0.md) | Should the stratified delete-1 jackknife replace leave-one-stratum-out for every `"block"` unit? |
 | [DECISION-v1.1.0-TODO-174b](#DECISION-v1.1.0-TODO-174b) | [v1.1.0-TODO-174](release_v1_1_0.md) | ZIP `~1`: make the robust score / LR / gradient its default too (reopens DECISION-v1.1.0-TODO-216)? |
+| [DECISION-v1.1.0-TODO-5c](#DECISION-v1.1.0-TODO-5c) | [v1.1.0-TODO-5](release_v1_1_0.md) | Keep the named `compute_param_bootstrap_*` / `compute_jackknife_*` methods once `estimate_type` exists, or deprecate them? |
+| [DECISION-v1.1.0-TODO-5b](#DECISION-v1.1.0-TODO-5b) | [v1.1.0-TODO-5](release_v1_1_0.md) | Should `compute_estimate()` follow `estimate_type`, or stay raw with a separate typed method? |
+| [DECISION-v1.1.0-TODO-5a](#DECISION-v1.1.0-TODO-5a) | [v1.1.0-TODO-5](release_v1_1_0.md) | Implement `estimate_type` at all, and as a stateful switch or a stateless dispatcher? |
 | [DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1) | [v1.1.0-TODO-1](release_v1_1_0.md) | The v1.1.0 Phase 0 decision batch (ten cascading plan decisions) |
 | [DECISION-v1.0.7-TODO-219](#DECISION-v1.0.7-TODO-219) | [v1.0.7-TODO-219](release_v1_0_7.md#todo-219) | Calibration study: should low-yield cells (results finite in under half the replicates) fail the gate, and at what floor? |
 | [DECISION-v1.0.7-TODO-218](#DECISION-v1.0.7-TODO-218) | [v1.0.7-TODO-218](release_v1_0_7.md#todo-218) | Wilcox (Hodges-Lehmann) on count / ordinal responses: how should the calibration study treat its lattice-valued truth? |
@@ -170,31 +174,6 @@ Last updated 2026-12-02.
     another name (the class exists to offer the pooled t-test), and a default change under the release rule.
 - **Recommendation (agent):** (a), matching the precedent of DECISION-v1.1.0-TODO-216 / -217.
 - **Raised:** 2026-12-02, by the agent working v1.1.0-TODO-295.
-
-<a id="DECISION-v1.1.0-TODO-294"></a>
-### DECISION-v1.1.0-TODO-294: Default `se_type` once HC0-HC5 exist: keep each class's current SE, or switch the Wald SE to HC2 (HC1 where there is no hat matrix)?
-
-- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich standard errors for every applicable inference
-  class.** Plan: `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md`.
-- **Context:** most classes report a model-based SE (OLS homoskedastic; GLMs, beta, ordinal by inverse information).
-  The plan adds `se_type` with `NULL` = current behaviour. Under DECISION-v1.1.0-TODO-289 / -289b the studentized
-  randomization statistic becomes the default only for classes with a robust SE, and the 2026-12-01 simulation
-  (studentized plan §2c) showed that a model-based SE does not restore weak-null size (0.11-0.37 at alpha 0.05),
-  while HC0 runs slightly over at n_T = 24 (0.09-0.105). The 1.x rule says defaults reproduce the prior release;
-  289 already made one exception.
-- **Options:**
-  - (a) Wald SE default unchanged (`se_type = NULL`); the studentized randomization statistic uses HC2 internally
-    (HC1 for tier 3, CR2 / CR1 on clusters) regardless of the Wald `se_type`. Only randomization p-values / CIs change,
-    which 289 already ruled.
-  - (b) switch the Wald default too, to HC2 (tier 1-2), HC1 (tier 3), CR2 / CR1 (clusters), for every applicable class:
-    Wald SEs, CIs and p-values change for most classes in v1.1.0 (a second exception to the 1.x rule). Matches
-    `estimatr`'s HC2 default; one SE per class everywhere.
-  - (c) as (a) in v1.1.0, then (b) in v2.0.0 (the release for deferred breaking changes).
-- **Evidence:** the §2c simulation (above); HC2 equals the Neyman variance for the difference in means and is
-  unbiased under homoskedasticity; `InferenceContinLin` already defaults to HC2.
-- **Recommendation (agent):** (c). The randomization side gets the robust SE at once (as 289 requires); the much wider
-  change to Wald outputs waits for the breaking-change release, with a NEWS deprecation note in v1.1.0.
-- **Raised:** 2026-12-01 by Claude while writing the plan.
 
 <a id="DECISION-v1.1.0-TODO-290j"></a>
 ### DECISION-v1.1.0-TODO-290j: `InferenceAdvisor`: selection settings inside `advisor_rule()` or as top-level constructor arguments?
@@ -395,6 +374,27 @@ Last updated 2026-12-02.
   v1.1.0-TODO-265 retry and kernel fix ([DECISION-v1.1.0-TODO-265a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-265a)).
 - **Raised:** 2026-11-23, by the v1.1.0-TODO-265..268 agent.
 
+<a id="DECISION-v1.1.0-TODO-264"></a>
+### DECISION-v1.1.0-TODO-264: `InferenceOrdinalKKCLMM` n = 1000 null bias re-measured at -0.05..-0.01 SD on complete replicates: tick on this targeted evidence, or wait for the next campaign?
+
+- **TODO:** [v1.1.0-TODO-264](release_v1_1_0.md): **`InferenceOrdinalKKCLMM`: null bias 0.217 SD at n = 1000 on KK14
+  (reported, not gated).**
+- **Context:** the campaign's 0.217 came from units it abandoned after shard timeouts, so it rested on the replicates
+  that happened to finish. The Done-when asks for a re-measure on complete replicates and an explanation, fix or
+  documentation. Null bias is reported, never gated, and no accepted row cites this TODO.
+- **Evidence (2026-12-02, agent):** `run_calibration_study.R`, Wald only, working tree, fresh reps 8001:9000, all 1,000
+  finished on SeqOneByOneKK14 and on SeqOneByOneKK21stepwise. Bias / SD: KK14 -0.036 (`~.`) / -0.050 (`~1`),
+  KK21stepwise -0.013 / -0.018 (MC SE about 0.032); `InferenceOrdinalPropOddsRegr` on the same data sets -0.036 /
+  -0.049 / -0.014 / -0.025. Wald size 0.045-0.052, coverage 0.948-0.955. Table in the TODO's 2026-12-02 status.
+- **Options:**
+  - (a) Tick v1.1.0-TODO-264 now: the bias was an artefact of the incomplete units, and the estimator matches the
+    non-mixed control. The next campaign's `null-bias.md` still reports the cells; a real bias would reappear there.
+  - (b) Keep it open until the next campaign's `null-bias.md` shows these units complete and under 0.1 SD (what the
+    2026-11-23 status planned). Costs only an open TODO.
+- **Recommendation (agent):** (a). The Done-when is met by complete-replicate evidence with a same-data control, and
+  null bias is not gated, so nothing is hidden by closing it. Same question as DECISION-v1.0.7-TODO-21 for other TODOs.
+- **Raised:** 2026-12-02, by the agent working v1.1.0-TODO-264.
+
 <a id="DECISION-v1.1.0-TODO-263"></a>
 ### DECISION-v1.1.0-TODO-263: `InferenceSurvivalRestrictedMeanDiff`: the default horizon (smaller arm's largest time) is null-biased under unequal allocation; document only, or change the default horizon rule?
 
@@ -427,6 +427,35 @@ Last updated 2026-12-02.
   (b) in v1.1.0 only with a literature check of standard default horizons (Tian et al.; the `survRM2` default is also
   the smaller arm's largest time).
 - **Raised:** 2026-12-01, by the v1.1.0-TODO-263 agent (calibration batch).
+
+<a id="DECISION-v1.1.0-TODO-262"></a>
+### DECISION-v1.1.0-TODO-262: `InferenceSurvivalKKStratCoxPHOneLik` gradient test 0.12 at n = 50 `~.` (confirmed, not a bug): accept as small-sample with an accepted row, or document / restrict the test?
+
+- **TODO:** [v1.1.0-TODO-262](release_v1_1_0.md): **`InferenceSurvivalKKStratCoxPHOneLik`: gradient test oversized at
+  n = 50 on KK21stepwise.**
+- **Context:** the campaign flagged SeqOneByOneKK21stepwise `~.` n = 50 gradient at 0.146 (cap 0.10). With `~.` the
+  combined partial likelihood has 6 coefficients, about 34 events and about 20 two-subject pair strata. The TODO's
+  Done-when: fixed, or accepted as small-sample with rows citing it.
+- **Evidence (2026-12-02, agent):** fresh-seed confirmation, 5,000 replicates: gradient 0.122 (MC SE 0.005), LR 0.102,
+  score 0.087, Wald 0.039, rand 0.048 (1,000); `~1` all 0.041-0.057. The analyzer fails the gradient cell (0.1195 on
+  its 2,000 replicates, p = 0.0025) and passes the rest. An independent `survival::coxph` computation on 300 replicates
+  reproduces the class's LR p-values (max |diff| 2.4e-7) and gradient p-values (4e-5), so the statistic is computed
+  correctly. Gradient > LR > score > Wald holds on every KK design at n = 50 in the campaign (0.116-0.146), and all
+  are nominal at n = 200 and 1000.
+- **Options:**
+  - (a) Accept as small-sample: add accepted rows (survival, SeqOneByOneKK21stepwise, StratCoxPHOneLik, gradient, `~.`,
+    n = 50, null, size) citing v1.1.0-TODO-262, level = the worse of screening and confirmation + 3 SE (0.146 + 3 x
+    about 0.016, so about 0.19, or 0.14 from this confirmation alone), and tick the TODO. The other KK designs' n = 50
+    gradient cells (0.116-0.126) sit just under the cap and may need rows too if a later campaign flags them.
+  - (b) Document: say in the class's small-sample note that at n = 50 with several covariates the gradient and LR tests
+    run above level (0.12 / 0.10 at alpha 0.05) and recommend the Wald, score or randomization test; combine with (a).
+  - (c) Restrict: refuse the gradient (and LR) test, or fall back to a parametric-bootstrap reference, below an
+    events-per-parameter threshold. A default change that needs its own calibration and touches every partial-likelihood
+    class, not just this one.
+  - (d) Leave the cell failing until a small-sample correction exists (none is planned for Cox gradient tests).
+- **Recommendation (agent):** (a) + (b): it is the documented behaviour of the gradient statistic with few events per
+  parameter, the class computes it correctly, and the Wald / score / randomization tests are nominal on the same cell.
+- **Raised:** 2026-12-02, by the agent working v1.1.0-TODO-262.
 
 <a id="DECISION-v1.1.0-TODO-218"></a>
 ### DECISION-v1.1.0-TODO-218: Should the stratified delete-1 jackknife replace leave-one-stratum-out for every `"block"` unit?
@@ -461,6 +490,87 @@ Last updated 2026-12-02.
 - **Recommendation (agent, 2026-11-25):** (a), for consistency with HurdlePoisson, after checking the n = 50 `~.` NAs.
 - **Raised:** 2026-11-26, split from DECISION-v1.1.0-TODO-174 at the owner's request.
 
+<a id="DECISION-v1.1.0-TODO-5c"></a>
+### DECISION-v1.1.0-TODO-5c: Keep the named `compute_param_bootstrap_*` / `compute_jackknife_*` methods once `estimate_type` exists, or deprecate them?
+
+- **TODO:** [v1.1.0-TODO-5](release_v1_1_0.md) step 1 (**Corrections track, core**), i.e.
+  `expanded_estimate_report.md` TODO-4 (open question 2). Only matters if
+  [DECISION-v1.1.0-TODO-5a](#DECISION-v1.1.0-TODO-5a) is "go".
+- **Context:** the classes already expose each corrected estimate as a named public method:
+  `compute_param_bootstrap_estimate()` / `_pval()` / `_confidence_interval()` (`inference_all_abstract_param_boot.R`,
+  on in every class whose `supports_lik_ratio_param_bootstrap()` is TRUE) and, since the plan was written, `compute_jackknife_estimate(unit)` /
+  `compute_jackknife_bias_estimate(unit)` (`inference_all_abstract_jackknife.R`, overridden in 6 more files).
+- **Options:**
+  - (a) Keep them as the primary, documented API; the switch (or dispatcher) only forwards to them. No user code
+    breaks; each method keeps its own per-argument help (`B`, `unit`, `min_number_usable_samples`, ...).
+  - (b) Deprecate them in favour of the switch (warning for one release, then removal). One entry point, but the
+    tuning arguments must move to the setter or a `...`, the help loses per-argument docs, and `comprehensive_tests.R`,
+    the path audits and the contract lists (`contracts_mixins.R`) all need rewiring.
+- **Evidence (2026-12-02, Claude):** the jackknife pair takes a `unit` argument and the parametric bootstrap takes
+  `B` / `min_number_usable_samples` / `max_attempts_per_replicate`, so a single string switch cannot carry them without
+  extra state. The report's own open question 2 argues for named methods (per-argument roxygen).
+- **Recommendation (Claude, 2026-12-02):** (a).
+- **Raised:** 2026-12-02, by Claude (v1.1.0-TODO-5 step 1 agent).
+
+<a id="DECISION-v1.1.0-TODO-5b"></a>
+### DECISION-v1.1.0-TODO-5b: Should `compute_estimate()` itself follow `estimate_type`, or stay the raw estimate with a separate typed method?
+
+- **TODO:** [v1.1.0-TODO-5](release_v1_1_0.md) step 1, i.e. `expanded_estimate_report.md` TODO-3 (open question 1).
+  Only matters if [DECISION-v1.1.0-TODO-5a](#DECISION-v1.1.0-TODO-5a) is "go".
+- **Options:**
+  - (a) `compute_estimate()` always returns the raw estimate; the corrected estimate comes from a new method
+    (working name `compute_typed_estimate(estimate_type = ...)`, or the named methods of DECISION-v1.1.0-TODO-5c).
+    No existing result changes.
+  - (b) `compute_estimate()` returns whichever `estimate_type` was set. Every caller's result then depends on earlier
+    state, and the Wald / bootstrap / randomization intervals would need to decide whether to centre on it.
+- **Evidence (2026-12-02, Claude):** `compute_estimate(` is called at 417 places in 124 files of `R/EDI/R`, including
+  `inference_suite.R` and `simulations_framework.R`. The corrected estimates are built *from* it: the jackknife takes
+  `theta_hat` from `self$compute_estimate(estimate_only = TRUE)` (`inference_all_abstract_jackknife.R`), so under (b)
+  `"jackknife_bc"` would call itself unless every such call is rerouted to a private raw estimate. The report leans
+  against (b).
+- **Recommendation (Claude, 2026-12-02):** (a).
+- **Raised:** 2026-12-02, by Claude (v1.1.0-TODO-5 step 1 agent).
+
+<a id="DECISION-v1.1.0-TODO-5a"></a>
+### DECISION-v1.1.0-TODO-5a: Implement `estimate_type` at all, and as a stateful switch or a stateless dispatcher?
+
+- **TODO:** [v1.1.0-TODO-5](release_v1_1_0.md) step 1 (`expanded_estimate_report.md` TODO-2..5). This is step 1 of
+  [DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1) (`expanded_estimate_report.md` TODO-1, "decide whether to
+  implement this at all") split out on its own, so the corrections track can start without the whole Phase 0 sitting.
+- **Context:** the plan says not to start TODO-2..5 until its TODO-1 is decided; it is not, so the step 1 agent wrote
+  no code. The report proposes an `estimate_type` field copied from `testing_type`: `set_estimate_type()` /
+  `get_estimate_type()`, `get_supported_estimate_types()`, an `estimate_type_key()` cache key, values `"raw"`,
+  `"param_bootstrap"`, later `"cox_snell"` / `"jackknife_bc"`, Firth excluded (a different fit, not a post-fit
+  transform; plan TODO-5). Its point is to fix the API shape before `bias_correction_cox_snell.md` (its TODO-4 waits on
+  this) and `cordeiro_mccullagh_bias_correction_report.md` (its TODO-2 proposes `compute_bias_corrected_estimate()`)
+  add more methods.
+- **Evidence (2026-12-02, Claude):**
+  - What the plan feared already happened once: the jackknife bias-corrected estimate shipped as named methods
+    (`compute_jackknife_estimate(unit)`, `compute_jackknife_bias_estimate(unit)`), so there are now two such families.
+  - Both families take tuning arguments (`B`, ...; `unit`), which a one-string stateful switch does not carry.
+  - The `estimand` axis that `marginal_estimand_report.md` TODO-3 landed uses `"conditional"`,
+    `"marginal_mean_diff"`, `"marginal_ratio"` (`inference_all_abstract_marginal_estimand.R`); none of the proposed
+    `estimate_type` values collide with it.
+  - Firth is not implemented anywhere yet (only comments mention it), so excluding it costs nothing now.
+- **Options:**
+  - (a) **Stateful switch as the report proposes**: setter/getter, supported-values query, cache key; per-type
+    arguments stored by the setter (`set_estimate_type("jackknife_bc", unit = "auto")`). Mirrors `testing_type`;
+    adds mutable state and a cache-key layer to every corrected-estimate path.
+  - (b) **Stateless dispatcher (Claude's variant)**: `get_supported_estimate_types()` (capability-driven: `"raw"`
+    always, `"param_bootstrap"` when `supports_param_bootstrap_estimate()`, `"jackknife_bc"` when the jackknife is
+    supported, `"cox_snell"` later) plus `compute_typed_estimate(estimate_type = "raw", ...)` that forwards `...` to the
+    named method. No object state, no new cache key; gives the Suite, path audits and simulation framework one loop over
+    estimate types; new corrections add a named method plus one value.
+  - (c) **No `estimate_type`**: each correction keeps adding named methods (`compute_cox_snell_estimate()`,
+    `compute_bias_corrected_estimate()`), no introspection. Then `expanded_estimate_report.md` closes as "not pursued"
+    and the Cox-Snell / Cordeiro-McCullagh plans pick their own names.
+- **Recommendation (Claude, 2026-12-02):** (b). It keeps what the report wanted (one vocabulary, a supported-values
+  query, Firth off the axis) without the state and cache-key cost that only pays off when the switch drives
+  `compute_estimate()`, which DECISION-v1.1.0-TODO-5b recommends against. If (a) is chosen instead, 5b and 5c still
+  apply. Whatever the ruling, the value names (`"raw"`, `"param_bootstrap"`, `"jackknife_bc"`, `"cox_snell"`) also need
+  confirming.
+- **Raised:** 2026-12-02, by Claude (v1.1.0-TODO-5 step 1 agent).
+
 <a id="DECISION-v1.1.0-TODO-1"></a>
 ### DECISION-v1.1.0-TODO-1: The v1.1.0 Phase 0 decision batch (ten cascading plan decisions)
 
@@ -469,6 +579,7 @@ Last updated 2026-12-02.
   and decided yes there, 2026-08-18), plus `expanded_estimate_report.md → TODO-1` (moved back the same day). Take them
   in this order, because the decisions cascade:
   1. `expanded_estimate_report.md → TODO-1` (`estimate_type` design; blocks the API shape of steps 3 and 5 below);
+     split out 2026-12-02 as [DECISION-v1.1.0-TODO-5a](#DECISION-v1.1.0-TODO-5a), with its follow-ups 5b and 5c;
   2. `firth_penalties_report.md → TODO-1` + `l1_l2_penalties_all_likelihood_paths_report.md → TODO-1` (joint
      penalized-fitting inference semantics);
   3. `median_bias_correction_likelihood_paths_report.md → TODO-1` (after Firth);

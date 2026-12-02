@@ -12,7 +12,7 @@ added. Before reopening or re-arguing a choice, check this file. Order: releases
 TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-12-01.
+Last updated 2026-12-02.
 
 ## Summary
 
@@ -50,6 +50,7 @@ Last updated 2026-12-01.
 | [DECISION-v1.2.0-TODO-207](#DECISION-v1.2.0-TODO-207) | [v1.2.0-TODO-207](release_v1_2_0.md) | randomization p-values: (b+1)/(B+1) per tail, two-sided doubled and capped at 1 | 2026-11-23 |
 | [DECISION-v1.2.0-TODO-36](#DECISION-v1.2.0-TODO-36) | [v1.2.0-TODO-36](release_v1_2_0.md) | calibration campaigns on free GitHub-hosted runners only | undated |
 | [DECISION-v1.2.0-TODO-31](#DECISION-v1.2.0-TODO-31) | [v1.2.0-TODO-31](release_v1_2_0.md) | D1 (b): also accept Eigen-typed source strings (additive); Eigen-only deferred to v2.0.0-TODO-7b | 2026-10-13 |
+| [DECISION-v1.1.0-TODO-294](#DECISION-v1.1.0-TODO-294) | [v1.1.0-TODO-294](release_v1_1_0.md) | (b) switch the Wald default in v1.1.0: HC2 + Bell–McCaffrey df (linear), HC2 (GLM), HC1 (likelihood), CR2 + BM df / else CR1 with t(G − 1) (clusters); own robust SEs kept; HC3/HC4/CR3/classical documented as choices | 2026-12-02 |
 | [DECISION-v1.1.0-TODO-292](#DECISION-v1.1.0-TODO-292) | [v1.1.0-TODO-292](release_v1_1_0.md) | (a) percent names from `alpha` on every CI, success and failure, via `edi_ci_names()`; 4 significant digits, upper = 100 minus lower | 2026-12-02 |
 | [DECISION-v1.1.0-TODO-290g](#DECISION-v1.1.0-TODO-290g) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor` accepts only designs passed through the convenience function `design_strip_w()` (deep clone, w = NA, w-derived state cleared, returned object inert and read-only); X / y args only when the design lacks them | 2026-12-01 |
 | [DECISION-v1.1.0-TODO-290f](#DECISION-v1.1.0-TODO-290f) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: all classes compete by default (`cross_estimand = TRUE`); ICH E9(R1) users set `cross_estimand = FALSE` + an estimand, validated with checkmate against the design's applicable classes | 2026-12-01 |
@@ -828,6 +829,59 @@ Last updated 2026-12-01.
 - **Rejected:** (a) the per-call adapter; (c) Eigen-only, deferred to `release_v2_0_0.md → TODO-7b` (a 1.x warning on Rcpp-typed sources pointing at the Eigen form is the deprecation path).
 
 ## v1.1.0
+
+<a id="DECISION-v1.1.0-TODO-294"></a>
+### DECISION-v1.1.0-TODO-294: Default `se_type` once HC0-HC5 exist: keep each class's current SE, or switch the Wald SE to HC2 (HC1 where there is no hat matrix)?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich standard errors for every applicable inference
+  class.** Plan: `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md`.
+- **Context:** most classes report a model-based SE (OLS homoskedastic; GLMs, beta, ordinal by inverse information).
+  The plan adds `se_type` with `NULL` = current behaviour. Under DECISION-v1.1.0-TODO-289 / -289b the studentized
+  randomization statistic becomes the default only for classes with a robust SE, and the 2026-12-01 simulation
+  (studentized plan §2c) showed that a model-based SE does not restore weak-null size (0.11-0.37 at alpha 0.05),
+  while HC0 runs slightly over at n_T = 24 (0.09-0.105). The 1.x rule says defaults reproduce the prior release;
+  289 already made one exception.
+- **Options:**
+  - (a) Wald SE default unchanged (`se_type = NULL`); the studentized randomization statistic uses HC2 internally
+    (HC1 for tier 3, CR2 / CR1 on clusters) regardless of the Wald `se_type`. Only randomization p-values / CIs change,
+    which 289 already ruled.
+  - (b) switch the Wald default too, to HC2 (tier 1-2), HC1 (tier 3), CR2 / CR1 (clusters), for every applicable class:
+    Wald SEs, CIs and p-values change for most classes in v1.1.0 (a second exception to the 1.x rule). Matches
+    `estimatr`'s HC2 default; one SE per class everywhere.
+  - (c) as (a) in v1.1.0, then (b) in v2.0.0 (the release for deferred breaking changes).
+- **Evidence:** the §2c simulation (above); HC2 equals the Neyman variance for the difference in means and is
+  unbiased under homoskedasticity; `InferenceContinLin` already defaults to HC2.
+- **Recommendation (agent):** (c). The randomization side gets the robust SE at once (as 289 requires); the much wider
+  change to Wald outputs waits for the breaking-change release, with a NEWS deprecation note in v1.1.0.
+- **Raised:** 2026-12-01 by Claude while writing the plan.
+- **Ruling:** (b), amended to follow the literature in full, 2026-12-02, owner: "implement all recommendations. The
+  user will have to read the docs to understand what they're getting." The Wald default changes in v1.1.0 (a second
+  exception to the 1.x reproduce-the-prior-release rule, after DECISION-v1.1.0-TODO-289):
+  - **Tier 1 (linear, exact hat matrix):** HC2 with the Bell–McCaffrey df (Imbens & Kolesár 2016) as the t
+    reference. HC2 equals the Neyman variance in an experiment (Samii & Aronow 2012); `estimatr`'s default.
+  - **Tier 2 (GLMs, weighted hat matrix):** HC2 on the weighted hat matrix, normal reference.
+  - **Tier 3 (likelihood, no hat matrix):** HC1 (the robust sandwich the FDA 2023 covariate-adjustment guidance asks
+    for, with the n/(n − p) small-sample factor), normal reference.
+  - **Tier 4 (clusters, KK pairs):** CR2 with Bell–McCaffrey / Satterthwaite df where the class can form the H_gg
+    blocks (Bell & McCaffrey 2002; Pustejovsky & Tipton 2018; `estimatr`'s default); otherwise CR1 with a t(G − 1)
+    reference, G = number of clusters (Cameron & Miller 2015).
+  - **Classes with their own robust SE** (`nid`, unpooled / stratified Neyman, DeLong / Brunner–Munzel, the pair
+    jackknife, per-arm KM): keep it.
+  - **Not defaults, documented as choices:** HC3 for small-n general regression (MacKinnon & White 1985; Long & Ervin
+    2000), HC4 / HC4m / HC5 for high-leverage designs (Cribari-Neto 2004 and later), CR3, and `"classical"` for
+    `lm` / `glm` parity.
+  - The studentized randomization statistic (v1.1.0-TODO-289) uses the same default.
+  - Robust LR / score / gradient tests (Kent 1982; Boos 1992) are not coupled to `se_type` (plan design point 5).
+- **Why:** the owner's words above: follow the literature's recommendation and document it so users know what they
+  get. The vignette's "Which robust SE?" section carries the recommendation table, and every class's help page states
+  its default `se_type` and reference distribution.
+- **Rejected:** (a) keep the Wald default and use the robust SE only inside the randomization statistic (two SEs
+  per class); (c) defer the Wald switch to v2.0.0 (the agent's recommendation).
+- **Consequence:** Wald SEs, CIs and p-values change for most classes in v1.1.0. The golden, Python-parity,
+  comprehensive-suite and calibration fixtures that pin defaults are regenerated once (plan TODO-10); fixtures that
+  pin `lm` / `glm` parity pass `se_type = "classical"` and stay. NEWS states the change and how to get the old numbers.
+- **Revisit if:** the plan's size runs (test 5, studentized plan TODO-7d) show the chosen default oversized in a
+  family; then that family's default changes (e.g. HC3), recorded here as an amendment.
 
 <a id="DECISION-v1.1.0-TODO-292"></a>
 ### DECISION-v1.1.0-TODO-292: Confidence-interval names: keep the alpha-based percent names (`"2.5%"`/`"97.5%"`) everywhere, or switch to `lower`/`upper`?
