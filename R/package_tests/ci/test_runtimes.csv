@@ -1505,6 +1505,7 @@ R/EDI/tests/testthat/test-cluster-batched-draws.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-cluster-permutation-flat-indices.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-cmh-flat-vector.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-comprehensive-slow-path-registry.R,coverage,1,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-confidence-interval-names.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-contin-kk-estimate-only-rand.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-contin-kk-ols-ivwc-migration-golden.R,coverage,1.8,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-contin-kk-ols-onelik-migration-golden.R,coverage,1.5,measured_with_30_percent_headroom
