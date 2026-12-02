@@ -1580,6 +1580,7 @@ R/EDI/tests/testthat/test-glmm-cpp-equivalence.R,coverage,1,measured_with_30_per
 R/EDI/tests/testthat/test-greedy-d-optimal-merged.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-greedy-unequal-arms.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-group-bootstrap-rcpp.R,coverage,1,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-hardened-fit-rejection-returns-na-not-error.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-hurdle-count-mle-not-finite-when-an-arm-has-only-ones.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-hurdle-negbin-large-mean-likelihood.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-hurdle-negbin-log1p-fast-path.R,coverage,1,measured_with_30_percent_headroom
@@ -1820,6 +1821,7 @@ R/EDI/tests/testthat/test-survival-score-cache-order.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-survival-strong-effect-fit-guards.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-transform-y-with-censored-rows.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-truncated-negbin-hardening.R,coverage,1,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-typed-estimate-dispatcher-forwards-to-named-methods.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unsupported-procedure-stubs-and-negbin-mle.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-utils.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-w-encoding.R,coverage,1,measured_with_30_percent_headroom
