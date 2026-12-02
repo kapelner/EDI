@@ -118,6 +118,7 @@ R/package_tests/testthat_bulk/test-calibration-failure-triage-drafts.R,correctne
 R/package_tests/testthat_bulk/test-calibration-gate-regime-levels.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-calibration-horizon-dependent-truth-per-replicate.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-calibration-kk-clmm-score-randomization-procedure.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-calibration-low-yield-and-unsupported-procedures.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-calibration-measured-costs-and-folded-leftovers.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-calibration-readme-pages.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-calibration-skip-listed-units.R,correctness,120,bootstrap
@@ -428,6 +429,7 @@ R/package_tests/testthat_bulk/test-greedy-d-optimal-projection-rank-deficient-in
 R/package_tests/testthat_bulk/test-greedy-design-search-kernel-local-optimality-pair-mode-and-seed-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-greedy-pair-switching-matching-blocking-flags-and-jackknife-unit-dispatch-reference.R,correctness,1.2,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-greedy-pair-switching-pair-structure-and-print-assignment-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-hardened-walk-fit-ok-verdict-and-separated-treatment-only-cond-adj-cat-fit-is-na.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-helper-matching-kk-match-data-caches-and-bootstrap-structure-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-hurdle-negbin-aux-design-and-weighted-treatment-missing-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-hurdle-negbin-count-score-hessian-input-guards-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -943,6 +945,7 @@ R/package_tests/testthat_bulk/test-ordinal-kk-clmm-weighted-helper-matches-nativ
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-weighted-logit-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-ordinal-kk-cond-adj-cat-logit-deferred-fit-and-ordinal-guard.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-cond-adj-cat-logit-migration-golden.R,correctness,1.6,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-ordinal-kk-cond-adj-cat-logit-treatment-only-fit.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-cond-adj-cat-logit-weighted-bootstrap.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-ordinal-kk-gee-fit-unavailable-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-ordinal-kk-gee-fit-with-fallback-candidate-loop-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1350,6 +1353,7 @@ R/package_tests/testthat_bulk/test-validate-optimal-design-interest-formula-one-
 R/package_tests/testthat_bulk/test-validate-optimal-design-interest-tilde-string-promotion-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-validate-optimal-design-interest-type-fallback-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-wald-component-is-a-asymp-marker-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-wald-only-classes-refuse-score-lik-ratio-gradient-calls-and-suite-rows.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-wald-se-unavailable-returns-na-never-bootstrap.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-wald-se-uses-observed-information.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-warm-start-params-size-mismatch-guards-five-kernels-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1785,6 +1789,7 @@ R/EDI/tests/testthat/test-seed-reproducibility-all-designs.R,coverage,3.0,measur
 R/EDI/tests/testthat/test-seed-reproducibility-single-thread-metadata.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-seq-ibcrd-requires-n.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-sequential-nonparam-bootstrap-disabled.R,coverage,2.9,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-simple-wilcox-tied-data-ci-contains-hl-estimate.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-simulation-framework-advanced.R,coverage,3.3,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-simulation-framework-capability-dispatch.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-simulation-framework-extended.R,coverage,7.0,measured_with_30_percent_headroom
@@ -1968,6 +1973,7 @@ R/package_tests/testthat_bulk/test-calibration-failure-triage-drafts.R,coverage,
 R/package_tests/testthat_bulk/test-calibration-gate-regime-levels.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-calibration-horizon-dependent-truth-per-replicate.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-calibration-kk-clmm-score-randomization-procedure.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-calibration-low-yield-and-unsupported-procedures.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-calibration-measured-costs-and-folded-leftovers.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-calibration-readme-pages.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-calibration-skip-listed-units.R,coverage,240,bootstrap
@@ -2278,6 +2284,7 @@ R/package_tests/testthat_bulk/test-greedy-d-optimal-projection-rank-deficient-in
 R/package_tests/testthat_bulk/test-greedy-design-search-kernel-local-optimality-pair-mode-and-seed-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-greedy-pair-switching-matching-blocking-flags-and-jackknife-unit-dispatch-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-greedy-pair-switching-pair-structure-and-print-assignment-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-hardened-walk-fit-ok-verdict-and-separated-treatment-only-cond-adj-cat-fit-is-na.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-helper-matching-kk-match-data-caches-and-bootstrap-structure-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-hurdle-negbin-aux-design-and-weighted-treatment-missing-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-hurdle-negbin-count-score-hessian-input-guards-reference.R,coverage,240,bootstrap
@@ -2793,6 +2800,7 @@ R/package_tests/testthat_bulk/test-ordinal-kk-clmm-weighted-helper-matches-nativ
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-weighted-logit-reference.R,coverage,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-ordinal-kk-cond-adj-cat-logit-deferred-fit-and-ordinal-guard.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-cond-adj-cat-logit-migration-golden.R,coverage,1.1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-ordinal-kk-cond-adj-cat-logit-treatment-only-fit.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-cond-adj-cat-logit-weighted-bootstrap.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-gee-fit-unavailable-guard-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-gee-fit-with-fallback-candidate-loop-reference.R,coverage,240,bootstrap
@@ -3200,6 +3208,7 @@ R/package_tests/testthat_bulk/test-validate-optimal-design-interest-formula-one-
 R/package_tests/testthat_bulk/test-validate-optimal-design-interest-tilde-string-promotion-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-validate-optimal-design-interest-type-fallback-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-wald-component-is-a-asymp-marker-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-wald-only-classes-refuse-score-lik-ratio-gradient-calls-and-suite-rows.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-wald-se-unavailable-returns-na-never-bootstrap.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-wald-se-uses-observed-information.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-warm-start-params-size-mismatch-guards-five-kernels-reference.R,coverage,240,bootstrap
