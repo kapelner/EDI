@@ -68,6 +68,7 @@ Canonicalizes
 Cantelli
 Cauchit
 cauchit
+centre
 centred
 checkable
 ci
@@ -412,6 +413,7 @@ presolve
 prespecify
 Prespecifying
 PRW
+pscl
 PSD
 PSODs
 PTE's
@@ -562,6 +564,7 @@ vectorization
 Verkuilen
 Verlag
 VGAM
+VGAM's
 Wager
 weibull
 WeibullAFTFitter
