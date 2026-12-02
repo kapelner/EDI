@@ -1,16 +1,170 @@
 {
+ "test-suite-health-m03a6e410": {
+  "first_seen": "2026-12-02T02:07:03+00:00",
+  "key": "unconditional-skip:R/package_tests/testthat_bulk/test-combined-evidence-zero-custom-weights-not-nan.R :: combined evidence returns NA, not NaN or a single p-value, when fewer than two rows carry positive weight|`skip(\"v#.#-TODO-#: zero custom weights count as usable, giving NaN or a single combined p-value\")` runs unconditionally, so this test never runs; it cites v#.#-TODO-#, which no release file has",
+  "last_seen": "2026-12-02T02:07:03+00:00",
+  "text": "Skips that always run: `R/package_tests/testthat_bulk/test-combined-evidence-zero-custom-weights-not-nan.R :: combined evidence returns NA, not NaN or a single p-value, when fewer than two rows carry positive weight` (line 13): `skip(\"v1.0.6-TODO-386: zero custom weights count as usable, giving NaN or a single combined p-value\")` runs unconditionally, so this test never runs; it cites v1.0.6-TODO-386, which no release file has",
+  "unit": "R/package_tests/testthat_bulk/test-combined-evidence-zero-custom-weights-not-nan.R :: combined evidence returns NA, not NaN or a single p-value, when fewer than two rows carry positive weight"
+ },
+ "test-suite-health-m048ad90b": {
+  "first_seen": "2026-12-02T02:07:03+00:00",
+  "key": "unconditional-skip:R/package_tests/testthat_bulk/test-partial-odds-backend-fallback-reference.R :: weighted refit falls back to the logistic surrogate when every weighted backend fails, with NA SE|`skip(\"v#.#-TODO-#: surrogate is weighted polr (proportional odds), not a binary-logistic fit as documented\")` runs unconditionally, so this test never runs; it cites v#.#-TODO-#, which no release file has",
+  "last_seen": "2026-12-02T02:07:03+00:00",
+  "text": "Skips that always run: `R/package_tests/testthat_bulk/test-partial-odds-backend-fallback-reference.R :: weighted refit falls back to the logistic surrogate when every weighted backend fails, with NA SE` (line 145): `skip(\"v1.0.6-TODO-256: surrogate is weighted polr (proportional odds), not a binary-logistic fit as documented\")` runs unconditionally, so this test never runs; it cites v1.0.6-TODO-256, which no release file has",
+  "unit": "R/package_tests/testthat_bulk/test-partial-odds-backend-fallback-reference.R :: weighted refit falls back to the logistic surrogate when every weighted backend fails, with NA SE"
+ },
+ "test-suite-health-m04de6c1c": {
+  "first_seen": "2026-12-02T02:07:03+00:00",
+  "key": "unconditional-skip:R/package_tests/testthat_bulk/test-zhang-combined-pval-underflowed-matched-component.R :: Zhang combined p-value does not drop an underflowed matched-pairs p-value and the exact CI stays finite|`skip(\"v#.#-TODO-#: has_M treats an underflowed p_M = # as missing\")` runs unconditionally, so this test never runs; it cites v#.#-TODO-#, which no release file has",
+  "last_seen": "2026-12-02T02:07:03+00:00",
+  "text": "Skips that always run: `R/package_tests/testthat_bulk/test-zhang-combined-pval-underflowed-matched-component.R :: Zhang combined p-value does not drop an underflowed matched-pairs p-value and the exact CI stays finite` (line 13): `skip(\"v1.0.6-TODO-400: has_M treats an underflowed p_M = 0 as missing\")` runs unconditionally, so this test never runs; it cites v1.0.6-TODO-400, which no release file has",
+  "unit": "R/package_tests/testthat_bulk/test-zhang-combined-pval-underflowed-matched-component.R :: Zhang combined p-value does not drop an underflowed matched-pairs p-value and the exact CI stays finite"
+ },
+ "test-suite-health-m1411a725": {
+  "first_seen": "2026-12-02T02:07:03+00:00",
+  "key": "unconditional-skip:R/package_tests/testthat_bulk/test-beta-regr-marginal-se-covariate-rescaling-invariance.R :: beta regression marginal_mean_diff SE is invariant to rescaling a covariate|`skip(\"v#.#-TODO-#: the marginal SE is NA because generate_mod() tests the raw rcond(fi) < sqrt(eps)\")` runs unconditionally, so this test never runs; it cites v#.#-TODO-#, which no release file has",
+  "last_seen": "2026-12-02T02:07:03+00:00",
+  "text": "Skips that always run: `R/package_tests/testthat_bulk/test-beta-regr-marginal-se-covariate-rescaling-invariance.R :: beta regression marginal_mean_diff SE is invariant to rescaling a covariate` (line 13): `skip(\"v1.0.6-TODO-385: the marginal SE is NA because generate_mod() tests the raw rcond(fi) < sqrt(eps)\")` runs unconditionally, so this test never runs; it cites v1.0.6-TODO-385, which no release file has",
+  "unit": "R/package_tests/testthat_bulk/test-beta-regr-marginal-se-covariate-rescaling-invariance.R :: beta regression marginal_mean_diff SE is invariant to rescaling a covariate"
+ },
+ "test-suite-health-m1981dd2b": {
+  "first_seen": "2026-12-02T02:07:03+00:00",
+  "key": "unconditional-skip:R/package_tests/testthat_bulk/test-coxph-r-fallback-kernel-convergence-flag.R :: Cox R fallback kernel reports convergence only when survival::coxph.fit converged|`skip(\"v#.#-TODO-#: .fit_survival_coxph_kernel() hard-codes converged = TRUE\")` runs unconditionally, so this test never runs; it cites v#.#-TODO-#, which no release file has",
+  "last_seen": "2026-12-02T02:07:03+00:00",
+  "text": "Skips that always run: `R/package_tests/testthat_bulk/test-coxph-r-fallback-kernel-convergence-flag.R :: Cox R fallback kernel reports convergence only when survival::coxph.fit converged` (line 14): `skip(\"v1.0.6-TODO-387: .fit_survival_coxph_kernel() hard-codes converged = TRUE\")` runs unconditionally, so this test never runs; it cites v1.0.6-TODO-387, which no release file has",
+  "unit": "R/package_tests/testthat_bulk/test-coxph-r-fallback-kernel-convergence-flag.R :: Cox R fallback kernel reports convergence only when survival::coxph.fit converged"
+ },
+ "test-suite-health-m1e7d9e6d": {
+  "first_seen": "2026-12-02T02:07:03+00:00",
+  "key": "unconditional-skip:R/package_tests/testthat_bulk/test-incid-wald-welch-ttest-dispatch-reference.R :: InferenceIncidWald with an empty treatment or control arm is non-estimable (estimate, CI and p-value NA)|`skip(\"v#.#-TODO-#: InferenceIncidWald returns NA for an empty arm but never sets is_nonestimable()/a reason\")` runs unconditionally, so this test never runs; it cites v#.#-TODO-#, which no release file has",
+  "last_seen": "2026-12-02T02:07:03+00:00",
+  "text": "Skips that always run: `R/package_tests/testthat_bulk/test-incid-wald-welch-ttest-dispatch-reference.R :: InferenceIncidWald with an empty treatment or control arm is non-estimable (estimate, CI and p-value NA)` (line 118): `skip(\"v1.0.6-TODO-259: InferenceIncidWald returns NA for an empty arm but never sets is_nonestimable()/a reason\")` runs unconditionally, so this test never runs; it cites v1.0.6-TODO-259, which no release file has",
+  "unit": "R/package_tests/testthat_bulk/test-incid-wald-welch-ttest-dispatch-reference.R :: InferenceIncidWald with an empty treatment or control arm is non-estimable (estimate, CI and p-value NA)"
+ },
+ "test-suite-health-m25d4a338": {
+  "first_seen": "2026-12-02T02:07:03+00:00",
+  "key": "unconditional-skip:R/package_tests/testthat_bulk/test-proportion-gcomp-bootstrap-sample-screening-contract.R :: public bootstrap screening arguments reach the screen and are restored afterwards|`skip(\"v#.#-TODO-#: the public CI/p-value screening args are overwritten by approximate_bootstrap_distribution_beta_hat_T()'s own defaults, so min_group_n = n still gives a finite CI and p-value\")` runs unconditionally, so this test never runs; it cites v#.#-TODO-#, which no release file has",
+  "last_seen": "2026-12-02T02:07:03+00:00",
+  "text": "Skips that always run: `R/package_tests/testthat_bulk/test-proportion-gcomp-bootstrap-sample-screening-contract.R :: public bootstrap screening arguments reach the screen and are restored afterwards` (line 109): `skip(\"v1.0.6-TODO-266: the public CI/p-value screening args are overwritten by approximate_bootstrap_distribution_beta_hat_T()'s own defaults, so min_group_n = n still gives a finite CI and p-value\")` runs unconditionally, so this test never runs; it cites v1.0.6-TODO-266, which no release file has",
+  "unit": "R/package_tests/testthat_bulk/test-proportion-gcomp-bootstrap-sample-screening-contract.R :: public bootstrap screening arguments reach the screen and are restored afterwards"
+ },
+ "test-suite-health-m3101ad4e": {
+  "first_seen": "2026-12-02T02:07:03+00:00",
+  "key": "unconditional-skip:R/package_tests/testthat_bulk/test-stereotype-logit-null-refit-history-independence.R :: with 3+ categories a fit whose only covariate is dropped (collinear with treatment) is non-estimable as treatment-only|`skip(\"v#.#-TODO-#: all-covariates-dropped fit reports stereotype_treatment_only_fit_at_loading_boundary, not the documented stereotype_treatment_only_fit_not_identified\")` runs unconditionally, so this test never runs; it cites v#.#-TODO-#, which no release file has",
+  "last_seen": "2026-12-02T02:07:03+00:00",
+  "text": "Skips that always run: `R/package_tests/testthat_bulk/test-stereotype-logit-null-refit-history-independence.R :: with 3+ categories a fit whose only covariate is dropped (collinear with treatment) is non-estimable as treatment-only` (line 97): `skip(\"v1.0.6-TODO-257: all-covariates-dropped fit reports stereotype_treatment_only_fit_at_loading_boundary, not the documented stereotype_treatment_only_fit_not_identified\")` runs unconditionally, so this test never runs; it cites v1.0.6-TODO-257, which no release file has",
+  "unit": "R/package_tests/testthat_bulk/test-stereotype-logit-null-refit-history-independence.R :: with 3+ categories a fit whose only covariate is dropped (collinear with treatment) is non-estimable as treatment-only"
+ },
+ "test-suite-health-m384c0a5b": {
+  "first_seen": "2026-12-02T02:07:03+00:00",
+  "key": "unconditional-skip:R/package_tests/testthat_bulk/test-stereotype-logit-binary-response-param-bootstrap-simulation.R :: stereotype logit parametric LR bootstrap simulates a binary (K = 2) response|`skip(\"v#.#-TODO-#: the gamma index range runs downward when K = #\")` runs unconditionally, so this test never runs; it cites v#.#-TODO-#, which no release file has",
+  "last_seen": "2026-12-02T02:07:03+00:00",
+  "text": "Skips that always run: `R/package_tests/testthat_bulk/test-stereotype-logit-binary-response-param-bootstrap-simulation.R :: stereotype logit parametric LR bootstrap simulates a binary (K = 2) response` (line 14): `skip(\"v1.0.6-TODO-397: the gamma index range runs downward when K = 2\")` runs unconditionally, so this test never runs; it cites v1.0.6-TODO-397, which no release file has",
+  "unit": "R/package_tests/testthat_bulk/test-stereotype-logit-binary-response-param-bootstrap-simulation.R :: stereotype logit parametric LR bootstrap simulates a binary (K = 2) response"
+ },
+ "test-suite-health-m3acf223a": {
+  "first_seen": "2026-12-02T02:07:03+00:00",
+  "key": "unconditional-skip:R/package_tests/testthat_bulk/test-strat-cox-estimate-only-fit-convergence-flag.R :: estimate-only coxph.fit helper does not report convergence when the iteration cap is hit|`skip(\"v#.#-TODO-#: the estimate-only coxph.fit helper hard-codes converged = TRUE\")` runs unconditionally, so this test never runs; it cites v#.#-TODO-#, which no release file has",
+  "last_seen": "2026-12-02T02:07:03+00:00",
+  "text": "Skips that always run: `R/package_tests/testthat_bulk/test-strat-cox-estimate-only-fit-convergence-flag.R :: estimate-only coxph.fit helper does not report convergence when the iteration cap is hit` (line 12): `skip(\"v1.0.6-TODO-398: the estimate-only coxph.fit helper hard-codes converged = TRUE\")` runs unconditionally, so this test never runs; it cites v1.0.6-TODO-398, which no release file has",
+  "unit": "R/package_tests/testthat_bulk/test-strat-cox-estimate-only-fit-convergence-flag.R :: estimate-only coxph.fit helper does not report convergence when the iteration cap is hit"
+ },
+ "test-suite-health-m3edbd4ab": {
+  "first_seen": "2026-12-02T02:07:03+00:00",
+  "key": "unconditional-skip:R/package_tests/testthat_bulk/test-count-poisson-deferred-fit-weighted-refit-and-estimand-switch.R :: a weighted fit with a non-finite treatment coefficient returns NA and is recorded as nonestimable|`skip(\"v#.#-TODO-#: weighted refit with non-finite beta_T returns NA but never calls cache_nonestimable_estimate (nonestimable = FALSE, no reason)\")` runs unconditionally, so this test never runs; it cites v#.#-TODO-#, which no release file has",
+  "last_seen": "2026-12-02T02:07:03+00:00",
+  "text": "Skips that always run: `R/package_tests/testthat_bulk/test-count-poisson-deferred-fit-weighted-refit-and-estimand-switch.R :: a weighted fit with a non-finite treatment coefficient returns NA and is recorded as nonestimable` (line 100): `skip(\"v1.0.6-TODO-262: weighted refit with non-finite beta_T returns NA but never calls cache_nonestimable_estimate (nonestimable = FALSE, no reason)\")` runs unconditionally, so this test never runs; it cites v1.0.6-TODO-262, which no release file has",
+  "unit": "R/package_tests/testthat_bulk/test-count-poisson-deferred-fit-weighted-refit-and-estimand-switch.R :: a weighted fit with a non-finite treatment coefficient returns NA and is recorded as nonestimable"
+ },
+ "test-suite-health-m3ee3e476": {
+  "first_seen": "2026-12-02T02:07:03+00:00",
+  "key": "unconditional-skip:R/package_tests/testthat_bulk/test-off-optimum-penalized-loglik-indefinite-information.R :: penalized neg-loglik is infeasible (Inf) when the information matrix is indefinite|`skip(\"v#.#-TODO-#: determinant()$modulus drops the sign, so an indefinite information gives a finite value\")` runs unconditionally, so this test never runs; it cites v#.#-TODO-#, which no release file has",
+  "last_seen": "2026-12-02T02:07:03+00:00",
+  "text": "Skips that always run: `R/package_tests/testthat_bulk/test-off-optimum-penalized-loglik-indefinite-information.R :: penalized neg-loglik is infeasible (Inf) when the information matrix is indefinite` (line 13): `skip(\"v1.0.6-TODO-391: determinant()$modulus drops the sign, so an indefinite information gives a finite value\")` runs unconditionally, so this test never runs; it cites v1.0.6-TODO-391, which no release file has",
+  "unit": "R/package_tests/testthat_bulk/test-off-optimum-penalized-loglik-indefinite-information.R :: penalized neg-loglik is infeasible (Inf) when the information matrix is indefinite"
+ },
+ "test-suite-health-m4010a87c": {
+  "first_seen": "2026-12-02T02:07:03+00:00",
+  "key": "unconditional-skip:R/package_tests/testthat_bulk/test-fractional-logit-weighted-coefficient-reference.R :: an unusable weighted fractional logit refit returns NA and is reported nonestimable|`skip(\"v#.#-TODO-#: the weighted refit returns NA but never calls cache_nonestimable_estimate(), so weighted_refit_is_nonestimable() is FALSE\")` runs unconditionally, so this test never runs; it cites v#.#-TODO-#, which no release file has",
+  "last_seen": "2026-12-02T02:07:03+00:00",
+  "text": "Skips that always run: `R/package_tests/testthat_bulk/test-fractional-logit-weighted-coefficient-reference.R :: an unusable weighted fractional logit refit returns NA and is reported nonestimable` (line 92): `skip(\"v1.0.6-TODO-265: the weighted refit returns NA but never calls cache_nonestimable_estimate(), so weighted_refit_is_nonestimable() is FALSE\")` runs unconditionally, so this test never runs; it cites v1.0.6-TODO-265, which no release file has",
+  "unit": "R/package_tests/testthat_bulk/test-fractional-logit-weighted-coefficient-reference.R :: an unusable weighted fractional logit refit returns NA and is reported nonestimable"
+ },
+ "test-suite-health-m46e902c2": {
+  "first_seen": "2026-12-02T02:07:03+00:00",
+  "key": "unconditional-skip:R/package_tests/testthat_bulk/test-ordinal-ridit-unweighted-scores-wald-and-fast-kernels-reference.R :: max_resample_attempts must be a positive integer and bounds the per-replicate redraws|`skip(\"v#.#-TODO-#: public bootstrap ignores max_resample_attempts (no redraws; #/# NA with # attempts)\")` runs unconditionally, so this test never runs; it cites v#.#-TODO-#, which no release file has",
+  "last_seen": "2026-12-02T02:07:03+00:00",
+  "text": "Skips that always run: `R/package_tests/testthat_bulk/test-ordinal-ridit-unweighted-scores-wald-and-fast-kernels-reference.R :: max_resample_attempts must be a positive integer and bounds the per-replicate redraws` (line 179): `skip(\"v1.0.6-TODO-258: public bootstrap ignores max_resample_attempts (no redraws; 14/40 NA with 50 attempts)\")` runs unconditionally, so this test never runs; it cites v1.0.6-TODO-258, which no release file has",
+  "unit": "R/package_tests/testthat_bulk/test-ordinal-ridit-unweighted-scores-wald-and-fast-kernels-reference.R :: max_resample_attempts must be a positive integer and bounds the per-replicate redraws"
+ },
+ "test-suite-health-m5748b642": {
+  "first_seen": "2026-12-02T02:07:03+00:00",
+  "key": "unconditional-skip:R/package_tests/testthat_bulk/test-ordinal-cloglog-estimate-only-multistart-repairs-stalled-fit.R :: cloglog full-data multistart repairs a stalled primary fit on the estimate-only path|`skip(\"v#.#-TODO-#: the estimate-only kernel returns no neg_loglik, so the multistart is a no-op\")` runs unconditionally, so this test never runs; it cites v#.#-TODO-#, which no release file has",
+  "last_seen": "2026-12-02T02:07:03+00:00",
+  "text": "Skips that always run: `R/package_tests/testthat_bulk/test-ordinal-cloglog-estimate-only-multistart-repairs-stalled-fit.R :: cloglog full-data multistart repairs a stalled primary fit on the estimate-only path` (line 14): `skip(\"v1.0.6-TODO-392: the estimate-only kernel returns no neg_loglik, so the multistart is a no-op\")` runs unconditionally, so this test never runs; it cites v1.0.6-TODO-392, which no release file has",
+  "unit": "R/package_tests/testthat_bulk/test-ordinal-cloglog-estimate-only-multistart-repairs-stalled-fit.R :: cloglog full-data multistart repairs a stalled primary fit on the estimate-only path"
+ },
+ "test-suite-health-m5a3f3c3f": {
+  "first_seen": "2026-12-02T02:07:03+00:00",
+  "key": "unconditional-skip:R/package_tests/testthat_bulk/test-run-all-inference-build-display-table-sorting-column-selection-and-ci-method-column-dropping-reference.R :: a real run with compute_conf_intervals = FALSE keeps ci_a/ci_b/ci_method in results_table, all NA|`skip(\"v#.#-TODO-#: with compute_conf_intervals = FALSE, run_all_inference_one_class() back-fills ci_method with the row's method sentinel ('wald', 'rand'), so ci_method is not NA as documented\")` runs unconditionally, so this test never runs; it cites v#.#-TODO-#, which no release file has",
+  "last_seen": "2026-12-02T02:07:03+00:00",
+  "text": "Skips that always run: `R/package_tests/testthat_bulk/test-run-all-inference-build-display-table-sorting-column-selection-and-ci-method-column-dropping-reference.R :: a real run with compute_conf_intervals = FALSE keeps ci_a/ci_b/ci_method in results_table, all NA` (line 89): `skip(\"v1.0.6-TODO-261: with compute_conf_intervals = FALSE, run_all_inference_one_class() back-fills ci_method with the row's method sentinel ('wald', 'rand'), so ci_method is not NA as documented\")` runs unconditionally, so this test never runs; it cites v1.0.6-TODO-261, which no release file has",
+  "unit": "R/package_tests/testthat_bulk/test-run-all-inference-build-display-table-sorting-column-selection-and-ci-method-column-dropping-reference.R :: a real run with compute_conf_intervals = FALSE keeps ci_a/ci_b/ci_method in results_table, all NA"
+ },
+ "test-suite-health-m665911e0": {
+  "first_seen": "2026-12-02T02:07:03+00:00",
+  "key": "unconditional-skip:R/package_tests/testthat_bulk/test-ordinal-kk-glmm-deferred-fit-wald-likelihood-tests-and-polish.R :: use_rcpp = FALSE fits via glmmTMB and disables likelihood tests|`skip(\"v#.#-TODO-#: use_rcpp = FALSE calls glmmTMB::cumulative(), which glmmTMB (#.#) does not export, so every fit errors and the estimate is NA\")` runs unconditionally, so this test never runs; it cites v#.#-TODO-#, which no release file has",
+  "last_seen": "2026-12-02T02:07:03+00:00",
+  "text": "Skips that always run: `R/package_tests/testthat_bulk/test-ordinal-kk-glmm-deferred-fit-wald-likelihood-tests-and-polish.R :: use_rcpp = FALSE fits via glmmTMB and disables likelihood tests` (line 109): `skip(\"v1.0.6-TODO-263: use_rcpp = FALSE calls glmmTMB::cumulative(), which glmmTMB (1.1.14) does not export, so every fit errors and the estimate is NA\")` runs unconditionally, so this test never runs; it cites v1.0.6-TODO-263, which no release file has",
+  "unit": "R/package_tests/testthat_bulk/test-ordinal-kk-glmm-deferred-fit-wald-likelihood-tests-and-polish.R :: use_rcpp = FALSE fits via glmmTMB and disables likelihood tests"
+ },
  "test-suite-health-m6be2b076": {
   "first_seen": "2026-11-24T17:37:16+00:00",
   "key": "unconditional-skip:R/package_tests/testthat_bulk/test-simulation-framework-seed-core-count-invariance.R :: seeded SimulationFramework results do not depend on num_cores|`skip(\"open a release TODO for this\")` runs unconditionally, so this test never runs",
-  "last_seen": "2026-11-24T17:37:16+00:00",
+  "last_seen": "2026-12-02T02:07:03+00:00",
   "text": "Skips that always run: `R/package_tests/testthat_bulk/test-simulation-framework-seed-core-count-invariance.R :: seeded SimulationFramework results do not depend on num_cores` (line 18): `skip(\"open a release TODO for this\")` runs unconditionally, so this test never runs",
   "unit": "R/package_tests/testthat_bulk/test-simulation-framework-seed-core-count-invariance.R :: seeded SimulationFramework results do not depend on num_cores"
+ },
+ "test-suite-health-m879d8dc1": {
+  "first_seen": "2026-12-02T02:07:03+00:00",
+  "key": "unconditional-skip:R/package_tests/testthat_bulk/test-zero-augmented-degeneracy-uncentered-covariate-intercept.R :: ZIP marginal CI is finite and invariant to shifting an uncentered covariate|`skip(\"v#.#-TODO-#: the degeneracy rule params[#] < -# depends on covariate location\")` runs unconditionally, so this test never runs; it cites v#.#-TODO-#, which no release file has",
+  "last_seen": "2026-12-02T02:07:03+00:00",
+  "text": "Skips that always run: `R/package_tests/testthat_bulk/test-zero-augmented-degeneracy-uncentered-covariate-intercept.R :: ZIP marginal CI is finite and invariant to shifting an uncentered covariate` (line 14): `skip(\"v1.0.6-TODO-399: the degeneracy rule params[1] < -15 depends on covariate location\")` runs unconditionally, so this test never runs; it cites v1.0.6-TODO-399, which no release file has",
+  "unit": "R/package_tests/testthat_bulk/test-zero-augmented-degeneracy-uncentered-covariate-intercept.R :: ZIP marginal CI is finite and invariant to shifting an uncentered covariate"
+ },
+ "test-suite-health-m942dd677": {
+  "first_seen": "2026-12-02T02:07:03+00:00",
+  "key": "unconditional-skip:R/package_tests/testthat_bulk/test-cpoisson-combined-fixed-parameter-convergence-flag.R :: combined cond-Poisson restricted fit reports convergence at the restricted optimum|`skip(\"v#.#-TODO-#: the convergence norm includes the fixed parameters' gradient\")` runs unconditionally, so this test never runs; it cites v#.#-TODO-#, which no release file has",
+  "last_seen": "2026-12-02T02:07:03+00:00",
+  "text": "Skips that always run: `R/package_tests/testthat_bulk/test-cpoisson-combined-fixed-parameter-convergence-flag.R :: combined cond-Poisson restricted fit reports convergence at the restricted optimum` (line 14): `skip(\"v1.0.6-TODO-388: the convergence norm includes the fixed parameters' gradient\")` runs unconditionally, so this test never runs; it cites v1.0.6-TODO-388, which no release file has",
+  "unit": "R/package_tests/testthat_bulk/test-cpoisson-combined-fixed-parameter-convergence-flag.R :: combined cond-Poisson restricted fit reports convergence at the restricted optimum"
+ },
+ "test-suite-health-ma75c4108": {
+  "first_seen": "2026-12-02T02:07:03+00:00",
+  "key": "unconditional-skip:R/package_tests/testthat_bulk/test-kk-cond-poisson-pairs-only-fallback-standard-error.R :: KK cond-Poisson pairs-only fallback reports the finite conditional-logit model SE|`skip(\"v#.#-TODO-#: try_pairs_only() always sets s_beta_hat_T = NA\")` runs unconditionally, so this test never runs; it cites v#.#-TODO-#, which no release file has",
+  "last_seen": "2026-12-02T02:07:03+00:00",
+  "text": "Skips that always run: `R/package_tests/testthat_bulk/test-kk-cond-poisson-pairs-only-fallback-standard-error.R :: KK cond-Poisson pairs-only fallback reports the finite conditional-logit model SE` (line 13): `skip(\"v1.0.6-TODO-390: try_pairs_only() always sets s_beta_hat_T = NA\")` runs unconditionally, so this test never runs; it cites v1.0.6-TODO-390, which no release file has",
+  "unit": "R/package_tests/testthat_bulk/test-kk-cond-poisson-pairs-only-fallback-standard-error.R :: KK cond-Poisson pairs-only fallback reports the finite conditional-logit model SE"
  },
  "test-suite-health-ma96ba51f": {
   "first_seen": "2026-11-24T17:37:16+00:00",
   "key": "unconditional-skip:R/package_tests/testthat_bulk/test-simulation-framework-seeded-results-core-count-invariance.R :: SimulationFramework seeded estimates do not depend on num_cores|`skip(\"open a release TODO for this\")` runs unconditionally, so this test never runs",
-  "last_seen": "2026-11-24T17:37:16+00:00",
+  "last_seen": "2026-12-02T02:07:03+00:00",
   "text": "Skips that always run: `R/package_tests/testthat_bulk/test-simulation-framework-seeded-results-core-count-invariance.R :: SimulationFramework seeded estimates do not depend on num_cores` (line 19): `skip(\"open a release TODO for this\")` runs unconditionally, so this test never runs",
   "unit": "R/package_tests/testthat_bulk/test-simulation-framework-seeded-results-core-count-invariance.R :: SimulationFramework seeded estimates do not depend on num_cores"
+ },
+ "test-suite-health-mb67636f0": {
+  "first_seen": "2026-12-02T02:07:03+00:00",
+  "key": "unconditional-skip:R/package_tests/testthat_bulk/test-prop-beta-regr-deferred-fit-boundary-responses-and-weighted-refit.R :: an unusable weighted refit returns NA and is reported nonestimable|`skip(\"v#.#-TODO-#: the weighted refit returns NA but never calls cache_nonestimable_estimate(), so weighted_refit_is_nonestimable() is FALSE\")` runs unconditionally, so this test never runs; it cites v#.#-TODO-#, which no release file has",
+  "last_seen": "2026-12-02T02:07:03+00:00",
+  "text": "Skips that always run: `R/package_tests/testthat_bulk/test-prop-beta-regr-deferred-fit-boundary-responses-and-weighted-refit.R :: an unusable weighted refit returns NA and is reported nonestimable` (line 77): `skip(\"v1.0.6-TODO-264: the weighted refit returns NA but never calls cache_nonestimable_estimate(), so weighted_refit_is_nonestimable() is FALSE\")` runs unconditionally, so this test never runs; it cites v1.0.6-TODO-264, which no release file has",
+  "unit": "R/package_tests/testthat_bulk/test-prop-beta-regr-deferred-fit-boundary-responses-and-weighted-refit.R :: an unusable weighted refit returns NA and is reported nonestimable"
+ },
+ "test-suite-health-me64d2aa0": {
+  "first_seen": "2026-12-02T02:07:03+00:00",
+  "key": "unconditional-skip:R/package_tests/testthat_bulk/test-zoib-marginal-weighted-unit-weights-match-ml-estimate.R :: ZOIB marginal mean diff under unit bootstrap weights matches the unweighted ML estimate|`skip(\"v#.#-TODO-#: the weighted refit uses two binary logits instead of the softmax parameterization\")` runs unconditionally, so this test never runs; it cites v#.#-TODO-#, which no release file has",
+  "last_seen": "2026-12-02T02:07:03+00:00",
+  "text": "Skips that always run: `R/package_tests/testthat_bulk/test-zoib-marginal-weighted-unit-weights-match-ml-estimate.R :: ZOIB marginal mean diff under unit bootstrap weights matches the unweighted ML estimate` (line 14): `skip(\"v1.0.6-TODO-401: the weighted refit uses two binary logits instead of the softmax parameterization\")` runs unconditionally, so this test never runs; it cites v1.0.6-TODO-401, which no release file has",
+  "unit": "R/package_tests/testthat_bulk/test-zoib-marginal-weighted-unit-weights-match-ml-estimate.R :: ZOIB marginal mean diff under unit bootstrap weights matches the unweighted ML estimate"
  }
 }
