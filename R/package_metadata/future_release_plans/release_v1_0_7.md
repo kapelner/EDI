@@ -5291,7 +5291,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Done when: each listed class either honours `fit_accepted` (with a test and a measured count of affected fits on the
     calibration DGP) or has a comment saying why it keeps a rejected fit.
 
-- [ ] TODO-224 (added 2026-12-02, agent, owner request; regression from v1.0.7-TODO-222, commit `e52932e9`, not pushed): **`InferenceOrdinalStereotypeLogitRegr` (and `InferenceIncidBinomialIdentityRiskDiff`) crash with "`$ operator is invalid for atomic vectors`" when they reject a fit.**
+- [x] TODO-224 (added 2026-12-02, agent, owner request; regression from v1.0.7-TODO-222, commit `e52932e9`, not pushed): **`InferenceOrdinalStereotypeLogitRegr` (and `InferenceIncidBinomialIdentityRiskDiff`) crash with "`$ operator is invalid for atomic vectors`" when they reject a fit.**
   - Cause: v1.0.7-TODO-222 made `fit_with_hardened_qr_column_dropping()` (`R/EDI/R/inference_all_abstract.R` ~L1506) return `list(fit, X, keep, fit_accepted)`. Two callers reject a fit with `attempt$fit = NULL`:
     - `inference_ordinal_stereotype_logit.R:572`
     - `inference_incidence_binomial_identity.R:369`
@@ -5306,4 +5306,10 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     - the repro returns NA with the class's nonestimable reason instead of erroring;
     - `test-na-result-warns-on-every-call.R` passes;
     - a test rejects a fit in both classes, and checks that the result is NA and that `attempt[["fit"]]` is NULL.
+  - Done 2026-12-02 (agent): both files now write `attempt["fit"] = list(NULL)` and read `attempt[["fit"]]` everywhere
+    (`attempt$X` / `$keep` have no longer-named sibling and stay as they are). No other `$fit = NULL` in `R/EDI/R`. The
+    repro returns NA (reason `model_fit_unavailable`); `test-na-result-warns-on-every-call.R` passes (473 expectations,
+    source tree under `load_all(compile = FALSE)`). New `test-hardened-fit-rejection-returns-na-not-error.R`: the list
+    idiom itself, Stereotype on the separated fixture, and IdentityRiskDiff with its reasonableness check forced FALSE;
+    both class tests fail on the unfixed install (one errors).
 

@@ -568,10 +568,10 @@ OrdinalStereotypeLikelihoodSource = list(
 			# stereotype_fit_is_usable() guard has already flagged as unusable
 			# (the |beta| <= 10 divergence ceiling, an unfinished info matrix,
 			# etc.) is never silently accepted as the point estimate.
-			if (!is.null(attempt$fit) && !private$stereotype_fit_is_usable(attempt$fit, require_standard_error = !estimate_only)) {
-				attempt$fit = NULL
+			if (!is.null(attempt[["fit"]]) && !private$stereotype_fit_is_usable(attempt[["fit"]], require_standard_error = !estimate_only)) {
+				attempt["fit"] = list(NULL)
 			}
-			if (!is.null(attempt$fit)){
+			if (!is.null(attempt[["fit"]])){
 				# No "params" warm start is written: nothing in this class reads one
 				# (every fit starts from data-only starts, TODO-175/178).
 				private$best_Xmm_colnames = setdiff(colnames(attempt$X), "treatment")
@@ -580,19 +580,19 @@ OrdinalStereotypeLikelihoodSource = list(
 					private$cached_values$likelihood_test_context = list(
 						X = attempt$X,
 						j_treat = as.integer(n_alpha + 1L),
-						full_params = attempt$fit$params,
-						full_neg_loglik = attempt$fit$neg_loglik
+						full_params = attempt[["fit"]]$params,
+						full_neg_loglik = attempt[["fit"]]$neg_loglik
 					)
 				} else {
 					private$cached_values$likelihood_test_context = NULL
 				}
 				list(
-					b = c(0, attempt$fit$b[1]),
-					ssq_b_2 = attempt$fit$ssq_b_j,
-					multistart_n_tried = attempt$fit$multistart_n_tried,
-					multistart_selected_start = attempt$fit$multistart_selected_start,
-					multistart_primary_neg_loglik = attempt$fit$multistart_primary_neg_loglik,
-					multistart_improvement = attempt$fit$multistart_improvement
+					b = c(0, attempt[["fit"]]$b[1]),
+					ssq_b_2 = attempt[["fit"]]$ssq_b_j,
+					multistart_n_tried = attempt[["fit"]]$multistart_n_tried,
+					multistart_selected_start = attempt[["fit"]]$multistart_selected_start,
+					multistart_primary_neg_loglik = attempt[["fit"]]$multistart_primary_neg_loglik,
+					multistart_improvement = attempt[["fit"]]$multistart_improvement
 				)
 			} else {
 				private$cached_values$likelihood_test_context = NULL
@@ -1126,23 +1126,23 @@ OrdinalContinuationRatioLikelihoodSource = list(
 					is.finite(mod$ssq_b_j) && mod$ssq_b_j > 0
 				}
 			)
-			if (!is.null(attempt$fit)){
-				private$set_fit_warm_start(attempt$fit$b, "beta", fisher = attempt$fit$fisher_information)
+			if (!is.null(attempt[["fit"]])){
+				private$set_fit_warm_start(attempt[["fit"]]$b, "beta", fisher = attempt[["fit"]]$fisher_information)
 				private$best_Xmm_colnames = setdiff(colnames(attempt$X), "treatment")
 				if (!estimate_only) {
 					n_alpha = length(sort(unique(private$y))) - 1L
 					private$cached_values$likelihood_test_context = list(
 						X = attempt$X,
 						j_treat = as.integer(n_alpha + 1L),
-						full_params = attempt$fit$params,
-						full_neg_loglik = attempt$fit$neg_loglik
+						full_params = attempt[["fit"]]$params,
+						full_neg_loglik = attempt[["fit"]]$neg_loglik
 					)
 				} else {
 					private$cached_values$likelihood_test_context = NULL
 				}
 				list(
-					b = c(0, attempt$fit$b[1]),
-					ssq_b_2 = attempt$fit$ssq_b_2 %||% attempt$fit$ssq_b_j
+					b = c(0, attempt[["fit"]]$b[1]),
+					ssq_b_2 = attempt[["fit"]]$ssq_b_2 %||% attempt[["fit"]]$ssq_b_j
 				)
 			} else {
 				private$cached_values$likelihood_test_context = NULL

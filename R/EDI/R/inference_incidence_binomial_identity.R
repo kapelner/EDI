@@ -79,16 +79,16 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 					TRUE
 				}
 			)
-			private$cached_mod = attempt$fit
+			private$cached_mod = attempt[["fit"]]
 			j_treat = match(2L, attempt$keep)
-			if (!isTRUE(private$is_identity_binomial_fit_reasonable(attempt$fit, attempt$X, j_treat))){
+			if (!isTRUE(private$is_identity_binomial_fit_reasonable(attempt[["fit"]], attempt$X, j_treat))){
 				private$cached_mod = NULL
 				private$cache_nonestimable_estimate("binomial_identity_weighted_fit_unavailable")
 				return(NA_real_)
 			}
-			private$set_fit_warm_start(attempt$fit$b, "beta", fisher = attempt$fit$fisher_information, force_pd = TRUE)
-			private$cached_values$beta_hat_T = as.numeric(attempt$fit$b[j_treat])
-			ssq = attempt$fit$ssq_b_j %||% attempt$fit$ssq_b_2
+			private$set_fit_warm_start(attempt[["fit"]]$b, "beta", fisher = attempt[["fit"]]$fisher_information, force_pd = TRUE)
+			private$cached_values$beta_hat_T = as.numeric(attempt[["fit"]]$b[j_treat])
+			ssq = attempt[["fit"]]$ssq_b_j %||% attempt[["fit"]]$ssq_b_2
 			private$cached_values$s_beta_hat_T = if (!is.null(ssq) && is.finite(ssq) && ssq > 0) sqrt(ssq) else NA_real_
 			private$cached_values$df = NA_real_
 			private$cached_values$beta_hat_T
@@ -362,18 +362,18 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 					is.finite(mod$ssq_b_j) && mod$ssq_b_j > 0
 				}
 			)
-			j_treat_attempt = if (!is.null(attempt$fit)) attempt$fit$j_treat else NA_integer_
-			attempt_ok = isTRUE(private$is_identity_binomial_fit_reasonable(attempt$fit, attempt$X, j_treat_attempt)) &&
-				(isTRUE(estimate_only) || (is.finite(attempt$fit$ssq_b_j) && attempt$fit$ssq_b_j > 0))
+			j_treat_attempt = if (!is.null(attempt[["fit"]])) attempt[["fit"]]$j_treat else NA_integer_
+			attempt_ok = isTRUE(private$is_identity_binomial_fit_reasonable(attempt[["fit"]], attempt$X, j_treat_attempt)) &&
+				(isTRUE(estimate_only) || (is.finite(attempt[["fit"]]$ssq_b_j) && attempt[["fit"]]$ssq_b_j > 0))
 			if (!isTRUE(attempt_ok)){
-				attempt$fit = NULL
+				attempt["fit"] = list(NULL)
 			}
-			if (!is.null(attempt$fit)){
-				private$set_fit_warm_start(attempt$fit$b, "beta", fisher = attempt$fit$fisher_information)
+			if (!is.null(attempt[["fit"]])){
+				private$set_fit_warm_start(attempt[["fit"]]$b, "beta", fisher = attempt[["fit"]]$fisher_information)
 				private$best_X_colnames = setdiff(colnames(attempt$X), c("(Intercept)", "treatment"))
 				private$cached_values$likelihood_test_context = list(
 					X = attempt$X,
-					j_treat = attempt$fit$j_treat
+					j_treat = attempt[["fit"]]$j_treat
 				)
 				# 2026-08-24 (marginal_estimand_report.md TODO-9): stash the
 				# exact fitting design matrix and its coefficient covariance so
@@ -383,16 +383,16 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 				# mod$vcov. NOTE (see class-level @details): because this
 				# family uses the identity link with no treatment-by-covariate
 				# interaction, the g-computation marginal mean difference
-				# collapses algebraically to exactly attempt$fit$b[j_treat] --
+				# collapses algebraically to exactly attempt[["fit"]]$b[j_treat] --
 				# this stash exists for estimand-API consistency and a correct
 				# SE, not because the point estimate differs from conditional.
-				attempt$fit$X = attempt$X
-				attempt$fit$vcov = if (!is.null(attempt$fit$fisher_information)) tryCatch(solve(attempt$fit$fisher_information), error = function(e) NULL) else NULL
-				edi_warn_binomial_mle_boundary_once(self, private, attempt$X, attempt$fit$b, "identity") # TODO-128: warning only, no numeric change
+				attempt[["fit"]]$X = attempt$X
+				attempt[["fit"]]$vcov = if (!is.null(attempt[["fit"]]$fisher_information)) tryCatch(solve(attempt[["fit"]]$fisher_information), error = function(e) NULL) else NULL
+				edi_warn_binomial_mle_boundary_once(self, private, attempt$X, attempt[["fit"]]$b, "identity") # TODO-128: warning only, no numeric change
 			} else {
 				private$cached_values$likelihood_test_context = NULL
 			}
-			attempt$fit
+			attempt[["fit"]]
 		}
 	)
 )
