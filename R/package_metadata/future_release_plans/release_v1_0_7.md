@@ -4371,7 +4371,6 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     fails with the current `EDI.so`: `test-probit-saturated-fit-not-converged-reference.R`'s "the same saturated start
     is not reported as converged by the LBFGS path" expects `converged = FALSE` from the warm start (460900, 0, 0), but
     L-BFGS (old and new) escapes it and reaches the glm MLE, correctly reported converged; that expectation is stale.
-    Tick after the owner's next build, when the new test passes against the installed `EDI.so`.
   - 2026-11-29, later (agent, owner approved the compiles): the owner's two rebuilds still failed the new test (L-BFGS
     0.910 / NaN even from the glm MLE), although the scratchpad swap passed. Second cause, a **GCC 15.2 miscompile**:
     with `-O2` or higher plus `-fno-math-errno` (the owner's R `CXXFLAGS`; CRAN's default `-O2` keeps math-errno),
@@ -4384,7 +4383,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     (relative error under 3e-14 over |x| <= 30 with the failing flags). Verified in a scratchpad copy of unity group
     07 and standalone, both compiled with the owner's flags: L-BFGS slope 0.675935, `neg_ll` 57.69822, converged; the 21
     probit test files give 381 pass, 1 fail (the stale saturated-start test above). Nothing else in `src/` uses that
-    guard-plus-fallback pattern. Tick after the owner's next build.
+    guard-plus-fallback pattern.
 
 <a id="todo-199"></a>
 
