@@ -36,6 +36,11 @@ public:
         return edi_ordinal::init_levels(y);
     }
 
+    // Number of response categories; fixed_link_ordinal_score() / _hessian() check params against it.
+    int n_levels() const {
+        return m_model.n_levels();
+    }
+
     double neg_log_likelihood(const Eigen::Ref<const Eigen::VectorXd>& params) const {
         return m_model.neg_log_likelihood(params);
     }
