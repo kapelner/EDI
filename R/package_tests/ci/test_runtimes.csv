@@ -941,6 +941,7 @@ R/package_tests/testthat_bulk/test-ordinal-kk-clmm-migration-golden.R,correctnes
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-newton-retry-single-start-unless-boundary.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-probit-cloglog-reject-non-ordinal-designs.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-rcpp-shared-failure-reasons-caching-and-ri-estimate-reference.R,correctness,1.1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-ordinal-kk-clmm-score-randomization-refuses-replayed-pairs.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-score-statistic-randomization-pval.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-stationary-fit-kkt.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-use-rcpp-false-and-nonzero-delta.R,correctness,1.2,measured_with_30_percent_headroom
@@ -1556,6 +1557,7 @@ R/EDI/tests/testthat/test-design-responses-reject-na.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-design-sequential-strata-bootstrap-golden.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-designs.R,coverage,1.4,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-draw-binary-match-local-rng.R,coverage,1,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-estimate-type-switch-drives-estimate-and-resampling.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-exact-incidence-migration-baseline.R,coverage,5.9,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-ext-ci-inversion.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-ext-likelihood-test-memoization.R,coverage,1,measured_with_30_percent_headroom
@@ -1651,6 +1653,7 @@ R/EDI/tests/testthat/test-kk-wilcox-ivwc-worker-estimate-scale-by-operation.R,co
 R/EDI/tests/testthat/test-kk21-beta-std-lgamma.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-kk21-negbin-fast-digamma.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-kk21-stepwise-degenerate-weights-fall-back-to-equal.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-kk21-stepwise-replay-randomization-uses-replay-pairs.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-kk21-weighted-crossprod.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-km-diff-every-na-call-explains-itself.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-km-diff-interval-censored-bootstrap-fallback.R,coverage,30,bootstrap
@@ -1786,6 +1789,7 @@ R/EDI/tests/testthat/test-rmst-user-tau-validation-and-class-aware-advice.R,cove
 R/EDI/tests/testthat/test-robust-poisson-nonconverged-fit-drops-covariates.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-regression-mad.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-robust-regression-xtx-cache.R,coverage,1,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-robust-sandwich-engine-parity.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-survreg-jitter-rng.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-runtime-argument-combination-assertions.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-same-binary-determinism-registry.R,coverage,30,bootstrap
@@ -1824,8 +1828,10 @@ R/EDI/tests/testthat/test-transform-y-with-censored-rows.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-truncated-negbin-hardening.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-typed-estimate-dispatcher-forwards-to-named-methods.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unsupported-procedure-stubs-and-negbin-mle.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-unsupported-procedures-raise-registry-errors.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-utils.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-w-encoding.R,coverage,1,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-wald-pval-nonzero-delta.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-warm-start-dispatch-policy-refactor.R,coverage,1.7,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-warm-start-weights.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-weibull-aft-buffer-reuse.R,coverage,1,measured_with_30_percent_headroom
@@ -2801,6 +2807,7 @@ R/package_tests/testthat_bulk/test-ordinal-kk-clmm-migration-golden.R,coverage,1
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-newton-retry-single-start-unless-boundary.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-probit-cloglog-reject-non-ordinal-designs.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-rcpp-shared-failure-reasons-caching-and-ri-estimate-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-ordinal-kk-clmm-score-randomization-refuses-replayed-pairs.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-score-statistic-randomization-pval.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-stationary-fit-kkt.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ordinal-kk-clmm-use-rcpp-false-and-nonzero-delta.R,coverage,240,bootstrap
