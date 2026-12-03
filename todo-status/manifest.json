@@ -1,6 +1,6 @@
 {
- "last_run": "2026-11-25T17:15:18+00:00",
- "open_pr": 89,
+ "last_run": "2026-12-03T07:11:08+00:00",
+ "open_pr": 94,
  "units": {
   "R/package_metadata/bug_fix_plans/v1_0_5/algorithm_sweep_verified_findings.md::TODO-8": {
    "audited_at": "2026-11-17T19:55:48+00:00",
@@ -765,6 +765,13 @@
    "open_findings": 0,
    "run": "44146514550"
   },
+  "R/package_metadata/future_release_plans/release_v1_0_5.md::TODO-204": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "6eca735f7c01aae4",
+   "hash": "055a6cefd1b63d1a",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
   "R/package_metadata/future_release_plans/release_v1_0_5.md::TODO-23": {
    "audited_at": "2026-11-17T19:55:48+00:00",
    "deps": "1e22435b3dbd03dd",
@@ -1353,6 +1360,13 @@
    "open_findings": 0,
    "run": "44511229356"
   },
+  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-163": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "7e74589016846d7d",
+   "hash": "3a3789498cea7baf",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
   "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-164": {
    "audited_at": "2026-11-19T13:20:33+00:00",
    "deps": "c68c468a1d54bff9",
@@ -1668,13 +1682,6 @@
    "open_findings": 0,
    "run": "44173523071"
   },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-236": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "ae821514f3771e73",
-   "hash": "77a88b526e0b70f7",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
   "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-24": {
    "audited_at": "2026-11-17T23:15:08+00:00",
    "deps": "4c5e929e368f9cbb",
@@ -1689,138 +1696,12 @@
    "open_findings": 0,
    "run": "44173523071"
   },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-250": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "505488a5cbb457d7",
-   "hash": "6b3f3a20d996536d",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-251": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "505488a5cbb457d7",
-   "hash": "ea4ca09a17893899",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-252": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "dcfe90161f9b0088",
-   "hash": "a8dc5ff359cc895e",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-253": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "1156539a1c84f0c3",
-   "hash": "3b7db164dca952c8",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-254": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "6deeca435652dc6e",
-   "hash": "1ca07a3824a0ae6f",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-255": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "1431bb037ecc22da",
-   "hash": "785f1e1e6ee11ac8",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-256": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "2f4d046630298ea7",
-   "hash": "6cc9f0fb0f95920b",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-257": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "05f4f634a4a6f714",
-   "hash": "70cc3ddb8f205107",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-258": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "f24d6f6a3d8840e5",
-   "hash": "5f1a582d257adf9f",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-259": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "f133ca30f5915333",
-   "hash": "924f2eb6d93101a6",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
   "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-26": {
    "audited_at": "2026-11-17T23:15:08+00:00",
    "deps": "65926c6560e05e00",
    "hash": "0908ef49b02f9f9a",
    "open_findings": 0,
    "run": "44173523071"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-260": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "b7359d3af8435f71",
-   "hash": "310d6da3b8f60d8c",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-261": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "2c9e11344869f4ba",
-   "hash": "052d86ccbaadfc58",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-262": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "b5fc45f0f2cdaa5f",
-   "hash": "93dd987fb8f0a978",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-263": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "38428114659c0c4c",
-   "hash": "00a902c4f1b5f0aa",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-264": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "b3edbf4789083055",
-   "hash": "02f1229117aca9c6",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-265": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "b5d30fd614ae27a3",
-   "hash": "db9dd4b61255095b",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-266": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "63ed8ba270265cdf",
-   "hash": "262cfc542aa0184d",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-268": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "0be1e0e382fbc881",
-   "hash": "4b4ef78af0214b71",
-   "open_findings": 0,
-   "run": "45661084359"
   },
   "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-27": {
    "audited_at": "2026-11-17T23:15:08+00:00",
@@ -1829,68 +1710,12 @@
    "open_findings": 0,
    "run": "44173523071"
   },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-270": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "11e1911304a0612f",
-   "hash": "cd9137d53bbfe67a",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-277": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "1bb8531e8993075b",
-   "hash": "23aaf52ae6fe939b",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-278": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "c68c468a1d54bff9",
-   "hash": "eed237988164b9c6",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-279": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "9463ddfde13c7be9",
-   "hash": "d569fde5f8cbfb29",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
   "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-28": {
    "audited_at": "2026-11-17T23:15:08+00:00",
    "deps": "c7532da744abe43e",
    "hash": "14be3aa03192eb9e",
    "open_findings": 0,
    "run": "44173523071"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-280": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "c68c468a1d54bff9",
-   "hash": "658adedd9a680a02",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-281": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "1337f9ca3fae983c",
-   "hash": "1f957c7d2cd565b6",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-282": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "c68c468a1d54bff9",
-   "hash": "c954fe3a74883ace",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-283": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "669ee191668ed82b",
-   "hash": "9e22d5ee23877ba1",
-   "open_findings": 0,
-   "run": "45661084359"
   },
   "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-29": {
    "audited_at": "2026-11-17T23:15:08+00:00",
@@ -1913,82 +1738,12 @@
    "open_findings": 0,
    "run": "44173523071"
   },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-303": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "01f0b5985a34637c",
-   "hash": "9bb871fbd212f894",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-304": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "f44511322968ba24",
-   "hash": "70670f1f8cd4a861",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-308": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "d2849da60c7a8936",
-   "hash": "e578bc64a62390f7",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
   "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-31": {
    "audited_at": "2026-11-17T23:15:08+00:00",
    "deps": "35e6a24a4c845356",
    "hash": "25cc6f1b18b1bf40",
    "open_findings": 0,
    "run": "44173523071"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-310": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "81795802ee9706cb",
-   "hash": "387ae52bbf504b4d",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-311": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "b5fe5d2e4c992022",
-   "hash": "bd37e5739522477c",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-314": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "e83aeaa2ce57be0b",
-   "hash": "5137723803e4a465",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-315": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "76a91cfd9cf3c390",
-   "hash": "861a37f9c2b59831",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-317": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "a787159a39058df8",
-   "hash": "d1e7f445bb3df1d2",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-318": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "556b3305e02ced5b",
-   "hash": "3839d46587e99107",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-319": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "144076a60029af01",
-   "hash": "9807e6bab3697bda",
-   "open_findings": 0,
-   "run": "45661084359"
   },
   "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-32": {
    "audited_at": "2026-11-17T23:15:08+00:00",
@@ -1997,89 +1752,12 @@
    "open_findings": 0,
    "run": "44173523071"
   },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-320": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "b887c86ba85fa7ac",
-   "hash": "69cc6fffe3038821",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-321": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "c68c468a1d54bff9",
-   "hash": "ec4c4a1ef1c071e2",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-322": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "cdb21f906ede3377",
-   "hash": "6a1b25d570aa703e",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-323": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "24e862b9f0cc42fb",
-   "hash": "04eeb3f656dc2bf6",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-324": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "69f23842a5b56631",
-   "hash": "157ffb35ca7f6ceb",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-325": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "4c99dd48c7ec5da1",
-   "hash": "e67937c00581295c",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-329": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "82eedb38e4dedf9b",
-   "hash": "9538db366e88f28e",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
   "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-33": {
    "audited_at": "2026-11-17T23:15:08+00:00",
    "deps": "f52ecc30bc6ee11d",
    "hash": "021e47094f604831",
    "open_findings": 0,
    "run": "44173523071"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-330": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "f763c670be9085e3",
-   "hash": "c113970a4553a935",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-334": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "9463ddfde13c7be9",
-   "hash": "4673d13b2688aa09",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-338": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "4c99dd48c7ec5da1",
-   "hash": "a27c7c259a35c454",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-339": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "4c99dd48c7ec5da1",
-   "hash": "2b144922e458b55e",
-   "open_findings": 0,
-   "run": "45661084359"
   },
   "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-34": {
    "audited_at": "2026-11-17T23:15:08+00:00",
@@ -2088,96 +1766,12 @@
    "open_findings": 0,
    "run": "44173523071"
   },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-340": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "bf39424029cc6c2b",
-   "hash": "b730c35c7742f724",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-341": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "4c99dd48c7ec5da1",
-   "hash": "da31168c2cd8f9b2",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-342": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "bb5f8603151607f6",
-   "hash": "983f2174fba07a45",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-343": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "c33905a4f3f06ad4",
-   "hash": "47b440cf60ef1912",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-344": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "49b423a7cfc00446",
-   "hash": "923c02feaa74b83d",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-346": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "1b92a5cdc112aa6e",
-   "hash": "c2c4a1166e9d10bf",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-348": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "72ce75d8639df352",
-   "hash": "4261160c104b8c1a",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-349": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "0ffd9dfca9f3cdee",
-   "hash": "68f2a44806665a9d",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
   "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-35": {
    "audited_at": "2026-11-17T23:15:08+00:00",
    "deps": "6dd993419c8cd96c",
    "hash": "64406ad37af135a4",
    "open_findings": 0,
    "run": "44173523071"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-353": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "c68c468a1d54bff9",
-   "hash": "a97f1c0484a0e496",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-355": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "1377e81a4dcab234",
-   "hash": "aa49fb85cf5d2495",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-358": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "706cd67eb6efdc6b",
-   "hash": "e63ff243e7372397",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-359": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "39c8942560a0eae2",
-   "hash": "0caebd6cdd0edc86",
-   "open_findings": 1,
-   "run": "45661084359"
   },
   "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-36": {
    "audited_at": "2026-11-17T23:15:08+00:00",
@@ -2186,152 +1780,12 @@
    "open_findings": 0,
    "run": "44173523071"
   },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-360": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "1b40c93b87e90113",
-   "hash": "0662a2a5434d3c2c",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-361": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "ea84afbd3938a7f3",
-   "hash": "128bc6f97c945268",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-362": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "4808e0ce7cb775bb",
-   "hash": "d2ff56e11cbae358",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-363": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "bebf8b293782b2ac",
-   "hash": "7912ba6734720977",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-364": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "45d3f9d9c7494cc2",
-   "hash": "8ad2e2925a9bf8d1",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-365": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "c378836f956857d9",
-   "hash": "ae6107182b433bd3",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-366": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "c68c468a1d54bff9",
-   "hash": "5fc49cbe313b4dcf",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-367": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "905223a98fd40abe",
-   "hash": "82aa0772e8504d04",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-368": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "bd2acff2025a8788",
-   "hash": "e72d32db04001481",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-369": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "b771bb7a71dc1055",
-   "hash": "bd6d8fd970d8d46a",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
   "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-37": {
    "audited_at": "2026-11-17T23:15:08+00:00",
    "deps": "08f30abeec44df71",
    "hash": "bec6533b4b706904",
    "open_findings": 0,
    "run": "44173523071"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-370": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "bde04414e7a95c5c",
-   "hash": "a93b70735bcecc2a",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-371": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "b771bb7a71dc1055",
-   "hash": "66f524d2b107553f",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-372": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "100444d99b20e661",
-   "hash": "c02c2ce5bf91f3a4",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-373": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "36ac7ec07d3359b4",
-   "hash": "7f669e1ff2346950",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-374": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "0dda7fde3760442f",
-   "hash": "1447d8fb685f3007",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-375": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "b09f4ec848c98062",
-   "hash": "5dbd722727015a3a",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-376": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "82497774a1838bac",
-   "hash": "e26e7b0e2b486460",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-377": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "5acb92ae4590f4ea",
-   "hash": "444a1ada314096c1",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-378": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "3659fff33ebf610d",
-   "hash": "1e8fcd119c5af116",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-379": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "6ce2789f59702200",
-   "hash": "8a5b9797b26d7258",
-   "open_findings": 0,
-   "run": "45661084359"
   },
   "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-38": {
    "audited_at": "2026-11-17T23:15:08+00:00",
@@ -2340,110 +1794,12 @@
    "open_findings": 0,
    "run": "44173523071"
   },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-381": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "355c52a527d3a382",
-   "hash": "b245066b08647bfb",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-382": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "e2efabbc4b2bc2cd",
-   "hash": "d0dbe757febe2514",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-383": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "6ab1a91f091069fa",
-   "hash": "2849f572bcc05f5d",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-384": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "e7459c4759ea282b",
-   "hash": "5ee0e89869a3dc4c",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-385": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "b316dd4dc686b19a",
-   "hash": "93149f4486e0211d",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-386": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "d46ee11e47f96f04",
-   "hash": "7f17c481997cad5c",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-387": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "2e5e0389b1de2bb4",
-   "hash": "ee3d9174d3ecdfd3",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-388": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "54c6afe791c35be8",
-   "hash": "3134988e90be1e0e",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
   "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-39": {
    "audited_at": "2026-11-17T23:15:08+00:00",
    "deps": "3f7009e1d5ceb026",
    "hash": "70a13a673341258d",
    "open_findings": 0,
    "run": "44173523071"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-390": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "f4fce186ca4b9880",
-   "hash": "c3e9ffca7cce27e6",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-391": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "a75b683d8acb658e",
-   "hash": "6fb5dd9a5dc3cb84",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-392": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "98629fa84826e69c",
-   "hash": "7aaddff55bec834e",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-397": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "5def4a30c5eb04a9",
-   "hash": "2ff4987d219bc04c",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-398": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "96f708558bf678aa",
-   "hash": "d2bd51f98982f9b9",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-399": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "d77a4ceaed92598a",
-   "hash": "51cf9c83cc4424fc",
-   "open_findings": 0,
-   "run": "45661084359"
   },
   "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-4": {
    "audited_at": "2026-11-17T23:15:08+00:00",
@@ -2459,110 +1815,12 @@
    "open_findings": 0,
    "run": "44173523071"
   },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-400": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "d9c742bd5e44a74f",
-   "hash": "541698f3f73596e6",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-401": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "4a16273f73bd91f6",
-   "hash": "4bb8733ad16229b8",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-402": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "ac3f11d125e9283c",
-   "hash": "eeb63b336f6e4019",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-403": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "c68c468a1d54bff9",
-   "hash": "8d7831990a6f343b",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-406": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "1d6fc53d95e65825",
-   "hash": "65104aaf7ac3af73",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-408": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "1eacbb0da80eba5c",
-   "hash": "4be69b84170b2798",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-409": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "74b791cfcba5090d",
-   "hash": "c2ef60cdb5a4bde2",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
   "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-41": {
    "audited_at": "2026-11-17T23:15:08+00:00",
    "deps": "5b5c51a3f103c4c8",
    "hash": "5f5a3c550047183c",
    "open_findings": 0,
    "run": "44173523071"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-411": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "74378aa4ddcec426",
-   "hash": "ace2017a7485db6b",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-412": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "6f0840d6d0704017",
-   "hash": "d6fc6a02c1279107",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-414": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "53cab365886f8439",
-   "hash": "29344ecfa32718c3",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-415": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "1926080be24264be",
-   "hash": "5b23f38468a21f59",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-416": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "e2ef053e24549ebf",
-   "hash": "bd8fe7ddad23d047",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-418": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "14c246e1593ffe04",
-   "hash": "70baa8c7817ceadd",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-419": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "c8abd7a5f0f61ac9",
-   "hash": "e4351ea929673a46",
-   "open_findings": 0,
-   "run": "45661084359"
   },
   "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-42": {
    "audited_at": "2026-11-17T23:15:08+00:00",
@@ -2571,75 +1829,12 @@
    "open_findings": 0,
    "run": "44173523071"
   },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-420": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "ba5881a50b9d1f91",
-   "hash": "5ff8d3dba729cdd7",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-421": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "1370eb941bfe5ce5",
-   "hash": "f7a48a4543b441be",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-422": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "c68c468a1d54bff9",
-   "hash": "430515ddf5a32e56",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-423": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "b2e2fcaa505a7d46",
-   "hash": "3c994749ef681ed2",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-424": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "eb922f4aa10294e1",
-   "hash": "21d7089bbaeb8d25",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-429": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "02d3e8ae943f5c52",
-   "hash": "5494dacf99344eb6",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
   "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-43": {
    "audited_at": "2026-11-17T23:15:08+00:00",
    "deps": "6774a26bf0321624",
    "hash": "f63a0691d37f0b06",
    "open_findings": 0,
    "run": "44173523071"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-430": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "e4292d741de380d7",
-   "hash": "75f71108f0e93898",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-431": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "f3639e37d38961ad",
-   "hash": "5c861d5a7aa675bd",
-   "open_findings": 0,
-   "run": "45661084359"
-  },
-  "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-432": {
-   "audited_at": "2026-11-25T17:15:18+00:00",
-   "deps": "01a41d4b990f4b38",
-   "hash": "a8de45ac0f6675fb",
-   "open_findings": 0,
-   "run": "45661084359"
   },
   "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-44": {
    "audited_at": "2026-11-17T23:15:08+00:00",
@@ -3032,6 +2227,888 @@
    "hash": "4c2c8e8e01ce2582",
    "open_findings": 0,
    "run": "44511229356"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-1": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "96238deef50683cd",
+   "hash": "f2a641ab51bf4806",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-10": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "6369e4b99a4f511e",
+   "hash": "26d9133e22d137ae",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-100": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "859d56cdb9de38bc",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-101": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "1d6fc53d95e65825",
+   "hash": "f21e9622c3188199",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-102": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "5aa868e716426ee7",
+   "hash": "6081d23dd1ccf1e7",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-103": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "e55d1e1ce417d2bf",
+   "hash": "6f0e08f704bcdf7f",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-104": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "505488a5cbb457d7",
+   "hash": "c2a65b17f89f9650",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-105": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "505488a5cbb457d7",
+   "hash": "a2e416841803c708",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-106": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "dcfe90161f9b0088",
+   "hash": "affd2af23fa137eb",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-107": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "1156539a1c84f0c3",
+   "hash": "315dd46c1042e639",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-108": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "d3ebb86786bd1e38",
+   "hash": "fc4be74e7de8172c",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-109": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "1edb1012e7f01b37",
+   "hash": "bf4c6dc86d8b9a28",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-11": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "6736dd16ea88daab",
+   "hash": "a453f3c032ad5ab1",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-110": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "acc9c79c5a7441e6",
+   "hash": "b4786eb4a8703efe",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-111": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "96df7be0c6d2b00a",
+   "hash": "5dbb512b4097d5c7",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-112": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "f3e0d2d226ecca60",
+   "hash": "3f95edcb9f14c49e",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-113": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "d00c33d0393ed3aa",
+   "hash": "e0360835c1f64ba5",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-114": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "4cf010817449ebe7",
+   "hash": "36850c231d61be23",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-115": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "e818de783f3f5fff",
+   "hash": "a833148ecc64d930",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-116": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "40285ec0c1319d82",
+   "hash": "74bece75c7d87030",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-117": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "3105bce8e07863e5",
+   "hash": "fb99142594e8369d",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-118": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "4e8a5c648953ec3a",
+   "hash": "eec690901fbb8cfc",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-119": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "6508b0c997b9f3de",
+   "hash": "eb5213b057e72513",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-12": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "92e361228658552a",
+   "hash": "5a0b4e7ec5530bd9",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-120": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "f3593ce59ae2006d",
+   "hash": "42ecda6cee17a15a",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-121": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "0be1e0e382fbc881",
+   "hash": "be6285a6c068e220",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-122": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "fa74e97fb0be5e8a",
+   "hash": "07c58365877513cb",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-123": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "669ee191668ed82b",
+   "hash": "c640588a16b1a352",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-124": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "3c91e8e0c54094f5",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-125": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "cdb21f906ede3377",
+   "hash": "f3850ce6aa5f28b1",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-126": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "4c99dd48c7ec5da1",
+   "hash": "d24e1ffdb834be9f",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-127": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "82eedb38e4dedf9b",
+   "hash": "3496fd347dcf717a",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-128": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "f763c670be9085e3",
+   "hash": "52a7b652b574906f",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-129": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "9463ddfde13c7be9",
+   "hash": "daa672d6e3380bd2",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-13": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "7e5b0279a96dfb74",
+   "hash": "1d68674b2eb6207a",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-130": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "4c99dd48c7ec5da1",
+   "hash": "af0b967691f8d9d2",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-131": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "4c99dd48c7ec5da1",
+   "hash": "a3db99ca8442c8f5",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-132": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "bf39424029cc6c2b",
+   "hash": "05345f029db85cd1",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-133": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "4c99dd48c7ec5da1",
+   "hash": "65391d1029074c00",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-134": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "bb5f8603151607f6",
+   "hash": "efcc277cb680d958",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-135": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "a6e27c1c32c84b4c",
+   "hash": "8f5252fad972cbcb",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-136": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "49b423a7cfc00446",
+   "hash": "75d0fa8746fcccc7",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-137": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "1b92a5cdc112aa6e",
+   "hash": "954b083104a27257",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-138": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "72ce75d8639df352",
+   "hash": "35f53c7c14f7ebc7",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-139": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "0ffd9dfca9f3cdee",
+   "hash": "6c344bc8b49a3956",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-14": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "4096a67508a84403",
+   "hash": "99add6ed654e2173",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-140": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "7fa8113afd8fc093",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-141": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "1377e81a4dcab234",
+   "hash": "8948ed1ab21bd57c",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-142": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "706cd67eb6efdc6b",
+   "hash": "d2035b851257a131",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-144": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "1b40c93b87e90113",
+   "hash": "99e8c7dc34944537",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-145": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "ea84afbd3938a7f3",
+   "hash": "ccbf8b44bbee9b19",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-146": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "4808e0ce7cb775bb",
+   "hash": "efbe88de3351a6db",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-147": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "bebf8b293782b2ac",
+   "hash": "b6efe20ca6f31073",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-148": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "45d3f9d9c7494cc2",
+   "hash": "87947b9215fa828f",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-149": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "c378836f956857d9",
+   "hash": "741deb697d3eeb70",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-15": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "257129202b79a9a4",
+   "hash": "8814ddfdd0a7294c",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-150": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "3aeef9fb971bb176",
+   "open_findings": 1,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-151": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "905223a98fd40abe",
+   "hash": "541fbf74a7716c32",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-152": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "bd2acff2025a8788",
+   "hash": "2ae57c7d0571b735",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-153": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "b771bb7a71dc1055",
+   "hash": "00a55e412c7d0080",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-154": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "bde04414e7a95c5c",
+   "hash": "05a71de3985d200f",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-155": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "b771bb7a71dc1055",
+   "hash": "b0c3af3eef6d0d29",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-156": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "100444d99b20e661",
+   "hash": "edd13f23c5dd45e9",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-157": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "36ac7ec07d3359b4",
+   "hash": "bca37573420a910c",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-158": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "0dda7fde3760442f",
+   "hash": "108ac8e3a1b5faea",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-159": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "b09f4ec848c98062",
+   "hash": "be1c3d1372ccbd1a",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-16": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "b877bc7ac4065cd3",
+   "hash": "a12514a0c39c028c",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-160": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "82497774a1838bac",
+   "hash": "d8b9dc6f5575dd8e",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-161": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "5acb92ae4590f4ea",
+   "hash": "f30af476eb50e1f0",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-162": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "3659fff33ebf610d",
+   "hash": "5b39e530d39a045c",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-163": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "6ce2789f59702200",
+   "hash": "6e598c3d02bdb57c",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-164": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "0bf90bd48d95f838",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-165": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "2a7d52fb6efacabf",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-166": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "7eaa7d56cd8fbe55",
+   "hash": "571b167977502528",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-167": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "8e107637202089bb",
+   "hash": "e3f212818b5a0722",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-168": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "1eacbb0da80eba5c",
+   "hash": "58303271d7019056",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-169": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "6f0840d6d0704017",
+   "hash": "233b1740ebf3ac67",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-17": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "026ced93c02883b5",
+   "hash": "8ca3ccfd3000ccfe",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-170": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "961d2a9eab942e5e",
+   "hash": "89b1b2ce6fa24b74",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-171": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "d045dbe69b9d2075",
+   "hash": "3a506234b6770bbb",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-172": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "ca7f35fee37e7648",
+   "hash": "e899576787e538f3",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-173": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "314842444ad4a163",
+   "hash": "31b60296e37d385b",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-174": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "c8abd7a5f0f61ac9",
+   "hash": "e88a2d0e5f9d1e17",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-175": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "ba5881a50b9d1f91",
+   "hash": "923883932774f320",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-176": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "1370eb941bfe5ce5",
+   "hash": "662fdaf16113e73f",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-177": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "c34313c4a5f16f4a",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-178": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "b2e2fcaa505a7d46",
+   "hash": "41fa4e91c0d95aaf",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-179": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "f454b67c7fa27a80",
+   "hash": "1dbf86e593b17349",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-18": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "30755ac63c64721f",
+   "hash": "8ebe6d370b9cba5d",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-180": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "e4292d741de380d7",
+   "hash": "f6b7aaa7ae85e3ec",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-181": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "90062aff1bdf8e92",
+   "hash": "febbc4529a27c2d2",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-19": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "ff16b31dff333580",
+   "hash": "f41ab46b615fbc78",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-2": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "118e3e65032fb4eb",
+   "hash": "60665e8cac972038",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-20": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "dc12671bd78a63ea",
+   "hash": "574c0c79c133ef56",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-21": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "368e244ea52e7975",
+   "hash": "1544e46343ba0ef5",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-22": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "89952a1d18eeb4b0",
+   "hash": "b4d58466f67d36ad",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-23": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "e853683cd550a5ab",
+   "hash": "6844f5c22a583ef0",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-24": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "49b8f75a86e9513b",
+   "hash": "0009aad1a1dd177b",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-25": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "6c43fe32be00bbc9",
+   "hash": "bc7a8680f5021323",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-26": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "8533b9f42872b5ea",
+   "hash": "213a76dad7fe49b0",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-27": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "4200bc4020a62da9",
+   "hash": "6de6723aaca37b73",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-28": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "33ab2fc37d5da5d4",
+   "hash": "581c5c73ebb28033",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-29": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "41edfcc7fcfdffb8",
+   "hash": "5da28256b1c22008",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-3": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "2b48591ad0ffc676",
+   "hash": "cc23db33b2ce0ef3",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-30": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "ba8560de0ad16939",
+   "hash": "a7e4806874f546ea",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-31": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "5562ad1e68f7cb78",
+   "hash": "6440ac641ecbb858",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-32": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "962c41b914ab88a5",
+   "hash": "ddae67179eccbdc2",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-33": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "962c41b914ab88a5",
+   "hash": "f5818a8d7b5a3c2d",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-34": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "e5d047514af579d8",
+   "hash": "8cae1b8e47474382",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-35": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "c497f0f89bf09946",
+   "hash": "3e923e099b43f382",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-36": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "5adc7c7bff2d6150",
+   "hash": "73b2fb1512adf859",
+   "open_findings": 1,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-37": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "e5a991597aecab40",
+   "hash": "c08fc9cb9acb07a2",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-38": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "9463ddfde13c7be9",
+   "hash": "201a5794fbdf3f8e",
+   "open_findings": 1,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-39": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "49b8f75a86e9513b",
+   "hash": "2315a751d1d1f74d",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-4": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "5e4fcf79162a0322",
+   "hash": "f0de2eafda7de1e0",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-40": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "94cde1ee3ac90986",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-41": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "ea2ccd676e8907a1",
+   "hash": "09669ba28285f24b",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-42": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "ed8da2770093e1c5",
+   "hash": "c80f0cdcd63703b8",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-43": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "77c20670a809565a",
+   "hash": "e752f13e8914d26c",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-44": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "a9e66c15e8375aa0",
+   "hash": "10ddb9af28538b69",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-45": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "3029563a310fad10",
+   "hash": "c8f2294892313441",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-46": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "c68c468a1d54bff9",
+   "hash": "525426fe899f4dbb",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-47": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "c374594b0b68ff7a",
+   "hash": "cf370aaf3b8c1ac8",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-48": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "b09f4ec848c98062",
+   "hash": "20ca5ac470a0f0a0",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-49": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "79ae950b077a3763",
+   "hash": "9bf18d8a3e0687ec",
+   "open_findings": 0,
+   "run": "47054396269"
+  },
+  "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-5": {
+   "audited_at": "2026-12-03T07:11:08+00:00",
+   "deps": "972a4871da7338fe",
+   "hash": "801e93c58bc17525",
+   "open_findings": 0,
+   "run": "47054396269"
   },
   "R/package_metadata/future_release_plans/release_v1_1_0.md::TODO-1": {
    "audited_at": "2026-11-17T23:15:08+00:00",
@@ -4159,83 +4236,6 @@
    "hash": "26fd4502920df73e",
    "open_findings": 0,
    "run": "44511229356"
-  },
-  "R/package_metadata/new_feature_plans/v1_0_6/native_cpp_test_suite.md::TODO-2": {
-   "audited_at": "2026-11-18T15:36:10+00:00",
-   "deps": "c68c468a1d54bff9",
-   "hash": "a5a9e38288e1bb9b",
-   "open_findings": 0,
-   "run": "44335875986"
-  },
-  "R/package_metadata/new_feature_plans/v1_0_6/native_cpp_test_suite.md::TODO-3": {
-   "audited_at": "2026-11-18T15:36:10+00:00",
-   "deps": "c68c468a1d54bff9",
-   "hash": "979d10531d827df0",
-   "open_findings": 0,
-   "run": "44335875986"
-  },
-  "R/package_metadata/new_feature_plans/v1_0_6/native_cpp_test_suite.md::TODO-4": {
-   "audited_at": "2026-11-18T15:36:10+00:00",
-   "deps": "c68c468a1d54bff9",
-   "hash": "37d26c3591922aa0",
-   "open_findings": 0,
-   "run": "44335875986"
-  },
-  "R/package_metadata/new_feature_plans/v1_0_6/native_cpp_test_suite.md::TODO-5": {
-   "audited_at": "2026-11-18T15:36:10+00:00",
-   "deps": "c68c468a1d54bff9",
-   "hash": "461575165a63767c",
-   "open_findings": 0,
-   "run": "44335875986"
-  },
-  "R/package_metadata/new_feature_plans/v1_0_6/native_cpp_test_suite.md::TODO-6": {
-   "audited_at": "2026-11-18T15:36:10+00:00",
-   "deps": "c68c468a1d54bff9",
-   "hash": "d1ea9a97ac9f0bdf",
-   "open_findings": 0,
-   "run": "44335875986"
-  },
-  "R/package_metadata/new_feature_plans/v1_0_6/repository_layout_cleanup.md::TODO-1": {
-   "audited_at": "2026-11-18T15:36:10+00:00",
-   "deps": "c68c468a1d54bff9",
-   "hash": "4ffb7e4307d8e1bb",
-   "open_findings": 0,
-   "run": "44335875986"
-  },
-  "R/package_metadata/new_feature_plans/v1_0_6/repository_layout_cleanup.md::TODO-2": {
-   "audited_at": "2026-11-18T15:36:10+00:00",
-   "deps": "c68c468a1d54bff9",
-   "hash": "427f4857d8fc36a1",
-   "open_findings": 0,
-   "run": "44335875986"
-  },
-  "R/package_metadata/new_feature_plans/v1_0_6/repository_layout_cleanup.md::TODO-3": {
-   "audited_at": "2026-11-18T15:36:10+00:00",
-   "deps": "44f78221efdaaf62",
-   "hash": "ee30b4b8fc021078",
-   "open_findings": 0,
-   "run": "44335875986"
-  },
-  "R/package_metadata/new_feature_plans/v1_0_6/repository_layout_cleanup.md::TODO-4": {
-   "audited_at": "2026-11-18T15:36:10+00:00",
-   "deps": "c68c468a1d54bff9",
-   "hash": "cb27fd0310d26ec7",
-   "open_findings": 0,
-   "run": "44335875986"
-  },
-  "R/package_metadata/new_feature_plans/v1_0_6/repository_layout_cleanup.md::TODO-5": {
-   "audited_at": "2026-11-18T15:36:10+00:00",
-   "deps": "c68c468a1d54bff9",
-   "hash": "2ff35a1f408bd407",
-   "open_findings": 0,
-   "run": "44335875986"
-  },
-  "R/package_metadata/new_feature_plans/v1_0_6/repository_layout_cleanup.md::TODO-6": {
-   "audited_at": "2026-11-18T15:36:10+00:00",
-   "deps": "ecc60f3a2c7774b9",
-   "hash": "da8d175ae74ef7b0",
-   "open_findings": 0,
-   "run": "44335875986"
   },
   "R/package_metadata/new_feature_plans/v1_1_0/bias_correction_cox_snell.md::TODO-1": {
    "audited_at": "2026-11-18T15:36:10+00:00",

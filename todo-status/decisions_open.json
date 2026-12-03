@@ -1,9 +1,16 @@
 {
- "todo-status-d20aa4c71": {
-  "first_seen": "2026-11-25T17:15:18+00:00",
+ "todo-status-de79a98af": {
+  "first_seen": "2026-12-03T07:11:08+00:00",
   "key": "unclear",
-  "last_seen": "2026-11-25T17:15:18+00:00",
-  "text": "`R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-330`: status unclear from the code. Unclear. The done-when depends on the rd audit's example check over 5 seeds, which this checkout can't show. The ZIP example has a comment that the zero part is identified, but no commit cites the TODO, the examples set no seed, and no audit result is recorded. Tick or reword the TODO, or dismiss this id.",
-  "unit": "R/package_metadata/future_release_plans/release_v1_0_6.md::TODO-330"
+  "last_seen": "2026-12-03T07:11:08+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-46`: status unclear from the code. The C++ stratified Cox fit has no zero-events handling: converged still comes straight from the LBFGS result. On the R side there is no explicit zero-events guard on the matched half. However, the IVWC matched fit now always runs with estimate_only = FALSE and accepts the fit only if the SE is usable (a v1.0.6-TODO-128 change), which may already stop the reported -1.642 estimate. That cannot be... Tick or reword the TODO, or dismiss this id.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-46"
+ },
+ "todo-status-dfbbb602d": {
+  "first_seen": "2026-12-03T07:11:08+00:00",
+  "key": "unclear",
+  "last_seen": "2026-12-03T07:11:08+00:00",
+  "text": "`R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-163`: status unclear from the code. Whether this TODO is done turns on whether the campaign's confirmation stage clears or confirms the one FixedBernoulli@0.2 n = 1000 cell. That result lives on the calibration-results branch and is not in this checkout. Nothing in the checkout records a confirmation, a fix, or an accepted row for InferencePropQuantileRegr. Tick or reword the TODO, or dismiss this id.",
+  "unit": "R/package_metadata/future_release_plans/release_v1_0_7.md::TODO-163"
  }
 }
