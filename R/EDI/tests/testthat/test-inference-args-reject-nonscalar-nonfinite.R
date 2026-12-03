@@ -105,7 +105,9 @@ nsnf_bad_values = list(
 	delta = list(inf = Inf, neg_inf = -Inf, two = c(0, 1)),
 	pval_epsilon = list(two = c(0.005, 0.01))
 )
-nsnf_expected_msg = "Must have length 1|Must be finite|Element 1 is not <="
+# alpha = 1: checkmate's "Element 1 is not <=", or the clearer message of the shared
+# assert_open_unit_interval() ("alpha must be strictly between 0 and 1 (got 1).") where a method uses it.
+nsnf_expected_msg = "Must have length 1|Must be finite|Element 1 is not <=|must be strictly between 0 and 1"
 nsnf_unsupported_msg = "not (supported|implemented)|does not support|Use Zhang"
 
 test_that("shared resampling / exact / likelihood-ratio entry points reject length-2 and infinite alpha, delta and pval_epsilon", {
@@ -162,7 +164,7 @@ test_that("classes whose own asymptotic methods assert alpha and delta reject le
 		res = nsnf_call(inf, "compute_asymp_confidence_interval", "alpha", c(0.05, 0.1))
 		expect_match(res$msg, "Must have length 1", info = paste(cn, "alpha"))
 		res = nsnf_call(inf, "compute_asymp_confidence_interval", "alpha", 1)
-		expect_match(res$msg, "not <=", info = paste(cn, "alpha = 1"))
+		expect_match(res$msg, "not <=|must be strictly between 0 and 1", info = paste(cn, "alpha = 1"))
 		res = nsnf_call(inf, "compute_asymp_two_sided_pval", "delta", Inf)
 		expect_match(res$msg, "Must be finite", info = paste(cn, "delta = Inf"))
 		res = nsnf_call(inf, "compute_asymp_two_sided_pval", "delta", c(0, 1))
