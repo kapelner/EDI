@@ -23,7 +23,7 @@ check_draw_based_pval <- function(inf, info) {
 	set.seed(11L); pv2 <- inf$compute_rand_two_sided_pval(delta = 0, show_progress = FALSE)
 	expect_true(is.finite(pv1) && pv1 > 0 && pv1 <= 1, info = info)
 	expect_identical(pv1, pv2, info = info)
-	expect_error(inf$compute_rand_two_sided_pval(delta = 0.3, show_progress = FALSE), "delta nonzero not supported for incidence", info = info)
+	expect_error(inf$compute_rand_two_sided_pval(delta = 0.3, show_progress = FALSE), class = "edi_unsupported_procedure_error", info = info)
 	pz <- inf$compute_rand_two_sided_pval(delta = 0, type = "Zhang")
 	expect_true(is.finite(pz) && pz > 0 && pz <= 1, info = info)
 }

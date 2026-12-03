@@ -22,20 +22,20 @@ test_that("InferenceOrdinalStereotypeLogitRegr LR test does not spuriously retur
 		set.seed(30000L + r)
 		x1 <- rnorm(n)
 		w <- rep(c(0, 1), n / 2)
-		y_lin <- 0.8 * x1
+		y_lin <- 0.8 * x1 + rlogis(n)
 		y <- as.integer(cut(y_lin, breaks = quantile(y_lin, probs = seq(0, 1, length.out = 5)), include.lowest = TRUE))
 		des <- DesignFixedTestFixture$new(n = n, response_type = "ordinal", verbose = FALSE)
 		des$add_all_subjects_to_experiment(data.frame(x1 = x1))
 		des$overwrite_all_subject_assignments(w)
 		des$add_all_subject_responses(y)
-		inf <- InferenceOrdinalStereotypeLogitRegr$new(des, verbose = FALSE)
+		inf <- InferenceOrdinalStereotypeLogitRegr$new(des, model_formula = ~ ., verbose = FALSE)
 		est <- inf$compute_estimate()
 		if (is.na(est)) next
 		fit_ok_count <- fit_ok_count + 1L
 		p <- inf$compute_lik_ratio_two_sided_pval()
 		if (is.na(p)) na_count <- na_count + 1L
 	}
-	skip_if(fit_ok_count == 0L, "no primary fits converged in this rep budget")
+	expect_gt(fit_ok_count, 0L)
 	expect_equal(na_count, 0L)
 })
 

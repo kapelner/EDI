@@ -87,6 +87,6 @@ test_that("compute_rand_confidence_interval is explicitly unsupported for strati
 	fixture <- strat_cox_fixture()
 	expect_error(
 		fixture$inf$compute_rand_confidence_interval(),
-		"Randomization confidence intervals are not supported for stratified Cox PH models"
+		class = "edi_unsupported_procedure_error"
 	)
 })

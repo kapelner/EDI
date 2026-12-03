@@ -106,8 +106,8 @@ test_that("guards fire under general censoring for LogRank and GehanWilcox", {
 
 	expect_error(inf_lr$compute_estimate_with_bootstrap_weights(rep(1, 100L)), "not yet supported")
 	expect_error(inf_gw$compute_estimate_with_bootstrap_weights(rep(1, 100L)), "not yet supported")
-	expect_error(inf_lr$compute_asymp_log_rank_two_sided_pval_for_treatment_effect(delta = 0.1), "not yet implemented")
-	expect_error(inf_gw$compute_asymp_two_sided_pval(delta = 0.1), "not yet implemented")
+	expect_error(inf_lr$compute_asymp_log_rank_two_sided_pval_for_treatment_effect(delta = 0.1), class = "edi_unsupported_procedure_error")
+	expect_error(inf_gw$compute_asymp_two_sided_pval(delta = 0.1), class = "edi_unsupported_procedure_error")
 })
 
 test_that("InferenceSurvivalKMDiff now accepts interval-censored data (TODO-7 predates, TODO-8 supersedes)", {

@@ -61,7 +61,7 @@ test_that("smoothed BRT rejects categorical model refits while preserving real-v
 		                 response_type != "incidence")
 		if (identical(response_type, "incidence")) {
 			expect_error(location_inf$compute_rand_bootstrap_confidence_interval(type = "smoothed", B = 3L, show_progress = FALSE),
-			             "not supported for incidence")
+			             class = "edi_unsupported_procedure_error")
 		}
 		expect_equal(location_inf$.__enclos_env__$private$add_rand_bootstrap_smooth_noise(y, rep(0.1, n), response_type),
 		             as.numeric(y) + 0.1)
@@ -86,25 +86,25 @@ test_that("smoothed BRT rejects categorical model refits while preserving real-v
 		# happens before any bootstrap draw or estimator fit is attempted.
 		rng_before <- .Random.seed
 		expect_error(inf$compute_rand_bootstrap_two_sided_pval(B = 3L, type = "smoothed", show_progress = FALSE),
-		             paste0("not supported for ", response_type, " responses"))
+		             class = "edi_unsupported_procedure_error")
 		expect_identical(.Random.seed, rng_before)
 		rng_before <- .Random.seed
 		expect_error(inf$compute_rand_bootstrap_confidence_interval(B = 3L, type = "smoothed", show_progress = FALSE),
-		             paste0("not supported for ", response_type, " responses"))
+		             class = "edi_unsupported_procedure_error")
 		expect_identical(.Random.seed, rng_before)
 		expect_error(priv$add_rand_bootstrap_smooth_noise(y, rep(0.1, n), response_type),
-		             paste0("not supported for ", response_type, " responses"))
+		             class = "edi_unsupported_procedure_error")
 		expect_error(inf$approximate_rand_bootstrap_distribution_beta_hat_T(
 			B = 1L, rand_bootstrap_draws = list(list(smooth_noise = rep(0.1, n))), show_progress = FALSE),
-			paste0("not supported for ", response_type, " responses"))
+			class = "edi_unsupported_procedure_error")
 		if (identical(response_type, "ordinal")) {
 			jt <- InferenceOrdinalJonckheereTerpstraTest$new(des, verbose = FALSE)
 			expect_false("smoothed" %in% jt$get_supported_rand_bootstrap_pval_types())
 			expect_false("smoothed" %in% jt$get_supported_rand_bootstrap_ci_types())
 			expect_error(jt$compute_rand_bootstrap_two_sided_pval(B = 3L, type = "smoothed", show_progress = FALSE),
-			             "not supported for ordinal responses")
+			             class = "edi_unsupported_procedure_error")
 			expect_error(jt$compute_rand_bootstrap_confidence_interval(B = 3L, type = "smoothed", show_progress = FALSE),
-			             "not supported for ordinal responses")
+			             class = "edi_unsupported_procedure_error")
 		}
 	}
 })
@@ -118,9 +118,9 @@ test_that("historically flagged smoothed classes follow their response and estim
 	expect_false("smoothed" %in% incid_inf$get_supported_rand_bootstrap_pval_types())
 	expect_false("smoothed" %in% incid_inf$get_supported_rand_bootstrap_ci_types())
 	expect_error(incid_inf$compute_rand_bootstrap_two_sided_pval(B = 3L, type = "smoothed", show_progress = FALSE),
-	             "not supported for incidence responses")
+	             class = "edi_unsupported_procedure_error")
 	expect_error(incid_inf$compute_rand_bootstrap_confidence_interval(B = 3L, type = "smoothed", show_progress = FALSE),
-	             "not supported for incidence responses")
+	             class = "edi_unsupported_procedure_error")
 
 	set.seed(1802L)
 	n <- 50L
@@ -132,9 +132,9 @@ test_that("historically flagged smoothed classes follow their response and estim
 	expect_false("smoothed" %in% ordinal_inf$get_supported_rand_bootstrap_pval_types())
 	expect_false("smoothed" %in% ordinal_inf$get_supported_rand_bootstrap_ci_types())
 	expect_error(ordinal_inf$compute_rand_bootstrap_two_sided_pval(B = 3L, type = "smoothed", show_progress = FALSE),
-	             "not supported for ordinal responses")
+	             class = "edi_unsupported_procedure_error")
 	expect_error(ordinal_inf$compute_rand_bootstrap_confidence_interval(B = 3L, type = "smoothed", show_progress = FALSE),
-	             "not supported for ordinal responses")
+	             class = "edi_unsupported_procedure_error")
 
 	set.seed(1803L)
 	n <- 30L

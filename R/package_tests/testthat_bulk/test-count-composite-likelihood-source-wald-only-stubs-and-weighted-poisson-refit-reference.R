@@ -24,10 +24,10 @@ test_that("Wald is the only supported testing type and likelihood-based tests ar
 })
 
 test_that("score and gradient inference stop with class-named messages", {
-	expect_error(f$p$compute_score_two_sided_pval_impl(0), "InferenceCountQuasiPoisson does not support score p-values")
-	expect_error(f$p$compute_score_confidence_interval_impl(0.05), "does not support score confidence intervals")
-	expect_error(f$p$compute_gradient_two_sided_pval_impl(0), "does not support gradient p-values")
-	expect_error(f$p$compute_gradient_confidence_interval_impl(0.05), "does not support gradient confidence intervals")
+	expect_error(f$p$compute_score_two_sided_pval_impl(0), class = "edi_unsupported_procedure_error")
+	expect_error(f$p$compute_score_confidence_interval_impl(0.05), class = "edi_unsupported_procedure_error")
+	expect_error(f$p$compute_gradient_two_sided_pval_impl(0), class = "edi_unsupported_procedure_error")
+	expect_error(f$p$compute_gradient_confidence_interval_impl(0.05), class = "edi_unsupported_procedure_error")
 })
 
 test_that("the point estimate is the quasi-Poisson treatment coefficient", {

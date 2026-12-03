@@ -208,7 +208,7 @@ test_that("CMH blocked-incidence randomization distribution matches coin's exact
 	cmh = InferenceIncidCMH$new(des)
 	expect_error(
 		cmh$compute_rand_two_sided_pval(r = 10L, show_progress = FALSE),
-		"Randomization tests are not supported for incidence"
+		class = "edi_unsupported_procedure_error"
 	)
 	perms = coin_cv_permutations(des, r, seed = 28L)
 	set.seed(29L)

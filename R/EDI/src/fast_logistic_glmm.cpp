@@ -484,7 +484,8 @@ edi::ResultMap fast_logistic_glmm_internal(
 		for (int ii = 0; ii < fixed_spec.fixed_idx.size(); ++ii)
 			if (fixed_spec.fixed_idx[ii] == total - 1) log_sigma_is_fixed = true;
 		std::vector<Eigen::VectorXd> starts{apply_fixed_values(par, fixed_spec)};
-		if (!log_sigma_is_fixed) {
+		if (!log_sigma_is_fixed && !(warm_start_params.has_value() &&
+				glmm::warm_start_at_interior_optimum(obj, starts.front(), fixed_spec, eps_g))) {
 			for (double z : std::vector<double>{-1.0, 0.0, 1.0, -kLogSigmaPenaltyCenter}) {
 				bool duplicate = false;
 				for (const auto& existing : starts)

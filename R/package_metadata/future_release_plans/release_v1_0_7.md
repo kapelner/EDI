@@ -114,7 +114,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-2"></a>
 <!-- pre-split-id: 1.0.6/2; 2026-11-25 -->
 
-- [ ] TODO-2 (moved 2026-11-10 from `release_v1_1_0.md → TODO-157`, owner approval of the v1.0.6 triage; originally added 2026-10-25, owner decision at G4-C R4A of v1.0.5):
+- [x] TODO-2 (moved 2026-11-10 from `release_v1_1_0.md → TODO-157`, owner approval of the v1.0.6 triage; originally added 2026-10-25, owner decision at G4-C R4A of v1.0.5):
   **RMST randomization-bootstrap: per-draw tau, and a possible
   uncensored-only CI.** v1.0.5 refuses every
   `compute_rand_bootstrap_confidence_interval*` type for
@@ -136,11 +136,19 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     refused.
   - Pointer: `release_v1_0_5.md → G4-C batch failures, R4A`.
   - **Scope in v1.0.7:** the per-draw tau fix only. The uncensored-only CI stays in `release_v1_1_0.md → TODO-157`.
+  - Verified 2026-12-03: v1.0.6 TODO-69 (`abd7e49d`) already supplies the observed horizon to both the native
+    bootstrap statistic and the R refits. Both paths cap it at the shorter arm support within a draw.
+    The existing horizon and native-kernel test files passed all 22 expectations on the installed build.
+    On the R4 null variant (identical exponential event rates, arm-specific censoring at 4 and 10,
+    n = 200, 460 paired replicates, B = 199), using the observed horizon raised percentile rejection
+    from 1/460 to 27/460 and studentized rejection from 25/460 to 26/460. Both fixed-horizon exact
+    95% intervals contain 0.05 (0.0390–0.0843 and 0.0373–0.0817). The matched common-censoring control
+    at time 10 gave 18/460 and 17/460 under either horizon rule. All p-values were finite.
 
 <a id="todo-3"></a>
 <!-- pre-split-id: 1.0.6/3; 2026-11-25 -->
 
-- [ ] TODO-3 (moved 2026-11-10 from `release_v1_1_0.md → TODO-160`, owner approval of the v1.0.6 triage; originally added 2026-10-26, owner decision at G4-C R2 of v1.0.5: defer
+- [x] TODO-3 (moved 2026-11-10 from `release_v1_1_0.md → TODO-160`, owner approval of the v1.0.6 triage; originally added 2026-10-26, owner decision at G4-C R2 of v1.0.5: defer
   from 1.0.5): **Stereotype logit: scale-driven usability gate and silent
   covariate dropping.** Found by the v1.0.5 R2 null study
   (`todo8_stereotype_null_study.R`, 400 seeds per cell). Neither fix changes
@@ -160,6 +168,18 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   - Acceptance: rerun R2 (both cells); report the non-estimable rate and the
     Type-I error with and without the gate; no silent column drops.
   - Pointer: `release_v1_0_5.md → G4-C R2`.
+  - 2026-12-03: the information check now uses the correlation scale. A fixture verifies that it accepts
+    a positive-definite matrix with widely different diagonal scales and still refuses near-collinearity.
+    The existing hardened walk warns for model-reducing drops beyond the QR rank set, and the class
+    refuses a treatment-only fallback for three or more categories with an explicit reason.
+    R2 refits used seeds 1001–1400 in both cells, with the old raw gate, the new scaled gate and with
+    the condition-number threshold disabled while keeping the positive-definiteness guard. All
+    three variants gave the same counts. At n = 50, K = 3, all 400 estimates and p-values were
+    finite and 29 rejected (7.25%; exact 95% interval 4.91–10.25%). At n = 100, K = 5, six estimates
+    were refused with `stereotype_treatment_only_fit_not_identified`, one other LR p-value was
+    unavailable, and 45/393 rejected (11.45%; exact interval 8.48–15.02%). Every returned estimate
+    retained x1. The documented small-sample LR limitation remains. Five targeted test files
+    passed 73 expectations under guarded source loading using the existing native library.
 
 <a id="todo-4"></a>
 <!-- pre-split-id: 1.0.6/5; 2026-11-25 -->
@@ -178,6 +198,14 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   - Why: v1.0.5 TODO-31 (e706c6f6) made `fast_logistic_glmm_cpp` (`src/fast_logistic_glmm.cpp` ~L521-565) and `fast_ordinal_clmm_cpp` (`src/fast_ordinal_clmm.cpp` ~L107-144) screen 5 log-sigma starts, and `fast_poisson_glmm_cpp` (`src/fast_poisson_glmm.cpp` ~L414-472) 5 sigma starts x 2 beta starts, keeping the best objective. The screening also runs when the caller passes a warm start, so warm starts save nothing: on the benchmark pairs fixture, warm-started at the optimum, logistic 46 ms vs 47 ms cold, CLMM 88 ms vs 79 ms cold (2026-11-09 probe, installed EDI). Bootstrap, randomization and CI-search refits that warm-start therefore pay about 5x per refit.
   - Fix: when `warm_start_params` is supplied (and finite, length-checked), start from it alone, optionally plus one cold start, and keep the better objective; keep the full screen for cold fits. Verify per file (no full build).
   - Done when: warm-started refits at the optimum cost about one single-start fit; cold-fit results unchanged bit for bit; resampling results unchanged or with the change explained (a warm start can land in a different mode than the screen, so check on the TODO-31 sigma-collapse datasets).
+  - 2026-12-03: source shortcut for a supplied stationary interior start. Logistic and Poisson use
+    the free gradient or the Newton-decrement rule. CLMM uses the projected-gradient acceptance
+    threshold inside the variance bounds and starts directly on the requested quadrature rule.
+    Boundary and nonstationary starts still run the variance screen. The installed-library baseline
+    on a 200-row paired fixture (seed 1203, eight interleaved repeats) was 31/24 ms for logistic,
+    57/16 ms for Poisson, and 77/57 ms for CLMM (cold/warm). Source diff checks passed.
+    Pending native verification: repeat the timings, check cold result identity, and compare the
+    sigma-collapse and resampling fixtures before closing.
 
 <a id="todo-6"></a>
 <!-- pre-split-id: 1.0.6/7; 2026-11-25 -->
@@ -205,6 +233,19 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   - Accepted rows (2026-11-12): the 2 `InferenceIncidLogBinomial` score `~.` n = 50 prob_T 0.5 rows (size 0.09, coverage 0.915; boundary MLEs) that cited a bare `TODO-179` now cite this TODO.
   - Done when: (b) and (c) are each fixed or ruled honest by the owner, and the LogBinomial / BinomialIdentity accepted calibration rows say which; part (a) closes under v1.0.7-TODO-13 / v1.1.0-TODO-189.
   - **Scope in v1.0.7:** parts (b) and (c) only. Part (a) is triaged in TODO-13; its fix, if any, stays in `release_v1_1_0.md → TODO-189`.
+  - 2026-12-03: the native LR root search now tries quarter points when the midpoint refit fails, keeping
+    the bracket from successful fits. The quadratic-profile regression returns NA bounds on the old build;
+    native verification on the new source remains.
+    The installed-build probe used 400 Bernoulli null replicates each at n = 50 and n = 200, with five
+    Gaussian covariates, logistic probabilities, and identical data across models. For adjusted identity
+    fits, 358 and 321 had fitted probabilities on the boundary (margin 1e-8 + 1e-6). Adjusted Wald
+    rejected 49/358 and 23/321 at the boundary, versus 3/42 and 2/79 in the interior. Unadjusted
+    fits had no boundaries and rejected 17/400 and 22/400. Adjusted log-binomial LR returned
+    warned Wald fallback intervals in 64/321 and 3/270 boundary fits, even though Wald p-values were NA.
+  - Owner decision pending: [DECISION-v1.0.7-TODO-7a](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-7a)
+    (return a warned Wald fallback from failed LR inversion at a log-binomial boundary MLE?).
+  - Owner decision pending: [DECISION-v1.0.7-TODO-7b](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-7b)
+    (keep the warning and Wald result for an identity-binomial boundary MLE, or return NA?).
 
 <a id="todo-8"></a>
 <!-- pre-split-id: 1.0.6/10; 2026-11-25 -->
@@ -296,6 +337,10 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     - Make the edit with the other header-comment updates, in a change that goes with a user-run build (G1), since a
       header edit recompiles every file that includes it.
   - Done when: the plan's Verification section passes and its TODO-1..6 are ticked.
+  - Owner decision pending: [DECISION-v1.0.7-TODO-11a](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-11a)
+    (name the extended R test directory).
+  - Owner decision pending: [DECISION-v1.0.7-TODO-11b](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-11b)
+    (place the dataset download and build scripts).
 
 <a id="todo-12"></a>
 <!-- pre-split-id: 1.0.6/15; 2026-11-25 -->
@@ -401,7 +446,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-15"></a>
 <!-- pre-split-id: 1.0.6/18; 2026-11-25 -->
 
-- [ ] TODO-15 (added 2026-11-12, owner; **exception to the entry rule above**: the owner placed it in v1.0.6 although a
+- [x] TODO-15 (added 2026-11-12, owner; **exception to the entry rule above**: the owner placed it in v1.0.6 although a
   studentized or reduced-model bootstrap is a small-sample correction that the rule sends to v1.1.0; found by v1.0.5
   TODO-18's true-null study, runbook R3): **Percentile and smoothed randomization-bootstrap p-values are
   anti-conservative when the model has many covariates per observation.**
@@ -419,6 +464,17 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   - Done when: the chosen fix brings both R3 cells to the R3 rule (Holm, >= 500 finite) or the warning is in place
     with its threshold justified by the same study; the "many covariates" paragraph of the
     `compute_rand_bootstrap_two_sided_pval()` docs (`inference_all_abstract_rand_bootstrap.R`) is updated to match.
+  - 2026-12-03: chose the warning. OLS and Poisson unstudentized tests warn once per object when
+    fitted design columns / observations is at least 0.10. The cutoff lies between the intermediate
+    13/148 model (8.8%) and full 24/148 model (16.2%). It is a caution threshold for these fits.
+    Re-ran the R3 diamonds cells with the study's seed scheme and 520 finite cases each. Full-model
+    percentile / smoothed / studentized rejection counts were 52/41/16 for OLS and 29/29/27 for Poisson.
+    Percentile rejection was 33 and 27 for OLS and 23 and 23 for Poisson in the 13- and 5-column models.
+    The OLS full-model percentile and smoothed excess remained after one-sided exact tests with Holm
+    adjustment across cells. The smaller models and studentization did not show excess. The n = 60,
+    B = 51 count mean-difference check rejected 22/20/22 of 520. The warning, its once-per-object
+    behavior, unchanged p-values and studentized bypass passed the focused test. Roxygen, Rd and NEWS
+    describe the warning.
 
 <a id="todo-16"></a>
 <!-- pre-split-id: 1.0.6/19; 2026-11-25 -->
@@ -470,6 +526,22 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   show whether it is a finite-n effect (it should not be for an exact test). Reproduce with `run_calibration_study.R
   --response-type continuous --design DesignSeqOneByOneKK21 --n 50 --effect null --only InferenceContinKKGLMM`. Any
   calibration-row acceptance for these cells cites this TODO.
+  - 2026-12-03: the abandoned campaign had 496/8,000 rejections at n = 50. The complete successor
+    lists the same eight screen counts, 426/8,000 at n = 200 and 447/8,000 at n = 1000, with no
+    class failures. Its n = 50 counts alone are therefore not fresh confirmation.
+  - The old fast statistic inherited variance components fitted with the observed treatment and could
+    differ from the fresh full fit by up to 0.0052 on the fixed matching probe. The observed and both
+    redraw routes now compute GLS from a treatment-free variance fit. The cache is reused only for
+    the same outcomes, nuisance covariates, groups, and optimizer, including when explicit redraws
+    change the groups. The tests compare both fixed and redrawn groups against dense GLS. This
+    refits variance per draw if a nonzero null shift changes the outcomes.
+  - Targeted independent nulls (study DGP, reps 12001–12300, n = 50, `~.`, r = 501): FixedBinaryMatch
+    rejected 14/300, KK14 23/300, KK21 16/300, and KK21stepwise 19/300. All exact 95% intervals
+    contain 0.05. The old tail-count rule on the same new draws would reject 14, 24, 17 and 24.
+    All draws were finite. Five draws in each of the first four replicates per design matched fresh
+    statistics, and the public p-values matched the explicit tail counts. The GLS reference, lmer
+    reference, and migration files passed using guarded source loading.
+  - Pending: confirmation in a campaign using the revised statistic.
 
 <a id="todo-18"></a>
 <!-- pre-split-id: 1.0.6/23; 2026-11-25 -->
@@ -5472,7 +5544,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
 
 <a id="todo-226"></a>
 
-- [ ] TODO-226 (added 2026-12-03, agent, owner request): **Randomization CIs under `DesignSeqOneByOneKK21` (and
+- [x] TODO-226 (added 2026-12-03, agent, owner request; implemented 2026-12-03, uncommitted, needs a package rebuild for the C++ engine): **Randomization CIs under `DesignSeqOneByOneKK21` (and
   `KK21stepwise`) are approximate: the pairs depend on y, so at delta != 0 they depend on the assignment.**
   - KK21's covariate weights regress y on each covariate, and KK21stepwise's also on w. Under the sharp null
     H0: tau = delta with delta != 0, y(0) = y - delta * w, but the design matched on y = y(0) + delta * w, so the realized
@@ -5537,7 +5609,29 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
       default draws keep the shortcut; replays reproducible from seeds and RNG-neutral; draws at delta = 1 equal the
       direct replay on the null responses; both worker paths agree; C++ engine identical to the R reference, also on
       the KK14 branch and for incidence / count / survival); permutation, replay and reused-worker files pass.
-    - Exact-replay coverage study: running (see below once done).
+    - Replay plan cached across deltas (2026-12-03): `cached_replay_step_plan()` keys the plan on everything it depends
+      on (n, X, response presence, lambda, burn-in settings) and keeps it in an environment created at construction,
+      which every `duplicate()` shares (shallow clone), so a CI search builds it once (KK21, n = 100: 0.27 s -> 0.07 s
+      per delta). Draws unchanged.
+    - Runtime with the C++ engine (one trial, r = 199, KK OLS one-lik, machine partly loaded): p-value at delta = 1
+      0.7-1.5 s exact vs 0.25-0.45 s conditional; CI 11-20 s exact vs 0.5-1.3 s conditional (the conditional CI uses
+      the affine shortcut; the exact CI replays the design for each of about 20 deltas).
+    - Coverage study (InferenceContinKKOLSOneLik randomization test at delta = tau, alpha = 0.05, r = 199; y = 2 x1 +
+      x2 + tau w + N(0, 1), 2 noise covariates; exact and conditional p-value on the same data in every trial):
+      - First run, 400 trials per cell, n in {40, 100}, tau in {0, 1, 3, 10}: exact 0.927-0.973, conditional
+        0.948-0.985. Pooled over the 16 cells the two are indistinguishable (0.956 vs 0.959, McNemar p = 0.31). KK21 at
+        n = 100 looked low (0.927-0.943 over its 4 cells, McNemar vs conditional p = 1e-4).
+      - That cell was chosen for looking low, so it was re-tested on fresh seeds: 2,000 trials each, exact 0.950
+        (tau = 0) and 0.943 (tau = 10, one-sided p = 0.075); KK21stepwise control 0.956. Live-vs-replay faithfulness
+        checks (600 live trials vs 600 replay draws, fixed X and y0; 6 datasets at delta = 0, 5 at delta = 10) found the
+        same pair counts and statistic distributions, no NA draws and sizes averaging 0.059 and 0.053.
+      - Pre-specified decisive test, fresh seeds, KK21 n = 100, 4,000 trials at each of tau = 3 and 10: exact 0.952
+        and 0.950, pooled 0.951 [0.946, 0.956], one-sided p (coverage < 0.95) = 0.67; exact p-values uniform (KS p =
+        0.41, 0.37), rejection at 0.05 of 4.8% and 5.0%. Conditional 0.957 and 0.968. Conclusion: exact replay is valid;
+        the first run's low KK21 cells were chance plus selection. The conditional test is conservative here, not
+        anticonservative, so its approximation did not cost coverage in any setting studied.
+      - Scripts (agent scratchpad, not committed): `kk_exact_replay_coverage.R`, `..._cpp.R`, `..._confirm.R`,
+        `..._decisive.R`, `faithful_multi.R`, `faithful_delta.R`, `paired_tests.R`.
 
 <a id="todo-227"></a>
 

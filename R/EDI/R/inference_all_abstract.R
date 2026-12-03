@@ -293,7 +293,7 @@ Inference = R6::R6Class("Inference",
 		#' @param ... Other arguments passed to the method.
 		#' @return Nothing: this base method always raises an error. Exact-inference classes override it and return a numeric scalar p-value in \eqn{[0, 1]}.
 		compute_exact_two_sided_pval_for_treatment_effect = function(...){
-			stop("Exact inference is only supported for exact inference classes.")
+			edi_stop_unsupported_procedure(self, "exact_test")
 		},
 		#' @description Computes an exact confidence interval. Subclasses that support exact
 		#'   inference override this; inference objects that do not support exact methods
@@ -301,7 +301,7 @@ Inference = R6::R6Class("Inference",
 		#' @param ... Other arguments passed to the method.
 		#' @return Nothing: this base method always raises an error. Exact-inference classes override it and return a numeric vector of length 2, the lower and upper confidence bounds.
 		compute_exact_confidence_interval = function(...){
-			stop("Exact inference is only supported for exact inference classes.")
+			edi_stop_unsupported_procedure(self, "exact_test")
 		},
 		#' @description Computes an asymptotic two-sided p-value. Subclasses that support
 		#'   asymptotic inference override this; inference objects that do not support
@@ -309,7 +309,7 @@ Inference = R6::R6Class("Inference",
 		#' @param delta Null treatment effect.
 		#' @return Nothing: this base method always raises an error. Classes with asymptotic inference override it and return a numeric scalar p-value in \eqn{[0, 1]}.
 		compute_asymp_two_sided_pval = function(delta = 0){
-			stop("Asymptotic inference is not implemented for this inference class.")
+			edi_stop_unsupported_procedure(self, "wald")
 		},
 		#' @description Computes an asymptotic confidence interval. Subclasses that support
 		#'   asymptotic inference override this; inference objects that do not support
@@ -317,7 +317,7 @@ Inference = R6::R6Class("Inference",
 		#' @param alpha Significance level.
 		#' @return Nothing: this base method always raises an error. Classes with asymptotic inference override it and return a numeric vector of length 2, the lower and upper confidence bounds.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
-			stop("Asymptotic inference is not implemented for this inference class.")
+			edi_stop_unsupported_procedure(self, "wald")
 		},
 		#' @description Computes the treatment-effect estimate. Concrete subclasses
 		#'   implement the model-specific estimator, such as a fitted regression

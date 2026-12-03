@@ -106,7 +106,8 @@ edi::ResultMap run_fast_ordinal_clmm(const GLMMData& dat, int K, int j_T, bool e
                            const FixedParamSpec& fixed_spec,
                            const Eigen::MatrixXd* info_start_ptr = nullptr,
                            bool variance_multistart = true,
-                           const GLMMData* coarse_dat = nullptr) {
+                           const GLMMData* coarse_dat = nullptr,
+                           bool has_warm_start = false) {
     OrdinalLikelihood<Link> model(K);
     GLMMObjective<OrdinalLikelihood<Link>> obj(dat, model);
 
@@ -132,7 +133,9 @@ edi::ResultMap run_fast_ordinal_clmm(const GLMMData& dat, int K, int j_T, bool e
         // v1.1.0-TODO-265: variance_multistart = false runs only the supplied start. The R
         // Newton retry (clmm_accept_fit) uses it to polish an L-BFGS multistart winner from
         // that point; rerunning Newton from four far log-sigma values was ~95% of the retry.
-        if (!log_sigma_is_fixed && variance_multistart) {
+        const bool at_warm_optimum = has_warm_start && glmm::warm_start_at_interior_optimum(
+            obj, starts.front(), fixed_spec, std::max(kClmmAcceptGradient, eps_g), false);
+        if (!log_sigma_is_fixed && variance_multistart && !at_warm_optimum) {
             for (double z : std::vector<double>{-1.0, 0.0, 1.0, -dat.max_abs_log_sigma}) {
                 bool duplicate = false;
                 for (const auto& existing : starts)
@@ -152,7 +155,7 @@ edi::ResultMap run_fast_ordinal_clmm(const GLMMData& dat, int K, int j_T, bool e
         // coarse endpoint is refit instead, so the guard sees all of them.
         int coarse_niter = 0;
         const bool lbfgs_requested = normalize_optimizer_algorithm(optimization_alg, "lbfgs", false) == "lbfgs";
-        if (coarse_dat != nullptr && lbfgs_requested) {
+        if (coarse_dat != nullptr && lbfgs_requested && !at_warm_optimum) {
             GLMMObjective<OrdinalLikelihood<Link>> coarse_obj(*coarse_dat, model);
             std::vector<LikelihoodFitResult> coarse_fits;
             for (const auto& start_candidate : starts) {
@@ -440,10 +443,11 @@ edi::ResultMap fast_ordinal_clmm_internal_vm(
         info_start_ptr = &info_start;
     }
 
-    if (link == "logit")   return run_fast_ordinal_clmm<LogitLink>(dat, K, j_T, estimate_only, maxit, eps_g, start_full, optimization_alg, fixed_spec, info_start_ptr, variance_multistart, coarse_dat.get());
-    if (link == "probit")  return run_fast_ordinal_clmm<ProbitLink>(dat, K, j_T, estimate_only, maxit, eps_g, start_full, optimization_alg, fixed_spec, info_start_ptr, variance_multistart, coarse_dat.get());
-    if (link == "cauchit") return run_fast_ordinal_clmm<CauchitLink>(dat, K, j_T, estimate_only, maxit, eps_g, start_full, optimization_alg, fixed_spec, info_start_ptr, variance_multistart, coarse_dat.get());
-    if (link == "cloglog") return run_fast_ordinal_clmm<CloglogLink>(dat, K, j_T, estimate_only, maxit, eps_g, start_full, optimization_alg, fixed_spec, info_start_ptr, variance_multistart, coarse_dat.get());
+    const bool has_warm_start = warm_start_params.has_value();
+    if (link == "logit")   return run_fast_ordinal_clmm<LogitLink>(dat, K, j_T, estimate_only, maxit, eps_g, start_full, optimization_alg, fixed_spec, info_start_ptr, variance_multistart, coarse_dat.get(), has_warm_start);
+    if (link == "probit")  return run_fast_ordinal_clmm<ProbitLink>(dat, K, j_T, estimate_only, maxit, eps_g, start_full, optimization_alg, fixed_spec, info_start_ptr, variance_multistart, coarse_dat.get(), has_warm_start);
+    if (link == "cauchit") return run_fast_ordinal_clmm<CauchitLink>(dat, K, j_T, estimate_only, maxit, eps_g, start_full, optimization_alg, fixed_spec, info_start_ptr, variance_multistart, coarse_dat.get(), has_warm_start);
+    if (link == "cloglog") return run_fast_ordinal_clmm<CloglogLink>(dat, K, j_T, estimate_only, maxit, eps_g, start_full, optimization_alg, fixed_spec, info_start_ptr, variance_multistart, coarse_dat.get(), has_warm_start);
 
     throw std::invalid_argument("Unknown link: " + link);
 }

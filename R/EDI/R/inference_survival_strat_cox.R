@@ -312,7 +312,7 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		#'   are not supported for the stratified Cox model.
 		compute_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
 			edi_estimate_type_gate(self, private, "other", "compute_rand_confidence_interval")
-			stop("Randomization confidence intervals are not supported for stratified Cox PH models because the estimator units (Log-Hazard Ratio) are inconsistent with the randomization test's required transformed scale (Log-Time Ratio / AFT effect).")
+			edi_stop_unsupported_procedure(self, "randomization_ci")
 		}
 	),
 		private = list(

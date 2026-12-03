@@ -29,6 +29,21 @@
     kind (this used to be an `edi_bartlett_unsupported_warning` and `NA`; the
     error also carries class `edi_bartlett_unsupported`).
 
+  - nonzero-`delta` calls the registry says a procedure cannot test
+    (`EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED`): the log-rank tests of
+    `InferenceSurvivalLogRank` and `InferenceSurvivalKMDiff`, the asymptotic
+    tests of `InferenceSurvivalGehanWilcox` and `InferenceOrdinalPairedSignTest`,
+    the stratified Fisher exact test, and randomization and
+    randomization-bootstrap tests on incidence responses. Several of these
+    used to be checked only with assertions on, so with them off a nonzero
+    `delta` was ignored without a word (Gehan-Wilcoxon, stratified Fisher) or
+    used by a test that does not define it (log-rank, paired sign);
+  - the existing refusals of the randomization CI, exact inference on a
+    non-exact class, asymptotic inference on an exact class, the Bayesian
+    bootstrap where it is off, the smoothed randomization bootstrap and the
+    incidence randomization test, which now raise the same classed error
+    (their messages changed; match on the class, not the text).
+
   Failures that depend on the data (separation, an empty arm, too few usable
   resamples) still warn and return `NA`, so simulations keep running. Use
   `$supports()` to check before calling.
@@ -438,6 +453,11 @@
   (v1.0.6-TODO-9).
 
 ### Randomization tests
+
+* `InferenceContinKKGLMM` uses treatment-free variance estimates for the
+  GLS randomization statistic on both the observed assignment and redraws.
+  Cached variance estimates are reused only when the outcomes, nuisance
+  covariates, and pair memberships match (v1.0.7-TODO-17).
 
 * Every Monte Carlo randomization p-value now counts the observed allocation as
   one of the draws, the exact rule of Phipson and Smyth (2010). With `B` finite
@@ -1301,6 +1321,11 @@
   `colon` data), and the stereotype fit could stop at a worse optimum or drop
   every covariate and return `NA` (v1.0.6-TODO-119).
 
+* `InferenceOrdinalStereotypeLogitRegr` checks conditioning on the
+  correlation scale of the information matrix. Fits are no longer rejected
+  solely because information is measured in different units across
+  parameters (v1.0.7-TODO-3).
+
 * `InferenceOrdinalOrderedProbitRegr` returns `NA` instead of 0 when the
   response has a single level, and its bootstrap no longer counts single-level
   draws as zero estimates. The cauchit, cloglog and probit kernels now agree on
@@ -1729,6 +1754,10 @@
   run and says so, with certificate `"annealing_converged"` (v1.0.6-TODO-183).
 
 ### Inference
+
+* Unstudentized randomization-bootstrap p-values for OLS and Poisson models
+  warn about possible anti-conservatism when there is at least one fitted
+  design column per ten observations (v1.0.7-TODO-15).
 
 * `InferenceOrdinalKKCondAdjCatLogitRegr` now fits the treatment-only model.
   Every `model_formula = ~1` fit used to return `NA` (estimate, SE, p-value,

@@ -716,10 +716,8 @@ InferenceRand = R6::R6Class("InferenceRand",
 			# v1.0.6-TODO-42 / v1.0.6-TODO-64: nonzero delta is refused on incidence however the
 			# statistic is supplied (built-in, custom R function or custom C++); the
 			# R-function form used to be exempt.
-			if (isTRUE(delta != 0) &&
-					private$des_obj_priv_int$response_type == "incidence") {
-				stop("randomization tests with delta nonzero not supported for incidence", call. = FALSE)
-			}
+			# Owner ruling 2026-12-03: refused through the registry (EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED).
+			edi_stop_nonzero_delta_unsupported(self, "randomization_test", delta)
 			if (should_run_asserts()) {
 				private$assert_design_supports_randomization_draw("Randomization inference")
 				# v1.0.6-TODO-58: the delta check downstream (in
@@ -727,9 +725,12 @@ InferenceRand = R6::R6Class("InferenceRand",
 				# null distribution comes from the cache, so an NA delta returned a p-value.
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 				assertFlag(na.rm)
-				if (!self$supports_rand_pval_for_incidence()) {
-					stop("Randomization tests are not supported for incidence. Use Zhang method.")
-				}
+			}
+			# Owner ruling 2026-12-03: a refusal, so it runs whether or not assertions are on.
+			if (!self$supports_rand_pval_for_incidence()) {
+				edi_raise_unsupported_procedure(self, "randomization_test", "randomization_incidence_not_supported",
+					why = "an incidence response has no randomization test on this design",
+					alternative = "Use an exact test (e.g. InferenceIncidExactZhang) or asymptotic inference instead.")
 			}
 			transform_responses = resolve_randomization_pval_transform(transform_responses, private)
 			permutations = normalize_randomization_permutations(permutations, private$n, r)
@@ -1534,9 +1535,8 @@ InferenceRand = R6::R6Class("InferenceRand",
 			# callers that never touch it -- e.g. every Poisson/NegBin/logistic/
 			# OLS-family class going through the reused-worker path -- never pay a
 			# `duplicate()` for a template they'll never use.
-			if (should_run_asserts() && delta != 0) {
-				if (private$des_obj_priv_int$response_type == "incidence") stop("randomization tests with delta nonzero not supported for incidence")
-			}
+			# Owner ruling 2026-12-03: refused through the registry, whether or not assertions are on.
+			edi_stop_nonzero_delta_unsupported(self, "randomization_test", delta)
 			y_delta = if (delta != 0) {
 				private$shift_randomization_responses(
 					y = private$y,

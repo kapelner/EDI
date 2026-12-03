@@ -93,11 +93,10 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 		#'   Gaussian LMM implementation (no external package required). If \code{FALSE},
 		#'   use \pkg{glmmTMB}.
 		#' @param use_gls_fast_path Logical. If \code{TRUE} (default), use a fast GLS
-		#'   estimator (no optimization) for \code{estimate_only} calls during
-		#'   randomisation inference once variance components are cached from a prior
-		#'   full fit.  Statistically exact: fixing VC at the null-fit MLE and
-		#'   permuting only the treatment assignment gives a valid permutation test by
-		#'   exchangeability.  Set \code{FALSE} to always run full L-BFGS.
+		#'   estimator for randomization inference. Variance components are fitted
+		#'   without treatment and reused when outcomes, nuisance covariates and
+		#'   pair memberships are identical. The observed statistic and redraws use
+		#'   the same rule. Set \code{FALSE} to run the full mixed-model fit instead.
 		#' @param use_gls_fast_path_bootstrap Logical. If \code{TRUE}, also use the
 		#'   fast GLS estimator for non-studentized bootstrap draws
 		#'   (\code{estimate_only = TRUE} weighted calls).  Asymptotically valid by
@@ -132,13 +131,9 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 		#'   internal Rcpp/L-BFGS routine over \eqn{\beta} and the log-variance
 		#'   components; otherwise \pkg{glmmTMB} performs the fit. If
 		#'   \code{use_gls_fast_path = TRUE} and variance components are already
-		#'   cached from a prior full fit (used during randomization inference,
-		#'   where only the treatment column changes across permutations),
-		#'   \code{estimate_only = TRUE} calls instead solve the generalized
-		#'   least-squares problem at the cached variance components — exact
-		#'   under exchangeability of the permuted treatment assignment, since
-		#'   fixing the variance components at their null-fit MLE and permuting
-		#'   only \eqn{W} preserves the permutation test's validity.
+		#'   cached from a prior full fit, \code{estimate_only = TRUE} can solve
+		#'   the generalized least-squares problem at those components. The
+		#'   randomization statistic uses a separate treatment-free variance fit.
 		#' @param estimate_only If TRUE, skip variance component calculations
 		#'   (standard error, degrees of freedom) needed for confidence
 		#'   intervals or p-values; only \eqn{\hat\beta_T} is returned.
@@ -264,6 +259,46 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 		use_gls_fast_path = TRUE,
 		use_gls_fast_path_bootstrap = FALSE,
 		cached_vc_params = NULL,   # c(log_sigma_e, log_sigma_b) from last full Rcpp fit
+		rand_gls_null_fit = NULL,
+		compute_randomization_worker_estimate = function(worker_state){
+			theta = edi_randomization_statistic(worker_state$worker_priv, estimate_only = TRUE)
+			if (isTRUE(worker_state$worker$is_nonestimable("estimate"))) return(NA_real_)
+			as.numeric(theta)[1L]
+		},
+		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
+			if (estimate_only && private$use_rcpp && private$use_gls_fast_path && !edi_estimate_type_is_active(private)) {
+				X = private$create_design_matrix()
+				j = match("treatment", colnames(X))
+				if (!is.na(j) && ncol(X) > 1L) {
+					y = as.numeric(private$y)
+					groups = as.integer(kk_glmm_group_ids(private$m, private$n))
+					X_null = X[, -j, drop = FALSE]
+					key = list(X = X_null, y = y, groups = groups, algorithm = private$optimization_alg)
+					cached = private$rand_gls_null_fit
+					if (!identical(cached$key, key)) {
+						fit = tryCatch(fast_gaussian_lmm_cpp(X_null, y, groups,
+							estimate_only = TRUE, optimization_alg = private$optimization_alg),
+							error = function(e) { if (is_edi_control_condition(e)) stop(e); NULL })
+						vc = if (isTRUE(fit$converged)) tail(fit$b, 2L) else NULL
+						cached = list(key = key, vc = vc)
+						private$rand_gls_null_fit = cached
+					}
+					if (length(cached$vc) == 2L && all(is.finite(cached$vc))) {
+						beta = tryCatch(fast_gaussian_lmm_gls_cpp(X, y, groups,
+							log_sigma_e = cached$vc[1L], log_sigma_b = cached$vc[2L]),
+							error = function(e) { if (is_edi_control_condition(e)) stop(e); NULL })
+						if (length(beta) >= j && is.finite(beta[j]) && abs(beta[j]) <= private$max_abs_reasonable_coef)
+							return(as.numeric(beta[j]))
+					}
+				}
+			}
+			# A failed null fit uses the same full-fit statistic on the observed
+			# assignment and redraws. Never reuse variance from a different assignment.
+			gls_was_enabled = private$use_gls_fast_path
+			private$use_gls_fast_path = FALSE
+			on.exit(private$use_gls_fast_path <- gls_was_enabled, add = TRUE)
+			self$compute_estimate(estimate_only = estimate_only)
+		},
 		glmm_response_type = function() "continuous",
 		glmm_family        = function() stats::gaussian(link = "identity"),
 		get_complexity_tier = function() "heavy",
@@ -305,11 +340,8 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 			
 			start_len = ncol(X_fit) + 2L # beta + log_sigma + log_tau
 
-			# GLS fast path: skip L-BFGS for estimate_only calls when VC is cached.
-			# Exact for permutation tests: fixing VC at null-fit MLE and permuting w
-			# gives a valid test statistic by exchangeability. Skip when sigma_b≈0:
-			# L-BFGS terminates in 0 iters (already at boundary) so GLS overhead
-			# exceeds the saving — about 2x slower than the full REML path.
+			# Estimate-only calls can reuse variance components from a full fit.
+			# The randomization statistic uses its own treatment-free cache above.
 			if (estimate_only && isTRUE(private$use_gls_fast_path) && !is.null(private$cached_vc_params) &&
 					private$cached_vc_params[2L] > -8) {
 				gls_b = tryCatch(
@@ -582,6 +614,7 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 			"create_bootstrap_worker_state",
 			"load_bootstrap_sample_into_worker",
 			"compute_bootstrap_worker_estimate",
+			"compute_randomization_worker_estimate",
 			"get_supported_testing_types_impl",
 			"compute_treatment_estimate_during_randomization_inference",
 			"get_standard_error",

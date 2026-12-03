@@ -19,13 +19,15 @@ rand_bootstrap_smoothing_supported <- function(inf_obj, response_type){
 
 assert_rand_bootstrap_smoothing_supported <- function(inf_obj, response_type){
 	if (!rand_bootstrap_smoothing_supported(inf_obj, response_type)) {
+		# Owner ruling 2026-12-03: the classed unsupported-procedure error.
 		if (rand_bootstrap_smoothing_has_general_censoring(inf_obj)) {
-			stop("Smoothed randomization bootstrap is not supported for left- or interval-censored ",
-			     "survival responses in ", class(inf_obj)[1L], " (censored subjects have no exact ",
-			     "time to smooth); use type = 'percentile'.", call. = FALSE)
+			edi_raise_unsupported_procedure(inf_obj, "randomization_bootstrap", "smoothed_rand_bootstrap_general_censoring_not_supported",
+				why = "censored subjects have no exact time to smooth", label = "the smoothed randomization bootstrap",
+				alternative = "Use type = 'percentile'.")
 		}
-		stop("Smoothed randomization bootstrap is not supported for ", response_type,
-		     " responses in ", class(inf_obj)[1L], "; use type = 'percentile'.", call. = FALSE)
+		edi_raise_unsupported_procedure(inf_obj, "randomization_bootstrap", paste0("smoothed_rand_bootstrap_", response_type, "_not_supported"),
+			why = paste0("smoothing needs a continuous ", response_type, " response this class can refit"),
+			label = "the smoothed randomization bootstrap", alternative = "Use type = 'percentile'.")
 	}
 }
 
@@ -562,7 +564,8 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 		#'   samples show a milder version of the same effect. With many covariates, prefer
 		#'   \code{type = "studentized"} where the class supports it, a smaller
 		#'   \code{model_formula}, or the class's model-based or randomization (\code{compute_rand_*})
-		#'   tests.
+		#'   tests. For \code{InferenceContinOLS} and \code{InferenceCountPoisson}, the package
+		#'   warns when an unstudentized test uses at least one fitted design column per ten observations.
 		#'
 		#'   \strong{Performance.} Every class with a C++ \code{compute_fast_rand_bootstrap_distr}
 		#'   kernel that operates on real-valued responses (Wilcox HL, simple mean difference, OLS,
@@ -608,10 +611,8 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 			# (v1.0.6-TODO-42 / v1.0.6-TODO-64). A nonzero delta shifted the 0/1 responses additively
 			# (e.g. to 0.2/1.2), which is no sharp null on any scale, and a risk-ratio
 			# class's delta = 1.2 was silently that shift, not the null RR = 1.2.
-			if (isTRUE(delta != 0) &&
-					private$des_obj_priv_int$response_type == "incidence") {
-				stop("bootstrap randomization tests with delta nonzero not supported for incidence", call. = FALSE)
-			}
+			# Owner ruling 2026-12-03: refused through the registry (EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED).
+			edi_stop_nonzero_delta_unsupported(self, "randomization_bootstrap", delta)
 			if (should_run_asserts()) {
 				private$assert_design_supports_resampling_replay("Bootstrap randomization inference")
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE); assertCount(B, positive = TRUE); assertFlag(na.rm)
@@ -710,6 +711,18 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 					n_ok_stud = sum(ok_stud)
 					if (brt_valid_fraction_short(n_ok_stud, length(brt_stats$t0), what = "null draws (statistic and standard error)")) return(NA_real_)
 					return(private$compute_two_sided_brt_pval_studentized(t, brt_stats$t0, brt_stats$se0, stud_center, se_obs_stud, symmetric = symmetric_pivot))
+				}
+			}
+			if (class(self)[1L] %in% c("InferenceContinOLS", "InferenceCountPoisson") &&
+				!isTRUE(private$cached_values$rand_bootstrap_high_dimension_warned)) {
+				X_fit = private$create_design_matrix()
+				if (10 * ncol(X_fit) >= nrow(X_fit)) {
+					private$cached_values$rand_bootstrap_high_dimension_warned = TRUE
+					warning(structure(list(message = paste0(class(self)[1L],
+						": the unstudentized randomization-bootstrap p-value may be too small with ",
+						ncol(X_fit), " fitted columns and ", nrow(X_fit), " observations. ",
+						"Use type = \"studentized\", a smaller fitted model, or a model-based test."),
+						call = NULL), class = c("edi_rand_bootstrap_high_dimension_warning", "warning", "condition")))
 				}
 			}
 			# Smoothed BRT p-value: kernel noise per draw reduces null-distribution discreteness.

@@ -100,10 +100,8 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 			# message("In InferenceRandCI$compute_rand_two_sided_pval")
 			# message("Class: ", class(self)[1])
 			# v1.0.6-TODO-42 / v1.0.6-TODO-64: same incidence delta guard for every statistic form.
-			if (isTRUE(delta != 0) &&
-					private$des_obj_priv_int$response_type == "incidence") {
-				stop("randomization tests with delta nonzero not supported for incidence", call. = FALSE)
-			}
+			# Owner ruling 2026-12-03: refused through the registry (EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED).
+			edi_stop_nonzero_delta_unsupported(self, "randomization_test", delta)
 			if (should_run_asserts()) {
 				private$assert_design_supports_randomization_draw("Randomization inference")
 				assertFlag(na.rm)
@@ -289,22 +287,23 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 			# y_L / y_R along with y (v1.0.6-TODO-95 follow-up, owner decision
 			# 2026-11-18), so the CI is no longer refused there.
 			if (inference_is_ordinal_model_coefficient_class(class(self)[1L])) {
-				stop(
-					"Randomization confidence intervals are not implemented for ordinal model-coefficient estimands.",
-					call. = FALSE
-				)
+				stop(structure(class = c("edi_unsupported_procedure_error", "edi_unsupported_procedure", "error", "condition"),
+					list(call = NULL, procedure = "randomization_ci", reason = "ordinal_model_coefficient_randomization_ci_not_supported",
+						inference_class = class(self)[1L],
+						message = "Randomization confidence intervals are not implemented for ordinal model-coefficient estimands.")))
 			}
 			if (inference_is_log_hazard_ratio_class(class(self)[1L])) {
-				stop(
+				# Owner ruling 2026-12-03: the classed unsupported-procedure error (message unchanged).
+				stop(structure(class = c("edi_unsupported_procedure_error", "edi_unsupported_procedure", "error", "condition"),
+					list(call = NULL, procedure = "randomization_ci", reason = "log_hazard_ratio_randomization_ci_scale_mismatch",
+						inference_class = class(self)[1L], message = paste0(
 					"Randomization confidence intervals are not supported for ", class(self)[1L],
 					" because the estimator units (Log-Hazard Ratio) are inconsistent with the ",
 					"randomization test's required transformed scale (Log-Time Ratio / AFT effect): ",
 					"the search would be seeded and bracketed on the log-hazard-ratio axis while the ",
 					"sharp null is imposed on the log-time axis, and the Cox model estimates no shape ",
 					"parameter that could convert between them. The randomization p-value and the ",
-					"randomization-bootstrap CI remain available.",
-					call. = FALSE
-				)
+					"randomization-bootstrap CI remain available."))))
 			}
 			# v1.0.6-TODO-130: a marginal estimand is not on the shift scale.
 			inference_stop_rand_ci_non_conditional_estimand(self, "Randomization confidence intervals")

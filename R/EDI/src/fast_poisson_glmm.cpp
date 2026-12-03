@@ -404,7 +404,8 @@ edi::ResultMap fast_poisson_glmm_internal(
 			for (const auto& existing : starts)
 				if ((existing - initial).cwiseAbs().maxCoeff() < 1e-12) duplicate_initial = true;
 			if (!duplicate_initial) starts.push_back(initial);
-			if (!log_sigma_is_fixed) {
+			if (!log_sigma_is_fixed && !(warm_start_params.has_value() &&
+					glmm::warm_start_at_interior_optimum(obj, initial, fixed_spec, eps_g))) {
 				for (double z : std::vector<double>{-1.0, 0.0, 1.0, -5.0}) {
 					Eigen::VectorXd candidate = beta_start;
 					candidate[total - 1] = z;

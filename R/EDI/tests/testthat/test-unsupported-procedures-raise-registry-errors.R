@@ -112,3 +112,56 @@ test_that("no hand-written warn-and-NA stub is left for a static refusal", {
 	expect(length(hits) == 0L, paste0("Static refusals must go through the registry and edi_stop_unsupported_procedure():\n",
 		paste0("  ", hits, collapse = "\n")))
 })
+
+# The nonzero-delta rules (EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED) and the remaining class-level refusals go through
+# the same classed error, with assertions on or off (several of these used to be skipped with assertions off).
+test_that("nonzero-delta refusals come from the registry and do not depend on the assertions switch", {
+	set.seed(5); n = 50
+	mk = function(rt, y) {
+		d = DesignFixedBernoulli$new(n = n, response_type = rt, verbose = FALSE)
+		d$add_all_subjects_to_experiment(data.frame(x1 = rnorm(n)))
+		d$assign_w_to_all_subjects()
+		d$add_all_subject_responses(y)
+		d
+	}
+	surv = mk("survival", rexp(n))
+	cases = list(
+		list(inf = InferenceSurvivalLogRank$new(surv), call = function(i) i$compute_asymp_log_rank_two_sided_pval_for_treatment_effect(delta = 0.3)),
+		list(inf = InferenceSurvivalGehanWilcox$new(surv), call = function(i) i$compute_asymp_two_sided_pval(delta = 0.3)),
+		list(inf = InferenceIncidLogRegr$new(mk("incidence", rbinom(n, 1, 0.5))),
+			call = function(i) i$compute_rand_two_sided_pval(r = 21, delta = 0.3, show_progress = FALSE))
+	)
+	for (cs in cases) {
+		for (asserts in c(TRUE, FALSE)) {
+			old = options(edi.run_asserts = asserts)
+			err = tryCatch(cs$call(cs$inf), error = function(e) e)
+			options(old)
+			expect_s3_class(err, "edi_unsupported_procedure_error")
+			if (inherits(err, "edi_unsupported_procedure_error")) expect_match(err$reason, "_nonzero_delta_not_supported$")
+		}
+	}
+	# delta = 0 still runs
+	expect_true(is.finite(InferenceSurvivalLogRank$new(surv)$compute_asymp_log_rank_two_sided_pval_for_treatment_effect()))
+})
+
+test_that("class-level refusals of the randomization CI, exact and asymptotic inference use the classed error", {
+	set.seed(6); n = 50
+	d = DesignFixedBernoulli$new(n = n, response_type = "survival", verbose = FALSE)
+	d$add_all_subjects_to_experiment(data.frame(x1 = rnorm(n)))
+	d$assign_w_to_all_subjects()
+	d$add_all_subject_responses(rexp(n))
+	reasons = EDI:::EDI_INFERENCE_UNSUPPORTED_PROCEDURE_REASONS
+	for (cls in c("InferenceSurvivalLogRank", "InferenceSurvivalGehanWilcox", "InferenceSurvivalKMDiff",
+			"InferenceSurvivalRestrictedMeanDiff", "InferenceSurvivalStratCoxPHRegr")) {
+		inf = suppressWarnings(get(cls)$new(d))
+		err = tryCatch(inf$compute_rand_confidence_interval(r = 21, show_progress = FALSE), error = function(e) e)
+		expect_s3_class(err, "edi_unsupported_procedure_error")
+		if (inherits(err, "edi_unsupported_procedure_error")) expect_identical(err$reason, reasons[[cls]]$randomization_ci$reason, info = cls)
+	}
+	ols = InferenceContinOLS$new({
+		dd = DesignFixedBernoulli$new(n = n, response_type = "continuous", verbose = FALSE)
+		dd$add_all_subjects_to_experiment(data.frame(x1 = rnorm(n))); dd$assign_w_to_all_subjects(); dd$add_all_subject_responses(rnorm(n)); dd
+	})
+	expect_error(ols$compute_exact_confidence_interval(), class = "edi_unsupported_procedure_error")
+	expect_error(ols$compute_exact_two_sided_pval_for_treatment_effect(), class = "edi_unsupported_procedure_error")
+})

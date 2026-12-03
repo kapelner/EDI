@@ -60,3 +60,17 @@ test_that("an interval that cannot be bracketed (the LR never leaves zero) gives
 	flat <- function(delta) list(mu = fitted(f$g1), nll = f$full)         # the LR never leaves zero
 	expect_true(all(is.na(K("lrt_ci_nr_cpp")(flat, f$nll_fn, function(fit) c(0, 0, 0), f$est, f$full, 0.05, 0.1, NA_real_, NA_real_, 2L, 5L))))
 })
+
+test_that("an isolated failed midpoint refit does not discard the LR bracket", {
+	fit_null <- function(delta) {
+		if (abs(delta) == 1) return(NULL)
+		list(nll = delta^2 / 2)
+	}
+	exact <- qnorm(0.975) * c(-1, 1)
+	actual <- K("lrt_ci_nr_cpp")(
+		fit_null, function(fit) fit$nll, function(fit) 0,
+		est = 0, full_negloglik = 0, alpha = 0.05, step = 1,
+		lower_seed = -2, upper_seed = 2, j = 1L
+	)
+	expect_equal(actual, exact, tolerance = 1e-5)
+})

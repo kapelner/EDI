@@ -43,9 +43,11 @@ contin_kk_glmm_golden_design = function(n = 24L, seed = 20260819L) {
 # information matrix or the null fit legitimately differs from it (Wald by
 # ~1.5e-6, score/LR CIs by up to ~0.19). Re-confirmed locally 2026-11-03:
 # exactly these seven labels differ; all other labels still match the legacy.
-contin_kk_glmm_todo167_changed_labels = c(
+# TODO-17 changes the randomization statistic to use treatment-free variances.
+# Its draws have a separate dense-covariance reference in the GLS test file.
+contin_kk_glmm_changed_labels = c(
 	"wald_ci", "wald_pval", "score_ci", "score_pval",
-	"lik_ratio_ci", "gradient_ci", "param_boot_ci"
+	"lik_ratio_ci", "gradient_ci", "param_boot_ci", "randomization_distr"
 )
 
 test_that("InferenceContinKKGLMM migration produces identical outputs", {
@@ -66,7 +68,7 @@ test_that("InferenceContinKKGLMM migration produces identical outputs", {
 			next
 		}
 		expect_identical(legacy_result$status, migrated_result$status, info = label)
-		if (label %in% contin_kk_glmm_todo167_changed_labels) {
+		if (label %in% contin_kk_glmm_changed_labels) {
 			# Intentional behavior change, not migration drift: only require a
 			# finite migrated result.
 			expect_true(all(is.finite(as.numeric(migrated_result$value))), info = label)

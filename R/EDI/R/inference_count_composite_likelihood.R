@@ -85,27 +85,27 @@ CountCompositeLikelihoodSource = list(
 		},
 
 		compute_score_two_sided_pval_impl = function(delta){
-			stop(class(self)[1], " does not support score p-values.", call. = FALSE)
+			edi_testing_type_unsupported_na(self, private, "score")
 		},
 
 		compute_score_confidence_interval_impl = function(alpha){
-			stop(class(self)[1], " does not support score confidence intervals.", call. = FALSE)
+			edi_testing_type_unsupported_na(self, private, "score")
 		},
 
 		compute_gradient_two_sided_pval_impl = function(delta){
-			stop(class(self)[1], " does not support gradient p-values.", call. = FALSE)
+			edi_testing_type_unsupported_na(self, private, "gradient")
 		},
 
 		compute_gradient_confidence_interval_impl = function(alpha){
-			stop(class(self)[1], " does not support gradient confidence intervals.", call. = FALSE)
+			edi_testing_type_unsupported_na(self, private, "gradient")
 		},
 
 		compute_lik_ratio_two_sided_pval_impl = function(delta){
-			stop(class(self)[1], " does not support likelihood-ratio p-values.", call. = FALSE)
+			edi_testing_type_unsupported_na(self, private, "lik_ratio")
 		},
 
 		compute_lik_ratio_confidence_interval_impl = function(alpha){
-			stop(class(self)[1], " does not support likelihood-ratio confidence intervals.", call. = FALSE)
+			edi_testing_type_unsupported_na(self, private, "lik_ratio")
 		},
 
 		simulate_under_lik_null = function(spec, delta, null_fit){

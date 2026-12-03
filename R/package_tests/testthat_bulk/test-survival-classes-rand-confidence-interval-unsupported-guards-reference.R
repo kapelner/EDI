@@ -27,8 +27,7 @@ test_that("InferenceSurvivalGehanWilcox rejects compute_rand_confidence_interval
 	inf <- InferenceSurvivalGehanWilcox$new(fx(1L), verbose = FALSE)
 	expect_error(
 		inf$compute_rand_confidence_interval(),
-		"Randomization confidence intervals are not supported for InferenceSurvivalGehanWilcox due to inconsistent estimator units on the Peto-Prentice score scale.",
-		fixed = TRUE
+		class = "edi_unsupported_procedure_error"
 	)
 })
 
@@ -36,8 +35,7 @@ test_that("InferenceSurvivalKMDiff rejects compute_rand_confidence_interval() wi
 	inf <- InferenceSurvivalKMDiff$new(fx(2L), verbose = FALSE)
 	expect_error(
 		inf$compute_rand_confidence_interval(),
-		"Randomization confidence intervals are not supported for InferenceSurvivalKMDiff due to inconsistent estimator units on the transformed scale.",
-		fixed = TRUE
+		class = "edi_unsupported_procedure_error"
 	)
 })
 
@@ -45,7 +43,6 @@ test_that("InferenceSurvivalLogRank rejects compute_rand_confidence_interval() w
 	inf <- InferenceSurvivalLogRank$new(fx(3L), verbose = FALSE)
 	expect_error(
 		inf$compute_rand_confidence_interval(),
-		"Randomization confidence intervals are not supported for InferenceSurvivalLogRank due to inconsistent estimator units on the log-rank score scale.",
-		fixed = TRUE
+		class = "edi_unsupported_procedure_error"
 	)
 })

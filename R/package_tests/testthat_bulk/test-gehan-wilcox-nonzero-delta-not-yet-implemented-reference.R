@@ -20,10 +20,10 @@ test_that("a nonzero delta errors with the exact documented message", {
 	inf <- fx()
 	expect_error(
 		inf$compute_asymp_two_sided_pval(delta = 0.3),
-		"Testing non-zero delta is not yet implemented for InferenceSurvivalGehanWilcox\\."
+		class = "edi_unsupported_procedure_error"
 	)
 	inf2 <- fx()
-	expect_error(inf2$compute_asymp_two_sided_pval(delta = -1), "not yet implemented")
+	expect_error(inf2$compute_asymp_two_sided_pval(delta = -1), class = "edi_unsupported_procedure_error")
 })
 
 test_that("delta = 0 (the default) runs normally and returns a finite p-value", {
@@ -35,11 +35,11 @@ test_that("delta = 0 (the default) runs normally and returns a finite p-value", 
 	expect_equal(pv2, pv, tolerance = 1e-12)
 })
 
-test_that("with assertions disabled, a nonzero delta silently falls through instead of erroring", {
+test_that("with assertions disabled, a nonzero delta is still refused (owner ruling 2026-12-03)", {
+	# It used to fall through and be silently ignored.
 	inf <- fx()
 	old <- getOption("edi.run_asserts")
 	on.exit(options(edi.run_asserts = old), add = TRUE)
 	options(edi.run_asserts = FALSE)
-	out <- tryCatch(inf$compute_asymp_two_sided_pval(delta = 0.3), error = function(e) e)
-	expect_false(inherits(out, "error"))
+	expect_error(inf$compute_asymp_two_sided_pval(delta = 0.3), class = "edi_unsupported_procedure_error")
 })

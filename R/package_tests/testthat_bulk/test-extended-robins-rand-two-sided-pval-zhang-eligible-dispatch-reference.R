@@ -62,7 +62,7 @@ test_that("with has_match_structure forced TRUE, compute_rand_two_sided_pval() u
 	set.seed(11L); pv2 <- inf_er$compute_rand_two_sided_pval(delta = 0, show_progress = FALSE)
 	expect_true(is.finite(pv1) && pv1 > 0 && pv1 <= 1)
 	expect_identical(pv1, pv2)
-	expect_error(inf_er$compute_rand_two_sided_pval(delta = 0.3, show_progress = FALSE), "delta nonzero not supported for incidence")
+	expect_error(inf_er$compute_rand_two_sided_pval(delta = 0.3, show_progress = FALSE), class = "edi_unsupported_procedure_error")
 	pz <- inf_er$compute_rand_two_sided_pval(delta = 0, type = "Zhang")
 	expect_true(is.finite(pz) && pz > 0 && pz <= 1)
 })

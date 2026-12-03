@@ -491,7 +491,8 @@ so exact 0 and 1 values stay finite. Default \code{.Machine$double.eps}.}
   samples show a milder version of the same effect. With many covariates, prefer
   \code{type = "studentized"} where the class supports it, a smaller
   \code{model_formula}, or the class's model-based or randomization (\code{compute_rand_*})
-  tests.
+  tests. For \code{InferenceContinOLS} and \code{InferenceCountPoisson}, the package
+  warns when an unstudentized test uses at least one fitted design column per ten observations.
 
   \strong{Performance.} Every class with a C++ \code{compute_fast_rand_bootstrap_distr}
   kernel that operates on real-valued responses (Wilcox HL, simple mean difference, OLS,

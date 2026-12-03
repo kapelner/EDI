@@ -141,9 +141,12 @@ InferenceRandBootstrapCI = R6::R6Class("InferenceRandBootstrapCI",
 				assertCount(max_expansions, positive = TRUE)
 				assertFlag(show_progress)
 				assertChoice(tolower(type), private$rand_bootstrap_ci_types)
-				if (private$des_obj_priv_int$response_type == "incidence" && is.null(private$custom_randomization_statistic_function) && is.null(private[["compiled_cpp_stat_fn"]])) {
-					stop("Bootstrap randomization confidence intervals are not supported for incidence.")
-				}
+			}
+			# Owner ruling 2026-12-03: a refusal, so it runs whether or not assertions are on.
+			if (private$des_obj_priv_int$response_type == "incidence" && is.null(private$custom_randomization_statistic_function) && is.null(private[["compiled_cpp_stat_fn"]])) {
+				edi_raise_unsupported_procedure(self, "randomization_bootstrap_ci", "randomization_bootstrap_ci_incidence_not_supported",
+					why = "a 0/1 response cannot be shifted to invert the test",
+					alternative = "Use the nonparametric bootstrap or asymptotic inference instead.")
 			}
 			# The smallest Monte Carlo p-value is 2/(B+1) (v1.2.0-TODO-207); if it is >= alpha
 			# the inversion can never bracket and both bounds degrade to the conservative search boundary.

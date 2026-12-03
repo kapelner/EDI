@@ -16,7 +16,7 @@ exact_test_public = list(
 		#'   estimate.
 		#' @return Does not return; raises an unsupported-operation error.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
-			stop("Bootstrap-weighted estimates are not supported for exact-test inference classes.")
+			edi_stop_unsupported_procedure(self, "bayesian_bootstrap")
 		},
 		#' @description Computes an exact confidence interval for the requested exact method.
 		#' @param alpha            Significance level.

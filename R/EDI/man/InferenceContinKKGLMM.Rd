@@ -303,11 +303,10 @@ design's imputed covariates.}
 Gaussian LMM implementation (no external package required). If \code{FALSE},
 use \pkg{glmmTMB}.}
       \item{\code{use_gls_fast_path}}{Logical. If \code{TRUE} (default), use a fast GLS
-estimator (no optimization) for \code{estimate_only} calls during
-randomisation inference once variance components are cached from a prior
-full fit.  Statistically exact: fixing VC at the null-fit MLE and
-permuting only the treatment assignment gives a valid permutation test by
-exchangeability.  Set \code{FALSE} to always run full L-BFGS.}
+estimator for randomization inference. Variance components are fitted
+without treatment and reused when outcomes, nuisance covariates and
+pair memberships are identical. The observed statistic and redraws use
+the same rule. Set \code{FALSE} to run the full mixed-model fit instead.}
       \item{\code{use_gls_fast_path_bootstrap}}{Logical. If \code{TRUE}, also use the
 fast GLS estimator for non-studentized bootstrap draws
 (\code{estimate_only = TRUE} weighted calls).  Asymptotically valid by
@@ -347,13 +346,9 @@ computed.}
   internal Rcpp/L-BFGS routine over \eqn{\beta} and the log-variance
   components; otherwise \pkg{glmmTMB} performs the fit. If
   \code{use_gls_fast_path = TRUE} and variance components are already
-  cached from a prior full fit (used during randomization inference,
-  where only the treatment column changes across permutations),
-  \code{estimate_only = TRUE} calls instead solve the generalized
-  least-squares problem at the cached variance components — exact
-  under exchangeability of the permuted treatment assignment, since
-  fixing the variance components at their null-fit MLE and permuting
-  only \eqn{W} preserves the permutation test's validity.
+  cached from a prior full fit, \code{estimate_only = TRUE} can solve
+  the generalized least-squares problem at those components. The
+  randomization statistic uses a separate treatment-free variance fit.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceContinKKGLMM$compute_estimate(estimate_only = FALSE)}

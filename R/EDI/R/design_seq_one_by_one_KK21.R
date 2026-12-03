@@ -275,6 +275,9 @@ DesignSeqOneByOneKK21 = R6::R6Class("DesignSeqOneByOneKK21",
 				assertFlag(condition_on_ws_for_rand_tests)
 			}
 			private$condition_on_ws_for_rand_tests = condition_on_ws_for_rand_tests
+			# Shared by reference with every duplicate (clone() is shallow), so the replay plan
+			# built for one delta is reused for every other delta of a CI search.
+			private$replay_plan_store = new.env(parent = emptyenv())
 			if (is.null(num_boot)){
 				num_boot = 500
 			} else {
@@ -514,7 +517,7 @@ DesignSeqOneByOneKK21 = R6::R6Class("DesignSeqOneByOneKK21",
 			if (identical(engine, "r")) {
 				out = private$replay_sequential_draws_r(draw_seeds, state, n_completed, y_control, y_treated)
 			} else {
-				plan = private$replay_step_plan(state, n_completed)
+				plan = private$cached_replay_step_plan(state, n_completed)
 				res = kk21_replay_draws_cpp(plan, draw_seeds,
 					as.numeric(state$y), as.numeric(if (is.null(state$y_L)) rep(NA_real_, length(state$y)) else state$y_L),
 					y_control, y_treated, as.integer(n_completed), as.numeric(private$prob_T),
@@ -530,6 +533,25 @@ DesignSeqOneByOneKK21 = R6::R6Class("DesignSeqOneByOneKK21",
 			w_mat
 		},
 		kk21_weights_are_stepwise = function() FALSE,
+		replay_plan_store = NULL,
+		# The plan depends only on the inputs in `key` (never on delta, the draw or the
+		# response values), so it is built once and reused by every replay with the same key.
+		cached_replay_step_plan = function(state, n_completed){
+			key = list(n_completed = n_completed, X = private$X, lambda = private$compute_lambda(),
+				t_0_pct = private$t_0_pct, n = self$get_n(), fixed_sample = private$fixed_sample,
+				present_y = !is.na(state$y), present_yL = if (is.null(state$y_L)) NULL else !is.na(state$y_L),
+				present_yR = if (is.null(state$y_R)) NULL else !is.na(state$y_R))
+			store = private$replay_plan_store
+			if (is.environment(store) && identical(store$key, key)) return(store$plan)
+			plan = private$replay_step_plan(state, n_completed)
+			if (!is.environment(store)) {
+				store = new.env(parent = emptyenv())
+				private$replay_plan_store = store
+			}
+			store$key = key
+			store$plan = plan
+			plan
+		},
 		# One entry per position t: what assign_wt() would do there that depends only on the
 		# covariates and on which responses exist before t (the same in every draw). Built
 		# with the design's own compute_all_subject_data() and KK14 algebra, so the C++

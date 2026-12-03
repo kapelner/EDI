@@ -202,11 +202,8 @@ InferenceSurvivalLogRank = define_inference_class(
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}
 			private$compute_shared()
-			if (should_run_asserts()) {
-				if (delta != 0){
-					stop("Testing non-zero delta is not yet implemented for InferenceSurvivalLogRank.")
-				}
-			}
+			# Owner ruling 2026-12-03: refused through the registry, whether or not assertions are on.
+			edi_stop_nonzero_delta_unsupported(self, "log_rank", delta)
 			# v1.0.6-TODO-231 (DECISION-v1.0.6-TODO-380d): both branches used to fall back
 			# to the bootstrap p-value; the asymptotic rank test is that test or NA.
 			if (isTRUE(private$has_general_censoring)) {
@@ -232,7 +229,7 @@ InferenceSurvivalLogRank = define_inference_class(
 		#'   supported for this class.
 		compute_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
 			edi_estimate_type_gate(self, private, "other", "compute_rand_confidence_interval")
-			stop("Randomization confidence intervals are not supported for InferenceSurvivalLogRank due to inconsistent estimator units on the log-rank score scale.")
+			edi_stop_unsupported_procedure(self, "randomization_ci")
 		}
 	),
 	private = list(

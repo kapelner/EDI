@@ -229,13 +229,14 @@ InferenceOrdinalPairedSignTest = define_inference_class("InferenceOrdinalPairedS
 		#'   \code{delta} throws).
 		#' @param  delta  				The null value for \eqn{\beta_T}; must be \code{0}.
 		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for \eqn{H_0: \theta = 0.5}, or \code{NA_real_} when the test cannot be computed.
-		#'   A non-zero \code{delta} raises an error when assertions are on.
+		#'   A non-zero \code{delta} raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_asymp_two_sided_pval = function(delta = 0){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-				if (delta != 0) stop("Sign test only supports testing against delta = 0.")
 			}
+			# Owner ruling 2026-12-03: refused through the registry, whether or not assertions are on.
+			edi_stop_nonzero_delta_unsupported(self, "wald", delta)
 			private$shared()
 			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}

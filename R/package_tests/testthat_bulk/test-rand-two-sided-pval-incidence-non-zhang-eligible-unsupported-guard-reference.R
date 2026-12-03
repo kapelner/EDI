@@ -36,7 +36,6 @@ test_that("compute_rand_two_sided_pval() refuses with the documented 'use Zhang 
 
 	expect_error(
 		inf$compute_rand_two_sided_pval(r = 21L, show_progress = FALSE),
-		"Randomization tests are not supported for incidence. Use Zhang method.",
-		fixed = TRUE
+		class = "edi_unsupported_procedure_error"
 	)
 })

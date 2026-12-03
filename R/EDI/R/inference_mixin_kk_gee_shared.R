@@ -113,12 +113,10 @@ InferenceMixinKKGEEShared = list(
 		#'   classes the p-value is \code{NA} under (quasi-)complete separation, with an
 		#'   \code{edi_logistic_separation_warning} (the sandwich SE is degenerate there).
 		#' @param delta The null difference to test against. For any treatment
-		#'   effect at all this is set to zero (the default); non-zero values are
-		#'   not yet supported.
+		#'   effect at all this is set to zero (the default); any finite value is tested
+		#'   (v1.1.0-TODO-291).
 		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis that the
-		#'   treatment effect is zero, or \code{NA_real_} when it cannot be computed. A nonzero
-		#'   \code{delta} is not implemented: it raises an error when assertions are enabled and
-		#'   otherwise returns \code{NA_real_}.
+		#'   treatment effect equals \code{delta}, or \code{NA_real_} when it cannot be computed.
 		compute_asymp_two_sided_pval = function(delta = 0){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
@@ -166,11 +164,9 @@ InferenceMixinKKGEEShared = list(
 			# v1.0.6-TODO-209: `alternative` as in InferenceRand's method (one-sided
 			# tail from the same draws); this override used to reject it.
 			alternative = match.arg(alternative, c("two.sided", "greater", "less"))
-			if (isTRUE(delta != 0) &&
-					private$des_obj_priv_int$response_type == "incidence" &&
-					is.null(private$custom_randomization_statistic_function)) {
-				stop("randomization tests with delta nonzero not supported for incidence", call. = FALSE)
-			}
+			# Owner ruling 2026-12-03: refused through the registry (EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED).
+			edi_stop_nonzero_delta_unsupported(self, "randomization_test", delta,
+				exempt = !is.null(private$custom_randomization_statistic_function))
 			if (should_run_asserts()) {
 				private$assert_design_supports_randomization_draw("Randomization inference")
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE) # v1.0.6-TODO-58
@@ -194,7 +190,9 @@ InferenceMixinKKGEEShared = list(
 			private$assert_no_incidence_only_randomization_args(private$des_obj_priv_int$response_type, type, args_for_type)
 			if (private$des_obj_priv_int$response_type == "incidence" &&
 					!private$should_use_design_randomization_for_incidence()) {
-				stop("Randomization tests are not supported for incidence. Use Zhang method.")
+				edi_raise_unsupported_procedure(self, "randomization_test", "randomization_incidence_not_supported",
+					why = "an incidence response has no randomization test on this design",
+					alternative = "Use an exact test (e.g. InferenceIncidExactZhang) or asymptotic inference instead.")
 			}
 			transform_responses = resolve_randomization_pval_transform(transform_responses, private)
 			permutations = normalize_randomization_permutations(permutations, private$n, r)

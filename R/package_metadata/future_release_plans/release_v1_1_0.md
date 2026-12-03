@@ -616,6 +616,7 @@ ticked in their **owning plans**; this list is the release index.
   - Owner decision pending: [DECISION-v1.1.0-TODO-5e](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5e) (`"jackknife_bc"` / `"param_bootstrap"` on the bootstrap and randomization paths nest resampling: refuse, warn and allow, or allow under a fit budget?).
   - Owner decision pending: [DECISION-v1.1.0-TODO-5f](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5f) (Wald under a non-raw `estimate_type`: refuse, allow with the raw SE and a warning, or allow with a resampling SE?).
   - Owner decision pending: [DECISION-v1.1.0-TODO-5g](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5g) (keep refusing the procedures that do not read the type yet, or extend each?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-5h](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5h) (public API: keep the default-plus-named-method split, or add per-call `testing_type` / `estimate_type` arguments that default to the stored state?).
 - [ ] ~~TODO-5 (steps 5–8)~~ **→ moved 2026-09-06 to `release_v1_4_0.md →
   TODO-14`**:
   5. `l1_l2_penalties_all_likelihood_paths_report.md → TODO-2` then
@@ -3698,3 +3699,48 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
   after the v1.0.7 deprecation period. Remove its Rd, tests specific to the old export, and
   inventory entry, and regenerate the API registries. The matrix-based alternative is
   `fast_negbin_regression_with_var()`.
+
+- [ ] TODO-298 (added 2026-12-03, Claude, owner request): **`get_summary()`: confidence intervals, public
+  coefficient / vcov accessors, and a treatment row that follows the stored switches**
+  - Today: `get_summary()` (`R/EDI/R/inference_all_abstract.R` ~L368, table built by `edi_build_summary_table()`
+    ~L1901) prints Estimate / Std. Error / z or t / Wald p-value. It shows every coefficient (intercept, covariates,
+    treatment) when the class caches named `full_coefficients` and `full_vcov` with the treatment name among them, and
+    a one-row treatment summary otherwise (model-free classes, KK OLS-style internal names, classes that cache no
+    vcov). It has no CI columns, always uses the raw estimate (`compute_raw_estimate()`) and Wald, and ignores
+    `testing_type` and `estimate_type`. `full_coefficients` / `full_vcov` are reachable only through
+    `private$cached_values`; there is no public accessor.
+  - Part 1 (no decision needed): add an `alpha = 0.05` argument and two CI columns to the table (Wald, from the same SE
+    and df, t quantiles when df is finite); the treatment row's CI equals `compute_asymp_confidence_interval(alpha)`
+    whenever its SE is the Wald SE (the v1.0.7-TODO-86 rule). Add public `get_coefficients()` and `get_vcov()`
+    (named vector / matrix, or NULL when the class has no full fit), documented once in the root class. Keep the
+    never-errors contract: unavailable pieces are NA.
+  - Part 2 (gated): make the treatment row follow the stored `testing_type` (Wald, score, gradient, LR, Bartlett
+    variants) and `estimate_type`, with a column or footnote naming the procedure used; the intercept and covariate
+    rows stay Wald (most classes have no LR / score / resampling code for a nuisance coefficient) and say so.
+    - Owner decision pending: [DECISION-v1.1.0-TODO-5h](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5h) (public API: keep the default-plus-named-method split, or add per-call `testing_type` / `estimate_type` arguments that default to the stored state?).
+  - Part 3 (owner, 2026-12-03): what the intercept and covariate (β_j) rows offer. In a randomized design the β_j are
+    nuisance terms with no causal meaning, so they get only what is cheap or comes as a byproduct; the table says in a
+    footnote which procedure each row used.
+    - **Robust (HC) SE:** yes, once v1.1.0-TODO-294 lands. The sandwich is a full matrix, so every coefficient's SE
+      comes at once. Use: covariate tables in papers (reviewers ask for robust SEs).
+    - **Bias-corrected estimates** (Firth, Cox–Snell, `jackknife_bc`, `param_bootstrap`): yes, show the corrected β_j
+      when the correction produced the full vector. Firth and Cox–Snell give the vector anyway; `jackknife_bc` and
+      `param_bootstrap` need the full coefficient vector kept per replicate. Use: small samples and separation (Firth
+      also keeps a separated covariate's coefficient finite).
+    - **Bootstrap:** percentile only. Keep the coefficient vector per replicate and report percentile CIs for the β_j;
+      no studentized or BCa intervals (they need per-replicate SEs or a jackknife of each coefficient). The bootstrap is
+      a valid design-respecting distribution for β_j.
+    - **Interaction terms (treatment × covariate):** effect modification is a real target of inference; each such
+      coefficient is treatment-like, so it is the one β_j case for full LR / score treatment, if EDI ever supports
+      interactions.
+    - **LR, score, gradient, Bartlett:** no. One null refit per coefficient, often with no existing code path, for a
+      nuisance target.
+    - **Randomization tests and CIs:** never; the covariates were not randomized, so randomization says nothing about
+      β_j. The table must not show a randomization result on a β_j row.
+  - Tests: CI columns match `compute_asymp_confidence_interval()` on the treatment row for OLS, logistic, Poisson and
+    Cox; `get_coefficients()` / `get_vcov()` agree with the printed table and return NULL on a model-free class (e.g.
+    a log-rank class); one-row fallback still never errors (extend `test-get-summary-all-classes.R`). Part 2: the
+    treatment row's p-value equals the stored-`testing_type` method's p-value.
+    Part 3: β_j percentile bootstrap CIs come from the same replicates as the treatment's; a corrected β_j row matches
+    the correction's own vector; HC β_j SEs match the sandwich diagonal; no β_j row ever carries a randomization result.
+  - Rd: regenerate the root-class page; NEWS entry.

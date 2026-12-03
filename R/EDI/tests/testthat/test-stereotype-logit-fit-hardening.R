@@ -23,8 +23,13 @@ test_that("stereotype-logit class-local hardening rejects unstable fits", {
 	expect_false(fit_is_usable(extreme_fit))
 
 	ill_conditioned_fit = good_fit
-	ill_conditioned_fit$fisher_information = diag(c(1, .Machine$double.eps))
+	almost_collinear = 1 - 2 * .Machine$double.eps
+	ill_conditioned_fit$fisher_information = matrix(c(1, almost_collinear, almost_collinear, 1), 2L)
 	expect_false(fit_is_usable(ill_conditioned_fit))
+
+	different_units_fit = good_fit
+	different_units_fit$fisher_information = diag(c(1, 1e-12))
+	expect_true(fit_is_usable(different_units_fit, require_standard_error = TRUE))
 
 	missing_variance_fit = good_fit
 	missing_variance_fit$ssq_b_j = NA_real_

@@ -65,7 +65,7 @@ test_that("a direct compute_rand_confidence_interval() call on a Cox class refus
 		inf = get(class_name)$new(des, verbose = FALSE)
 		expect_error(
 			inf$compute_rand_confidence_interval(alpha = 0.05, r = 51, show_progress = FALSE),
-			regexp = "Log-Hazard Ratio",
+			class = "edi_unsupported_procedure_error",
 			info = class_name
 		)
 		# the estimate itself is unaffected by the refusal

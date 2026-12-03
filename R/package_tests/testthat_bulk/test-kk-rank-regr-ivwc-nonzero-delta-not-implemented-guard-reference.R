@@ -1,3 +1,5 @@
+# v1.1.0-TODO-291 (2026-12-03): these classes used to refuse a nonzero delta (an error with assertions on, NA with
+# them off). The Wald statistic is (estimate - delta) / SE for any delta, so they now test it.
 library(testthat)
 library(EDI)
 
@@ -10,7 +12,7 @@ library(EDI)
 # the guard (a separate source line) was not exercised by that file. The class's 3 existing references
 # (weighted-passthrough, migration-golden, leaf-and-transform-contracts) all use delta = 0.
 
-test_that("InferenceSurvivalKKRankRegrIVWC rejects a nonzero delta with the documented message", {
+test_that("InferenceSurvivalKKRankRegrIVWC tests a nonzero delta (v1.1.0-TODO-291: it used to refuse one)", {
 	set.seed(1L); n <- 20L
 	des <- DesignSeqOneByOneKK14$new(n = n, response_type = "survival", verbose = FALSE)
 	X <- data.frame(x1 = rnorm(n))
@@ -18,11 +20,8 @@ test_that("InferenceSurvivalKKRankRegrIVWC rejects a nonzero delta with the docu
 	w <- des$get_w()
 	des$add_all_subject_responses(rexp(n, exp(0.3 * w)))
 	inf <- InferenceSurvivalKKRankRegrIVWC$new(des, verbose = FALSE)
-	expect_error(
-		inf$compute_asymp_two_sided_pval(delta = 0.5),
-		"Testing non-zero delta is not yet implemented for this class.",
-		fixed = TRUE
-	)
+	p_delta <- inf$compute_asymp_two_sided_pval(delta = 0.5)
+	expect_true(is.na(p_delta) || (p_delta >= 0 && p_delta <= 1))
 })
 
 test_that("delta = 0 (the default) never triggers the guard", {

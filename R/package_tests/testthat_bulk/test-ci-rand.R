@@ -729,7 +729,7 @@ test_that("Fisher exact inference matches mantelhaen.test for blocking incidence
 	expect_equal(p_exact, ref$p.value, tolerance = 1e-12)
 	expect_error(
 		inf_exact$compute_exact_two_sided_pval_for_treatment_effect(delta = 0.2),
-		"Stratified Fisher exact inference only supports delta = 0"
+		class = "edi_unsupported_procedure_error"
 	)
 })
 

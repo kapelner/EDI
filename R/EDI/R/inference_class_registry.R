@@ -151,7 +151,7 @@ EDI_RAND_BOOTSTRAP_CI_SCALE_MISMATCH_CLASSES = c(
 
 inference_stop_rand_bootstrap_ci_scale_mismatch = function(class_name) {
 	stop(structure(
-		class = c("edi_rand_bootstrap_ci_scale_mismatch_refused", "error", "condition"),
+		class = c("edi_rand_bootstrap_ci_scale_mismatch_refused", "edi_unsupported_procedure_error", "edi_unsupported_procedure", "error", "condition"),
 		list(call = NULL, message = paste0(
 			"Randomization-bootstrap confidence intervals are not supported for ", class_name,
 			": the interval inverts a multiplicative (log-time) shift of the survival response, so its ",
@@ -177,7 +177,7 @@ inference_stop_rand_ci_non_conditional_estimand = function(inf, ci_name) {
 	estimand = inf$get_estimand()
 	if (is.null(estimand) || identical(estimand, "conditional")) return(invisible(NULL))
 	stop(structure(
-		class = c("edi_rand_ci_estimand_scale_mismatch_refused", "error", "condition"),
+		class = c("edi_rand_ci_estimand_scale_mismatch_refused", "edi_unsupported_procedure_error", "edi_unsupported_procedure", "error", "condition"),
 		list(call = NULL, message = paste0(
 			ci_name, " are not supported for ", class(inf)[1L], " under estimand = \"", estimand,
 			"\": the interval inverts a sharp-null shift on the response-transformation scale ",
@@ -411,6 +411,16 @@ EDI_INFERENCE_UNSUPPORTED_PROCEDURE_REASONS = local({
 		InferenceAllSimpleWilcox = list(jackknife = wilcox),
 		InferenceAllKKWilcoxIVWC = list(jackknife = list(reason = "kk_wilcox_hl_jackknife_not_supported",
 			why = "the compound Hodges-Lehmann estimator is not smooth enough for a delete-one jackknife")),
+		InferenceSurvivalRestrictedMeanDiff = list(randomization_ci = list(reason = "rmst_randomization_ci_scale_mismatch",
+			why = "the randomization CI shifts survival times on the log scale, but the estimate is a difference in restricted mean times")),
+		InferenceSurvivalGehanWilcox = list(randomization_ci = list(reason = "gehan_wilcox_randomization_ci_scale_mismatch",
+			why = "its estimate is on the Peto-Prentice score scale, not the log-time scale the randomization CI shifts on")),
+		InferenceSurvivalLogRank = list(randomization_ci = list(reason = "log_rank_randomization_ci_scale_mismatch",
+			why = "its estimate is on the log-rank score scale, not the log-time scale the randomization CI shifts on")),
+		InferenceSurvivalKMDiff = list(randomization_ci = list(reason = "km_diff_randomization_ci_scale_mismatch",
+			why = "the randomization CI shifts survival times on the log scale, but the estimate is a difference in survival quantiles")),
+		InferenceSurvivalStratCoxPHRegr = list(randomization_ci = list(reason = "strat_cox_randomization_ci_scale_mismatch",
+			why = "its estimate is a log hazard ratio, but the randomization CI shifts survival times on the log-time (AFT) scale")),
 		InferenceSurvivalDepCensTransformRegr = list(
 			jackknife = list(reason = "dep_cens_transform_jackknife_not_supported",
 				why = "the dependent-censoring transform is refit per sample and its delete-one refits are unstable"),
@@ -429,7 +439,35 @@ EDI_UNSUPPORTED_PROCEDURE_ALTERNATIVES = c(
 	randomization_test = "Use the nonparametric bootstrap or asymptotic inference instead.",
 	randomization_ci = "Use the nonparametric bootstrap or asymptotic inference instead.",
 	bayesian_bootstrap = "Use the nonparametric bootstrap (compute_bootstrap_confidence_interval()) instead.",
-	bca_bootstrap = "Use type = \"percentile\", \"basic\" or \"studentized\" instead."
+	bca_bootstrap = "Use type = \"percentile\", \"basic\" or \"studentized\" instead.",
+	exact_test = "Use an exact-inference class (e.g. InferenceIncidExactZhang) or asymptotic inference instead.",
+	wald = "Use the class's resampling methods instead."
+)
+
+EDI_UNSUPPORTED_PROCEDURE_LABELS = c(
+	jackknife = "the jackknife", randomization_test = "randomization inference",
+	randomization_ci = "the randomization confidence interval", randomization_bootstrap = "the randomization bootstrap",
+	randomization_bootstrap_ci = "the randomization-bootstrap confidence interval",
+	bayesian_bootstrap = "the Bayesian bootstrap", bca_bootstrap = "the BCa bootstrap",
+	exact_test = "exact inference", wald = "asymptotic (Wald) inference", log_rank = "the log-rank test"
+)
+
+# v1.1.0 (owner ruling 2026-12-03): the one place that says which procedures cannot test a nonzero null `delta`.
+# `classes`: per class, procedure -> why; `response_types`: per response type, procedure -> why. Read only by
+# edi_stop_nonzero_delta_unsupported(), which raises edi_unsupported_procedure_error whether or not assertions are on.
+EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED = list(
+	classes = list(
+		InferenceSurvivalLogRank = list(log_rank = "the log-rank test has no shifted-null version"),
+		InferenceSurvivalGehanWilcox = list(wald = "the Gehan-Wilcoxon test has no shifted-null version"),
+		InferenceSurvivalKMDiff = list(log_rank = "the log-rank test has no shifted-null version"),
+		InferenceOrdinalPairedSignTest = list(wald = "the sign test has no shifted-null version")
+	),
+	response_types = list(
+		incidence = list(
+			randomization_test = "a 0/1 response cannot be shifted by delta under a sharp null",
+			randomization_bootstrap = "a 0/1 response cannot be shifted by delta under a sharp null"
+		)
+	)
 )
 
 #' Does the registry declare that a class never supports a procedure?
@@ -461,27 +499,66 @@ edi_unsupported_procedure_entry = function(class_name, procedure) {
 #' @param procedure A capability name, or \code{"bca_bootstrap"}.
 #' @keywords internal
 #' @noRd
-edi_stop_unsupported_procedure = function(self, procedure) {
+edi_stop_unsupported_procedure = function(self, procedure, known_unsupported = FALSE) {
 	cls = class(self)[1L]
 	entry = edi_unsupported_procedure_entry(cls, procedure)
+	# known_unsupported: the caller already established, from the object's own live capability gate (e.g.
+	# supports_bayesian_bootstrap() FALSE), that it does not offer the procedure.
+	if (is.null(entry) && isTRUE(known_unsupported)) entry = list(reason = paste0(procedure, "_not_supported"), why = NULL)
+	if (is.null(entry) && !identical(procedure, "bca_bootstrap")) {
+		# A capability the object does not offer at all (never composed, or removed for its design / response type /
+		# live gate) is refused the same way; the registry's capability set is still the source.
+		caps = tryCatch(get_effective_capabilities(self), error = function(e) NULL)
+		if (is.character(caps) && !(procedure %in% caps)) {
+			entry = list(reason = paste0(procedure, "_not_supported"), why = NULL)
+		}
+	}
 	if (is.null(entry)) {
 		stop(sprintf(paste0("Internal error: %s refused procedure '%s', but the registry ",
-			"(EDI_INFERENCE_EXCLUDED_CAPABILITIES) does not declare it unsupported."), cls, procedure), call. = FALSE)
+			"(EDI_INFERENCE_EXCLUDED_CAPABILITIES, get_effective_capabilities()) offers it."), cls, procedure), call. = FALSE)
 	}
-	private = self$.__enclos_env__$private
-	if (!is.null(private)) private$cached_values$unsupported_procedure_reason = entry$reason
-	label = switch(procedure,
-		jackknife = "the jackknife", randomization_test = "randomization inference",
-		randomization_ci = "the randomization confidence interval", bayesian_bootstrap = "the Bayesian bootstrap",
-		bca_bootstrap = "the BCa bootstrap", gsub("_", " ", procedure))
-	msg = paste0(cls, " does not support ", label,
-		if (!is.null(entry$why)) paste0(": ", entry$why) else "", ". ",
-		EDI_UNSUPPORTED_PROCEDURE_ALTERNATIVES[[procedure]] %||% "",
-		" (unsupported procedure, reason \"", entry$reason, "\")")
+	edi_raise_unsupported_procedure(self, procedure, entry$reason, entry$why)
+}
+
+#' Raise the classed unsupported-procedure error (the condition every static refusal uses)
+#' @keywords internal
+#' @noRd
+edi_raise_unsupported_procedure = function(self, procedure, reason, why = NULL, label = NULL, alternative = NULL) {
+	cls = class(self)[1L]
+	private = tryCatch(self$.__enclos_env__$private, error = function(e) NULL)
+	if (!is.null(private)) private$cached_values$unsupported_procedure_reason = reason
+	label = label %||% (EDI_UNSUPPORTED_PROCEDURE_LABELS[[procedure]] %||% gsub("_", " ", procedure))
+	alternative = alternative %||% (EDI_UNSUPPORTED_PROCEDURE_ALTERNATIVES[[procedure]] %||% "")
+	msg = paste0(cls, " does not support ", label, if (!is.null(why)) paste0(": ", why) else "", ". ", alternative,
+		" (unsupported procedure, reason \"", reason, "\")")
 	stop(structure(
 		class = c("edi_unsupported_procedure_error", "edi_unsupported_procedure", "error", "condition"),
-		list(message = trimws(msg), call = NULL, reason = entry$reason, procedure = procedure, inference_class = cls)
+		list(message = gsub("  +", " ", trimws(msg)), call = NULL, reason = reason, procedure = procedure, inference_class = cls)
 	))
+}
+
+#' Refuse a nonzero null `delta` where the registry says the procedure cannot test one
+#'
+#' Reads EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED (by class lineage, then by response type). Runs whether or not
+#' assertions are on (owner ruling 2026-12-03). Returns invisibly when \code{delta} is 0 or the procedure can test it.
+#' @param exempt TRUE skips the response-type rule (a user-supplied randomization statistic defines its own null).
+#' @keywords internal
+#' @noRd
+edi_stop_nonzero_delta_unsupported = function(self, procedure, delta, exempt = FALSE) {
+	if (!isTRUE(is.numeric(delta) && length(delta) == 1L && !is.na(delta) && delta != 0)) return(invisible(NULL))
+	why = NULL
+	for (cl in class(self)) {
+		why = EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED$classes[[cl]][[procedure]]
+		if (!is.null(why)) break
+	}
+	if (is.null(why) && !isTRUE(exempt)) {
+		rt = tryCatch(self$.__enclos_env__$private$des_obj_priv_int$response_type, error = function(e) NULL)
+		if (is.character(rt) && length(rt) == 1L) why = EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED$response_types[[rt]][[procedure]]
+	}
+	if (is.null(why)) return(invisible(NULL))
+	label = paste0(EDI_UNSUPPORTED_PROCEDURE_LABELS[[procedure]] %||% gsub("_", " ", procedure), " at a nonzero delta")
+	edi_raise_unsupported_procedure(self, procedure, paste0(procedure, "_nonzero_delta_not_supported"), why, label = label,
+		alternative = "Test delta = 0, or use the bootstrap or asymptotic inference for a shifted null.")
 }
 
 # Classes that require a KK matched design (`des_obj$is_a_kk_matching_capable()`)

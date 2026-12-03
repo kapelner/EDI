@@ -315,7 +315,7 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 		#' @return  A 1 - alpha sized frequentist confidence interval
 		compute_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
 			edi_estimate_type_gate(self, private, "other", "compute_rand_confidence_interval")
-			stop("Randomization confidence intervals are not supported for InferenceSurvivalRestrictedMeanDiff due to inconsistent estimator units on the transformed scale (estimates time difference, but randomization test searches for log-time ratio).")
+			edi_stop_unsupported_procedure(self, "randomization_ci")
 		}
 	),
 	private = list(

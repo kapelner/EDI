@@ -110,7 +110,7 @@ test_that("InferenceIncidKKGEE: compute_rand_two_sided_pval() accepts `alternati
 	if (is.null(inf)) skip("InferenceIncidKKGEE cannot be built here")
 	for (alt in c("two.sided", "greater", "less")) {
 		expect_error(inf$compute_rand_two_sided_pval(r = 99, show_progress = FALSE, alternative = alt),
-			"not supported for incidence", info = alt)
+			class = "edi_unsupported_procedure_error", info = alt)
 	}
 	expect_error(inf$compute_rand_two_sided_pval(alternative = "sideways"), "should be one of")
 })

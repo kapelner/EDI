@@ -34,7 +34,7 @@ test_that("R-function custom statistic on incidence: delta = 0 runs, nonzero del
 	expect_true(o$supports_rand_pval_for_incidence())
 	p = incid_pval(o, 0)
 	expect_true(is.finite(p) && p > 0 && p <= 1)
-	expect_error(incid_pval(o, 0.1), "delta nonzero not supported for incidence")
+	expect_error(incid_pval(o, 0.1), class = "edi_unsupported_procedure_error")
 })
 
 test_that("C++ custom statistic on incidence: delta = 0 runs (same p as the R form), nonzero delta errors", {
@@ -47,5 +47,5 @@ test_that("C++ custom statistic on incidence: delta = 0 runs (same p as the R fo
 	expect_true(is.finite(p) && p > 0 && p <= 1)
 	o_r = InferenceRandCustom$new(d, custom_randomization_statistic_function = incid_mdiff_r, verbose = FALSE)
 	expect_equal(p, incid_pval(o_r, 0))
-	expect_error(incid_pval(o, 0.1), "delta nonzero not supported for incidence")
+	expect_error(incid_pval(o, 0.1), class = "edi_unsupported_procedure_error")
 })

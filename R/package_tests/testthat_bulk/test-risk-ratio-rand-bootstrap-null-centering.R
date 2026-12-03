@@ -49,7 +49,7 @@ for (cl in c("InferenceIncidGCompRiskRatio", "InferenceIncidKKGCompRiskRatio")) 
 	test_that(paste(cl, "BRT refuses a nonzero delta on incidence"), {
 		inf = rr_null_fixture(cl)
 		expect_error(inf$compute_rand_bootstrap_two_sided_pval(B = 19, delta = 0.2, show_progress = FALSE),
-			"delta nonzero not supported for incidence")
+			class = "edi_unsupported_procedure_error")
 	})
 }
 

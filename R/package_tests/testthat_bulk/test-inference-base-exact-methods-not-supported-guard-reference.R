@@ -22,7 +22,7 @@ test_that("compute_exact_two_sided_pval_for_treatment_effect(): a non-exact clas
 
 	expect_error(
 		inf$compute_exact_two_sided_pval_for_treatment_effect(),
-		"Exact inference is only supported for exact inference classes\\."
+		class = "edi_unsupported_procedure_error"
 	)
 })
 
@@ -37,6 +37,6 @@ test_that("compute_exact_confidence_interval(): a non-exact class errors with th
 
 	expect_error(
 		inf$compute_exact_confidence_interval(),
-		"Exact inference is only supported for exact inference classes\\."
+		class = "edi_unsupported_procedure_error"
 	)
 })

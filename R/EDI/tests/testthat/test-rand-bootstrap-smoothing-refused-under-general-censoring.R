@@ -40,7 +40,7 @@ test_that("smoothed BRT p-value and CI are refused under left/interval censoring
 			expect_true("percentile" %in% inf$get_supported_rand_bootstrap_pval_types(), info = info)
 			expect_error(
 				inf$compute_rand_bootstrap_two_sided_pval(B = 11, type = "smoothed", show_progress = FALSE),
-				"interval-censored", info = info
+				class = "edi_unsupported_procedure_error", info = info
 			)
 			ci_types = if (is.function(inf$get_supported_rand_bootstrap_ci_types)) inf$get_supported_rand_bootstrap_ci_types() else character()
 			expect_false("smoothed" %in% ci_types, info = info)
@@ -48,7 +48,7 @@ test_that("smoothed BRT p-value and CI are refused under left/interval censoring
 			if (length(ci_types) > 0L && cls != "InferenceSurvivalRestrictedMeanDiff") {
 				expect_error(
 					inf$compute_rand_bootstrap_confidence_interval(B = 11, type = "smoothed", show_progress = FALSE),
-					"interval-censored", info = info
+					class = "edi_unsupported_procedure_error", info = info
 				)
 			}
 		}
@@ -64,7 +64,7 @@ test_that("pre-noised draws cannot sneak smoothing past the guard under general 
 	for (b in seq_along(draws)) draws[[b]][["smooth_noise"]] = rnorm(40L, 0, 0.1)
 	expect_error(
 		inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = 3, rand_bootstrap_draws = draws, show_progress = FALSE),
-		"interval-censored"
+		class = "edi_unsupported_procedure_error"
 	)
 })
 

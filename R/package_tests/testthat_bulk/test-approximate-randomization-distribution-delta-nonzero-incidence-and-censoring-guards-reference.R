@@ -22,7 +22,7 @@ test_that("approximate_randomization_distribution_beta_hat_T(): a nonzero delta 
 
 	expect_error(
 		inf$approximate_randomization_distribution_beta_hat_T(r = 20, delta = 0.3, show_progress = FALSE),
-		"randomization tests with delta nonzero not supported for incidence"
+		class = "edi_unsupported_procedure_error"
 	)
 })
 
@@ -81,7 +81,7 @@ test_that("public incidence randomization p-value rejects a nonzero shift before
 
 	expect_error(
 		inf$compute_rand_two_sided_pval(delta = 0.3, show_progress = FALSE),
-		"randomization tests with delta nonzero not supported for incidence"
+		class = "edi_unsupported_procedure_error"
 	)
 	expect_identical(draw_calls, 0L)
 })

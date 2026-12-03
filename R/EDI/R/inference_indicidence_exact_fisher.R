@@ -154,10 +154,13 @@ ExactFisherIncidenceSource = list(
 					conf.level = conf_level
 				)
 			} else {
-				if (should_run_asserts()) {
-					if (abs(delta_0) > sqrt(.Machine$double.eps)) {
-						stop("Stratified Fisher exact inference only supports delta = 0.")
-					}
+				# Owner ruling 2026-12-03: a refusal, so it runs whether or not assertions are on (with them off, a
+				# nonzero delta used to be ignored silently).
+				if (abs(delta_0) > sqrt(.Machine$double.eps)) {
+					edi_raise_unsupported_procedure(self, "exact_test", "stratified_fisher_nonzero_delta_not_supported",
+						why = "the stratified (Mantel-Haenszel) exact test has no shifted-null version",
+						label = "stratified exact inference at a nonzero delta",
+						alternative = "Test delta = 0, or use an unstratified design.")
 				}
 				stats::mantelhaen.test(
 					fisher_tables$array,

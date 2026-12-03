@@ -271,6 +271,28 @@ public:
     }
 };
 
+// Only bypass the variance screen when the supplied point is already stationary
+// on this exact objective and is away from the flat variance boundaries.
+template <typename Objective>
+inline bool warm_start_at_interior_optimum(
+    Objective& objective, const Eigen::VectorXd& start, const FixedParamSpec& fixed_spec,
+    double tolerance, bool check_newton_decrement = true) {
+    if (!start.allFinite() || std::abs(start[start.size() - 1]) >= 4.5) return false;
+    Eigen::VectorXd gradient(start.size());
+    const double value = objective(start, gradient);
+    const Eigen::VectorXd free_gradient = subset_vector(gradient, fixed_spec.free_idx);
+    if (!std::isfinite(value) || !free_gradient.allFinite()) return false;
+    if (free_gradient.norm() <= tolerance) return true;
+    if (!check_newton_decrement) return false;
+
+    // The logistic and Poisson optimizers can converge by their Newton
+    // decrement rule before meeting the raw gradient threshold.
+    FixedParameterFunctor<Objective> fixed_objective(objective, fixed_spec, start);
+    const Eigen::VectorXd free_start = subset_vector(start, fixed_spec.free_idx);
+    const NewtonDecrementResult decrement = newton_decrement(free_gradient, fixed_objective.hessian(free_start));
+    return decrement.ok && newton_decrement_within_tol(decrement.lambda2, value, tolerance);
+}
+
 template <typename Objective>
 inline LikelihoodFitResult best_multistart_fit(
     Objective& objective, const std::vector<Eigen::VectorXd>& starts, const FixedParamSpec& fixed_spec,

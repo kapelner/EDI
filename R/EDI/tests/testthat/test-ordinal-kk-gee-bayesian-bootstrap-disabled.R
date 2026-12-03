@@ -16,12 +16,10 @@ test_that("ordinal KK GEE does not advertise Bayesian bootstrap", {
 	expect_false(inf$.__enclos_env__$private$supports_bayesian_bootstrap())
 	expect_error(
 		inf$compute_bayesian_bootstrap_confidence_interval(B = 5L, show_progress = FALSE),
-		"does not support Bayesian bootstrap",
-		fixed = TRUE
+		class = "edi_unsupported_procedure_error"
 	)
 	expect_error(
 		inf$compute_bayesian_bootstrap_two_sided_pval(B = 5L, show_progress = FALSE),
-		"does not support Bayesian bootstrap",
-		fixed = TRUE
+		class = "edi_unsupported_procedure_error"
 	)
 })

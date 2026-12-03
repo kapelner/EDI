@@ -448,8 +448,14 @@ OrdinalStereotypeLikelihoodSource = list(
 							information_free = reduced$information
 						}
 					}
-					is_positive_definite = !is.null(tryCatch(chol(information_free), error = function(e) NULL))
-					reciprocal_condition = tryCatch(rcond(information_free), error = function(e) NA_real_)
+					# Conditioning should measure dependence between directions, not their units.
+					information_diagonal = diag(information_free)
+					if (any(information_diagonal <= 0)) return(FALSE)
+					information_scale = sqrt(information_diagonal)
+					information_cor = t(information_free / information_scale) / information_scale
+					if (any(!is.finite(information_cor))) return(FALSE)
+					is_positive_definite = !is.null(tryCatch(chol(information_cor), error = function(e) NULL))
+					reciprocal_condition = tryCatch(rcond(information_cor), error = function(e) NA_real_)
 					if (!is_positive_definite || !is.finite(reciprocal_condition) || reciprocal_condition <= sqrt(.Machine$double.eps)) {
 						return(FALSE)
 					}

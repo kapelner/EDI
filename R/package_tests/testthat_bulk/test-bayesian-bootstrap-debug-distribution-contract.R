@@ -149,11 +149,11 @@ test_that("supports_bayesian_bootstrap() = FALSE stops before any draw is genera
 	expect_false(obj$.__enclos_env__$private$supports_bayesian_bootstrap())
 	expect_error(
 		obj$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 3L, show_progress = FALSE),
-		"does not support Bayesian bootstrap"
+		class = "edi_unsupported_procedure_error"
 	)
 	expect_error(
 		obj$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 3L, show_progress = FALSE, debug = TRUE),
-		"does not support Bayesian bootstrap"
+		class = "edi_unsupported_procedure_error"
 	)
 })
 

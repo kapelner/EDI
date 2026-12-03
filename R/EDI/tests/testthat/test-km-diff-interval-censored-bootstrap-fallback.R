@@ -95,7 +95,7 @@ test_that("KMDiff results without a usable interval-censored method warn or stop
 		InferenceSurvivalKMDiff$new(des)$compute_bayesian_bootstrap_confidence_interval(B = 21, show_progress = FALSE),
 		"Bayesian bootstrap is not supported"
 	)
-	expect_error(inf$compute_rand_confidence_interval(), "not supported")
+	expect_error(inf$compute_rand_confidence_interval(), class = "edi_unsupported_procedure_error")
 })
 
 test_that("KMDiff Bayesian bootstrap is still available on right-censored data", {

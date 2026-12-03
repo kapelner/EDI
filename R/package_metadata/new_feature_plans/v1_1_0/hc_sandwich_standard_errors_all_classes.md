@@ -501,10 +501,17 @@ before, or together with, the tier TODO that uses it; each ships a golden test o
 `numDeriv::jacobian` of the per-unit log-likelihood (or `sandwich::estfun` on the reference fit) and of `colSums(scores)`
 against the existing total `get_*_score_cpp`, to 1e-8.
 
-- [ ] TODO-13 (engine written 2026-12-03, not yet compiled into the package: `R/EDI/src/robust_sandwich_engine.{h,cpp}`,
-  `tests/testthat/test-robust-sandwich-engine-parity.R`; all parity cells within 1e-14 under `sourceCpp`; remaining:
-  the owner's rebuild, then rewire the OLS / Lin / RiskDiff / RobustPoisson / ModifiedPoisson callers, delete the R
-  helpers, fold the three single-type C++ sandwiches onto the engine. Extended 2026-12-03 per the owner's rulings:
+- [ ] TODO-13 (engine written 2026-12-03 in `R/EDI/src/robust_sandwich_engine.{h,cpp}`, compiled into the owner's
+  rebuild 2026-12-03; `tests/testthat/test-robust-sandwich-engine-parity.R` passes against the installed package, 169
+  expectations. Done 2026-12-03: the OLS / Lin CR2 callers use `cluster_robust_cr2_variance_cpp()` and the RiskDiff /
+  RobustPoisson / ModifiedPoisson callers use `robust_sandwich_variance_from_xtwx_cpp()`; the R helpers in
+  `helper_robust_sandwich.R` are deleted (the `RobustSandwichSource` component now wraps the C++ ports); the ports test
+  now checks them against clubSandwich CR2 + Satterthwaite df and `sandwich::vcovHC(HC0)` (before the deletion they
+  matched the R helpers to 1e-10); the RiskDiff golden, ModifiedPoisson, RobustPoisson, reproducibility-digest and
+  registry/component tests pass. Remaining: fold the three single-type C++ sandwiches onto the engine (needs a targeted
+  compile; golden test first, since `ols_hc2_post_fit_cpp` clamps 1 − h at eps where the engine returns NA), and add
+  the file to `python/cmake/edi_core_sources.cmake` only when a Python binding for it is written (that list holds
+  bound files only). Extended 2026-12-03 per the owner's rulings:
   CR0a / CR0b, CR2a / CR2b (DECISION-v1.1.0-TODO-294a), `bell_mccaffrey` / `imbens_kolesar` df (294b), zero-contribution rule for an all-zero
   block (294c); all done 2026-12-03 under `sourceCpp`, 169 expectations pass, parity ≤ 1e-12 except Poisson GLM
   CR2b / CR3 vs clubSandwich at ~1e-8 (clubSandwich mixes the last-IRLS-step bread with final-fit weights; test

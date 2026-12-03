@@ -71,6 +71,27 @@ test_that("invalid observed statistic / SE or no usable draws give NA", {
 	expect_true(is.na(p(1, rep(NA_real_, 5), rep(1, 5), 0, 1)))
 })
 
+test_that("unstudentized OLS warns for a large fitted model, but studentized OLS does not", {
+	set.seed(179L)
+	n <- 60L
+	X <- as.data.frame(matrix(rnorm(n * 7L), ncol = 7L))
+	des <- DesignFixediBCRD$new(n = n, response_type = "continuous", verbose = FALSE)
+	des$add_all_subjects_to_experiment(X)
+	des$assign_w_to_all_subjects()
+	des$add_all_subject_responses(rnorm(n) + X[[1L]])
+	full <- InferenceContinOLS$new(des, model_formula = ~ ., verbose = FALSE)
+	reduced <- InferenceContinOLS$new(des, model_formula = ~ 1, verbose = FALSE)
+	draws <- full$.__enclos_env__$private$generate_rand_bootstrap_draws(29L, materialize_w = TRUE)
+	pval <- function(inf, type) inf$compute_rand_bootstrap_two_sided_pval(
+		B = 29L, type = type, rand_bootstrap_draws = draws, show_progress = FALSE
+	)
+	expect_warning(first <- pval(full, "percentile"), class = "edi_rand_bootstrap_high_dimension_warning")
+	expect_warning(second <- pval(full, "percentile"), NA)
+	expect_identical(first, second)
+	expect_warning(pval(reduced, "percentile"), NA)
+	expect_warning(pval(InferenceContinOLS$new(des, model_formula = ~ ., verbose = FALSE), "studentized"), NA)
+})
+
 test_that("one null draw returns the Welch mean difference and SE of the resampled, shifted data", {
 	f <- fx()
 	set.seed(8)

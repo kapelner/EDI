@@ -105,8 +105,7 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 		#'   \code{prop_iterations_with_warnings}, and
 		#'   \code{prop_illegal_values}.
 		approximate_bayesian_bootstrap_distribution_beta_hat_T = function(B = 501, show_progress = TRUE, debug = FALSE, weighting_unit_type = NULL){
-			if (!isTRUE(private$supports_bayesian_bootstrap()))
-				stop(class(self)[1], " does not support Bayesian bootstrap (supports_bayesian_bootstrap() = FALSE).")
+			if (!isTRUE(private$supports_bayesian_bootstrap())) edi_stop_unsupported_procedure(self, "bayesian_bootstrap", known_unsupported = TRUE)
 			edi_stop_if_bayesian_bootstrap_under_general_censoring(self, private)
 			# v1.0.6-TODO-131: restore the caller's operation (not NULL) so a nested call keeps an outer one.
 			prev_resampling_operation = private$active_resampling_operation
@@ -349,8 +348,7 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 		#'   replicates remain or the estimate is non-finite.
 		compute_bayesian_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95){
 			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_two_sided_pval")
-			if (!isTRUE(private$supports_bayesian_bootstrap()))
-				stop(class(self)[1], " does not support Bayesian bootstrap (supports_bayesian_bootstrap() = FALSE).")
+			if (!isTRUE(private$supports_bayesian_bootstrap())) edi_stop_unsupported_procedure(self, "bayesian_bootstrap", known_unsupported = TRUE)
 			edi_stop_if_bayesian_bootstrap_under_general_censoring(self, private)
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
@@ -544,8 +542,7 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 		#'   usable replicates remain.
 		compute_bayesian_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL){
 			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_confidence_interval")
-			if (!isTRUE(private$supports_bayesian_bootstrap()))
-				stop(class(self)[1], " does not support Bayesian bootstrap (supports_bayesian_bootstrap() = FALSE).")
+			if (!isTRUE(private$supports_bayesian_bootstrap())) edi_stop_unsupported_procedure(self, "bayesian_bootstrap", known_unsupported = TRUE)
 			edi_stop_if_bayesian_bootstrap_under_general_censoring(self, private)
 			if (should_run_asserts()) {
 				assert_open_unit_interval(alpha)

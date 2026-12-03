@@ -147,7 +147,7 @@ test_that("KK compound classes without a weighted refit refuse the Bayesian boot
 		inf = get(nm)$new(des, verbose = FALSE)
 		expect_false(inf$.__enclos_env__$private$supports_bayesian_bootstrap(), info = nm)
 		expect_error(inf$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 5, show_progress = FALSE),
-			"does not support Bayesian bootstrap", info = nm)
+			class = "edi_unsupported_procedure_error", info = nm)
 		# A direct call of the weighted hook no longer returns a raw mean difference.
 		p = inf$.__enclos_env__$private
 		draw = p$bayesian_bootstrap_sample_weight_draws(B = 1L, weighting_unit_type = NULL)[[1L]]

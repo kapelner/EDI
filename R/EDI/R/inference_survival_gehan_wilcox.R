@@ -207,10 +207,9 @@ InferenceSurvivalGehanWilcox = define_inference_class(
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-				if (delta != 0){
-					stop("Testing non-zero delta is not yet implemented for InferenceSurvivalGehanWilcox.")
-				}
 			}
+			# Owner ruling 2026-12-03: refused through the registry, whether or not assertions are on.
+			edi_stop_nonzero_delta_unsupported(self, "wald", delta)
 			private$compute_shared()
 			if (isTRUE(private$has_general_censoring)) {
 				pv = private$cached_values$icen_pval
@@ -239,7 +238,7 @@ InferenceSurvivalGehanWilcox = define_inference_class(
 		#'   supported for this class.
 		compute_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
 			edi_estimate_type_gate(self, private, "other", "compute_rand_confidence_interval")
-			stop("Randomization confidence intervals are not supported for InferenceSurvivalGehanWilcox due to inconsistent estimator units on the Peto-Prentice score scale.")
+			edi_stop_unsupported_procedure(self, "randomization_ci")
 		}
 	),
 	private = list(

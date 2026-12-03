@@ -77,7 +77,7 @@ test_that("blocked designs: one table per stratum, combined by the exact Mantel-
 	ref <- mantelhaen.test(arr, exact = TRUE)
 	expect_equal(f$inf$compute_estimate(), log(unname(ref$estimate)), tolerance = 1e-6)
 	expect_equal(f$inf$compute_exact_two_sided_pval_for_treatment_effect(0), ref$p.value, tolerance = 1e-8)
-	expect_error(f$inf$compute_exact_two_sided_pval_for_treatment_effect(0.5), "only supports delta = 0")
+	expect_error(f$inf$compute_exact_two_sided_pval_for_treatment_effect(0.5), class = "edi_unsupported_procedure_error")
 	expect_equal(f$p$get_exact_fisher_strata_key(data.frame(g = "a", h = NA), c("g", "h")), "a|NA")
 	expect_equal(f$p$get_exact_fisher_strata_key(data.frame(g = "a", h = 3L), c("g", "h")), "a|3")
 })

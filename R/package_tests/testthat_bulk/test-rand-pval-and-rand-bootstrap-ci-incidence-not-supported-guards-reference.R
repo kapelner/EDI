@@ -30,7 +30,7 @@ test_that("compute_rand_two_sided_pval(): a non-Zhang-eligible incidence design 
 	expect_false(inf$supports_rand_pval_for_incidence())
 	expect_error(
 		inf$compute_rand_two_sided_pval(r = 50, show_progress = FALSE),
-		"Randomization tests are not supported for incidence\\. Use Zhang method\\."
+		class = "edi_unsupported_procedure_error"
 	)
 })
 
@@ -59,7 +59,7 @@ test_that("compute_rand_bootstrap_confidence_interval(): ANY incidence-response 
 
 	expect_error(
 		inf$compute_rand_bootstrap_confidence_interval(B = 50, show_progress = FALSE),
-		"Bootstrap randomization confidence intervals are not supported for incidence\\."
+		class = "edi_unsupported_procedure_error"
 	)
 
 	set.seed(4)
@@ -73,7 +73,7 @@ test_that("compute_rand_bootstrap_confidence_interval(): ANY incidence-response 
 	inf2 <- InferenceIncidRiskDiff$new(des2, verbose = FALSE)
 	expect_error(
 		inf2$compute_rand_bootstrap_confidence_interval(B = 50, show_progress = FALSE),
-		"Bootstrap randomization confidence intervals are not supported for incidence\\."
+		class = "edi_unsupported_procedure_error"
 	)
 	des3 <- DesignSeqOneByOneUrn$new(n = n, response_type = "incidence", verbose = FALSE)
 	for (i in seq_len(n)) des3$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))

@@ -39,6 +39,7 @@ Last updated 2026-12-03.
 | [DECISION-v1.1.0-TODO-262](#DECISION-v1.1.0-TODO-262) | [v1.1.0-TODO-262](release_v1_1_0.md) | `InferenceSurvivalKKStratCoxPHOneLik` gradient test 0.12 at n = 50 `~.` (confirmed, not a bug): accept as small-sample with an accepted row, or document / restrict the test? |
 | [DECISION-v1.1.0-TODO-218](#DECISION-v1.1.0-TODO-218) | [v1.1.0-TODO-218](release_v1_1_0.md) | Should the stratified delete-1 jackknife replace leave-one-stratum-out for every `"block"` unit? |
 | [DECISION-v1.1.0-TODO-174b](#DECISION-v1.1.0-TODO-174b) | [v1.1.0-TODO-174](release_v1_1_0.md) | ZIP `~1`: make the robust score / LR / gradient its default too (reopens DECISION-v1.1.0-TODO-216)? |
+| [DECISION-v1.1.0-TODO-5h](#DECISION-v1.1.0-TODO-5h) | [v1.1.0-TODO-5](release_v1_1_0.md), [v1.1.0-TODO-298](release_v1_1_0.md) | Public API for the default and specific procedures: keep the split (stored switches drive the default methods; named methods ignore them), add per-call `testing_type` / `estimate_type` arguments defaulting to the stored state (emmeans pattern) with the named methods as wrappers, or that plus deprecating the named asymptotic methods? |
 | [DECISION-v1.1.0-TODO-5g](#DECISION-v1.1.0-TODO-5g) | [v1.1.0-TODO-5](release_v1_1_0.md) | Under a non-raw `estimate_type`, keep refusing the procedures that do not read the type yet (Bayesian / m-out-of-n / studentized / BCa bootstraps, subsampling, bootstrap randomization test, jackknife-Wald, exact, parametric-bootstrap CI / p-value, class-specific bootstrap / randomization overrides), or extend each? |
 | [DECISION-v1.1.0-TODO-5f](#DECISION-v1.1.0-TODO-5f) | [v1.1.0-TODO-5](release_v1_1_0.md) | Wald under a non-raw `estimate_type` (no corrected SE yet): refuse (as built), allow centred on the corrected estimate with the raw SE and a warning, or allow with a resampling SE? |
 | [DECISION-v1.1.0-TODO-5e](#DECISION-v1.1.0-TODO-5e) | [v1.1.0-TODO-5](release_v1_1_0.md) | `"jackknife_bc"` / `"param_bootstrap"` on the bootstrap and randomization paths nest resampling (about B x n and B x B fits): refuse (as built), warn and allow, or allow under a fit budget? |
@@ -52,6 +53,10 @@ Last updated 2026-12-03.
 | [DECISION-v1.0.7-TODO-22](#DECISION-v1.0.7-TODO-22) | [v1.0.7-TODO-22](release_v1_0_7.md#todo-22) | KK risk-difference IVWC Wald test oversized at n = 50 on all KK designs: adjust the component variances, or accept the rows? |
 | [DECISION-v1.0.7-TODO-21](#DECISION-v1.0.7-TODO-21) | [v1.0.7-TODO-21](release_v1_0_7.md#todo-21) | Calibration fixes confirmed on fresh seeds by targeted runs (v1.0.7-TODO-21 / 23 / 169 / 220): prune v1.0.7-TODO-21's 4 accepted rows and tick the TODOs now, or wait for the next campaign? |
 | [DECISION-v1.0.7-TODO-13](#DECISION-v1.0.7-TODO-13) | [v1.0.7-TODO-13](release_v1_0_7.md#todo-13) | ZIP / ZINB tests oversized at n = 50 from zero-part separation and theta-at-cap fits: accept the rows as small-sample (move to v1.1.0), or refuse tests on those fits? |
+| [DECISION-v1.0.7-TODO-11b](#DECISION-v1.0.7-TODO-11b) | [v1.0.7-TODO-11](release_v1_0_7.md#todo-11) | Where should the R dataset download and build scripts live after moving the catalogs? |
+| [DECISION-v1.0.7-TODO-11a](#DECISION-v1.0.7-TODO-11a) | [v1.0.7-TODO-11](release_v1_0_7.md#todo-11) | Rename `R/package_tests/` to `R/dev_tests/` or `R/extended_tests/`, or keep its name? |
+| [DECISION-v1.0.7-TODO-7b](#DECISION-v1.0.7-TODO-7b) | [v1.0.7-TODO-7](release_v1_0_7.md#todo-7) | Identity-binomial Wald at a boundary MLE: keep the warning and result, or return NA? |
+| [DECISION-v1.0.7-TODO-7a](#DECISION-v1.0.7-TODO-7a) | [v1.0.7-TODO-7](release_v1_0_7.md#todo-7) | Log-binomial boundary MLE: may a failed LR interval still fall back to the Wald interval? |
 | [DECISION-v1.0.6-TODO-409a](#DECISION-v1.0.6-TODO-409a) | [v1.0.6-TODO-227](release_v1_0_6.md#todo-227) | Calibration planner: keep halving a dead unit's shards below 4 replicates, or rely on the 180-minute timeout alone? |
 | [DECISION-v1.0.6-TODO-409b](#DECISION-v1.0.6-TODO-409b) | [v1.0.6-TODO-227](release_v1_0_6.md#todo-227) | Calibration planner: after three dead 1-replicate shards, abandon the whole unit or only those replicates? |
 | [DECISION-v1.0.6-TODO-403](#DECISION-v1.0.6-TODO-403) | [v1.0.7-TODO-100](release_v1_0_7.md#todo-100) | Objects saved under another EDI version keep their old method code: document only, warn on load, or rebind methods? |
@@ -524,6 +529,37 @@ Last updated 2026-12-03.
 - **Recommendation (agent, 2026-11-25):** (a), for consistency with HurdlePoisson, after checking the n = 50 `~.` NAs.
 - **Raised:** 2026-11-26, split from DECISION-v1.1.0-TODO-174 at the owner's request.
 
+<a id="DECISION-v1.1.0-TODO-5h"></a>
+### DECISION-v1.1.0-TODO-5h: Public API for default and specific procedures: keep the split, add per-call arguments that default to the stored state, or also deprecate the named methods?
+
+- **TODO:** [v1.1.0-TODO-5](release_v1_1_0.md) (the `estimate_type` switch, [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a)
+  (a′)) and [v1.1.0-TODO-298](release_v1_1_0.md) part 2 (`get_summary()`'s treatment row following the switches).
+- **Context:** estimation, p-values and CIs each have a default method driven by stored state and a family of
+  specific methods. `testing_type` (`set_testing_type()`, values wald, score, gradient, lik_ratio and the Bartlett
+  variants) picks what `compute_asymp_two_sided_pval()` / `compute_asymp_confidence_interval()` run; the named methods
+  (`compute_score_two_sided_pval()`, `compute_lik_ratio_*`, …) ignore it. `estimate_type` (raw, param_bootstrap,
+  jackknife_bc) drives `compute_estimate()` and the bootstrap / randomization statistic; LR / score / gradient stay raw.
+  The resampling families take their own per-call `type` arguments (bootstrap CI percentile / basic / studentized / BCa
+  / …, randomization NULL or "Zhang", subsampling, jackknife `unit`, …). So a user meets three mechanisms: stored
+  switches, per-call `type`, and method names. Packages with many options (emmeans `update()` / `emm_options()` with
+  per-call overrides, sandwich `vcovHC(type=)`, boot `boot.ci(type=)`) mostly use stored defaults that any call can
+  override by argument.
+- **Options:**
+  - (a) **Keep the split as is.** Stored switches drive the default methods; named methods are the explicit route.
+    `get_summary()` (v1.1.0-TODO-298 part 2) reads the stored switches. No API change.
+  - (b) **Emmeans pattern.** Add optional `testing_type`, `estimate_type` (and, where it applies,
+    `information_preference`) arguments to `compute_estimate()`, `compute_asymp_two_sided_pval()`,
+    `compute_asymp_confidence_interval()` and `get_summary()`, each defaulting to the stored value; a per-call value
+    does not change the state. The named methods stay as thin wrappers. Every typed estimate / test cache key already
+    carries the type, so caching is unaffected.
+  - (c) **(b) plus deprecation** of the named asymptotic methods (score / gradient / LR / Bartlett) over a release,
+    leaving one entry point per quantity.
+- **Consequences:** (b) touches every class's default-method signatures (the Rd and the contracts lists follow); the
+  per-call value must be validated against the same registry lookup the constructor and setters use. (c) breaks user
+  code after the deprecation window and shrinks the Rd.
+- **Recommendation (Claude, 2026-12-03):** (b); (c) only if the named methods turn out to be little used.
+- **Raised:** 2026-12-03, by Claude, in the API-organization discussion with the owner; filed at the owner's request.
+
 <a id="DECISION-v1.1.0-TODO-5g"></a>
 ### DECISION-v1.1.0-TODO-5g: Under a non-raw `estimate_type`, keep refusing the procedures that do not read the type yet, or extend each?
 
@@ -938,6 +974,47 @@ Last updated 2026-12-03.
 - **Recommendation (agent, 2026-12-02):** (a), with (c) as the v1.1.0 item, and a separate small v1.1.0 look at the
   ZINB score excess (evidence (ii)).
 - **Raised:** 2026-12-02, by the agent investigating v1.0.7-TODO-13.
+
+<a id="DECISION-v1.0.7-TODO-11b"></a>
+### DECISION-v1.0.7-TODO-11b: Where should the R dataset download and build scripts live?
+
+- **TODO:** [v1.0.7-TODO-11](release_v1_0_7.md#todo-11).
+- **Options:** (a) Move the R scripts to `R/metadata/` and update their catalog paths. (b) Keep
+  them beside the catalogs in root `metadata/` so the inputs and update scripts are colocated.
+- **Raised:** In the layout plan, recorded here 2026-12-03.
+
+<a id="DECISION-v1.0.7-TODO-11a"></a>
+### DECISION-v1.0.7-TODO-11a: What should the extended R test directory be called?
+
+- **TODO:** [v1.0.7-TODO-11](release_v1_0_7.md#todo-11).
+- **Options:** (a) `R/dev_tests/`. (b) `R/extended_tests/`. (c) Keep `R/package_tests/`.
+  The directory holds 1,706 tracked files at the December 3 checkout. Retaining the name
+  keeps references to that directory valid during the metadata move.
+- **Raised:** In the layout plan, recorded here 2026-12-03.
+
+<a id="DECISION-v1.0.7-TODO-7b"></a>
+### DECISION-v1.0.7-TODO-7b: Should identity-binomial Wald inference return NA at a boundary MLE?
+
+- **TODO:** [v1.0.7-TODO-7](release_v1_0_7.md#todo-7), part (c).
+- **Evidence:** In a five-covariate Bernoulli null study, using the existing boundary warning margin
+  at either probability endpoint, adjusted Wald rejected in 49/358 boundary fits at n = 50
+  (13.7%, exact 95% interval 10.3–17.7%) and 23/321 at n = 200 (7.2%, 4.6–10.6%).
+  Interior rates were 3/42 and 2/79. The unadjusted sample had no boundary fits.
+- **Options:** (a) Keep the boundary warning and Wald result, documenting the size limitation.
+  (b) Withhold the adjusted Wald result at either boundary, with a reason and guidance to try a
+  supported alternative. Set the unadjusted exact-zero or exact-one arm rule separately.
+- **Raised:** 2026-12-03, after the first focused identity-binomial study for this TODO.
+
+<a id="DECISION-v1.0.7-TODO-7a"></a>
+### DECISION-v1.0.7-TODO-7a: May a failed log-binomial LR interval fall back to Wald at a boundary MLE?
+
+- **TODO:** [v1.0.7-TODO-7](release_v1_0_7.md#todo-7), part (b).
+- **Context:** The public Wald methods refuse inference at a boundary MLE. LR inversion uses the internal
+  Wald interval for its search seeds and can return that same interval with a fallback warning if inversion
+  fails. In the null study, this happened in 64/321 boundary fits at n = 50 and 3/270 at n = 200.
+- **Options:** (a) Keep the current, warned fallback. (b) Keep Wald seeds for the search, but withhold an LR
+  interval that could only be returned as a Wald fallback on a boundary fit.
+- **Raised:** 2026-12-03, after confirming both behaviors on the installed build.
 
 ## v1.0.6
 

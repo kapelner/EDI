@@ -364,10 +364,9 @@ InferenceSurvivalKMDiff = define_inference_class(
 		compute_asymp_log_rank_two_sided_pval_for_treatment_effect = function(delta = 0){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-				if (delta != 0){
-					stop("Log-rank p-value for non-zero delta is not yet implemented.")
-				}
 			}
+			# Owner ruling 2026-12-03: refused through the registry, whether or not assertions are on.
+			edi_stop_nonzero_delta_unsupported(self, "log_rank", delta)
 			if (isTRUE(private$has_general_censoring)) {
 				stop(
 					"The log-rank p-value convenience method is not supported for left-/interval-censored ",
@@ -392,7 +391,7 @@ InferenceSurvivalKMDiff = define_inference_class(
 		#' @return  A 1 - alpha sized frequentist confidence interval
 		compute_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
 			edi_estimate_type_gate(self, private, "other", "compute_rand_confidence_interval")
-			stop("Randomization confidence intervals are not supported for InferenceSurvivalKMDiff due to inconsistent estimator units on the transformed scale.")
+			edi_stop_unsupported_procedure(self, "randomization_ci")
 		},
 		#' @description Jackknife-Wald confidence interval; see
 		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}. The jackknife is
