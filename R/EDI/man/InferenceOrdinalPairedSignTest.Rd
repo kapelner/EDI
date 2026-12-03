@@ -414,7 +414,7 @@ targets \code{1 - alpha} coverage.}
   }
   \subsection{Returns}{
     A numeric scalar two-sided p-value in \eqn{[0, 1]} for \eqn{H_0: \theta = 0.5}, or \code{NA_real_} when the test cannot be computed.
-  A non-zero \code{delta} raises an error when assertions are on.
+  A non-zero \code{delta} raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 

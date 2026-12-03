@@ -340,16 +340,14 @@ interval is 1 - \code{alpha}. The default is 0.05.}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{delta}}{The null difference to test against. For any treatment
-effect at all this is set to zero (the default); non-zero values are
-not yet supported.}
+effect at all this is set to zero (the default); any finite value is tested
+(v1.1.0-TODO-291).}
     }
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
     A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null hypothesis that the
-  treatment effect is zero, or \code{NA_real_} when it cannot be computed. A nonzero
-  \code{delta} is not implemented: it raises an error when assertions are enabled and
-  otherwise returns \code{NA_real_}.
+  treatment effect equals \code{delta}, or \code{NA_real_} when it cannot be computed.
   }
 }
 

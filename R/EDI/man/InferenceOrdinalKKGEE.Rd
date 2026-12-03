@@ -117,8 +117,6 @@ Touloumis, A. (2015). "R Package multgee: A Generalized
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
@@ -167,6 +165,8 @@ Touloumis, A. (2015). "R Package multgee: A Generalized
 </details>
 <details><summary>+ inherited public methods from InferenceCountPoissonKKGEE</summary>
 <ul>
+  <li><a href='../../EDI/html/InferenceCountPoissonKKGEE.html#method-InferenceCountPoissonKKGEE-compute_asymp_confidence_interval'><code>InferenceCountPoissonKKGEE$compute_asymp_confidence_interval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceCountPoissonKKGEE.html#method-InferenceCountPoissonKKGEE-compute_asymp_two_sided_pval'><code>InferenceCountPoissonKKGEE$compute_asymp_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceCountPoissonKKGEE.html#method-InferenceCountPoissonKKGEE-compute_rand_two_sided_pval'><code>InferenceCountPoissonKKGEE$compute_rand_two_sided_pval()</code></a></li>
 </ul>
 </details>

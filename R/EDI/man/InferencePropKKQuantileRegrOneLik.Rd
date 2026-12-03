@@ -105,8 +105,6 @@ Koenker, R. (2005). \emph{Quantile Regression}. Cambridge
 <ul>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
@@ -160,6 +158,8 @@ Koenker, R. (2005). \emph{Quantile Regression}. Cambridge
 </details>
 <details><summary>+ inherited public methods from InferenceContinKKQuantileRegrOneLik</summary>
 <ul>
+  <li><a href='../../EDI/html/InferenceContinKKQuantileRegrOneLik.html#method-InferenceContinKKQuantileRegrOneLik-compute_asymp_confidence_interval'><code>InferenceContinKKQuantileRegrOneLik$compute_asymp_confidence_interval()</code></a></li>
+  <li><a href='../../EDI/html/InferenceContinKKQuantileRegrOneLik.html#method-InferenceContinKKQuantileRegrOneLik-compute_asymp_two_sided_pval'><code>InferenceContinKKQuantileRegrOneLik$compute_asymp_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/InferenceContinKKQuantileRegrOneLik.html#method-InferenceContinKKQuantileRegrOneLik-compute_estimate_with_bootstrap_weights'><code>InferenceContinKKQuantileRegrOneLik$compute_estimate_with_bootstrap_weights()</code></a></li>
 </ul>
 </details>
