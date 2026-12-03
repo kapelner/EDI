@@ -97,13 +97,15 @@ InferenceOrdinalKKCondAdjCatLogitRegr = define_inference_class(
 		#' @param smart_cold_start_default Whether to use smart cold start values by default.
 		#' @param harden Whether to apply robustness measures.
 		#' @template return-new
-		initialize = function(des_obj, verbose = FALSE, harden = TRUE, model_formula = NULL, smart_cold_start_default = NULL){
+		initialize = function(des_obj, verbose = FALSE, harden = TRUE, model_formula = NULL, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			# No per-class assertResponseType() here: the root
 			# Inference$initialize() enforces the registry's response_types
 			# metadata for every class uniformly (2026-08-21 -- this class was
 			# one of four the discovery-vs-constructibility audit caught with
 			# the per-class assert missing, which motivated the root-level gate).
-			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			private$init_kk_passthrough(des_obj)
 		},
 		#' @description Fits the conditional adjacent-category logit model via
@@ -116,6 +118,8 @@ InferenceOrdinalKKCondAdjCatLogitRegr = define_inference_class(
 		#' @return The shared adjacent-category log-odds-ratio \eqn{\hat\beta_T}, a numeric scalar, or \code{NA_real_} when it cannot be estimated
 		#'   (fewer than two response categories, or no usable conditional-logit fit). The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -163,6 +167,7 @@ InferenceOrdinalKKCondAdjCatLogitRegr = define_inference_class(
 		#'   \code{1 - alpha} coverage.
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			private$shared()
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
 		},
@@ -172,6 +177,7 @@ InferenceOrdinalKKCondAdjCatLogitRegr = define_inference_class(
 		#' @param delta Null hypothesis treatment effect.
 		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			private$shared()
 			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}

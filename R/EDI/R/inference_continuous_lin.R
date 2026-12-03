@@ -103,12 +103,14 @@ InferenceContinLin = define_inference_class(
 		#' @param harden Flag for consistent API.
 		#' @param smart_cold_start_default Flag for consistent API.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, harden = TRUE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, harden = TRUE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "continuous")
 				assertFormula(model_formula, null.ok = TRUE)
 			}
-			super$initialize(des_obj = des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj = des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -124,6 +126,8 @@ InferenceContinLin = define_inference_class(
 		#'   resampling paths.
 		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			est = private$cached_values$beta_hat_T
 			# v1.0.7-TODO-181: say why instead of a silent NA (warns on every call, silent in resampling).
@@ -161,8 +165,9 @@ InferenceContinLin = define_inference_class(
 		#'   1 - \code{alpha}. The default is 0.05.
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			private$shared()
 			# v1.0.7-TODO-181: an unavailable estimate or HC2 standard error is NA with a warning
@@ -183,6 +188,7 @@ InferenceContinLin = define_inference_class(
 		#' @param delta The null treatment effect. Defaults to 0.
 		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}
@@ -354,7 +360,7 @@ InferenceContinLin = define_inference_class(
 			# cluster-randomized designs (replaces subject-level HC2).
 			cluster_ids = design_cluster_ids_for_inference(private$des_obj, private$des_obj_priv_int, nrow(X_fit))
 			if (!is.null(cluster_ids)) {
-				cr = cluster_robust_cr2_variance(X_fit, private$y, coef_hat, cluster_ids, j_treat)
+				cr = cluster_robust_cr2_variance_cpp(X_fit, private$y, coef_hat, cluster_ids, j_treat)
 				if (!is.null(cr)) {
 					private$cached_values$s_beta_hat_T = sqrt(cr$ssq)
 					private$cached_values$df = cr$df

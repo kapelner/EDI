@@ -104,12 +104,14 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 		#' @param smart_cold_start_default Logical. Whether to use smart starting values for the optimizer.
 		#' @param optimization_alg Character. Optimization algorithm (default "lbfgs").
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, max_abs_reasonable_coef = 50, max_abs_reasonable_treatment_coef = 10, max_abs_reasonable_se = 10, max_abs_log_sigma = 8, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
+		initialize = function(des_obj, model_formula = NULL, max_abs_reasonable_coef = 50, max_abs_reasonable_treatment_coef = 10, max_abs_reasonable_se = 10, max_abs_log_sigma = 8, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), c("incidence", "proportion"))
 			}
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE, default = "lbfgs")
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			if (should_run_asserts()) checkmate::assertNumber(max_abs_reasonable_treatment_coef, lower = 0, finite = TRUE)
 			private$max_abs_reasonable_coef = max_abs_reasonable_coef
 			private$max_abs_reasonable_treatment_coef = max_abs_reasonable_treatment_coef
@@ -125,6 +127,8 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 		#' @param estimate_only Logical. If TRUE, skip variance component calculations.
 		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -208,6 +212,7 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 		#' @param alpha Numeric. Significance level (default 0.05).
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			# TODO-121: dispatch on the testing type (was: always Wald).
 			switch(
 				private$testing_type,
@@ -228,6 +233,7 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 		#' @param delta Numeric. Null treatment effect value (default 0).
 		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			# TODO-121: dispatch on the testing type (was: always Wald).
 			switch(
 				private$testing_type,
@@ -528,7 +534,7 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 			Z_disc = dat$X_disc[kd, , drop = FALSE]
 			if (use_res) {
 				Z_res = cbind(1, dat$w_res[kr], dat$X_res[kr, , drop = FALSE])
-				Z = rbind(cbind(0, Z_disc), Z_res)
+				Z = rbind(cbind(rep(0, nrow(Z_disc)), Z_disc), Z_res)
 				colnames(Z) = c("(Intercept)", colnames(dat$X_disc))
 				y = c(dat$y_disc[kd], dat$y_res[kr])
 				wt = c(w_disc[kd], w_res[kr])

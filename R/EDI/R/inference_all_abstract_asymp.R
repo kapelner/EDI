@@ -18,8 +18,9 @@ InferenceAsymp = R6::R6Class("InferenceAsymp",
 		#'
 		#' @return 	A confidence interval.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			private$compute_wald_confidence_interval_impl(alpha)
 		},
@@ -34,6 +35,7 @@ InferenceAsymp = R6::R6Class("InferenceAsymp",
 		#'
 		#' @return 	The asymptotic p-value.
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}
@@ -78,6 +80,7 @@ InferenceAsymp = R6::R6Class("InferenceAsymp",
 		#' @param delta Null treatment effect.
 		#' @template return-asymp-two-sided-pval
 		compute_wald_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
 			private$compute_wald_two_sided_pval_impl(delta)
 		},
 		#' @description Computes the Wald confidence interval regardless of configured
@@ -87,8 +90,9 @@ InferenceAsymp = R6::R6Class("InferenceAsymp",
 		#' @param alpha Significance level. Default 0.05.
 		#' @template return-asymp-confidence-interval
 		compute_wald_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			private$compute_wald_confidence_interval_impl(alpha)
 		},
@@ -100,6 +104,8 @@ InferenceAsymp = R6::R6Class("InferenceAsymp",
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		#' @return 	A scalar treatment estimate.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			stop("Must be implemented by concrete class.")
 		},
 		#' @description Returns the model object from the last call that produced the treatment

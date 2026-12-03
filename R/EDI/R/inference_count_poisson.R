@@ -229,11 +229,13 @@ InferenceCountPoisson = define_inference_class(
 		#' @param harden                Whether to apply robustness measures.
 		#' @param smart_cold_start_default Whether to use smart cold start values by default.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, harden = TRUE){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, harden = TRUE, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "count")
 			}
-			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -255,6 +257,8 @@ InferenceCountPoisson = define_inference_class(
 		#'   when \code{set_estimand()} selected a marginal estimand. \code{NA_real_} when the model
 		#'   cannot be fit. The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			estimand = self$get_estimand()
 			if (estimand %in% c("marginal_mean_diff", "marginal_ratio")) {
@@ -294,8 +298,9 @@ InferenceCountPoisson = define_inference_class(
 		#' @param alpha Significance level. Default 0.05.
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))
 			switch(
@@ -322,6 +327,7 @@ InferenceCountPoisson = define_inference_class(
 		#' @param delta Null treatment effect. Default 0.
 		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}
@@ -349,6 +355,7 @@ InferenceCountPoisson = define_inference_class(
 		#' @param alpha Significance level. Default 0.05.
 		#' @template return-asymp-confidence-interval
 		compute_wald_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
 			count_design_conservative_ci(private, alpha, private$compute_wald_confidence_interval_impl(alpha))
 		},
 		#' @description Wald test of \eqn{H_0: \beta_T = \code{delta}} using the
@@ -359,6 +366,7 @@ InferenceCountPoisson = define_inference_class(
 		#' @param delta Null treatment effect. Default 0.
 		#' @template return-asymp-two-sided-pval
 		compute_wald_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
 			count_design_conservative_pval(private, delta, private$compute_wald_two_sided_pval_impl(delta))
 		},
 		#' @description Score-test confidence interval for \eqn{\beta_T} (inverting
@@ -413,7 +421,7 @@ InferenceCountPoisson = define_inference_class(
 		#' @template return-asymp-confidence-interval
 		compute_lik_ratio_bartlett_approx_confidence_interval = function(alpha = 0.05, B = 99){
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))
 			edi_name_ci(private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha, B = B), alpha)
@@ -439,7 +447,7 @@ InferenceCountPoisson = define_inference_class(
 		#' @template return-asymp-confidence-interval
 		compute_lik_ratio_bartlett_confidence_interval = function(alpha = 0.05, B = 99){
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))
 			private$compute_lik_ratio_bartlett_confidence_interval_impl(alpha, B = B, B_missing = missing(B))
@@ -487,6 +495,7 @@ InferenceCountPoisson = define_inference_class(
 		#' @param max_attempts_per_replicate Maximum attempts per replicate.
 		#' @template return-asymp-two-sided-pval
 		compute_lik_ratio_bootstrap_two_sided_pval = function(delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L){
+			edi_estimate_type_gate(self, private, "likelihood", "compute_lik_ratio_bootstrap_two_sided_pval")
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
 			# Hold the model p-value's NA warning (v1.0.6-TODO-148): it is shown only when the
 			# design-based fallback is NA too.
@@ -519,6 +528,7 @@ InferenceCountPoisson = define_inference_class(
 		#' @param max_root_iterations Maximum root iterations.
 		#' @template return-asymp-confidence-interval
 		compute_lik_ratio_bootstrap_confidence_interval = function(alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L, root_tolerance = NULL, max_root_iterations = 8L){
+			edi_estimate_type_gate(self, private, "likelihood", "compute_lik_ratio_bootstrap_confidence_interval")
 			# B too small for alpha errors up front (v1.0.6-TODO-151), before the design-based fallback.
 			edi_assert_lik_ratio_bootstrap_ci_B(B, alpha)
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))
@@ -1026,7 +1036,7 @@ fit_has_finite_treatment_coefficient = function(mod) {
 
 count_design_conservative_ci = function(private, alpha, model_result) {
 	if (should_run_asserts()) {
-		assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+		assert_open_unit_interval(alpha)
 	}
 	if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))
 	force(model_result)

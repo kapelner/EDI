@@ -125,13 +125,15 @@ InferencePropKKQuantileRegrIVWC = define_inference_class(
 		#'   displayed to the user. Default is \code{FALSE}.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, tau = 0.5,  verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL, tau = 0.5,  verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "proportion")
 			}
 			# See InferenceContinKKQuantileRegrIVWC's initialize for why this
 			# calls the free-function helper rather than super$initialize().
-			.init_kk_quantile_regr_ivwc(self, private, super, des_obj, model_formula, tau, qlogis, verbose, smart_cold_start_default)
+			.init_kk_quantile_regr_ivwc(self, private, super, des_obj, model_formula, tau, qlogis, verbose, smart_cold_start_default, estimate_type = estimate_type)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}

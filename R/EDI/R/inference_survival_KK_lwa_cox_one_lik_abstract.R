@@ -39,7 +39,9 @@ KKLWACoxOneLikPartialLikelihoodSource = list(
 		#'   design's imputed covariates.
 		#' @param verbose  		Whether to print progress messages.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			# The concrete leaf's assertFormula check, then the old abstract's
 			# body. The abstract's smart_cold_start_default parameter was never
 			# exposed by the leaf's delegating initialize, so it is pinned NULL
@@ -50,7 +52,7 @@ KKLWACoxOneLikPartialLikelihoodSource = list(
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "survival")
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = NULL)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = NULL, estimate_type = estimate_type)
 			# Lesson 1 (see KKNewcombeRiskDiffIVWCSource): post-migration
 			# super$initialize() resolves to the root Inference, not
 			# InferenceParamBootstrap, so the KK match-structure setup that
@@ -62,6 +64,8 @@ KKLWACoxOneLikPartialLikelihoodSource = list(
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared_combined_likelihood(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -105,12 +109,14 @@ KKLWACoxOneLikPartialLikelihoodSource = list(
 		#' @param alpha Significance level.
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			edi_stacked_likelihood_ci(private, alpha, private$shared_combined_likelihood(estimate_only = FALSE))
 		},
 		#' @description Compute an asymptotic two-sided p-value.
 		#' @param delta Null treatment effect value.
 		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}

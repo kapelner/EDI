@@ -55,3 +55,40 @@ test_that("fixed coefficient: profile fit reaches the optim optimum with the fix
 	expect_equal(r$neg_loglik, o$value, tolerance = 1e-6)
 	expect_gte(r$neg_loglik, f(X, y)$neg_loglik - 1e-8)
 })
+
+test_that("ordinal derivative exports reject incompatible lengths with an R error", {
+	skip_if_not_installed("callr")
+	errors <- callr::r(function() {
+		X <- cbind(seq_len(6), rep(c(0, 1), 3))
+		y <- rep(c(1, 2, 3), each = 2)
+		models <- c("adjacent_category_logit", "ordinal_regression", "ordinal_probit_regression",
+			"ordinal_cloglog_regression", "ordinal_cauchit_regression",
+			"continuation_ratio_regression", "stereotype_logit")
+		out <- list()
+		for (model in models) {
+			p <- ncol(X) + 2L + as.integer(model == "stereotype_logit")
+			for (kind in c("score", "hessian")) {
+				name <- paste0("get_", model, "_", kind, "_cpp")
+				f <- get(name, envir = asNamespace("EDI"))
+				bad <- function(y, count) tryCatch({
+					f(X, y, rep(0, count))
+					"no error"
+				}, error = conditionMessage)
+				out[[name]] <- c(
+					params = bad(y, 0L), params = bad(y, p - 1L), params = bad(y, p + 1L),
+					y = bad(y[-1L], p), y = bad(c(y, 3), p)
+				)
+			}
+		}
+		out
+	})
+	expect_length(errors, 14L)
+	for (name in names(errors)) {
+		for (message in errors[[name]][1:3]) {
+			expect_match(message, "params length", fixed = TRUE, info = name)
+		}
+		for (message in errors[[name]][4:5]) {
+			expect_match(message, "y length must equal nrow(X)", fixed = TRUE, info = name)
+		}
+	}
+})

@@ -193,6 +193,7 @@ InferenceJackknife = R6::R6Class("InferenceJackknife",
 		#'
 		#' @return A numeric jackknife standard error.
 		compute_jackknife_std_error = function(unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_std_error")
 			unit = private$normalize_jackknife_unit(unit)
 			if (private$mark_jackknife_nonestimable_if_block_unsupported(unit = unit)) return(NA_real_)
 			private$assert_jackknife_supported(unit = unit)
@@ -218,6 +219,7 @@ InferenceJackknife = R6::R6Class("InferenceJackknife",
 		#'
 		#' @return A two-sided jackknife-Wald p-value.
 		compute_jackknife_wald_two_sided_pval = function(delta = 0, unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_two_sided_pval")
 			unit = private$normalize_jackknife_unit(unit)
 			if (private$mark_jackknife_nonestimable_if_block_unsupported(unit = unit)) return(NA_real_)
 			private$assert_jackknife_supported(unit = unit)
@@ -258,6 +260,7 @@ InferenceJackknife = R6::R6Class("InferenceJackknife",
 		#'
 		#' @return A jackknife-Wald confidence interval.
 		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_confidence_interval")
 			unit = private$normalize_jackknife_unit(unit)
 			if (private$mark_jackknife_nonestimable_if_block_unsupported(unit = unit)) {
 				ci = edi_na_ci(alpha)
@@ -266,7 +269,7 @@ InferenceJackknife = R6::R6Class("InferenceJackknife",
 			}
 			private$assert_jackknife_supported(unit = unit)
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			jack_summary = private$compute_jackknife_summary(unit = unit)
 			se_j = jack_summary$std_error
@@ -303,7 +306,9 @@ InferenceJackknife = R6::R6Class("InferenceJackknife",
 		# estimable") rather than every fit predictably landing on
 		# `status = "nonest"`.
 		jackknife_always_nonestimable = function(){
-			FALSE
+			# Owner ruling 2026-12-03: the inference registry (EDI_INFERENCE_EXCLUDED_CAPABILITIES) is the one
+			# source of truth for "this class never supports the jackknife".
+			"jackknife" %in% (EDI_INFERENCE_EXCLUDED_CAPABILITIES[[class(self)[1L]]] %||% character())
 		},
 		# normalize_jackknife_unit() and assert_jackknife_supported() moved
 		# unchanged to ResamplingCore (v1.0.5 TODO-97, 2026-10-22): both this
@@ -326,6 +331,11 @@ InferenceJackknife = R6::R6Class("InferenceJackknife",
 			private$resolve_jackknife_unit(unit)
 		},
 		compute_jackknife_summary = function(unit = "auto"){
+			# DECISION-v1.1.0-TODO-5b: the jackknife is built from the raw estimate,
+			# so it and its leave-out clones run with compute_estimate() raw.
+			prev_force_raw = private$estimate_type_force_raw
+			private$estimate_type_force_raw = TRUE
+			on.exit(private$estimate_type_force_raw <- prev_force_raw, add = TRUE)
 			unit = private$normalize_jackknife_unit(unit)
 			if (private$mark_jackknife_nonestimable_if_block_unsupported(unit = unit)) {
 				return(list(estimate = NA_real_, bias = NA_real_, std_error = NA_real_, distribution = numeric(0)))
@@ -337,7 +347,7 @@ InferenceJackknife = R6::R6Class("InferenceJackknife",
 			if (!is.null(private$cached_values$jackknife_summary[[cache_key]])) {
 				return(private$cached_values$jackknife_summary[[cache_key]])
 			}
-			theta_hat = tryCatch(as.numeric(self$compute_estimate(estimate_only = TRUE))[1L], error = function(e) NA_real_)
+			theta_hat = tryCatch(as.numeric(private$compute_raw_estimate(estimate_only = TRUE))[1L], error = function(e) NA_real_)
 			if (is.function(self$is_nonestimable) && isTRUE(self$is_nonestimable("estimate"))) {
 				theta_hat = NA_real_
 			}
@@ -648,7 +658,7 @@ edi_rr_jackknife_log_summary = function(self, private, unit = "auto"){
 		return(list(log_est = NA_real_, se_log = NA_real_, reason = NA_character_))
 	}
 	private$assert_jackknife_supported(unit = unit)
-	est = as.numeric(self$compute_estimate(estimate_only = TRUE))[1L]
+	est = as.numeric(private$compute_raw_estimate(estimate_only = TRUE))[1L]
 	if (!is.finite(est) || est <= 0) {
 		private$cache_nonestimable_estimate("jackknife_original_risk_ratio_unavailable")
 		return(fail("jackknife_original_risk_ratio_unavailable", record = FALSE))

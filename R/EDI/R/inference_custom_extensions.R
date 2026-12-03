@@ -46,6 +46,8 @@ InferenceCustomAsymp = define_inference_class(
 		#' @param estimate_only If TRUE, skip variance calculations.
 		#' @return The treatment estimate.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$run_custom_fit(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -53,8 +55,9 @@ InferenceCustomAsymp = define_inference_class(
 		#' @param alpha Significance level.
 		#' @return Confidence interval.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			private$run_custom_fit(estimate_only = FALSE)
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
@@ -63,6 +66,7 @@ InferenceCustomAsymp = define_inference_class(
 		#' @param delta Null treatment effect.
 		#' @return P-value.
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}
@@ -192,6 +196,8 @@ InferenceCustomRand = define_inference_class(
 		#' @param estimate_only If TRUE, skip variance calculations.
 		#' @return The treatment estimate.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(private$cached_values$beta_hat_T)
 			result = self$fit(estimate_only = estimate_only)
 			if (!is.list(result) || is.null(result$estimate) || length(result$estimate) != 1L) {
@@ -258,6 +264,8 @@ InferenceCustomBoot = define_inference_class(
 		#' @param estimate_only If TRUE, skip variance calculations.
 		#' @return The treatment estimate.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(private$cached_values$beta_hat_T)
 			result = self$fit(estimate_only = estimate_only)
 			if (!is.list(result) || is.null(result$estimate) || length(result$estimate) != 1L) {

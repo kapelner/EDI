@@ -1,6 +1,8 @@
 context("TODO-116: suite rows explain NA from unsupported/gated procedures")
 
-test_that("a jackknife row of an unsupported-jackknife class stays ok but carries the recorded reason", {
+# Since the owner ruling of 2026-12-03 the registry declares the jackknife unsupported for this class, so the
+# suite does not run it and its row says the class does not offer it.
+test_that("a jackknife row of an unsupported-jackknife class says the class does not offer it", {
 	set.seed(116)
 	n = 60L
 	des = DesignSeqOneByOneBernoulli$new(n = n, response_type = "count", verbose = FALSE)
@@ -15,5 +17,5 @@ test_that("a jackknife row of an unsupported-jackknife class stays ok but carrie
 	expect_true(is.na(row$ci_a))
 	expect_true(is.finite(row$estimate))
 	expect_true(is.finite(row$se))
-	expect_match(row$message, "negbin_jackknife_not_supported", fixed = TRUE)
+	expect_match(row$message, "does not offer jackknife", fixed = TRUE)
 })

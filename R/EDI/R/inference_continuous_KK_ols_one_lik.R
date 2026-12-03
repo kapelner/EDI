@@ -39,7 +39,9 @@ ContinKKOLSOneLikLikelihoodSource = list(
 		#'   design's imputed covariates.
 		#' @param verbose  		Whether to print progress messages.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "continuous")
 				assertFormula(model_formula, null.ok = TRUE)
@@ -49,7 +51,7 @@ ContinKKOLSOneLikLikelihoodSource = list(
 					stop(class(self)[1], " requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14 or subclass).")
 				}
 			}
-			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula)
+			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula, estimate_type = estimate_type)
 			# Lesson 1 (see KKNewcombeRiskDiffIVWCSource): post-migration
 			# super$initialize() resolves to the root Inference, not
 			# InferenceKKPassThroughCompound, so the KK match-structure setup
@@ -73,6 +75,8 @@ ContinKKOLSOneLikLikelihoodSource = list(
 		#' @return Numeric scalar: the treatment-effect estimate on the outcome's natural
 		#'   (untransformed) scale, i.e. a mean-difference estimand.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			kk_stacked_linear_estimate(private, estimate_only)
 		},
 		#' @description Recomputes the treatment estimate under nonparametric/Bayesian bootstrap
@@ -111,6 +115,7 @@ ContinKKOLSOneLikLikelihoodSource = list(
 		#' @return A length-2 numeric vector \code{c(lower, upper)}, or \code{NA} bounds if the
 		#'   underlying fit is nonestimable.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			edi_stacked_likelihood_ci(private, alpha, private$fit_combined(),
 				score = private$invert_test_pval_confidence_interval(alpha),
 				gradient = private$invert_gradient_ci_bisection(alpha),
@@ -130,6 +135,7 @@ ContinKKOLSOneLikLikelihoodSource = list(
 		#'   any treatment effect at all.
 		#' @return Numeric scalar p-value in \eqn{[0, 1]}, or \code{NA_real_} if nonestimable.
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}

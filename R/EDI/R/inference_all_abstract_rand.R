@@ -65,7 +65,7 @@ rand_observed_statistic_na = function(self, private, nonestimable) {
 compute_randomization_pval_from_draws = function(self, private, r, delta, transform_responses,
 		show_progress, permutations, cache_key, zero_one_logit_clamp, alternative, cache_affine = TRUE) {
 	private$ensure_resampling_distribution_cache("rand")
-	t = private$compute_treatment_estimate_during_randomization_inference()
+	t = edi_randomization_statistic(private)
 	if (is.function(self$is_nonestimable) && isTRUE(self$is_nonestimable("estimate"))) return(rand_observed_statistic_na(self, private, TRUE))
 	if (length(t) != 1 || !is.finite(t)) {
 		if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "randomization_observed_statistic_unavailable", "estimate")
@@ -223,6 +223,7 @@ rand_drop_realized_from_enumeration = function(permutations, w, r){
 	keep = setdiff(seq_len(r), j)
 	permutations$w_mat = W[, keep, drop = FALSE]
 	if (!is.null(permutations$m_mat)) permutations$m_mat = permutations$m_mat[, keep, drop = FALSE]
+	if (!is.null(permutations$draw_seeds)) permutations$draw_seeds = permutations$draw_seeds[keep]
 	permutations$enumeration = FALSE
 	list(permutations = permutations, r = r - 1L, dropped = TRUE)
 }
@@ -249,6 +250,7 @@ normalize_randomization_permutations = function(permutations, n, r){
 			indices = seq_len(r)
 			permutations["w_mat"] = list(w_mat[, indices, drop = FALSE])
 			if (!is.null(m_mat)) permutations["m_mat"] = list(m_mat[, indices, drop = FALSE])
+			if (!is.null(permutations[["draw_seeds"]])) permutations["draw_seeds"] = list(permutations[["draw_seeds"]][indices])
 		}
 		return(permutations)
 	}
@@ -350,6 +352,7 @@ InferenceRand = R6::R6Class("InferenceRand",
 		#'   \code{[zero_one_logit_clamp, 1 - zero_one_logit_clamp]} before taking the logit,
 		#'   so exact 0 and 1 values stay finite. Default \code{.Machine$double.eps}.
 		approximate_randomization_distribution_beta_hat_T = function(r = 501, delta = 0, transform_responses = "none", show_progress = TRUE, permutations = NULL, debug = FALSE, zero_one_logit_clamp = .Machine$double.eps){
+			edi_estimate_type_gate(self, private, "randomization", "approximate_randomization_distribution_beta_hat_T")
 			transform_responses = validate_randomization_transform(transform_responses, private)
 			# v1.0.6-TODO-131: restore the caller's operation (not NULL) so a nested call keeps an outer one.
 			prev_resampling_operation = private$active_resampling_operation
@@ -382,14 +385,19 @@ InferenceRand = R6::R6Class("InferenceRand",
 			defer_permutation_generation_for_mc =
 				is.null(permutations) &&
 				private$sequential_mc_control_enabled(mc_control_for_perms) &&
-				as.integer(mc_control_for_perms$mc_batch_size) < as.integer(r)
+				as.integer(mc_control_for_perms$mc_batch_size) < as.integer(r) &&
+				!private$rand_draws_depend_on_delta()
 			if (is.null(permutations) && !defer_permutation_generation_for_mc) permutations = private$generate_permutations(r)
 			if (defer_permutation_generation_for_mc) {
 				restore_draw_rng = private$seed_global_rng_for_draws()
 				on.exit(restore_draw_rng(), add = TRUE)
 			}
 			setup = private$setup_randomization_template_and_shifts(delta, transform_responses, zero_one_logit_clamp)
-			if (!isTRUE(debug) && !is.null(permutations) && private$has_private_method("compute_fast_randomization_distr")) {
+			permutations = private$permutations_for_delta(permutations, delta, transform_responses, setup$y_delta, zero_one_logit_clamp)
+			# A class's fast kernel computes its raw statistic, so it is skipped under a
+			# non-raw estimate type (DECISION-v1.1.0-TODO-5a (a')).
+			if (!isTRUE(debug) && !is.null(permutations) && !edi_estimate_type_is_active(private) &&
+					private$has_private_method("compute_fast_randomization_distr")) {
 				fast_distr = tryCatch(
 					private$compute_fast_randomization_distr(setup$y_delta, permutations, delta, transform_responses, zero_one_logit_clamp),
 					error = function(e) {
@@ -702,6 +710,7 @@ InferenceRand = R6::R6Class("InferenceRand",
 		#'   1, log risk ratio 0).
 		#' @return 	Randomization p-value.
 		compute_rand_two_sided_pval = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
+			edi_estimate_type_gate(self, private, "randomization", "compute_rand_two_sided_pval")
 			alternative = match.arg(alternative, c("two.sided", "greater", "less"))
 			if (inherits(self, "InferenceRandCustom")) assertInt(r, lower = 10L)
 			# v1.0.6-TODO-42 / v1.0.6-TODO-64: nonzero delta is refused on incidence however the
@@ -738,7 +747,8 @@ InferenceRand = R6::R6Class("InferenceRand",
 			defer_permutation_generation_for_mc =
 				is.null(permutations) &&
 				private$sequential_mc_control_enabled(mc_control_for_perms) &&
-				as.integer(mc_control_for_perms$mc_batch_size) < as.integer(r)
+				as.integer(mc_control_for_perms$mc_batch_size) < as.integer(r) &&
+				!private$rand_draws_depend_on_delta()
 			if (is.null(permutations) && !defer_permutation_generation_for_mc) permutations = private$generate_permutations(r)
 			if (defer_permutation_generation_for_mc) {
 				restore_draw_rng = private$seed_global_rng_for_draws()
@@ -758,7 +768,7 @@ InferenceRand = R6::R6Class("InferenceRand",
 				t0s = private$cached_values$t0s_rand[seq_len(r)] +
 					as.numeric(delta) * private$cached_values$t0s_rand_slopes[seq_len(r)]
 				if (isTRUE(private$verbose)) message("Reusing the cached affine randomization distribution.")
-				t = private$compute_treatment_estimate_during_randomization_inference()
+				t = edi_randomization_statistic(private)
 				if (is.function(self$is_nonestimable) && isTRUE(self$is_nonestimable("estimate"))) return(rand_observed_statistic_na(self, private, TRUE))
 				if (length(t) != 1 || !is.finite(t)) {
 					if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "randomization_observed_statistic_unavailable", "estimate")
@@ -775,9 +785,55 @@ InferenceRand = R6::R6Class("InferenceRand",
 		),
 	private = c(InferenceExtSequentialMCPval$private, list(
 		randomization_mc_control = NULL,
+		# TRUE when the design's randomization draws replay the design on the responses
+		# (KK21 / KK21stepwise with condition_on_ws_for_rand_tests = FALSE), so the draws
+		# and their pairs differ for every nonzero delta (v1.0.7-TODO-226).
+		rand_draws_depend_on_delta = function(){
+			f = private$des_obj_priv_int$rand_draws_depend_on_response
+			is.function(f) && isTRUE(f())
+		},
+		# Exact test of H0: tau = delta != 0 on a replay design: replay draw j (same seed as
+		# at delta = 0) with each earlier subject's response set to the null response under
+		# the replay's own assignments, y_delta + delta * w (on the transform's scale), so
+		# the draw's assignments and pairs are those the design would have produced under
+		# H0. Other designs, delta = 0 and draws without seeds pass through unchanged.
+		permutations_for_delta = function(permutations, delta, transform_responses, y_delta, zero_one_logit_clamp = .Machine$double.eps){
+			if (is.null(permutations) || isTRUE(delta == 0) || is.null(permutations$draw_seeds) ||
+					!private$rand_draws_depend_on_delta()) return(permutations)
+			if (isTRUE(private$has_general_censoring)) {
+				stop("Randomization tests with a nonzero delta are not available under interval or left censoring ",
+					"when the design replays its draws (condition_on_ws_for_rand_tests = FALSE).", call. = FALSE)
+			}
+			seeds = as.integer(permutations$draw_seeds)
+			key = paste0("delta_replay|", formatC(as.numeric(delta), digits = 17, format = "fg", flag = "#"), "|",
+				transform_responses, "|", private$stable_signature(list(seeds, as.numeric(y_delta))))
+			cached = private$des_obj_priv_int$permutations_cache[[key]]
+			if (!is.null(cached)) return(cached)
+			# The shift is elementwise, so each subject's null response is y_delta if the
+			# replay assigns it control and y_delta shifted by delta if treated.
+			null_responses = list(
+				control = as.numeric(y_delta),
+				treated = as.numeric(private$shift_randomization_responses(y = y_delta, w = rep(1, length(y_delta)),
+					delta = delta, transform_responses = transform_responses,
+					response_type = private$des_obj_priv_int$response_type,
+					inverse = FALSE, zero_one_logit_clamp = zero_one_logit_clamp))
+			)
+			des = private$des_obj$duplicate()
+			w_mat = des$.__enclos_env__$private$replay_sequential_draws(draw_seeds = seeds, null_responses = null_responses)
+			m_mat = attr(w_mat, "m_mat")
+			attributes(w_mat) = list(dim = dim(w_mat))
+			storage.mode(w_mat) = "numeric"
+			storage.mode(m_mat) = "integer"
+			out = list(w_mat = w_mat, m_mat = m_mat, draw_seeds = seeds)
+			private$des_obj_priv_int$permutations_cache[[key]] = out
+			out
+		},
 		supports_additive_delta_shift = function(transform_responses = "none"){
+			# A corrected estimate need not be affine in delta (DECISION-v1.1.0-TODO-5a (a')).
+			!edi_estimate_type_is_active(private) &&
 			identical(transform_responses, "none") &&
 				!private$should_use_zhang_incidence_randomization() &&
+				!private$rand_draws_depend_on_delta() &&
 				any(EDI_INFERENCE_ADDITIVE_DELTA_SHIFT_CLASSES %in% class(self))
 		},
 		compute_additive_delta_shift_slopes = function(permutations, t0s = NULL){
@@ -913,7 +969,13 @@ InferenceRand = R6::R6Class("InferenceRand",
 				}
 				invisible(NULL)
 			}
-			get_perm_w = if (!is.null(permutations$w_mat)) {
+			get_perm_w = if (!is.null(permutations$w_mat) && !is.null(permutations$m_mat)) {
+				# Draws that carry their own pairs (KK21stepwise replay) hand the loader
+				# both, so each draw's statistic uses that draw's pairs.
+				w_mat_local = permutations$w_mat
+				m_mat_local = permutations$m_mat
+				function(i) list(w = w_mat_local[, i], m_vec = m_mat_local[, i])
+			} else if (!is.null(permutations$w_mat)) {
 				w_mat_local = permutations$w_mat
 				function(i) w_mat_local[, i]
 			} else {
@@ -1090,7 +1152,7 @@ InferenceRand = R6::R6Class("InferenceRand",
 						preserve_cache_keys = preserve_cache_keys
 					)
 					est = tryCatch(
-						w_priv$compute_treatment_estimate_during_randomization_inference(estimate_only = TRUE),
+						edi_randomization_statistic(w_priv, estimate_only = TRUE),
 						error = function(e) {
 							if (is_edi_control_condition(e)) stop(e)
 							NA_real_
@@ -1169,7 +1231,8 @@ InferenceRand = R6::R6Class("InferenceRand",
 			if (!is.null(permutations$w_mat)) {
 				list(
 					w_mat = permutations$w_mat[, indices, drop = FALSE],
-					m_mat = if (!is.null(permutations$m_mat)) permutations$m_mat[, indices, drop = FALSE] else NULL
+					m_mat = if (!is.null(permutations$m_mat)) permutations$m_mat[, indices, drop = FALSE] else NULL,
+					draw_seeds = if (!is.null(permutations$draw_seeds)) permutations$draw_seeds[indices] else NULL
 				)
 			} else {
 				permutations[indices]
@@ -1306,13 +1369,24 @@ InferenceRand = R6::R6Class("InferenceRand",
 			restore_rng = private$seed_global_rng_for_draws()
 			on.exit(restore_rng(), add = TRUE)
 			w_mat = des_template$draw_ws_according_to_design(as.integer(r))
+			# A design whose draws form their own pairs (KK21stepwise replay with
+			# condition_on_ws_for_rand_tests = FALSE) returns them as attr "m_mat";
+			# every other design keeps its realized pairs (m_mat = NULL).
+			m_mat = attr(w_mat, "m_mat")
+			draw_seeds = attr(w_mat, "draw_seeds")
+			attr(w_mat, "m_mat") = NULL
+			attr(w_mat, "draw_seeds") = NULL
+			if (!is.null(m_mat)) storage.mode(m_mat) = "integer"
 			if (!is.matrix(w_mat)) {
 				w_mat = matrix(as.numeric(w_mat), nrow = private$n)
 			}
 			storage.mode(w_mat) = "numeric"
 			permutations = list(
 				w_mat = w_mat,
-				m_mat = NULL
+				m_mat = m_mat,
+				# Replay designs only: one seed per draw, so permutations_for_delta()
+				# can replay the same draws under a nonzero delta.
+				draw_seeds = draw_seeds
 			)
 			private$des_obj_priv_int$permutations_cache[[cache_key]] = permutations
 			permutations
@@ -1326,7 +1400,7 @@ InferenceRand = R6::R6Class("InferenceRand",
 			} else {
 				permutation_signature
 			}
-			paste(as.integer(r), delta_key, transform_responses, perm_sig, sep = "|")
+			edi_estimate_type_cache_key(private, paste(as.integer(r), delta_key, transform_responses, perm_sig, sep = "|"))
 		},
 		# get_resampling_draw_contract(), ensure_resampling_distribution_cache(),
 		# get_cached_resampling_distribution() and
@@ -1360,6 +1434,7 @@ InferenceRand = R6::R6Class("InferenceRand",
 			private$load_randomization_perm_into_worker(
 				worker_state = worker_state,
 				perm_w = perm_w,
+				m_vec = if (is.list(draw)) draw$m_vec else NULL,
 				delta = delta,
 				transform_responses = transform_responses,
 				y_delta = setup$y_delta,
@@ -1369,7 +1444,7 @@ InferenceRand = R6::R6Class("InferenceRand",
 			)
 		},
 		compute_randomization_worker_estimate = function(worker_state){
-			estimator = private[["compute_bootstrap_worker_estimate"]]
+			estimator = edi_estimate_type_worker_hook(private, private[["compute_bootstrap_worker_estimate"]])
 			estimator(worker_state)
 		},
 		# The one place the sharp-null shift is applied to a response vector. With
@@ -1489,7 +1564,7 @@ InferenceRand = R6::R6Class("InferenceRand",
 			}
 			list(get_template = get_template, y_delta = y_delta, base_template_y = private$y, base_template_dead = private$dead, lightweight_custom_context = private$des_obj_priv_int)
 		},
-		load_randomization_perm_into_worker = function(worker_state, perm_w, delta, transform_responses, y_delta, base_template_y, base_template_dead, zero_one_logit_clamp = .Machine$double.eps){
+		load_randomization_perm_into_worker = function(worker_state, perm_w, delta, transform_responses, y_delta, base_template_y, base_template_dead, zero_one_logit_clamp = .Machine$double.eps, m_vec = NULL){
 			inf_priv = if (!is.null(worker_state$worker_inf)) {
 				worker_state$worker_inf$.__enclos_env__$private
 			} else if (!is.null(worker_state$worker_priv)) {
@@ -1505,6 +1580,14 @@ InferenceRand = R6::R6Class("InferenceRand",
 			
 			# Update design private state
 			if (!is.null(des_priv)) des_priv$w = perm_w
+			# A draw with its own pairs (m_vec) installs them; otherwise restore the
+			# realized pairs, since this worker is reused across calls and a previous
+			# call's draw may have left its pairs behind.
+			if (isTRUE(private$has_match_structure) && (!is.null(m_vec) || !is.null(private$m))) {
+				m_use = if (!is.null(m_vec)) m_vec else private$m
+				if (!is.null(des_priv)) des_priv$m = m_use
+				inf_priv$m = m_use
+			}
 			if (delta != 0) {
 				y_sim = private$shift_randomization_responses(
 					y = y_delta,
@@ -1557,7 +1640,8 @@ InferenceRand = R6::R6Class("InferenceRand",
 			# `EDI_REUSED_WORKER_CACHE_KEEP_KEYS` for what legitimately survives.
 			inf_priv$cached_values = reused_worker_cached_values_for_next_draw(
 				inf_priv$cached_values,
-				preserve_cache_keys = private$reused_worker_preserved_cache_keys()
+				# Preserved keys assume the pairs never change; drop them when they do.
+				preserve_cache_keys = if (is.null(m_vec)) private$reused_worker_preserved_cache_keys() else character()
 			)
 			inf_priv$likelihood_null_warm_cache = list()
 			
@@ -1663,7 +1747,7 @@ InferenceRand = R6::R6Class("InferenceRand",
 			private$sync_randomization_worker_state(thread_des_obj, thread_inf_obj)
 			iter_error = NULL
 			estimate = tryCatch(
-				thread_inf_obj$.__enclos_env__$private$compute_treatment_estimate_during_randomization_inference(estimate_only = TRUE),
+				edi_randomization_statistic(thread_inf_obj$.__enclos_env__$private, estimate_only = TRUE),
 				error = function(e) {
 					if (is_edi_control_condition(e)) stop(e)
 					iter_error <<- conditionMessage(e)

@@ -196,14 +196,14 @@ test_that("StandardModelCache likelihood tests report an unavailable specificati
 	expect_equal(inf$.__enclos_env__$private$cached_values$procedure_failure_reason$score, "likelihood_test_spec_unavailable")
 })
 
-test_that("StandardModelCache likelihood tests refuse, with a classed warning, when the class does not support likelihood tests at all", {
+test_that("StandardModelCache likelihood tests refuse, with a classed error, when the class does not support likelihood tests at all", {
 	# A testing_type the instance never advertises (supports_likelihood_tests() hard-FALSE, e.g.
 	# InferenceSurvivalCoxPHRegr with use_rcpp = FALSE). This used to be a hard stop; since
 	# v1.0.7-TODO-221 the public score / lik_ratio / gradient methods refuse it up front with NA
-	# and an edi_unsupported_procedure warning, as the Bartlett methods do. Still not silent.
+	# and an edi_unsupported_procedure warning; since the owner ruling of 2026-12-03 the refusal is an
+	# edi_unsupported_procedure_error (a testing type the class never offers is a programming mistake).
 	inf = make_likelihood_tests_unsupported_logit_inference(make_public_contract_logit_design(seed = 15L))
 
-	expect_warning(p_value <- inf$compute_score_two_sided_pval(delta = 0), class = "edi_unsupported_procedure")
-	expect_true(is.na(p_value))
+	expect_error(inf$compute_score_two_sided_pval(delta = 0), class = "edi_unsupported_procedure_error")
 	expect_identical(inf$.__enclos_env__$private$cached_values$unsupported_procedure_reason, "score_test_not_supported")
 })

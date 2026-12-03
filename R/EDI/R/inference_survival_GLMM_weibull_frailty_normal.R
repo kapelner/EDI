@@ -71,7 +71,9 @@ SurvivalGLMMWeibullFrailtyNormalIVWCSource = list(
 		#' @param verbose  		Whether to print progress messages.
 		#' @param optimization_alg Optimization algorithm to use.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, optimization_alg = NULL){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, optimization_alg = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			# The concrete leaf's optimization_alg setter, then the old
 			# abstract's body. The abstract's smart_cold_start_default parameter
 			# was never exposed by the leaf's delegating initialize, so it is
@@ -81,7 +83,7 @@ SurvivalGLMMWeibullFrailtyNormalIVWCSource = list(
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "survival")
 			}
-			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = NULL)
+			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = NULL, estimate_type = estimate_type)
 			private$init_kk_passthrough(des_obj)
 		},
 		#' @description Returns the model-specific log-time-ratio treatment estimate; see
@@ -89,6 +91,8 @@ SurvivalGLMMWeibullFrailtyNormalIVWCSource = list(
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -98,6 +102,7 @@ SurvivalGLMMWeibullFrailtyNormalIVWCSource = list(
 		#'   confidence interval is 1 - \code{alpha}. The default is 0.05.
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			edi_asymp_ci_from_shared_s_and_df(private, alpha)
 		},
 		#' @description Compute the Weibull-frailty asymptotic p-value for the
@@ -106,6 +111,7 @@ SurvivalGLMMWeibullFrailtyNormalIVWCSource = list(
 		#' @param delta                                   The null difference to test against. Default is 0.
 		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		}
 	),
@@ -397,13 +403,15 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 		#' @param optimization_alg Optimization algorithm to use.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, optimization_alg = NULL, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, optimization_alg = NULL, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "survival")
 			}
 			private$use_rcpp = use_rcpp
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
-			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			private$init_kk_passthrough(des_obj)
 		},
 		#' @description Returns the model-specific combined-likelihood treatment estimate; see
@@ -411,6 +419,8 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 		#' @param estimate_only If \code{TRUE}, skip variance component calculations.
 		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared_combined_likelihood(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -451,6 +461,7 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 		#' @param alpha Significance level; the interval has confidence level 1 - \code{alpha}. Default 0.05.
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (!identical(self$get_testing_type(), "wald")) {
 				return(private$compute_asymp_confidence_interval_generic(alpha = alpha))
 			}
@@ -461,6 +472,7 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 		#' @param delta Null treatment effect value.
 		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (!identical(self$get_testing_type(), "wald")) {
 				return(private$compute_asymp_two_sided_pval_generic(delta = delta))
 			}
@@ -849,9 +861,11 @@ SurvivalGLMMWeibullFrailtyNormalOneLikLeafSource = list(
 		#' @param use_rcpp Logical. If \code{TRUE}, use the internal Rcpp backend.
 		#' @param verbose Whether to print progress messages.
 		#' @param optimization_alg Optimization algorithm to use.
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, optimization_alg = NULL){
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, optimization_alg = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			self$set_optimization_alg(optimization_alg)
-			super$initialize(des_obj = des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose)
+			super$initialize(des_obj = des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, estimate_type = estimate_type)
 		}
 	),
 	private = list()

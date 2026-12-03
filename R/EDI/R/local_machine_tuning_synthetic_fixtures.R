@@ -66,6 +66,9 @@ inference_migration_add_subjects = function(des, x) {
 #'   hurdle) classes. At least one zero is guaranteed when positive. The
 #'   default 0 leaves the recipe -- and the migration golden values --
 #'   untouched.
+#' @param structural_endpoint_prob Proportion response only: approximate
+#'   fraction to replace with each of 0 and 1, after assignment. The tuner
+#'   sets this for the zero-one-inflated beta model.
 #' @details The continuous, proportion (logit scale) and survival (log time)
 #'   responses carry a small seeded \code{stats::rnorm()} term, drawn after the
 #'   assignment so \code{w} is unchanged. Without it each was an exact linear
@@ -78,7 +81,8 @@ inference_migration_add_subjects = function(des, x) {
 #'   assigned and responded.
 #' @keywords internal
 #' @noRd
-inference_migration_complete_design = function(response_type, n = 12L, seed = 20260728L, structural_zero_prob = 0) {
+inference_migration_complete_design = function(response_type, n = 12L, seed = 20260728L,
+                                                structural_zero_prob = 0, structural_endpoint_prob = 0) {
 	inference_migration_with_seed(seed, {
 		x = data.frame(
 			x = seq(-1.1, 1.1, length.out = n),
@@ -110,6 +114,11 @@ inference_migration_complete_design = function(response_type, n = 12L, seed = 20
 			add_all_subject_responses_seq(des, y)
 		} else if (identical(response_type, "proportion")) {
 			y = pmin(0.95, pmax(0.05, stats::plogis(linpred + stats::rnorm(n, sd = 0.2))))
+			if (structural_endpoint_prob > 0 && n >= 3L) {
+				per_endpoint = min(floor((n - 1L) / 2L), max(1L, round(n * structural_endpoint_prob)))
+				endpoint_rows = sample.int(n, 2L * per_endpoint)
+				y[endpoint_rows] = rep(c(0, 1), each = per_endpoint)
+			}
 			add_all_subject_responses_seq(des, y)
 		} else if (identical(response_type, "ordinal")) {
 			score = linpred + seq(-0.4, 0.4, length.out = n)

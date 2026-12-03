@@ -141,12 +141,12 @@ Hodges, J. L., and Lehmann, E. L. (1963). "Estimates of Location
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_typed_estimate'><code>Inference$compute_typed_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimate_type'><code>Inference$get_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -160,6 +160,7 @@ Hodges, J. L., and Lehmann, E. L. (1963). "Estimates of Location
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimate_type'><code>Inference$set_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
@@ -240,7 +241,8 @@ Hodges, J. L., and Lehmann, E. L. (1963). "Estimates of Location
   model_formula = NULL,
   verbose = FALSE,
   max_resample_attempts = 50L,
-  smart_cold_start_default = NULL
+  smart_cold_start_default = NULL,
+  estimate_type = "raw"
 )}
     \if{html}{\out{</div>}}
   }
@@ -258,6 +260,18 @@ may be redrawn when the drawn sample fails validity screening. If all attempts
 fail the replicate is recorded as \code{NA}, silently reducing the effective \code{B}.
 Must be a positive integer. Default \code{50L}.}
       \item{\code{smart_cold_start_default}}{Flag for consistent API.}
+      \item{\code{estimate_type}}{The point-estimate type, a critical choice: which
+estimator \code{compute_estimate()} returns and which statistic the
+bootstrap and randomization procedures resample. \code{"raw"} (default)
+is the class's own estimator; see \code{$get_supported_estimate_types()}
+and \code{$set_estimate_type()} for the others and for what each
+procedure does under them. The likelihood-ratio, score and gradient
+tests (every non-Wald \code{testing_type}, Bartlett corrections included)
+come from the likelihood and are independent of it; Wald is refused under
+a type other than \code{"raw"}. A type the class's registry entry does
+not list is an error (class \code{"edi_estimate_type_not_supported"});
+one this particular fit cannot provide is an error when the estimate is
+computed.}
     }
     \if{html}{\out{</div>}}
   }

@@ -78,12 +78,12 @@ the complementary log-log model.
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_typed_estimate'><code>Inference$compute_typed_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimate_type'><code>Inference$get_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -97,6 +97,7 @@ the complementary log-log model.
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimate_type'><code>Inference$set_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
@@ -191,7 +192,8 @@ the complementary log-log model.
   use_rcpp = TRUE,
   verbose = FALSE,
   harden = TRUE,
-  smart_cold_start_default = NULL
+  smart_cold_start_default = NULL,
+  estimate_type = "raw"
 )}
     \if{html}{\out{</div>}}
   }
@@ -206,6 +208,18 @@ back to \pkg{ordinal::clmm}.}
       \item{\code{verbose}}{A flag indicating whether messages should be displayed.}
       \item{\code{harden}}{Whether to apply robustness measures.}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
+      \item{\code{estimate_type}}{The point-estimate type, a critical choice: which
+estimator \code{compute_estimate()} returns and which statistic the
+bootstrap and randomization procedures resample. \code{"raw"} (default)
+is the class's own estimator; see \code{$get_supported_estimate_types()}
+and \code{$set_estimate_type()} for the others and for what each
+procedure does under them. The likelihood-ratio, score and gradient
+tests (every non-Wald \code{testing_type}, Bartlett corrections included)
+come from the likelihood and are independent of it; Wald is refused under
+a type other than \code{"raw"}. A type the class's registry entry does
+not list is an error (class \code{"edi_estimate_type_not_supported"});
+one this particular fit cannot provide is an error when the estimate is
+computed.}
     }
     \if{html}{\out{</div>}}
   }
@@ -315,9 +329,8 @@ bootstrap weights (expanded internally to row weights).}
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{delta}}{Numeric. Null treatment effect value (default 0); only 0 is
-supported, and a nonzero value returns \code{NA} (or errors when
-assertions are enabled).}
+      \item{\code{delta}}{Numeric. Null treatment effect value (default 0), on the
+log-odds scale of the treatment coefficient; any finite value is tested.}
     }
     \if{html}{\out{</div>}}
   }
@@ -376,7 +389,13 @@ design; both statistics then use the same draws.}
       \item{\code{type}}{\code{NULL} (default) or \code{"score"}. \code{"score"} selects the
 score-at-the-null-fit statistic, offered only by the KK CLMM classes; other
 values are rejected. The randomization confidence interval does not use it (and
-is not offered by these classes).}
+is not offered by these classes). Its scores come from the observed pairing, so it
+needs redraws that keep that pairing: on a design that replays its draws and forms
+new pairs (\code{DesignSeqOneByOneKK21} / \code{DesignSeqOneByOneKK21stepwise} with
+\code{condition_on_ws_for_rand_tests = FALSE}), or with \code{permutations} that
+carry their own pairings (an \code{m_mat}, or draws with \code{m_vec}), it returns
+\code{NA} with an \code{edi_unsupported_procedure} warning (reason
+\code{kk_clmm_score_rand_requires_fixed_pairs}).}
       \item{\code{args_for_type}}{Must be \code{NULL}.}
       \item{\code{zero_one_logit_clamp}}{Passed to the default statistic; unused with
 \code{type = "score"}.}

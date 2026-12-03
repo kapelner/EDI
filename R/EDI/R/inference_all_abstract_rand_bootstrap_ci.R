@@ -113,6 +113,7 @@ InferenceRandBootstrapCI = R6::R6Class("InferenceRandBootstrapCI",
 		#'   proportion, log for count and survival). Bounds may be conservative (wider than
 		#'   necessary) when the p-value inversion cannot be completed within the search radius.
 		compute_rand_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, max_expansions = 7L, bootstrap_type = NULL, zero_one_logit_clamp = .Machine$double.eps, type = "percentile", reimpute_missing_vals_each_resample = FALSE){
+			edi_estimate_type_gate(self, private, "other", "compute_rand_bootstrap_confidence_interval")
 			# v1.0.7-TODO-190: the p-values and distributions evaluated below inherit the setting;
 			# the draws generated below carry their once-per-draw imputation.
 			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
@@ -134,7 +135,7 @@ InferenceRandBootstrapCI = R6::R6Class("InferenceRandBootstrapCI",
 			if (identical(tolower(type), "smoothed")) assert_rand_bootstrap_smoothing_supported(self, private$des_obj_priv_int$response_type)
 			if (should_run_asserts()) {
 				private$assert_design_supports_resampling_replay("Bootstrap randomization inference")
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 				assertCount(B, positive = TRUE)
 				assertNumeric(pval_epsilon, len = 1, lower = .Machine$double.xmin, upper = 1, any.missing = FALSE)
 				assertCount(max_expansions, positive = TRUE)

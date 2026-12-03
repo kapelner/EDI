@@ -13,7 +13,8 @@
   tau,
   transform_y_fn,
   verbose,
-  smart_cold_start_default
+  smart_cold_start_default,
+  estimate_type = "raw"
 )
 }
 \description{

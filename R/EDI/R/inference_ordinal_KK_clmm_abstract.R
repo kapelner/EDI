@@ -98,7 +98,9 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 		#' @param harden Whether to apply robustness measures.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, harden = TRUE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, harden = TRUE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "ordinal")
 			}
@@ -107,7 +109,7 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 					stop("Package 'ordinal' is required for ", class(self)[1], ". Please install it.")
 				}
 			}
-			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -120,6 +122,8 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 		#' @param estimate_only Logical. If TRUE, skip variance component calculations.
 		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -152,28 +156,24 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 		#' @param alpha Numeric. Significance level (default 0.05).
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			edi_asymp_ci_from_shared_s_and_df(private, alpha)
 		},
 		#' @description Compute the ordinal CLMM asymptotic two-sided p-value for the
 		#'   treatment coefficient using the fitted-model standard error. See
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
-		#' @param delta Numeric. Null treatment effect value (default 0); only 0 is
-		#'   supported, and a nonzero value returns \code{NA} (or errors when
-		#'   assertions are enabled).
+		#' @param delta Numeric. Null treatment effect value (default 0), on the
+		#'   log-odds scale of the treatment coefficient; any finite value is tested.
 		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}
 			private$shared()
-			if (delta == 0){
-				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-			} else {
-				if (should_run_asserts()) {
-					stop("TO-DO")
-				}
-				NA_real_
-			}
+			# v1.1.0-TODO-291: the Wald statistic is (beta_hat_T - delta) / s_beta_hat_T for any delta; this used to
+			# refuse a nonzero delta (an error with assertions on, a bare NA with them off).
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		},
 		#' @description Randomization p-value for the treatment effect. With
 		#'   \code{type = NULL} (the default) it is the shared randomization test
@@ -200,7 +200,13 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 		#' @param type \code{NULL} (default) or \code{"score"}. \code{"score"} selects the
 		#'   score-at-the-null-fit statistic, offered only by the KK CLMM classes; other
 		#'   values are rejected. The randomization confidence interval does not use it (and
-		#'   is not offered by these classes).
+		#'   is not offered by these classes). Its scores come from the observed pairing, so it
+		#'   needs redraws that keep that pairing: on a design that replays its draws and forms
+		#'   new pairs (\code{DesignSeqOneByOneKK21} / \code{DesignSeqOneByOneKK21stepwise} with
+		#'   \code{condition_on_ws_for_rand_tests = FALSE}), or with \code{permutations} that
+		#'   carry their own pairings (an \code{m_mat}, or draws with \code{m_vec}), it returns
+		#'   \code{NA} with an \code{edi_unsupported_procedure} warning (reason
+		#'   \code{kk_clmm_score_rand_requires_fixed_pairs}).
 		#' @param args_for_type Must be \code{NULL}.
 		#' @param zero_one_logit_clamp Passed to the default statistic; unused with
 		#'   \code{type = "score"}.
@@ -209,6 +215,7 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 		#'   default statistic.
 		#' @return A p-value.
 		compute_rand_two_sided_pval = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, args_for_type = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
+			edi_estimate_type_gate(self, private, "other", "compute_rand_two_sided_pval")
 			# Same delta check as the shared method, before either refusal below, so an NA, non-finite or
 			# non-scalar delta gets checkmate's error rather than the delta = 0 refusal.
 			if (should_run_asserts()) assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
@@ -309,8 +316,24 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 					all(vapply(permutations, function(x) is.atomic(x) && is.null(dim(x)), logical(1L)))) {
 				permutations = lapply(permutations, function(w) list(w = w))
 			}
+			# v1.1.0-TODO-296: the scores below are computed once from the observed pairing, so the statistic is a
+			# fixed function of w only while every redraw keeps that pairing. A design that replays its draws
+			# (KK21 / KK21stepwise with condition_on_ws_for_rand_tests = FALSE) forms new pairs per redraw, and
+			# supplied permutations may carry their own (m_mat): using the observed pairing there makes the
+			# statistic depend on the realized assignment, so the test would not be exact. Refuse (classed
+			# edi_unsupported_procedure, NA) instead; checked before drawing so the slow replay never runs.
+			refuse_replayed_pairs = function() {
+				private$signal_unsupported_procedure("kk_clmm_score_rand_requires_fixed_pairs")
+				NA_real_
+			}
+			replays = private$rand_draws_depend_on_delta
+			if (is.function(replays) && isTRUE(replays())) return(refuse_replayed_pairs())
 			permutations = normalize_randomization_permutations(permutations, private$n, r)
+			carries_pairs = function(p) !is.null(p) && (!is.null(p[["m_mat"]]) ||
+				(is.null(names(p)) && any(vapply(p, function(d) is.list(d) && !is.null(d[["m_vec"]]), logical(1L)))))
+			if (carries_pairs(permutations)) return(refuse_replayed_pairs())
 			if (is.null(permutations)) permutations = private$generate_permutations(r)
+			if (carries_pairs(permutations)) return(refuse_replayed_pairs())
 			w_mat = if (!is.null(permutations$w_mat)) permutations$w_mat else
 				vapply(permutations, function(p) as.numeric(p$w), numeric(private$n))
 			# Cached under a key that includes the statistic, so it never shares draws with the default.
@@ -761,8 +784,10 @@ InferenceOrdinalKKCLMM = R6::R6Class("InferenceOrdinalKKCLMM",
 		#' @param verbose Print messages?
 		#' @param smart_cold_start_default Use smart cold start values?
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
-			super$initialize(des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+			super$initialize(des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 		}
 	),
 	private = list(
@@ -808,8 +833,10 @@ InferenceOrdinalKKCLMMProbit = R6::R6Class("InferenceOrdinalKKCLMMProbit",
 		#' @param verbose Print messages?
 		#' @param smart_cold_start_default Use smart cold start values?
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
-			super$initialize(des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+			super$initialize(des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 		}
 	),
 	private = list(
@@ -855,8 +882,10 @@ InferenceOrdinalKKCLMMCauchit = R6::R6Class("InferenceOrdinalKKCLMMCauchit",
 		#' @param verbose Print messages?
 		#' @param smart_cold_start_default Use smart cold start values?
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
-			super$initialize(des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+			super$initialize(des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 		}
 	),
 	private = list(
@@ -902,8 +931,10 @@ InferenceOrdinalKKCLMMCloglog = R6::R6Class("InferenceOrdinalKKCLMMCloglog",
 		#' @param verbose Print messages?
 		#' @param smart_cold_start_default Use smart cold start values?
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL){
-			super$initialize(des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+			super$initialize(des_obj, model_formula = model_formula, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 		}
 	),
 	private = list(

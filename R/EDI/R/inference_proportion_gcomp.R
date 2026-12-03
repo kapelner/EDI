@@ -136,7 +136,9 @@ InferencePropGCompMeanDiff = define_inference_class(
 				"stabilized_robust_fd", "model_based_fd",
 				"stabilized_robust_strong_clip", "model_based_strong_clip",
 				"model_based_fd_strong_clip"
-			)){
+			), estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "proportion")
 			}
@@ -155,7 +157,7 @@ InferencePropGCompMeanDiff = define_inference_class(
 				))
 				assertCount(max_resample_attempts, positive = TRUE)
 			}
-			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -170,6 +172,8 @@ InferencePropGCompMeanDiff = define_inference_class(
 		#'   outcome with everyone treated minus with everyone in control), a numeric scalar on the response
 		#'   scale, or \code{NA_real_} when it cannot be estimated. The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$md
 		},
@@ -221,9 +225,10 @@ InferencePropGCompMeanDiff = define_inference_class(
 		#'   \code{"97.5\%"}). Both bounds are \code{NA_real_} when the standard error is unavailable or the
 		#'   computation fails (a warning gives the reason).
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			edi_warn_cluster_independence_once(self, private, "wald")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			tryCatch({
 				private$shared(estimate_only = FALSE)
@@ -240,6 +245,7 @@ InferencePropGCompMeanDiff = define_inference_class(
 		#'   difference equals \code{delta}, or \code{NA_real_} when the standard error is unavailable or the
 		#'   computation fails (a warning gives the reason).
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			edi_warn_cluster_independence_once(self, private, "wald")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
@@ -257,6 +263,7 @@ InferencePropGCompMeanDiff = define_inference_class(
 		#' @return A numeric scalar two-sided Wald p-value in \eqn{[0, 1]} for the null that the mean
 		#'   difference equals \code{delta}, or \code{NA_real_} when the standard error is unavailable.
 		compute_wald_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
 			edi_warn_cluster_independence_once(self, private, "wald")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
@@ -270,9 +277,10 @@ InferencePropGCompMeanDiff = define_inference_class(
 		#'   Wald interval for the mean difference (names are the percentiles, e.g. \code{"2.5\%"} and
 		#'   \code{"97.5\%"}). Both bounds are \code{NA_real_} when the standard error is unavailable.
 		compute_wald_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
 			edi_warn_cluster_independence_once(self, private, "wald")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			private$shared(estimate_only = FALSE)
 			private$compute_effect_confidence_interval(alpha)

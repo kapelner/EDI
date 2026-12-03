@@ -19,11 +19,13 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 		#'   design's imputed covariates.
 		#' @param verbose  		Whether to print progress messages.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "incidence")
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, estimate_type = estimate_type)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -566,6 +568,8 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 		#'   bootstrap resampling paths.
 		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			compute_cached_mean_difference_estimate(self, private, estimate_only,
 				function(mod) mod$j_treat %||% 2L, function(mod) mod$ssq_b_j)
 		},
@@ -580,6 +584,7 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 		#'   targets \code{1 - alpha} coverage.
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			compute_mean_difference_estimand_ci(self, private, alpha,
 				lik_ratio = self$compute_lik_ratio_confidence_interval(alpha))
 		},
@@ -592,6 +597,7 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 		#'   \code{@details}).
 		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			compute_mean_difference_estimand_pval(self, private, delta)
 		}
 	),

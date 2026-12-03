@@ -121,13 +121,15 @@ InferenceOrdinalRidit = define_inference_class(
 		#'   fail the replicate is recorded as \code{NA}, silently reducing the effective \code{B}.
 		#'   Must be a positive integer. Default \code{50L}.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, reference = "control", verbose = FALSE, max_resample_attempts = 50L){
+		initialize = function(des_obj, model_formula = NULL, reference = "control", verbose = FALSE, max_resample_attempts = 50L, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "ordinal")
 				assertChoice(reference, c("control", "treatment", "pooled"))
 				assertCount(max_resample_attempts, positive = TRUE)
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, estimate_type = estimate_type)
 			private$reference = reference
 			private$max_resample_attempts = max_resample_attempts
 			if (should_run_asserts()) {
@@ -141,6 +143,8 @@ InferenceOrdinalRidit = define_inference_class(
 		#' @return The numeric estimate.
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -236,6 +240,8 @@ InferenceOrdinalRidit = define_inference_class(
 		#' @param alpha Significance level.
 		#' @return A numeric vector of length 2.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) assert_open_unit_interval(alpha)
 			private$shared()
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
 		},
@@ -245,6 +251,7 @@ InferenceOrdinalRidit = define_inference_class(
 		#' @param delta The null value (centered at 0, so delta=0 means Ridit=0.5).
 		#' @return The p-value.
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		}
 	),

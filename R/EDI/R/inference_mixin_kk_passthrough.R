@@ -60,6 +60,7 @@ InferenceMixinKKPassThrough = list(
 		#'   reservoir resampler above cannot re-impute, so there \code{TRUE} is refused when covariates are
 		#'   missing.
 		approximate_bootstrap_distribution_beta_hat_T = function(B = 501, show_progress = TRUE, debug = FALSE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE){
+			edi_estimate_type_gate(self, private, "other", "approximate_bootstrap_distribution_beta_hat_T")
 				if (should_run_asserts()) {
 					private$assert_valid_bootstrap_type(bootstrap_type)
 				}

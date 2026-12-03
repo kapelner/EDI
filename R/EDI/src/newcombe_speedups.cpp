@@ -96,61 +96,10 @@ NewcombeCIBounds newcombe_independent_ci_internal(double x1, double n1, double x
 //'   Between Independent Proportions: Comparison of Eleven Methods."
 //'   \emph{Statistics in Medicine}, 17(8), 873-890,
 //'   \doi{10.1002/(SICI)1097-0258(19980430)17:8<873::AID-SIM779>3.0.CO;2-I}.
-//' @seealso \code{\link{newcombe_paired_ci_cpp}} for the matched-pair
-//'   generalization of this same hybrid-score method.
 //' @keywords internal
 // [[Rcpp::export]]
 NumericVector newcombe_independent_ci_cpp(double x1, double n1, double x2, double n2, double alpha) {
     NewcombeCIBounds r = newcombe_independent_ci_internal(x1, n1, x2, n2, alpha);
     return NumericVector::create(r.lower, r.upper);
-}
-#endif
-
-#ifndef EDI_CORE_ONLY
-//' Newcombe Hybrid Score Interval for Paired Proportions
-//'
-//' Computes Newcombe's (1998) hybrid score interval (his method 10) for the
-//' difference \eqn{p_1 - p_2} of two paired proportions, from the 2x2 table of
-//' matched pairs, with \eqn{p_1 = (n_{11} + n_{10})/n} and
-//' \eqn{p_2 = (n_{11} + n_{01})/n}. Wilson score intervals for \eqn{p_1} and
-//' \eqn{p_2} are combined with a correction for the phi correlation of the
-//' paired table (taken as 0 when a margin is empty).
-//'
-//' @param n11 Number of pairs where both members have the event.
-//' @param n10 Number of pairs where only the first member has the event.
-//' @param n01 Number of pairs where only the second member has the event.
-//' @param n00 Number of pairs where neither member has the event.
-//' @param alpha The confidence level is \eqn{1-\alpha}.
-//' @return A length-2 numeric vector: the lower and upper bounds for \eqn{p_1 - p_2},
-//'   clamped to \eqn{[-1, 1]}; \code{c(NA, NA)} if the total count is 0.
-//' @seealso \code{\link{newcombe_independent_ci_cpp}} for independent samples.
-//' @keywords internal
-// [[Rcpp::export]]
-NumericVector newcombe_paired_ci_cpp(double n11, double n10, double n01, double n00, double alpha) {
-    double n = n11 + n10 + n01 + n00;
-    if (n <= 0) return NumericVector::create(NA_REAL, NA_REAL);
-
-    double p1 = (n11 + n10) / n;
-    double p2 = (n11 + n01) / n;
-    double diff = p1 - p2;
-
-    NumericVector ci1 = wilson_score_interval_cpp(n11 + n10, n, alpha);
-    NumericVector ci2 = wilson_score_interval_cpp(n11 + n01, n, alpha);
-
-    double l1 = ci1[0], u1 = ci1[1];
-    double l2 = ci2[0], u2 = ci2[1];
-
-    // Pearson correlation for 2x2 paired table
-    double denom_phi = std::sqrt((n11 + n10) * (n01 + n00) * (n11 + n01) * (n10 + n00));
-    double phi = (denom_phi > 0) ? (n11 * n00 - n10 * n01) / denom_phi : 0.0;
-
-    // Newcombe's paired formula (Method 10 for paired data)
-    double d_l = std::pow(p1 - l1, 2) - 2.0 * phi * (p1 - l1) * (u2 - p2) + std::pow(u2 - p2, 2);
-    double d_u = std::pow(u1 - p1, 2) - 2.0 * phi * (u1 - p1) * (p2 - l2) + std::pow(p2 - l2, 2);
-
-    double lower = diff - std::sqrt(std::max(0.0, d_l));
-    double upper = diff + std::sqrt(std::max(0.0, d_u));
-
-    return NumericVector::create(std::max(-1.0, lower), std::min(1.0, upper));
 }
 #endif

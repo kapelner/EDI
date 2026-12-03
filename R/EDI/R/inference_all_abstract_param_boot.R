@@ -130,6 +130,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 		#'   retries per bootstrap replicate. Default \code{2L}.
 		#' @return A scalar p-value, or \code{NA_real_} if the computation fails.
 		compute_lik_ratio_bootstrap_two_sided_pval = function(delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L){
+			edi_estimate_type_gate(self, private, "likelihood", "compute_lik_ratio_bootstrap_two_sided_pval")
 			edi_warn_cluster_independence_once(self, private, "likelihood")
 			if (!isTRUE(private$supports_lik_ratio_param_bootstrap())){
 				stop(
@@ -278,6 +279,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 		#'   finite outer bracket. Default \code{8L}.
 		#' @return Named two-element numeric vector with the confidence-interval bounds.
 		compute_lik_ratio_bootstrap_confidence_interval = function(alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L, root_tolerance = NULL, max_root_iterations = 8L){
+			edi_estimate_type_gate(self, private, "likelihood", "compute_lik_ratio_bootstrap_confidence_interval")
 			edi_warn_cluster_independence_once(self, private, "likelihood")
 			if (!isTRUE(private$supports_lik_ratio_param_bootstrap_confidence_interval())){
 				stop(
@@ -286,7 +288,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 				)
 			}
 			if (should_run_asserts()){
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 				assertCount(B, positive = TRUE)
 				assertCount(min_number_usable_samples, positive = TRUE)
 				assertCount(max_attempts_per_replicate, positive = TRUE)
@@ -478,6 +480,11 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 		#'   retries per bootstrap replicate. Default \code{2L}.
 		#' @return A scalar bias-corrected estimate, or \code{NA_real_} if the computation fails.
 		compute_param_bootstrap_estimate = function(B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L){
+			# DECISION-v1.1.0-TODO-5b: the correction is built from the raw fit, so it and
+			# its replicate clones run with compute_estimate() raw.
+			prev_force_raw = private$estimate_type_force_raw
+			private$estimate_type_force_raw = TRUE
+			on.exit(private$estimate_type_force_raw <- prev_force_raw, add = TRUE)
 			edi_warn_cluster_independence_once(self, private, "likelihood")
 			if (!isTRUE(private$supports_param_bootstrap_estimate())){
 				stop(
@@ -548,6 +555,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 		#'   retries per bootstrap replicate. Default \code{2L}.
 		#' @return Named two-element numeric vector with the confidence-interval bounds.
 		compute_param_bootstrap_confidence_interval = function(alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L){
+			edi_estimate_type_gate(self, private, "other", "compute_param_bootstrap_confidence_interval")
 			edi_warn_cluster_independence_once(self, private, "likelihood")
 			if (!isTRUE(private$supports_param_bootstrap_estimate())){
 				stop(
@@ -557,7 +565,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 				)
 			}
 			if (should_run_asserts()){
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 				assertCount(B, positive = TRUE)
 				assertCount(min_number_usable_samples, positive = TRUE)
 				assertCount(max_attempts_per_replicate, positive = TRUE)
@@ -624,6 +632,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 		#'   retries per bootstrap replicate. Default \code{2L}.
 		#' @return A scalar p-value, or \code{NA_real_} if the computation fails.
 		compute_param_bootstrap_pval = function(delta, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L){
+			edi_estimate_type_gate(self, private, "other", "compute_param_bootstrap_pval")
 			edi_warn_cluster_independence_once(self, private, "likelihood")
 			if (!isTRUE(private$supports_param_bootstrap_estimate())){
 				stop(

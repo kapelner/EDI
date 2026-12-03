@@ -16,7 +16,9 @@ KKNewcombeRiskDiffIVWCSource = list(
 		#' @param verbose Flag for progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "incidence")
 			}
@@ -25,7 +27,7 @@ KKNewcombeRiskDiffIVWCSource = list(
 					stop(class(self)[1], " requires a KK matching-on-the-fly design.")
 				}
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			# Post-migration super$ is root Inference, so the KK match-structure
 			# setup the old ladder parent used to run (private$m, initial match
 			# data) must be invoked explicitly -- same as the
@@ -50,6 +52,8 @@ KKNewcombeRiskDiffIVWCSource = list(
 		#'   simulation/power-calculation callers that never request a CI or p-value).
 		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			est = private$cached_values$beta_hat_T
 			if (is.null(est) || length(est) != 1L) NA_real_ else est

@@ -109,6 +109,7 @@ InferenceSurvivalKMDiff = define_inference_class(
 		#' @return The randomization p-value, or \code{NA} (with the warning above) when the
 		#'   median is not reached.
 		compute_rand_two_sided_pval = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
+			edi_estimate_type_gate(self, private, "other", "compute_rand_two_sided_pval")
 			# Same arguments as InferenceRand$compute_rand_two_sided_pval (written out, not copied with
 			# formals<-, which drops the srcref roxygen needs).
 			n0 = private$km_median_warn_count()
@@ -130,11 +131,13 @@ InferenceSurvivalKMDiff = define_inference_class(
 		#' @param verbose If TRUE, print additional information.
 		#' @param smart_cold_start_default Whether to use smart cold start values by default.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL) {
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw") {
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "survival")
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 		},
 		#' @description Computes the class-specific mean or survival contrast; see
 		#'   \code{\link[EDI:InferenceMLEorKMSummaryTable]{InferenceMLEorKMSummaryTable}}.
@@ -160,6 +163,8 @@ InferenceSurvivalKMDiff = define_inference_class(
 		#'
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			n0 = private$km_median_warn_count()
 			private$shared(estimate_only = estimate_only)
 			# v1.0.7-TODO-182: a repeated call returns the cached NA; explain it again.
@@ -218,6 +223,7 @@ InferenceSurvivalKMDiff = define_inference_class(
 		#' @return A numeric two-sided p-value, or \code{NA_real_} when too few
 		#'   finite draws remain.
 		compute_bayesian_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95){
+			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_two_sided_pval")
 			# v1.0.6-TODO-49: under left-/interval-censoring every weighted draw stops (see
 			# compute_estimate_with_bootstrap_weights()), the draw loop turns those errors into NA
 			# draws, and with na.rm = TRUE the p-value came back NA with no warning. Stop up front.
@@ -266,8 +272,9 @@ InferenceSurvivalKMDiff = define_inference_class(
 		#' @return  A numeric vector of length 2 giving the (lower, upper) confidence bounds
 		#' 			for the difference in median survival times, on the original time scale.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			n0 = private$km_median_warn_count()
 			private$shared()
@@ -318,6 +325,7 @@ InferenceSurvivalKMDiff = define_inference_class(
 		#'
 		#' @return  The approximate frequentist p-value
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}
@@ -383,6 +391,7 @@ InferenceSurvivalKMDiff = define_inference_class(
 		#' @param ci_search_control Unused.
 		#' @return  A 1 - alpha sized frequentist confidence interval
 		compute_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
+			edi_estimate_type_gate(self, private, "other", "compute_rand_confidence_interval")
 			stop("Randomization confidence intervals are not supported for InferenceSurvivalKMDiff due to inconsistent estimator units on the transformed scale.")
 		},
 		#' @description Jackknife-Wald confidence interval; see
@@ -404,6 +413,7 @@ InferenceSurvivalKMDiff = define_inference_class(
 		#' @return A length-2 numeric jackknife-Wald confidence interval, or
 		#'   \code{c(NA, NA)} (with the warning above).
 		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_confidence_interval")
 			private$jackknife_wald_with_reason(function() private$jackknife_wald_ci_impl(alpha = alpha, unit = unit), unit)
 		},
 		#' @description Jackknife-Wald two-sided p-value; see
@@ -419,6 +429,7 @@ InferenceSurvivalKMDiff = define_inference_class(
 		#' @return A two-sided jackknife-Wald p-value, or \code{NA} (with the warning
 		#'   above).
 		compute_jackknife_wald_two_sided_pval = function(delta = 0, unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_two_sided_pval")
 			private$jackknife_wald_with_reason(function() private$jackknife_wald_pval_impl(delta = delta, unit = unit), unit)
 		}
 	),

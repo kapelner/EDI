@@ -73,6 +73,35 @@ for (fml_txt in c("~1", "~.")) {
 		after_jack_ci = after_jack$compute_bootstrap_confidence_interval(type = "percentile", B = 31, show_progress = FALSE)
 		expect_lte(max(abs(after_jack_ci - fresh_ci)), 1e-8)
 	})
+
+	test_that(paste0("log-binomial Bayesian jackknife is repeatable after other procedures (", fml_txt, ")"), {
+		des = make_todo128_design(n = 100L)
+		fml = stats::as.formula(fml_txt)
+		fresh = new_todo128_inf(des, fml)
+		used = new_todo128_inf(des, fml)
+		fresh$set_seed(192L)
+		used$set_seed(192L)
+		bca = function(inf) suppressWarnings(inf$compute_bayesian_bootstrap_confidence_interval(
+			B = 31L, type = "bca", show_progress = FALSE))
+		distr = function(inf) inf$.__enclos_env__$private$approximate_bayesian_jackknife_distribution_beta_hat_T()
+		est = suppressWarnings(fresh$compute_estimate())
+		# Hold the bootstrap distribution fixed so this comparison exercises
+		# the BCa acceleration, even if a small random batch hits a tail guard.
+		boot = est + stats::qnorm(stats::ppoints(401L)) / 5
+		accelerated_ci = function(inf) inf$.__enclos_env__$private$ci_bayesian_bca(boot, 0.05, est)
+		fresh_ci = accelerated_ci(fresh)
+		fresh_jack = distr(fresh)
+
+		bca(used)
+		suppressWarnings(used$compute_bootstrap_confidence_interval(B = 31L, type = "bca", show_progress = FALSE))
+		suppressWarnings(used$compute_jackknife_estimate())
+		suppressWarnings(used$compute_lik_ratio_confidence_interval())
+		used$.__enclos_env__$private$cached_values$bayes_jack_distr_cache = NULL
+		expect_true(all(is.finite(fresh_jack)))
+		expect_lte(max(abs(distr(used) - fresh_jack)), 1e-8)
+		expect_true(all(is.finite(fresh_ci)))
+		expect_equal(accelerated_ci(used), fresh_ci, tolerance = 1e-8)
+	})
 }
 
 test_that("log-binomial refits do not stall at a boundary full-data fit (TODO-128)", {

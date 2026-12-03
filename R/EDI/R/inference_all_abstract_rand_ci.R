@@ -96,6 +96,7 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 		#'   does not use the draws.
 		#' @return A two-sided p-value (a single-tail p-value when \code{alternative} is not \code{"two.sided"}).
 		compute_rand_two_sided_pval = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, args_for_type = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
+			edi_estimate_type_gate(self, private, "randomization", "compute_rand_two_sided_pval")
 			# message("In InferenceRandCI$compute_rand_two_sided_pval")
 			# message("Class: ", class(self)[1])
 			# v1.0.6-TODO-42 / v1.0.6-TODO-64: same incidence delta guard for every statistic form.
@@ -282,6 +283,7 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 		#'   p-value inversion cannot be completed within the search radius; see
 		#'   \code{ci_search_control} for details.
 		compute_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, args_for_type = NULL, ci_search_control = NULL){
+			edi_estimate_type_gate(self, private, "randomization", "compute_rand_confidence_interval")
 			if (inherits(self, "InferenceRandCustom")) assertInt(r, lower = 10L)
 			# Under general censoring the nonzero-delta nulls the inversion needs shift
 			# y_L / y_R along with y (v1.0.6-TODO-95 follow-up, owner decision
@@ -308,7 +310,7 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 			inference_stop_rand_ci_non_conditional_estimand(self, "Randomization confidence intervals")
 			if (should_run_asserts()) {
 				private$assert_design_supports_randomization_draw("Randomization inference")
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 				assertCount(r, positive = TRUE); assertNumeric(pval_epsilon, len = 1, lower = .Machine$double.xmin, upper = 1, any.missing = FALSE)
 				assertFlag(show_progress); show_progress = isTRUE(show_progress) && self$num_cores == 1
 			}
@@ -602,7 +604,7 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 				assertCount(ctrl$mc_min_draws, positive = TRUE)
 			}
 			if (should_run_asserts()) {
-				assertNumber(ctrl$mc_conf_level, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps)
+				assert_open_unit_interval(ctrl$mc_conf_level)
 			}
 			if (should_run_asserts()) {
 				assertFlag(ctrl$fit_warm_start_enable)
@@ -626,7 +628,7 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 		compute_exact_confidence_interval_rand = function(type, alpha, args_for_type){
 			if (should_run_asserts()) {
 				private$assert_design_supports_randomization_draw("Randomization inference")
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 				private$assert_exact_inference_params(type, args_for_type)
 			}
 			zhang_exact_ci_by_type(self, type, alpha, args_for_type)

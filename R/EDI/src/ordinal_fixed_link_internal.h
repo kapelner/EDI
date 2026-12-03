@@ -203,11 +203,16 @@ Eigen::VectorXd fixed_link_ordinal_score(const Rcpp::NumericMatrix& X,
                                          const Rcpp::NumericVector& params,
                                          Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx,
                                          Rcpp::Nullable<Rcpp::NumericVector> fixed_values) {
+    if (X.rows() != y.size()) Rcpp::stop("y length must equal nrow(X)");
+    if (y.size() == 0) Rcpp::stop("y must contain at least one category");
     Eigen::Map<const Eigen::MatrixXd> map_X(X.begin(), X.rows(), X.cols());
     Eigen::Map<const Eigen::VectorXd> map_y(y.begin(), y.size());
     Eigen::Map<const Eigen::VectorXd> map_params(params.begin(), params.size());
 
     Model model(map_X, map_y);
+    if (map_params.size() != X.cols() + model.n_levels() - 1) {
+        Rcpp::stop("params length must equal ncol(X) plus the number of category thresholds");
+    }
     FixedParamSpec fixed_spec = make_fixed_param_spec(
         map_params.size(),
         nullable_to_optional<Eigen::VectorXi>(fixed_idx),
@@ -226,11 +231,16 @@ Eigen::MatrixXd fixed_link_ordinal_hessian(const Rcpp::NumericMatrix& X,
                                            const Rcpp::NumericVector& params,
                                            Rcpp::Nullable<Rcpp::IntegerVector> fixed_idx,
                                            Rcpp::Nullable<Rcpp::NumericVector> fixed_values) {
+    if (X.rows() != y.size()) Rcpp::stop("y length must equal nrow(X)");
+    if (y.size() == 0) Rcpp::stop("y must contain at least one category");
     Eigen::Map<const Eigen::MatrixXd> map_X(X.begin(), X.rows(), X.cols());
     Eigen::Map<const Eigen::VectorXd> map_y(y.begin(), y.size());
     Eigen::Map<const Eigen::VectorXd> map_params(params.begin(), params.size());
 
     Model model(map_X, map_y);
+    if (map_params.size() != X.cols() + model.n_levels() - 1) {
+        Rcpp::stop("params length must equal ncol(X) plus the number of category thresholds");
+    }
     FixedParamSpec fixed_spec = make_fixed_param_spec(
         map_params.size(),
         nullable_to_optional<Eigen::VectorXi>(fixed_idx),

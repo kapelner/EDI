@@ -7,14 +7,16 @@ ExactFisherIncidenceSource = list(
 	public = list(
 		# Initialize exact Fisher inference for incidence outcomes.
 		# Documented via @R6method below (see InferenceIncidExactFisher$initialize).
-		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "incidence")
 				stop_if_design_incompatible(private$design_compatibility_reason, des_obj, list(
 					exact_fisher_requires_ibcrd_blocking_or_matching_design = "Fisher exact inference requires iBCRD, blocking, or matching designs."
 				))
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -22,6 +24,8 @@ ExactFisherIncidenceSource = list(
 		# Computes the exact-Fisher estimate. Documented via @R6method
 		# below (see InferenceIncidExactFisher$compute_estimate).
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$get_exact_fisher_log_or_estimate()
 		}
 	),
@@ -48,7 +52,7 @@ ExactFisherIncidenceSource = list(
 		},
 		compute_exact_confidence_interval_by_type = function(type, alpha, args_for_type){
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 				private$assert_exact_inference_params(type, args_for_type)
 			}
 			switch(type,
@@ -133,7 +137,7 @@ ExactFisherIncidenceSource = list(
 		},
 		get_exact_fisher_htest = function(alpha = 0.05, delta_0 = 0){
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 				assertNumeric(delta_0, len = 1, finite = TRUE, any.missing = FALSE)
 			}
 			is_default_call = (abs(alpha - 0.05) < .Machine$double.eps && abs(delta_0) < .Machine$double.eps)

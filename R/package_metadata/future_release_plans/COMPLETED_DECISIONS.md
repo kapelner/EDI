@@ -12,7 +12,7 @@ added. Before reopening or re-arguing a choice, check this file. Order: releases
 TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-12-02.
+Last updated 2026-12-03.
 
 ## Summary
 
@@ -45,11 +45,15 @@ Last updated 2026-12-02.
 | [DECISION-v1.3.0-TODO-5b](#DECISION-v1.3.0-TODO-5b) | [v1.3.0-TODO-5](release_v1_3_0.md) | multiple testing: Holm-adjust the p-value checks within each (class × formula cell), compare each adjusted p with the check's own cutoffs; magnitude checks unadjusted | 2026-11-29 |
 | [DECISION-v1.3.0-TODO-5a](#DECISION-v1.3.0-TODO-5a) | [v1.3.0-TODO-5](release_v1_3_0.md) | thresholds overridden only on the diagnostics run (`ModelDiagnostics$new(..., thresholds =)`, check-wide plus per-class keys); no global option; defaults in plan §2A (p-value checks 0.10 / 0.05) | 2026-11-27 |
 | [DECISION-v1.3.0-TODO-5](#DECISION-v1.3.0-TODO-5) | [v1.3.0-TODO-5](release_v1_3_0.md) | hybrid registry (shared check lists, per-class field, resolved per class); typed result row; Incidence GLM pilot approved; SolverDiagnostics' ok/warning/failure/NA scale; every threshold user-settable | 2026-11-27 |
+| [DECISION-v1.2.0-TODO-269a](#DECISION-v1.2.0-TODO-269a) | [v1.2.0-TODO-269](release_v1_2_0.md) | replace the delete-one jackknife SE floor of the KK count GLMM / hurdle classes with a pair-clustered sandwich (C++, no refits); variant open as -269b | 2026-12-02 |
 | [DECISION-v1.2.0-TODO-258](#DECISION-v1.2.0-TODO-258) | [v1.2.0-TODO-258](release_v1_2_0.md) | one rerandomization kernel, documented default change, bundled with the RNG streams change | 2026-11-20 |
 | [DECISION-v1.2.0-TODO-263](#DECISION-v1.2.0-TODO-263) | [v1.2.0-TODO-263](release_v1_2_0.md) | (a) drop the replayed draw: a seeded design's replay of the realized allocation is skipped, a full enumeration's copy removed | 2026-11-23 |
 | [DECISION-v1.2.0-TODO-207](#DECISION-v1.2.0-TODO-207) | [v1.2.0-TODO-207](release_v1_2_0.md) | randomization p-values: (b+1)/(B+1) per tail, two-sided doubled and capped at 1 | 2026-11-23 |
 | [DECISION-v1.2.0-TODO-36](#DECISION-v1.2.0-TODO-36) | [v1.2.0-TODO-36](release_v1_2_0.md) | calibration campaigns on free GitHub-hosted runners only | undated |
 | [DECISION-v1.2.0-TODO-31](#DECISION-v1.2.0-TODO-31) | [v1.2.0-TODO-31](release_v1_2_0.md) | D1 (b): also accept Eigen-typed source strings (additive); Eigen-only deferred to v2.0.0-TODO-7b | 2026-10-13 |
+| [DECISION-v1.1.0-TODO-294c](#DECISION-v1.1.0-TODO-294c) | [v1.1.0-TODO-294](release_v1_1_0.md) | CR2 / CR3 all-zero I − H_gg block: (a) zero contribution (clubSandwich, current EDI), count in `zero_block_clusters`, printed by `summary()` | 2026-12-03 |
+| [DECISION-v1.1.0-TODO-294b](#DECISION-v1.1.0-TODO-294b) | [v1.1.0-TODO-294](release_v1_1_0.md) | CR2 df: both, `df_type = "bell_mccaffrey"` (working-independence BM, default) and `"imbens_kolesar"` (Imbens–Kolesár, `dfadjust` default) | 2026-12-03 |
+| [DECISION-v1.1.0-TODO-294a](#DECISION-v1.1.0-TODO-294a) | [v1.1.0-TODO-294](release_v1_1_0.md) | GLM CR2: both, `"CR2a"` (whitened) and `"CR2b"` (clubSandwich variance-weighted); `"CR2"` = alias of CR2b | 2026-12-03 |
 | [DECISION-v1.1.0-TODO-294](#DECISION-v1.1.0-TODO-294) | [v1.1.0-TODO-294](release_v1_1_0.md) | (b) switch the Wald default in v1.1.0: HC2 + Bell–McCaffrey df (linear), HC2 (GLM), HC1 (likelihood), CR2 + BM df / else CR1 with t(G − 1) (clusters); own robust SEs kept; HC3/HC4/CR3/classical documented as choices | 2026-12-02 |
 | [DECISION-v1.1.0-TODO-292](#DECISION-v1.1.0-TODO-292) | [v1.1.0-TODO-292](release_v1_1_0.md) | (a) percent names from `alpha` on every CI, success and failure, via `edi_ci_names()`; 4 significant digits, upper = 100 minus lower | 2026-12-02 |
 | [DECISION-v1.1.0-TODO-290g](#DECISION-v1.1.0-TODO-290g) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor` accepts only designs passed through the convenience function `design_strip_w()` (deep clone, w = NA, w-derived state cleared, returned object inert and read-only); X / y args only when the design lacks them | 2026-12-01 |
@@ -89,8 +93,10 @@ Last updated 2026-12-02.
 | [DECISION-v1.1.0-TODO-61](#DECISION-v1.1.0-TODO-61) | [v1.1.0-TODO-61](release_v1_1_0.md) | Cox ties: Efron default, Breslow available | 2026-10-19 |
 | [DECISION-v1.1.0-TODO-48](#DECISION-v1.1.0-TODO-48) | [v1.1.0-TODO-48](release_v1_1_0.md) | portable build by default everywhere; `EDI_PORTABLE=0` opt-in | 2026-10-14 |
 | [DECISION-v1.1.0-TODO-15c](#DECISION-v1.1.0-TODO-15c) | [v1.1.0-TODO-15c](release_v1_1_0.md) | full hard `dead` -> `uncensored` rename, no compat alias | 2026-08-19 |
-| [DECISION-v1.1.0-TODO-5a](#DECISION-v1.1.0-TODO-5a) | [v1.1.0-TODO-5](release_v1_1_0.md) | (b) stateless dispatcher: `get_supported_estimate_types()` + `compute_typed_estimate()` forwarding to the named methods | 2026-12-02 |
+| [DECISION-v1.1.0-TODO-5b](#DECISION-v1.1.0-TODO-5b) | [v1.1.0-TODO-5](release_v1_1_0.md) | (b) `compute_estimate()` follows the current `estimate_type` (constructor or setter) | 2026-12-03 |
+| [DECISION-v1.1.0-TODO-5a](#DECISION-v1.1.0-TODO-5a) | [v1.1.0-TODO-5](release_v1_1_0.md) | revised 2026-12-03 to (a′): stateful `set_estimate_type()` / `get_estimate_type()` read by the resampling hooks, plus an optional `estimate_type` constructor argument on the `Inference` root (was (b) stateless dispatcher, 2026-12-02) | 2026-12-03 |
 | [DECISION-v1.1.0-TODO-1a](#DECISION-v1.1.0-TODO-1a) | [v1.1.0-TODO-1](release_v1_1_0.md) | Cox-family randomization CI: refuse, like the stratified class | 2026-09-06 |
+| [DECISION-v1.0.7-TODO-226](#DECISION-v1.0.7-TODO-226) | [v1.0.7-TODO-226](release_v1_0_7.md#todo-226) | (b): exact per-delta replay as an opt-in, `condition_on_ws_for_rand_tests = FALSE`, now also on KK21 (default `TRUE` unchanged) | 2026-12-03 |
 | [DECISION-v1.0.7-TODO-213](#DECISION-v1.0.7-TODO-213) | [v1.1.0-TODO-277](release_v1_1_0.md#todo-277) | every recommendation (one `covariate_drop` control argument, `"diagnostic"` order, defaults may change results); all of M1-M7 in v1.1.0 | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-203](#DECISION-v1.0.7-TODO-203) | [v1.0.7-TODO-203](release_v1_0_7.md#todo-203) | (a) design order at every column-reduction site, plus a once-per-object warning when the treatment is not identified from the covariates | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-201](#DECISION-v1.0.7-TODO-201) | [v1.0.7-TODO-201](release_v1_0_7.md#todo-201) | (b): refuse DepCensTransform up front, with a named reason, when the likelihood provably has no maximum | 2026-11-30 |
@@ -105,6 +111,7 @@ Last updated 2026-12-02.
 | [DECISION-v1.0.7-TODO-183](#DECISION-v1.0.7-TODO-183) | [v1.0.7-TODO-183](release_v1_0_7.md#todo-183) | (b) ending in (c): a non-converged `InferenceCountRobustPoisson` point fit is refit through the bootstrap refit's hardened column drop, down to treatment-only; every public call warns which covariates were dropped | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-180](#DECISION-v1.0.7-TODO-180) | [v1.0.7-TODO-180](release_v1_0_7.md#todo-180) | (a) accept: the small-arm quantile Wald cells get accepted rows citing their TODO (also covers v1.0.7-TODO-163); quantreg "nid" SE unchanged | 2026-11-27 |
 | [DECISION-v1.0.7-TODO-169](#DECISION-v1.0.7-TODO-169) | [v1.0.7-TODO-169](release_v1_0_7.md#todo-169) | (a): the calibration study gives `InferenceOrdinalCauchitRegr` (and, extended the same day, `InferenceOrdinalKKCLMMCauchit`) latent-Cauchy data (`CAL_DGP_BY_CLASS`); no package change | 2026-11-27 |
+| [DECISION-v1.0.7-TODO-156](#DECISION-v1.0.7-TODO-156) | [v1.0.7-TODO-156](release_v1_0_7.md#todo-156) | (a): keep the jackknife dropped from the six quantile classes | 2026-12-03 |
 | [DECISION-v1.0.7-TODO-145](#DECISION-v1.0.7-TODO-145) | [v1.0.7-TODO-145](release_v1_0_7.md#todo-145) | (b): new constructor argument `max_abs_reasonable_treatment_coef` (default 10) in the KK cond-logit OneLik and KK GLMM classes | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-137](#DECISION-v1.0.7-TODO-137) | [v1.0.7-TODO-137](release_v1_0_7.md#todo-137) | (b): negate HurdlePoisson's printed `hurdle:` rows so both hurdle classes print P(Y > 0) as documented | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-133](#DECISION-v1.0.7-TODO-133) | [v1.0.7-TODO-133](release_v1_0_7.md#todo-133) | (a): keep the 1e-300 lower p-value floor in the Combined Evidence Cauchy combination; upper cap stays 1 - 1e-4 | 2026-11-29 |
@@ -753,6 +760,31 @@ Last updated 2026-12-02.
 
 ## v1.2.0
 
+<a id="DECISION-v1.2.0-TODO-269a"></a>
+### DECISION-v1.2.0-TODO-269a: Keep the delete-one jackknife that floors the Wald SE of the KK count GLMM / hurdle classes, or replace it?
+
+- **TODO:** [v1.2.0-TODO-269](release_v1_2_0.md): **Cut the per-fit cost of the native KK GLMM / CLMM fits** (step 1a).
+- **Context:** `InferenceCountKKGLMM`, `InferenceCountKKHurdlePoissonOneLik` and `InferenceCountKKCondPoissonOneLik`
+  (corrected 2026-12-03; first written as the hurdle IVWC class) set the Wald SE to
+  max(model SE, delete-one jackknife SE) (`.inflate_kk_onelik_standard_error_with_jackknife`,
+  `R/EDI/R/inference_count_KK_cond_poisson.R` L1; callers `inference_count_KK_combined.R` ~L317,
+  `inference_count_KK_cond_poisson.R` ~L1413 in `shared_combined_hurdle()`, ~L2333 in `shared_combined_cpoisson()`). The floor guards against a model SE that is too small when the
+  random-intercept Poisson model is misspecified (class docs: jackknife 9-26% above the model SE on n = 60 KK14 fits);
+  no decision recorded it (it predates the repo history). The jackknife runs inside every `compute_estimate()`: 107
+  refits at n = 200, 505 at n = 1000, each with the variance multistart; 52% of a calibration replicate at n = 200 and
+  98-99% of the Wald task at n = 1000 (step 1 profile, 2026-12-02). Score, LR, gradient and randomization do not use it.
+- **Options:** (a) keep it as is; (b) keep it but compute it lazily, only when a Wald SE is read; (c) replace it with a
+  pair-clustered sandwich (CR-type) from per-pair score contributions and the Hessian, no refits, in C++; keep the
+  max(model, robust) floor; (d) drop the floor.
+- **Ruling:** (b) and (c), owner, 2026-12-02 ("do both"). (b) was then found to need every one of the 181 direct
+  readers of `cached_values$s_beta_hat_T` (87 files) to trigger the jackknife first, else a missed reader silently gets
+  the smaller model SE; with (c) the floor costs one score/Hessian pass, so (b) adds nothing. (b) is held until the
+  owner confirms dropping it (see v1.2.0-TODO-269 step 1a).
+- **Why:** owner: speed; "why do we need this crazy refitting?"
+- **Rejected:** (a) keep as is; (d) drop the floor (not raised by the owner).
+- **Revisit if:** the chosen sandwich variant (DECISION-v1.2.0-TODO-269b) undercovers against the jackknife version in
+  calibration.
+
 <a id="DECISION-v1.2.0-TODO-258"></a>
 ### DECISION-v1.2.0-TODO-258: Route every rerandomization path through `rerandomization_search_cpp`: documented default change or opt-in?
 
@@ -831,6 +863,85 @@ Last updated 2026-12-02.
 - **Rejected:** (a) the per-call adapter; (c) Eigen-only, deferred to `release_v2_0_0.md → TODO-7b` (a 1.x warning on Rcpp-typed sources pointing at the Eigen form is the deprecation path).
 
 ## v1.1.0
+
+<a id="DECISION-v1.1.0-TODO-294c"></a>
+### DECISION-v1.1.0-TODO-294c: CR2 / CR3 when a cluster's whole I − H_gg block is zero: NA for the whole SE, or a zero contribution from that cluster?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich standard errors for every applicable inference
+  class.** Plan: `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` ("Cluster designs", TODO-13).
+- **Context:** a cluster whose I − H_gg is entirely zero (e.g. a singleton with its own dummy) carries no residual
+  information. The plan says return NA (`"leverage_one"`). The TODO-13 engine (`R/EDI/src/robust_sandwich_engine.cpp`,
+  2026-12-03) implements the plan's rule in `hc_meat_cpp`, but `clubSandwich` and today's
+  `cluster_robust_cr2_variance()` give that cluster a zero contribution, and the C++ port of the latter keeps that.
+- **Options:**
+  - (a) zero contribution (clubSandwich and current EDI): CR2 / CR3 stay defined; a KK reservoir singleton with a
+    unit-level dummy can't turn the whole SE into NA. No current number changes.
+  - (b) NA for the whole SE (the plan's text): flags a design where some cluster is uninformative, but makes CR2 NA
+    in cases where today's code and clubSandwich return a value.
+- **Recommendation (agent):** (a): parity with clubSandwich and no behaviour change; report the count in
+  `zero_block_clusters` (already returned) and print it in `summary()`.
+- **Raised:** 2026-12-03 by Claude, from the TODO-13 engine agent's report.
+- **Ruling:** (a) zero contribution, 2026-12-03, owner: "do recommendation". `hc_meat_cpp` gives an all-zero
+  block's cluster a zero meat contribution (CR2a, CR2b, CR3), returns their number in `zero_block_clusters`, and
+  `summary()` prints it.
+- **Why:** the agent's recommendation, accepted: parity with clubSandwich and no change to current numbers.
+- **Rejected:** (b) NA for the whole SE.
+- **Revisit if:** a design turns up where silently dropping a cluster hides a real problem; then add a warning.
+
+<a id="DECISION-v1.1.0-TODO-294b"></a>
+### DECISION-v1.1.0-TODO-294b: Bell–McCaffrey df for CR2: working-independence (BM / clubSandwich Satterthwaite) or Imbens–Kolesár's equicorrelated-model df (`dfadjust`'s default)?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich standard errors for every applicable inference
+  class.** Plan: `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` (design point 4, TODO-8, test 8).
+- **Context:** the ruled default (DECISION-v1.1.0-TODO-294) pairs CR2 with "Bell–McCaffrey df". There are two
+  versions. Working independence (Bell & McCaffrey 2002; `clubSandwich::coef_test(test = "Satterthwaite")`;
+  `dfadjust::dfadjustSE(IK = FALSE)`) is what the plan and the TODO-13 engine compute. Imbens & Kolesár (2016)
+  recommend the df under an estimated equicorrelated working model (`dfadjust::dfadjustSE`'s default `IK = TRUE`).
+  On the TODO-13 test data with G = 8: 2.390 (independence) vs 2.384 (IK). For HC2 (every unit its own cluster)
+  they coincide.
+- **Options:**
+  - (a) working independence (as implemented): matches clubSandwich and `estimatr`, closed form, no extra
+    estimation.
+  - (b) IK equicorrelated df as the CR2 default: Imbens–Kolesár's recommendation; needs an estimate of the
+    within-cluster correlation; matches `dfadjust`'s default.
+  - (c) (a) as default, (b) offered as `df_type = "imbens_kolesar"`.
+- **Recommendation (agent):** (c). KK pairs give 2 × 2 blocks where the two differ little; (a) keeps parity with
+  clubSandwich / estimatr, and (b) costs one more `df_type` value tested against `dfadjust`.
+- **Raised:** 2026-12-03 by Claude, from the TODO-13 engine agent's report.
+- **Ruling:** both, 2026-12-03, owner: "can we do both versions of CR2 df call it df_a,b", then the same day "name df_a = df_bell_mccaffrey / df_b = db_imbens_kolesar instead" (read as `df_imbens_kolesar`), then "change keys to df_bell_mccaffrey = bell_mccaffrey / df_imbens_kolesar = imbens_kolesar as we already have df_type = ... so it's already unambigious". `df_type = "bell_mccaffrey"` is the
+  working-independence Bell–McCaffrey / Satterthwaite df (clubSandwich `coef_test(test = "Satterthwaite")`,
+  `dfadjust::dfadjustSE(IK = FALSE)`) and stays the default for HC2 / CR2 (the agent's recommendation, which the
+  owner's message quoted); `df_type = "imbens_kolesar"` is the Imbens–Kolesár equicorrelated-model df (`dfadjustSE`'s default
+  `IK = TRUE`), offered as a choice. Both are computed in the C++ engine for CR2a, CR2b and HC2.
+- **Why:** the owner wants both available; the default keeps clubSandwich / estimatr parity.
+- **Rejected:** (b) IK as the default; the name `"imbens_kolesar"` (the owner chose `bell_mccaffrey` / `imbens_kolesar`).
+- **Revisit if:** test 5's small-G runs show `bell_mccaffrey` over-rejecting where `imbens_kolesar` does not.
+
+<a id="DECISION-v1.1.0-TODO-294a"></a>
+### DECISION-v1.1.0-TODO-294a: GLM CR2 adjustment: whitened (I − H_gg)^(−½) on W^½-weighted rows, or clubSandwich's variance-weighted form?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0-HC5 sandwich standard errors for every applicable inference
+  class.** Plan: `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` ("Cluster designs", TODO-4, test 8).
+- **Context:** for a GLM the plan specifies CR2 as (I − H_gg)^(−½) applied to the W^½-weighted working residuals,
+  "matching clubSandwich". The TODO-13 agent found clubSandwich actually uses
+  A_g = Θ_g^½ [Θ_g (I − H_gg) Θ_g]^(−½) Θ_g^½ with Θ = V(μ), on raw residuals (confirmed to 3e-13). The two differ
+  by 1.6e-3 relative on a logit test set. Both are valid CR2 forms (identical for OLS); GLM CR0 / CR1 / CR3 match
+  clubSandwich either way.
+- **Options:**
+  - (a) clubSandwich's form: test 8's GLM CR2 row has a live reference; the plan's text is corrected.
+  - (b) the whitened form: symmetric with the HC2 GLM definition (`sandwich::vcovHC.glm`'s weighted hat), but no
+    package reference for test 8's GLM CR2 row (hand-coded golden only).
+- **Recommendation (agent):** (a), for an external reference; document that GLM CR2 follows clubSandwich.
+- **Raised:** 2026-12-03 by Claude, from the TODO-13 engine agent's report. Needed before plan TODO-4.
+- **Ruling:** both, 2026-12-03, owner: "can we do implement both versions of CR2? call it CR2a,b". `"CR2a"` is the
+  whitened form ((I − H_gg)^(−½) on W^½-weighted rows and working residuals); `"CR2b"` is clubSandwich's
+  variance-weighted form (Θ_g^½[Θ_g(I − H_gg)Θ_g]^(−½)Θ_g^½, Θ = V(μ), raw residuals). `"CR2"` is an alias of
+  `"CR2b"`, the default GLM convention (the agent's recommendation, which the owner's message quoted), so test 8's GLM
+  CR2 row has an outside reference. For OLS / unit weights all three coincide. CR2a is tested against a hand-coded
+  golden.
+- **Why:** the owner wants both available.
+- **Rejected:** offering only one form.
+- **Revisit if:** test 5 shows one variant clearly better sized on GLM cluster designs; then make it the default.
 
 <a id="DECISION-v1.1.0-TODO-294"></a>
 ### DECISION-v1.1.0-TODO-294: Default `se_type` once HC0-HC5 exist: keep each class's current SE, or switch the Wald SE to HC2 (HC1 where there is no hat matrix)?
@@ -1829,6 +1940,33 @@ Last updated 2026-12-02.
 - **Why:** The package is still pre-1.0.0-frozen public API territory for this field.
 - **Rejected:** (a) R-layer-only; a compat alias.
 
+<a id="DECISION-v1.1.0-TODO-5b"></a>
+### DECISION-v1.1.0-TODO-5b: Should `compute_estimate()` itself follow `estimate_type`, or stay the raw estimate with a separate typed method?
+
+- **TODO:** [v1.1.0-TODO-5](release_v1_1_0.md) step 1, i.e. `expanded_estimate_report.md` TODO-3 (open question 1).
+  Only matters if [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a) is "go" (ruled 2026-12-02: (b), a stateless dispatcher).
+- **Options:**
+  - (a) `compute_estimate()` always returns the raw estimate; the corrected estimate comes from a new method
+    (working name `compute_typed_estimate(estimate_type = ...)`, or the named methods of DECISION-v1.1.0-TODO-5c).
+    No existing result changes.
+  - (b) `compute_estimate()` returns whichever `estimate_type` was set. Every caller's result then depends on earlier
+    state, and the Wald / bootstrap / randomization intervals would need to decide whether to centre on it.
+- **Evidence (2026-12-02, Claude):** `compute_estimate(` is called at 417 places in 124 files of `R/EDI/R`, including
+  `inference_suite.R` and `simulations_framework.R`. The corrected estimates are built *from* it: the jackknife takes
+  `theta_hat` from `self$compute_estimate(estimate_only = TRUE)` (`inference_all_abstract_jackknife.R`), so under (b)
+  `"jackknife_bc"` would call itself unless every such call is rerouted to a private raw estimate. The report leans
+  against (b).
+- **Recommendation (Claude, 2026-12-02):** (a).
+- **Raised:** 2026-12-02, by Claude (v1.1.0-TODO-5 step 1 agent).
+- **Ruling:** (b) `compute_estimate()` returns the estimate for the current `estimate_type`, as set in the constructor
+  or later by `set_estimate_type()`. 2026-12-03, owner.
+- **Why:** owner: "compute_estimate should use the state of estimate_type as initialized or set later."
+- **Rejected:** (a) `compute_estimate()` always raw, with the corrected estimate from a separate typed method
+  (Claude's 2026-12-02 recommendation).
+- **Consequence:** internal callers that need the raw estimate (the jackknife's theta_hat, the parametric-bootstrap
+  correction, anything that builds a corrected estimate from the raw one) must call a private raw-estimate method, or
+  `"jackknife_bc"` recurses; with `"raw"` (the default) every result is unchanged.
+
 <a id="DECISION-v1.1.0-TODO-5a"></a>
 ### DECISION-v1.1.0-TODO-5a: Implement `estimate_type` at all, and as a stateful switch or a stateless dispatcher?
 
@@ -1874,8 +2012,28 @@ Last updated 2026-12-02.
   2026-12-02, owner.
 - **Why:** No reason recorded (owner chose Claude's recommendation).
 - **Rejected:** (a) stateful switch mirroring `testing_type`; (c) no `estimate_type` at all.
+- **Revised ruling:** 2026-12-03, owner: (a′) a stateful switch, `set_estimate_type()` / `get_estimate_type()`, plus
+  `get_supported_estimate_types()`, read by the resampling hooks (bootstrap worker estimate, randomization statistic) so
+  bootstrap and randomization intervals can be built on a corrected estimate; the cached results carry the type in
+  their key. Also an optional `estimate_type` argument on the `Inference` root constructor, "to emphasize the fact
+  that this is a critical decision": the root rejects every illegal value by calling `set_estimate_type()`, and
+  daughter classes gate their specific types with checkmate.
+- **Addendum 2026-12-03, owner: the registry is the single source of truth** for which estimate types a class
+  supports. Each class declares its types in its `define_inference_class()` registry entry; `get_supported_estimate_types()`
+  reads the registry; `set_estimate_type()` and each daughter constructor's checkmate gate call the registry rather than a
+  hand-written list, so they cannot disagree.
+- **Addendum 2026-12-03, owner: the likelihood-ratio, score and gradient tests and their intervals stay raw** under any
+  `estimate_type` (they never use the point estimate); they are not refused, and the docs say so.
+- **Why revised:** owner: "the bootstrap and randomization intervals cannot make use of the other typed estimates if
+  there's no way to change the type in the class." The 2026-12-02 dispatcher (b) passes the type to one method only,
+  so the resampling paths always used the raw estimate.
+- **Rejected at revision:** (b) the stateless dispatcher as built 2026-12-02; (b′) stateless, with an `estimate_type`
+  argument threaded through every bootstrap / randomization interval and p-value method (more invasive: ~16 interval
+  definitions plus p-value methods plus the worker and statistic hooks).
+- **Watch:** jackknife and parametric-bootstrap types nest resampling (about B×n and B×B fits) on the resampling paths;
+  refuse or warn there. `compute_estimate()` follows the switch: [DECISION-v1.1.0-TODO-5b](#DECISION-v1.1.0-TODO-5b) (b), 2026-12-03.
 - **Still open:** the value names (`"raw"`, `"param_bootstrap"`, `"jackknife_bc"`, `"cox_snell"`) were used in the
-  ruling as given; [DECISION-v1.1.0-TODO-5b](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5b) and
+  ruling as given; [DECISION-v1.1.0-TODO-5b](#DECISION-v1.1.0-TODO-5b) and
   [DECISION-v1.1.0-TODO-5c](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5c) remain pending.
 
 <a id="DECISION-v1.1.0-TODO-1a"></a>
@@ -1889,6 +2047,23 @@ Last updated 2026-12-02.
 - **Rejected:** (b) a corrected inversion. (A second item, the null construction, was withdrawn 2026-09-05: the code already uses impute-then-permute, verified by test.)
 
 ## v1.0.7
+
+<a id="DECISION-v1.0.7-TODO-226"></a>
+### DECISION-v1.0.7-TODO-226: Randomization CIs under KK21 / KK21stepwise are approximate at delta != 0 (pairs depend on y): accept and document, build exact per-delta replay, or refuse?
+
+- **TODO:** [v1.0.7-TODO-226](release_v1_0_7.md#todo-226): **Randomization CIs under `DesignSeqOneByOneKK21` (and
+  `KK21stepwise`) are approximate: the pairs depend on y, so at delta != 0 they depend on the assignment.**
+- **Question:** the test keeps the realized pairs, which is exact only at delta = 0 for KK21 (and not even there for
+  KK21stepwise); a CI is exact only if the test at the true tau is. Accept and document, build exact replay, or refuse?
+- **Options on the table:** (a) accept and document (agent recommendation; 24-cell coverage 0.955-0.985, no
+  undercoverage); (b) exact per-delta replay, each draw replayed on y - delta * w_obs + delta * w_b with its own pairs;
+  (c) refuse randomization CIs under KK21 designs.
+- **Ruling:** 2026-12-03, owner: (b). Implemented as an opt-in: `condition_on_ws_for_rand_tests = FALSE` (now also an
+  argument of `DesignSeqOneByOneKK21`, default `TRUE`) replays each draw under the null being tested, with the same
+  seed per draw at every delta; the affine shortcut is off in that mode. The new KK21 argument is user-facing API, an
+  owner exception to v1.0.7's entry rule 2.
+- **Why:** No reason recorded.
+- **Rejected:** (a) document only; (c) refuse.
 
 <a id="DECISION-v1.0.7-TODO-213"></a>
 ### DECISION-v1.0.7-TODO-213: One covariate-drop-on-instability helper: API name and place, default drop order and step, may defaults change results, and which release?
@@ -2225,6 +2400,41 @@ Last updated 2026-12-02.
 - **Extended 2026-11-27 (owner):** the ruling also covers `InferenceOrdinalKKCLMMCauchit`, mapped to the same
   `ordinal_cauchit` dgp in `CAL_DGP_BY_CLASS` (the harness generates no pair or random effect for KK classes, so no
   KK-specific variant is needed).
+
+<a id="DECISION-v1.0.7-TODO-156"></a>
+### DECISION-v1.0.7-TODO-156: Quantile classes: confirm dropping the jackknife (agent's call), or keep it with a quantile-specific NA reason?
+
+- **TODO:** [v1.0.7-TODO-156](release_v1_0_7.md#todo-156): **The quantile classes offer a jackknife that is NA on clean data, and the warning blames separation.**
+- **Context:** `InferenceContinQuantileRegr`, `InferencePropQuantileRegr` and the four KK quantile classes
+  (Contin/Prop x IVWC/OneLik) composed the `Jackknife` component. On clean interior data (n = 60, Bernoulli design,
+  seed 1) both non-KK classes return an NA jackknife-Wald CI with reason `jackknife_extreme_summary`, whose text said
+  the cause is "typical[ly]" separation. The delete-1 jackknife variance is inconsistent for sample quantiles
+  (Efron 1982, ch. 3; Shao & Tu 1995): the leave-one-out quantile takes only a couple of distinct values, so the
+  jackknife SE does not converge and the bias-vs-SE guard trips often.
+- **Options:**
+  (a) **Implemented 2026-11-27 (agent's judgment call):** drop the `Jackknife` component from the six classes (class
+  definitions and `inference_class_registry.R`). `compute_jackknife_*` and `approximate_jackknife_distribution_beta_hat_T`
+  disappear from these classes, `supports("jackknife")` is FALSE, `InferenceSuite` schedules no jackknife task, and the
+  small-sample help table loses its jackknife row on the next roxygen run. BCa bootstrap CIs are unaffected (their
+  acceleration jackknife is NonparametricBootstrap's private helper). Breaking for any user who called the quantile
+  jackknife, but those calls were unreliable anyway.
+  (b) Keep the jackknife and add a quantile-specific NA reason (e.g. `jackknife_nonsmooth_quantile`) with its own
+  text, or always report NA like the Wilcoxon classes (`jackknife_always_nonestimable() = TRUE`). No API change, but the
+  classes keep advertising a procedure that is not valid for them.
+  Either way the generic `jackknife_extreme_summary` text now names separation as one possible cause among others
+  (done, applies to every class).
+- **Evidence:** repro above; `tests/testthat/test-quantile-classes-offer-no-jackknife.R` (48 expectations, pass).
+- **Recommendation (agent):** (a). A procedure that is inconsistent for the estimator should not be offered; the
+  delete-d (d ~ sqrt(n)) jackknife would be valid but is a feature, not a 1.0.7 fix, and m-out-of-n / subsampling
+  already cover that ground for these classes.
+- **Raised:** 2026-11-27, by the agent fixing v1.0.7-TODO-156.
+- **Ruling:** 2026-12-03, owner: (a), keep the drop. The `Jackknife` component stays off the six quantile classes
+  (`InferenceContinQuantileRegr`, `InferencePropQuantileRegr` and the four KK quantile classes), as implemented 2026-11-27.
+- **Why:** the owner accepted the recommendation: a procedure that is inconsistent for the estimator should not be
+  offered; a valid delete-d (d ~ sqrt(n)) jackknife is a feature, not a 1.0.7 fix, and m-out-of-n / subsampling already
+  cover that ground. Cost accepted: breaks anyone who called the quantile jackknife, whose results were unreliable anyway.
+- **Rejected:** (b) keep the jackknife with a quantile-specific NA reason or always-NA.
+- **Revisit if:** a delete-d jackknife for quantile classes is added as a feature.
 
 <a id="DECISION-v1.0.7-TODO-145"></a>
 ### DECISION-v1.0.7-TODO-145: KK cond-logit GLMM / reservoir-logit: keep the fixed |treatment log OR| > 10 non-estimable cap, or make it an option?

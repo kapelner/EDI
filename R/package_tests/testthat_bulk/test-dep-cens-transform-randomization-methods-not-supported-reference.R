@@ -13,8 +13,6 @@ library(EDI)
 
 # TODO-116: the stubs warn (`edi_unsupported_procedure`), return NA, record
 # cached_values$unsupported_procedure_reason, and do not set the nonestimable flag.
-unsup <- function(expr) { val <- NULL; expect_warning(val <- expr, class = "edi_unsupported_procedure"); val }
-unsup_reason <- function(inf) inf$.__enclos_env__$private$cached_values$unsupported_procedure_reason
 
 fx <- function(seed = 2L, n = 60L) {
 	set.seed(seed)
@@ -24,30 +22,25 @@ fx <- function(seed = 2L, n = 60L) {
 	InferenceSurvivalDepCensTransformRegr$new(des, verbose = FALSE)
 }
 
-test_that("compute_rand_two_sided_pval always returns NA and records 'dep_cens_transform_randomization_not_supported'", {
-	inf <- fx()
-	expect_true(is.na(unsup(inf$compute_rand_two_sided_pval())))
-	expect_false(inf$is_nonestimable("any"))
-	expect_identical(unsup_reason(inf), "dep_cens_transform_randomization_not_supported")
-	# the point estimate is still cached as a documented side effect
-	expect_true(is.finite(inf$.__enclos_env__$private$cached_values$beta_hat_T))
-})
 
-test_that("compute_rand_confidence_interval always returns an all-NA CI and records the same reason", {
-	inf <- fx(seed = 3L)
-	ci <- unsup(inf$compute_rand_confidence_interval(alpha = 0.1))
-	expect_true(all(is.na(ci)))
-	expect_identical(names(ci), c("5%", "95%"))
-	expect_false(inf$is_nonestimable("any"))
-	expect_identical(unsup_reason(inf), "dep_cens_transform_randomization_not_supported")
-})
 
 # docs-claims audit, finding docs-claims-dce6a05a5: the third randomization method,
 # approximate_randomization_distribution_beta_hat_T(), is also an unsupported stub.
-test_that("approximate_randomization_distribution_beta_hat_T returns r NAs with an edi_unsupported_procedure warning", {
-	inf <- fx(seed = 4L)
-	draws <- unsup(inf$approximate_randomization_distribution_beta_hat_T(r = 7, show_progress = FALSE))
-	expect_identical(draws, rep(NA_real_, 7))
-	expect_false(inf$is_nonestimable("any"))
-	expect_identical(unsup_reason(inf), "dep_cens_transform_randomization_not_supported")
+
+# Owner ruling 2026-12-03: the inference registry declares this procedure unsupported for the class, so it is not
+# advertised and every call raises an error of class edi_unsupported_procedure_error carrying the reason (it used
+# to warn and return NA). The fit's estimate and state are left alone.
+expect_unsupported_error <- function(expr, reason) {
+	err <- tryCatch(expr, error = function(e) e)
+	expect_s3_class(err, "edi_unsupported_procedure_error")
+	if (inherits(err, "edi_unsupported_procedure_error")) expect_identical(err$reason, reason)
+	invisible(err)
+}
+
+test_that("every randomization_test method raises the registry's classed error (dep_cens_transform_randomization_not_supported) and leaves the fit alone", {
+	inf <- fx()
+	est <- suppressWarnings(inf$compute_estimate())
+	expect_false(inf$supports("randomization_test"))
+	for (m in c("compute_rand_two_sided_pval", "compute_rand_confidence_interval", "approximate_randomization_distribution_beta_hat_T")) expect_unsupported_error(inf[[m]](), "dep_cens_transform_randomization_not_supported")
+	expect_identical(suppressWarnings(inf$compute_estimate()), est)
 })

@@ -166,12 +166,12 @@ Royston, P., and Parmar, M. K. B. (2013). "Restricted mean
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_typed_estimate'><code>Inference$compute_typed_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimate_type'><code>Inference$get_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -185,6 +185,7 @@ Royston, P., and Parmar, M. K. B. (2013). "Restricted mean
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimate_type'><code>Inference$set_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
@@ -270,7 +271,8 @@ Royston, P., and Parmar, M. K. B. (2013). "Restricted mean
   model_formula = NULL,
   verbose = FALSE,
   smart_cold_start_default = NULL,
-  tau = NULL
+  tau = NULL,
+  estimate_type = "raw"
 )}
     \if{html}{\out{</div>}}
   }
@@ -297,6 +299,18 @@ and never recomputed from a draw's arms. In a resample whose smaller arm maximum
 falls below \eqn{\tau}, the smaller maximum is used for that resample. For
 left-/interval-censored data the Turnbull step function is integrated exactly up
 to \eqn{\tau}.}
+      \item{\code{estimate_type}}{The point-estimate type, a critical choice: which
+estimator \code{compute_estimate()} returns and which statistic the
+bootstrap and randomization procedures resample. \code{"raw"} (default)
+is the class's own estimator; see \code{$get_supported_estimate_types()}
+and \code{$set_estimate_type()} for the others and for what each
+procedure does under them. The likelihood-ratio, score and gradient
+tests (every non-Wald \code{testing_type}, Bartlett corrections included)
+come from the likelihood and are independent of it; Wald is refused under
+a type other than \code{"raw"}. A type the class's registry entry does
+not list is an error (class \code{"edi_estimate_type_not_supported"});
+one this particular fit cannot provide is an error when the estimate is
+computed.}
     }
     \if{html}{\out{</div>}}
   }
@@ -396,8 +410,7 @@ interval is 1 - \code{alpha}. The default is 0.05.}
 \if{latex}{\out{\hypertarget{method-InferenceSurvivalRestrictedMeanDiff-compute_asymp_two_sided_pval}{}}}
 \subsection{\code{InferenceSurvivalRestrictedMeanDiff$compute_asymp_two_sided_pval()}}{
   Computes a two-sided Wald p-value testing \eqn{H_0:
-  \mu_T(\tau) - \mu_C(\tau) = 0} (only \code{delta = 0} is currently
-  supported; a non-zero null raises an error), using the RMST-difference
+  \mu_T(\tau) - \mu_C(\tau) = \code{delta}} (any finite \code{delta}), using the RMST-difference
   estimate and its Greenwood-based standard error — see class
   documentation. \code{NA} (reason recorded, with an
   \code{edi_wald_unavailable_warning}) if that standard error is

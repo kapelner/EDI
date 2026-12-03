@@ -1652,7 +1652,7 @@ def mn_pvalue(x_t: typing.SupportsFloat | typing.SupportsIndex, n_t: typing.Supp
     """
 def newcombe_independent_ci(x1: typing.SupportsFloat | typing.SupportsIndex, n1: typing.SupportsFloat | typing.SupportsIndex, x2: typing.SupportsFloat | typing.SupportsIndex, n2: typing.SupportsFloat | typing.SupportsIndex, alpha: typing.SupportsFloat | typing.SupportsIndex = 0.05) -> tuple:
     """
-    Newcombe hybrid score confidence interval for independent proportions (Method 10). Returns (lower, upper). R/EDI/src/newcombe_speedups.cpp's roxygen for this exact function has only an (untagged) title, no @param entries; argument meanings below follow directly from the two-independent-proportions parameterization the title names, and match the sibling newcombe_paired_ci_cpp's x/n naming in the same file.
+    Newcombe hybrid score confidence interval for independent proportions (Method 10). Returns (lower, upper). The counts and sample sizes describe two independent groups.
     
     Parameters
     ----------

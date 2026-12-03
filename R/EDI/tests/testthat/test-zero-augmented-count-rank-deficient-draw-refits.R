@@ -78,9 +78,8 @@ for (cls in zero_augmented_rank_deficient_classes) local({
 		expect_zero_augmented_worker_equals_refit(inf, draw)
 	})
 
-	test_that(paste0(cls, ": the public jackknife still says why it returns NA"), {
+	test_that(paste0(cls, ": the public jackknife refuses with the registry's classed error"), {
 		inf = suppressWarnings(get(cls)$new(zero_augmented_strata_design(), verbose = FALSE))
-		expect_warning(se <- inf$compute_jackknife_std_error(unit = "block"), "not supported")
-		expect_true(is.na(se))
+		expect_error(inf$compute_jackknife_std_error(unit = "block"), class = "edi_unsupported_procedure_error")
 	})
 })

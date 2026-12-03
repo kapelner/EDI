@@ -84,6 +84,31 @@
 #' \code{ncol(X) + 2}), \code{assign_wt()} falls back to the inherited (unweighted) KK14
 #' assignment rule entirely, via \code{super$assign_wt()}.
 #'
+#' \strong{Randomization draws.} The weights are fitted to the responses, so the pairs
+#' depend on them. Randomization tests and intervals use \code{condition_on_ws_for_rand_tests}:
+#' \itemize{
+#'   \item \code{TRUE} (default): each draw keeps the realized pairs, flipping each pair's
+#'     assignments with probability 1/2 and redrawing the reservoir, as in
+#'     \code{\link[EDI:DesignSeqOneByOneKK14]{DesignSeqOneByOneKK14}}. The test of no effect is
+#'     exact: with the responses fixed, the marginal weights and so the pairs do not depend on
+#'     the assignment. A test of a nonzero shift \code{delta}, and so a confidence interval, is
+#'     approximate: the design matched on responses that include the treatment effect, so under
+#'     that null the pairs depend on the assignment. In simulation (continuous response,
+#'     \eqn{n = 40} and \eqn{100}, effects up to 4 SD of the response, \eqn{r = 199}, 400
+#'     trials per setting) the default randomization intervals covered at 0.955-0.978 for a
+#'     nominal 0.95.
+#'   \item \code{FALSE}: exact. Every draw replays the whole sequential design from subject 1,
+#'     showing each subject only the responses of earlier subjects, and those responses are the
+#'     ones implied by the null being tested and by the draw's own assignments (the observed
+#'     responses with \code{delta} removed, plus \code{delta} for treated subjects). Each draw
+#'     then uses the pairs its replay formed. Draws are regenerated for every \code{delta}
+#'     (draw \eqn{j} uses the same seed at every \code{delta}), so a confidence interval costs
+#'     one full design replay per draw for each \code{delta} the interval search evaluates, and
+#'     the closed-form interval shortcut of some inference classes is not used. Not available
+#'     for a nonzero \code{delta} under interval or left censoring. A replay assumes each
+#'     earlier subject's response was known when the next subject arrived.
+#' }
+#'
 #' @references Kapelner, A., and Krieger, A. M. (2014). "Matching on-the-fly: Sequential
 #'   allocation with higher power and efficiency." \emph{Biometrics}, 70(2), 378-388,
 #'   \doi{10.1111/biom.12148}, for the base matching-on-the-fly algorithm this class
@@ -201,6 +226,17 @@ DesignSeqOneByOneKK21 = R6::R6Class("DesignSeqOneByOneKK21",
 		#'   rows at every arrival: exact but slow (about one random-forest imputation per arrival).
 		#' @param imputation_refit_proportion With \code{"incremental"}, refit the imputation forests once
 		#'   \code{t} has grown by this proportion since the last fit (default \code{0.25}). A number > 0.
+		#' @param condition_on_ws_for_rand_tests Should randomization draws (used by
+		#'   randomization tests and randomization confidence intervals) condition on the
+		#'   realized reservoir/matched-pair structure, as in KK14? If \code{TRUE} (default),
+		#'   each draw flips each matched pair and redraws the reservoir. That is exact for the
+		#'   test of no effect, but approximate when testing a nonzero effect \code{delta} (and
+		#'   so for confidence intervals): the weights, and so the pairs, were fitted to responses
+		#'   that include the treatment effect, so they depend on the assignment. If
+		#'   \code{FALSE}, each draw replays the entire sequential design on that draw's own
+		#'   responses under the null being tested, so every test and interval is exact, at the
+		#'   cost of one full design replay per draw and per \code{delta}. See the class
+		#'   documentation.
 		#' @param ... Extra arguments passed to the \code{DesignSeqOneByOneKK14} superclass.
 		#'
 		#' @return  A new `DesignSeqOneByOneKK21` object
@@ -231,9 +267,14 @@ DesignSeqOneByOneKK21 = R6::R6Class("DesignSeqOneByOneKK21",
 			seed = NULL,
 			sequential_imputation = c("incremental", "full"),
 			imputation_refit_proportion = 0.25,
+			condition_on_ws_for_rand_tests = TRUE,
 			...
 		){
 			super$initialize(response_type, include_is_missing_as_a_new_feature, n, verbose, lambda, t_0_pct, morrison, p, missingness_method, design_formula, seed = seed, sequential_imputation = sequential_imputation, imputation_refit_proportion = imputation_refit_proportion, ...)
+			if (should_run_asserts()) {
+				assertFlag(condition_on_ws_for_rand_tests)
+			}
+			private$condition_on_ws_for_rand_tests = condition_on_ws_for_rand_tests
 			if (is.null(num_boot)){
 				num_boot = 500
 			} else {
@@ -398,11 +439,181 @@ DesignSeqOneByOneKK21 = R6::R6Class("DesignSeqOneByOneKK21",
 		proportion_use_speedup = NULL,
 		survival_use_speedup_for_no_censoring = NULL,
 		ordinal_use_speedup = NULL,
-		# draw_ws_raw is inherited from KK14: KK21's marginal weights regress y on
-		# each covariate alone (no treatment column), so under the sharp null (y
-		# fixed) the weights, and hence the reservoir/pair structure, are invariant
-		# to the assignment path. Conditioning on the realized pairs is exact.
-		# KK21stepwise overrides this because its weights condition on w.
+		condition_on_ws_for_rand_tests = TRUE,
+		# With condition_on_ws_for_rand_tests = TRUE, KK14's paired redraw. KK21's
+		# marginal weights regress y on each covariate alone (no treatment column), so
+		# under the sharp null of NO effect (y fixed) the weights and the pairs do not
+		# depend on the assignment and conditioning on the realized pairs is exact. Under
+		# H0: tau = delta != 0 the design matched on y(0) + delta * w, so the pairs depend
+		# on w and the redraw is approximate (v1.0.7-TODO-226). KK21stepwise's weights
+		# also regress on w, so for it the redraw is approximate even at delta = 0.
+		# With FALSE, replay the whole sequential design (exact; see replay_sequential_draws()).
+		draw_ws_raw = function(r = 100){
+			if (isTRUE(private$condition_on_ws_for_rand_tests)) {
+				return(super$draw_ws_raw(r))
+			}
+			private$replay_sequential_draws(r = r)
+		},
+		# Read by the randomization inference: TRUE when each draw replays the design, so
+		# its draws (and pairs) must be regenerated for every nonzero delta.
+		rand_draws_depend_on_response = function() !isTRUE(private$condition_on_ws_for_rand_tests),
+		# Replays the full sequential rule once per draw, exposing to subject t only the
+		# responses of subjects 1..t-1, and restores the completed design afterwards
+		# (also after an error). Returns the n x r assignment matrix with two attributes:
+		# "m_mat", each replay's match ids (0 = reservoir), so a draw's statistic uses its
+		# own pairs (v1.0.6-TODO-236); and "draw_seeds", one seed per draw. Draw j runs
+		# under set.seed(draw_seeds[j]), so passing the same seeds back reproduces it,
+		# and the inference replays the same draws under each delta (common random
+		# numbers keep the CI search's p-value curve smooth). null_responses, if given,
+		# is list(control = , treated = ): each subject's response under the null being
+		# tested if the replay assigns it control / treatment (v1.0.7-TODO-226); NULL
+		# keeps the observed y. The caller's RNG stream continues as if only the seeds
+		# had been drawn.
+		#
+		# engine "cpp" (the default, option EDI.kk21_replay_engine) runs the draws in
+		# kk21_replay_draws_cpp() on a per-position plan built here once; "r" runs
+		# replay_sequential_draws_r(), the line-for-line R reference. Both give identical
+		# draws for the same seeds.
+		replay_sequential_draws = function(r = 100, draw_seeds = NULL, null_responses = NULL,
+				engine = getOption("EDI.kk21_replay_engine", "cpp")){
+			# v1.0.6-TODO-83: a reusable bootstrap worker clears private$X (and marks it
+			# stale) on a rank-deficient resample. assign_wt() reads private$X directly
+			# (too_early_to_match(), KK21's is.null(X) check), so without this rebuild the
+			# whole replay saw "no covariates" and randomized every subject. A no-op on a
+			# completed design, whose matrix is already current.
+			private$ensure_model_matrix_current()
+			if (is.null(draw_seeds)) draw_seeds = sample.int(.Machine$integer.max, r)
+			draw_seeds = as.integer(draw_seeds)
+			n_completed = private$t
+			state = list(
+				t = private$t,
+				w = private$w,
+				m = private$m,
+				y = private$y,
+				y_L = private$y_L,
+				y_R = private$y_R,
+				covariate_weights = private$covariate_weights,
+				iteration_weights = private$iteration_weights
+			)
+			had_rng = exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+			outer_rng = if (had_rng) get(".Random.seed", envir = .GlobalEnv, inherits = FALSE) else NULL
+			on.exit({
+				private$t = state$t
+				private$w = state$w
+				private$m = state$m
+				private$y = state$y
+				private$y_L = state$y_L
+				private$y_R = state$y_R
+				private$covariate_weights = state$covariate_weights
+				private$iteration_weights = state$iteration_weights
+				if (had_rng) assign(".Random.seed", outer_rng, envir = .GlobalEnv)
+				else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) rm(".Random.seed", envir = .GlobalEnv)
+			}, add = TRUE)
+			y_control = if (is.null(null_responses)) state$y else as.numeric(null_responses$control)
+			y_treated = if (is.null(null_responses)) state$y else as.numeric(null_responses$treated)
+			if (identical(engine, "r")) {
+				out = private$replay_sequential_draws_r(draw_seeds, state, n_completed, y_control, y_treated)
+			} else {
+				plan = private$replay_step_plan(state, n_completed)
+				res = kk21_replay_draws_cpp(plan, draw_seeds,
+					as.numeric(state$y), as.numeric(if (is.null(state$y_L)) rep(NA_real_, length(state$y)) else state$y_L),
+					y_control, y_treated, as.integer(n_completed), as.numeric(private$prob_T),
+					as.numeric(private$compute_lambda()), as.integer(private$num_boot),
+					isTRUE(private$kk21_weights_are_stepwise()), as.character(private$response_type),
+					isTRUE(private$count_use_speedup), isTRUE(private$proportion_use_speedup),
+					isTRUE(private$survival_use_speedup_for_no_censoring), isTRUE(private$ordinal_use_speedup))
+				out = list(w_mat = res$w_mat, m_mat = res$m_mat)
+			}
+			w_mat = out$w_mat
+			attr(w_mat, "m_mat") = out$m_mat
+			attr(w_mat, "draw_seeds") = draw_seeds
+			w_mat
+		},
+		kk21_weights_are_stepwise = function() FALSE,
+		# One entry per position t: what assign_wt() would do there that depends only on the
+		# covariates and on which responses exist before t (the same in every draw). Built
+		# with the design's own compute_all_subject_data() and KK14 algebra, so the C++
+		# replay gets exactly the inputs the R code uses. branch 0 = randomize into the
+		# reservoir; 1 = KK14 matching (X_prev, xt_prev, S_inv, T_cutoff_sq); 2 = KK21
+		# weighted matching (Xw = X_all_with_y_scaled, rows behind it, common_idx = positions
+		# of the matched features among the weights, X_sub / x_new = their scaled values).
+		replay_step_plan = function(state, n_completed){
+			plan = vector("list", n_completed)
+			blank = function(v, t) { if (is.null(v)) return(v); v[t:n_completed] = NA_real_; v }
+			for (t in seq_len(n_completed)) {
+				private$t = t
+				private$y = blank(state$y, t)
+				private$y_L = blank(state$y_L, t)
+				private$y_R = blank(state$y_R, t)
+				if (private$too_early_to_match()) {
+					plan[[t]] = list(branch = 0L)
+				} else if (is.null(private$X) | (sum(!is.na(private$y)) < 2 * (ncol(private$X) + 2))) {
+					asd = private$compute_all_subject_data()
+					if (asd$rank_prev == 0L || NCOL(asd$X_prev) == 0L) {
+						plan[[t]] = list(branch = 0L)
+						next
+					}
+					S_xs = var(asd$X_prev)
+					reg_eps = sqrt(.Machine$double.eps) * max(mean(diag(S_xs)), .Machine$double.eps)
+					S_xs_inv = solve(S_xs + diag(reg_eps, asd$rank_prev), tol = .Machine$double.xmin)
+					F_crit = qf(private$compute_lambda(), asd$rank_prev, t - asd$rank_prev)
+					n = self$get_n()
+					plan[[t]] = list(branch = 1L,
+						X_prev = unname(as.matrix(asd$X_prev)), xt_prev = unname(as.numeric(asd$xt_prev)),
+						S_inv = unname(as.matrix(S_xs_inv)),
+						T_cutoff_sq = asd$rank_prev * (n - 1) / (n - asd$rank_prev) * F_crit)
+				} else {
+					asd = private$compute_all_subject_data()
+					i_present_y = which(!(is.na(private$y) & is.na(private$y_L) & is.na(private$y_R)))
+					rows = intersect(seq_len(t), i_present_y)
+					weighted_features = colnames(asd$X_all_with_y_scaled)
+					available_features = colnames(asd$X_all_scaled)
+					common = intersect(weighted_features, available_features)
+					plan[[t]] = list(branch = 2L,
+						Xw = as.matrix(asd$X_all_with_y_scaled), rows = as.integer(rows),
+						common_idx = as.integer(match(common, weighted_features)),
+						X_sub = unname(as.matrix(asd$X_all_scaled[, common, drop = FALSE])),
+						x_new = unname(as.numeric(asd$xt_all_scaled[common])))
+				}
+			}
+			plan
+		},
+		# R reference implementation of the replay (engine = "r"): drives assign_wt() itself.
+		replay_sequential_draws_r = function(draw_seeds, state, n_completed, y_control, y_treated){
+			r = length(draw_seeds)
+			w_mat = matrix(NA_real_, nrow = n_completed, ncol = r)
+			m_mat = matrix(NA_integer_, nrow = n_completed, ncol = r)
+			substitute_null = !identical(y_control, state$y) || !identical(y_treated, state$y)
+			for (j in seq_len(r)) {
+				set.seed(draw_seeds[j])
+				private$w = rep(NA_real_, length(state$w))
+				# As in a live trial, m grows one entry per subject (KK14's match id is
+				# max(m) + 1, which an all-NA m would make NA).
+				private$m = NULL
+				private$covariate_weights = NULL
+				private$iteration_weights = list()
+				for (t_replay in seq_len(n_completed)) {
+					private$t = t_replay
+					private$y = state$y
+					private$y_L = state$y_L
+					private$y_R = state$y_R
+					if (substitute_null && t_replay > 1L) {
+						# Earlier subjects' responses under this draw's own assignments so far;
+						# a response that was missing in the trial stays missing.
+						known = seq_len(t_replay - 1L)
+						y_null = ifelse(private$w[known] == 1, y_treated[known], y_control[known])
+						private$y[known] = ifelse(is.na(state$y[known]), NA_real_, y_null)
+					}
+					private$y[t_replay:n_completed] = NA_real_
+					private$y_L[t_replay:n_completed] = NA_real_
+					private$y_R[t_replay:n_completed] = NA_real_
+					private$w[t_replay] = self$assign_wt()
+				}
+				w_mat[, j] = private$w[seq_len(n_completed)]
+				m_mat[, j] = as.integer(private$m[seq_len(n_completed)])
+			}
+			list(w_mat = w_mat, m_mat = m_mat)
+		},
 		duplicate = function(){
 			d = super$duplicate()
 			d

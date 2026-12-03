@@ -24,11 +24,13 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 			#' @param max_abs_reasonable_coef Cap for reasonable modified-Poisson coefficients.
 			#' @param max_abs_reasonable_linear_predictor Cap for reasonable fitted log means.
 			#' @template return-new
-			initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, harden = TRUE, max_abs_reasonable_coef = 25, max_abs_reasonable_linear_predictor = 25){
+			initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, harden = TRUE, max_abs_reasonable_coef = 25, max_abs_reasonable_linear_predictor = 25, estimate_type = "raw"){
+				# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+				checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 				if (should_run_asserts()) {
 					assertResponseType(des_obj$get_response_type(), "incidence")
 				}
-				super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+				super$initialize(des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 				private$max_abs_reasonable_coef = max_abs_reasonable_coef
 				private$max_abs_reasonable_linear_predictor = max_abs_reasonable_linear_predictor
 				if (should_run_asserts()) {
@@ -44,6 +46,8 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 		#' @return The log risk ratio \eqn{\hat\beta_T} from the modified Poisson fit, a numeric scalar, or \code{NA_real_} when the fit is not estimable.
 		#'   The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -56,6 +60,7 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 		#'   \code{1 - alpha} coverage.
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			private$shared(estimate_only = FALSE)
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
 		},
@@ -65,6 +70,7 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 		#' @param delta Log-risk-ratio value under the null hypothesis.
 		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			private$shared(estimate_only = FALSE)
 			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		},
@@ -99,7 +105,7 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 					ssq_b_j = NA_real_
 					if (!estimate_only && !is.null(res$mu) && !is.null(res$XtWX)) {
 						weighted_resid = (as.numeric(private$y) - as.numeric(res$mu)) * sqrt(row_weights)
-						ssq_b_j = robust_sandwich_variance_from_xtwx(
+						ssq_b_j = robust_sandwich_variance_from_xtwx_cpp(
 							X = X_fit,
 							residuals = weighted_resid,
 							XtWX = res$XtWX,
@@ -421,7 +427,11 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 #' \code{\link[EDI:InferenceIncidLogBinomial]{InferenceIncidLogBinomial}}'s
 #' log-binomial model, but modified Poisson never produces a fit failure from
 #' the \eqn{[0,1]}-probability constraint that a genuine binomial log-link
-#' model can hit. Standard errors use Zou's (2004) robust/sandwich
+#' model can hit. The estimate, confidence interval and \code{delta} use the log
+#' risk-ratio scale (\code{delta = 0} is no effect). For a standardized risk ratio
+#' reported on the ratio scale (\code{delta = 1} is no effect), see
+#' \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.
+#' Standard errors use Zou's (2004) robust/sandwich
 #' correction, not the ordinary (model-based) Poisson Fisher information: the
 #' misspecified Poisson working model assumes \eqn{\mathrm{Var}(Y_i) = \mu_i},
 #' but \eqn{Y_i} is actually Bernoulli with \eqn{\mathrm{Var}(Y_i) = p_i(1 -

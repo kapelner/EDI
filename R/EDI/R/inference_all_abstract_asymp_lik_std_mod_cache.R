@@ -9,6 +9,8 @@ StandardModelCacheSource = list(
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -19,6 +21,8 @@ StandardModelCacheSource = list(
 		#' @param alpha Significance level; the interval has confidence level 1 - \code{alpha}. Default 0.05.
 		#' @return A confidence interval.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) assert_open_unit_interval(alpha)
 			if (private$testing_type == "wald") {
 				private$shared(estimate_only = FALSE)
 				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
@@ -48,6 +52,7 @@ StandardModelCacheSource = list(
 		#' @param delta Null treatment effect to test against. Default 0.
 		#' @return The asymptotic p-value.
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (private$testing_type == "wald") {
 				private$shared(estimate_only = FALSE)
 				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {

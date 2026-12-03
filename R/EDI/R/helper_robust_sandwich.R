@@ -1,171 +1,19 @@
-#' Robust sandwich variance helpers
-#'
-#' @keywords internal
-#' @noRd
-robust_sandwich_meat_from_residuals = function(X, residuals) {
-	X = as.matrix(X)
-	residuals = as.numeric(residuals)
-	if (nrow(X) == 0L || ncol(X) == 0L || length(residuals) != nrow(X)) {
-		return(NULL)
-	}
-	if (any(!is.finite(X)) || any(!is.finite(residuals))) {
-		return(NULL)
-	}
-	crossprod(X, X * (residuals^2))
-}
-
-#' @keywords internal
-#' @noRd
-robust_sandwich_vcov = function(bread, meat) {
-	bread = as.matrix(bread)
-	meat = as.matrix(meat)
-	if (nrow(bread) == 0L || ncol(bread) == 0L || !identical(dim(bread), dim(meat))) {
-		return(NULL)
-	}
-	if (nrow(bread) != ncol(bread) || any(!is.finite(bread)) || any(!is.finite(meat))) {
-		return(NULL)
-	}
-	vcov = bread %*% meat %*% bread
-	if (any(!is.finite(vcov))) {
-		return(NULL)
-	}
-	vcov
-}
-
-#' @keywords internal
-#' @noRd
-robust_sandwich_variance = function(vcov, j) {
-	j = as.integer(j)
-	if (length(j) != 1L || !is.finite(j) || j < 1L) {
-		return(NA_real_)
-	}
-	vcov = as.matrix(vcov)
-	if (j > nrow(vcov) || j > ncol(vcov)) {
-		return(NA_real_)
-	}
-	ssq = as.numeric(vcov[j, j])
-	if (!is.finite(ssq) || ssq < 0) {
-		return(NA_real_)
-	}
-	# A perfect fit (all residuals ~0, e.g. y exactly determined by w) collapses
-	# HC0 to a numerically-zero variance that still passes `> 0` and yields a
-	# zero-width CI with p = 0. Not estimable. The floor is on the variance
-	# (ssq < eps, i.e. SE < sqrt(eps)) and is absolute, appropriate for the
-	# probability/log-scale coefficients this is used on; a response in tiny
-	# units would need a scale-relative floor instead.
-	if (ssq < .Machine$double.eps) {
-		return(NA_real_)
-	}
-	ssq
-}
-
-#' @keywords internal
-#' @noRd
-robust_sandwich_variance_from_xtwx = function(X, residuals, XtWX, j) {
-	meat = robust_sandwich_meat_from_residuals(X, residuals)
-	if (is.null(meat)) {
-		return(NA_real_)
-	}
-	bread = tryCatch(
-		solve(XtWX),
-		error = function(e) {
-			if (is_edi_control_condition(e)) stop(e)
-			NULL
-		}
-	)
-	if (is.null(bread)) {
-		return(NA_real_)
-	}
-	vcov = robust_sandwich_vcov(bread, meat)
-	if (is.null(vcov)) {
-		return(NA_real_)
-	}
-	robust_sandwich_variance(vcov, j)
-}
+# Robust sandwich variance machinery lives in C++ (src/robust_sandwich_engine.cpp): the HC/CR engine
+# hc_meat_cpp() and the ports robust_sandwich_meat_cpp(), robust_sandwich_variance_from_xtwx_cpp() and
+# cluster_robust_cr2_variance_cpp() that replaced the R helpers formerly in this file
+# (hc_sandwich_standard_errors_all_classes.md TODO-13). R keeps only the component source and dispatch.
 
 RobustSandwichSource = list(
 	public = list(),
 	private = list(
 		robust_sandwich_meat_from_residuals = function(X, residuals) {
-			robust_sandwich_meat_from_residuals(X, residuals)
-		},
-		robust_sandwich_vcov = function(bread, meat) {
-			robust_sandwich_vcov(bread, meat)
-		},
-		robust_sandwich_variance = function(vcov, j) {
-			robust_sandwich_variance(vcov, j)
+			robust_sandwich_meat_cpp(X, residuals)
 		},
 		robust_sandwich_variance_from_xtwx = function(X, residuals, XtWX, j) {
-			robust_sandwich_variance_from_xtwx(X, residuals, XtWX, j)
+			robust_sandwich_variance_from_xtwx_cpp(X, residuals, XtWX, j)
 		}
 	)
 )
-
-#' CR2 (Bell-McCaffrey) cluster-robust variance for one OLS coefficient
-#'
-#' Bias-reduced linearization sandwich clustered on `cluster`. Returns the
-#' variance of coefficient `j` and Bell-McCaffrey (Satterthwaite) degrees of
-#' freedom computed under the identity working model, as in
-#' `clubSandwich::coef_test(vcov = "CR2", test = "Satterthwaite")`. The df falls
-#' back to the conventional G - 1 when the Satterthwaite computation is not
-#' finite/positive. Returns NULL when not estimable (fewer than 3 clusters,
-#' non-finite input).
-#'
-#' @keywords internal
-#' @noRd
-cluster_robust_cr2_variance = function(X, y, coef_hat, cluster, j) {
-	X = as.matrix(X)
-	y = as.numeric(y)
-	cluster = as.character(cluster)
-	if (length(cluster) != nrow(X) || length(y) != nrow(X) || anyNA(cluster)) return(NULL)
-	if (any(!is.finite(X)) || any(!is.finite(y)) || any(!is.finite(coef_hat))) return(NULL)
-	groups = split(seq_len(nrow(X)), cluster)
-	G = length(groups)
-	if (G < 3L) return(NULL)
-	XtX_inv = tryCatch(solve(crossprod(X)), error = function(e) NULL)
-	if (is.null(XtX_inv)) return(NULL)
-	e = y - as.numeric(X %*% coef_hat)
-	meat = matrix(0, ncol(X), ncol(X))
-	n = nrow(X)
-	xc = as.numeric(XtX_inv[, j])            # XtX^{-1} e_j
-	Umat = matrix(0, n, G)                   # columns u_g, V = sum_g (u_g' eps)^2
-	gi = 0L
-	for (idx in groups) {
-		gi = gi + 1L
-		Xg = X[idx, , drop = FALSE]
-		M = diag(length(idx)) - Xg %*% XtX_inv %*% t(Xg)
-		M = (M + t(M)) / 2
-		eg = eigen(M, symmetric = TRUE)
-		keep = eg$values > 1e-10 * max(1, max(eg$values))
-		inv_sqrt = if (any(keep)) {
-			eg$vectors[, keep, drop = FALSE] %*% (t(eg$vectors[, keep, drop = FALSE]) / sqrt(eg$values[keep]))
-		} else {
-			matrix(0, length(idx), length(idx))
-		}
-		s = crossprod(Xg, inv_sqrt %*% e[idx])
-		meat = meat + s %*% t(s)
-		# Satterthwaite pieces: w = A_g d_g, u_g = (I - H)' E_g' w
-		w = inv_sqrt %*% as.numeric(Xg %*% xc)
-		ug = numeric(n)
-		ug[idx] = w
-		Umat[, gi] = ug - as.numeric(X %*% (XtX_inv %*% crossprod(Xg, w)))
-	}
-	vcov = XtX_inv %*% meat %*% XtX_inv
-	ssq = as.numeric(vcov[j, j])
-	# Not estimable when the variance is at the floating-point noise floor of the fit (a perfect fit, whose
-	# residuals are rounding error). The floor is relative to the scale of y and the fitted values, so the
-	# variance stays equivariant under rescaling y (v1.0.6-TODO-22: the old absolute .Machine$double.eps
-	# floor called y * 1e-8 not estimable). Rounding error in each residual is about eps * max|y|, and the
-	# CR2 sandwich of residuals bounded by r has variance at most about n * r^2 * (X'X)^{-1}_jj.
-	fit_scale = max(abs(y), abs(y - e))
-	noise_ssq = n * (100 * .Machine$double.eps * fit_scale)^2 * abs(XtX_inv[j, j])
-	if (!is.finite(ssq) || ssq <= noise_ssq || ssq <= 0) return(NULL)
-	df = G - 1L
-	K = crossprod(Umat)
-	df_sat = sum(diag(K))^2 / sum(K^2)
-	if (is.finite(df_sat) && df_sat > 0) df = df_sat
-	list(ssq = ssq, df = df, vcov = vcov)
-}
 
 #' Cluster ids of the design behind an Inference object, or NULL when the
 #' design is not cluster-capable / ids are unavailable.
@@ -1334,43 +1182,43 @@ edi_has_procedure_failure = function(private, procedure) {
 	is.list(pf) && !is.null(pf[[procedure]])
 }
 
-#' NA result, with a classed warning naming the reason, for a direct call to a
-#' Bartlett-corrected likelihood-ratio method the class does not implement.
+#' Refuse a direct call to a Bartlett-corrected likelihood-ratio method the class does not implement.
 #'
-#' v1.0.7-TODO-138: the public \code{compute_lik_ratio_bartlett_exact_*()} /
-#' \code{compute_lik_ratio_bartlett_approx_*()} methods used to run the shared
-#' likelihood-test machinery even when the class's support flag was FALSE, and
-#' came back NA with "no error message was recorded". They now return the same
-#' NA up front with an \code{edi_bartlett_unsupported_warning} (which also
-#' inherits \code{edi_lik_test_unavailable_warning}, so existing suppression
-#' keeps working; fields \code{testing_type}, \code{reason}).
+#' v1.0.7-TODO-138 made the public \code{compute_lik_ratio_bartlett_exact_*()} /
+#' \code{compute_lik_ratio_bartlett_approx_*()} methods refuse up front instead of running the shared
+#' machinery. Since the owner ruling of 2026-12-03 the refusal is an error of class
+#' \code{edi_unsupported_procedure_error} (also \code{edi_bartlett_unsupported}; fields \code{testing_type},
+#' \code{reason}); it used to be an \code{edi_bartlett_unsupported_warning} and \code{NA}.
 #'
 #' @keywords internal
 #' @noRd
 edi_bartlett_unsupported_na = function(self, private, testing_type, len = 1L) {
+	# Owner ruling 2026-12-03: a Bartlett variant the class never supports is a programming mistake, so this
+	# raises an error (it used to warn and return NA). The name is kept for its callers; it never returns.
 	reason = edi_bartlett_unsupported_reason(testing_type)
 	other = if (identical(testing_type, "lik_ratio_bartlett_exact")) "lik_ratio_bartlett_approx" else "lik_ratio_bartlett_exact"
 	other_ok = tryCatch(other %in% private$get_supported_testing_types_with_bartlett(), error = function(e) FALSE)
 	hint = if (isTRUE(other_ok)) paste0(" Use testing_type = \"", other, "\" (supported here) instead.") else ""
-	warning(structure(
-		class = c("edi_bartlett_unsupported_warning", "edi_lik_test_unavailable_warning", "warning", "condition"),
+	private$cached_values$unsupported_procedure_reason = reason
+	stop(structure(
+		class = c("edi_unsupported_procedure_error", "edi_unsupported_procedure", "edi_bartlett_unsupported",
+			"edi_lik_test_unavailable", "error", "condition"),
 		list(
-			message = paste0(
-				class(self)[1L], ": the ", testing_type, " test is unavailable (NA): ", reason, ".", hint,
-				" Suppress with suppressWarnings(expr, classes = \"edi_bartlett_unsupported_warning\")."
-			),
+			message = paste0(class(self)[1L], " does not support the ", testing_type, " test: ", reason, ".", hint,
+				" (unsupported procedure, reason \"", reason, "\")"),
 			call = NULL,
 			testing_type = testing_type,
-			reason = reason
+			procedure = testing_type,
+			reason = reason,
+			inference_class = class(self)[1L]
 		)
 	))
-	rep(NA_real_, len)
 }
 
-#' Whether a direct Bartlett method should return the unsupported NA up front.
+#' Whether a direct Bartlett method should be refused up front.
 #'
-#' TRUE only when the class runs likelihood tests at all but has no factor of
-#' this kind. A class whose likelihood tests are switched off for this fit (for
+#' TRUE when the class runs likelihood tests at all but has no factor of
+#' this kind, or when the class never offers this testing type (a Wald-only class). A class whose likelihood tests are switched off for this fit (for
 #' example Cox on left-/interval-censored data, \code{supports_likelihood_tests()}
 #' FALSE) keeps its own, more specific refusal, raised further down the call
 #' (v1.0.7-TODO-138).
@@ -1385,5 +1233,9 @@ edi_bartlett_refuse_up_front = function(private, testing_type) {
 	}
 	if (isTRUE(flag())) return(FALSE)
 	lik_ok = tryCatch(isTRUE(private$supports_likelihood_tests()), error = function(e) TRUE)
-	lik_ok
+	if (lik_ok) return(TRUE)
+	# Owner ruling 2026-12-03: a class that never offers this testing type (a Wald-only class) refuses with the
+	# classed error too, instead of running into an NA further down. edi_testing_type_refuse() is FALSE on left- or
+	# interval-censored data, where the class keeps its own refusal.
+	isTRUE(edi_testing_type_refuse(private, testing_type))
 }

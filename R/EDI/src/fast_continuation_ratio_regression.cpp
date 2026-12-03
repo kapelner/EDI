@@ -215,6 +215,9 @@ Eigen::VectorXd get_continuation_ratio_regression_score_cpp(const Eigen::Map<Eig
 	
 
 	ContinuationRatioAugmentedData aug = build_continuation_ratio_augmented_data(X, y_vec_coerced);
+	if (params.size() != aug.X_aug.cols()) {
+		Rcpp::stop("params length must equal ncol(X) plus the number of category intercepts");
+	}
 	MatrixXd X_aug = aug.X_aug;
 	VectorXd z = aug.z;
 	if (X_aug.rows() == 0) return VectorXd::Zero(params.size());
@@ -235,6 +238,9 @@ Eigen::MatrixXd get_continuation_ratio_regression_hessian_cpp(const Eigen::Map<E
 	
 
 	ContinuationRatioAugmentedData aug = build_continuation_ratio_augmented_data(X, y_vec_coerced);
+	if (params.size() != aug.X_aug.cols()) {
+		Rcpp::stop("params length must equal ncol(X) plus the number of category intercepts");
+	}
 	MatrixXd X_aug = aug.X_aug;
 	if (X_aug.rows() == 0) return MatrixXd::Zero(params.size(), params.size());
 	VectorXd eta = X_aug * params;

@@ -35,11 +35,14 @@ CountLikelihoodPlumbingSource = list(
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			# v1.0.7-TODO-183: an NA estimate says why, on every call (the fit's recorded reason).
 			edi_estimate_na_explained(self, private, private$cached_values$beta_hat_T)
 		},
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))
 			if (private$testing_type == "wald") {
 				private$shared(estimate_only = FALSE)
@@ -50,6 +53,7 @@ CountLikelihoodPlumbingSource = list(
 			private$cl_plumbing_asymp_lik_compute_asymp_confidence_interval(alpha)
 		},
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
 			if (private$testing_type == "wald") {
 				private$shared(estimate_only = FALSE)
@@ -60,10 +64,12 @@ CountLikelihoodPlumbingSource = list(
 			private$cl_plumbing_asymp_lik_compute_asymp_two_sided_pval(delta)
 		},
 		compute_wald_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
 			private$compute_wald_two_sided_pval_impl(delta)
 		},
 		compute_wald_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))
 			private$compute_wald_confidence_interval_impl(alpha)
 		},
@@ -92,6 +98,7 @@ CountLikelihoodPlumbingSource = list(
 			private$compute_gradient_confidence_interval_impl(alpha)
 		},
 		compute_lik_ratio_bootstrap_two_sided_pval = function(delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L){
+			edi_estimate_type_gate(self, private, "likelihood", "compute_lik_ratio_bootstrap_two_sided_pval")
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
 			private$cl_plumbing_param_boot_compute_lik_ratio_bootstrap_two_sided_pval(
 				delta = delta,
@@ -102,6 +109,7 @@ CountLikelihoodPlumbingSource = list(
 			)
 		},
 		compute_lik_ratio_bootstrap_confidence_interval = function(alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L, root_tolerance = NULL, max_root_iterations = 8L){
+			edi_estimate_type_gate(self, private, "likelihood", "compute_lik_ratio_bootstrap_confidence_interval")
 			edi_assert_lik_ratio_bootstrap_ci_B(B, alpha)
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))
 			private$cl_plumbing_param_boot_compute_lik_ratio_bootstrap_confidence_interval(

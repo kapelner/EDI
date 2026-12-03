@@ -27,19 +27,19 @@ wald_only_cases <- list(
 	list(cls = "InferencePropFractionalLogit", response_type = "proportion", control = "InferencePropBetaRegr")
 )
 
-test_that("direct score / lik_ratio / gradient calls on a Wald-only class return NA with edi_unsupported_procedure", {
+# Owner ruling 2026-12-03: a testing type the class never offers is an error (edi_unsupported_procedure_error),
+# no longer a warning and NA.
+test_that("direct score / lik_ratio / gradient calls on a Wald-only class raise edi_unsupported_procedure_error", {
 	for (case in wald_only_cases) {
 		des <- wald_only_design(case$response_type)
 		inf <- get(case$cls)$new(des, verbose = FALSE)
 		expect_identical(inf$get_supported_testing_types(), "wald", info = case$cls)
 		expect_true(is.finite(inf$compute_asymp_two_sided_pval()), info = case$cls)
 		for (tt in c("score", "lik_ratio", "gradient")) {
-			pv <- NULL
-			expect_warning(pv <- inf[[paste0("compute_", tt, "_two_sided_pval")]](), class = "edi_unsupported_procedure")
-			expect_identical(pv, NA_real_, info = paste(case$cls, tt))
-			ci <- NULL
-			expect_warning(ci <- inf[[paste0("compute_", tt, "_confidence_interval")]](), class = "edi_unsupported_procedure")
-			expect_true(length(ci) == 2L && all(is.na(ci)), info = paste(case$cls, tt))
+			expect_error(inf[[paste0("compute_", tt, "_two_sided_pval")]](), class = "edi_unsupported_procedure_error",
+				info = paste(case$cls, tt))
+			expect_error(inf[[paste0("compute_", tt, "_confidence_interval")]](), class = "edi_unsupported_procedure_error",
+				info = paste(case$cls, tt))
 		}
 		# The fit is untouched: the Wald results are what they were.
 		expect_true(is.finite(inf$compute_estimate()), info = case$cls)

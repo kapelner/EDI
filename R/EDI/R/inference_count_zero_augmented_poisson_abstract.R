@@ -40,7 +40,9 @@ ZeroAugmentedCountLikelihoodSource = list(
 		#' @param verbose Whether to print progress messages.
 		#' @param optimization_alg  Optimization algorithm to use. Default is dispatched via policy.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, model_formula_zero = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
+		initialize = function(des_obj, model_formula = NULL, model_formula_zero = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "count")
 				assertFormula(model_formula, null.ok = TRUE)
@@ -49,7 +51,7 @@ ZeroAugmentedCountLikelihoodSource = list(
 			}
 			edi_refuse_formula_offset(model_formula_zero, context = "model_formula_zero")
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			if (is.null(model_formula_zero)) {
 				model_formula_zero = private$model_formula
 			}
@@ -93,8 +95,9 @@ ZeroAugmentedCountLikelihoodSource = list(
 		#' @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), from the procedure chosen with \code{set_testing_type()}. Both bounds are \code{NA} when the model standard error is unavailable
 		#'   (Wald: reason recorded, with an \code{edi_wald_unavailable_warning}, and no bootstrap is substituted) or when the fit is not estimable.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) {
 				return(private$count_likelihood_missing_ci(alpha))
@@ -127,6 +130,7 @@ ZeroAugmentedCountLikelihoodSource = list(
 		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} from the procedure chosen with \code{set_testing_type()}, or \code{NA_real_} when it is unavailable
 		#'   (Wald: reason recorded, with an \code{edi_wald_unavailable_warning}, and no bootstrap is substituted) or when the fit is not estimable.
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}
@@ -233,10 +237,10 @@ ZeroAugmentedCountLikelihoodSource = list(
 		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the contract of the
 		#'   supported jackknife.
 		#' @param unit Deletion unit; ignored here because no refits are run. Default \code{"auto"}.
-		#' @return \code{NA_real_}.
+		#' @return Does not return: this class never supports the jackknife (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_jackknife_estimate = function(unit = "auto"){
-			private$signal_unsupported_procedure("zero_augmented_poisson_jackknife_not_supported")
-			NA_real_
+			edi_stop_unsupported_procedure(self, "jackknife")
 		},
 		#' @description Report that the jackknife bias estimate is unavailable for zero-augmented (hurdle and
 		#'   zero-inflated) count fits, because delete-one refits of these mixture models are
@@ -245,10 +249,10 @@ ZeroAugmentedCountLikelihoodSource = list(
 		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the contract of the
 		#'   supported jackknife.
 		#' @param unit Deletion unit; ignored here because no refits are run. Default \code{"auto"}.
-		#' @return \code{NA_real_}.
+		#' @return Does not return: this class never supports the jackknife (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_jackknife_bias_estimate = function(unit = "auto"){
-			private$signal_unsupported_procedure("zero_augmented_poisson_jackknife_not_supported")
-			NA_real_
+			edi_stop_unsupported_procedure(self, "jackknife")
 		},
 		#' @description Report that the jackknife standard error is unavailable for zero-augmented (hurdle and
 		#'   zero-inflated) count fits, because delete-one refits of these mixture models are
@@ -257,10 +261,11 @@ ZeroAugmentedCountLikelihoodSource = list(
 		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the contract of the
 		#'   supported jackknife.
 		#' @param unit Deletion unit; ignored here because no refits are run. Default \code{"auto"}.
-		#' @return \code{NA_real_}.
+		#' @return Does not return: this class never supports the jackknife (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_jackknife_std_error = function(unit = "auto"){
-			private$signal_unsupported_procedure("zero_augmented_poisson_jackknife_not_supported")
-			NA_real_
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_std_error")
+			edi_stop_unsupported_procedure(self, "jackknife")
 		},
 		#' @description Report that the jackknife Wald two-sided p-value is unavailable for zero-augmented
 		#'   (hurdle and zero-inflated) count fits, because delete-one refits of these mixture models
@@ -270,10 +275,11 @@ ZeroAugmentedCountLikelihoodSource = list(
 		#'   supported jackknife.
 		#' @param delta Null treatment-effect value; ignored here. Default 0.
 		#' @param unit Deletion unit; ignored here because no refits are run. Default \code{"auto"}.
-		#' @return \code{NA_real_}.
+		#' @return Does not return: this class never supports the jackknife (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_jackknife_wald_two_sided_pval = function(delta = 0, unit = "auto"){
-			private$signal_unsupported_procedure("zero_augmented_poisson_jackknife_not_supported")
-			NA_real_
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_two_sided_pval")
+			edi_stop_unsupported_procedure(self, "jackknife")
 		},
 		#' @description Report that the jackknife Wald confidence interval is unavailable for zero-augmented
 		#'   (hurdle and zero-inflated) count fits, because delete-one refits of these mixture models
@@ -283,10 +289,11 @@ ZeroAugmentedCountLikelihoodSource = list(
 		#'   supported jackknife.
 		#' @param alpha Significance level, used only to label the returned interval. Default 0.05.
 		#' @param unit Deletion unit; ignored here because no refits are run. Default \code{"auto"}.
-		#' @return A length-2 numeric vector of \code{NA} named by the \code{alpha / 2} and \code{1 - alpha / 2} percentages.
+		#' @return Does not return: this class never supports the jackknife (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
-			private$signal_unsupported_procedure("zero_augmented_poisson_jackknife_not_supported")
-			za_unavailable_interval(alpha)
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_confidence_interval")
+			edi_stop_unsupported_procedure(self, "jackknife")
 		},
 		#' @description Nonparametric-bootstrap two-sided p-value; see
 		#'   \code{\link[EDI:InferenceNonParamBootstrap]{InferenceNonParamBootstrap}}.
@@ -306,12 +313,14 @@ ZeroAugmentedCountLikelihoodSource = list(
 		#' @return A numeric scalar nonparametric-bootstrap two-sided p-value in \eqn{[0, 1]}, or \code{NA_real_} when too few bootstrap replicates are finite
 		#'   or when \code{type = "bca"} (unsupported here).
 		compute_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE){
-			if (za_unsupported_bootstrap_type(private, type)) return(NA_real_)
+			edi_estimate_type_gate(self, private, "other", "compute_bootstrap_two_sided_pval")
+			if (za_unsupported_bootstrap_type(self, type)) return(NA_real_)
 			private$nonparam_boot_compute_bootstrap_two_sided_pval(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, min_fraction_usable_samples = min_fraction_usable_samples,
 				reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample)))
 		},
 		compute_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE){
-			if (za_unsupported_bootstrap_type(private, type)) return(za_unavailable_interval(alpha))
+			edi_estimate_type_gate(self, private, "other", "compute_bootstrap_confidence_interval")
+			if (za_unsupported_bootstrap_type(self, type)) return(za_unavailable_interval(alpha))
 			private$nonparam_boot_compute_bootstrap_confidence_interval(alpha = alpha, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples,
 				reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample)))
 		},
@@ -332,11 +341,13 @@ ZeroAugmentedCountLikelihoodSource = list(
 		#' @return A numeric scalar Bayesian-bootstrap two-sided p-value in \eqn{[0, 1]}, or \code{NA_real_} when too few bootstrap replicates are finite
 		#'   or when \code{type = "bca"} (unsupported here).
 		compute_bayesian_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95){
-			if (za_unsupported_bootstrap_type(private, type)) return(NA_real_)
+			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_two_sided_pval")
+			if (za_unsupported_bootstrap_type(self, type)) return(NA_real_)
 			private$bayesian_boot_compute_bayesian_bootstrap_two_sided_pval(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type, min_fraction_usable_samples = min_fraction_usable_samples)
 		},
 		compute_bayesian_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL){
-			if (za_unsupported_bootstrap_type(private, type)) return(za_unavailable_interval(alpha))
+			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_confidence_interval")
+			if (za_unsupported_bootstrap_type(self, type)) return(za_unavailable_interval(alpha))
 			private$bayesian_boot_compute_bayesian_bootstrap_confidence_interval(alpha = alpha, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type)
 		}
 	),
@@ -1738,7 +1749,7 @@ za_poisson_estimand_ci = function(self, private, alpha) {
 		return(private$count_likelihood_missing_ci(alpha))
 	}
 	if (should_run_asserts()) {
-		assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+		assert_open_unit_interval(alpha)
 	}
 	if (private$mark_count_likelihood_block_asymp_nonestimable()) {
 		return(private$count_likelihood_missing_ci(alpha))
@@ -2584,10 +2595,9 @@ za_cached_conditional_estimate = function(private, estimate_only) {
 	private$cached_values$beta_hat_T
 }
 
-za_unsupported_bootstrap_type = function(private, type) {
+za_unsupported_bootstrap_type = function(self, type) {
 	if (is.null(type) || !identical(tolower(type), "bca")) return(FALSE)
-	private$signal_unsupported_procedure("zero_augmented_poisson_jackknife_not_supported")
-	TRUE
+	edi_stop_unsupported_procedure(self, "bca_bootstrap")
 }
 
 za_unavailable_interval = function(alpha) {

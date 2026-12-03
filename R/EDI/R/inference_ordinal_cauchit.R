@@ -14,8 +14,10 @@ InferenceOrdinalCauchitRegr = R6::R6Class("InferenceOrdinalCauchitRegr",
 		#   design's imputed covariates.
 		# @param verbose Whether to print progress messages.
 		# @param smart_cold_start_default Whether to use smart cold start values by default.
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
-			ordinal_cumlink_initialize(super, private, des_obj, model_formula, verbose, smart_cold_start_default)
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+			ordinal_cumlink_initialize(super, private, des_obj, model_formula, verbose, smart_cold_start_default, estimate_type = estimate_type)
 		},
 		# @description Refits the cauchit cumulative-link model under subject/block
 		#   resampling weights via \code{weighted_ordinal_bootstrap_surrogate_fit()}
@@ -36,12 +38,10 @@ InferenceOrdinalCauchitRegr = R6::R6Class("InferenceOrdinalCauchitRegr",
 	),
 	private = list(
 		best_X_colnames = NULL,
+		get_complexity_tier = function() "heavy",
 		compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE){
 			ordinal_cumlink_rand_estimate(self, private, estimate_only, fast_ordinal_cauchit_regression_cpp,
-				warm_start_args = function(n_params) list(
-					start_params = private$get_fit_warm_start_for_length("params", n_params),
-					warm_start_fisher_info = private$get_fit_warm_start_fisher(n_params)
-				))
+				warm_start_args = private$get_backend_warm_start_args)
 		},
 		supports_reusable_bootstrap_worker = function(){
 			TRUE
@@ -93,13 +93,14 @@ InferenceOrdinalCauchitRegr = R6::R6Class("InferenceOrdinalCauchitRegr",
 		get_likelihood_test_spec = function(){
 			ordinal_cumlink_likelihood_test_spec(private, fast_ordinal_cauchit_regression_cpp,
 				score_fn = get_ordinal_cauchit_regression_score_cpp,
-				hessian_fn = get_ordinal_cauchit_regression_hessian_cpp, link = "cauchit", direct_warm_start = TRUE)
+				hessian_fn = get_ordinal_cauchit_regression_hessian_cpp, link = "cauchit")
 		},
 		generate_mod = function(estimate_only = FALSE){
 			ordinal_cumlink_generate_mod(private, estimate_only, function(X_fit){
 				n_params = ncol(X_fit) + length(sort(unique(private$y))) - 1L
-				warm_start_params = private$get_fit_warm_start_for_length("params", n_params)
-				warm_fisher = private$get_fit_warm_start_fisher(n_params)
+				ws_args = private$get_backend_warm_start_args(n_params)
+				warm_start_params = ws_args$start_params
+				warm_fisher = ws_args$warm_start_fisher_info
 				if (estimate_only) {
 					res = ordinal_fit_scaled(fast_ordinal_cauchit_regression_cpp,
 						X_fit, private$y,
@@ -175,7 +176,7 @@ OrdinalCauchitLikelihoodSource = inference_component_source_parts(InferenceOrdin
 #' @eval rd_small_sample_section("InferenceOrdinalCauchitRegr")
 #' @export
 InferenceOrdinalCauchitRegr = define_ordinal_cumulative_likelihood_class(
-	"InferenceOrdinalCauchitRegr", "OrdinalCauchitLikelihood"
+	"InferenceOrdinalCauchitRegr", "OrdinalCauchitLikelihood", "get_complexity_tier"
 )
 
 

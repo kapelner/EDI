@@ -15,8 +15,10 @@ InferenceOrdinalPropOddsRegr = R6::R6Class("InferenceOrdinalPropOddsRegr",
 		#   design's imputed covariates.
 		# @param verbose Whether to print progress messages.
 		# @param smart_cold_start_default Whether to use smart cold start values by default.
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
-			ordinal_cumlink_initialize(super, private, des_obj, model_formula, verbose, smart_cold_start_default)
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+			ordinal_cumlink_initialize(super, private, des_obj, model_formula, verbose, smart_cold_start_default, estimate_type = estimate_type)
 		}
 		,
 		# @description Recomputes the proportional-odds treatment estimate under

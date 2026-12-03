@@ -126,11 +126,13 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 		#'   left-/interval-censored data the Turnbull step function is integrated exactly up
 		#'   to \eqn{\tau}.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, tau = NULL) {
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, tau = NULL, estimate_type = "raw") {
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "survival")
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			if (!is.null(tau)) {
 				if (!is.numeric(tau) || length(tau) != 1L || !is.finite(tau) || tau <= 0) {
 					stop("`tau` must be NULL or a single finite positive number.", call. = FALSE)
@@ -161,6 +163,8 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 		#' @return  The setting-appropriate (see description) numeric estimate of the treatment effect
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			if (is.null(private$cached_values$beta_hat_T)){
 				if (isTRUE(private$has_general_censoring)) {
 					# Turnbull-NPMLE restricted-mean contrast (TODO-8,
@@ -242,8 +246,9 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 		#'
 		#' @return  A (1 - alpha)-sized frequentist confidence interval for the treatment effect
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			if (is.null(private$cached_values$beta_hat_T)){
 				self$compute_estimate()
@@ -264,8 +269,7 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
 		},
 		#' @description Computes a two-sided Wald p-value testing \eqn{H_0:
-		#'   \mu_T(\tau) - \mu_C(\tau) = 0} (only \code{delta = 0} is currently
-		#'   supported; a non-zero null raises an error), using the RMST-difference
+		#'   \mu_T(\tau) - \mu_C(\tau) = \code{delta}} (any finite \code{delta}), using the RMST-difference
 		#'   estimate and its Greenwood-based standard error — see class
 		#'   documentation. \code{NA} (reason recorded, with an
 		#'   \code{edi_wald_unavailable_warning}) if that standard error is
@@ -277,32 +281,27 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 		#'
 		#' @return  The approximate frequentist p-value
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}
-			if (delta == 0){
-				if (is.null(private$cached_values$beta_hat_T)){
-					self$compute_estimate()
-				}
-				if (is.null(private$cached_values$s_beta_hat_T)){
-					private$compute_s_beta_hat_T()
-				}
-				if (isTRUE(private$has_general_censoring)) {
-					return(self$compute_bootstrap_two_sided_pval(delta = delta, na.rm = TRUE))
-				}
-				if (!is.finite(private$cached_values$beta_hat_T) ||
-						is.na(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0) {
-					# v1.0.6-TODO-225: was a bootstrap fallback.
-					return(edi_wald_unavailable_na(self, private))
-				}
-				z_beta_hat_T = private$cached_values$beta_hat_T / private$cached_values$s_beta_hat_T
-				2 * min(stats::pnorm(z_beta_hat_T), 1 - stats::pnorm(z_beta_hat_T))
-			} else {
-				if (should_run_asserts()) {
-					stop("TO-DO")
-				}
-				NA_real_
+			# v1.1.0-TODO-291: any delta (this used to refuse a nonzero one with a literal "TO-DO" error).
+			if (is.null(private$cached_values$beta_hat_T)){
+				self$compute_estimate()
 			}
+			if (is.null(private$cached_values$s_beta_hat_T)){
+				private$compute_s_beta_hat_T()
+			}
+			if (isTRUE(private$has_general_censoring)) {
+				return(self$compute_bootstrap_two_sided_pval(delta = delta, na.rm = TRUE))
+			}
+			if (!is.finite(private$cached_values$beta_hat_T) ||
+					is.na(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0) {
+				# v1.0.6-TODO-225: was a bootstrap fallback.
+				return(edi_wald_unavailable_na(self, private))
+			}
+			z_beta_hat_T = (private$cached_values$beta_hat_T - delta) / private$cached_values$s_beta_hat_T
+			2 * min(stats::pnorm(z_beta_hat_T), 1 - stats::pnorm(z_beta_hat_T))
 		},
 		#' @description Uses the shared randomization confidence-interval contract; see
 		#'   \code{InferenceRandCI}.
@@ -315,6 +314,7 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 		#' @param ci_search_control Unused.
 		#' @return  A 1 - alpha sized frequentist confidence interval
 		compute_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
+			edi_estimate_type_gate(self, private, "other", "compute_rand_confidence_interval")
 			stop("Randomization confidence intervals are not supported for InferenceSurvivalRestrictedMeanDiff due to inconsistent estimator units on the transformed scale (estimates time difference, but randomization test searches for log-time ratio).")
 		}
 	),

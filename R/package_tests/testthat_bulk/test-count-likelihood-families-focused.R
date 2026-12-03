@@ -221,7 +221,13 @@ for (class_name in count_focused_full_tier_classes) {
 			# available) and the public p-value is the max of the two. Classes
 			# without jackknife support must report the model-based result
 			# unchanged.
-			ci_jk = suppressWarnings(as.numeric(inf$compute_jackknife_wald_confidence_interval(alpha = 0.05)))
+			# A class the registry says never supports the jackknife refuses it with an error (owner ruling
+			# 2026-12-03), so only ask for it where it is offered.
+			ci_jk = if (isTRUE(inf$supports("jackknife"))) {
+				suppressWarnings(as.numeric(inf$compute_jackknife_wald_confidence_interval(alpha = 0.05)))
+			} else {
+				c(NA_real_, NA_real_)
+			}
 			if (length(ci_jk) >= 2L && all(is.finite(ci_jk[1:2]))) {
 				p_jk = inf$compute_jackknife_wald_two_sided_pval(delta = 0)
 				expect_equal(as.numeric(ci), c(min(ci_model[1L], ci_jk[1L]), max(ci_model[2L], ci_jk[2L])), tolerance = 1e-10, info = class_name)

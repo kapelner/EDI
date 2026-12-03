@@ -76,11 +76,6 @@ test_that("representative classes name their intervals by edi_ci_names(), succes
 		ci = suppressWarnings(inf$compute_bootstrap_confidence_interval(alpha = alpha, B = 51L))
 		expect_identical(names(ci), expected, info = paste(nm, "bootstrap"))
 	}
-	# Failure paths: the Wilcoxon jackknife is unsupported and returns NA bounds; they are named too.
-	inf = cases$Wilcox()
-	ci = suppressWarnings(inf$compute_jackknife_wald_confidence_interval(alpha = alpha))
-	expect_true(all(is.na(ci)))
-	expect_identical(names(ci), expected)
 	# Miettinen-Nurminen with an empty control arm: no arm counts, so both bounds are NA.
 	inf = cases$MN()
 	inf$.__enclos_env__$private$w = rep(1, 40L)

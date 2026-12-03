@@ -36,7 +36,7 @@ estimate_annealing_initial_temp = function(f, n, n_T, n_probe = 16L){
 		f1 = f(w)
 		if (is.finite(f0) && is.finite(f1)) deltas = c(deltas, abs(f1 - f0))
 	}
-	max(10 * mean(deltas), 1e-8)
+	if (length(deltas)) max(10 * mean(deltas), 1e-8) else 1e-8
 }
 
 annealing_solve_kernel = function(objective_kind, M1, M2, n, n_T, n_chains, max_iter, initial_temp, cooling_rate, f_exact, custom_objective_xptr = NULL){
@@ -85,7 +85,7 @@ annealing_solve_A_ratio = function(P, H, n_T, n_chains = 4L, max_iter = 20000L, 
 		n_chains, max_iter, initial_temp, cooling_rate,
 		f_exact = function(w){
 			den = n_T - drop(t(w) %*% Ps %*% w)
-			if (den <= 0) return(Inf)
+			if (!(den > 1e-12)) return(Inf)
 			(drop(t(w) %*% Hs %*% w) + 1) / den
 		})
 }

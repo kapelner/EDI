@@ -266,10 +266,12 @@ InferenceContinQuantileRegr = define_inference_class(
 		#' @param tau The quantile \eqn{\tau \in (0, 1)} to estimate (default 0.5, i.e. median regression).
 		#' @param verbose Whether to print progress messages. Default \code{FALSE}.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, tau = 0.5,  verbose = FALSE){
+		initialize = function(des_obj, model_formula = NULL, tau = 0.5,  verbose = FALSE, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "continuous")
-				assertNumeric(tau, len = 1, lower = .Machine$double.eps, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(tau, lower = .Machine$double.eps)
 				assertFormula(model_formula, null.ok = TRUE)
 			}
 			if (should_run_asserts()) {
@@ -277,7 +279,7 @@ InferenceContinQuantileRegr = define_inference_class(
 					stop("Package 'quantreg' is required. Please install it with install.packages(\"quantreg\").")
 				}
 			}
-			super$initialize(des_obj, model_formula = model_formula, verbose = verbose)
+			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, estimate_type = estimate_type)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -297,6 +299,8 @@ InferenceContinQuantileRegr = define_inference_class(
 		#'   scale (see the class description), or \code{NA_real_} when it cannot be estimated. The value is
 		#'   cached on the object for the other inference methods.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			quantile_regr_estimate(private, estimate_only, self = self)
 		},
 		#' @description Recomputes the quantile-regression treatment estimate under
@@ -324,6 +328,7 @@ InferenceContinQuantileRegr = define_inference_class(
 		#'   interval is 1 - \code{alpha}. The default is 0.05.
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			quantile_regr_wald_ci(private, alpha, self = self)
 		},
 		#' @description Computes a two-sided Wald p-value testing \eqn{H_0:
@@ -335,6 +340,7 @@ InferenceContinQuantileRegr = define_inference_class(
 		#' @param delta The null difference to test against. Default is zero.
 		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			quantile_regr_wald_pval(private, delta, self = self)
 		}
 	),
@@ -377,7 +383,7 @@ quantile_regr_estimate = function(private, estimate_only, self = NULL) {
 
 quantile_regr_wald_ci = function(private, alpha, self = NULL) {
 	if (should_run_asserts()) {
-		assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+		assert_open_unit_interval(alpha)
 	}
 	private$shared()
 	# v1.0.7-TODO-183: checked first, so the warning names the quantile fit's reason.

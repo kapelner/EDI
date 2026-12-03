@@ -7,14 +7,16 @@ ExactZhangIncidenceSource = list(
 	public = list(
 		# Initialize exact Zhang combined-test incidence inference.
 		# Documented via @R6method below (see InferenceIncidExactZhang$initialize).
-		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "incidence")
 				stop_if_design_incompatible(private$design_compatibility_reason, des_obj, list(
 					exact_zhang_requires_bernoulli_or_matching_design = "Zhang incidence inference requires Bernoulli or matching designs."
 				))
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -22,6 +24,8 @@ ExactZhangIncidenceSource = list(
 		# Computes the exact-Zhang estimate. Documented via @R6method
 		# below (see InferenceIncidExactZhang$compute_estimate).
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			# Pooled table over all subjects, as documented (v1.0.6-TODO-99); the
 			# reservoir-only table gave 0 whenever every subject was matched.
 			zhang_incid_treatment_estimate(zhang_get_pooled_table(self))
@@ -30,8 +34,9 @@ ExactZhangIncidenceSource = list(
 		# Documented via @R6method below (see
 		# InferenceIncidExactZhang$compute_exact_confidence_interval).
 		compute_exact_confidence_interval = function(alpha = 0.05, pval_epsilon = 1e-6, type = NULL, args_for_type = NULL){
+			edi_estimate_type_gate(self, private, "other", "compute_exact_confidence_interval")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 				assertNumeric(pval_epsilon, len = 1, lower = .Machine$double.xmin, upper = 1, any.missing = FALSE)
 			}
 			exact_type = private$resolve_exact_type(type)
@@ -80,7 +85,7 @@ ExactZhangIncidenceSource = list(
 		},
 		compute_exact_confidence_interval_by_type = function(type, alpha, args_for_type){
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 				private$assert_exact_inference_params(type, args_for_type)
 			}
 			zhang_exact_ci_by_type(self, type, alpha, args_for_type)

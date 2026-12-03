@@ -38,13 +38,15 @@ BaiAdjustedTSource = list(
 		#' matched pairs estimate with the reservoir estimate, or just the Bai et al estimate by itself.
 		#'
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, convex_flag = FALSE){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, convex_flag = FALSE, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				if (!check_package_installed("nbpMatching")) {
 				stop("Package 'nbpMatching' is required for InferenceBaiAdjustedT. Please install it.")
 				}
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, estimate_type = estimate_type)
 			# Lesson 1 (see KKNewcombeRiskDiffIVWCSource): post-migration
 			# super$initialize() resolves to the root Inference, not
 			# InferenceKKPassThroughCompoundNoParamBootstrap, so the KK
@@ -78,6 +80,8 @@ BaiAdjustedTSource = list(
 		#'
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			if (is.null(private$cached_values$KKstats)) private$compute_basic_match_data()
 			if (is.null(private$cached_values$KKstats$d_bar)) private$compute_reservoir_and_match_statistics()
 			KKstats = private$cached_values$KKstats
@@ -134,8 +138,9 @@ BaiAdjustedTSource = list(
 		#' }
 		#'
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			if (is.null(private$cached_values$beta_hat_T)){
 			self$compute_estimate()
@@ -170,6 +175,7 @@ BaiAdjustedTSource = list(
 		#' }
 		#'
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}

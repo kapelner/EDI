@@ -112,7 +112,9 @@ InferenceOrdinalPairedSignTest = define_inference_class("InferenceOrdinalPairedS
 		#'   design's imputed covariates.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "ordinal")
 				stop_if_design_incompatible(private$design_compatibility_reason, des_obj, list(
@@ -121,7 +123,7 @@ InferenceOrdinalPairedSignTest = define_inference_class("InferenceOrdinalPairedS
 					)
 				))
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			private$init_kk_passthrough(des_obj)
 		},
 		#' @description Computes the pair-sign counts (\code{pos}/\code{neg}, ties
@@ -136,6 +138,8 @@ InferenceOrdinalPairedSignTest = define_inference_class("InferenceOrdinalPairedS
 		#' @return A numeric scalar \eqn{\hat\beta_T = \hat p - 0.5} in \eqn{[-0.5, 0.5]}: \code{0} when every pair is tied (with \code{harden = TRUE}), or \code{NA_real_}
 		#'   when there are no usable matched pairs (or all pairs are tied and \code{harden = FALSE}). The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -212,6 +216,7 @@ InferenceOrdinalPairedSignTest = define_inference_class("InferenceOrdinalPairedS
 		#'   targets \code{1 - alpha} coverage.
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			private$shared()
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
 		},
@@ -226,6 +231,7 @@ InferenceOrdinalPairedSignTest = define_inference_class("InferenceOrdinalPairedS
 		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for \eqn{H_0: \theta = 0.5}, or \code{NA_real_} when the test cannot be computed.
 		#'   A non-zero \code{delta} raises an error when assertions are on.
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 				if (delta != 0) stop("Sign test only supports testing against delta = 0.")

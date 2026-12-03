@@ -22,7 +22,9 @@ ContinKKOLSIVWCSource = list(
 		#' @param verbose  		Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "continuous")
 				assertFormula(model_formula, null.ok = TRUE)
@@ -32,7 +34,7 @@ ContinKKOLSIVWCSource = list(
 					stop(class(self)[1], " requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14 or subclass).")
 				}
 			}
-			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			# Lesson 1 (see KKNewcombeRiskDiffIVWCSource): post-migration super$initialize()
 			# resolves to the root Inference, not InferenceKKPassThroughCompoundNoParamBootstrap,
 			# so the KK match-structure setup that the old compound ladder's initialize()
@@ -50,6 +52,8 @@ ContinKKOLSIVWCSource = list(
 		#'   estimates, a numeric scalar on the response's natural scale, or \code{NA_real_} when it
 		#'   cannot be estimated. The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -58,6 +62,7 @@ ContinKKOLSIVWCSource = list(
 		#' @param alpha Numeric. Significance level (default 0.05).
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			edi_asymp_ci_from_shared_s_and_df(private, alpha)
 		},
 		#' @description Computes the OLS asymptotic p-value using the shared
@@ -65,22 +70,17 @@ ContinKKOLSIVWCSource = list(
 		#'   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param delta Numeric. Null treatment effect value (default 0).
 		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the treatment effect is
-		#'   \code{delta}, or \code{NA_real_} when it cannot be computed. Only \code{delta = 0} is
-		#'   implemented: any other value raises an error (or returns \code{NA_real_} when assertions are
-		#'   switched off).
+		#'   \code{delta}, or \code{NA_real_} when it cannot be computed. Any finite
+		#'   \code{delta} is tested (the Wald statistic is \eqn{(\hat\beta_T - \code{delta}) / \widehat{\mathrm{SE}}}).
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}
 			private$shared()
-			if (delta == 0){
-				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-			} else {
-				if (should_run_asserts()) {
-					stop("TO-DO")
-				}
-				NA_real_
-			}
+			# v1.1.0-TODO-291: the Wald statistic is (beta_hat_T - delta) / s_beta_hat_T for any delta; this used to
+			# refuse a nonzero delta (an error with assertions on, a bare NA with them off).
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	private = list(

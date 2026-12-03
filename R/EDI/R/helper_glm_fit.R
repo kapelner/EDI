@@ -1039,8 +1039,8 @@ fast_weibull_regression = function(y, dead, X, use_rcpp = TRUE, estimate_only = 
 	X_no_intercept = X
 	}
 
-	# Drop linearly dependent columns before passing to survreg
-	X_no_intercept = drop_linearly_dependent_cols(X_no_intercept)$M
+	# Include the intercept that survreg will add when checking rank.
+	X_no_intercept = edi_reduce_preserve_cols(X_no_intercept, implicit_intercept = TRUE)$X
 
 	# Use survreg (not survreg.fit) to handle parameter defaults properly
 	if (NCOL(X_no_intercept) > 0) {

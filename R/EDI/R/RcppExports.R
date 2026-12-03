@@ -4677,6 +4677,10 @@ count_unique_values_cpp <- function(df) {
     .Call(`_EDI_count_unique_values_cpp`, df)
 }
 
+kk21_replay_draws_cpp <- function(plan, draw_seeds, y_state, yL_state, y_control, y_treated, n_completed, prob_T, lambda, num_boot, stepwise, response_type, count_use_speedup, proportion_use_speedup, survival_use_speedup_for_no_censoring, ordinal_use_speedup) {
+    .Call(`_EDI_kk21_replay_draws_cpp`, plan, draw_seeds, y_state, yL_state, y_control, y_treated, n_completed, prob_T, lambda, num_boot, stepwise, response_type, count_use_speedup, proportion_use_speedup, survival_use_speedup_for_no_censoring, ordinal_use_speedup)
+}
+
 kk21_stepwise_survival_weights_cpp <- function(X, y, delta, w) {
     .Call(`_EDI_kk21_stepwise_survival_weights_cpp`, X, y, delta, w)
 }
@@ -4942,33 +4946,9 @@ wilson_score_interval_cpp <- function(x, n, alpha) {
 #'   Between Independent Proportions: Comparison of Eleven Methods."
 #'   \emph{Statistics in Medicine}, 17(8), 873-890,
 #'   \doi{10.1002/(SICI)1097-0258(19980430)17:8<873::AID-SIM779>3.0.CO;2-I}.
-#' @seealso \code{\link{newcombe_paired_ci_cpp}} for the matched-pair
-#'   generalization of this same hybrid-score method.
 #' @keywords internal
 newcombe_independent_ci_cpp <- function(x1, n1, x2, n2, alpha) {
     .Call(`_EDI_newcombe_independent_ci_cpp`, x1, n1, x2, n2, alpha)
-}
-
-#' Newcombe Hybrid Score Interval for Paired Proportions
-#'
-#' Computes Newcombe's (1998) hybrid score interval (his method 10) for the
-#' difference \eqn{p_1 - p_2} of two paired proportions, from the 2x2 table of
-#' matched pairs, with \eqn{p_1 = (n_{11} + n_{10})/n} and
-#' \eqn{p_2 = (n_{11} + n_{01})/n}. Wilson score intervals for \eqn{p_1} and
-#' \eqn{p_2} are combined with a correction for the phi correlation of the
-#' paired table (taken as 0 when a margin is empty).
-#'
-#' @param n11 Number of pairs where both members have the event.
-#' @param n10 Number of pairs where only the first member has the event.
-#' @param n01 Number of pairs where only the second member has the event.
-#' @param n00 Number of pairs where neither member has the event.
-#' @param alpha The confidence level is \eqn{1-\alpha}.
-#' @return A length-2 numeric vector: the lower and upper bounds for \eqn{p_1 - p_2},
-#'   clamped to \eqn{[-1, 1]}; \code{c(NA, NA)} if the total count is 0.
-#' @seealso \code{\link{newcombe_independent_ci_cpp}} for independent samples.
-#' @keywords internal
-newcombe_paired_ci_cpp <- function(n11, n10, n01, n00, alpha) {
-    .Call(`_EDI_newcombe_paired_ci_cpp`, n11, n10, n01, n00, alpha)
 }
 
 compute_ols_distr_parallel_cpp <- function(X, y, w_mat, delta, num_cores) {
@@ -5325,6 +5305,101 @@ glm_sandwich_post_fit_cpp <- function(X_fit, y, coef_hat, mu_hat, working_weight
 
 glm_cluster_sandwich_post_fit_cpp <- function(X_fit, y, coef_hat, mu_hat, working_weights, cluster_id, j_treat) {
     .Call(`_EDI_glm_cluster_sandwich_post_fit_cpp`, X_fit, y, coef_hat, mu_hat, working_weights, cluster_id, j_treat)
+}
+
+#' Heteroskedasticity- and cluster-robust sandwich covariance (shared engine)
+#'
+#' The one kernel behind every \code{se_type} (v1.1.0-TODO-294 TODO-13): from a
+#' fit's \code{sandwich_parts} it forms \eqn{V = B M B} for HC0, HC1, HC2, HC3,
+#' HC4, HC4m, HC5 (unit level) or CR0a, CR0b, CR1, CR2a, CR2b, CR3 (clustered).
+#' The leverage types form the hat diagonal (HC2-HC5, HC4m) or each cluster's
+#' full block \eqn{H_{gg} = X_{w,g} B X_{w,g}'} (CR2a, CR2b, CR3) from \code{Xw}
+#' and \code{bread}, with Moore-Penrose inverse (square) roots; a cluster whose
+#' block has no positive eigenvalue contributes zero and is counted in
+#' \code{zero_block_clusters}. HC weights follow \code{sandwich:::meatHC}
+#' (HC4m \eqn{\gamma = (1, 1.5)}, HC5 \eqn{k = 0.7}, \eqn{p = } round(trace(H))).
+#' CR0a (alias CR0) has no small-sample factor (clubSandwich \code{"CR0"}); CR0b
+#' is CR0a times \eqn{G/(G-1)} (\code{sandwich::vcovCL(type = "HC0")}); CR1 is
+#' CR0a times \eqn{G/(G-1) \cdot (n-1)/(n-k)} (\code{vcovCL(type = "HC1")},
+#' clubSandwich \code{"CR1S"}). CR2a is the whitened Bell-McCaffrey adjustment
+#' \eqn{(I - H_{gg})^{-1/2}}; CR2b (alias CR2) is clubSandwich's
+#' variance-weighted form \eqn{\Theta^{1/2}[\Theta(I - H_{gg})\Theta]^{-1/2}\Theta^{1/2}},
+#' \eqn{\Theta = V(\mu)}; they coincide when \eqn{\Theta} is constant within clusters.
+#'
+#' @param scores n x k per-unit score matrix, or \code{NULL} to use
+#'   \code{Xw * resid} (OLS / GLM working scores).
+#' @param resid Length-n whitened working residuals (\eqn{(y - \mu)/\sqrt{V(\mu)}}
+#'   for a GLM, \eqn{y - X\hat\beta} for OLS); needed for CR2a / CR2b / CR3 and
+#'   when \code{scores} is \code{NULL}.
+#' @param Xw n x k weighted design (X for OLS, \eqn{W^{1/2}X} for a GLM), or
+#'   \code{NULL} for a fit without a hat matrix (then only HC0, HC1, CR0a, CR0b, CR1).
+#' @param bread k x k bread.
+#' @param type One of \code{"HC0"}, \code{"HC1"}, \code{"HC2"}, \code{"HC3"},
+#'   \code{"HC4"}, \code{"HC4m"}, \code{"HC5"}, \code{"CR0"} (= \code{"CR0a"}),
+#'   \code{"CR0a"}, \code{"CR0b"}, \code{"CR1"}, \code{"CR2"} (= \code{"CR2b"}),
+#'   \code{"CR2a"}, \code{"CR2b"}, \code{"CR3"}.
+#' @param cluster_ids Length-n cluster ids (required for CR types; HC4, HC4m and
+#'   HC5 are refused when given).
+#' @param contrast Optional length-k contrast; for HC2, CR2a and CR2b the
+#'   Bell-McCaffrey df of \eqn{c'\hat\beta} are returned.
+#' @param theta Length-n \eqn{V(\mu_i)}/prior weight (all 1 for OLS); required by
+#'   CR2b / CR2.
+#' @param df_type Which df \code{df_bm} reports: \code{"bell_mccaffrey"} (working
+#'   independence, the default) or \code{"imbens_kolesar"} (Imbens-Kolesar, unweighted OLS only).
+#' @param unweighted_ols \code{TRUE} when the inputs come from an unweighted OLS
+#'   fit; \code{df_imbens_kolesar} is computed only then.
+#' @param return_omega Return the per-unit HC multipliers and hat diagonal.
+#' @param return_adjustments Return the per-cluster whitened-scale adjustment matrices.
+#' @param warn Warn (and return NA) on leverage one.
+#' @return A list: \code{vcov}, \code{meat}, \code{type} (resolved name),
+#'   \code{n}, \code{k}, \code{n_clusters}, \code{df_residual} (n - k),
+#'   \code{df_clusters} (G - 1, CR types), \code{df_bell_mccaffrey}, \code{df_imbens_kolesar},
+#'   \code{df_bm} (the one \code{df_type} selects), \code{ik_rho}, \code{ik_sigma2}
+#'   (df_imbens_kolesar's working-model estimates), \code{na_reason} (\code{NA} or
+#'   \code{"leverage_one"}), \code{leverage_one_units}, \code{zero_block_clusters}
+#'   (1-based), and on request \code{omega}, \code{hat}, \code{adjustments}.
+#' @keywords internal
+#' @noRd
+hc_meat_cpp <- function(scores, resid, Xw, bread, type, cluster_ids = NULL, contrast = NULL, theta = NULL, df_type = "bell_mccaffrey", unweighted_ols = FALSE, return_omega = FALSE, return_adjustments = FALSE, warn = TRUE) {
+    .Call(`_EDI_hc_meat_cpp`, scores, resid, Xw, bread, type, cluster_ids, contrast, theta, df_type, unweighted_ols, return_omega, return_adjustments, warn)
+}
+
+#' HC0 meat from residuals (C++ port of robust_sandwich_meat_from_residuals)
+#'
+#' \code{crossprod(X, X * residuals^2)}; \code{NULL} for an empty / mismatched /
+#' non-finite input.
+#' @keywords internal
+#' @noRd
+robust_sandwich_meat_cpp <- function(X, residuals) {
+    .Call(`_EDI_robust_sandwich_meat_cpp`, X, residuals)
+}
+
+#' HC0 sandwich variance of one coefficient (C++ port of
+#' robust_sandwich_variance_from_xtwx)
+#'
+#' Bread \eqn{(X'WX)^{-1}}, meat \code{crossprod(X, X * residuals^2)}; returns
+#' the j-th diagonal of the sandwich, or \code{NA} when the inputs are unusable,
+#' \code{XtWX} is singular, or the variance is negative / below
+#' \code{.Machine$double.eps} (not estimable).
+#' @keywords internal
+#' @noRd
+robust_sandwich_variance_from_xtwx_cpp <- function(X, residuals, XtWX, j) {
+    .Call(`_EDI_robust_sandwich_variance_from_xtwx_cpp`, X, residuals, XtWX, j)
+}
+
+#' CR2 (Bell-McCaffrey) cluster-robust variance of one OLS coefficient (C++
+#' port of cluster_robust_cr2_variance)
+#'
+#' Returns \code{list(ssq, df, vcov)}: the CR2 variance of coefficient j, the
+#' Bell-McCaffrey (Satterthwaite, working independence) df (G - 1 when that is
+#' not finite / positive), and the full CR2 covariance; \code{NULL} when not
+#' estimable (fewer than 3 clusters, non-finite input, singular X'X, or a
+#' variance at the noise floor of the fit, relative to the scale of y,
+#' v1.0.6-TODO-22).
+#' @keywords internal
+#' @noRd
+cluster_robust_cr2_variance_cpp <- function(X, y, coef_hat, cluster, j) {
+    .Call(`_EDI_cluster_robust_cr2_variance_cpp`, X, y, coef_hat, cluster, j)
 }
 
 #' @note Seeded from one R::unif_rand() draw into edi_rng::RRng (RNG.h), a

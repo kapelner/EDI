@@ -147,7 +147,9 @@ InferenceContinKKQuantileRegrIVWC = define_inference_class(
 		#' infer
 		#'
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, tau = 0.5,  verbose = FALSE){
+		initialize = function(des_obj, model_formula = NULL, tau = 0.5,  verbose = FALSE, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "continuous")
 			}
@@ -156,7 +158,7 @@ InferenceContinKKQuantileRegrIVWC = define_inference_class(
 			# .init_kk_quantile_regr_ivwc()'s comment in
 			# inference_all_KK_quantile_regr_ivwc_abstract.R (Lesson 1 corollary
 			# for two leaves sharing one component).
-			.init_kk_quantile_regr_ivwc(self, private, super, des_obj, model_formula, tau, identity, verbose, NULL)
+			.init_kk_quantile_regr_ivwc(self, private, super, des_obj, model_formula, tau, identity, verbose, NULL, estimate_type = estimate_type)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}

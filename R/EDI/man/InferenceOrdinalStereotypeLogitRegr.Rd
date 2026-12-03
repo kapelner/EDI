@@ -255,12 +255,12 @@ Anderson, J. A. (1984). "Regression and Ordered Categorical
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_typed_estimate'><code>Inference$compute_typed_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimate_type'><code>Inference$get_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -274,6 +274,7 @@ Anderson, J. A. (1984). "Regression and Ordered Categorical
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimate_type'><code>Inference$set_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
@@ -522,7 +523,8 @@ removed); see
   verbose = FALSE,
   harden = TRUE,
   model_formula = NULL,
-  smart_cold_start_default = NULL
+  smart_cold_start_default = NULL,
+  estimate_type = "raw"
 )}
     \if{html}{\out{</div>}}
   }
@@ -539,6 +541,18 @@ the design object is used and its pre-computed design matrix is reused. If a for
 is provided, a new design matrix is constructed from the design's imputed covariates.}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values by default for the model fit. \code{NULL}
 (default) consults the global cold-start dispatch policy.}
+      \item{\code{estimate_type}}{The point-estimate type, a critical choice: which
+estimator \code{compute_estimate()} returns and which statistic the
+bootstrap and randomization procedures resample. \code{"raw"} (default)
+is the class's own estimator; see \code{$get_supported_estimate_types()}
+and \code{$set_estimate_type()} for the others and for what each
+procedure does under them. The likelihood-ratio, score and gradient
+tests (every non-Wald \code{testing_type}, Bartlett corrections included)
+come from the likelihood and are independent of it; Wald is refused under
+a type other than \code{"raw"}. A type the class's registry entry does
+not list is an error (class \code{"edi_estimate_type_not_supported"});
+one this particular fit cannot provide is an error when the estimate is
+computed.}
     }
     \if{html}{\out{</div>}}
   }

@@ -104,12 +104,12 @@ Liang, K.-Y., and Zeger, S. L. (1986). "Longitudinal Data
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_typed_estimate'><code>Inference$compute_typed_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimate_type'><code>Inference$get_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -123,6 +123,7 @@ Liang, K.-Y., and Zeger, S. L. (1986). "Longitudinal Data
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimate_type'><code>Inference$set_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
@@ -324,12 +325,10 @@ interval is 1 - \code{alpha}. The default is 0.05.}
 \if{latex}{\out{\hypertarget{method-InferenceCountPoissonKKGEE-compute_asymp_two_sided_pval}{}}}
 \subsection{\code{InferenceCountPoissonKKGEE$compute_asymp_two_sided_pval()}}{
   Computes a two-sided Wald p-value testing \eqn{H_0:
-  \beta_T = \code{delta} = 0}, from the same GEE sandwich standard error
+  \beta_T = \code{delta}}, from the same GEE sandwich standard error
   used by \code{$compute_asymp_confidence_interval()} (or jackknife-based
   calibration, if in effect for this class — see that method's
-  documentation). \strong{Only \code{delta = 0} is currently supported}:
-  a non-zero null shift is not yet implemented and raises an error (when
-  assertions are enabled) rather than testing it. For the binomial/logit
+  documentation). Any finite \code{delta} is tested (the Wald statistic is \eqn{(\hat\beta_T - \code{delta}) / \widehat{\mathrm{SE}}}). For the binomial/logit
   classes the p-value is \code{NA} under (quasi-)complete separation, with an
   \code{edi_logistic_separation_warning} (the sandwich SE is degenerate there).
   \subsection{Usage}{
@@ -428,7 +427,8 @@ transform. Default \code{.Machine$double.eps}.}
   model_formula = NULL,
   use_rcpp = TRUE,
   verbose = FALSE,
-  smart_cold_start_default = NULL
+  smart_cold_start_default = NULL,
+  estimate_type = "raw"
 )}
     \if{html}{\out{</div>}}
   }
@@ -442,6 +442,18 @@ default) with automatic fallback to \code{geepack::geeglm} on failure,
 or always use \code{geepack::geeglm} directly (\code{FALSE}).}
       \item{\code{verbose}}{Whether to print progress messages.}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
+      \item{\code{estimate_type}}{The point-estimate type, a critical choice: which
+estimator \code{compute_estimate()} returns and which statistic the
+bootstrap and randomization procedures resample. \code{"raw"} (default)
+is the class's own estimator; see \code{$get_supported_estimate_types()}
+and \code{$set_estimate_type()} for the others and for what each
+procedure does under them. The likelihood-ratio, score and gradient
+tests (every non-Wald \code{testing_type}, Bartlett corrections included)
+come from the likelihood and are independent of it; Wald is refused under
+a type other than \code{"raw"}. A type the class's registry entry does
+not list is an error (class \code{"edi_estimate_type_not_supported"});
+one this particular fit cannot provide is an error when the estimate is
+computed.}
     }
     \if{html}{\out{</div>}}
   }

@@ -1,6 +1,19 @@
 # Internal cross-argument assertions promoted from the public argument
 # combination runner. These helpers intentionally remain unexported.
 
+assert_open_unit_interval = function(x, name = paste(deparse(substitute(x)), collapse = ""), lower = .Machine$double.xmin){
+	assertNumeric(x, len = 1, finite = TRUE, any.missing = FALSE, .var.name = name)
+	if (x <= 0 || x >= 1) {
+		stop(name, " must be strictly between 0 and 1 (got ",
+			format(x, digits = 17L, trim = TRUE), ").", call. = FALSE)
+	}
+	# Retain the numerical margins used by the callers' computations.
+	if (x < lower || x > 1 - .Machine$double.eps) {
+		stop(name, " is too close to 0 or 1 for this computation.", call. = FALSE)
+	}
+	invisible(NULL)
+}
+
 assertBootstrapArgs = function(B, min_number_usable_samples = NULL, type = NULL, allowed_types = NULL, context = "bootstrap"){
 	if (!should_run_asserts()) return(invisible(NULL))
 	assertCount(B, positive = TRUE)

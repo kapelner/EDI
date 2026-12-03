@@ -57,11 +57,13 @@ SurvivalKKStratCoxIVWCSource = list(
 		#' @param verbose  		Whether to print progress messages.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "survival")
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			private$init_kk_passthrough(des_obj)
 		},
 		#' @description Returns the estimated treatment effect (log-hazard ratio).
@@ -70,6 +72,8 @@ SurvivalKKStratCoxIVWCSource = list(
 		#'   both halves' variances, so a fresh call costs the same as a full fit.
 		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -79,32 +83,27 @@ SurvivalKKStratCoxIVWCSource = list(
 		#'   confidence interval is 1 - \code{alpha}. The default is 0.05.
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			edi_asymp_ci_from_shared_s_and_df(private, alpha)
 		},
 		#' @description Compute the stratified-Cox asymptotic p-value for the
 		#'   treatment log-hazard ratio using the fitted partial-likelihood standard
 		#'   error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		#' @param delta                                   The null difference to test against.
-		#'   Only zero (the default, testing for any treatment effect at all) is currently
-		#'   supported; a non-zero value raises an error, or returns \code{NA} when
-		#'   assertions are disabled.
+		#'   Zero (the default) tests for any treatment effect at all; any finite value is
+		#'   tested on the log-hazard-ratio scale.
 		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the treatment effect is
-		#'   \code{delta}, or \code{NA_real_} when it cannot be computed. Only \code{delta = 0} is
-		#'   implemented: any other value raises an error (or returns \code{NA_real_} when assertions are
-		#'   switched off).
+		#'   \code{delta}, or \code{NA_real_} when it cannot be computed. Any finite
+		#'   \code{delta} is tested (the Wald statistic is \eqn{(\hat\beta_T - \code{delta}) / \widehat{\mathrm{SE}}}).
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}
 			private$shared()
-			if (delta == 0){
-				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-			} else {
-				if (should_run_asserts()) {
-					stop("Testing non-zero delta is not yet implemented for this class.")
-				}
-				NA_real_
-			}
+			# v1.1.0-TODO-291: the Wald statistic is (beta_hat_T - delta) / s_beta_hat_T for any delta; this used to
+			# refuse a nonzero delta (an error with assertions on, a bare NA with them off).
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}
 	),
 	private = list(
@@ -537,11 +536,13 @@ SurvivalKKStratCoxOneLikPartialLikelihoodSource = list(
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "survival")
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			# Lesson 1 (see KKNewcombeRiskDiffIVWCSource): post-migration
 			# super$initialize() resolves to the root Inference, not
 			# InferenceParamBootstrap, so the KK match-structure setup that
@@ -553,6 +554,8 @@ SurvivalKKStratCoxOneLikPartialLikelihoodSource = list(
 		#' @param estimate_only If \code{TRUE}, skip variance component calculations.
 		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared_combined_likelihood(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -599,8 +602,9 @@ SurvivalKKStratCoxOneLikPartialLikelihoodSource = list(
 		#' @param alpha Significance level; the interval has confidence level 1 - \code{alpha}. Default 0.05.
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			# TODO-121: honor the configured testing type. This override used to
 			# return the Wald interval for every type, so score / lik_ratio /
@@ -624,6 +628,7 @@ SurvivalKKStratCoxOneLikPartialLikelihoodSource = list(
 		#' @param delta Null treatment effect value.
 		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}

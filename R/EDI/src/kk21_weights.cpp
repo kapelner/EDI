@@ -516,7 +516,8 @@ static bool kk21_negbin_theta_update(const Eigen::VectorXd& y, const Eigen::Vect
 	}
 
 	if (std::fabs(info) < 1e-10) return false;
-	theta_new = theta - score / info;
+	// info is minus the theta derivative of the score.
+	theta_new = theta + score / info;
 	theta_new = std::max(0.01, std::min(1000.0, theta_new));
 	return true;
 }

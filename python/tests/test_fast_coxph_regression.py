@@ -98,3 +98,23 @@ def test_estimate_only_omits_vcov_fields():
     assert "vcov" not in res
     assert res["fisher_information"].shape == (X.shape[1], X.shape[1])
     assert res["coefficients"] == pytest.approx(R_COEFFICIENTS, abs=1e-6, rel=1e-6)
+
+
+def test_nonconverged_fit_reports_information_at_returned_coefficients():
+    X, y, dead = _synthetic_data()
+    res = fast_coxph_regression(X, y, dead, smart_cold_start=False, maxit=1)
+    assert not res["converged"]
+    eta = X @ res["coefficients"]
+    information = np.zeros((X.shape[1], X.shape[1]))
+    for time in np.unique(y[dead == 1]):
+        at_risk = y >= time
+        log_weight = eta[at_risk]
+        weight = np.exp(log_weight - log_weight.max())
+        weight /= weight.sum()
+        covariates = X[at_risk]
+        centered = covariates - weight @ covariates
+        information += np.count_nonzero((y == time) & (dead == 1)) * (
+            centered.T @ (weight[:, None] * centered)
+        )
+    expected = np.linalg.eigvalsh(information)[0]
+    assert res["min_eigenvalue_information"] == pytest.approx(expected, rel=RTOL, abs=ATOL)

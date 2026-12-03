@@ -211,13 +211,15 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 		#' @param verbose  		Whether to print progress messages.
 		#' @param smart_cold_start_default   Whether to use smart optimizer start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, max_abs_reasonable_treatment_coef = 10, verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL, max_abs_reasonable_treatment_coef = 10, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "incidence")
 				checkmate::assertNumber(max_abs_reasonable_treatment_coef, lower = 0, finite = TRUE)
 			}
 			private$max_abs_reasonable_treatment_coef = max_abs_reasonable_treatment_coef
-			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -230,6 +232,8 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 		#'   scale (see the class description), or \code{NA_real_} when it cannot be estimated. The value is
 		#'   cached on the object for the other inference methods.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared_combined_likelihood(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -264,6 +268,7 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 		#'   configured likelihood-based test. The bounds are \code{NA} when the interval cannot be
 		#'   computed.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (!identical(self$get_testing_type(), "wald")) {
 				return(private$compute_asymp_confidence_interval_generic(alpha = alpha))
 			}
@@ -278,6 +283,7 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 		#'   \code{get_testing_type()} is \code{"wald"} and from the configured likelihood-based test
 		#'   otherwise; \code{NA_real_} when the test cannot be computed.
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (!identical(self$get_testing_type(), "wald")) {
 				return(private$compute_asymp_two_sided_pval_generic(delta = delta))
 			}
@@ -851,11 +857,13 @@ IncidKKCondLogitIVWCSource = list(
 		#' @param verbose  		Whether to print progress messages.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "incidence")
 			}
-			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -868,6 +876,8 @@ IncidKKCondLogitIVWCSource = list(
 			#'   scale (see the class description), or \code{NA_real_} when it cannot be estimated. The value is
 			#'   cached on the object for the other inference methods.
 			compute_estimate = function(estimate_only = FALSE){
+				# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+				if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 				private$shared(estimate_only = estimate_only)
 				private$cached_values$beta_hat_T
 			},
@@ -876,6 +886,7 @@ IncidKKCondLogitIVWCSource = list(
 			#' @param alpha Numeric. Significance level (default 0.05).
 			#' @template return-asymp-confidence-interval
 			compute_asymp_confidence_interval = function(alpha = 0.05){
+				edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			private$shared(estimate_only = FALSE)
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
 		},
@@ -884,6 +895,7 @@ IncidKKCondLogitIVWCSource = list(
 		#' @param delta Numeric. Null treatment effect value (default 0).
 		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			private$shared(estimate_only = FALSE)
 			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		}

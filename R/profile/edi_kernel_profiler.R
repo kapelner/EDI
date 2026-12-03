@@ -1105,12 +1105,6 @@ get_kernel = function(name) {
     # STATS HELPERS (not exercised by existing inference kernels)
     # ================================================================
 
-    newcombe_paired = local({
-        list(desc = "newcombe_paired_ci_cpp(n11=40, n10=20, n01=10, n00=30, alpha=0.05)",
-             REPS = 500000L,
-             fn   = function() EDI:::newcombe_paired_ci_cpp(40, 20, 10, 30, 0.05))
-    }),
-
     mn_ci = local({
         list(desc = "mn_ci_cpp(x_t=60, n_t=100, x_c=40, n_c=100, p_t=0.60, p_c=0.40, alpha=0.05, pval_eps=1e-10)",
              REPS = 500000L,

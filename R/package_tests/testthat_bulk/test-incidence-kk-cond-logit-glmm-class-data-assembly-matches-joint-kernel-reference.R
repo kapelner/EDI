@@ -119,6 +119,24 @@ test_that("the fixtures have discordant pairs, concordant pairs and a reservoir"
 	expect_gt(f$n_disc, 20L); expect_gt(f$n_conc, 20L); expect_gt(sum(f$d$m == 0), 0L)
 })
 
+test_that("OneLik fits a reservoir-only KK14 trial without a recycling warning", {
+	set.seed(10L)
+	n <- 10L
+	des <- DesignSeqOneByOneKK14$new(n = n, response_type = "incidence")
+	for (i in seq_len(n)) {
+		des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1), x2 = rnorm(1)))
+	}
+	y <- rbinom(n, 1, 0.5)
+	des$add_all_subject_responses(y)
+	expect_true(all(des$.__enclos_env__$private$m[seq_len(n)] == 0L))
+
+	w <- des$get_w()
+	fit <- stats::glm(y ~ w, family = stats::binomial())
+	inf <- InferenceIncidKKCondLogitGLMMOneLik$new(des, model_formula = ~ 1)
+	expect_no_warning(estimate <- inf$compute_estimate(estimate_only = TRUE))
+	expect_equal(estimate, unname(coef(fit)[["w"]]), tolerance = 1e-8)
+})
+
 test_that("OneLik's estimate and standard error match the independent stacked logistic reference", {
 	for (s in 901:906) {
 		f <- fx(s)

@@ -45,6 +45,8 @@ InferenceMixinKKGEEShared = list(
 		#'   scale (see the class description), or \code{NA_real_} when it cannot be estimated. The value is
 		#'   cached on the object for the other inference methods.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -93,8 +95,9 @@ InferenceMixinKKGEEShared = list(
 		#'   effect, the jackknife variance. The bounds are \code{NA} when the standard error cannot be
 		#'   computed.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			if (private$use_kk_gee_jackknife_wald_calibration()) {
 				return(private$compute_kk_gee_jackknife_wald_confidence_interval(alpha = alpha))
@@ -103,12 +106,10 @@ InferenceMixinKKGEEShared = list(
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
 		},
 		#' @description Computes a two-sided Wald p-value testing \eqn{H_0:
-		#'   \beta_T = \code{delta} = 0}, from the same GEE sandwich standard error
+		#'   \beta_T = \code{delta}}, from the same GEE sandwich standard error
 		#'   used by \code{$compute_asymp_confidence_interval()} (or jackknife-based
 		#'   calibration, if in effect for this class — see that method's
-		#'   documentation). \strong{Only \code{delta = 0} is currently supported}:
-		#'   a non-zero null shift is not yet implemented and raises an error (when
-		#'   assertions are enabled) rather than testing it. For the binomial/logit
+		#'   documentation). Any finite \code{delta} is tested (the Wald statistic is \eqn{(\hat\beta_T - \code{delta}) / \widehat{\mathrm{SE}}}). For the binomial/logit
 		#'   classes the p-value is \code{NA} under (quasi-)complete separation, with an
 		#'   \code{edi_logistic_separation_warning} (the sandwich SE is degenerate there).
 		#' @param delta The null difference to test against. For any treatment
@@ -119,6 +120,7 @@ InferenceMixinKKGEEShared = list(
 		#'   \code{delta} is not implemented: it raises an error when assertions are enabled and
 		#'   otherwise returns \code{NA_real_}.
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}
@@ -126,14 +128,9 @@ InferenceMixinKKGEEShared = list(
 				return(private$compute_kk_gee_jackknife_wald_two_sided_pval(delta = delta))
 			}
 			private$shared(estimate_only = FALSE)
-			if (delta == 0){
-				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-			} else {
-				if (should_run_asserts()) {
-					stop("TO-DO")
-				}
-				NA_real_
-			}
+			# v1.1.0-TODO-291: the Wald statistic is (beta_hat_T - delta) / s_beta_hat_T for any delta; this used to
+			# refuse a nonzero delta (an error with assertions on, a bare NA with them off).
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		},
 		#' @description Computes a randomization p-value for the GEE treatment effect,
 		#'   as \code{\link[EDI:InferenceRand]{InferenceRand}} does, with these
@@ -165,6 +162,7 @@ InferenceMixinKKGEEShared = list(
 		#'   \code{"less"}; see \code{\link[EDI:InferenceRand]{InferenceRand}}.
 		#' @return The p-value, a number in (0, 1], or \code{NA} if it cannot be computed.
 		compute_rand_two_sided_pval = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, args_for_type = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
+			edi_estimate_type_gate(self, private, "other", "compute_rand_two_sided_pval")
 			# v1.0.6-TODO-209: `alternative` as in InferenceRand's method (one-sided
 			# tail from the same draws); this override used to reject it.
 			alternative = match.arg(alternative, c("two.sided", "greater", "less"))
@@ -207,7 +205,8 @@ InferenceMixinKKGEEShared = list(
 			defer_permutation_generation_for_mc =
 				is.null(permutations) &&
 				private$sequential_mc_control_enabled(mc_control_for_perms) &&
-				as.integer(mc_control_for_perms$mc_batch_size) < as.integer(r)
+				as.integer(mc_control_for_perms$mc_batch_size) < as.integer(r) &&
+				!private$rand_draws_depend_on_delta()
 			if (is.null(permutations) && !defer_permutation_generation_for_mc) permutations = private$generate_permutations(r)
 			cache_key = private$build_randomization_distribution_cache_key(r, delta, transform_responses, permutations)
 			compute_randomization_pval_from_draws(self, private, r, delta, transform_responses,

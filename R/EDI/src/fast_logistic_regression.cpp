@@ -106,6 +106,21 @@ static ModelResult fast_logistic_regression_impl(const Eigen::Ref<const Eigen::M
     require_square_matrix(warm_start_fisher_info, p, "warm_start_fisher_info");
     FixedParamSpec fixed_spec = make_fixed_param_spec(p, fixed_idx, fixed_values);
 
+    // A non-finite covariate or warm start gives an unavailable fit (NaN, not converged) before either optimizer
+    // runs (v1.0.7-TODO-214, as v1.0.7-TODO-208 for Cox). Otherwise an infinite eta can saturate mu at y exactly,
+    // the score is 0, and IRLS "converged" at the non-finite start after one iteration.
+    if (!X.allFinite() || (warm_start_beta.has_value() && !warm_start_beta->allFinite())) {
+        const double na = std::numeric_limits<double>::quiet_NaN();
+        ModelResult unavailable;
+        unavailable.b = Eigen::VectorXd::Constant(p, na);
+        if (!estimate_only) {
+            unavailable.mu = Eigen::VectorXd::Constant(n, na);
+            unavailable.XtWX = Eigen::MatrixXd::Constant(p, p, na);
+            unavailable.score = Eigen::VectorXd::Constant(p, na);
+        }
+        return unavailable;
+    }
+
     const int p_free = fixed_spec.free_idx.size();
     Eigen::VectorXd beta = Eigen::VectorXd::Zero(p);
     if (warm_start_beta.has_value()) {
@@ -433,7 +448,9 @@ static ModelResult fast_logistic_regression_impl(const Eigen::Ref<const Eigen::M
         run_irls(true);
         converged = (last_grad_norm < tol) || newton_decrement_converged();
     }
-    bool hit_iteration_cap = !stalled && (iterations >= maxit) && !converged;
+    // Never report a non-finite fit as converged (v1.0.7-TODO-214); a no-op for every finite fit.
+    if (!beta_free.allFinite()) converged = false;
+    bool hit_iteration_cap = !stalled && (iterations >= maxit) && !converged && beta_free.allFinite();
     if (num_step_halvings != nullptr) *num_step_halvings = total_step_halvings;
 
     ModelResult res;

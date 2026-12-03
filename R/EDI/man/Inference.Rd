@@ -71,7 +71,8 @@ Defaults to the global budget unless overridden on the object.}
     \item \href{#method-Inference-get_estimand}{\code{Inference$get_estimand()}}
     \item \href{#method-Inference-get_supported_estimands}{\code{Inference$get_supported_estimands()}}
     \item \href{#method-Inference-get_supported_estimate_types}{\code{Inference$get_supported_estimate_types()}}
-    \item \href{#method-Inference-compute_typed_estimate}{\code{Inference$compute_typed_estimate()}}
+    \item \href{#method-Inference-set_estimate_type}{\code{Inference$set_estimate_type()}}
+    \item \href{#method-Inference-get_estimate_type}{\code{Inference$get_estimate_type()}}
     \item \href{#method-Inference-get_model_formula}{\code{Inference$get_model_formula()}}
     \item \href{#method-Inference-set_optimization_alg}{\code{Inference$set_optimization_alg()}}
     \item \href{#method-Inference-get_optimization_alg}{\code{Inference$get_optimization_alg()}}
@@ -93,7 +94,8 @@ Defaults to the global budget unless overridden on the object.}
   harden = TRUE,
   model_formula = NULL,
   smart_cold_start_default = NULL,
-  seed = NULL
+  seed = NULL,
+  estimate_type = "raw"
 )}
     \if{html}{\out{</div>}}
   }
@@ -121,6 +123,18 @@ error: offsets are not supported yet.}
 likelihood-based models. Explicit starts always override this object-level policy.
 \code{NULL} (default) consults the global cold-start dispatch policy.}
       \item{\code{seed}}{Integer seed for reproducibility.}
+      \item{\code{estimate_type}}{The point-estimate type, a critical choice: which
+estimator \code{compute_estimate()} returns and which statistic the
+bootstrap and randomization procedures resample. \code{"raw"} (default)
+is the class's own estimator; see \code{$get_supported_estimate_types()}
+and \code{$set_estimate_type()} for the others and for what each
+procedure does under them. The likelihood-ratio, score and gradient
+tests (every non-Wald \code{testing_type}, Bartlett corrections included)
+come from the likelihood and are independent of it; Wald is refused under
+a type other than \code{"raw"}. A type the class's registry entry does
+not list is an error (class \code{"edi_estimate_type_not_supported"});
+one this particular fit cannot provide is an error when the estimate is
+computed.}
     }
     \if{html}{\out{</div>}}
   }
@@ -271,7 +285,10 @@ likelihood-based models. Explicit starts always override this object-level polic
   coefficient, maximum-likelihood parameter, estimating-equation solution,
   mean or risk contrast, survival contrast, or rank statistic. Interval,
   p-value, bootstrap, jackknife, and randomization methods use this method
-  as the canonical point-estimate contract.
+  as the canonical point-estimate contract. Under an estimate type other
+  than \code{"raw"} (see \code{$set_estimate_type()}) it returns that
+  type's estimate instead: every class's \code{compute_estimate()} first
+  checks the type (DECISION-v1.1.0-TODO-5b).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Inference$compute_estimate(estimate_only = FALSE)}
@@ -280,7 +297,8 @@ likelihood-based models. Explicit starts always override this object-level polic
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{estimate_only}}{If TRUE, skip variance component calculations.}
+      \item{\code{estimate_only}}{If TRUE, skip variance component calculations.
+Ignored under a type other than \code{"raw"}.}
     }
     \if{html}{\out{</div>}}
   }
@@ -602,12 +620,13 @@ procedure labels as used in the \code{method} column of
 \if{html}{\out{<a id="method-Inference-get_supported_estimate_types"></a>}}
 \if{latex}{\out{\hypertarget{method-Inference-get_supported_estimate_types}{}}}
 \subsection{\code{Inference$get_supported_estimate_types()}}{
-  The point-estimate types this object can compute with
-  \code{$compute_typed_estimate()}. Each type is a different estimator
+  The point-estimate types this object can be switched to
+  with \code{$set_estimate_type()}. Each type is a different estimator
   of the same estimand, computed from the same fitted model (a post-fit
   correction), and has its own named method:
   \itemize{
-    \item \code{"raw"}: \code{$compute_estimate()}, always available;
+    \item \code{"raw"}: the class's own estimator, always available (the
+      default);
     \item \code{"param_bootstrap"}: the parametric-bootstrap
       bias-corrected estimate, \code{$compute_param_bootstrap_estimate()},
       on classes whose parametric bootstrap can simulate from the fitted
@@ -617,7 +636,14 @@ procedure labels as used in the \code{method} column of
       \code{\link[EDI:InferenceJackknife]{jackknife}} that do not report it
       as permanently unsupported.
   }
-  The list is read from the class's capabilities; nothing is computed.
+  The list is read from the inference class registry, the single source
+  of truth for it (the constructor's check and \code{$set_estimate_type()}
+  read the same entry); nothing is computed. Unless a class declares its
+  types, they follow its capabilities: \code{"param_bootstrap"} with the
+  parametric likelihood bootstrap, \code{"jackknife_bc"} with the
+  jackknife. Support that depends on this object rather than on the class
+  (whether the parametric bootstrap can simulate from this fit) is checked
+  when the estimate is computed.
   Firth's penalized-likelihood estimate is not an estimate type: it solves
   a different estimating equation (a different fit), not a correction of
   this one.
@@ -632,25 +658,57 @@ procedure labels as used in the \code{method} column of
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Inference-compute_typed_estimate"></a>}}
-\if{latex}{\out{\hypertarget{method-Inference-compute_typed_estimate}{}}}
-\subsection{\code{Inference$compute_typed_estimate()}}{
-  Computes the treatment-effect point estimate of the given
-  type by calling that type's named method with \code{...}; see
-  \code{$get_supported_estimate_types()} for the types. The result is
-  exactly what the named method returns:
-  \code{compute_typed_estimate("raw", ...)} is
-  \code{$compute_estimate(...)},
-  \code{compute_typed_estimate("param_bootstrap", ...)} is
-  \code{$compute_param_bootstrap_estimate(...)} and
-  \code{compute_typed_estimate("jackknife_bc", ...)} is
-  \code{$compute_jackknife_estimate(...)}. This method stores no state: the
-  type is not remembered, and \code{$compute_estimate()} always returns
-  the raw estimate. Firth's penalized-likelihood estimate is not a type
-  (it is a different fit, not a correction of this one).
+\if{html}{\out{<a id="method-Inference-set_estimate_type"></a>}}
+\if{latex}{\out{\hypertarget{method-Inference-set_estimate_type}{}}}
+\subsection{\code{Inference$set_estimate_type()}}{
+  Choose the point-estimate type: which estimator
+  \code{$compute_estimate()} returns, and which statistic the
+  nonparametric bootstrap and the randomization test resample. The
+  default, \code{"raw"}, is the class's own estimator; see
+  \code{$get_supported_estimate_types()} for the others. An unknown
+  type, or one this class does not support, is an error of class
+  \code{"edi_estimate_type_not_supported"} and leaves the type unchanged.
+  Changing the type drops the cached resampling distributions, so no
+  result computed under the old type is returned under the new one.
+
+  Under a type other than \code{"raw"}:
+  \itemize{
+    \item \code{$compute_estimate()} returns that type's estimate (each
+      \code{compute_estimate()} of a class first checks the type);
+    \item the nonparametric bootstrap (\code{"percentile"} and
+      \code{"basic"} intervals, \code{"percentile"} and
+      \code{"symmetric"} p-values) and the randomization p-value and
+      interval resample that estimate, unless the type itself resamples
+      (\code{"param_bootstrap"}, \code{"jackknife_bc"}: about
+      \eqn{B \times n}{B x n} or \eqn{B \times B}{B x B} fits), which they
+      refuse with an error of class \code{"edi_estimate_type_nested_resampling"};
+    \item Wald intervals and p-values (the Wald \code{testing_type} of
+      \code{compute_asymp_*()}, \code{compute_wald_*()}, and the asymptotic
+      methods of classes without a \code{testing_type}) are refused with an
+      error of class \code{"edi_estimate_type_wald_unsupported"}: Wald centres
+      on the estimate, and no type supplies its own standard error yet;
+    \item the likelihood-ratio, score and gradient tests and their intervals
+      (every non-Wald \code{testing_type}, the Bartlett-corrected ones included,
+      and the parametric-bootstrap likelihood-ratio test) are computed from the
+      likelihood and are independent of \code{estimate_type}: they never use
+      the point estimate, so \code{$compute_estimate()} can report a corrected
+      value while these p-values and intervals stay based on the uncorrected
+      fit. The two are orthogonal axes: \code{estimate_type} corrects the
+      point estimate, \code{testing_type} selects and corrects the test
+      statistic;
+    \item every other procedure (Bayesian, m-out-of-n and studentized
+      bootstraps, subsampling, the bootstrap randomization test, the
+      jackknife-Wald interval, exact tests, the parametric-bootstrap
+      interval and p-value, a class's own bootstrap or randomization
+      override) is refused with an error of class
+      \code{"edi_estimate_type_procedure_unsupported"}, the parent class of
+      the two above.
+  }
+  Firth's penalized-likelihood estimate is not an estimate type (it is a
+  different fit, not a correction of this one).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Inference$compute_typed_estimate(estimate_type = "raw", ...)}
+    \preformatted{Inference$set_estimate_type(estimate_type = "raw")}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -658,13 +716,28 @@ procedure labels as used in the \code{method} column of
     \describe{
       \item{\code{estimate_type}}{One of \code{$get_supported_estimate_types()}.
 Default \code{"raw"}.}
-      \item{\code{...}}{Arguments passed to the named method, e.g. \code{B} for
-\code{"param_bootstrap"} or \code{unit} for \code{"jackknife_bc"}.}
     }
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    A numeric treatment estimate, as returned by the named method.
+    Invisibly returns \code{self}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Inference-get_estimate_type"></a>}}
+\if{latex}{\out{\hypertarget{method-Inference-get_estimate_type}{}}}
+\subsection{\code{Inference$get_estimate_type()}}{
+  The current point-estimate type (see
+  \code{$set_estimate_type()}); \code{"raw"} unless it was set at
+  construction or with \code{$set_estimate_type()}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Inference$get_estimate_type()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A character scalar.
   }
 }
 

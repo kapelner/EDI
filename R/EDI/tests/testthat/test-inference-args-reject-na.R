@@ -200,3 +200,21 @@ test_that("tau, acc, delta_0 and root_tolerance reject NA", {
 	pois = InferenceCountPoisson$new(fx$bern_count, verbose = FALSE)
 	expect_error(pois$compute_lik_ratio_bootstrap_confidence_interval(B = 39L, root_tolerance = NA_real_), "missing values")
 })
+
+test_that("open unit interval guards name the invalid probability", {
+	fx = na_arg_fixtures()
+	for (inf in list(InferenceContinOLS$new(fx$bern_continuous),
+		InferenceOrdinalPropOddsRegr$new(fx$bern_ordinal), InferenceOrdinalRidit$new(fx$bern_ordinal))) {
+		inf$set_testing_type("wald")
+		for (alpha in c(0, 1, 1.5)) {
+			expect_error(inf$compute_asymp_confidence_interval(alpha),
+				paste0("alpha must be strictly between 0 and 1 (got ", alpha, ")."), fixed = TRUE)
+		}
+	}
+	expect_error(InferenceContinQuantileRegr$new(fx$bern_continuous, tau = 1),
+		"tau must be strictly between 0 and 1 (got 1).", fixed = TRUE)
+	expect_error(InferencePropQuantileRegr$new(fx$bern_proportion, tau = 1),
+		"tau must be strictly between 0 and 1 (got 1).", fixed = TRUE)
+	expect_error(DesignFixedBernoulli$new(response_type = "continuous", n = 24L, prob_T = 1),
+		"prob_T must be strictly between 0 and 1 (got 1).", fixed = TRUE)
+})

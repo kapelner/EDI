@@ -1670,6 +1670,7 @@ EDI_COMPONENT_SPECS = list(
 				owns_state = "best_X_colnames",
 				provides_public_methods = c("initialize", "compute_estimate_with_bootstrap_weights"),
 				provides_private_methods = c(
+					"get_complexity_tier",
 					"compute_treatment_estimate_during_randomization_inference",
 					"supports_reusable_bootstrap_worker",
 					"supports_lik_ratio_param_bootstrap",

@@ -79,10 +79,12 @@ InferencePropQuantileRegr = define_inference_class(
 		#' @param tau The quantile to estimate. Default 0.5.
 		#' @param verbose Whether to print progress messages. Default FALSE.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, tau = 0.5,  verbose = FALSE){
+		initialize = function(des_obj, model_formula = NULL, tau = 0.5,  verbose = FALSE, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "proportion")
-				assertNumeric(tau, len = 1, lower = .Machine$double.eps, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(tau, lower = .Machine$double.eps)
 				assertFormula(model_formula, null.ok = TRUE)
 			}
 			if (should_run_asserts()) {
@@ -90,7 +92,7 @@ InferencePropQuantileRegr = define_inference_class(
 					stop("Package 'quantreg' is required. Please install it with install.packages(\"quantreg\").")
 				}
 			}
-			super$initialize(des_obj, model_formula = model_formula, verbose = verbose)
+			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, estimate_type = estimate_type)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -110,6 +112,8 @@ InferencePropQuantileRegr = define_inference_class(
 		#' @return The treatment log-odds-ratio shift \eqn{\hat\beta_T} at quantile \code{tau}, a numeric scalar, or \code{NA_real_} when the design matrix is degenerate or the
 		#'   \pkg{quantreg} fit fails. The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			quantile_regr_estimate(private, estimate_only, self)
 		},
 		#' @description Recomputes \code{compute_estimate}'s treatment log-odds-ratio-shift
@@ -134,6 +138,7 @@ InferencePropQuantileRegr = define_inference_class(
 		#'   interval is 1 - \code{alpha}. The default is 0.05.
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			quantile_regr_wald_ci(private, alpha, self)
 		},
 		#' @description Uses the shared asymptotic two-sided p-value contract; see
@@ -141,6 +146,7 @@ InferencePropQuantileRegr = define_inference_class(
 		#' @param delta The null difference to test against. Default is zero.
 		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			quantile_regr_wald_pval(private, delta, self)
 		}
 	),

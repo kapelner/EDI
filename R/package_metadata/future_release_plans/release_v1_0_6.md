@@ -6327,4 +6327,30 @@ Found by the 2026-11-23 sweep of the audit reports and CI runs since 2026-11-21 
   expectations). No allowlist row. Next largest cost (pre-existing, in v1.0.4 too): `stable_signature()`'s
   `serialize`, ~50% of what is left. Confirm on the next nightly's `procedures` job.
 
+<a id="todo-236"></a>
+
+- [x] TODO-236 (added 2026-12-03, agent, owner request; done 2026-12-03, uncommitted): **`DesignSeqOneByOneKK21stepwise`
+  with `condition_on_ws_for_rand_tests = FALSE`: almost every randomization draw was NA.**
+  - Cause: that mode replays the whole sequential design for each draw, so each draw forms its own pairs, but
+    `draw_ws_raw()` returned only `w` and `generate_permutations()` always set `m_mat = NULL`. Each draw's statistic
+    was computed with the observed pairs; a replay that did not reproduce an observed pair left both members in one
+    arm, the pair difference was NA, and so was the statistic. Measured on installed 1.0.5
+    (`InferenceContinKKOLSOneLik`, n = 40-120): 117-120 of 120 draws NA, so no usable p-value or CI.
+  - Second defect on the same path: `compute_randomization_distr_via_reused_worker_states()` (used at delta != 0 by
+    classes whose fast path handles only delta = 0, e.g. `InferenceAllKKMeanDiffIVWC`) passed only `w` to the loader,
+    so even with `m_mat` supplied it kept the observed pairs. The IVWC CI came out (-3.75, 4.95) around an estimate of
+    1.3.
+  - Fix: the replay attaches each draw's match ids as attr `"m_mat"` (`design_seq_one_by_one_KK21_stepwise.R`);
+    `generate_permutations()` moves it to `permutations$m_mat` (`inference_all_abstract_rand.R`). The state-based worker
+    path passes `list(w, m_vec)` per draw; `load_randomization_perm_into_worker()` installs the draw's pairs (or
+    restores the realized pairs on a reused worker) and drops preserved cache keys when the pairs change. Every other
+    design still returns no `m_mat`, so their results are unchanged.
+  - Verified (`load_all(compile = FALSE)`): 0 of 99 draws NA; OLS / IVWC / robust-regression CIs in line with the
+    default mode (IVWC (0.77, 1.94) vs (0.83, 1.90)); KK OLS draws stay exactly affine in delta with per-draw pairs.
+    New `tests/testthat/test-kk21-stepwise-replay-randomization-uses-replay-pairs.R` (3 tests); the existing
+    permutation, replay and reused-worker test files pass.
+  - Not changed: the randomization-bootstrap paths take one `w` per draw and would still pair a replay's `w` with the
+    observed pairs; and the replay matches on the observed y, so in this mode the test is exact only at delta = 0
+    (the CI question is v1.0.7-TODO-226).
+
 Historical move: pre-split entry 8 moved back on 2026-11-11 to `release_v1_1_0.md → TODO-170`; no bug was found at n = 1000, and the remaining small-sample excess belongs in v1.1.0.

@@ -73,11 +73,13 @@ InferenceSurvivalGehanWilcox = define_inference_class(
 		#'   design's imputed covariates.
 		#' @param verbose If TRUE, print additional information.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE) {
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, estimate_type = "raw") {
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "survival")
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, estimate_type = estimate_type)
 		},
 		#' @description Returns the mean difference in Peto-Prentice weighted martingale residuals
 		#' between the treatment and control groups. Positive values indicate that treatment
@@ -106,6 +108,8 @@ InferenceSurvivalGehanWilcox = define_inference_class(
 		#' seq_des_inf$compute_estimate()
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$compute_shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -157,8 +161,9 @@ InferenceSurvivalGehanWilcox = define_inference_class(
 		#' seq_des_inf = InferenceSurvivalGehanWilcox$new(seq_des)
 		#' seq_des_inf$compute_asymp_confidence_interval()
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			private$compute_shared()
 			if (is.na(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0){
@@ -199,6 +204,7 @@ InferenceSurvivalGehanWilcox = define_inference_class(
 		#' seq_des_inf = InferenceSurvivalGehanWilcox$new(seq_des)
 		#' seq_des_inf$compute_asymp_two_sided_pval()
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 				if (delta != 0){
@@ -232,6 +238,7 @@ InferenceSurvivalGehanWilcox = define_inference_class(
 		#' @return Does not return; always raises an error, because randomization confidence intervals are not
 		#'   supported for this class.
 		compute_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
+			edi_estimate_type_gate(self, private, "other", "compute_rand_confidence_interval")
 			stop("Randomization confidence intervals are not supported for InferenceSurvivalGehanWilcox due to inconsistent estimator units on the Peto-Prentice score scale.")
 		}
 	),

@@ -114,15 +114,17 @@ edi_tuning_live_families = function() {
 #'   gets ~25\% structural zeros: the shared count recipe has none, and since
 #'   2026-11-04 a zero-inflated class's constructor stops on zero-free data
 #'   (aborting a whole \code{tune_EDI_for_this_machine(effort = "standard")}
-#'   run at cell 57 of 1065). \code{NULL} (default) and every other class
-#'   get the unchanged recipe.
+#'   run at cell 57 of 1065). The zero-one-inflated beta model gets exact
+#'   endpoints in addition to the noisy interior responses.
 #' @return A completed \code{DesignSeqOneByOneBernoulli}.
 #' @keywords internal
 #' @noRd
 edi_tuning_synthetic_experiment = function(response_type, n, seed = 20260821L, class = NULL) {
 	zero_prob = if (identical(response_type, "count") && edi_tuning_class_needs_zero_counts(class)) 0.25 else 0
+	endpoint_prob = if (identical(class, "InferencePropZeroOneInflatedBetaRegr")) 0.075 else 0
 	inference_migration_complete_design(response_type = response_type, n = n, seed = seed,
-	                                    structural_zero_prob = zero_prob)
+	                                    structural_zero_prob = zero_prob,
+	                                    structural_endpoint_prob = endpoint_prob)
 }
 
 #' Is \code{class} a zero-augmented count model (zero-inflated or hurdle)?

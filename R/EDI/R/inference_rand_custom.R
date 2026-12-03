@@ -117,7 +117,9 @@ InferenceRandCustom = define_inference_class(
 		#' @param custom_randomization_statistic_cpp See class description.
 		#' @param verbose See class description.
 		#' @template return-new
-		initialize = function(des_obj, custom_randomization_statistic_function = NULL, custom_randomization_statistic_cpp = NULL, verbose = FALSE){
+		initialize = function(des_obj, custom_randomization_statistic_function = NULL, custom_randomization_statistic_cpp = NULL, verbose = FALSE, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (!is.null(custom_randomization_statistic_function) && !is.null(custom_randomization_statistic_cpp)) {
 				stop("Supply custom_randomization_statistic_function or custom_randomization_statistic_cpp, not both.", call. = FALSE)
 			}
@@ -135,7 +137,7 @@ InferenceRandCustom = define_inference_class(
 					}
 				}
 			}
-			super$initialize(des_obj = des_obj, verbose = verbose)
+			super$initialize(des_obj = des_obj, verbose = verbose, estimate_type = estimate_type)
 			# Field names below are deliberately identical to the ones
 			# Inference.duplicate() (inference_all_abstract.R) already
 			# special-cases for locked-binding cloning

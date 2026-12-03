@@ -215,11 +215,7 @@ test_that("a bootstrap or randomization call on an NA fit warns at most once per
 				# at most once per warning class: 31 draws never produce 31 warnings
 				expect_false(anyDuplicated(r$classes) > 0L, info = info)
 				expect_lte(length(r$classes), 3L)
-				# every call says why (KMDiff, log-binomial and stereotype name the NA estimate; Lin's
-				# randomization NA is v1.0.7-TODO-181's open item, so only the estimate-based calls are required)
-				if (!(identical(case$class, "InferenceContinLin") && identical(nm, "rand_pval"))) {
-					expect_gt(length(r$na_classes), 0L, label = info)
-				}
+				expect_gt(length(r$na_classes), 0L, label = info)
 			}
 		}
 	}

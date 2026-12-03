@@ -105,12 +105,14 @@ InferenceCountNegBin = define_inference_class(
 		#' @param smart_cold_start_default Whether to use smart optimizer start values by default.
 		#' @param optimization_alg  Optimization algorithm to use. Default is dispatched via policy.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "count")
 			}
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
-			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -214,63 +216,53 @@ InferenceCountNegBin = define_inference_class(
 			private$cached_values$beta_hat_T
 		},
 		#' @description Negative-binomial delete-one refits are unstable for
-		#'   jackknife inference; report explicit non-estimability.
+		#'   jackknife inference, so this class does not support it.
 		#' @param unit Deletion unit. Default \code{"auto"}.
-		#' @return Does not return a jackknife estimate: issues a warning of class
-		#'   \code{edi_unsupported_procedure} (negative-binomial delete-one refits are unstable) and
-		#'   returns \code{NA_real_}.
+		#' @return Does not return: this class never supports the jackknife (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_jackknife_estimate = function(unit = "auto"){
-			private$signal_unsupported_procedure("negbin_jackknife_not_supported")
-			NA_real_
+			edi_stop_unsupported_procedure(self, "jackknife")
 		},
 		#' @description Report that the jackknife bias estimate is unavailable for
 		#'   negative-binomial fits when delete-one refits are not stable; see
 		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
 		#'   jackknife contract.
 		#' @param unit Deletion unit. Default \code{"auto"}.
-		#' @return Does not return a jackknife bias estimate: issues a warning of class
-		#'   \code{edi_unsupported_procedure} (negative-binomial delete-one refits are unstable) and
-		#'   returns \code{NA_real_}.
+		#' @return Does not return: this class never supports the jackknife (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_jackknife_bias_estimate = function(unit = "auto"){
-			private$signal_unsupported_procedure("negbin_jackknife_not_supported")
-			NA_real_
+			edi_stop_unsupported_procedure(self, "jackknife")
 		},
 		#' @description Report that the jackknife standard error is unavailable for
 		#'   negative-binomial fits when delete-one refits are not stable; see
 		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
 		#'   jackknife contract.
 		#' @param unit Deletion unit. Default \code{"auto"}.
-		#' @return Does not return a jackknife standard error: issues a warning of class
-		#'   \code{edi_unsupported_procedure} (negative-binomial delete-one refits are unstable) and
-		#'   returns \code{NA_real_}.
+		#' @return Does not return: this class never supports the jackknife (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_jackknife_std_error = function(unit = "auto"){
-			private$signal_unsupported_procedure("negbin_jackknife_not_supported")
-			NA_real_
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_std_error")
+			edi_stop_unsupported_procedure(self, "jackknife")
 		},
 		#' @description Reports that jackknife-Wald p-values are unavailable here; see
 		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
 		#' @param delta Null treatment-effect value. Default 0.
 		#' @param unit Deletion unit. Default \code{"auto"}.
-		#' @return Does not return a p-value: issues a warning of class
-		#'   \code{edi_unsupported_procedure} (negative-binomial delete-one refits are unstable) and
-		#'   returns \code{NA_real_}.
+		#' @return Does not return: this class never supports the jackknife (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_jackknife_wald_two_sided_pval = function(delta = 0, unit = "auto"){
-			private$signal_unsupported_procedure("negbin_jackknife_not_supported")
-			NA_real_
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_two_sided_pval")
+			edi_stop_unsupported_procedure(self, "jackknife")
 		},
 		#' @description Reports that jackknife-Wald intervals are unavailable here; see
 		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
 		#' @param alpha Significance level. Default 0.05.
 		#' @param unit Deletion unit. Default \code{"auto"}.
-		#' @return Does not return an interval: issues a warning of class
-		#'   \code{edi_unsupported_procedure} (negative-binomial delete-one refits are unstable) and
-		#'   returns a named numeric vector of length 2 (the percentiles, e.g. \code{"2.5\%"} and
-		#'   \code{"97.5\%"}) of \code{NA_real_}.
+		#' @return Does not return: this class never supports the jackknife (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
-			private$signal_unsupported_procedure("negbin_jackknife_not_supported")
-			ci = edi_na_ci(alpha)
-			names(ci) = edi_ci_names(alpha)
-			ci
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_confidence_interval")
+			edi_stop_unsupported_procedure(self, "jackknife")
 		}
 	),
 	private = list(

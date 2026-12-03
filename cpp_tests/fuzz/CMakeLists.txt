@@ -22,3 +22,5 @@ endfunction()
 
 edi_add_fuzzer(coxph EDI_SOURCES fast_coxph_regression.cpp)
 edi_add_fuzzer(logistic_regression EDI_SOURCES fast_logistic_regression.cpp)
+edi_add_fuzzer(poisson_regression EDI_SOURCES fast_poisson_regression.cpp)
+edi_add_fuzzer(probit_regression EDI_SOURCES fast_probit_regression.cpp)

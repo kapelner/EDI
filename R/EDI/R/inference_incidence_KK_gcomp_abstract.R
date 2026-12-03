@@ -28,6 +28,8 @@ InferenceIncidKKGCompAbstract = R6::R6Class("InferenceIncidKKGCompAbstract",
 		#'   the risk-difference class and the standardized risk ratio for the risk-ratio class, or
 		#'   \code{NA_real_} when the working model cannot be fit. The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$get_effect_estimate()
 		},
@@ -92,8 +94,9 @@ InferenceIncidKKGCompAbstract = R6::R6Class("InferenceIncidKKGCompAbstract",
 		#'   scale (a delta-method interval exponentiated from the log scale). The bounds are \code{NA}
 		#'   when the standard error cannot be computed.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			private$shared(estimate_only = FALSE)
 			private$compute_effect_confidence_interval(alpha)
@@ -107,6 +110,7 @@ InferenceIncidKKGCompAbstract = R6::R6Class("InferenceIncidKKGCompAbstract",
 		#'   \code{delta} (the default \code{NULL} tests no effect: 0 for a risk difference, 1 for a risk
 		#'   ratio), or \code{NA_real_} when the standard error cannot be computed.
 		compute_asymp_two_sided_pval = function(delta = NULL){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			private$shared(estimate_only = FALSE)
 			private$compute_effect_pvalue(delta)
 		},
@@ -116,6 +120,7 @@ InferenceIncidKKGCompAbstract = R6::R6Class("InferenceIncidKKGCompAbstract",
 		#'   \code{delta} (the default \code{NULL} tests no effect: 0 for a risk difference, 1 for a risk
 		#'   ratio), or \code{NA_real_} when the standard error cannot be computed.
 		compute_wald_two_sided_pval = function(delta = NULL){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
 			private$shared(estimate_only = FALSE)
 			private$compute_effect_pvalue(delta)
 		},
@@ -126,8 +131,9 @@ InferenceIncidKKGCompAbstract = R6::R6Class("InferenceIncidKKGCompAbstract",
 		#'   \code{\"97.5\%\"}), on the risk-difference scale or, for the risk-ratio class, the risk-ratio
 		#'   scale. The bounds are \code{NA} when the standard error cannot be computed.
 		compute_wald_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			private$shared(estimate_only = FALSE)
 			private$compute_effect_confidence_interval(alpha)
@@ -142,6 +148,7 @@ InferenceIncidKKGCompAbstract = R6::R6Class("InferenceIncidKKGCompAbstract",
 		#'   (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
 		#'   resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
 		compute_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE){
+			edi_estimate_type_gate(self, private, "other", "compute_bootstrap_confidence_interval")
 			gcomp_incid_bootstrap_confidence_interval(private, private$compute_bootstrap_confidence_interval_generic,
 				alpha, B, type, na.rm, show_progress, min_number_usable_samples,
 				reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample)))
@@ -161,6 +168,7 @@ InferenceIncidKKGCompAbstract = R6::R6Class("InferenceIncidKKGCompAbstract",
 		#'   (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
 		#'   resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
 		compute_bootstrap_two_sided_pval = function(delta = NULL, B = 501, type = "symmetric", na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE){
+			edi_estimate_type_gate(self, private, "other", "compute_bootstrap_two_sided_pval")
 			gcomp_incid_bootstrap_two_sided_pval(private, private$compute_bootstrap_two_sided_pval_generic,
 				delta, B, type, na.rm, show_progress, min_number_usable_samples, min_fraction_usable_samples,
 				reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample)))
@@ -177,6 +185,7 @@ InferenceIncidKKGCompAbstract = R6::R6Class("InferenceIncidKKGCompAbstract",
 		#'   finite when \code{na.rm = TRUE}. Default 0.95. See
 		#'   \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.
 		compute_bayesian_bootstrap_two_sided_pval = function(delta = NULL, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95){
+			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_two_sided_pval")
 			gcomp_incid_bayesian_bootstrap_two_sided_pval(private, private$compute_bayesian_bootstrap_two_sided_pval_generic,
 				delta, B, type, na.rm, show_progress, min_number_usable_samples, weighting_unit_type, min_fraction_usable_samples)
 		},
@@ -187,6 +196,7 @@ InferenceIncidKKGCompAbstract = R6::R6Class("InferenceIncidKKGCompAbstract",
 		#' @param na.rm Whether to remove NA values. (default \code{TRUE}).
 		#' @param min_number_usable_samples Minimum number of finite bootstrap samples required.
 		compute_bayesian_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL){
+			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_confidence_interval")
 			gcomp_incid_bayesian_bootstrap_confidence_interval(private, private$compute_bayesian_bootstrap_confidence_interval_generic,
 				alpha, B, type, na.rm, show_progress, min_number_usable_samples, weighting_unit_type)
 		},
@@ -194,6 +204,7 @@ InferenceIncidKKGCompAbstract = R6::R6Class("InferenceIncidKKGCompAbstract",
 		#' @param delta The null treatment effect. Defaults to 0 for RD and 1 for RR.
 		#' @param unit Deletion unit. Default \code{"auto"}.
 		compute_jackknife_wald_two_sided_pval = function(delta = NULL, unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_two_sided_pval")
 			gcomp_incid_jackknife_wald_two_sided_pval(private, private$compute_jackknife_wald_two_sided_pval_generic,
 				delta, unit)
 		},
@@ -201,6 +212,7 @@ InferenceIncidKKGCompAbstract = R6::R6Class("InferenceIncidKKGCompAbstract",
 		#' @param alpha Significance level. Default \code{0.05}.
 		#' @param unit Deletion unit. Default \code{"auto"}.
 		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_confidence_interval")
 			gcomp_incid_jackknife_wald_confidence_interval(private, private$compute_jackknife_wald_confidence_interval_generic,
 				alpha, unit)
 		}
@@ -472,11 +484,13 @@ IncidenceKKGComputationSource = local({
 				#' @param verbose Whether to print progress messages.
 				#' @param smart_cold_start_default Whether to use smart cold start values.
 				#' @template return-new
-				initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+				initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+					# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+					checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 					if (should_run_asserts()) {
 						assertResponseType(des_obj$get_response_type(), "incidence")
 					}
-					super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+					super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 					if (should_run_asserts()) {
 						assertNoCensoring(private$any_censoring)
 					}

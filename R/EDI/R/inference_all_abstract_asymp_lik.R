@@ -49,8 +49,9 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#'
 		#' @return A confidence interval.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			edi_likelihood_asymp_ci(private, alpha, private$compute_wald_confidence_interval_impl(alpha))
 		},
@@ -68,6 +69,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#'
 		#' @return The asymptotic p-value.
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}
@@ -254,7 +256,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#' @template return-asymp-confidence-interval
 		compute_score_confidence_interval = function(alpha = 0.05){
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			if (edi_testing_type_refuse(private, "score")) return(edi_name_ci(edi_testing_type_unsupported_na(self, private, "score", 2L), alpha))
 			edi_name_ci(private$compute_score_confidence_interval_impl(alpha), alpha)
@@ -280,15 +282,16 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#' @template return-asymp-confidence-interval
 		compute_lik_ratio_confidence_interval = function(alpha = 0.05){
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			if (edi_testing_type_refuse(private, "lik_ratio")) return(edi_name_ci(edi_testing_type_unsupported_na(self, private, "lik_ratio", 2L), alpha))
 			edi_name_ci(private$compute_lik_ratio_confidence_interval_impl(alpha), alpha)
 		},
 
 		#' @description Computes the approximate (Monte-Carlo) Bartlett-corrected likelihood-ratio
-		#' two-sided p-value regardless of configured testing type. Returns \code{NA_real_}
-		#' for subclasses that do not implement an approximate Bartlett correction factor.
+		#' two-sided p-value regardless of configured testing type. Raises an error of class
+		#' \code{edi_unsupported_procedure_error} for subclasses that do not implement an approximate
+		#' Bartlett correction factor.
 		#'
 		#' The approximate Bartlett factor is estimated by Monte Carlo (e.g. the generic
 		#' \code{InferenceParamBootstrap} factor): \code{B} datasets are simulated under
@@ -331,7 +334,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#' @template return-asymp-confidence-interval
 		compute_lik_ratio_bartlett_approx_confidence_interval = function(alpha = 0.05, B = 99){
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			if (edi_bartlett_refuse_up_front(private, "lik_ratio_bartlett_approx")) {
 				return(edi_name_ci(edi_bartlett_unsupported_na(self, private, "lik_ratio_bartlett_approx", 2L), alpha))
@@ -341,9 +344,9 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 
 		#' @description Computes the exact (closed-form analytic) Bartlett-corrected
 		#' likelihood-ratio two-sided p-value regardless of configured testing type.
-		#' Returns \code{NA_real_}, with an \code{edi_bartlett_unsupported_warning}
-		#' naming the reason, for subclasses that do not implement an exact,
-		#' bespoke analytic Bartlett correction factor. Concrete families opt in
+		#' Raises an error of class \code{edi_unsupported_procedure_error}, naming the
+		#' reason, for subclasses that do not implement an exact, bespoke analytic
+		#' Bartlett correction factor. Concrete families opt in
 		#' through \code{get_bartlett_factor_exact()}.
 		#'
 		#' Unlike \code{compute_lik_ratio_bartlett_approx_two_sided_pval()}, this path
@@ -361,14 +364,14 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 
 		#' @description Computes the exact (closed-form analytic) Bartlett-corrected
 		#' likelihood-ratio confidence interval regardless of configured testing type.
-		#' Returns \code{c(NA_real_, NA_real_)} for subclasses that do not implement an
-		#' exact, bespoke analytic Bartlett correction factor.
+		#' Raises an error of class \code{edi_unsupported_procedure_error} for subclasses that do not
+		#' implement an exact, bespoke analytic Bartlett correction factor.
 		#'
 		#' @param alpha Significance level. Default 0.05.
 		#' @template return-asymp-confidence-interval
 		compute_lik_ratio_bartlett_exact_confidence_interval = function(alpha = 0.05){
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			if (edi_bartlett_refuse_up_front(private, "lik_ratio_bartlett_exact")) {
 				return(edi_name_ci(edi_bartlett_unsupported_na(self, private, "lik_ratio_bartlett_exact", 2L), alpha))
@@ -422,7 +425,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#' @template return-asymp-confidence-interval
 		compute_lik_ratio_bartlett_confidence_interval = function(alpha = 0.05, B = 99){
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			private$compute_lik_ratio_bartlett_confidence_interval_impl(alpha, B = B, B_missing = missing(B))
 		},
@@ -440,7 +443,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#' @template return-asymp-confidence-interval
 		compute_gradient_confidence_interval = function(alpha = 0.05){
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			if (edi_testing_type_refuse(private, "gradient")) return(edi_name_ci(edi_testing_type_unsupported_na(self, private, "gradient", 2L), alpha))
 			edi_name_ci(private$compute_gradient_confidence_interval_impl(alpha), alpha)
@@ -742,8 +745,7 @@ edi_likelihood_asymp_pval = function(private, delta, wald,
 
 edi_stacked_likelihood_ci = function(private, alpha, fit, ...) {
 	if (should_run_asserts()) {
-		assertNumeric(alpha, len = 1, lower = .Machine$double.xmin,
-			upper = 1 - .Machine$double.eps, any.missing = FALSE)
+		assert_open_unit_interval(alpha)
 	}
 	edi_likelihood_asymp_ci(private, alpha, {
 		force(fit)
@@ -788,12 +790,12 @@ edi_testing_type_refuse = function(private, testing_type) {
 	is.character(supported) && length(supported) > 0L && !(testing_type %in% supported)
 }
 
-#' NA result, with an \code{edi_unsupported_procedure} warning, for a refused
-#' score / lik_ratio / gradient call (see \code{edi_testing_type_refuse()}).
+#' Refuse a score / lik_ratio / gradient call the class does not offer (see \code{edi_testing_type_refuse()}).
 #'
-#' The warning also inherits \code{edi_lik_test_unavailable_warning}, as the
-#' Bartlett refusal does; fields \code{testing_type} and \code{reason}. The fit
-#' and its caches are untouched.
+#' Owner ruling 2026-12-03: a testing type the class never supports is a programming mistake, so this raises an
+#' error of class \code{edi_unsupported_procedure_error} (also \code{edi_unsupported_procedure} and
+#' \code{edi_lik_test_unavailable}), with fields \code{testing_type}, \code{reason} and \code{procedure}. It used
+#' to warn and return \code{NA}. The name is kept for its callers; it never returns.
 #'
 #' @keywords internal
 #' @noRd
@@ -801,18 +803,18 @@ edi_testing_type_unsupported_na = function(self, private, testing_type, len = 1L
 	supported = tryCatch(private$get_supported_testing_types_with_bartlett(), error = function(e) character())
 	reason = paste0(testing_type, "_test_not_supported")
 	private$cached_values$unsupported_procedure_reason = reason
-	warning(structure(
-		class = c("edi_unsupported_procedure", "edi_lik_test_unavailable_warning", "warning", "condition"),
+	stop(structure(
+		class = c("edi_unsupported_procedure_error", "edi_unsupported_procedure", "edi_lik_test_unavailable", "error", "condition"),
 		list(
 			message = paste0(
-				class(self)[1L], ": the ", testing_type, " test is not supported by this class (supported testing types: ",
-				paste(supported, collapse = ", "), "); returning NA. Suppress with suppressWarnings(expr, classes = ",
-				"\"edi_unsupported_procedure\")."
+				class(self)[1L], " does not support the ", testing_type, " test (supported testing types: ",
+				paste(supported, collapse = ", "), ") (unsupported procedure, reason \"", reason, "\")."
 			),
 			call = NULL,
 			testing_type = testing_type,
-			reason = reason
+			procedure = testing_type,
+			reason = reason,
+			inference_class = class(self)[1L]
 		)
 	))
-	rep(NA_real_, len)
 }

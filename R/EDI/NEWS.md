@@ -1,6 +1,37 @@
 # EDI (development version)
 
+## Deprecations
+
+* `robust_negbinreg()` is deprecated and still available. Use
+  `fast_negbin_regression_with_var()` for a matrix-based negative-binomial fit
+  (v1.0.7-TODO-30).
+
 ## Breaking changes
+
+* Asking a class for a procedure it never supports is now an error, not a
+  warning and `NA`. The inference registry declares these opt-outs
+  (`EDI_INFERENCE_EXCLUDED_CAPABILITIES`), so the classes no longer advertise
+  them (`$supports()`, `get_effective_capabilities()`, `InferenceSuite`), and
+  every such call raises an error of class `edi_unsupported_procedure_error`
+  (also `edi_unsupported_procedure`) with fields `reason`, `procedure` and
+  `inference_class`, whether or not assertions are on. This covers:
+  - the jackknife methods of `InferenceCountNegBin`, `InferenceCountHurdleNegBin`,
+    `InferenceCountHurdlePoisson`, `InferenceCountZeroInflatedPoisson`,
+    `InferenceCountZeroInflatedNegBin`, `InferenceAllSimpleWilcox`,
+    `InferenceAllKKWilcoxIVWC` and `InferenceSurvivalDepCensTransformRegr`;
+  - `type = "bca"` bootstrap intervals and p-values of the three zero-augmented
+    count classes;
+  - the randomization and Bayesian-bootstrap methods of
+    `InferenceSurvivalDepCensTransformRegr`;
+  - score, likelihood-ratio and gradient calls on a class that offers only Wald
+    inference (`InferenceIncidModifiedPoisson`, `InferencePropFractionalLogit`);
+  - Bartlett-corrected likelihood-ratio calls on a class with no factor of that
+    kind (this used to be an `edi_bartlett_unsupported_warning` and `NA`; the
+    error also carries class `edi_bartlett_unsupported`).
+
+  Failures that depend on the data (separation, an empty arm, too few usable
+  resamples) still warn and return `NA`, so simulations keep running. Use
+  `$supports()` to check before calling.
 
 * Internal helper methods are no longer public. The 19 `*_generic` aliases
   (e.g. `compute_asymp_confidence_interval_generic()`,
@@ -142,6 +173,19 @@
   dropped as perfect predictors; run the tuner again (v1.0.6-TODO-153).
 
 ## Changes that alter results
+
+* Corrected the negative-binomial dispersion update shared by KK21 and
+  KK21stepwise. Count weights and seeded assignments can change when
+  `count_use_speedup = FALSE` (v1.0.7-TODO-66).
+
+* `DesignSeqOneByOneKK21stepwise` with `condition_on_ws_for_rand_tests =
+  FALSE` now gives exact randomization tests of a nonzero `delta`, and so
+  exact randomization confidence intervals. Each draw used to replay the design
+  on the observed responses, which is right only for the test of no effect. It
+  now replays on the responses implied by the null being tested and by the
+  draw's own assignments, regenerating the draws for every `delta`. Tests and
+  intervals at a nonzero `delta` change in this (opt-in, slow) mode; the default
+  is unchanged (v1.0.7-TODO-226).
 
 * `InferenceCountRobustPoisson` no longer returns `NA` when its
   covariate-adjusted Poisson fit does not converge (e.g. quasi-separation).
@@ -1382,24 +1426,70 @@
 
 ## New features
 
-* Every inference class has two new methods for its corrected point estimates.
-  `get_supported_estimate_types()` lists the estimate types the class can
-  compute: `"raw"` (always), `"param_bootstrap"` (when the parametric bootstrap
-  can simulate from the fitted model) and `"jackknife_bc"` (when the jackknife is
-  available). `compute_typed_estimate(estimate_type = "raw", ...)` passes `...`
-  to the type's named method and returns its result unchanged:
-  `compute_estimate()`, `compute_param_bootstrap_estimate()` or
-  `compute_jackknife_estimate()` (the jackknife bias-corrected estimate). It
-  stores no state, so `compute_estimate()` still returns the raw estimate, and an
-  unsupported type is an error of class `edi_estimate_type_not_supported` that
-  names the supported ones. Firth's penalized likelihood is not an estimate type,
-  since it is a different fit. The named methods stay as they are. The
-  negative-binomial, hurdle negative-binomial, zero-inflated / hurdle Poisson,
-  zero-inflated negative-binomial and dependent-censoring transformation classes,
-  whose jackknife methods always return `NA` as unsupported, now say so the way
-  the Wilcoxon classes already did, so `run_all_inference()` no longer builds
-  their always-`NA` jackknife rows (v1.1.0-TODO-5,
-  DECISION-v1.1.0-TODO-5a).
+* `compute_asymp_two_sided_pval(delta = )` now tests a nonzero `delta` for
+  `InferenceCountPoissonKKGEE`, `InferenceIncidKKGEE`, `InferencePropKKGEE`,
+  `InferenceOrdinalKKGEE`, the four `InferenceOrdinalKKCLMM*` classes,
+  `InferenceSurvivalRestrictedMeanDiff` and the legacy KK IVWC classes
+  (`InferenceContinKKOLSIVWC`, `InferenceAllKKWilcoxIVWC`,
+  `InferenceCountKKHurdlePoissonIVWC`, `InferenceSurvivalKKStratCoxPHIVWC`,
+  `InferenceSurvivalKKLWACoxPHIVWC`, `InferenceSurvivalKKRankRegrIVWC`). They used to stop with an error (five of them with
+  the placeholder message `"TO-DO"`) when assertions were on and return `NA`
+  when they were off. The Wald statistic is
+  `(estimate - delta) / standard error`; `delta = 0` results are unchanged
+  (v1.1.0-TODO-291).
+
+* `DesignSeqOneByOneKK21$new()` gains `condition_on_ws_for_rand_tests`, as
+  `DesignSeqOneByOneKK21stepwise` already had. The default, `TRUE`, keeps the
+  realized pairs in every randomization draw: exact for the test of no effect,
+  approximate for a nonzero `delta` and so for randomization confidence
+  intervals, since the design matched on responses that include the effect.
+  `FALSE` replays the whole sequential design for every draw on the responses
+  implied by the null being tested, which makes every test and interval exact,
+  at the cost of one design replay per draw for each `delta` evaluated
+  (v1.0.7-TODO-226).
+
+* Every inference class can switch its point estimate to a corrected one. The
+  constructor takes `estimate_type` (default `"raw"`, the class's own estimator),
+  and `set_estimate_type()` / `get_estimate_type()` change and report it.
+  `get_supported_estimate_types()` lists the types the class supports, read from
+  the inference class registry, which the constructor's check and
+  `set_estimate_type()` also read: `"raw"` always, `"param_bootstrap"` (the
+  parametric-bootstrap bias-corrected estimate) with the parametric likelihood
+  bootstrap, and `"jackknife_bc"` (the jackknife bias-corrected estimate) with the
+  jackknife. Any other value is an error of class
+  `edi_estimate_type_not_supported` that names the supported ones. Under a type
+  other than `"raw"`:
+  - `compute_estimate()` returns that type's estimate, which equals the named
+    method's (`compute_param_bootstrap_estimate()`, `compute_jackknife_estimate()`;
+    both stay as they are);
+  - the nonparametric bootstrap (`"percentile"` and `"basic"` intervals,
+    `"percentile"` and `"symmetric"` p-values) and the randomization p-value and
+    interval resample the corrected estimate. The two current types resample
+    themselves, so these refuse them (error class
+    `edi_estimate_type_nested_resampling`); the switch is there for corrections
+    that do not resample, such as the planned Cox-Snell correction;
+  - the likelihood-ratio, score and gradient tests and their intervals (every
+    non-Wald `testing_type`, the Bartlett-corrected ones included, and the
+    parametric-bootstrap likelihood-ratio test) are computed from the likelihood
+    and are independent of `estimate_type`: `compute_estimate()` can report a
+    corrected value while these p-values and intervals stay based on the
+    uncorrected fit. `estimate_type` corrects the point estimate; `testing_type`
+    selects and corrects the test statistic;
+  - Wald intervals and p-values, which centre on the estimate, are refused (error
+    class `edi_estimate_type_wald_unsupported`), since no type has its own
+    standard error yet;
+  - every other procedure is refused (error class
+    `edi_estimate_type_procedure_unsupported`, the parent of the two above)
+    rather than silently using the raw estimate.
+  With `"raw"` every result is unchanged. Changing the type drops the cached
+  resampling results. Firth's penalized likelihood is not an estimate type,
+  since it is a different fit. The negative-binomial, hurdle negative-binomial,
+  zero-inflated / hurdle Poisson, zero-inflated negative-binomial and
+  dependent-censoring transformation classes, whose jackknife methods always
+  return `NA` as unsupported, now say so the way the Wilcoxon classes already
+  did, so they do not list `"jackknife_bc"` and `run_all_inference()` no longer
+  builds their always-`NA` jackknife rows (v1.1.0-TODO-5,
+  DECISION-v1.1.0-TODO-5a, DECISION-v1.1.0-TODO-5b).
 
 * The KK CLMM classes (`InferenceOrdinalKKCLMM`, `...Probit`, `...Cauchit`,
   `...Cloglog`) offer an opt-in randomization statistic for large n:
@@ -1459,6 +1549,32 @@
   (v1.0.6-TODO-105).
 
 ## Bug fixes
+
+* The shared Newton and L-BFGS optimizers behind most model fits now fail at
+  once on a non-finite starting point (for example an infinite warm start)
+  instead of evaluating it. Where the objective is flat there (every weight 0),
+  the zero gradient was read as convergence, and the fit reported
+  `converged = TRUE` with an infinite coefficient. A Newton run that ends at a
+  non-finite point is no longer reported converged either. The Poisson
+  kernel's own IRLS path got the same input check as the logistic kernel.
+  Found by the native C++ fuzz harnesses (v1.0.7-TODO-227).
+
+* `fast_logistic_regression()` and the fits built on it no longer report
+  `converged = TRUE` with non-finite coefficients when a covariate or the warm
+  start is `NaN` or infinite. An infinite linear predictor saturated the fitted
+  probability at the response, so the score was 0 and IRLS stopped at once. It
+  now returns the unavailable result (`NaN`, not converged) before fitting, as
+  the Cox kernel does. Found by the native C++ fuzz harness (v1.0.7-TODO-214).
+
+* `DesignSeqOneByOneKK21stepwise` with `condition_on_ws_for_rand_tests =
+  FALSE` now gives usable randomization p-values and confidence intervals.
+  That setting replays the sequential design for every randomization draw, so
+  each draw forms its own pairs, but the statistic was computed with the
+  observed pairs. Nearly every draw then had some pair with both subjects in
+  one arm, and its statistic was `NA`. Each draw now uses the pairs its own
+  replay formed, also on the worker path used away from the null
+  (v1.0.6-TODO-236). The default (`TRUE`) and every other design are
+  unchanged.
 
 * The Cox kernel (`fast_coxph_regression()` and every Cox fit built on it)
   no longer reports `converged = TRUE` with `NaN` coefficients when a

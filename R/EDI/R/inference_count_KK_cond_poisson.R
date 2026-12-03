@@ -295,7 +295,9 @@ CountKKHurdlePoissonIVWCSource = list(
 		#' @param verbose A flag indicating whether messages should be displayed.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, optimization_alg = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, optimization_alg = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "count")
 				assertFlag(use_rcpp)
@@ -306,7 +308,7 @@ CountKKHurdlePoissonIVWCSource = list(
 				}
 			}
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			# Unconditional: ensure_matching_structure_computed() is a no-op by default
 			# (DesignMatching's base implementation) and only DesignFixedBinaryMatch
 			# overrides it with real (lazy) work, so calling it here for every
@@ -334,6 +336,8 @@ CountKKHurdlePoissonIVWCSource = list(
 		#' @return The inverse-variance-weighted combined treatment log-rate coefficient \eqn{\hat\beta_T} from the matched-pair and reservoir hurdle-Poisson fits,
 		#'   a numeric scalar, or \code{NA_real_} when neither component can be estimated. The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -344,6 +348,7 @@ CountKKHurdlePoissonIVWCSource = list(
 		#' @param alpha The significance level (default 0.05); the interval has level 1 - alpha.
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			edi_asymp_ci_from_shared_s_and_df(private, alpha)
 		},
 		#' @description Compute the IVWC hurdle-Poisson asymptotic two-sided p-value
@@ -352,20 +357,16 @@ CountKKHurdlePoissonIVWCSource = list(
 		#'   p-value semantics.
 		#' @param delta The null treatment effect (default 0).
 		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} for the null that the treatment effect equals \code{delta}, or \code{NA_real_} when it cannot be computed.
-		#'   Only \code{delta = 0} is supported: a non-zero \code{delta} raises an error when assertions are on and returns \code{NA_real_} when they are off.
+		#'   Any finite \code{delta} is tested on the log-rate-ratio scale.
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}
 			private$shared()
-			if (delta == 0){
-				private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
-			} else {
-				if (should_run_asserts()) {
-					stop("Testing non-zero delta is not yet implemented for this class.")
-				}
-				NA_real_
-			}
+			# v1.1.0-TODO-291: the Wald statistic is (beta_hat_T - delta) / s_beta_hat_T for any delta; this used to
+			# refuse a nonzero delta (an error with assertions on, a bare NA with them off).
+			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		},
 		#' @description Recomputes the class-specific treatment estimate for a bootstrap sample; see
 		#'   \code{\link[EDI:InferenceNonParamBootstrap]{InferenceNonParamBootstrap}}.
@@ -846,7 +847,9 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 		#' @param verbose A flag indicating whether messages should be displayed.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, optimization_alg = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, optimization_alg = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "count")
 				assertFlag(use_rcpp)
@@ -860,7 +863,7 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 				}
 			}
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			private$use_rcpp = use_rcpp
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
@@ -889,6 +892,8 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 		#' @return The treatment log-rate coefficient \eqn{\hat\beta_T} from the combined hurdle-Poisson likelihood, a numeric scalar, or \code{NA_real_} when the fit fails;
 		#'   cached on the object for the other inference methods.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared_combined_hurdle(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -914,6 +919,7 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 		#' @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), the interval from the procedure chosen with \code{set_testing_type()} (Wald, score, likelihood-ratio,
 		#'   gradient, Bartlett-corrected likelihood-ratio, or its design-conservative variant). Both bounds are \code{NA} when that procedure's interval is unavailable.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			kk_count_onelik_asymptotic(self, private, alpha, interval = TRUE)
 		},
 		#' @description Computes a design-conservative score confidence interval.
@@ -951,6 +957,7 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} from the procedure chosen with \code{set_testing_type()},
 		#'   or \code{NA_real_} when that procedure's p-value is unavailable.
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			kk_count_onelik_asymptotic(self, private, delta, interval = FALSE)
 		},
 		#' @description Computes a design-conservative score p-value.
@@ -989,6 +996,7 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 		#' @param alpha Significance level; the interval has confidence level 1 - alpha.
 		#' @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), the Wald interval. Both bounds are \code{NA} (reason recorded, with an \code{edi_wald_unavailable_warning}) when the model standard error is unavailable.
 		compute_wald_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
 			private$shared_combined_hurdle()
 			if (!is.finite(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0){
 				# v1.0.6-TODO-225: was a bootstrap fallback; a Wald request gets Wald or NA.
@@ -1004,6 +1012,7 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 		#' @param delta Null treatment effect value.
 		#' @return A numeric scalar Wald two-sided p-value in \eqn{[0, 1]}, or \code{NA_real_} (reason recorded, with an \code{edi_wald_unavailable_warning}) when the model standard error is unavailable.
 		compute_wald_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
 			private$shared_combined_hurdle()
 			if (!is.finite(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0){
 				# v1.0.6-TODO-225: see compute_wald_confidence_interval().
@@ -1801,11 +1810,13 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 		#' @param verbose A flag indicating whether messages should be displayed.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "count")
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -1818,6 +1829,8 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 		#' @return The treatment log-rate coefficient \eqn{\hat\beta_T} from the combined conditional-Poisson likelihood, a numeric scalar, or \code{NA_real_} when the fit fails;
 		#'   cached on the object for the other inference methods.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared_combined_cpoisson(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -1848,6 +1861,7 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 		#' @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), the interval from the procedure chosen with \code{set_testing_type()} (Wald, score, likelihood-ratio,
 		#'   gradient, Bartlett-corrected likelihood-ratio, or its design-conservative variant). Both bounds are \code{NA} when that procedure's interval is unavailable.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			kk_count_onelik_asymptotic(self, private, alpha, interval = TRUE)
 		},
 		#' @description Uses the shared asymptotic two-sided p-value contract; see
@@ -1856,6 +1870,7 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} from the procedure chosen with \code{set_testing_type()},
 		#'   or \code{NA_real_} when that procedure's p-value is unavailable.
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			kk_count_onelik_asymptotic(self, private, delta, interval = FALSE)
 		},
 		#' @description Uses the shared Wald confidence-interval contract; see
@@ -1863,6 +1878,7 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 		#' @param alpha Numeric. Significance level (default 0.05).
 		#' @template return-asymp-confidence-interval
 		compute_wald_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
 			private$shared_combined_cpoisson(estimate_only = FALSE)
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
 		},
@@ -1870,6 +1886,7 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 		#' @param delta Numeric. Null treatment effect value (default 0).
 		#' @template return-asymp-two-sided-pval
 		compute_wald_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
 			private$shared_combined_cpoisson(estimate_only = FALSE)
 			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		},

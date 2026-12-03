@@ -348,6 +348,7 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 		#' @return A numeric two-sided p-value, or \code{NA_real_} if too few usable
 		#'   replicates remain or the estimate is non-finite.
 		compute_bayesian_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95){
+			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_two_sided_pval")
 			if (!isTRUE(private$supports_bayesian_bootstrap()))
 				stop(class(self)[1], " does not support Bayesian bootstrap (supports_bayesian_bootstrap() = FALSE).")
 			edi_stop_if_bayesian_bootstrap_under_general_censoring(self, private)
@@ -542,11 +543,12 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 		#'   \code{c(NA_real_, NA_real_)} when the estimate is non-finite or too few
 		#'   usable replicates remain.
 		compute_bayesian_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL){
+			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_confidence_interval")
 			if (!isTRUE(private$supports_bayesian_bootstrap()))
 				stop(class(self)[1], " does not support Bayesian bootstrap (supports_bayesian_bootstrap() = FALSE).")
 			edi_stop_if_bayesian_bootstrap_under_general_censoring(self, private)
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 				assertCount(B, positive = TRUE)
 				assertCount(min_number_usable_samples, positive = TRUE)
 			}

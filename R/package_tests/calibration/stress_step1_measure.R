@@ -1,0 +1,90 @@
+#!/usr/bin/env Rscript
+# Calibration stress study, Step 1 (v1.1.0-TODO-288; plan
+# R/package_metadata/new_feature_plans/v1_1_0/calibration_stress_study.md): measure cost per replicate, yield, and
+# early size of the finite-sample procedures on a representative design subset, before the campaign is built.
+#
+# One unit = (scenario, response type, design label, n). Units run in parallel (--cores, mclapply), replicates within a
+# unit run serially. Each finished unit writes <out-dir>/rows/<unit>.csv.gz; a rerun skips finished units, so the run
+# can be stopped and resumed, or extended with more --reps (a unit is redone only if it has fewer reps than asked).
+#
+# Usage: Rscript R/package_tests/calibration/stress_step1_measure.R --out-dir DIR [--reps 5] [--cores 3]
+#          [--ns 10,30] [--scenarios all|a,b] [--response-types all|a,b] [--designs default|a,b] [--max-units 0]
+# Uses the INSTALLED EDI. Summarize with stress_step1_summarize.R.
+
+suppressPackageStartupMessages({ library(EDI); library(parallel) })
+script_dir <- dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1L])))
+source(file.path(script_dir, "calibration_stress_common.R"))
+
+args <- commandArgs(TRUE)
+arg_value <- function(flag, default = NULL) { i <- match(flag, args); if (is.na(i) || i == length(args)) default else args[[i + 1L]] }
+split_csv <- function(x) trimws(strsplit(x, ",", fixed = TRUE)[[1L]])
+out_dir <- arg_value("--out-dir"); if (is.null(out_dir)) stop("--out-dir is required")
+reps <- as.integer(arg_value("--reps", "5"))
+cores <- as.integer(arg_value("--cores", "3"))
+ns <- as.integer(split_csv(arg_value("--ns", "10,30")))
+scen_arg <- arg_value("--scenarios", "all")
+rt_arg <- arg_value("--response-types", "all")
+max_units <- as.integer(arg_value("--max-units", "0"))
+
+# Representative designs: iid (Bernoulli, iBCRD), strata of 1-5 subjects at n 10-30 (Blocking on x4 x x5), matched
+# pairs (BinaryMatch: 5 / 15 pairs), sequential biased coin (Efron), sequential matching (KK14). prob_T = 0.1 on the two
+# iid designs, `base` scenario only (plan: not on the covariate rows).
+STEP1_DESIGNS <- c("DesignFixedBernoulli", "DesignFixediBCRD", "DesignFixedBlocking", "DesignFixedBinaryMatch",
+	"DesignSeqOneByOneEfron", "DesignSeqOneByOneKK14")
+STEP1_LOW_P <- c("DesignFixedBernoulli@prob_T=0.1", "DesignFixediBCRD@prob_T=0.1")
+# hetero_arm (weak null): unequal arms on the iid designs, at the stress n and at n = 100 (n_T = 20 / n_C = 80).
+STEP1_HETERO <- c("DesignFixedBernoulli@prob_T=0.2", "DesignFixediBCRD@prob_T=0.2")
+designs <- { d <- arg_value("--designs", "default"); if (identical(d, "default")) STEP1_DESIGNS else split_csv(d) }
+
+scenarios <- if (identical(scen_arg, "all")) names(CAL_STRESS_SCENARIOS) else split_csv(scen_arg)
+units <- list()
+for (sc in scenarios) for (rt in CAL_STRESS_SCENARIOS[[sc]]$rts) {
+	if (!identical(rt_arg, "all") && !rt %in% split_csv(rt_arg)) next
+	labs <- designs
+	if (identical(sc, "base")) labs <- c(labs, STEP1_LOW_P)
+	if (identical(sc, CAL_STRESS_WEAK_NULL)) labs <- c(labs, STEP1_HETERO)
+	for (lab in labs) {
+		unit_ns <- ns
+		if (identical(sc, CAL_STRESS_WEAK_NULL) && lab %in% STEP1_HETERO) unit_ns <- c(ns, 100L)
+		for (n in unit_ns) units[[length(units) + 1L]] <- list(scenario = sc, response_type = rt, design = lab, n = as.integer(n))
+	}
+}
+if (max_units > 0L) units <- head(units, max_units)
+unit_id <- function(u) gsub("[^A-Za-z0-9_.=-]", "_", sprintf("%s__%s__%s__n%d", u$scenario, u$response_type, u$design, u$n))
+dir.create(file.path(out_dir, "rows"), recursive = TRUE, showWarnings = FALSE)
+cat(sprintf("[stress step1] %d units, %d reps each, %d cores, out %s\n", length(units), reps, cores, out_dir))
+
+done_reps <- function(path) {
+	if (!file.exists(path)) return(0L)
+	d <- tryCatch(utils::read.csv(path, stringsAsFactors = FALSE), error = function(e) NULL)
+	if (is.null(d) || !nrow(d)) 0L else length(unique(d$rep))
+}
+
+run_unit <- function(u) {
+	path <- file.path(out_dir, "rows", paste0(unit_id(u), ".csv.gz"))
+	if (done_reps(path) >= reps) return(list(id = unit_id(u), status = "skipped"))
+	t0 <- proc.time()[["elapsed"]]
+	res <- tryCatch({
+		classes <- suppressWarnings(suppressMessages(cal_study_classes(u$response_type, u$design, u$n)))
+		rows <- lapply(seq_len(reps), function(r) tryCatch(
+			suppressWarnings(suppressMessages(cal_stress_run_rep(u$scenario, u$response_type, u$design, u$n, r, classes))),
+			error = function(e) data.frame(inference_class = NA_character_, method = NA_character_, formula = NA_character_,
+				estimate = NA_real_, ci_a = NA_real_, ci_b = NA_real_, pval = NA_real_, null_value = NA_real_, p_at_ci_a = NA_real_,
+				p_at_ci_b = NA_real_, fit_secs = NA_real_, status = "harness_error", message = cal_clean_msg(conditionMessage(e)),
+				scenario = u$scenario, response_type = u$response_type, design = cal_plan_entry(u$design)$design,
+				prob_T = cal_plan_entry(u$design)$prob_T, n = u$n, rep = r, stringsAsFactors = FALSE)))
+		tab <- do.call(rbind, Filter(Negate(is.null), rows))
+		if (is.null(tab)) stop("no rows (no applicable class)")
+		tmp <- paste0(path, ".tmp")
+		con <- gzfile(tmp, "w"); utils::write.csv(tab, con, row.names = FALSE); close(con)
+		file.rename(tmp, path)
+		"ok"
+	}, error = function(e) paste("unit error:", conditionMessage(e)))
+	secs <- round(proc.time()[["elapsed"]] - t0, 1)
+	cat(sprintf("[stress step1] %s: %s (%.1f s)\n", unit_id(u), res, secs))
+	list(id = unit_id(u), status = res, secs = secs)
+}
+
+log <- mclapply(units, run_unit, mc.cores = cores, mc.preschedule = FALSE)
+st <- vapply(log, function(x) if (is.list(x)) x$status else "worker died", character(1L))
+cat(sprintf("[stress step1] finished: %s\n", paste(names(table(st)), table(st), sep = "=", collapse = ", ")))

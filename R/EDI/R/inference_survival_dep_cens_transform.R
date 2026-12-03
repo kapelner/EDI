@@ -19,12 +19,14 @@ SurvivalDepCensTransformSource = list(
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "survival")
 				assertFormula(model_formula, null.ok = TRUE)
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 		},
 		#' @description Fits the joint bivariate log-normal event/censoring
 		#'   transformation model by maximum likelihood and returns the event-time
@@ -38,6 +40,8 @@ SurvivalDepCensTransformSource = list(
 		#'   scale (see the class description), or \code{NA_real_} when it cannot be estimated. The value is
 		#'   cached on the object for the other inference methods.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -49,13 +53,10 @@ SurvivalDepCensTransformSource = list(
 		#' @param subject_or_block_weights Subject-, block-, cluster-, or matched-set
 		#'   bootstrap weights (unused).
 		#' @param estimate_only Unused; accepted for the shared signature.
-		#' @return \code{NA_real_}: Bayesian-bootstrap re-estimation is not supported for this model,
-		#'   so a warning of class \code{edi_unsupported_procedure} is signalled and no value is
-		#'   computed.
+		#' @return Does not return: this class never supports the Bayesian bootstrap (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_estimate_with_bootstrap_weights = function(subject_or_block_weights, estimate_only = FALSE){
-			tryCatch(self$compute_estimate(estimate_only = TRUE), error = function(e) NA_real_)
-			private$signal_unsupported_procedure("dep_cens_transform_bayesian_bootstrap_not_supported")
-			NA_real_
+			edi_stop_unsupported_procedure(self, "bayesian_bootstrap")
 		},
 		#' @description Reports the Bayesian-bootstrap two-sided p-value as
 		#'   unavailable for this model (see
@@ -68,14 +69,13 @@ SurvivalDepCensTransformSource = list(
 		#' @param min_number_usable_samples Unused; accepted for the shared signature.
 		#' @param weighting_unit_type Unused; accepted for the shared signature.
 		#' @param min_fraction_usable_samples Unused; accepted for the shared signature.
-		#' @return \code{NA_real_}: Bayesian-bootstrap inference is not supported for this model, so a
-		#'   warning of class \code{edi_unsupported_procedure} is signalled and no value is computed.
+		#' @return Does not return: this class never supports the Bayesian bootstrap (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_bayesian_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95){
+			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_two_sided_pval")
 			# Same argument checks as the shared method, so a bad delta errors here too.
 			if (should_run_asserts()) assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			tryCatch(self$compute_estimate(estimate_only = TRUE), error = function(e) NA_real_)
-			private$signal_unsupported_procedure("dep_cens_transform_bayesian_bootstrap_not_supported")
-			NA_real_
+			edi_stop_unsupported_procedure(self, "bayesian_bootstrap")
 		},
 		#' @description Reports the Bayesian-bootstrap confidence interval as
 		#'   unavailable for this model (see
@@ -87,71 +87,55 @@ SurvivalDepCensTransformSource = list(
 		#' @param show_progress Unused; accepted for the shared signature.
 		#' @param min_number_usable_samples Unused; accepted for the shared signature.
 		#' @param weighting_unit_type Unused; accepted for the shared signature.
-		#' @return A named numeric vector \code{c(NA, NA)} (names are the percentiles, e.g.
-		#'   \code{"2.5\%"} and \code{"97.5\%"}): Bayesian-bootstrap inference is not supported for
-		#'   this model, so a warning of class \code{edi_unsupported_procedure} is signalled and no
-		#'   interval is computed.
+		#' @return Does not return: this class never supports the Bayesian bootstrap (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_bayesian_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL){
+			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_confidence_interval")
 			# Same argument checks as the shared method, so a bad alpha errors here too.
-			if (should_run_asserts()) assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
-			tryCatch(self$compute_estimate(estimate_only = TRUE), error = function(e) NA_real_)
-			private$signal_unsupported_procedure("dep_cens_transform_bayesian_bootstrap_not_supported")
-			ci = edi_na_ci(alpha)
-			names(ci) = edi_ci_names(alpha)
-			ci
+			if (should_run_asserts()) assert_open_unit_interval(alpha)
+			edi_stop_unsupported_procedure(self, "bayesian_bootstrap")
 		},
 		#' @description Reports jackknife bias correction as unavailable for this
 		#'   model; leave-one-out bias correction is unstable for the
 		#'   dependent-censoring transformation likelihood on small censored samples.
 		#' @param unit Deletion unit. Default \code{"auto"}.
-		#' @return \code{NA_real_}: jackknife inference is not supported for this model, so a warning
-		#'   of class \code{edi_unsupported_procedure} is signalled and no value is computed.
+		#' @return Does not return: this class never supports the jackknife (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_jackknife_estimate = function(unit = "auto"){
-			tryCatch(self$compute_estimate(estimate_only = TRUE), error = function(e) NA_real_)
-			private$signal_unsupported_procedure("dep_cens_transform_jackknife_not_supported")
-			NA_real_
+			edi_stop_unsupported_procedure(self, "jackknife")
 		},
 		#' @description Reports jackknife bias estimate as unavailable for this model.
 		#' @param unit Deletion unit. Default \code{"auto"}.
-		#' @return \code{NA_real_}: jackknife inference is not supported for this model, so a warning
-		#'   of class \code{edi_unsupported_procedure} is signalled and no value is computed.
+		#' @return Does not return: this class never supports the jackknife (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_jackknife_bias_estimate = function(unit = "auto"){
-			tryCatch(self$compute_estimate(estimate_only = TRUE), error = function(e) NA_real_)
-			private$signal_unsupported_procedure("dep_cens_transform_jackknife_not_supported")
-			NA_real_
+			edi_stop_unsupported_procedure(self, "jackknife")
 		},
 		#' @description Reports jackknife standard error as unavailable for this model.
 		#' @param unit Deletion unit. Default \code{"auto"}.
-		#' @return \code{NA_real_}: jackknife inference is not supported for this model, so a warning
-		#'   of class \code{edi_unsupported_procedure} is signalled and no value is computed.
+		#' @return Does not return: this class never supports the jackknife (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_jackknife_std_error = function(unit = "auto"){
-			tryCatch(self$compute_estimate(estimate_only = TRUE), error = function(e) NA_real_)
-			private$signal_unsupported_procedure("dep_cens_transform_jackknife_not_supported")
-			NA_real_
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_std_error")
+			edi_stop_unsupported_procedure(self, "jackknife")
 		},
 		#' @description Reports jackknife Wald two-sided p-value as unavailable for this model.
 		#' @param delta Null treatment-effect value. Default 0.
 		#' @param unit Deletion unit. Default \code{"auto"}.
-		#' @return \code{NA_real_}: jackknife inference is not supported for this model, so a warning
-		#'   of class \code{edi_unsupported_procedure} is signalled and no value is computed.
+		#' @return Does not return: this class never supports the jackknife (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_jackknife_wald_two_sided_pval = function(delta = 0, unit = "auto"){
-			tryCatch(self$compute_estimate(estimate_only = TRUE), error = function(e) NA_real_)
-			private$signal_unsupported_procedure("dep_cens_transform_jackknife_not_supported")
-			NA_real_
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_two_sided_pval")
+			edi_stop_unsupported_procedure(self, "jackknife")
 		},
 		#' @description Reports jackknife Wald confidence interval as unavailable for this model.
 		#' @param alpha Significance level. Default 0.05.
 		#' @param unit Deletion unit. Default \code{"auto"}.
-		#' @return A named numeric vector \code{c(NA, NA)} (names are the percentiles, e.g.
-		#'   \code{"2.5\%"} and \code{"97.5\%"}): jackknife inference is not supported for this model,
-		#'   so a warning of class \code{edi_unsupported_procedure} is signalled and no interval is
-		#'   computed.
+		#' @return Does not return: this class never supports the jackknife (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
-			tryCatch(self$compute_estimate(estimate_only = TRUE), error = function(e) NA_real_)
-			private$signal_unsupported_procedure("dep_cens_transform_jackknife_not_supported")
-			ci = edi_na_ci(alpha)
-			names(ci) = edi_ci_names(alpha)
-			ci
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_confidence_interval")
+			edi_stop_unsupported_procedure(self, "jackknife")
 		},
 		#' @description Reports randomization inference as unavailable for this
 		#'   model; each randomization draw requires a full dependent-censoring
@@ -166,14 +150,13 @@ SurvivalDepCensTransformSource = list(
 		#' @param zero_one_logit_clamp Numerical clamp for logit transforms near 0/1.
 		#' @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"};
 		#'   accepted for the shared signature (the result is \code{NA} for every value).
-		#' @return \code{NA_real_}: randomization inference is not supported for this model, so a
-		#'   warning of class \code{edi_unsupported_procedure} is signalled and no value is computed.
+		#' @return Does not return: this class never supports randomization inference (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_rand_two_sided_pval = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
+			edi_estimate_type_gate(self, private, "other", "compute_rand_two_sided_pval")
 			# v1.0.6-TODO-209: accept (and validate) `alternative` like InferenceRand's method.
 			alternative = match.arg(alternative, c("two.sided", "greater", "less"))
-			tryCatch(self$compute_estimate(estimate_only = TRUE), error = function(e) NA_real_)
-			private$signal_unsupported_procedure("dep_cens_transform_randomization_not_supported")
-			NA_real_
+			edi_stop_unsupported_procedure(self, "randomization_test")
 		},
 		#' @description Reports randomization confidence interval as unavailable for this model.
 		#' @param alpha Significance level. Default 0.05.
@@ -181,16 +164,11 @@ SurvivalDepCensTransformSource = list(
 		#' @param pval_epsilon Bisection tolerance for the CI search.
 		#' @param show_progress Whether to show a progress bar.
 		#' @param ci_search_control Optional control list for the randomization-CI search.
-		#' @return A named numeric vector \code{c(NA, NA)} (names are the percentiles, e.g.
-		#'   \code{"2.5\%"} and \code{"97.5\%"}): randomization inference is not supported for this
-		#'   model, so a warning of class \code{edi_unsupported_procedure} is signalled and no interval
-		#'   is computed.
+		#' @return Does not return: this class never supports the randomization confidence interval (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
-			tryCatch(self$compute_estimate(estimate_only = TRUE), error = function(e) NA_real_)
-			private$signal_unsupported_procedure("dep_cens_transform_randomization_not_supported")
-			ci = edi_na_ci(alpha)
-			names(ci) = edi_ci_names(alpha)
-			ci
+			edi_estimate_type_gate(self, private, "other", "compute_rand_confidence_interval")
+			edi_stop_unsupported_procedure(self, "randomization_ci")
 		},
 		#' @description Bootstrap confidence interval with numerical validation only;
 		#'   finite bootstrap endpoints are never replaced by a Wald interval.
@@ -207,6 +185,7 @@ SurvivalDepCensTransformSource = list(
 		#'   bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
 		#'   the interval is not finite.
 		compute_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, min_number_usable_samples = 10, show_progress = TRUE, na.rm = TRUE, type = NULL, reimpute_missing_vals_each_resample = FALSE){
+			edi_estimate_type_gate(self, private, "other", "compute_bootstrap_confidence_interval")
 			reimpute = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
 			# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
 			# migration ladders): was `super$compute_bootstrap_confidence_interval(...)`,
@@ -346,13 +325,11 @@ SurvivalDepCensTransformSource = list(
 		#' @param permutations Optional pre-computed permutations. Default NULL.
 		#' @param debug If \code{TRUE}, return diagnostics.
 		#' @param zero_one_logit_clamp Numerical clamp for logit transforms near 0/1.
-		#' @return A numeric vector of length \code{r} filled with \code{NA_real_}: randomization
-		#'   inference is not supported for this model, so a warning of class
-		#'   \code{edi_unsupported_procedure} is signalled and no distribution is computed.
+		#' @return Does not return: this class never supports randomization inference (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		approximate_randomization_distribution_beta_hat_T = function(r = 501, delta = 0, transform_responses = "none", show_progress = TRUE, permutations = NULL, debug = FALSE, zero_one_logit_clamp = .Machine$double.eps){
-			tryCatch(self$compute_estimate(estimate_only = TRUE), error = function(e) NA_real_)
-			private$signal_unsupported_procedure("dep_cens_transform_randomization_not_supported")
-			rep(NA_real_, as.integer(r))
+			edi_estimate_type_gate(self, private, "other", "approximate_randomization_distribution_beta_hat_T")
+			edi_stop_unsupported_procedure(self, "randomization_test")
 		},
 		#' @description Wald confidence interval for the event-submodel log-time-ratio
 		#'   \eqn{\beta_T} using the fitted joint model's standard error; see
@@ -362,6 +339,7 @@ SurvivalDepCensTransformSource = list(
 		#'   \code{1 - alpha} coverage.
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			private$shared(estimate_only = FALSE)
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
 		},
@@ -373,6 +351,7 @@ SurvivalDepCensTransformSource = list(
 		#' @param delta Log-time-ratio value under the null hypothesis.
 		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			private$shared(estimate_only = FALSE)
 			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		},
@@ -951,9 +930,9 @@ SurvivalDepCensTransformSource = list(
 #' and a weighted Cox fit would estimate a log hazard ratio, not this class's log
 #' time ratio; jackknife bias correction is unstable for this likelihood on small
 #' censored samples) — every jackknife/randomization/Bayesian-bootstrap
-#' method returns \code{NA} with a classed \code{edi_unsupported_procedure}
-#' warning rather than computing a value; the estimate, standard error and
-#' \code{is_nonestimable()} are left untouched. Nonparametric-bootstrap confidence intervals are
+#' method raises an error of class \code{edi_unsupported_procedure_error} (the
+#' inference registry declares them unsupported, so the class does not advertise
+#' these capabilities). Nonparametric-bootstrap confidence intervals are
 #' computed and returned whenever both endpoints are finite; they are never
 #' replaced based on width, sign, or agreement with a Wald interval. Numerical
 #' failures return \code{NA}.

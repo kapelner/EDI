@@ -287,6 +287,74 @@ TEST_CASE("L-BFGS: a NaN start fails at once instead of running to the cap", "[o
     CHECK(o.value_calls <= 2);
 }
 
+// --- Non-finite start on a flat objective (v1.0.7-TODO-227) --------------------------------------------------------
+// Found by the poisson_regression fuzz harness: with every weight 0 the objective and its gradient are 0 everywhere,
+// even at an infinite warm start. Newton saw a zero gradient at the start and returned converged = true at iteration 0
+// with the infinite point; v1.0.7-TODO-207's start check tests the value and gradient (finite here), not the point.
+// Every entry point must fail at once on a non-finite start: not converged, not capped, the objective never called.
+TEST_CASE("a non-finite start point fails at once, even where the objective is flat and finite",
+          "[optimizer][nonfinite]") {
+    auto flat = [] {
+        Objective o;
+        o.f = [](const Eigen::VectorXd&) { return 0.0; };
+        o.g = [](const Eigen::VectorXd& x) { return Eigen::VectorXd::Zero(x.size()); };
+        o.h = [](const Eigen::VectorXd& x) { return Eigen::MatrixXd::Zero(x.size(), x.size()); };
+        return o;
+    };
+    for (double bad : {kInf, -kInf, kNaN}) {
+        INFO("bad start coordinate = " << bad);
+        const Eigen::VectorXd start = vec({0.5, bad});
+        auto check = [&](const LikelihoodFitResult& fit, const Objective& o) {
+            CHECK_FALSE(fit.converged);
+            CHECK_FALSE(fit.hit_iteration_cap);
+            CHECK(fit.niter == 0);
+            CHECK(o.value_calls == 0);
+        };
+        SECTION("Newton") {
+            Objective o = flat();
+            check(optimize_likelihood_newton(o, start, 50, 1e-8), o);
+        }
+        SECTION("L-BFGS") {
+            Objective o = flat();
+            check(optimize_likelihood_lbfgs(o, start, 50, 1e-8), o);
+        }
+        SECTION("Newton then L-BFGS (the default path)") {
+            Objective o = flat();
+            check(optimize_likelihood_newton_then_lbfgs(o, start, 50, 1e-8), o);
+        }
+        SECTION("optimize_likelihood, both algorithms") {
+            for (const char* alg : {"newton_raphson", "lbfgs"}) {
+                INFO("alg = " << alg);
+                Objective o = flat();
+                check(optimize_likelihood(o, start, 50, 1e-8, alg, "newton_raphson"), o);
+            }
+        }
+        SECTION("fixed-parameter wrapper, the non-finite coordinate free") {
+            Objective o = flat();
+            // fixed_idx is one-based; fixed values must be finite, so only a free coordinate can be non-finite.
+            FixedParamSpec spec = make_fixed_param_spec(2, Eigen::VectorXi::Constant(1, 1), vec({0.5}));
+            const LikelihoodFitResult fit = optimize_fixed_likelihood(o, start, spec, 50, 1e-8, "newton_raphson",
+                                                                      "newton_raphson");
+            check(fit, o);
+        }
+    }
+}
+
+TEST_CASE("Newton never reports a non-finite point as converged, even after a step overflows",
+          "[optimizer][nonfinite]") {
+    // f = 1 with gradient -1 at every finite point, f = 0 with gradient 0 at +Inf. From x = 1e308 with Hessian
+    // 1e-308 the Newton step is +1e308, which overflows to +Inf; f drops to 0 there, so the step is accepted, and
+    // the zero gradient then read as converged (checked on the pre-fix header: converged = true, x = inf).
+    Objective o;
+    o.f = [](const Eigen::VectorXd& x) { return std::isfinite(x[0]) ? 1.0 : 0.0; };
+    o.g = [](const Eigen::VectorXd& x) { return vec({std::isfinite(x[0]) ? -1.0 : 0.0}); };
+    o.h = [](const Eigen::VectorXd&) { return mat1(1e-308); };
+    const LikelihoodFitResult fit = optimize_likelihood_newton(o, vec({1e308}), 50, 1e-8);
+    REQUIRE(std::isinf(fit.params[0]));  // the overflow this case is about really happened
+    CHECK_FALSE(fit.converged);
+    CHECK_FALSE(fit.hit_iteration_cap);
+}
+
 // --- 5. Gradient-tolerance stop vs max-iteration stop -----------------------------------------------------------
 TEST_CASE("the gradient-tolerance stop and the iteration-cap stop are reported apart", "[optimizer][stop]") {
     SECTION("Newton on Rosenbrock") {

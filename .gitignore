@@ -221,5 +221,12 @@ marketing_plans/
 /oom-*
 /slow-unit-*
 
+# Inputs a fuzz run adds to cpp_tests/fuzz/corpus/<name>/. The committed seeds stay
+# tracked; add a minimized seed or a fixed-crash reproducer with git add -f.
+/cpp_tests/fuzz/corpus/**
+
 # real_data_crash_corpus.R output from runs made before its --out default moved to $TMPDIR
 /real_data_crash_corpus_results*
+
+# GCC bug report: preprocessed source (~650 KB, regenerate with g++ -E -O2 -fno-math-errno repro.cpp -o repro.ii)
+R/package_metadata/gcc_bug_report/repro.ii

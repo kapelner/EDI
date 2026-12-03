@@ -186,7 +186,14 @@ test_that("roster and runner skip the tasks a class declares never estimable; a 
 	expect_identical(tab$status[tab$method == "score"], rep("unsupported", 2L))
 	expect_true(all(is.na(tab$pval[tab$method == "score"]) & is.na(tab$ci_a[tab$method == "score"]) & is.na(tab$ci_b[tab$method == "score"])))
 	expect_identical(tab$status[tab$method == "wald"], rep("ok", 2L))
-	tab_s = get("cal_run_tasks", envir = sc)(des_s, "InferenceSurvivalDepCensTransformRegr", methods = "rand", pval_only = "rand")
+	# Since the owner ruling of 2026-12-03 the registry declares randomization unsupported for this class, so EDI plans
+	# no `rand` task and calling it is an error; given the task by hand, the harness still records it as unsupported.
+	expect_null(get("cal_run_tasks", envir = sc)(des_s, "InferenceSurvivalDepCensTransformRegr", methods = "rand", pval_only = "rand"))
+	rand_tasks = lapply(list(~ 1, ~ .), function(f) list(cls_name = "InferenceSurvivalDepCensTransformRegr", model_formula = f,
+		method = "rand", type = NA_character_, result_name = paste("rand", deparse1(f))))
+	tab_s = get("cal_run_tasks", envir = sc)(des_s, "InferenceSurvivalDepCensTransformRegr", methods = "rand", pval_only = "rand",
+		tasks = rand_tasks)
 	expect_identical(tab_s$status, rep("unsupported", 2L))
-	expect_true(all(grepl("dep_cens_transform_randomization_not_supported", tab_s$message, fixed = TRUE)))
+	# EDI's suite now skips it up front ("this class does not offer ...") rather than calling the refusing method.
+	expect_true(all(grepl("dep_cens_transform_randomization_not_supported|does not offer", tab_s$message)))
 })

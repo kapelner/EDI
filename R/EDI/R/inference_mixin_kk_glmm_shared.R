@@ -45,6 +45,8 @@ kk_glmm_shared_compute_weighted_glmm_bootstrap_estimate = function(private, row_
 InferenceMixinKKGLMMShared = list(
 	public = list(
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -72,8 +74,9 @@ InferenceMixinKKGLMMShared = list(
 			private$cached_values$beta_hat_T
 		},
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			if (!identical(self$get_testing_type(), "wald")) {
 				return(super$compute_asymp_confidence_interval(alpha = alpha))
@@ -82,6 +85,7 @@ InferenceMixinKKGLMMShared = list(
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
 		},
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}

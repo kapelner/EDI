@@ -107,7 +107,9 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @param optimization_alg The optimization algorithm to use. Default is dispatched via policy.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, use_gls_fast_path = TRUE, use_gls_fast_path_bootstrap = FALSE, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, use_gls_fast_path = TRUE, use_gls_fast_path_bootstrap = FALSE, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
 				assertFlag(use_rcpp)
@@ -117,7 +119,7 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 			# If using Rcpp, skip glmmTMB package check in the parent initialize.
 			if (use_rcpp) private$skip_glmm_pkg_check = TRUE
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
-			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			private$init_kk_glmm_shared(des_obj)
 			private$use_rcpp = use_rcpp
 			private$use_gls_fast_path = use_gls_fast_path
@@ -143,6 +145,8 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 		#' @return The treatment-effect estimate \eqn{\hat\beta_T} (the conditional mean difference from the linear mixed model), a numeric scalar,
 		#'   or \code{NA_real_} when it cannot be estimated. The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -213,6 +217,7 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 		#'   \code{alpha}}. Default \code{0.05}.
 		#' @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), from the procedure chosen with \code{set_testing_type()} (Wald by default). Both bounds are \code{NA} when that procedure's interval is unavailable.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			# TODO-121: dispatch on the testing type (was: always Wald).
 			switch(
 				private$testing_type,
@@ -237,6 +242,7 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 		#' @return A numeric scalar two-sided p-value in \eqn{[0, 1]} from the procedure chosen with \code{set_testing_type()} (Wald by default),
 		#'   or \code{NA_real_} when it is unavailable.
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			# TODO-121: dispatch on the testing type (was: always Wald).
 			switch(
 				private$testing_type,

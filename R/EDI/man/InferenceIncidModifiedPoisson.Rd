@@ -17,7 +17,11 @@ relative risk, the same estimand as
 \code{\link[EDI:InferenceIncidLogBinomial]{InferenceIncidLogBinomial}}'s
 log-binomial model, but modified Poisson never produces a fit failure from
 the \eqn{[0,1]}-probability constraint that a genuine binomial log-link
-model can hit. Standard errors use Zou's (2004) robust/sandwich
+model can hit. The estimate, confidence interval and \code{delta} use the log
+risk-ratio scale (\code{delta = 0} is no effect). For a standardized risk ratio
+reported on the ratio scale (\code{delta = 1} is no effect), see
+\code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.
+Standard errors use Zou's (2004) robust/sandwich
 correction, not the ordinary (model-based) Poisson Fisher information: the
 misspecified Poisson working model assumes \eqn{\mathrm{Var}(Y_i) = \mu_i},
 but \eqn{Y_i} is actually Bernoulli with \eqn{\mathrm{Var}(Y_i) = p_i(1 -
@@ -200,12 +204,12 @@ Zou, G. (2004). "A Modified Poisson Regression Approach to
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
-  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_typed_estimate'><code>Inference$compute_typed_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_design_object'><code>Inference$get_design_object()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimand'><code>Inference$get_estimand()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_estimate_type'><code>Inference$get_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_model_formula'><code>Inference$get_model_formula()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_reason'><code>Inference$get_nonestimable_reason()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_nonestimable_stage'><code>Inference$get_nonestimable_stage()</code></a></li>
@@ -219,6 +223,7 @@ Zou, G. (2004). "A Modified Poisson Regression Approach to
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_treatment'><code>Inference$get_treatment()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-is_nonestimable'><code>Inference$is_nonestimable()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimand'><code>Inference$set_estimand()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-set_estimate_type'><code>Inference$set_estimate_type()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_optimization_alg'><code>Inference$set_optimization_alg()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-set_seed'><code>Inference$set_seed()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-supports'><code>Inference$supports()</code></a></li>
@@ -419,7 +424,8 @@ values. Runs serially. Default \code{FALSE}.}
   smart_cold_start_default = NULL,
   harden = TRUE,
   max_abs_reasonable_coef = 25,
-  max_abs_reasonable_linear_predictor = 25
+  max_abs_reasonable_linear_predictor = 25,
+  estimate_type = "raw"
 )}
     \if{html}{\out{</div>}}
   }
@@ -436,6 +442,18 @@ design's imputed covariates.}
       \item{\code{harden}}{Whether to apply robustness measures.}
       \item{\code{max_abs_reasonable_coef}}{Cap for reasonable modified-Poisson coefficients.}
       \item{\code{max_abs_reasonable_linear_predictor}}{Cap for reasonable fitted log means.}
+      \item{\code{estimate_type}}{The point-estimate type, a critical choice: which
+estimator \code{compute_estimate()} returns and which statistic the
+bootstrap and randomization procedures resample. \code{"raw"} (default)
+is the class's own estimator; see \code{$get_supported_estimate_types()}
+and \code{$set_estimate_type()} for the others and for what each
+procedure does under them. The likelihood-ratio, score and gradient
+tests (every non-Wald \code{testing_type}, Bartlett corrections included)
+come from the likelihood and are independent of it; Wald is refused under
+a type other than \code{"raw"}. A type the class's registry entry does
+not list is an error (class \code{"edi_estimate_type_not_supported"});
+one this particular fit cannot provide is an error when the estimate is
+computed.}
     }
     \if{html}{\out{</div>}}
   }

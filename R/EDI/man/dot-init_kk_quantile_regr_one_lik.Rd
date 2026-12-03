@@ -13,7 +13,8 @@
   model_formula,
   tau,
   transform_y_fn,
-  verbose
+  verbose,
+  estimate_type = "raw"
 )
 }
 \description{

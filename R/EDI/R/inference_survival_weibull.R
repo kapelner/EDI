@@ -97,13 +97,15 @@ SurvivalWeibullLikelihoodSource = list(
 		#'   (\code{\link{get_optimization_dispatch_policy}}), which gives \code{"lbfgs"}.
 		#'   Can be changed later with \code{$set_optimization_alg()}.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "survival")
 				assertFormula(model_formula, null.ok = TRUE)
 			}
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 		},
 		#' @description Fits the Weibull AFT model by maximum likelihood and returns
 		#'   the log-time-ratio estimate \eqn{\hat\beta_T}. Handles right-, left-,
@@ -116,6 +118,8 @@ SurvivalWeibullLikelihoodSource = list(
 		#'   scale (see the class description), or \code{NA_real_} when it cannot be estimated. The value is
 		#'   cached on the object for the other inference methods.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -163,6 +167,7 @@ SurvivalWeibullLikelihoodSource = list(
 		#'   \code{1 - alpha} coverage.
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			private$shared(estimate_only = FALSE)
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
 		},
@@ -173,6 +178,7 @@ SurvivalWeibullLikelihoodSource = list(
 		#' @param delta Log-time-ratio value under the null hypothesis.
 		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			private$shared(estimate_only = FALSE)
 			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		},
@@ -197,6 +203,7 @@ SurvivalWeibullLikelihoodSource = list(
 		#' @return A numeric scalar Bayesian-bootstrap two-sided p-value, or \code{NA_real_} when too
 		#'   few bootstrap replicates are finite. Raises an error for left- or interval-censored data.
 		compute_bayesian_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95){
+			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_two_sided_pval")
 			if (isTRUE(private$has_general_censoring)) {
 				stop(
 					"Bayesian bootstrap is not yet supported for left-/interval-censored survival data ",
@@ -260,6 +267,7 @@ SurvivalWeibullLikelihoodSource = list(
 		#'   see \code{InferenceRand$compute_rand_two_sided_pval()}.
 		#' @template return-rand-two-sided-pval
 		compute_rand_two_sided_pval = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
+			edi_estimate_type_gate(self, private, "other", "compute_rand_two_sided_pval")
 			# Pinned like compute_bayesian_bootstrap_two_sided_pval above --
 			# RandomizationTest's compute_rand_two_sided_pval is also a full
 			# self-contained implementation. Pinned from plain InferenceRand
@@ -639,6 +647,7 @@ InferenceSurvivalWeibullRegr = define_inference_class(
 	),
 	public = list(
 		compute_lik_ratio_bootstrap_two_sided_pval = function(delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L){
+			edi_estimate_type_gate(self, private, "likelihood", "compute_lik_ratio_bootstrap_two_sided_pval")
 			private$stop_weibull_parametric_bootstrap_for_general_censoring()
 			private$param_boot_compute_lik_ratio_bootstrap_two_sided_pval(
 				delta = delta, B = B, show_progress = show_progress,
@@ -647,6 +656,7 @@ InferenceSurvivalWeibullRegr = define_inference_class(
 			)
 		},
 		compute_lik_ratio_bootstrap_confidence_interval = function(alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L, root_tolerance = NULL, max_root_iterations = 8L){
+			edi_estimate_type_gate(self, private, "likelihood", "compute_lik_ratio_bootstrap_confidence_interval")
 			private$stop_weibull_parametric_bootstrap_for_general_censoring()
 			private$param_boot_compute_lik_ratio_bootstrap_confidence_interval(
 				alpha = alpha, B = B, show_progress = show_progress,

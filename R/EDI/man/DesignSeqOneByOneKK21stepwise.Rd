@@ -63,9 +63,13 @@ intervals is therefore controlled by \code{condition_on_ws_for_rand_tests}:
     choice when exactness matters.
   \item \code{FALSE}: exact. Every randomization draw replays the entire sequential
     design from subject 1, refitting the stepwise weights at every step using only the
-    responses available at that point, so pairs may form differently in each draw.
-    This costs on the order of \eqn{r \times n} stepwise weight fits per set of
-    \eqn{r} draws and is dramatically slower.
+    responses available at that point, so pairs may form differently in each draw, and
+    each draw uses its own pairs. When testing a nonzero shift \code{delta} (and so for
+    confidence intervals), the replay sees the responses implied by that null and by the
+    draw's own assignments, and the draws are regenerated for every \code{delta}; see
+    \code{\link[EDI:DesignSeqOneByOneKK21]{DesignSeqOneByOneKK21}}. This costs on the order
+    of \eqn{r \times n} stepwise weight fits per set of \eqn{r} draws, per \code{delta},
+    and is dramatically slower.
 }
 
 \strong{Everything else is inherited from KK21.} Burn-in fallback to KK14, the

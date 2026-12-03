@@ -1,8 +1,10 @@
-# v1.1.0-TODO-5 (step 1, expanded_estimate_report.md TODO-2 / TODO-5), ruled in
-# DECISION-v1.1.0-TODO-5a (b): a stateless estimate-type dispatcher on the Inference root.
-# get_supported_estimate_types() is read from the class's capabilities and
-# compute_typed_estimate(type, ...) only forwards `...` to the type's named method; it stores
-# no state and adds no cache key, and compute_estimate() keeps returning the raw estimate.
+# v1.1.0-TODO-5 (expanded_estimate_report.md TODO-2 / TODO-5). Built 2026-12-02 as a stateless
+# dispatcher (DECISION-v1.1.0-TODO-5a (b)); reworked 2026-12-03 into the stateful switch of the
+# revised ruling (a′) with compute_estimate() following the type (DECISION-v1.1.0-TODO-5b (b)).
+# This file pins the vocabulary side: which types a class supports (read from its capabilities),
+# that each type's estimate is exactly its named method's, and the errors for illegal types.
+# The switch's effect on caching and the resampling / Wald paths is in
+# test-estimate-type-switch-drives-estimate-and-resampling.R.
 
 library(testthat)
 library(EDI)
@@ -25,8 +27,8 @@ make_typed_estimate_design <- function(response_type, seed = 20261202L, n = 60L)
 	des
 }
 
-new_typed_inf <- function(generator, des, seed = 777L){
-	inf <- generator$new(des, verbose = FALSE)
+new_typed_inf <- function(generator, des, seed = 777L, ...){
+	inf <- generator$new(des, verbose = FALSE, ...)
 	inf$set_seed(seed)
 	inf$num_cores <- 1L
 	inf
@@ -73,7 +75,7 @@ test_that("supported estimate types follow the capabilities", {
 	expect_false(EDI:::inference_class_jackknife_always_nonestimable("InferenceContinOLS"))
 })
 
-test_that("each estimate type equals its named method under the same seed", {
+test_that("compute_estimate() under each type equals that type's named method", {
 	des_c <- make_typed_estimate_design("continuous")
 	des_i <- make_typed_estimate_design("incidence")
 
@@ -81,77 +83,62 @@ test_that("each estimate type equals its named method under the same seed", {
 		a <- new_typed_inf(spec$gen, spec$des)
 		b <- new_typed_inf(spec$gen, spec$des)
 		cls <- class(a)[1]
+		raw <- a$compute_estimate()
 
-		expect_identical(b$compute_typed_estimate(), a$compute_estimate(), info = cls)
-		expect_identical(b$compute_typed_estimate("raw", estimate_only = TRUE),
-			a$compute_estimate(estimate_only = TRUE), info = cls)
+		expect_identical(b$get_estimate_type(), "raw", info = cls)
+		expect_identical(b$compute_estimate(), raw, info = cls)
 
-		set.seed(1); pb_named <- a$compute_param_bootstrap_estimate(B = 25L)
-		set.seed(1); pb_typed <- b$compute_typed_estimate("param_bootstrap", B = 25L)
+		# Parametric bootstrap (default B on both sides, same seed).
+		set.seed(1); pb_named <- a$compute_param_bootstrap_estimate()
+		b$set_estimate_type("param_bootstrap")
+		set.seed(1); pb_typed <- b$compute_estimate()
 		expect_true(is.finite(pb_named), info = cls)
 		expect_identical(pb_typed, pb_named, info = cls)
+		# The named methods keep returning their own (raw-based) results under a type.
+		set.seed(1); expect_identical(b$compute_param_bootstrap_estimate(), pb_named, info = cls)
 
-		jk_named <- a$compute_jackknife_estimate(unit = "observation")
-		jk_typed <- b$compute_typed_estimate("jackknife_bc", unit = "observation")
-		expect_true(is.finite(jk_named), info = cls)
-		expect_identical(jk_typed, jk_named, info = cls)
-		# The jackknife type is the bias-corrected estimate: raw minus the jackknife bias.
-		expect_equal(jk_typed, a$compute_estimate(estimate_only = TRUE) -
-			a$compute_jackknife_bias_estimate(unit = "observation"), tolerance = 1e-10, info = cls)
+		# Jackknife: the bias-corrected estimate, raw minus the jackknife bias; no recursion
+		# (the jackknife's theta_hat and leave-out fits are raw under the type).
+		jk_named <- a$compute_jackknife_estimate()
+		b$set_estimate_type("jackknife_bc")
+		expect_identical(b$compute_estimate(), jk_named, info = cls)
+		expect_identical(b$compute_estimate(estimate_only = TRUE), jk_named, info = cls)
+		expect_identical(b$compute_jackknife_estimate(), jk_named, info = cls)
+		expect_equal(jk_named, raw - a$compute_jackknife_bias_estimate(), tolerance = 1e-10, info = cls)
+
+		b$set_estimate_type("raw")
+		expect_identical(b$compute_estimate(), raw, info = cls)
 	}
-
-	ad <- new_typed_inf(InferenceAllSimpleAverageDiff, des_c)
-	expect_identical(ad$compute_typed_estimate("jackknife_bc"), ad$compute_jackknife_estimate())
 })
 
-test_that("an unsupported or unknown estimate type errors and names the supported ones", {
+test_that("an unsupported or unknown estimate type errors, names the supported ones and changes nothing", {
 	des_c <- make_typed_estimate_design("continuous")
 	des_n <- make_typed_estimate_design("count")
 
 	ad <- new_typed_inf(InferenceAllSimpleAverageDiff, des_c)
-	err <- expect_error(ad$compute_typed_estimate("param_bootstrap"), class = "edi_estimate_type_not_supported")
+	err <- expect_error(ad$set_estimate_type("param_bootstrap"), class = "edi_estimate_type_not_supported")
 	expect_match(conditionMessage(err), "does not support estimate_type = \"param_bootstrap\"", fixed = TRUE)
 	expect_match(conditionMessage(err), "\"raw\", \"jackknife_bc\"", fixed = TRUE)
 	expect_identical(err$supported, c("raw", "jackknife_bc"))
+	expect_identical(ad$get_estimate_type(), "raw")
 
 	nb <- new_typed_inf(InferenceCountNegBin, des_n)
-	expect_error(nb$compute_typed_estimate("jackknife_bc"), class = "edi_estimate_type_not_supported")
+	expect_error(nb$set_estimate_type("jackknife_bc"), class = "edi_estimate_type_not_supported")
 
 	wx <- new_typed_inf(InferenceAllSimpleWilcox, des_c)
-	expect_error(wx$compute_typed_estimate("jackknife_bc"), "Supported values are: \"raw\"", fixed = TRUE)
+	expect_error(wx$set_estimate_type("jackknife_bc"), "Supported values are: \"raw\"", fixed = TRUE)
 
 	ols <- new_typed_inf(InferenceContinOLS, des_c)
-	err <- expect_error(ols$compute_typed_estimate("cox_snell"), class = "edi_estimate_type_not_supported")
+	ols$set_estimate_type("jackknife_bc")
+	err <- expect_error(ols$set_estimate_type("cox_snell"), class = "edi_estimate_type_not_supported")
 	expect_match(conditionMessage(err), "has no estimate_type = \"cox_snell\"", fixed = TRUE)
-	expect_error(ols$compute_typed_estimate("firth"), class = "edi_estimate_type_not_supported")
-	expect_error(ols$compute_typed_estimate(c("raw", "jackknife_bc")), "single character string")
-	expect_error(ols$compute_typed_estimate(NA_character_), "single character string")
-	expect_error(ols$compute_typed_estimate(1), "single character string")
-})
-
-test_that("the dispatcher stores no state and adds no cache key", {
-	des_c <- make_typed_estimate_design("continuous")
-	a <- new_typed_inf(InferenceContinOLS, des_c)
-	b <- new_typed_inf(InferenceContinOLS, des_c)
-	raw <- a$compute_estimate()
-
-	# Same calls through the named methods (a) and through the dispatcher (b) leave the
-	# same cache entries and the same private fields.
-	set.seed(2); a$compute_param_bootstrap_estimate(B = 25L)
-	a$compute_jackknife_estimate()
-	b$compute_estimate()
-	set.seed(2); b$compute_typed_estimate("param_bootstrap", B = 25L)
-	b$compute_typed_estimate("jackknife_bc")
-	expect_identical(sort(names(typed_private(b)$cached_values)), sort(names(typed_private(a)$cached_values)))
-	expect_identical(sort(ls(typed_private(b), all.names = TRUE)), sort(ls(typed_private(a), all.names = TRUE)))
-	expect_false(any(grepl("estimate_type", ls(typed_private(b), all.names = TRUE))))
-	expect_false(any(grepl("estimate_type", names(typed_private(b)$cached_values))))
-
-	# compute_estimate() is unchanged by any earlier typed call, and the type is not remembered.
-	expect_identical(b$compute_estimate(), raw)
-	expect_identical(b$compute_typed_estimate(), raw)
-	jk1 <- b$compute_typed_estimate("jackknife_bc")
-	expect_identical(b$compute_estimate(), raw)
-	expect_identical(b$compute_typed_estimate("jackknife_bc"), jk1)
-	expect_identical(b$get_supported_estimate_types(), c("raw", "param_bootstrap", "jackknife_bc"))
+	# Firth is a different fit, not a type.
+	expect_error(ols$set_estimate_type("firth"), class = "edi_estimate_type_not_supported")
+	expect_error(ols$set_estimate_type(c("raw", "jackknife_bc")), "single character string")
+	expect_error(ols$set_estimate_type(NA_character_), "single character string")
+	expect_error(ols$set_estimate_type(1), "single character string")
+	# A failed set leaves the previous type in place.
+	expect_identical(ols$get_estimate_type(), "jackknife_bc")
+	# compute_typed_estimate() was removed: compute_estimate() is the estimate for the current type.
+	expect_null(ols$compute_typed_estimate)
 })

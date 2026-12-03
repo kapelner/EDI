@@ -96,14 +96,16 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart starting values for the optimizer.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, optimization_alg = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, optimization_alg = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
 				assertFlag(use_rcpp)
 			}
 			if (use_rcpp) private$skip_glmm_pkg_check = TRUE
 			self$set_optimization_alg(optimization_alg, allow_irls = TRUE)
-			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			private$init_kk_glmm_shared(des_obj)
 			private$use_rcpp = use_rcpp
 		},
@@ -115,6 +117,8 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		#' @return Numeric scalar: the treatment coefficient on the log-rate (link) scale, i.e.
 		#'   \eqn{\exp(\hat\beta_T)} is a rate ratio.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -159,6 +163,7 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		#'   \code{alpha}. The default is 0.05.
 		#' @return A length-2 numeric vector \code{c(lower, upper)} on the log-rate scale.
 		compute_wald_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
 			private$shared(estimate_only = FALSE)
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
 		},
@@ -170,6 +175,7 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		#'   any treatment effect at all.
 		#' @return Numeric scalar p-value in \eqn{[0, 1]}.
 		compute_wald_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
 			private$shared(estimate_only = FALSE)
 			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		},
@@ -200,6 +206,7 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		#'   \code{alpha}. The default is 0.05.
 		#' @return A length-2 numeric vector \code{c(lower, upper)} on the log-rate scale.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			# TODO-121 / TODO-171: score, gradient and lik_ratio are the model's own
 			# tests, as in the sibling KK GLMM classes (no max with the Wald result).
 			switch(
@@ -224,6 +231,7 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		#'   any treatment effect at all.
 		#' @return Numeric scalar p-value in \eqn{[0, 1]}.
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			switch(
 				self$get_testing_type(),
 				wald = self$compute_wald_two_sided_pval(delta = delta),

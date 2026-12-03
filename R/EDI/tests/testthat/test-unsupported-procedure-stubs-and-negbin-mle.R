@@ -8,16 +8,14 @@ make_count_design_116 = function(n = 80L, seed = 116L){
 	des
 }
 
+# Since the owner ruling of 2026-12-03 these refusals are errors of class edi_unsupported_procedure_error (the
+# registry declares the procedure unsupported); they used to warn and return NA. Either way the caches stay intact.
 capture_unsupported_116 = function(expr){
-	cond = NULL
-	val = withCallingHandlers(expr, warning = function(w){
-		if (inherits(w, "edi_unsupported_procedure")) cond <<- w
-		invokeRestart("muffleWarning")
-	})
-	list(value = val, condition = cond)
+	cond = tryCatch({ force(expr); NULL }, error = function(e) e)
+	list(value = NA_real_, condition = cond)
 }
 
-test_that("NegBin jackknife stubs warn with a classed condition and do not clear the cached SE", {
+test_that("NegBin jackknife stubs refuse with the classed error and do not clear the cached SE", {
 	des = make_count_design_116()
 	inf = InferenceCountNegBin$new(des, verbose = FALSE)
 	ci_before = inf$compute_asymp_confidence_interval()
@@ -35,7 +33,7 @@ test_that("NegBin jackknife stubs warn with a classed condition and do not clear
 	)
 	for (f in calls) {
 		out = capture_unsupported_116(f())
-		expect_s3_class(out$condition, "edi_unsupported_procedure")
+		expect_s3_class(out$condition, "edi_unsupported_procedure_error")
 		expect_true(all(is.na(out$value)))
 		expect_identical(cv()$s_beta_hat_T, se_before)
 		expect_identical(cv()$beta_hat_T, est_before)
@@ -55,7 +53,7 @@ test_that("other documented stub classes also keep the cached estimate/SE", {
 		cv = inf$.__enclos_env__$private$cached_values
 		se_before = cv$s_beta_hat_T
 		out = capture_unsupported_116(inf$compute_jackknife_std_error())
-		expect_s3_class(out$condition, "edi_unsupported_procedure")
+		expect_s3_class(out$condition, "edi_unsupported_procedure_error")
 		expect_identical(inf$.__enclos_env__$private$cached_values$s_beta_hat_T, se_before)
 		expect_identical(inf$.__enclos_env__$private$cached_values$beta_hat_T, est)
 	}
@@ -68,7 +66,7 @@ test_that("other documented stub classes also keep the cached estimate/SE", {
 	inf = InferenceAllSimpleWilcox$new(desc, verbose = FALSE)
 	est = inf$compute_estimate()
 	out = capture_unsupported_116(inf$compute_jackknife_estimate())
-	expect_s3_class(out$condition, "edi_unsupported_procedure")
+	expect_s3_class(out$condition, "edi_unsupported_procedure_error")
 	expect_identical(inf$.__enclos_env__$private$cached_values$beta_hat_T, est)
 })
 

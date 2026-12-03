@@ -1,7 +1,7 @@
 library(testthat)
 library(EDI)
 
-# Pure C++ kernels: wilson_score_interval_cpp, newcombe_independent_ci_cpp, newcombe_paired_ci_cpp,
+# Pure C++ kernels: wilson_score_interval_cpp, newcombe_independent_ci_cpp,
 # mn_constrained_mle_pc_cpp, mn_z_statistic_cpp (Miettinen-Nurminen) and the distance-matrix
 # kernels (squared Euclidean, Manhattan, Mahalanobis, custom function). References: prop.test's
 # Wilson interval, Newcombe's hybrid-score formulas written out by hand, a one-dimensional
@@ -30,21 +30,6 @@ test_that("Newcombe's independent-proportion interval is the hybrid of the two W
 	# A larger confidence level widens the interval.
 	wide <- K("newcombe_independent_ci_cpp")(15, 40, 9, 50, 0.01)
 	expect_true(wide[1] < ci[1] && wide[2] > ci[2])
-})
-
-test_that("Newcombe's paired interval applies the phi correlation correction to the hybrid Wilson bounds", {
-	hand <- function(n11, n10, n01, n00, alpha) {
-		N <- n11 + n10 + n01 + n00; p1 <- (n11 + n10) / N; p2 <- (n11 + n01) / N
-		A <- (n11 + n10) * (n01 + n00) * (n11 + n01) * (n10 + n00)
-		phi <- if (A == 0) 0 else (n11 * n00 - n10 * n01) / sqrt(A)
-		w1 <- wilson(n11 + n10, N, alpha); w2 <- wilson(n11 + n01, N, alpha)
-		c(p1 - p2 - sqrt((p1 - w1[1])^2 + (w2[2] - p2)^2 - 2 * phi * (p1 - w1[1]) * (w2[2] - p2)),
-			p1 - p2 + sqrt((w1[2] - p1)^2 + (p2 - w2[1])^2 - 2 * phi * (w1[2] - p1) * (p2 - w2[1])))
-	}
-	for (cs in list(c(20, 8, 4, 18), c(10, 5, 5, 10), c(30, 2, 9, 12))) {
-		expect_equal(K("newcombe_paired_ci_cpp")(cs[1], cs[2], cs[3], cs[4], 0.05), hand(cs[1], cs[2], cs[3], cs[4], 0.05), tolerance = 1e-8, ignore_attr = TRUE)
-	}
-	expect_true(all(is.na(K("newcombe_paired_ci_cpp")(0, 0, 0, 0, 0.05))))
 })
 
 test_that("the Miettinen-Nurminen constrained MLE maximizes the binomial likelihood under p_T - p_C = delta", {

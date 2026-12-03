@@ -111,12 +111,14 @@ InferenceContinOLS = define_inference_class(
 		#' @param harden  		Whether to apply robustness measures.
 		#' @param smart_cold_start_default Flag for consistent API.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, max_resample_attempts = 50L, harden = TRUE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, max_resample_attempts = 50L, harden = TRUE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "continuous")
 				assertCount(max_resample_attempts, positive = TRUE)
 			}
-			super$initialize(des_obj = des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj = des_obj, verbose = verbose, harden = harden, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			private$fit_warm_start_enabled = FALSE
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
@@ -134,6 +136,8 @@ InferenceContinOLS = define_inference_class(
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			cv = private$cached_values
 			if (!is.null(cv$beta_hat_T)) {
 				if (estimate_only || !is.null(cv$s_beta_hat_T)) return(cv$beta_hat_T)
@@ -166,6 +170,8 @@ InferenceContinOLS = define_inference_class(
 		#'   interval is 1 - \code{alpha}. The default is 0.05.
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			if (should_run_asserts()) assert_open_unit_interval(alpha)
 			cv = private$cached_values
 			if (is.null(cv$s_beta_hat_T)) {
 				private$shared(estimate_only = FALSE)
@@ -189,6 +195,7 @@ InferenceContinOLS = define_inference_class(
 		#' @param delta The null difference to test against. Default is zero.
 		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			cv = private$cached_values
 			if (is.null(cv$s_beta_hat_T)) {
 				private$shared(estimate_only = FALSE)
@@ -337,7 +344,7 @@ InferenceContinOLS = define_inference_class(
 		apply_cluster_robust_se = function(X_fit, j, coef_hat){
 			ids = design_cluster_ids_for_inference(private$des_obj, private$des_obj_priv_int, nrow(X_fit))
 			if (is.null(ids)) return(invisible(FALSE))
-			cr = cluster_robust_cr2_variance(X_fit, private$y, coef_hat, ids, j)
+			cr = cluster_robust_cr2_variance_cpp(X_fit, private$y, coef_hat, ids, j)
 			if (is.null(cr)) return(invisible(FALSE))
 			private$cached_values$s_beta_hat_T = sqrt(cr$ssq)
 			private$cached_values$df = cr$df

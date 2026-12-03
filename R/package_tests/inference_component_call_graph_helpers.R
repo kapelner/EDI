@@ -657,6 +657,28 @@ inference_component_expect_reviewed_registry_baseline <- function(actual, baseli
 		x <- strsplit(s, "|", fixed = TRUE)[[1L]]
 		paste(sort(unique(c(x, "compute_typed_estimate@Inference", "get_supported_estimate_types@Inference"))), collapse = "|")
 	}, character(1L), USE.NAMES = FALSE)
+	# v1.1.0-TODO-5 (2026-12-03, DECISION-v1.1.0-TODO-5a revised to (a'), -5b ruled (b)):
+	# the stateless dispatcher became a stateful switch. Public: compute_typed_estimate()
+	# removed (compute_estimate() now follows the type), set_estimate_type() and
+	# get_estimate_type() added, all on the Inference root. Private, on the root:
+	# compute_current_typed_estimate() (the single typed-estimate helper),
+	# compute_raw_estimate(), estimate_type_vocabulary() and the flag
+	# randomization_statistic_is_estimate(), which InferenceAllKKWilcoxIVWC also
+	# overrides on its own host (its statistic is a W sum, not its estimate).
+	baseline$public_methods <- vapply(baseline$public_methods, function(s) {
+		x <- strsplit(s, "|", fixed = TRUE)[[1L]]
+		x <- x[x != "compute_typed_estimate@Inference"]
+		paste(sort(unique(c(x, "get_estimate_type@Inference", "set_estimate_type@Inference"))), collapse = "|")
+	}, character(1L), USE.NAMES = FALSE)
+	baseline$private_methods <- vapply(seq_along(baseline$private_methods), function(i) {
+		x <- strsplit(baseline$private_methods[[i]], "|", fixed = TRUE)[[1L]]
+		added <- c("compute_current_typed_estimate@Inference", "compute_raw_estimate@Inference",
+			"estimate_type_vocabulary@Inference", "randomization_statistic_is_estimate@Inference")
+		if (identical(baseline$class[[i]], "InferenceAllKKWilcoxIVWC")) {
+			added <- c(added, "randomization_statistic_is_estimate@InferenceAllKKWilcoxIVWC")
+		}
+		paste(sort(unique(c(x, added))), collapse = "|")
+	}, character(1L), USE.NAMES = FALSE)
 	rownames(actual) <- rownames(baseline) <- NULL
 	expect_identical(nrow(actual), 106L)
 	expect_identical(actual$class, baseline$class)

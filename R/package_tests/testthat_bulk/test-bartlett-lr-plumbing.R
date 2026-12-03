@@ -48,21 +48,14 @@ test_that("neither lik_ratio_bartlett_approx nor lik_ratio_bartlett_exact is adv
 	)
 })
 
-test_that("Bartlett wrapper methods exist and return NA when no family math is implemented", {
+test_that("Bartlett wrapper methods exist and refuse with the classed error when no family math is implemented", {
+	# Owner ruling 2026-12-03: an unsupported Bartlett variant is an error (edi_unsupported_procedure_error, also
+	# edi_bartlett_unsupported); it used to return NA.
 	inf <- make_no_param_boot_logit_inference(seed = 102)
-
-	pval_approx <- inf$compute_lik_ratio_bartlett_approx_two_sided_pval(delta = 0)
-	ci_approx <- inf$compute_lik_ratio_bartlett_approx_confidence_interval(alpha = 0.05)
-	pval_exact <- inf$compute_lik_ratio_bartlett_exact_two_sided_pval(delta = 0)
-	ci_exact <- inf$compute_lik_ratio_bartlett_exact_confidence_interval(alpha = 0.05)
-
-	expect_true(is.na(pval_approx))
-	expect_length(ci_approx, 2)
-	expect_true(all(is.na(ci_approx)))
-
-	expect_true(is.na(pval_exact))
-	expect_length(ci_exact, 2)
-	expect_true(all(is.na(ci_exact)))
+	expect_error(inf$compute_lik_ratio_bartlett_approx_two_sided_pval(delta = 0), class = "edi_unsupported_procedure_error")
+	expect_error(inf$compute_lik_ratio_bartlett_approx_confidence_interval(alpha = 0.05), class = "edi_unsupported_procedure_error")
+	expect_error(inf$compute_lik_ratio_bartlett_exact_two_sided_pval(delta = 0), class = "edi_bartlett_unsupported")
+	expect_error(inf$compute_lik_ratio_bartlett_exact_confidence_interval(alpha = 0.05), class = "edi_bartlett_unsupported")
 })
 
 test_that("normalize_testing_type accepts bartlett_approx and bartlett_exact aliases", {

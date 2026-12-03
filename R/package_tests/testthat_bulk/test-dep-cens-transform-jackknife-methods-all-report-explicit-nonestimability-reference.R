@@ -20,47 +20,21 @@ fx <- function(seed = 2L, n = 60L) {
 
 # TODO-116: unsupported-procedure stubs signal a classed `edi_unsupported_procedure` warning, return NA, record
 # cached_values$unsupported_procedure_reason, and leave is_nonestimable() and the Wald caches untouched.
-unsup <- function(expr) { val <- NULL; expect_warning(val <- expr, class = "edi_unsupported_procedure"); val }
-unsup_reason <- function(inf) inf$.__enclos_env__$private$cached_values$unsupported_procedure_reason
 
-test_that("every jackknife method returns NA (or an all-NA CI) and records the same unsupported-procedure reason", {
+# Owner ruling 2026-12-03: the inference registry declares this procedure unsupported for the class, so it is not
+# advertised and every call raises an error of class edi_unsupported_procedure_error carrying the reason (it used
+# to warn and return NA). The fit's estimate and state are left alone.
+expect_unsupported_error <- function(expr, reason) {
+	err <- tryCatch(expr, error = function(e) e)
+	expect_s3_class(err, "edi_unsupported_procedure_error")
+	if (inherits(err, "edi_unsupported_procedure_error")) expect_identical(err$reason, reason)
+	invisible(err)
+}
+
+test_that("every jackknife method raises the registry's classed error (dep_cens_transform_jackknife_not_supported) and leaves the fit alone", {
 	inf <- fx()
-	expect_true(is.na(unsup(inf$compute_jackknife_estimate())))
-	expect_identical(unsup_reason(inf), "dep_cens_transform_jackknife_not_supported")
-	expect_false(inf$is_nonestimable("se"))
-
-	inf2 <- fx()
-	expect_true(is.na(unsup(inf2$compute_jackknife_bias_estimate())))
-	expect_identical(unsup_reason(inf2), "dep_cens_transform_jackknife_not_supported")
-
-	inf3 <- fx()
-	expect_true(is.na(unsup(inf3$compute_jackknife_std_error())))
-	expect_identical(unsup_reason(inf3), "dep_cens_transform_jackknife_not_supported")
-
-	inf4 <- fx()
-	expect_true(is.na(unsup(inf4$compute_jackknife_wald_two_sided_pval(delta = 0.3))))
-	expect_identical(unsup_reason(inf4), "dep_cens_transform_jackknife_not_supported")
-
-	inf5 <- fx()
-	ci <- unsup(inf5$compute_jackknife_wald_confidence_interval(alpha = 0.1))
-	expect_true(all(is.na(ci)))
-	expect_identical(names(ci), c("5%", "95%"))
-	expect_identical(unsup_reason(inf5), "dep_cens_transform_jackknife_not_supported")
-})
-
-test_that("the alpha argument controls the returned CI's percentage labels even though the bounds are always NA", {
-	inf <- fx()
-	ci <- unsup(inf$compute_jackknife_wald_confidence_interval(alpha = 0.2))
-	expect_identical(names(ci), c("10%", "90%"))
-	expect_true(all(is.na(ci)))
-})
-
-test_that("unlike the trivial-refusal jackknife pattern elsewhere, each call has the side effect of computing and caching the ordinary point estimate, even though the jackknife result itself is NA/non-estimable", {
-	inf <- fx()
-	p <- inf$.__enclos_env__$private
-	expect_null(p$cached_values$beta_hat_T)                            # nothing cached yet
-	out <- unsup(inf$compute_jackknife_estimate())
-	expect_true(is.na(out))
-	expect_true(is.finite(p$cached_values$beta_hat_T))                 # but the estimate_only fit ran and cached beta_hat_T
-	expect_equal(p$cached_values$beta_hat_T, inf$compute_estimate(estimate_only = TRUE))
+	est <- suppressWarnings(inf$compute_estimate())
+	expect_false(inf$supports("jackknife"))
+	for (m in c("compute_jackknife_estimate", "compute_jackknife_bias_estimate", "compute_jackknife_std_error", "compute_jackknife_wald_two_sided_pval", "compute_jackknife_wald_confidence_interval")) expect_unsupported_error(inf[[m]](), "dep_cens_transform_jackknife_not_supported")
+	expect_identical(suppressWarnings(inf$compute_estimate()), est)
 })

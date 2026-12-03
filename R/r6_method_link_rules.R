@@ -65,7 +65,19 @@ r6_same_function_code = function(a, b) {
 
 r6_body_statements = function(fn) {
 	b = body(fn)
-	if (is.call(b) && identical(b[[1L]], as.name("{"))) as.list(b)[-1L] else list(b)
+	stmts = if (is.call(b) && identical(b[[1L]], as.name("{"))) as.list(b)[-1L] else list(b)
+	# The estimate-type preamble every procedure and compute_estimate() opens with
+	# (v1.1.0-TODO-5: `edi_estimate_type_gate(...)`, and
+	# `if (edi_estimate_type_is_active(private)) return(...)`) is not what the method
+	# does, like an argument check.
+	Filter(function(s) !r6_is_estimate_type_preamble(s), stmts)
+}
+
+r6_is_estimate_type_preamble = function(s) {
+	if (!is.call(s)) return(FALSE)
+	if (identical(s[[1L]], as.name("edi_estimate_type_gate"))) return(TRUE)
+	identical(s[[1L]], as.name("if")) && length(s) == 3L && is.call(s[[2L]]) &&
+		identical(s[[2L]][[1L]], as.name("edi_estimate_type_is_active"))
 }
 
 # `e` is a call of the form `<obj>$<name>(...)`: returns <obj>, else NULL.

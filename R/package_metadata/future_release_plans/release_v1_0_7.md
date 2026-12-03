@@ -105,6 +105,11 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     fresh-object output moves.
   - Pointers: `release_v1_0_5.md → TODO-128` (2026-10-23 note);
     `../audits/further_optimizations.md` (draw reuse).
+  - 2026-12-03: on current R sources and the existing binary, 100/100 leave-one-out fits
+    were finite and warm-history vs fresh differences were zero for both formulas after
+    the four prior procedures above. Added the focused history and finite BCa acceleration
+    regression (24 expectations passed) and enabled the Bayesian jackknife cache in the
+    serial comprehensive path. The full cold/reuse harness comparison remains open.
 
 <a id="todo-2"></a>
 <!-- pre-split-id: 1.0.6/2; 2026-11-25 -->
@@ -218,11 +223,22 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-9"></a>
 <!-- pre-split-id: 1.0.6/11; 2026-11-25 -->
 
-- [ ] TODO-9 (moved 2026-11-10 from `release_v1_1_0.md → TODO-192`, owner approval of the v1.0.6 triage; originally added 2026-11-10, owner; from v1.0.5 TODO-1's closing, `finished_features/v1_0_5/reusable_bootstrap.md` TODO-6): **Realistic proportion data for `tune_EDI_for_this_machine()`.**
+- [x] TODO-9 (moved 2026-11-10 from `release_v1_1_0.md → TODO-192`, owner approval of the v1.0.6 triage; originally added 2026-11-10, owner; from v1.0.5 TODO-1's closing, `finished_features/v1_0_5/reusable_bootstrap.md` TODO-6): **Realistic proportion data for `tune_EDI_for_this_machine()`.**
   - Problem: the tuner's proportion fixture is noiseless. `inference_migration_complete_design()` (`local_machine_tuning_synthetic_fixtures.R`) sets `y = pmin(0.95, pmax(0.05, plogis(linpred)))` with no noise and no exact 0s or 1s (`edi_tuning_synthetic_experiment()` adds zero mass only for zero-inflated/hurdle count classes). Every proportion fit recovers the true coefficient 0.55 exactly, the precision parameter diverges, and jackknife summaries are degenerate (ZOIB: every warm-started fold returns 0.55, SE ~4e-9; NA at n = 50 and 1000). ZOIB's zero/one submodel is never exercised.
   - Effect on the tuner: warm vs cold timings are distorted. The 2026-11-10 ZOIB jackknife A/B (`scratch/v1_0_5_g2_outputs/zoib_jackknife_ab_2026-11-10/`) gave warm start ON 0.76 s vs OFF 10.6 s at n = 200 and 13.0 vs 248 s at n = 1000 (14-19x), likely inflated because cold fits chase a diverging precision. The correctness gate also cannot verify cells whose summary is NA. Applies to every proportion class the tuner times.
   - Fix: add real noise to the proportion response (e.g. a beta draw around `plogis(linpred)` with a fixed precision, seeded as now) and, for classes with a zero/one part (ZOIB), a small share of exact 0s and 1s, the way count classes get structural zeros. Keep the fixtures deterministic per seed. Check every other caller of `inference_migration_complete_design()` (migration goldens) before changing it, or add a separate tuning-only generator.
   - Done when: proportion fits on the tuning fixture give finite, non-degenerate jackknife summaries at n = 50, 200 and 1000; ZOIB's zero/one part is fitted; the ZOIB jackknife A/B is re-measured and recorded; affected golden tests pass or are deliberately updated.
+  - 2026-12-03: the existing interior recipe has seeded logit-scale noise. The tuner now opts the
+    ZOIB class into about 7.5% exact zeros and 7.5% exact ones, sampled after assignment; the default
+    migration recipe consumes the same draws as before. The focused tuner test passed 40 expectations.
+    At n = 50, 200, 1000 the ZOIB jackknife estimates and Wald intervals were finite, and all six
+    warm/cold intervals had positive width. A one-core, seed 20260821, two-repetition interleaved
+    check with current R sources and the existing native library gave warm/cold median seconds of
+    0.662/0.582, 0.651/1.347, and 6.269/24.146. At n = 1000 the estimates were 0.51384/0.51646.
+    These wall times include first calls and reflect the local machine load.
+    The ZOIB migration test passed all 89 expectations with both pre-change and current R
+    fixture functions in clean source-loaded sessions. The earlier failed scratch run had
+    left its forced cold policy active before running the golden.
 
 <a id="todo-10"></a>
 <!-- pre-split-id: 1.0.6/13; 2026-11-25 -->
@@ -895,6 +911,11 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   - Done when: `compute_weights_KK21stepwise_count` is gone, KK21stepwise count weights are unchanged (same seeds give
     bit-identical designs), `robust_negbinreg` still works with a deprecation warning, the registries and inventory are
     current, and NEWS records the deprecation.
+  - 2026-12-03: removed the private fallback and deprecated the exported helper without changing its
+    fit. The replacement is documented in NEWS and removal is scheduled under v1.1.0-TODO-297.
+    The three focused files passed 66 expectations; six seeded assignments and pair structures
+    were bit-identical before and after, across both count speed settings. Updated the algorithm
+    inventory and coverage note. The full generated registry refresh remains open.
 
 <a id="todo-31"></a>
 <!-- pre-split-id: 1.0.6/39; 2026-11-25 -->
@@ -928,6 +949,17 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   - Done when: either the objectives agree (close as not a bug) or they differ and the owner rules on the intended
     weighting; if a fix is ordered, add w_g to GLMMObjective/OrdinalGLMMObjective, switch the callers, and report
     replicate CI coverage plus per-replicate time vs clmm.
+  - 2026-12-03: paired ordinal-logit simulations with 20-node quadrature and one
+    normalized exponential weight per pair show different objectives. At the first
+    fitted n = 50 draw, adaptive `clmm` negative log-likelihood was 39.137, a direct
+    row-powered likelihood was 39.140, and a group-powered likelihood was 44.038 at
+    the same parameters. At n = 200 the values were 201.467, 201.420 and 211.801.
+    Across 200 draws at each size, 195 and 199 paired fits were usable; median absolute
+    changes in the treatment coefficient under group weights were 0.179 and 0.056
+    (max 2.951 and 0.229). This distinguishes weighting within the random-effect
+    integral from weighting the integrated pair likelihood.
+  - Owner decision pending: [DECISION-v1.0.7-TODO-32](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-32)
+    (weight observations inside the integral, or weight the integrated pair likelihood?).
 
 <a id="todo-33"></a>
 <!-- pre-split-id: 1.0.6/41; 2026-11-25 -->
@@ -974,6 +1006,13 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     the touched `.cpp` files (CLAUDE.md targeted-compile rule).
   - Done when: `grep -rn` finds none of the three symbols outside history, the hurdle-NB, Cox and Newcombe tests pass
     with unchanged results, and the registries, inventory and NEWS are current.
+  - 2026-12-03: removed the private Newcombe routine, wrapper, registration,
+    documentation, profiler case and dedicated assertions, plus the unused
+    `has_expected_hessian` trait. Retained the hurdle-NB expected Hessian: the
+    current separate `has_expected_hessian_method` trait reaches it as the
+    fallback when the observed Newton decrement is unusable. The exported Cox
+    helper awaits the owner decision. Native verification and generated registry
+    refresh remain open.
 
 <a id="todo-35"></a>
 <!-- pre-split-id: 1.0.6/52; 2026-11-25 -->
@@ -986,17 +1025,23 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   denominators as Inf and redraw infeasible starts. The failing test is
   `R/package_tests/testthat_bulk/test-annealing-ratio-infeasible-start-not-returned.R` (skipped, citing this TODO);
   done when the fix lands and the skip is removed.
+  - 2026-12-03: the start, swap and exact scoring paths use the same denominator guard.
+    Chains redraw infeasible starts within a bounded budget and the solver refuses
+    when every chain fails to find a feasible point. The regression is unskipped,
+    with an all-infeasible case added. Native rebuild and test execution remain open.
 
 <a id="todo-36"></a>
 <!-- pre-split-id: 1.0.6/68; 2026-11-25 -->
 
-- [ ] TODO-36 (added 2026-11-17, agent, owner request; from GitHub issue #25, the NEWS and version audit):
+- [x] TODO-36 (added 2026-11-17, agent, owner request; from GitHub issue #25, the NEWS and version audit):
   **Version numbers disagree across files.** `CITATION.cff` and `codemeta.json` say 1.0.2; `python/CITATION.cff`,
   `python/README.md` and `python/README_PYPI.md` say 1.0.5; `R/EDI/DESCRIPTION` says 1.0.4. Bring the R-side
   files to the R version. Decide whether the Python package versions independently (it has its own `py-v*` tags
   and `.postN` rule); if so, make `.github/scripts/audits/news_version.py` compare the Python files with the
   latest `py-v*` tag instead of DESCRIPTION, with a unit test. The audit's other finding (no NEWS section newer
   than 1.0.4) is fixed: `NEWS.md` now has `# EDI (development version)`.
+  - Fixed in `460bfe32`: DESCRIPTION supplies the shared base version and Python keeps its packaging-only
+    `.postN` suffix. The checkout passes `sync_version.py --check` and both version-audit unit-test files.
 
 <a id="todo-37"></a>
 <!-- pre-split-id: 1.0.6/74; 2026-11-25 -->
@@ -1068,6 +1113,11 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   Fix: compute the minimum eigenvalue of the observed information at the returned beta on that path (or remove
   the field everywhere); add a test with a non-converging fit that checks it is finite. C++ change: needs a
   targeted compile to verify and an owner rebuild.
+  - 2026-12-03: the shared R/Python core evaluates the observed information at
+    the returned coefficients only on a finite nonconverged fit and returns its
+    smallest eigenvalue. Both test suites now compare against independent
+    Breslow risk-set covariance sums. Syntax and diff checks pass; native builds
+    and regression execution remain open.
 
 <a id="todo-40"></a>
 <!-- pre-split-id: 1.0.6/89; 2026-11-25 -->
@@ -1501,7 +1551,7 @@ predictor" means zero residual variance (to a relative tolerance) in the fit of 
 <a id="todo-56"></a>
 <!-- pre-split-id: 1.0.6/198; 2026-11-25 -->
 
-- [ ] TODO-56 (added 2026-11-19, agent, owner request; found by the Rd audit, PR #65): **The published reference page
+- [x] TODO-56 (added 2026-11-19, agent, owner request; found by the Rd audit, PR #65): **The published reference page
   of `InferenceIncidKKCondLogitGLMMOneLik` shows `Warning: number of rows of result is not a multiple of vector length
   (arg 1)`.** That is R's recycling warning from `cbind`/`rbind` or a matrix fill whose pieces have different lengths,
   raised somewhere in the example's fit (KK14, n = 10, two covariates, Bernoulli(0.5) responses; the clogit plus
@@ -1510,6 +1560,9 @@ predictor" means zero residual variance (to a relative tolerance) in the fit of 
   wrong, not just noisy. Find the call (`options(warn = 2)` on the example, then `traceback()`), fix the lengths, and
   add a test that the example's data fit without warnings and match a direct `survival::clogit` + `glm` fit. Check
   the IVWC sibling, which shares the abstract class.
+  - Fixed the reservoir-only branch: a length-zero intercept column is bound when there are no discordant pairs.
+    A seeded 10-subject KK14 regression checks the fit against the reservoir-only binomial `glm`. The existing
+    mixed pair/reservoir and IVWC references pass in the same bulk test file.
 
 <a id="todo-57"></a>
 <!-- pre-split-id: 1.0.6/199; 2026-11-25 -->
@@ -1651,6 +1704,10 @@ itself still needs a look.
   - Changes KK21 count-design weights (the `count_use_speedup = FALSE` negbin path): add a NEWS bullet and rerun the
     KK21 count weight comparisons and the affected package_tests CSVs.
   - Done when: both sites fixed, the theta.ml test passes, NEWS notes the changed weights.
+  - 2026-12-03: both paths now share one theta-update helper. Corrected the sign there;
+    replaced the mirrored R iteration with comparisons to independent MASS fits using
+    an interior `theta.ml` solution. Added NEWS. Native test execution and result
+    regeneration remain open.
 
 ### Bugs found by the algorithm-audit re-review of drift issue #55, 2026-11-20
 The 2026-11-20 re-review of the 26 drifted algorithm-audit rows (`new_feature_plans/v1_0_5/algorithm_choice_audit.md`,
@@ -2316,7 +2373,7 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
 <a id="todo-107"></a>
 <!-- pre-split-id: 1.0.6/253; 2026-11-25 -->
 
-- [ ] TODO-107 (added 2026-11-19, drafted by `triage_calibration_study.R` from calibration campaign `2026-11-15-e36c7710`; owner to review): **`InferenceCountQuasiPoisson`'s `rand` fails its null size gate; small n only: passes at the largest n.** 1 failing cell(s) (0 confirmed, 1 awaiting confirmation (campaign still running when drafted)) on 1 design(s): SeqOneByOne:Atkinson; formulas ~1; failing at n = 200 (tested at n = 50, 200, 1000); effects null. Worst cell: SeqOneByOne:Atkinson, ~1, n = 200, null: size 0.075 vs level 0.05 (1000 replicates). A finite-sample procedure should hold its level at every n, so this is most likely a bug. Reproduce: `Rscript R/package_tests/calibration/run_calibration_study.R --response-type count --design 'DesignSeqOneByOneAtkinson' --n 200 --effect null --only InferenceCountQuasiPoisson --reps 1:200 --out-dir "$TMPDIR/cal_repro"`. Campaign summary: https://github.com/kapelner/EDI/blob/calibration-results/campaigns/2026-11-15-e36c7710/README.md. Any calibration_study_accepted.csv row for these cells cites this TODO. <!-- triage: count/CountQuasiPoisson/rand/size -->
+- [x] TODO-107 (added 2026-11-19, drafted by `triage_calibration_study.R` from calibration campaign `2026-11-15-e36c7710`; owner to review): **`InferenceCountQuasiPoisson`'s `rand` fails its null size gate; small n only: passes at the largest n.** 1 failing cell(s) (0 confirmed, 1 awaiting confirmation (campaign still running when drafted)) on 1 design(s): SeqOneByOne:Atkinson; formulas ~1; failing at n = 200 (tested at n = 50, 200, 1000); effects null. Worst cell: SeqOneByOne:Atkinson, ~1, n = 200, null: size 0.075 vs level 0.05 (1000 replicates). A finite-sample procedure should hold its level at every n, so this is most likely a bug. Reproduce: `Rscript R/package_tests/calibration/run_calibration_study.R --response-type count --design 'DesignSeqOneByOneAtkinson' --n 200 --effect null --only InferenceCountQuasiPoisson --reps 1:200 --out-dir "$TMPDIR/cal_repro"`. Campaign summary: https://github.com/kapelner/EDI/blob/calibration-results/campaigns/2026-11-15-e36c7710/README.md. Any calibration_study_accepted.csv row for these cells cites this TODO. <!-- triage: count/CountQuasiPoisson/rand/size -->
   - **Status 2026-11-27 (agent; not confirmed, no defect found):** the campaign's final report gives this cell `ok`.
     The rand statistic is the same as `InferenceCountPoisson` / `RobustPoisson` / `NegBin`, which show the same 0.075. On the current tree
     (`load_all(compile = FALSE)`, r = 501), SeqOneByOne:Atkinson `~1` n = 200: campaign seeds 1-400 give 0.085 [0.060,
@@ -2326,6 +2383,8 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     classes, Atkinson's mean rand null size in the campaign is 0.0475. If a later campaign flags Atkinson again, compare
     `assign_wt()` (sequential `compute_all_subject_data()` X, Bernoulli fallback on error) with `draw_ws_raw()`
     (`generate_permutations_atkinson_cpp()` on the final `private$X`): they are separate code paths. Scripts: `/tmp/claude-1000/-home-kapelner-workspace-EDI/5699b673-1928-4f23-ac8c-1c7fbb50d48e/scratchpad/` (`run_cells.R`, `diag.R`, `wcheck2.R`, `*.rds`).
+  - The final campaign class report marks the Atkinson n = 200 `~1` randomization cell `ok`, consistent with the
+    independent-seed size of 0.050 above. Closed the unconfirmed screen flag without a code or baseline change.
 
 <a id="todo-108"></a>
 <!-- pre-split-id: 1.0.6/254; 2026-11-25 -->
@@ -2942,7 +3001,7 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
 <a id="todo-144"></a>
 <!-- pre-split-id: 1.0.6/360; 2026-11-25 -->
 
-- [ ] TODO-144 (added 2026-11-21, agent, owner request; docs-scenarios run 44883784401): **Rd pages: constructor
+- [x] TODO-144 (added 2026-11-21, agent, owner request; docs-scenarios run 44883784401): **Rd pages: constructor
   arguments that `$new()` rejects, and a stale risk-ratio scale note.**
   Ids: ds-incidence-44883784401-f1, ds-incidence-44883784401-f10, ds-ordinal-44883784401-f4.
   Members pinned as `name = OtherClass$public_methods$name` spill their `@param` tags into the next method's Arguments:
@@ -2955,6 +3014,9 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
   `man/InferenceIncidLogRegr.Rd:35` was not regenerated, and LogBinomial (`:699`) / ModifiedPoisson (`:385`) don't
   point to GCompRiskRatio's ratio scale. Fix the roxygen, regenerate the Rd. Done when: a package-wide check that
   every `$new()` Arguments entry appears in its Usage passes, and all four risk-ratio pages name both scales.
+  - Verified that Arguments entries appear in Usage for all 140 documented constructors with argument lists.
+    Added cross-links and both null values to the log-binomial and modified-Poisson documentation, regenerated
+    their Rd pages from source, and verified that all four risk-ratio pages name the log-scale and ratio-scale nulls.
 
 <a id="todo-145"></a>
 <!-- pre-split-id: 1.0.6/361; 2026-11-25 -->
@@ -3043,7 +3105,7 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
 <a id="todo-149"></a>
 <!-- pre-split-id: 1.0.6/365; 2026-11-25 -->
 
-- [ ] TODO-149 (added 2026-11-21, agent, owner request; docs-scenarios run 44883784401): **Open-interval checks: a
+- [x] TODO-149 (added 2026-11-21, agent, owner request; docs-scenarios run 44883784401): **Open-interval checks: a
   false "Element 1 is not <= 1" message, and two CI overrides with no alpha check.**
   Ids: ds-ordinal-44883784401-f6, ds-ordinal-44883784401-f7, ds-proportion-44883784401-f3.
   `checkmate::assertNumeric(x, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps)` prints the bound as
@@ -3055,6 +3117,10 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
   (got 1)") used at every alpha/tau/prob site, including the two overrides (or inside
   `compute_z_or_t_ci_from_s_and_df()`). Done when: alpha 0, 1, 1.5 and tau 1 give that message on every class tried,
   and a source test bans the old pattern.
+  - Replaced the scalar probability bounds with a shared check that names the argument and reports its value.
+    Preserved the existing numerical margins and missing-value checks, added early validation to the
+    StandardModelCache, Ridit and OLS CIs, and taught the contract extractor and source audit the shared check.
+    The existing NA-argument regression file, including new open-interval cases, passes against the source tree.
 
 <a id="todo-150"></a>
 <!-- pre-split-id: 1.0.6/366; 2026-11-25 -->
@@ -3174,7 +3240,7 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
     registry, wiring, capability, Rd-link and quantile test files rerun, 0 failures. Still to do on the owner's side:
     roxygen (the six Rd pages and their small-sample tables still list the jackknife) and `drift_artifacts.sh
     regenerate` (`capability_matrix.csv/json`, `public_api_inventory.csv` still list it).
-  - Owner decision pending: [DECISION-v1.0.7-TODO-156](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-156) (confirm dropping the quantile jackknife, or keep it with a quantile-specific NA reason?).
+  - Decided 2026-12-03 (owner): keep the jackknife dropped from the six quantile classes; see [DECISION-v1.0.7-TODO-156](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-156).
 
 <a id="todo-157"></a>
 <!-- pre-split-id: 1.0.6/373; 2026-11-25 -->
@@ -3283,7 +3349,7 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
 <a id="todo-161"></a>
 <!-- pre-split-id: 1.0.6/377; 2026-11-25 -->
 
-- [ ] TODO-161 (added 2026-11-21, coordinator, owner request; found by calibration campaign 2026-11-15-e36c7710 (simulated at e36c7710), screen flags after wave 24, confirmation pending): **`InferenceSurvivalDepCensTransformRegr`: score test oversized at n = 1000.**
+- [x] TODO-161 (added 2026-11-21, coordinator, owner request; found by calibration campaign 2026-11-15-e36c7710 (simulated at e36c7710), screen flags after wave 24, confirmation pending): **`InferenceSurvivalDepCensTransformRegr`: score test oversized at n = 1000.**
   - Size: FixedGreedyDOptimal `~.` n = 1000, size 0.075 (level 0.05). Coverage: FixedOptimal@0.2 `~.` n = 50, 0.867
     (level 0.9), and FixedGreedyDOptimal `~.` n = 1000.
   - v1.1.0-TODO-183 covers score / LR at n = 50 only (small-sample); the n = 1000 cell is outside it.
@@ -3299,6 +3365,9 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
   - Lesson for confirming screen flags: `run_calibration_study.R --reps 1:R` reuses the campaign's seeds
     (`cal_study_seed(response_type, n, rep)`), so it reproduces the flagged draws instead of testing them; confirm on
     rep ranges the campaign never drew.
+  - Checked the final campaign class report: all 978 null cells pass, including the FixedGreedyDOptimal n = 1000
+    score size and coverage and the FixedOptimalBlocks prob_T = 0.2 n = 50 score coverage. No exception or code change
+    is needed for these flags.
 
 <a id="todo-162"></a>
 <!-- pre-split-id: 1.0.6/378; 2026-11-25 -->
@@ -3385,12 +3454,17 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
 <a id="todo-166"></a>
 <!-- pre-split-id: 1.0.6/383; 2026-11-25 -->
 
-- [ ] TODO-166 (added 2026-11-21, owner request; from the algorithm-audit drift report, issue #55): **Re-look at
+- [x] TODO-166 (added 2026-11-21, owner request; from the algorithm-audit drift report, issue #55): **Re-look at
   algorithm-audit row R (exact discrete nulls and enumeration), reviewed 2026-10-22.** Commit `8d8c5f78` (2026-11-20)
   changed its kernels (`R/EDI/R/inference_helpers_zhang.R`, `R/EDI/src/zhang_exact_speedups.cpp`). Follow
   `R/package_metadata/new_feature_plans/v1_0_5/algorithm_audit_runbook.md` for the row: check the change keeps the
   row's chosen algorithm and its comparator agreement, then update the row's `reviewed` date. Done when: the drift
   report lists no commits for row R.
+  - 2026-12-03: reviewed the four flagged commits. Vectorizing Zhang's minimum-likelihood calculation
+    and using its tail bound in the CI search preserve the exact component distributions and rule;
+    scalar binomial/Fisher, Zhang p-value/CI, vector bound, and exact Jonckheere–Terpstra reference
+    files passed. Updated row R's review date and confirmed that the offline drift report no
+    longer lists row R.
 
 <a id="todo-167"></a>
 <!-- pre-split-id: 1.0.6/384; 2026-11-25 -->
@@ -3644,6 +3718,12 @@ Found by the 2026-11-23 sweep of the audit reports and CI runs since 2026-11-21 
   and the kernel falls back to the reduced model anyway: fit time 12.2 -> 24.2 ms for no change in the result. Skip the
   rescue when the start is far from stationary, or cap its steps, and check that the TODO-169 NegBin rescue cases
   (smart cold start, age x 1000 / + 1e5) still succeed.
+  - 2026-12-03 source review: the non-finite-start guard and the failed-fit Newton rescue
+    are separate. ZINB and the known two-step NegBin rescues still share the latter.
+    The gradient norm scales with the design, so a global norm cutoff would risk
+    dropping the known scaled NegBin successes. A ZINB-specific budget needs
+    comparison of full and reduced fits on the Poisson fixture and finite full-fit
+    controls on an approved native build; no cutoff applied.
 
 <a id="todo-176"></a>
 <!-- pre-split-id: 1.0.6/421; 2026-11-25 -->
@@ -3743,7 +3823,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
 
 <a id="todo-181"></a>
 
-- [ ] TODO-181 (added 2026-11-26, agent; found by v1.0.7-TODO-102's first run): **Silent NA estimates, p-values and CIs
+- [x] TODO-181 (added 2026-11-26, agent; found by v1.0.7-TODO-102's first run): **Silent NA estimates, p-values and CIs
   on very small real trials (n <= 20).** `InferenceContinLin` returns NA for the estimate, the Wald CI and p-value and
   the randomization p-value, with no warning, on 11 trials of 4 to 20 subjects (`asbio::potash`, `lmPerm::Hald17.4`,
   `smbdata::calcium` / `forage` / `heights` / `lupintrial` / `potato` / `tgw` / `voltage`, `SMPracticals::shoe`,
@@ -3774,6 +3854,10 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     non-finite observed-statistic returns) gives NA without a warning for any class whose estimate is NA. Fix it
     there once, for every class; it also covers v1.0.7-TODO-183's randomization rows. Left for that change because
     the file has another session's uncommitted edits. Keep this TODO open until then.
+  - 2026-12-03: b00ad7f9 already routes both shared randomization paths through the observed-fit
+    refusal warning. Tightened the existing per-call warning regression, which passed. Re-ran
+    the 14 relevant trials (420 calls); all 44 cited baseline NAs were resolved (41 explained
+    non-estimable calls and three finite results with warnings). Refreshed only those 44 rows.
 
 <a id="todo-182"></a>
 
@@ -4229,7 +4313,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
 
 <a id="todo-191"></a>
 
-- [ ] TODO-191 (added 2026-11-26, agent; audit decision `code-duplication-d15664876`): **Cauchit can bypass the
+- [x] TODO-191 (added 2026-11-26, agent; audit decision `code-duplication-d15664876`): **Cauchit can bypass the
   ordinal warm-start policy.** The cauchit fit and likelihood null refits read cached parameters and Fisher
   information directly. Probit and proportional odds use the common policy, which suppresses Fisher warm starts
   for wide problems, among other limits. Check whether cauchit needs the direct behavior and assess both numerical
@@ -4240,6 +4324,13 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     start (with Fisher information) only now, so any measurement for this TODO must be taken after v1.0.7-TODO-124. In
     the v1.0.7-TODO-124 runs (n = 150, 6 parameters) cauchit's bootstrap needed 4-5% fewer iterations and its LR CI
     and LR bootstrap were unchanged; its null refit from a separated full-fit start converged to the cold-start optimum.
+  - 2026-12-03: moved full, randomization and likelihood-null refits to the shared
+    warm-start policy. The heavy tier retains Fisher starts through 50 parameters;
+    wider refits keep coefficients only. Full and fixed-treatment kernel probes
+    (n = 400, 7 and 54 parameters, interleaved) gave identical parameters and
+    likelihoods with and without Fisher information. Wide null medians were 10.5 ms
+    with Fisher and 5 ms without, on a busy host. The policy and Cauchit migration
+    tests passed 93 expectations.
 
 <a id="todo-192"></a>
 
@@ -4313,6 +4404,11 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Done when: the exports stop with an error on a wrong-length `params`, the new test passes, and the existing
     adjacent-category tests (`test-adjacent-category-logit-kernel-vglm-acat-reference-score-hessian-and-fixed-coefficients.R`
     and the other `*adjacent-category*` files) still pass.
+  - 2026-12-03: added length guards to 14 derivative exports (adjacent-category, four cumulative
+    links, continuation ratio, and stereotype). The KK conditional adjacent-category code has no
+    standalone score or Hessian export. Extended the existing bulk reference file with a child-R
+    regression covering empty, short and long parameters and mismatched response lengths.
+    R test syntax and diff checks pass. Native rebuild and regression execution remain open.
 
 <a id="todo-197"></a>
 
@@ -4339,7 +4435,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
 
 <a id="todo-198"></a>
 
-- [ ] TODO-198 (added 2026-11-28, agent, owner request; found probing a probit tail test for v1.0.7-TODO-60):
+- [x] TODO-198 (added 2026-11-28, agent, owner request; found probing a probit tail test for v1.0.7-TODO-60):
   **`fast_probit_regression_cpp(optimization_alg = "lbfgs")` ends at `neg_ll = NaN`, `converged = FALSE` and a wrong
   estimate when misfits sit far in the tails.**
   - Repro (under `load_all(compile = FALSE)`): `x = seq(-6, 6, length.out = 300)`, `set.seed(2)`,
@@ -4384,6 +4480,8 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     07 and standalone, both compiled with the owner's flags: L-BFGS slope 0.675935, `neg_ll` 57.69822, converged; the 21
     probit test files give 381 pass, 1 fail (the stale saturated-start test above). Nothing else in `src/` uses that
     guard-plus-fallback pattern.
+  - Verified using the owner's 2026-12-02 native build: the two-algorithm far-tail regression passed 10/10, and
+    the updated saturated-start test file passed 17/17, including the reference comparison if L-BFGS recovers.
 
 <a id="todo-199"></a>
 
@@ -4512,7 +4610,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
 
 <a id="todo-201"></a>
 
-- [ ] TODO-201 (added 2026-11-29, agent; found by the v1.0.7-TODO-184 baseline rebase): **`InferenceSurvivalDepCensTransformRegr`
+- [x] TODO-201 (added 2026-11-29, agent; found by the v1.0.7-TODO-184 baseline rebase): **`InferenceSurvivalDepCensTransformRegr`
   no longer fits `Sleuth3::ex0431`.** The 2026-11-26 baseline (installed EDI of that day) had estimate, Wald p-value,
   Wald CI and bootstrap CI `ok`; against the install of 2026-11-29 01:04 the estimate is NA with
   `model_fit_unavailable` (it warns), the bootstrap refuses (`bootstrap_original_estimate_unavailable`), and the Wald
@@ -4553,7 +4651,9 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     refused). The post-failure label loop is gone. Tests added to `test-dep-cens-transform-no-covariate-tied-censoring.R`
     (ex0431 flagged; a layout with a late treated death is not; moving that death back flags it); all 15 DepCens test
     files pass under `load_all(compile = FALSE)`.
-  - Left: refresh the two ex0431 baseline rows (after the user rebuilds EDI), then tick.
+  - Verified on the installed 2026-12-02 build: the tied-censoring regression file passes all 7 expectations and
+    the five ex0431 corpus calls return `nonestimable` with reason `dep_cens_censoring_times_fit_exactly`.
+    Refreshed those baseline rows, including the two formerly silent NA calls.
 
 <a id="todo-202"></a>
 
@@ -4608,7 +4708,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
 
 <a id="todo-204"></a>
 
-- [ ] TODO-204 (added 2026-11-29, agent; found by v1.0.7-TODO-199): **The survreg helpers reduce covariates without the
+- [x] TODO-204 (added 2026-11-29, agent; found by v1.0.7-TODO-199): **The survreg helpers reduce covariates without the
   intercept that `survreg` adds.** `robust_survreg_with_surv_object()` (`R/EDI/R/helper_robust_regression.R`, used by
   `helper_survival_fits.R` and the KK21 / KK21-stepwise designs' weights) and `fast_weibull_regression(use_rcpp = FALSE)`
   (`R/EDI/R/helper_glm_fit.R` ~L1043) call `drop_linearly_dependent_cols()` on X without an intercept column, so a
@@ -4618,6 +4718,10 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Fix: reduce with `edi_reduce_preserve_cols(X, 1L, implicit_intercept = TRUE)` where column 1 is the treatment, or
     with no required column in the generic helpers; check the KK21 design weights do not change on full-rank data.
   - Done when: a test with complementary dummies fits on the first try, and full-rank results are unchanged.
+  - 2026-12-03: both R helpers rank the covariates together with an implicit intercept.
+    A three-indicator fixture fits on the first try and agrees with a reference
+    `survreg` factor fit. Full-rank fallback and both KK21 survival weight
+    references also passed, for 56 expectations across four files.
 
 <a id="todo-205"></a>
 
@@ -4725,6 +4829,10 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Fix: also trigger regeneration on such changes (e.g. a diff touching a `*Source` list, an `InferenceExt*` list
     or a `define_inference_class()` call), keeping the hook lean.
   - Done when: a push that only adds a component method regenerates the affected Rd pages.
+  - 2026-12-03: the pre-push diff detects method signatures, method aliases and component
+    wiring changes before invoking the existing generator. Bash syntax and eight
+    focused diff cases passed, including a component-only method addition and
+    two negative controls. End-to-end regeneration during a push remains open.
 
 <a id="todo-210"></a>
 
@@ -4758,7 +4866,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
 
 <a id="todo-214"></a>
 
-- [ ] TODO-214 (added 2026-11-29, agent, owner request; found by the native C++ suite's logistic fuzz harness,
+- [x] TODO-214 (added 2026-11-29, agent, owner request; found by the native C++ suite's logistic fuzz harness,
   v1.0.7-TODO-12 target C, during the v1.0.7-TODO-207 fuzz run): **The logistic kernel reports `converged = true`
   with NaN coefficients on non-finite covariates.**
   - The bug: `fuzz_logistic_regression` found a fit that reports `converged = true` with NaN coefficients. The input
@@ -4780,6 +4888,20 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     `fuzz (logistic_regression)` job are expected to find it again.
   - Done when: a `cpp_tests/` regression case covers it, the crash input is committed to
     `cpp_tests/fuzz/corpus/logistic_regression/` and replays clean, and a 60 s fuzz run is clean.
+  - Done 2026-12-03 (agent): cause found. The fuzz input's covariates were finite (up to +-1e300); the warm start held
+    `inf`. Then eta was infinite, mu saturated at y = 1 exactly, the score was 0, and the IRLS `grad_norm < tol` test
+    passed after one iteration at the non-finite start. So it was independent of v1.0.7-TODO-207.
+    - Fix (`fast_logistic_regression_impl()`): a non-finite X or warm start returns the unavailable result (NaN
+      coefficients, mu, XtWX and score; not converged, not capped) before either optimizer runs, as v1.0.7-TODO-208
+      did for Cox. Also, the IRLS path never reports converged, or capped, with non-finite coefficients. Finite fits
+      are unchanged.
+    - Regression: the new target `cpp_tests/logistic/` (only `fast_logistic_regression.cpp`). It covers the decoded
+      fuzz input, NaN/+-Inf covariates and warm starts under irls, newton_raphson and lbfgs, with and without
+      estimate_only, plus a finite control. Against the unfixed kernel, 2 of its 3 cases fail (83 assertions).
+    - The crash input is committed as `corpus/logistic_regression/crash-infinite-warm-start-converged` and replays
+      clean. A 60 s fuzz run was clean (123k runs). All 22 CTest cases pass with gcc and under ASan/UBSan.
+    - Needs the owner's rebuild to reach the installed package and the wheel. Not checked: the probit and other
+      kernels with their own Newton/IRLS loops.
 
 <a id="todo-215"></a>
 
@@ -4849,7 +4971,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
 
 <a id="todo-216"></a>
 
-- [ ] TODO-216 (added 2026-12-01, agent; found by the v1.0.7-TODO-10 triage of v1.1.0-TODO-159): **`InferenceOrdinalCloglogRegr`:
+- [x] TODO-216 (added 2026-12-01, agent; found by the v1.0.7-TODO-10 triage of v1.1.0-TODO-159): **`InferenceOrdinalCloglogRegr`:
   the parametric-bootstrap estimate and CI were negated, and `compute_param_bootstrap_pval(delta)` tested `-delta`.**
   - Cause: `extract_param_bootstrap_estimate_coef()` (`R/EDI/R/inference_ext_param_bootstrap_estimate.R`) reads the
     treatment entry of the kernel's `params`. The cloglog kernel stores slopes with the opposite sign to
@@ -4893,6 +5015,8 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     covers them).
   - Cloglog verified 2026-12-01 on the user's build installed 06:28 EST (after f86ebbe7, which reworked the override
     into `edi_extract_param_bootstrap_coef()`): `test-cloglog-parametric-bootstrap-native-sign.R` passes 14/14.
+  - Both regression files pass on the user's 2026-12-02 build: cloglog 14/14 and dependent censoring 8/8
+    with the latter file's non-CRAN tests enabled.
 
 <a id="todo-217"></a>
 
@@ -5346,3 +5470,118 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Not applied during the v1.0.5 release cut: main is frozen, and fixing it would mean another re-freeze. Waves 2+ of
     that regeneration run with the bug; their final tables are still correct.
 
+<a id="todo-226"></a>
+
+- [ ] TODO-226 (added 2026-12-03, agent, owner request): **Randomization CIs under `DesignSeqOneByOneKK21` (and
+  `KK21stepwise`) are approximate: the pairs depend on y, so at delta != 0 they depend on the assignment.**
+  - KK21's covariate weights regress y on each covariate, and KK21stepwise's also on w. Under the sharp null
+    H0: tau = delta with delta != 0, y(0) = y - delta * w, but the design matched on y = y(0) + delta * w, so the realized
+    pairs depend on w. The randomization test conditions on the realized pairs (KK14's paired redraw), which is exact
+    only when the pairs do not depend on w. So the test is exact for KK21 at delta = 0 (the comment at
+    `design_seq_one_by_one_KK21.R:401` is right there) and approximate at delta != 0, and a CI covers the true tau
+    exactly only if that test is exact. Bisection and the closed-form shortcut are affected alike. KK14's matching
+    ignores y, so it is exact. DECISION-v1.0.5-TODO-53 accepted the approximation for KK21stepwise at the null only.
+  - Checked 2026-12-02: same X and seed, different y gives different pairs under KK21 and KK21stepwise, identical under
+    KK14.
+  - Coverage, installed EDI 1.0.5, `InferenceContinKKOLSOneLik` randomization CI (alpha 0.05, r = 199), y =
+    2 x1 + x2 + tau w + N(0, 1) with 2 noise covariates, 400 replicates per cell (Clopper-Pearson half-width about
+    0.02): no cell undercovers. Coverage by n and tau:
+
+    | Design | n = 40, tau = 0 / 1 / 3 / 10 | n = 100, tau = 0 / 1 / 3 / 10 |
+    |---|---|---|
+    | KK14 (exact) | 0.973 / 0.973 / 0.973 / 0.975 | 0.983 / 0.985 / 0.985 / 0.978 |
+    | KK21 | 0.955 / 0.963 / 0.970 / 0.968 | 0.975 / 0.958 / 0.968 / 0.978 |
+    | KK21stepwise | 0.955 / 0.955 / 0.960 / 0.963 | 0.978 / 0.978 / 0.975 / 0.975 |
+
+    KK14's over-coverage is the known inclusive-tail conservatism at r = 199. KK21 shows no trend with tau, including
+    tau = 10 (about 4 SD of y). Script: `kk_rand_ci_coverage.R` (agent scratchpad, not committed).
+  - Decided 2026-12-03 (owner): (b), exact per-delta replay as an opt-in; see [DECISION-v1.0.7-TODO-226](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-226).
+  - Implemented 2026-12-03 (agent, uncommitted; `load_all(compile = FALSE)`):
+    - `DesignSeqOneByOneKK21` gains `condition_on_ws_for_rand_tests` (default `TRUE`); KK21stepwise now hands its own
+      flag to KK21. The replay moved from KK21stepwise to KK21 as `replay_sequential_draws(r, draw_seeds,
+      response_for_w)`: draw j runs under `set.seed(draw_seeds[j])` (the caller's RNG stream is restored), and
+      `response_for_w(w)` gives the earlier subjects' responses under the null and the replay's own assignments.
+      The draws carry attrs `"m_mat"` and `"draw_seeds"`.
+    - Inference (`inference_all_abstract_rand.R`): `generate_permutations()` keeps `draw_seeds`;
+      `permutations_for_delta()`, called in `approximate_randomization_distribution_beta_hat_T()` after the shift
+      setup, replays the same seeds on `y_delta + delta * w` (via `shift_randomization_responses()`, so log / logit
+      transforms follow) for every delta != 0 and caches by delta on the design. `rand_draws_depend_on_delta()`
+      turns off the affine shortcut (`supports_additive_delta_shift()`) and the deferred MC draw generation (also in
+      `inference_mixin_kk_gee_shared.R`); seeds stay aligned when draws are trimmed, subset or an enumeration copy is
+      dropped. A nonzero delta under interval / left censoring stops with a message in this mode.
+    - Cost: one replay of the design per draw per delta. In R, about 1-1.3 ms per assignment (KK21, n = 60, r = 99:
+      about 3 s per delta, about 70 s per CI of about 20 deltas), almost all interpreter overhead in `assign_wt()`
+      (`quantile()` alone 30%; the C++ kernels under 10%).
+    - C++ engine (2026-12-03, owner request): new `src/kk21_replay.cpp`, `kk21_replay_draws_cpp()`, runs the draws;
+      `replay_step_plan()` (R) precomputes once per position what does not depend on the draw (branch; scaled
+      matrices from `compute_all_subject_data()`; KK14's `solve(var(X_prev))` and F cutoff), so the per-draw work is
+      the null responses, the existing weight kernels (called directly), the package's distance kernels, the
+      bootstrap threshold and `R::rbinom()`, in R's RNG order. The threshold is the type-7 quantile found by Hoare's
+      (1961) FIND (quickselect, expected O(B), deterministic middle pivot so no RNG is consumed), with R's exact
+      interpolation expression. `replay_sequential_draws_r()` stays as the R reference (option
+      `EDI.kk21_replay_engine = "r"`). Bit-identical draws and pairs to the R reference: 1,584 draws (KK21 and
+      KK21stepwise, n = 60 / 100, 4 datasets, under a delta null) plus 18 configurations (continuous, incidence,
+      count, proportion, survival; null responses; the KK14 burn-in branch with p = 10; negbin and beta kernels
+      without speedups). A first version differed in 1 of 4 checks from last-bit arithmetic; fixed by summing the
+      weights in long double as R's `sum()` does, calling the package's distance kernel instead of a copy, and
+      keeping each product rounded (no fused multiply-add) in the quantile and proportion transforms. Speed at
+      r = 99: 20-37x faster, about 30-50 us per assignment (vs about 1,000-1,300 us), most of it the weight fits.
+      Verified by compiling only the new file (`Rcpp::sourceCpp`, linked against the existing `EDI.so`) under
+      `load_all(compile = FALSE)`; the package needs a rebuild before the default engine works from source.
+    - Also fixed in the R replay: it started each draw with an all-NA `m`, so KK14's match id `max(m) + 1` was NA on the
+      burn-in branch (reached when matching starts before 2 (p + 2) responses exist, e.g. many covariates). It now
+      starts empty, as a live trial does.
+    - Docs: KK21 class Details ("Randomization draws") and argument; KK21stepwise `FALSE` bullet. NEWS: New features
+      (KK21 argument), Changes that alter results (KK21stepwise `FALSE` at delta != 0).
+    - Tests: `test-kk21-stepwise-replay-randomization-uses-replay-pairs.R` (7 tests: pairs and seeds per draw; the
+      default draws keep the shortcut; replays reproducible from seeds and RNG-neutral; draws at delta = 1 equal the
+      direct replay on the null responses; both worker paths agree; C++ engine identical to the R reference, also on
+      the KK14 branch and for incidence / count / survival); permutation, replay and reused-worker files pass.
+    - Exact-replay coverage study: running (see below once done).
+
+<a id="todo-227"></a>
+
+- [x] TODO-227 (added 2026-12-03, agent; found by the new `poisson_regression` fuzz harness of the native C++ suite,
+  v1.0.7-TODO-12 target C, written to check whether v1.0.7-TODO-214's gap is in other kernels): **The Poisson kernel
+  reports `converged = true` with an infinite coefficient when the warm start is infinite and every weight is 0.**
+  - Input: n = 1, p = 1, X = 1, y = 0, weight 0, warm start `inf`, `newton_raphson`, smart cold start off. Result:
+    `b = inf`, `converged = true`, `num_iter = 0`, gradient norm 0. Crash input, base64: `M3kxiQcAAE9MRFBXRAA=`
+    (replay: `cpp_tests/README.md`, Fuzzing).
+  - Cause: with every weight 0, the objective and its gradient are 0 everywhere, even at `inf`. The
+    `newton_raphson` path calls the shared `optimize_fixed_likelihood()` (`R/EDI/src/_helper_functions_core.h`),
+    which sees a zero gradient at the start and reports converged at iteration 0. v1.0.7-TODO-207's start check tests
+    the value and gradient (finite here), not the parameters. So the gap is in the shared optimizers, not only in
+    this kernel: any kernel that hands them a non-finite warm start with a flat objective can hit it.
+  - The other two new checks: `probit_regression` fuzzed clean for 60 s (122k runs). Poisson's own IRLS path was not
+    seen failing.
+  - Reachability: an all-zero weight vector plus an infinite warm start. Not checked whether the R front ends or the
+    Python binding allow either.
+  - Fix (proposed):
+    - In the shared optimizers (`optimize_likelihood_newton()`, `optimize_likelihood_lbfgs()` and the wrappers),
+      never report `converged` unless the returned parameters are finite, and fail at once on a non-finite start.
+      That covers every kernel built on them.
+    - Optionally also give `fast_poisson_internal()` the input guard of v1.0.7-TODO-214 (non-finite X or warm start
+      returns the unavailable result).
+    - The header is included by most kernels, so this needs the owner's rebuild (G1).
+  - Until fixed, the `sanitize` job of `.github/workflows/cpp-tests.yml` and the nightly `fuzz (poisson_regression)`
+    job are expected to find it again. The crash input is not in the committed corpus yet, so the replay passes.
+  - Done when: a `cpp_tests/` regression case covers it (in `cpp_tests/optimizer/` for the shared rule), the crash
+    input is committed to `cpp_tests/fuzz/corpus/poisson_regression/` and replays clean, and a 60 s fuzz run of every
+    harness is clean.
+  - Done 2026-12-03 (agent, owner request):
+    - Shared optimizers (`R/EDI/src/_helper_functions_core.h`): `optimize_likelihood_lbfgs()` and
+      `optimize_likelihood_newton()` fail at once on a non-finite start point, before any evaluation (not converged,
+      not capped, `niter = 0`, value NaN). The Newton body moved unchanged to `optimize_likelihood_newton_impl()`;
+      the wrapper also never reports converged or capped when the run ends at a non-finite point (a step that
+      overflowed). Every wrapper and kernel built on them inherits this. Finite runs are unchanged.
+    - Poisson kernel: the same input also failed through Poisson's own IRLS loop (`irls`), which calls none of the
+      shared optimizers (second crash input, base64 `M3kxiQcAM3kxdBsbRAA=`). So `fast_poisson_internal()` got the
+      v1.0.7-TODO-214 input guard (non-finite X or warm start returns the unavailable result), and its IRLS path never
+      reports converged or capped with non-finite coefficients.
+    - Regression: two cases in `cpp_tests/optimizer/`. A non-finite start on a flat objective under Newton, L-BFGS,
+      Newton-then-L-BFGS, `optimize_likelihood` (both algorithms) and the fixed-parameter wrapper; and a Newton step
+      that overflows to +Inf (checked on the pre-fix header: it reported converged with x = inf). Both crash inputs are
+      committed to `corpus/poisson_regression/` and replay clean.
+    - Results: all 24 CTest cases pass with gcc and under ASan/UBSan. 60 s fuzz runs of all four harnesses were clean
+      (coxph 80k, logistic 120k, probit 162k, poisson 119k runs).
+    - Needs the owner's rebuild (G1): the header is included by most kernels.

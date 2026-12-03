@@ -88,6 +88,7 @@ InferenceIncidCMH = define_inference_class(
 		#'   \code{alpha}. The default is 0.05.
 		#' @return A length-2 numeric vector \code{c(lower, upper)} on the risk-difference scale.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			self$compute_estimate()
 			private$get_standard_error()
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
@@ -99,6 +100,7 @@ InferenceIncidCMH = define_inference_class(
 		#'   any treatment effect at all.
 		#' @return Numeric scalar p-value in \eqn{[0, 1]}.
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			self$compute_estimate()
 			private$get_standard_error()
 			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
@@ -117,7 +119,9 @@ InferenceIncidCMH = define_inference_class(
 		#'   drawn from the design to estimate the standard error. Default \code{5000L}.
 		#' @param verbose Logical. Whether to print progress messages.
 		#' @return A new \code{InferenceIncidCMH} object.
-		initialize = function(des_obj, model_formula = NULL, se_est_num_vectors = 5000L, verbose = FALSE){
+		initialize = function(des_obj, model_formula = NULL, se_est_num_vectors = 5000L, verbose = FALSE, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			stop_if_design_incompatible(private$design_compatibility_reason, des_obj, list(
 				cmh_requires_equal_block_sizes = "InferenceIncidCMH requires equal block sizes for blocking designs.",
 				cmh_requires_randomization_draw = paste0(
@@ -130,7 +134,7 @@ InferenceIncidCMH = define_inference_class(
 				assertResponseType(des_obj$get_response_type(), "incidence")
 				assertCount(se_est_num_vectors, positive = TRUE)
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, estimate_type = estimate_type)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}

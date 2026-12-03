@@ -216,13 +216,15 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		#' @param verbose Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, optimization_alg = "lbfgs", verbose = FALSE, smart_cold_start_default = NULL) {
+		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, optimization_alg = "lbfgs", verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw") {
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "survival")
 				assertFlag(use_rcpp)
 			}
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			private$use_rcpp = use_rcpp
 			if (isTRUE(des_obj$is_a_kk_matching_capable())) {
 				warning("InferenceSurvivalStratCoxPHRegr stratifies on low-cardinality covariates and ignores the matched pairs of this design; ",
@@ -237,6 +239,7 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		#'   \code{"wald"} and a finite standard error is available, otherwise from the configured
 		#'   likelihood-based test. The bounds are \code{NA} when the interval cannot be computed.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (private$testing_type == "wald") {
 				private$shared(estimate_only = FALSE)
 				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
@@ -244,7 +247,7 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 				}
 			}
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			edi_likelihood_asymp_ci(private, alpha, private$compute_wald_confidence_interval_impl(alpha), unsupported = NULL)
 		},
@@ -255,6 +258,7 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		#'   \code{"wald"} and a finite standard error is available and from the configured
 		#'   likelihood-based test otherwise; \code{NA_real_} when it cannot be computed.
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (private$testing_type == "wald") {
 				private$shared(estimate_only = FALSE)
 				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
@@ -307,6 +311,7 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		#' @return Does not return: always raises an error, because randomization confidence intervals
 		#'   are not supported for the stratified Cox model.
 		compute_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL){
+			edi_estimate_type_gate(self, private, "other", "compute_rand_confidence_interval")
 			stop("Randomization confidence intervals are not supported for stratified Cox PH models because the estimator units (Log-Hazard Ratio) are inconsistent with the randomization test's required transformed scale (Log-Time Ratio / AFT effect).")
 		}
 	),

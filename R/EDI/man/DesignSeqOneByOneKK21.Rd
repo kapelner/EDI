@@ -87,6 +87,31 @@ weight-estimation regressions reliably (fewer than \code{2 * (ncol(X) + 2)}
 non-missing responses — two observations per regression parameter, at minimum
 \code{ncol(X) + 2}), \code{assign_wt()} falls back to the inherited (unweighted) KK14
 assignment rule entirely, via \code{super$assign_wt()}.
+
+\strong{Randomization draws.} The weights are fitted to the responses, so the pairs
+depend on them. Randomization tests and intervals use \code{condition_on_ws_for_rand_tests}:
+\itemize{
+  \item \code{TRUE} (default): each draw keeps the realized pairs, flipping each pair's
+    assignments with probability 1/2 and redrawing the reservoir, as in
+    \code{\link[EDI:DesignSeqOneByOneKK14]{DesignSeqOneByOneKK14}}. The test of no effect is
+    exact: with the responses fixed, the marginal weights and so the pairs do not depend on
+    the assignment. A test of a nonzero shift \code{delta}, and so a confidence interval, is
+    approximate: the design matched on responses that include the treatment effect, so under
+    that null the pairs depend on the assignment. In simulation (continuous response,
+    \eqn{n = 40} and \eqn{100}, effects up to 4 SD of the response, \eqn{r = 199}, 400
+    trials per setting) the default randomization intervals covered at 0.955-0.978 for a
+    nominal 0.95.
+  \item \code{FALSE}: exact. Every draw replays the whole sequential design from subject 1,
+    showing each subject only the responses of earlier subjects, and those responses are the
+    ones implied by the null being tested and by the draw's own assignments (the observed
+    responses with \code{delta} removed, plus \code{delta} for treated subjects). Each draw
+    then uses the pairs its replay formed. Draws are regenerated for every \code{delta}
+    (draw \eqn{j} uses the same seed at every \code{delta}), so a confidence interval costs
+    one full design replay per draw for each \code{delta} the interval search evaluates, and
+    the closed-form interval shortcut of some inference classes is not used. Not available
+    for a nonzero \code{delta} under interval or left censoring. A replay assumes each
+    earlier subject's response was known when the next subject arrived.
+}
 }
 \examples{
 set.seed(1)
@@ -255,6 +280,7 @@ Kapelner and Krieger (2021).
   seed = NULL,
   sequential_imputation = c("incremental", "full"),
   imputation_refit_proportion = 0.25,
+  condition_on_ws_for_rand_tests = TRUE,
   ...
 )}
     \if{html}{\out{</div>}}
@@ -334,6 +360,17 @@ subjects keep their imputed values between refits. \code{"full"} re-imputes all 
 rows at every arrival: exact but slow (about one random-forest imputation per arrival).}
       \item{\code{imputation_refit_proportion}}{With \code{"incremental"}, refit the imputation forests once
 \code{t} has grown by this proportion since the last fit (default \code{0.25}). A number > 0.}
+      \item{\code{condition_on_ws_for_rand_tests}}{Should randomization draws (used by
+randomization tests and randomization confidence intervals) condition on the
+realized reservoir/matched-pair structure, as in KK14? If \code{TRUE} (default),
+each draw flips each matched pair and redraws the reservoir. That is exact for the
+test of no effect, but approximate when testing a nonzero effect \code{delta} (and
+so for confidence intervals): the weights, and so the pairs, were fitted to responses
+that include the treatment effect, so they depend on the assignment. If
+\code{FALSE}, each draw replays the entire sequential design on that draw's own
+responses under the null being tested, so every test and interval is exact, at the
+cost of one full design replay per draw and per \code{delta}. See the class
+documentation.}
       \item{\code{...}}{Extra arguments passed to the \code{DesignSeqOneByOneKK14} superclass.}
     }
     \if{html}{\out{</div>}}

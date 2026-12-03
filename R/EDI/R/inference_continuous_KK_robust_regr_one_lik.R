@@ -35,7 +35,9 @@ ContinKKRobustRegrOneLikSource = list(
 		#'   robust-regression kernel. Set \code{FALSE} to fall back to \pkg{MASS}.
 		#' @param verbose  		Whether to print progress messages.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, method = "MM", maxit = NULL, acc = NULL, start_with_ols = TRUE, use_rcpp = TRUE, verbose = FALSE){
+		initialize = function(des_obj, model_formula = NULL, method = "MM", maxit = NULL, acc = NULL, start_with_ols = TRUE, use_rcpp = TRUE, verbose = FALSE, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "continuous")
 				assertChoice(method, c("M", "MM"))
@@ -50,7 +52,7 @@ ContinKKRobustRegrOneLikSource = list(
 					stop(class(self)[1], " requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14 or subclass).")
 				}
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, estimate_type = estimate_type)
 			# Lesson 1 (see KKNewcombeRiskDiffIVWCSource): post-migration
 			# super$initialize() resolves to the root Inference, not
 			# InferenceKKPassThroughCompoundNoParamBootstrap, so the KK
@@ -76,6 +78,8 @@ ContinKKRobustRegrOneLikSource = list(
 		#'   retaining the \code{method} argument passed at construction time.
 		#' @return Numeric scalar treatment-effect estimate on the outcome's natural scale.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			kk_stacked_linear_estimate(private, estimate_only)
 		},
 		#' @description Recomputes the combined robust-regression treatment estimate under
@@ -107,8 +111,9 @@ ContinKKRobustRegrOneLikSource = list(
 		#' @return A length-2 numeric vector \code{c(lower, upper)}, or \code{NA} bounds if
 		#'   nonestimable.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			private$fit_combined()
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
@@ -122,6 +127,7 @@ ContinKKRobustRegrOneLikSource = list(
 		#'   any treatment effect at all.
 		#' @return Numeric scalar p-value in \eqn{[0, 1]}, or \code{NA_real_} if nonestimable.
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}
@@ -137,8 +143,9 @@ ContinKKRobustRegrOneLikSource = list(
 		#' @return A length-2 numeric vector \code{c(lower, upper)}, or \code{NA} bounds if
 		#'   nonestimable.
 		compute_wald_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			private$fit_combined()
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
@@ -151,6 +158,7 @@ ContinKKRobustRegrOneLikSource = list(
 		#'   any treatment effect at all.
 		#' @return Numeric scalar p-value in \eqn{[0, 1]}, or \code{NA_real_} if nonestimable.
 		compute_wald_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}

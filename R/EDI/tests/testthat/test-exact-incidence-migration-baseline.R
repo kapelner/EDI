@@ -36,7 +36,6 @@ exact_incidence_baseline_public_methods = c(
 	"compute_subsampling_confidence_interval",
 	"compute_subsampling_sensitivity",
 	"compute_subsampling_two_sided_pval",
-	"compute_typed_estimate",
 	"duplicate",
 	"get_analysis_data",
 	"get_covariates",
@@ -44,6 +43,8 @@ exact_incidence_baseline_public_methods = c(
 	# 2026-11-19 (v1.0.6-TODO-149 item (4)): root set_estimand() / get_estimand() /
 	# get_supported_estimands() on Inference (classed edi_estimand_not_supported error).
 	"get_estimand",
+	# 2026-12-03 (DECISION-v1.1.0-TODO-5a (a'), v1.1.0-TODO-5): root estimate-type switch.
+	"get_estimate_type",
 	"get_model_formula",
 	"get_nonestimable_reason",
 	"get_nonestimable_stage",
@@ -73,6 +74,7 @@ exact_incidence_baseline_public_methods = c(
 	"select_optimal_b_subsampling",
 	"select_optimal_m_out_of_n_bootstrap",
 	"set_estimand",
+	"set_estimate_type",
 	"set_optimization_alg",
 	"set_seed",
 	"supports",
@@ -116,7 +118,6 @@ exact_binomial_migrated_public_methods = c(
 	"compute_estimate_with_bootstrap_weights",
 	"compute_exact_confidence_interval",
 	"compute_exact_two_sided_pval_for_treatment_effect",
-	"compute_typed_estimate",
 	"duplicate",
 	"get_analysis_data",
 	"get_covariates",
@@ -124,6 +125,8 @@ exact_binomial_migrated_public_methods = c(
 	# 2026-11-19 (v1.0.6-TODO-149 item (4)): root set_estimand() / get_estimand() /
 	# get_supported_estimands() on Inference (classed edi_estimand_not_supported error).
 	"get_estimand",
+	# 2026-12-03 (DECISION-v1.1.0-TODO-5a (a'), v1.1.0-TODO-5): root estimate-type switch.
+	"get_estimate_type",
 	"get_model_formula",
 	"get_nonestimable_reason",
 	"get_nonestimable_stage",
@@ -138,6 +141,7 @@ exact_binomial_migrated_public_methods = c(
 	"initialize",
 	"is_nonestimable",
 	"set_estimand",
+	"set_estimate_type",
 	"set_optimization_alg",
 	"set_seed",
 	"supports"

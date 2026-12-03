@@ -938,14 +938,13 @@ REUSE_RESAMPLING_DRAWS = !SAFE_CALL_FORK &&
 # 2026-10-22): the serial reused worker is now keyed by the active resampling
 # operation, so a jackknife no longer inherits a bootstrap worker's warm/cold
 # start, and log-binomial refits drop warm starts already on the exp(Xb) < 1
-# boundary; a cached jackknife now equals a fresh one. bayes_jack_distr_cache
-# stays out: checked 2026-10-23, the Bayesian jackknife still depends on call
-# history (InferenceIncidLogBinomial with covariates, up to 3.4e-7; see
-# release_v1_1_0.md TODO-74).
+# boundary; a cached jackknife now equals a fresh one. The Bayesian cache
+# follows the same rule after the current kernels reproduced the Bayesian
+# jackknife with and without prior calls (v1.0.7-TODO-1).
 REUSED_RESAMPLING_CACHES = c(
 	"boot_distr_cache", "boot_stats_cache", "bayes_boot_distr_cache", "bayes_boot_stats_cache",
 	"m_out_of_n_boot_distr_cache", "subsampling_distr_cache", "rand_boot_distr_cache",
-	"jack_distr_cache"
+	"jack_distr_cache", "bayes_jack_distr_cache"
 )
 HEARTBEAT_LOG_FILE = Sys.getenv(
 	"COMPREHENSIVE_HEARTBEAT_LOG",

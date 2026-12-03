@@ -174,8 +174,10 @@ InferenceCountHurdlePoisson = define_inference_class(
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @param optimization_alg Optimization algorithm. Default is dispatched via policy.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, model_formula_hurdle = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL){
-			super$initialize(des_obj, model_formula = model_formula, model_formula_zero = model_formula_hurdle, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default, optimization_alg = optimization_alg)
+		initialize = function(des_obj, model_formula = NULL, model_formula_hurdle = NULL, use_rcpp = TRUE, verbose = FALSE, smart_cold_start_default = NULL, optimization_alg = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+			super$initialize(des_obj, model_formula = model_formula, model_formula_zero = model_formula_hurdle, use_rcpp = use_rcpp, verbose = verbose, smart_cold_start_default = smart_cold_start_default, optimization_alg = optimization_alg, estimate_type = estimate_type)
 		},
 		#' @description Fits the hurdle Poisson model. Under the default
 		#'   \code{estimand = "conditional"}, returns \eqn{\hat\beta_T}, the
@@ -192,6 +194,8 @@ InferenceCountHurdlePoisson = define_inference_class(
 		#'   resampling paths.
 		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			za_poisson_estimand_estimate(self, private, estimate_only)
 		},
 		#' @description Asymptotic confidence interval. Under the conditional
@@ -209,6 +213,7 @@ InferenceCountHurdlePoisson = define_inference_class(
 		#' @param alpha The significance level (default 0.05).
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			za_poisson_estimand_ci(self, private, alpha)
 		},
 		#' @description Asymptotic two-sided p-value, dispatched exactly as
@@ -218,6 +223,7 @@ InferenceCountHurdlePoisson = define_inference_class(
 		#'   (default 0).
 		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			za_poisson_estimand_pval(self, private, delta)
 		}
 	),
@@ -388,13 +394,15 @@ InferenceCountHurdleNegBin = define_inference_class(
 		#' @param verbose A flag indicating whether messages should be displayed.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, model_formula_hurdle = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL, model_formula_hurdle = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "count")
 				assertFormula(model_formula_hurdle, null.ok = TRUE)
 			}
 			edi_refuse_formula_offset(model_formula_hurdle, context = "model_formula_hurdle")
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			if (is.null(model_formula_hurdle)) {
 				model_formula_hurdle = private$model_formula
 			}
@@ -414,8 +422,9 @@ InferenceCountHurdleNegBin = define_inference_class(
 		#' @param alpha The significance level (default 0.05).
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) {
 				return(private$count_likelihood_missing_ci(alpha))
@@ -435,6 +444,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 		#' @param delta The null treatment effect (default 0).
 		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}
@@ -554,63 +564,53 @@ InferenceCountHurdleNegBin = define_inference_class(
 			private$cached_values$beta_hat_T
 		},
 		#' @description Hurdle negative-binomial delete-one refits are unstable for
-		#'   jackknife inference; report explicit non-estimability.
+		#'   jackknife inference, so this class does not support it.
 		#' @param unit Deletion unit. Default \code{"auto"}.
-		#' @return Always \code{NA_real_}: the hurdle negative-binomial class does not support the
-		#'   jackknife estimate because delete-one refits are unstable. Calling it signals a warning of class
-		#'   \code{edi_unsupported_procedure}.
+		#' @return Does not return: this class never supports the jackknife (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_jackknife_estimate = function(unit = "auto"){
-			private$signal_unsupported_procedure("hurdle_negbin_jackknife_not_supported")
-			NA_real_
+			edi_stop_unsupported_procedure(self, "jackknife")
 		},
 		#' @description Report that the jackknife bias estimate is unavailable for
 		#'   hurdle negative-binomial fits because delete-one refits are unstable; see
 		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
 		#'   jackknife contract.
 		#' @param unit Deletion unit. Default \code{"auto"}.
-		#' @return Always \code{NA_real_}: the hurdle negative-binomial class does not support the
-		#'   jackknife bias estimate because delete-one refits are unstable. Calling it signals a warning of class
-		#'   \code{edi_unsupported_procedure}.
+		#' @return Does not return: this class never supports the jackknife (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_jackknife_bias_estimate = function(unit = "auto"){
-			private$signal_unsupported_procedure("hurdle_negbin_jackknife_not_supported")
-			NA_real_
+			edi_stop_unsupported_procedure(self, "jackknife")
 		},
 		#' @description Report that the jackknife standard error is unavailable for
 		#'   hurdle negative-binomial fits because delete-one refits are unstable; see
 		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}} for the shared
 		#'   jackknife contract.
 		#' @param unit Deletion unit. Default \code{"auto"}.
-		#' @return Always \code{NA_real_}: the hurdle negative-binomial class does not support the
-		#'   jackknife standard error because delete-one refits are unstable. Calling it signals a warning of class
-		#'   \code{edi_unsupported_procedure}.
+		#' @return Does not return: this class never supports the jackknife (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_jackknife_std_error = function(unit = "auto"){
-			private$signal_unsupported_procedure("hurdle_negbin_jackknife_not_supported")
-			NA_real_
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_std_error")
+			edi_stop_unsupported_procedure(self, "jackknife")
 		},
 		#' @description Reports that jackknife-Wald p-values are unavailable here; see
 		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
 		#' @param delta Null treatment-effect value. Default 0.
 		#' @param unit Deletion unit. Default \code{"auto"}.
-		#' @return Always \code{NA_real_}: the hurdle negative-binomial class does not support the
-		#'   jackknife Wald p-value because delete-one refits are unstable. Calling it signals a warning of class
-		#'   \code{edi_unsupported_procedure}.
+		#' @return Does not return: this class never supports the jackknife (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_jackknife_wald_two_sided_pval = function(delta = 0, unit = "auto"){
-			private$signal_unsupported_procedure("hurdle_negbin_jackknife_not_supported")
-			NA_real_
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_two_sided_pval")
+			edi_stop_unsupported_procedure(self, "jackknife")
 		},
 		#' @description Reports that jackknife-Wald intervals are unavailable here; see
 		#'   \code{\link[EDI:InferenceJackknife]{InferenceJackknife}}.
 		#' @param alpha Significance level. Default 0.05.
 		#' @param unit Deletion unit. Default \code{"auto"}.
-		#' @return Always a named numeric vector of length 2 with both bounds \code{NA_real_} (names are the
-		#'   percentiles, e.g. \code{"2.5\%"} and \code{"97.5\%"}): the hurdle negative-binomial class does not
-		#'   support the jackknife-Wald interval. Calling it signals a warning of class
-		#'   \code{edi_unsupported_procedure}.
+		#' @return Does not return: this class never supports the jackknife (declared in the
+		#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
-			private$signal_unsupported_procedure("hurdle_negbin_jackknife_not_supported")
-			ci = edi_na_ci(alpha)
-			names(ci) = edi_ci_names(alpha)
-			ci
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_confidence_interval")
+			edi_stop_unsupported_procedure(self, "jackknife")
 		}
 	),
 	private = list(

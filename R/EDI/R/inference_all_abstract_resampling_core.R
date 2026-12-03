@@ -37,14 +37,15 @@ InferenceResamplingCore = R6::R6Class("InferenceResamplingCore",
 			resampling_distribution_cache_get(
 				private$cached_values,
 				operation,
-				cache_key
+				# DECISION-v1.1.0-TODO-5a (a'): the key carries a non-raw estimate type.
+				edi_estimate_type_cache_key(private, cache_key)
 			)
 		},
 		set_cached_resampling_distribution = function(operation, cache_key, value){
 			private$cached_values = resampling_distribution_cache_set(
 				private$cached_values,
 				operation,
-				cache_key,
+				edi_estimate_type_cache_key(private, cache_key),
 				value
 			)
 			invisible(value)

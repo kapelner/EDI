@@ -10,7 +10,7 @@
 #' \eqn{\widehat{\mathrm{Var}}(\hat\beta) = B\,M\,B}, with "bread" \eqn{B =
 #' (X^\top \hat W X)^{-1}} (the Poisson Fisher information at \eqn{\hat\beta})
 #' and "meat" \eqn{M = X^\top \mathrm{diag}((y_i-\hat\mu_i)^2) X} (the empirical
-#' score outer product), via \code{robust_sandwich_variance_from_xtwx()}. This
+#' score outer product), via \code{robust_sandwich_variance_from_xtwx_cpp()}. This
 #' is robust to arbitrary mean-variance misspecification (not just
 #' proportional overdispersion), at the cost of somewhat higher variance in the
 #' SE estimate itself for small samples. This class has no likelihood-ratio/
@@ -60,11 +60,13 @@ InferenceCountRobustPoisson = define_inference_class(
 		#' @param verbose  		Whether to print progress messages.
 		#' @param smart_cold_start_default Whether to use smart starting values for the optimizer.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "count")
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -76,6 +78,8 @@ InferenceCountRobustPoisson = define_inference_class(
 		#' @param estimate_only If TRUE, skip variance calculations.
 		#' @template return-compute-estimate
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			robust_poisson_warn_point_fit_drop(self, private)
 			# v1.0.7-TODO-183: an NA estimate says why, on every call.
@@ -131,7 +135,7 @@ InferenceCountRobustPoisson = define_inference_class(
 						j_treat = match(2L, keep)
 						if (!is.na(j_treat)) {
 							weighted_resid = (as.numeric(private$y) - as.numeric(res$mu)) * sqrt(row_weights)
-							ssq_b_j = robust_sandwich_variance_from_xtwx(
+							ssq_b_j = robust_sandwich_variance_from_xtwx_cpp(
 								X = X_fit,
 								residuals = weighted_resid,
 								XtWX = res$XtWX,
@@ -167,6 +171,7 @@ InferenceCountRobustPoisson = define_inference_class(
 		#' @param alpha Significance level. Default 0.05.
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			private$shared(estimate_only = FALSE)
 			robust_poisson_warn_point_fit_drop(self, private)
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
@@ -179,6 +184,7 @@ InferenceCountRobustPoisson = define_inference_class(
 		#' @param delta Null treatment effect value.
 		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			private$shared(estimate_only = FALSE)
 			robust_poisson_warn_point_fit_drop(self, private)
 			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
@@ -286,7 +292,7 @@ InferenceCountRobustPoisson = define_inference_class(
 			
 			mu_hat = as.numeric(mod$mu)
 			resid = as.numeric(private$y) - mu_hat
-			ssq_b_j = robust_sandwich_variance_from_xtwx(
+			ssq_b_j = robust_sandwich_variance_from_xtwx_cpp(
 				X = X_fit,
 				residuals = resid,
 				XtWX = mod$XtWX,

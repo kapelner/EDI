@@ -94,8 +94,13 @@ while read -r local_ref local_sha remote_ref remote_sha; do
 	# buffer, and the failed pipeline reads as "no roxygen change". That silently
 	# skipped fast_roxygenize.R on a 495-line roxygen diff (2026-11-10). Count
 	# instead, so grep reads all of its input.
+	# Method definitions and component wiring determine the generated R6
+	# sections and links even when the affected methods have no new doc tags.
+	roxy_method='^[+-][[:space:]]*[A-Za-z_.][A-Za-z_0-9.]*[[:space:]]*(=|<-)[[:space:]]*(function[[:space:]]*\(|[A-Za-z_.][A-Za-z_0-9.]*\$(public|private)_methods\$)'
+	roxy_wiring='^[+-].*(define_inference_class|define_ordinal_cumulative_likelihood_class|register_inference_component|inference_component_source_parts|R6::R6Class)[[:space:]]*\('
+	roxy_component='^[+-][[:space:]]*((components|component_overrides|public|private)[[:space:]]*=|"[A-Za-z_.][A-Za-z_0-9.]*"[[:space:]]*[,)]?[[:space:]]*$)'
 	roxy_lines="$(git diff -U0 "$base" "$local_sha" -- 'R/EDI/R/*.R' 'R/EDI/src/*.cpp' 2>/dev/null \
-		| grep -cE "^[+-]#'|^[+-].*\[\[Rcpp::export" || true)"
+		| grep -cE "^[+-]#'|^[+-].*\[\[Rcpp::export|$roxy_method|$roxy_wiring|$roxy_component" || true)"
 	if [ "${roxy_lines:-0}" -gt 0 ]; then
 		roxygen_touched=1
 	fi
@@ -274,14 +279,14 @@ if [ "$roxygen_touched" = "1" ]; then
 	# never got indexed) independently of whether Rd regeneration itself
 	# succeeds, and reports it with its own targeted message rather than
 	# folding into fast_roxygenize.R's own warning output.
-	echo "pre-push: roxygen comments changed -- checking @references/REFERENCES.md sync ..."
+	echo "pre-push: documentation inputs changed -- checking @references/REFERENCES.md sync ..."
 	if ! Rscript R/package_tests/check_references_sync.R; then
 		echo "pre-push: @references/REFERENCES.md sync check FAILED (see output above)." >&2
 		abort_push
 	fi
 
 	echo
-	echo "pre-push: roxygen comments / [[Rcpp::export]] tags changed -- running fast_roxygenize.R ..."
+	echo "pre-push: documentation inputs changed -- running fast_roxygenize.R ..."
 	# fast_roxygenize.R regenerates R/EDI/man/*.Rd, R/EDI/NAMESPACE, and
 	# R/EDI/R/RcppExports.R + R/EDI/src/RcppExports.cpp *in place* -- this is a
 	# real side effect on the working tree, not just a check, and is the whole

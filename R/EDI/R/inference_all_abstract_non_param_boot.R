@@ -241,6 +241,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#'   Not available when the inference's covariate matrix differs from the design's.
 		#'   See \code{compute_bootstrap_confidence_interval()}.
 		compute_m_out_of_n_bootstrap_two_sided_pval = function(delta = 0, B = 501, m = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE){
+			edi_estimate_type_gate(self, private, "other", "compute_m_out_of_n_bootstrap_two_sided_pval")
 			# v1.0.7-TODO-190: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
 			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
@@ -298,6 +299,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#'   Not available when the inference's covariate matrix differs from the design's.
 		#'   See \code{compute_bootstrap_confidence_interval()}.
 		compute_m_out_of_n_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE){
+			edi_estimate_type_gate(self, private, "other", "compute_m_out_of_n_bootstrap_confidence_interval")
 			# v1.0.7-TODO-190: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
 			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
@@ -443,6 +445,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#'   Not available when the inference's covariate matrix differs from the design's.
 		#'   See \code{compute_bootstrap_confidence_interval()}.
 		compute_subsampling_two_sided_pval = function(delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE){
+			edi_estimate_type_gate(self, private, "other", "compute_subsampling_two_sided_pval")
 			# v1.0.7-TODO-190: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
 			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
@@ -501,6 +504,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#'   Not available when the inference's covariate matrix differs from the design's.
 		#'   See \code{compute_bootstrap_confidence_interval()}.
 		compute_subsampling_confidence_interval = function(alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE){
+			edi_estimate_type_gate(self, private, "other", "compute_subsampling_confidence_interval")
 			# v1.0.7-TODO-190: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
 			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
@@ -631,6 +635,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#'   }
 		#'   Any non-\code{NULL} value is rejected for designs outside that blocking family.
 		approximate_bootstrap_distribution_beta_hat_T = function(B = 501, show_progress = TRUE, debug = FALSE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE){
+			edi_estimate_type_gate(self, private, "bootstrap", "approximate_bootstrap_distribution_beta_hat_T")
 			# v1.0.6-TODO-131: restore the caller's operation (not NULL) so a nested call keeps an outer one.
 			prev_resampling_operation = private$active_resampling_operation
 			private$active_resampling_operation = "non_param_boot"
@@ -779,7 +784,8 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			# so a supported hook preserves the generic path's RNG contract. Debug
 			# calls returned above with per-replicate diagnostics and never batch.
 			# A class's batch kernel resamples the fixed imputed matrix, so it cannot re-impute.
-			if (!reimpute && private$has_private_method("compute_fast_non_param_bootstrap_distr")) {
+			# A batch kernel computes the raw estimate, so it is skipped under a non-raw estimate type.
+			if (!reimpute && !edi_estimate_type_is_active(private) && private$has_private_method("compute_fast_non_param_bootstrap_distr")) {
 				fast_boot_distr = private$compute_fast_non_param_bootstrap_distr(
 					boot_draws = boot_draws,
 					bootstrap_type = bootstrap_type
@@ -933,6 +939,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#'   batch kernel is bypassed when it is \code{TRUE}.
 		#' @return 	A bootstrap two-sided p-value.
 		compute_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE){
+			edi_estimate_type_gate(self, private, "bootstrap", "compute_bootstrap_two_sided_pval")
 			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
 			if (should_run_asserts()) {
@@ -948,6 +955,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			if (should_run_asserts()) {
 				assertChoice(type, private$bootstrap_pval_types)
 			}
+			edi_estimate_type_bootstrap_type_gate(self, private, type, "compute_bootstrap_two_sided_pval")
 			est = as.numeric(self$compute_estimate())
 			if (length(est) == 0L || !is.finite(est[1])) {
 				if (isTRUE(private$harden)) private$cache_nonestimable_estimate("bootstrap_original_estimate_unavailable")
@@ -1160,17 +1168,19 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#'   batch kernel is bypassed when it is \code{TRUE}.
 		#' @return 	A bootstrap confidence interval.
 		compute_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE){
+			edi_estimate_type_gate(self, private, "bootstrap", "compute_bootstrap_confidence_interval")
 			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
 			if (should_run_asserts()) {
 				private$assert_design_supports_resampling("Bootstrap inference")
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 				assertBootstrapArgs(B = B, min_number_usable_samples = min_number_usable_samples, context = "compute_bootstrap_confidence_interval")
 			}
 			type = tolower(private$get_bootstrap_type(type))
 			if (should_run_asserts()) {
 				assertChoice(type, private$bootstrap_ci_types)
 			}
+			edi_estimate_type_bootstrap_type_gate(self, private, type, "compute_bootstrap_confidence_interval")
 			est = as.numeric(self$compute_estimate(estimate_only = FALSE))
 			if (length(est) == 0L || !is.finite(est[1])) {
 				if (isTRUE(private$harden)) {
@@ -1730,7 +1740,8 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		},
 		estimate_bootstrap_worker = function(worker_state){
 			private$validate_bootstrap_worker_state(worker_state)
-			theta = private$compute_bootstrap_worker_estimate(worker_state)
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate for the current type under a non-raw type.
+			theta = edi_estimate_type_worker_hook(private, private$compute_bootstrap_worker_estimate)(worker_state)
 			if (!is.numeric(theta) || length(theta) != 1L) {
 				stop("Reusable bootstrap workers must return one numeric treatment estimate.")
 			}
@@ -2057,7 +2068,9 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				}
 				worker_state = if (identical(backend, "serial")) get_worker_state() else private$create_reusable_bootstrap_worker()
 				load_draw = private[[contract$loader]]
-				estimate_draw = private[[contract$estimator]]
+				# DECISION-v1.1.0-TODO-5a (a'): under a non-raw estimate type every draw's
+				# statistic is the worker's estimate for that type (the hook itself under "raw").
+				estimate_draw = edi_estimate_type_worker_hook(private, private[[contract$estimator]])
 				process_logical_chunk = function(task) {
 					draw_chunk = task$draws
 					out = numeric(length(draw_chunk))
@@ -2537,11 +2550,16 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			prev_resampling_operation = private$active_resampling_operation
 			private$active_resampling_operation = "jackknife"
 			on.exit(private$active_resampling_operation <- prev_resampling_operation, add = TRUE)
+			# DECISION-v1.1.0-TODO-5b: the jackknife is built from the raw estimate,
+			# so it and its leave-out clones run with compute_estimate() raw.
+			prev_force_raw = private$estimate_type_force_raw
+			private$estimate_type_force_raw = TRUE
+			on.exit(private$estimate_type_force_raw <- prev_force_raw, add = TRUE)
 			unit = private$normalize_jackknife_unit(unit)
 			if (private$mark_jackknife_nonestimable_if_block_unsupported(unit = unit)) {
 				return(numeric(0))
 			}
-			theta_hat = tryCatch(as.numeric(self$compute_estimate(estimate_only = TRUE))[1L], error = private$resampling_error_to_na)
+			theta_hat = tryCatch(as.numeric(private$compute_raw_estimate(estimate_only = TRUE))[1L], error = private$resampling_error_to_na)
 			if (is.function(self$is_nonestimable) && isTRUE(self$is_nonestimable("estimate"))) {
 				theta_hat = NA_real_
 			}

@@ -72,11 +72,13 @@ InferenceIncidRiskDiff = define_inference_class(
 		#' @param verbose  		Whether to print progress messages.
 		#' @param smart_cold_start_default   Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "incidence")
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -94,6 +96,8 @@ InferenceIncidRiskDiff = define_inference_class(
 		#'   scale (see the class description), or \code{NA_real_} when it cannot be estimated. The value is
 		#'   cached on the object for the other inference methods.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			if (estimate_only) {
 				if (!is.null(private$cached_values$beta_hat_T)) return(private$cached_values$beta_hat_T)
 				if (isFALSE(private$harden)) {
@@ -125,6 +129,7 @@ InferenceIncidRiskDiff = define_inference_class(
 		#'   coverage \eqn{1-\alpha}.
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			private$shared(estimate_only = FALSE)
 			private$compute_z_or_t_ci_from_s_and_df(alpha)
 		},
@@ -139,6 +144,7 @@ InferenceIncidRiskDiff = define_inference_class(
 		#'   no treatment effect).
 		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			private$shared(estimate_only = FALSE)
 			private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
 		},
@@ -303,8 +309,8 @@ InferenceIncidRiskDiff = define_inference_class(
 						# misspecified here -- this class's own docs already
 						# claimed "sandwich" variance, but the code was only
 						# ever computing the homoskedastic one.
-						# `robust_sandwich_variance_from_xtwx()` (`helper_
-						# robust_sandwich.R`) is called directly as a plain
+						# `robust_sandwich_variance_from_xtwx_cpp()` (`src/
+						# robust_sandwich_engine.cpp`) is called directly as a plain
 						# function, not via composing the `RobustSandwich`
 						# *component* -- that component's `allowed_likelihood_
 						# tiers = "quasi"` would reject this class's own
@@ -315,7 +321,7 @@ InferenceIncidRiskDiff = define_inference_class(
 						# has no such restriction -- it just needs `X`, the
 						# residuals, and `X'X`, all already on hand here.
 						resid = as.numeric(private$y) - as.numeric(X_fit %*% res$b)
-						ssq_robust = robust_sandwich_variance_from_xtwx(
+						ssq_robust = robust_sandwich_variance_from_xtwx_cpp(
 							X = X_fit, residuals = resid, XtWX = res$XtX, j = j_treat
 						)
 						res$ssq_b_j = ssq_robust

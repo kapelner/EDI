@@ -249,7 +249,7 @@ Design = R6::R6Class("Design",
 			}
 			if (should_run_asserts()) {
 				assertChoice(response_type, c("continuous", "incidence", "proportion", "count", "survival", "ordinal"))
-				assertNumeric(prob_T, len = 1, lower = .Machine$double.eps, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(prob_T, lower = .Machine$double.eps)
 				assertFlag(include_is_missing_as_a_new_feature)
 				assertFlag(verbose)
 				assertCount(n, positive = TRUE, null.ok = TRUE)

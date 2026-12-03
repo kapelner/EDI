@@ -1576,6 +1576,15 @@ inline LikelihoodFitResult optimize_likelihood_lbfgs(LikelihoodFunctor& fun,
     LBFGSpp::LBFGSSolver<double> solver(lbfgs_params);
     LikelihoodFitResult fit;
     fit.params = params;
+    // v1.0.7-TODO-227: a non-finite start point fails at once, before any evaluation. The start check below tests
+    // the value and gradient there, which a flat objective (e.g. every weight 0) keeps finite even at +-Inf.
+    if (!params.allFinite()) {
+        fit.value = std::numeric_limits<double>::quiet_NaN();
+        fit.niter = 0;
+        fit.converged = false;
+        fit.hit_iteration_cap = false;
+        return fit;
+    }
     InterruptibleLikelihoodFunctor<LikelihoodFunctor> interruptible_fun(fun);
     LbfgsStartCheckFunctor<InterruptibleLikelihoodFunctor<LikelihoodFunctor>> checked_fun(interruptible_fun);
     try {
@@ -1682,14 +1691,6 @@ inline LikelihoodFitResult optimize_likelihood_lbfgs(LikelihoodFunctor& fun,
     return fit;
 }
 
-template <class T, class = void>
-struct has_expected_hessian : std::false_type {};
-
-template <class T>
-struct has_expected_hessian<T, decltype(void(
-    std::declval<T&>().expected_hessian(std::declval<const Eigen::VectorXd&>())
-))> : std::true_type {};
-
 template <class F>
 inline Eigen::MatrixXd hessian_for_opt(F& fun, const Eigen::VectorXd& params) {
     // Newton-Raphson uses local observed curvature. Expected information belongs
@@ -1729,11 +1730,11 @@ inline bool newton_stalled_at_optimum(LikelihoodFunctor& fun,
 }
 
 template <typename LikelihoodFunctor>
-inline LikelihoodFitResult optimize_likelihood_newton(LikelihoodFunctor& fun,
-                                                      Eigen::VectorXd params,
-                                                      int maxit,
-                                                      double tol,
-                                                      const Eigen::MatrixXd* warm_start_hessian = nullptr) {
+inline LikelihoodFitResult optimize_likelihood_newton_impl(LikelihoodFunctor& fun,
+                                                           Eigen::VectorXd params,
+                                                           int maxit,
+                                                           double tol,
+                                                           const Eigen::MatrixXd* warm_start_hessian) {
     (void)warm_start_hessian;
     LikelihoodFitResult fit;
     fit.params = params;
@@ -1834,6 +1835,33 @@ inline LikelihoodFitResult optimize_likelihood_newton(LikelihoodFunctor& fun,
                     (std::isfinite(last_grad_norm) && likelihood_newton_decrement_converged(fun, params, tol));
     fit.hit_iteration_cap = (fit.niter >= maxit) && !fit.converged;
     fit.gradient_norm = last_grad_norm;
+    return fit;
+}
+
+// v1.0.7-TODO-227: the Newton verdicts judge the gradient, so a point where a flat objective has a zero gradient
+// (every weight 0) read as converged even when the point was +-Inf or NaN. A non-finite start now fails at once,
+// before any evaluation, and a run that ends at a non-finite point (a step that overflowed) is never converged or
+// capped. Finite runs are unchanged.
+template <typename LikelihoodFunctor>
+inline LikelihoodFitResult optimize_likelihood_newton(LikelihoodFunctor& fun,
+                                                      Eigen::VectorXd params,
+                                                      int maxit,
+                                                      double tol,
+                                                      const Eigen::MatrixXd* warm_start_hessian = nullptr) {
+    if (!params.allFinite()) {
+        LikelihoodFitResult fit;
+        fit.params = params;
+        fit.value = std::numeric_limits<double>::quiet_NaN();
+        fit.niter = 0;
+        fit.converged = false;
+        fit.hit_iteration_cap = false;
+        return fit;
+    }
+    LikelihoodFitResult fit = optimize_likelihood_newton_impl(fun, std::move(params), maxit, tol, warm_start_hessian);
+    if (!fit.params.allFinite()) {
+        fit.converged = false;
+        fit.hit_iteration_cap = false;
+    }
     return fit;
 }
 

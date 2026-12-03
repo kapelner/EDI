@@ -74,6 +74,7 @@ InferenceIncidExtendedRobins = define_inference_class(
 		#' @param alpha Numeric. Significance level (default 0.05).
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			# Found by the v1.0.6-TODO-208 sweep test
 			# (test-asymp-ci-and-pval-defined-for-every-supported-testing-type.R): on
 			# a fresh object this returned NA with no recorded reason, because only
@@ -89,6 +90,7 @@ InferenceIncidExtendedRobins = define_inference_class(
 		#' @param delta Numeric. Null treatment effect value (default 0).
 		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			# See compute_asymp_confidence_interval().
 			if (is.null(private$cached_values$beta_hat_T)) self$compute_estimate(estimate_only = TRUE)
 			private$cached_values$s_beta_hat_T = private$get_standard_error()
@@ -99,7 +101,9 @@ InferenceIncidExtendedRobins = define_inference_class(
 		#' @param model_formula Optional formula for covariate adjustment.
 		#' @param verbose Logical. Whether to print progress messages.
 		#' @return A new \code{InferenceIncidExtendedRobins} object.
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			stop_if_design_incompatible(private$design_compatibility_reason, des_obj, list(
 				extended_robins_requires_blocking_design = "InferenceIncidExtendedRobins requires a blocking design with equal block sizes and even allocation.",
 				extended_robins_requires_equal_block_sizes = "InferenceIncidExtendedRobins requires a blocking design with equal block sizes."
@@ -108,7 +112,7 @@ InferenceIncidExtendedRobins = define_inference_class(
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "incidence")
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, estimate_type = estimate_type)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}

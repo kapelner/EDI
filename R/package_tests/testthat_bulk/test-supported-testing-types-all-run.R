@@ -226,21 +226,18 @@ test_that("a bad testing_type lists only this class's supported types (Inference
 	expect_error(inf$set_testing_type("lik_ratio_bartlett_exact"), "does not support testing_type")
 })
 
-test_that("unsupported exact Bartlett methods return NA with the real reason (InferenceIncidLogRegr)", {
+test_that("unsupported exact Bartlett methods refuse with the real reason (InferenceIncidLogRegr)", {
+	# Owner ruling 2026-12-03: an error (edi_unsupported_procedure_error, also edi_bartlett_unsupported); it used to
+	# be an edi_bartlett_unsupported_warning and NA.
 	des = tt_sweep_design("bernoulli", "incidence")
 	inf = InferenceIncidLogRegr$new(des, verbose = FALSE)
-	w = NULL
-	p = withCallingHandlers(inf$compute_lik_ratio_bartlett_exact_two_sided_pval(),
-		warning = function(cnd) { w <<- cnd; invokeRestart("muffleWarning") })
-	expect_identical(p, NA_real_)
-	expect_s3_class(w, "edi_bartlett_unsupported_warning")
-	expect_s3_class(w, "edi_lik_test_unavailable_warning")
-	expect_match(conditionMessage(w), "no exact (closed-form) Bartlett correction factor", fixed = TRUE)
-	expect_match(conditionMessage(w), "lik_ratio_bartlett_approx", fixed = TRUE)
-	expect_false(grepl("no error message was recorded", conditionMessage(w), fixed = TRUE))
-	ci = suppressWarnings(inf$compute_lik_ratio_bartlett_exact_confidence_interval(), classes = "edi_bartlett_unsupported_warning")
-	expect_identical(ci, c(NA_real_, NA_real_))
-	expect_warning(inf$compute_lik_ratio_bartlett_exact_confidence_interval(), class = "edi_bartlett_unsupported_warning")
+	e = tryCatch(inf$compute_lik_ratio_bartlett_exact_two_sided_pval(), error = function(e) e)
+	expect_s3_class(e, "edi_unsupported_procedure_error")
+	expect_s3_class(e, "edi_bartlett_unsupported")
+	expect_match(conditionMessage(e), "no exact (closed-form) Bartlett correction factor", fixed = TRUE)
+	expect_match(conditionMessage(e), "lik_ratio_bartlett_approx", fixed = TRUE)
+	expect_false(grepl("no error message was recorded", conditionMessage(e), fixed = TRUE))
+	expect_error(inf$compute_lik_ratio_bartlett_exact_confidence_interval(), class = "edi_bartlett_unsupported")
 })
 
 test_that("InferenceCountKKGLMM runs lik_ratio_bartlett_approx through compute_asymp_*", {

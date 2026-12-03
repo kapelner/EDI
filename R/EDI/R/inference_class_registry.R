@@ -10,6 +10,8 @@
 EDI_INFERENCE_CLASS_REGISTRY = new.env(parent = emptyenv())
 EDI_INFERENCE_EFFECTIVE_COMPONENTS_CACHE = new.env(parent = emptyenv())
 EDI_INFERENCE_EFFECTIVE_CAPABILITIES_CACHE = new.env(parent = emptyenv())
+# Per-class supported estimate types (get_inference_class_estimate_types()).
+EDI_INFERENCE_ESTIMATE_TYPES_CACHE = new.env(parent = emptyenv())
 
 # Capabilities whose static, class-name-only answer (from EDI_COMPONENT_SPECS'
 # provides_capabilities) can disagree with a specific constructed object,
@@ -349,7 +351,18 @@ EDI_INFERENCE_EXCLUDED_CAPABILITIES = local({
 		InferenceSurvivalGLMMWeibullFrailtyNormalIVWC = "bayesian_bootstrap",
 		# v1.0.6-TODO-169 (1): its own weighted hook was a marginal-Weibull surrogate.
 		InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC = "bayesian_bootstrap",
-		InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik = "bayesian_bootstrap"
+		InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik = "bayesian_bootstrap",
+		# v1.1.0 (owner ruling 2026-12-03): procedures a class never supports are declared here, with a reason in
+		# EDI_INFERENCE_UNSUPPORTED_PROCEDURE_REASONS below, and calling one raises the classed error of
+		# edi_stop_unsupported_procedure(). They used to be hand-written stubs that warned and returned NA.
+		InferenceCountNegBin = "jackknife",
+		InferenceCountHurdleNegBin = "jackknife",
+		InferenceCountHurdlePoisson = "jackknife",
+		InferenceCountZeroInflatedPoisson = "jackknife",
+		InferenceCountZeroInflatedNegBin = "jackknife",
+		InferenceAllSimpleWilcox = "jackknife",
+		InferenceAllKKWilcoxIVWC = "jackknife",
+		InferenceSurvivalDepCensTransformRegr = c("jackknife", "randomization_test", "bayesian_bootstrap")
 	)
 	for (class_name in EDI_ORDINAL_MODEL_COEFFICIENT_INFERENCE_CLASSES) {
 		exclusions[[class_name]] = unique(c(
@@ -374,6 +387,102 @@ EDI_INFERENCE_EXCLUDED_CAPABILITIES = local({
 	}
 	exclusions
 })
+
+# v1.1.0 (owner ruling 2026-12-03): why each class never supports a procedure. The fact that it does not is
+# EDI_INFERENCE_EXCLUDED_CAPABILITIES above (one source of truth: get_effective_capabilities(), $supports(),
+# InferenceSuite and the capability tables read it); this table only supplies the reason code and the text of
+# the error. Keys are a capability, or "bca_bootstrap" for the BCa type of the nonparametric bootstrap.
+EDI_INFERENCE_UNSUPPORTED_PROCEDURE_REASONS = local({
+	negbin_jackknife = list(reason = "negbin_jackknife_not_supported",
+		why = "negative-binomial delete-one refits are unstable (the dispersion parameter often fails to converge on a leave-one-out sample)")
+	za = list(reason = "zero_augmented_poisson_jackknife_not_supported",
+		why = "delete-one refits of the two-part zero-augmented likelihood are unstable")
+	za_bca = list(reason = "zero_augmented_poisson_bca_not_supported",
+		why = "the BCa acceleration needs a jackknife, which this model does not support")
+	wilcox = list(reason = "wilcox_hl_jackknife_not_supported",
+		why = "the Hodges-Lehmann median of pairwise differences is not smooth enough for a delete-one jackknife")
+	list(
+		InferenceCountNegBin = list(jackknife = negbin_jackknife),
+		InferenceCountHurdleNegBin = list(jackknife = list(reason = "hurdle_negbin_jackknife_not_supported",
+			why = "delete-one refits of the hurdle negative-binomial likelihood are unstable")),
+		InferenceCountHurdlePoisson = list(jackknife = za, bca_bootstrap = za_bca),
+		InferenceCountZeroInflatedPoisson = list(jackknife = za, bca_bootstrap = za_bca),
+		InferenceCountZeroInflatedNegBin = list(jackknife = za, bca_bootstrap = za_bca),
+		InferenceAllSimpleWilcox = list(jackknife = wilcox),
+		InferenceAllKKWilcoxIVWC = list(jackknife = list(reason = "kk_wilcox_hl_jackknife_not_supported",
+			why = "the compound Hodges-Lehmann estimator is not smooth enough for a delete-one jackknife")),
+		InferenceSurvivalDepCensTransformRegr = list(
+			jackknife = list(reason = "dep_cens_transform_jackknife_not_supported",
+				why = "the dependent-censoring transform is refit per sample and its delete-one refits are unstable"),
+			randomization_test = list(reason = "dep_cens_transform_randomization_not_supported",
+				why = "re-randomizing the treatment changes the censoring model, so there is no sharp null to test"),
+			randomization_ci = list(reason = "dep_cens_transform_randomization_not_supported",
+				why = "re-randomizing the treatment changes the censoring model, so there is no sharp null to invert"),
+			bayesian_bootstrap = list(reason = "dep_cens_transform_bayesian_bootstrap_not_supported",
+				why = paste0("a weighted Cox fit estimates a log hazard ratio under independent censoring, not this ",
+					"class's log time ratio under dependent censoring")))
+	)
+})
+
+EDI_UNSUPPORTED_PROCEDURE_ALTERNATIVES = c(
+	jackknife = "Use the nonparametric bootstrap (compute_bootstrap_confidence_interval()) or asymptotic inference instead.",
+	randomization_test = "Use the nonparametric bootstrap or asymptotic inference instead.",
+	randomization_ci = "Use the nonparametric bootstrap or asymptotic inference instead.",
+	bayesian_bootstrap = "Use the nonparametric bootstrap (compute_bootstrap_confidence_interval()) instead.",
+	bca_bootstrap = "Use type = \"percentile\", \"basic\" or \"studentized\" instead."
+)
+
+#' Does the registry declare that a class never supports a procedure?
+#'
+#' @param class_name A registered inference class name.
+#' @param procedure A capability name, or \code{"bca_bootstrap"}.
+#' @return The reason entry (a list with \code{reason} and \code{why}) when the class never supports it,
+#'   \code{NULL} otherwise.
+#' @keywords internal
+#' @noRd
+edi_unsupported_procedure_entry = function(class_name, procedure) {
+	reasons = EDI_INFERENCE_UNSUPPORTED_PROCEDURE_REASONS[[class_name]]
+	entry = reasons[[procedure]]
+	excluded = procedure %in% (EDI_INFERENCE_EXCLUDED_CAPABILITIES[[class_name]] %||% character())
+	if (identical(procedure, "bca_bootstrap")) excluded = !is.null(entry)
+	if (!excluded) return(NULL)
+	entry %||% list(reason = paste0(procedure, "_not_supported"), why = NULL)
+}
+
+#' Refuse a procedure the registry says this class never supports
+#'
+#' The one gate for static refusals (owner ruling 2026-12-03): asking a class for a procedure it never supports
+#' is a programming mistake, so this raises an error of class \code{edi_unsupported_procedure_error} (also
+#' \code{edi_unsupported_procedure}), with fields \code{reason}, \code{procedure} and \code{inference_class}.
+#' It runs whether or not assertions are on. Failures that depend on the data still warn and return \code{NA}
+#' (\code{edi_record_procedure_failure()} / \code{edi_warn_procedure_na()}). Calling it for a procedure the
+#' registry does not declare is an internal error, so a stub cannot drift from the registry.
+#' @param self The inference object.
+#' @param procedure A capability name, or \code{"bca_bootstrap"}.
+#' @keywords internal
+#' @noRd
+edi_stop_unsupported_procedure = function(self, procedure) {
+	cls = class(self)[1L]
+	entry = edi_unsupported_procedure_entry(cls, procedure)
+	if (is.null(entry)) {
+		stop(sprintf(paste0("Internal error: %s refused procedure '%s', but the registry ",
+			"(EDI_INFERENCE_EXCLUDED_CAPABILITIES) does not declare it unsupported."), cls, procedure), call. = FALSE)
+	}
+	private = self$.__enclos_env__$private
+	if (!is.null(private)) private$cached_values$unsupported_procedure_reason = entry$reason
+	label = switch(procedure,
+		jackknife = "the jackknife", randomization_test = "randomization inference",
+		randomization_ci = "the randomization confidence interval", bayesian_bootstrap = "the Bayesian bootstrap",
+		bca_bootstrap = "the BCa bootstrap", gsub("_", " ", procedure))
+	msg = paste0(cls, " does not support ", label,
+		if (!is.null(entry$why)) paste0(": ", entry$why) else "", ". ",
+		EDI_UNSUPPORTED_PROCEDURE_ALTERNATIVES[[procedure]] %||% "",
+		" (unsupported procedure, reason \"", entry$reason, "\")")
+	stop(structure(
+		class = c("edi_unsupported_procedure_error", "edi_unsupported_procedure", "error", "condition"),
+		list(message = trimws(msg), call = NULL, reason = entry$reason, procedure = procedure, inference_class = cls)
+	))
+}
 
 # Classes that require a KK matched design (`des_obj$is_a_kk_matching_capable()`)
 # but whose name doesn't contain `"KK"`, so `infer_inference_requires_kk_matching_design()`'s
@@ -1433,7 +1542,11 @@ infer_inference_likelihood_properties = function(name) {
 #   offer: CR0-CR3 where a hat matrix exists, CR0-CR1 otherwise.
 # hc_note: why the class does or does not support each type.
 EDI_HC_SE_TYPES = c("HC0", "HC1", "HC2", "HC3", "HC4", "HC4m", "HC5")
-EDI_CR_SE_TYPES = c("CR0", "CR1", "CR2", "CR3")
+# CR0a / CR0b and CR2a / CR2b (owner 2026-12-03, DECISION-v1.1.0-TODO-294a): CR0a has no
+#   small-sample factor (= clubSandwich CR0), CR0b multiplies by G/(G - 1) (= sandwich::vcovCL's
+#   default); CR2a is the whitened (I - H_gg)^(-1/2) form, CR2b clubSandwich's variance-weighted form.
+#   "CR0" aliases CR0a and "CR2" aliases CR2b. For OLS the CR2 forms coincide.
+EDI_CR_SE_TYPES = c("CR0", "CR0a", "CR0b", "CR1", "CR2", "CR2a", "CR2b", "CR3")
 EDI_ROBUST_SE_CURRENT_KINDS = c(
 	"classical", "pooled", "unpooled", "HC0", "HC2", "CR0", "CR2",
 	"delta_HC0", "delta_CR0", "delta_classical", "m_estimator", "nid", "jackknife_max",
@@ -1455,7 +1568,7 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 	all_hc = EDI_HC_SE_TYPES
 	hc01 = c("HC0", "HC1")
 	all_cr = EDI_CR_SE_TYPES
-	cr01 = c("CR0", "CR1")
+	cr01 = c("CR0", "CR0a", "CR0b", "CR1")
 	# Tier 1: linear models, exact hat matrix.
 	lin_note = "Linear model with an exact hat matrix: all seven HC types apply (HC2-HC5 use the leverage h_ii); CR0-CR3 on cluster designs."
 	# Tier 2: GLMs, weighted hat matrix W^(1/2) X (X'WX)^-1 X'W^(1/2), as in sandwich::vcovHC.glm.
@@ -1569,14 +1682,19 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 			paste(kk_note, "M-estimator sandwich today; the pair-cluster version is CR0-CR1.")),
 		InferenceSurvivalKKWeibullMarginal = robust_se_props("classical", character(), character(), cr01,
 			paste(kk_note, "Marginal Weibull over pairs: the robust version is a pair-cluster score sandwich (CR0-CR1).")),
-		InferenceOrdinalKKCondAdjCatLogitRegr = robust_se_props("classical", character(), character(), cr01,
-			paste(kk_note, "Conditional adjacent-category logit on stacked rows: the rows of one subject are correlated and the model SE ignores it; the fix is a subject-cluster CR0-CR1, not an HC type.")),
-		InferenceSurvivalKKLWACoxPHOneLik = robust_se_props("classical", character(), character(), cr01,
-			paste(kk_note, "Check in v1.1.0-TODO-294 TODO-1: the Lee-Wei-Amato marginal Cox model's natural robust SE is the pair-cluster (CR0) sandwich.")),
+		# Settled 2026-12-03 (v1.1.0-TODO-294 TODO-1). The stacked strata are pair x cut, and clogit_helper()
+		# keeps only discordant 2-row strata, so each KK pair yields at most one row (only when its two
+		# outcomes are adjacent) and reservoir singletons yield none. The fit is a no-intercept logistic
+		# regression on independent per-pair difference rows: verified live, its SE equals glm() on those rows.
+		InferenceOrdinalKKCondAdjCatLogitRegr = robust_se_props("classical", character(), character(), all_cr,
+			paste(kk_note, "Conditional adjacent-category logit: the pair x cut strata keep only discordant pairs, so each KK pair contributes at most one difference row (when its outcomes are adjacent) and the fit is a no-intercept logistic regression on independent pair rows. The model SE is the valid conditional-likelihood SE (not a stacked-row SE that ignores correlation). The robust version clusters by pair; with one row per pair the weighted hat matrix of the difference-row logistic gives 1 x 1 H_gg blocks, so CR0-CR3 apply (CR2/CR3 = HC2/HC3 on the pair rows). No subject-level HC type: a subject's contribution cannot be separated from its partner's.")),
+		# Settled 2026-12-03 (v1.1.0-TODO-294 TODO-1): the next three entries.
+		InferenceSurvivalKKLWACoxPHOneLik = robust_se_props("CR0", character(), character(), cr01,
+			paste(kk_note, "Lee-Wei-Amato marginal Cox: the SE today is already the pair-cluster CR0 sandwich (compute_robust_vcov() in fast_coxph_regression.cpp: Breslow score residuals summed per pair, reservoir subjects as singleton clusters, no G/(G-1) factor), equal to survival::coxph(cluster = pair, ties = 'breslow'). No hat matrix, so CR0-CR1.")),
 		InferenceSurvivalKKStratCoxPHOneLik = robust_se_props("classical", character(), character(), cr01,
-			paste(kk_note, "Check in v1.1.0-TODO-294 TODO-1: pair-stratified Cox; the robust version is a cluster score sandwich.")),
-		InferenceSurvivalDepCensTransformRegr = robust_se_props("classical", character(), character(), character(),
-			"Check in v1.1.0-TODO-294 TODO-1: dependent-censoring transformation model (copula); whether a score sandwich is valid with the dependence parameter estimated is not settled, so no type is listed yet."),
+			paste(kk_note, "Pair-stratified Cox (pairs as strata, all reservoir subjects in one stratum): the SE today is the model-based inverse information (fast_stratified_coxph_regression_cpp() takes no cluster argument), equal to survival::coxph(strata(pair))'s naive SE. The robust version is the cluster score sandwich with cluster = pair and each reservoir subject its own cluster, as survival::coxph(strata(pair), cluster = pair); compute_robust_vcov() already accepts strata. No hat matrix, so CR0-CR1.")),
+		InferenceSurvivalDepCensTransformRegr = robust_se_props("classical", character(), hc01, cr01,
+			"Fully parametric joint likelihood of log event and log censoring times (bivariate normal, dependence rho = tanh(atanh_rho)) with independent per-subject terms, all parameters estimated jointly: an M-estimator, so the HC0 score sandwich over all parameters (rho included) is valid and HC1 scales it by n/(n-p). The SE today is the model-based inverse observed information. No hat matrix, so HC2-HC5 are refused; CR0-CR1 on cluster designs. When atanh_rho sits at its +/-3 clamp the observed information can be singular (14 of 150 simulated fits at n = 150) and the sandwich must then return NA with a classed reason."),
 		# ---- Random-effects OneLik fits: cluster sandwich on marginal-likelihood scores (tier 4) ----
 		InferenceContinKKGLMM = robust_se_props("classical", character(), character(), all_cr,
 			paste(glmm_note, "Exception: the linear mixed model has a GLS hat matrix, so CR2-CR3 also apply (clubSandwich::vcovCR on lmer).")),
@@ -2962,6 +3080,13 @@ validate_inference_class_metadata = function(metadata) {
 	if (!is.null(design_compatibility_reason) && !is.function(design_compatibility_reason)) {
 		stop(sprintf("Inference metadata for %s has invalid `design_compatibility_reason`.", metadata$name), call. = FALSE)
 	}
+	# v1.1.0-TODO-5: NULL = derived from the capabilities (get_inference_class_estimate_types()).
+	estimate_types = metadata$estimate_types
+	if (!is.null(estimate_types) && (!is.character(estimate_types) || !length(estimate_types) ||
+			anyNA(estimate_types) || anyDuplicated(estimate_types) || !identical(estimate_types[[1L]], "raw"))) {
+		stop(sprintf("Inference metadata for %s has invalid `estimate_types` (a character vector starting with \"raw\").",
+			metadata$name), call. = FALSE)
+	}
 	invisible(TRUE)
 }
 
@@ -3054,7 +3179,66 @@ get_direct_components = function(name) {
 clear_inference_effective_metadata_cache = function() {
 	rm(list = ls(EDI_INFERENCE_EFFECTIVE_COMPONENTS_CACHE), envir = EDI_INFERENCE_EFFECTIVE_COMPONENTS_CACHE)
 	rm(list = ls(EDI_INFERENCE_EFFECTIVE_CAPABILITIES_CACHE), envir = EDI_INFERENCE_EFFECTIVE_CAPABILITIES_CACHE)
+	rm(list = ls(EDI_INFERENCE_ESTIMATE_TYPES_CACHE), envir = EDI_INFERENCE_ESTIMATE_TYPES_CACHE)
 	invisible(TRUE)
+}
+
+# The value of a class's argument-less private flag (nearest ancestor's copy) when it
+# is a class-level literal, e.g. `supports_lik_ratio_param_bootstrap = function() FALSE`;
+# NA when the flag reads object state (it errors without an object) or is absent, so
+# the caller treats it as decided at run time.
+#' @keywords internal
+#' @noRd
+inference_class_literal_private_flag = function(name, flag) {
+	current = tryCatch(get(name, envir = getNamespace("EDI")), error = function(e) NULL)
+	while (inherits(current, "R6ClassGenerator")) {
+		fn = current$private_methods[[flag]]
+		if (is.function(fn)) {
+			if (!is.null(attr(fn, "inference_lazy_component_stub", exact = TRUE))) return(NA)
+			val = tryCatch(fn(), error = function(e) NA)
+			return(if (isTRUE(val)) TRUE else if (isFALSE(val)) FALSE else NA)
+		}
+		current = current$get_inherit()
+	}
+	NA
+}
+
+#' The point-estimate types a registered inference class supports
+#'
+#' The registry is the single source of truth for which estimate types a class
+#' supports (owner ruling 2026-12-03, addendum to DECISION-v1.1.0-TODO-5a): the
+#' constructor's checkmate gate, \code{set_estimate_type()} and
+#' \code{get_supported_estimate_types()} all read this. A class may declare
+#' \code{estimate_types} in its \code{define_inference_class()} metadata;
+#' otherwise they are derived from what the class already declares:
+#' \code{"raw"} always; \code{"param_bootstrap"} with the
+#' \code{parametric_likelihood_bootstrap} capability; \code{"jackknife_bc"} with
+#' the \code{jackknife} capability unless the class's
+#' \code{jackknife_always_nonestimable()} is \code{TRUE}. Only class-level
+#' support lives here; support that depends on the object (the parametric
+#' bootstrap's live \code{supports_param_bootstrap_estimate()}) is refused at
+#' use.
+#' @param name A registered inference class name.
+#' @return A character vector starting with \code{"raw"}.
+#' @keywords internal
+#' @noRd
+get_inference_class_estimate_types = function(name) {
+	if (exists(name, envir = EDI_INFERENCE_ESTIMATE_TYPES_CACHE, inherits = FALSE)) {
+		return(get(name, envir = EDI_INFERENCE_ESTIMATE_TYPES_CACHE, inherits = FALSE))
+	}
+	declared = get_inference_class_metadata(name)$estimate_types
+	types = if (!is.null(declared)) {
+		unique(c("raw", as.character(declared)))
+	} else {
+		caps = get_effective_capabilities(name)
+		c("raw",
+			if ("parametric_likelihood_bootstrap" %in% caps &&
+				!isFALSE(inference_class_literal_private_flag(name, "supports_lik_ratio_param_bootstrap")) &&
+				!isFALSE(inference_class_literal_private_flag(name, "supports_param_bootstrap_estimate"))) "param_bootstrap",
+			if ("jackknife" %in% caps && !isTRUE(inference_class_jackknife_always_nonestimable(name))) "jackknife_bc")
+	}
+	assign(name, types, envir = EDI_INFERENCE_ESTIMATE_TYPES_CACHE)
+	types
 }
 
 resolve_inference_components = function(name) {
@@ -3315,7 +3499,9 @@ get_effective_capabilities = function(name, des_obj = NULL, live_obj = NULL) {
 	if (!is.null(estimand) && !identical(estimand, "conditional")) {
 		live_remove = c(live_remove, "randomization_ci", "randomization_bootstrap_ci")
 	}
-	setdiff(union(capabilities, live_add), live_remove)
+	# Owner ruling 2026-12-03: a capability the registry excludes is never advertised, whatever a live gate says
+	# (the registry is the one source of truth for "this class never supports it").
+	setdiff(union(capabilities, live_add), c(live_remove, get_inference_class_metadata(name)$excluded_capabilities %||% character()))
 }
 
 inference_class_ancestor_names = function(name, registry = inference_class_registry_as_list()) {
@@ -4321,6 +4507,8 @@ populate_inference_class_registry = function(ns = environment(populate_inference
 				supports_additive_delta_shift = declared$supports_additive_delta_shift %||%
 					(name %in% EDI_INFERENCE_ADDITIVE_DELTA_SHIFT_CLASSES),
 				design_compatibility_reason = infer_inference_design_compatibility_reason_fn(obj),
+				# NULL: derived from the capabilities (get_inference_class_estimate_types()).
+				estimate_types = declared$estimate_types,
 				estimand = infer_inference_estimand_type(obj, name),
 				adjusts_for_covariates = infer_inference_adjusts_for_covariates(name),
 				likelihood_concave = infer_inference_likelihood_concave(name)

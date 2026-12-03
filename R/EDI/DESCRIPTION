@@ -93,6 +93,8 @@ Suggests:
     ompr.roi,
     ROI.plugin.glpk,
     clubSandwich,
+    dfadjust,
+    merDeriv,
     sandwich,
     withr
 VignetteBuilder: knitr

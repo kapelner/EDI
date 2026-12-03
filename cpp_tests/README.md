@@ -15,7 +15,8 @@ hard to reach through R: optimizer edge cases, tiny hand-checkable risk sets, sa
 | `smoke/` | Scaffold check: header-only, compiles no `R/EDI/src` file |
 | `optimizer/` | Target A, optimizer edge cases (TODO-3) |
 | `cox/` | Target B, Cox partial likelihood, backward sum and descent guard (TODO-4) |
-| `fuzz/` | Target C, libFuzzer harnesses `coxph` and `logistic_regression` (TODO-5); layout fixed by `.github/workflows/nightly.yml` |
+| `logistic/` | Logistic kernel on non-finite covariates and warm starts (v1.0.7-TODO-214) |
+| `fuzz/` | Target C, libFuzzer harnesses `coxph`, `logistic_regression`, `poisson_regression` and `probit_regression` (TODO-5); layout fixed by `.github/workflows/nightly.yml` |
 | `third_party/catch2/` | Vendored Catch2 v3.7.1 (amalgamated pair and CTest discovery modules) |
 
 The kernel source list is shared with the Python build: `python/cmake/edi_core_sources.cmake`.

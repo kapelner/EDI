@@ -257,16 +257,15 @@ LikelihoodFitResult fast_adjacent_category_logit_internal(
 #ifndef EDI_CORE_ONLY
 // [[Rcpp::export]]
 Eigen::VectorXd get_adjacent_category_logit_score_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, const Eigen::Map<Eigen::VectorXd>& params) {
-	NumericVector y_r_coerced(y); Eigen::Map<const Eigen::VectorXd> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());
-
-
-    
-
-    
-
-    
-
-    std::vector<double> levels = get_levels(y_vec_coerced);
+    NumericVector y_r_coerced(y);
+    if (X.rows() != y_r_coerced.size()) Rcpp::stop("y length must equal nrow(X)");
+    Eigen::Map<const Eigen::VectorXd> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());
+    const auto levels = get_levels(y_vec_coerced);
+    const Eigen::Index categories = levels.size();
+    if (categories < 2) Rcpp::stop("y must contain at least two categories");
+    if (params.size() != X.cols() + categories - 1) {
+        Rcpp::stop("params length must equal ncol(X) plus the number of category intercepts");
+    }
     std::vector<int> y_mapped = map_y_to_1K(y_vec_coerced, levels);
     AdjacentCategoryLogitNegLogLik fun(X, y_mapped, levels.size());
     VectorXd grad(params.size());
@@ -276,16 +275,15 @@ Eigen::VectorXd get_adjacent_category_logit_score_cpp(const Eigen::Map<Eigen::Ma
 
 // [[Rcpp::export]]
 Eigen::MatrixXd get_adjacent_category_logit_hessian_cpp(const Eigen::Map<Eigen::MatrixXd>& X, SEXP y, const Eigen::Map<Eigen::VectorXd>& params) {
-	NumericVector y_r_coerced(y); Eigen::Map<const Eigen::VectorXd> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());
-
-
-    
-
-    
-
-    
-
-    std::vector<double> levels = get_levels(y_vec_coerced);
+    NumericVector y_r_coerced(y);
+    if (X.rows() != y_r_coerced.size()) Rcpp::stop("y length must equal nrow(X)");
+    Eigen::Map<const Eigen::VectorXd> y_vec_coerced(y_r_coerced.begin(), y_r_coerced.size());
+    const auto levels = get_levels(y_vec_coerced);
+    const Eigen::Index categories = levels.size();
+    if (categories < 2) Rcpp::stop("y must contain at least two categories");
+    if (params.size() != X.cols() + categories - 1) {
+        Rcpp::stop("params length must equal ncol(X) plus the number of category intercepts");
+    }
     std::vector<int> y_mapped = map_y_to_1K(y_vec_coerced, levels);
     AdjacentCategoryLogitNegLogLik fun(X, y_mapped, levels.size());
     return -fun.hessian(params);

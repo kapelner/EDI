@@ -406,7 +406,7 @@ model-based ("classical") SE is not (§2c: 0.11–0.37 at α = 0.05). The tier d
   valid but gated on TODO-7d.
 
 The statistic uses the `se_type` in force, one SE per object for Wald output and the statistic alike (HC plan design
-point 3; changeable with `set_se_type()`). Its default is the one DECISION-v1.1.0-TODO-294 ruled on 2026-12-02 (HC2
+point 3; changeable with `set_se_and_df_types()`). Its default is the one DECISION-v1.1.0-TODO-294 ruled on 2026-12-02 (HC2
 on tiers 1–2, HC1 on tier 3, CR2 or else CR1 on clusters), which is the second column below. A user who sets a
 non-robust type (`"classical"`) gets a studentized statistic without the weak-null guarantee; print/summary say so
 (§1, "Always state the statistic and the null").
@@ -460,7 +460,7 @@ non-finite or zero follow the BRT studentized rules (`na.rm`, the classed NA rea
 
 The sequential Monte Carlo early-stop path and the Phipson–Smyth `(1 + b)/(1 + n)` rule apply unchanged to `T_b`.
 Cache keys for the randomization distribution must include `statistic`, and for the studentized statistic also
-`se_type` (it can change at will through `set_se_type()`, HC plan design point 1), so a studentized and a raw
+`se_type` (it can change at will through `set_se_and_df_types()`, HC plan design point 1), so a studentized and a raw
 distribution, or two studentized ones with different SE types, never share a cache entry (same failure family as the stale worker cache bugs of v1.0.5).
 
 ### 4. Confidence intervals

@@ -79,11 +79,13 @@ InferenceIncidMiettinenNurminenRiskDiff = define_inference_class(
 		#' seq_des_inf = InferenceIncidMiettinenNurminenRiskDiff$new(seq_des)
 		#' seq_des_inf$compute_estimate()
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE){
+		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "incidence")
 			}
-			super$initialize(des_obj, verbose = verbose, model_formula = model_formula)
+			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, estimate_type = estimate_type)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
 			}
@@ -95,6 +97,8 @@ InferenceIncidMiettinenNurminenRiskDiff = define_inference_class(
 		#' @return The observed risk difference \eqn{\hat p_T - \hat p_C}, a numeric scalar in \eqn{[-1, 1]}, or \code{NA_real_} when either arm is empty.
 		#'   The value is cached on the object.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -151,9 +155,10 @@ InferenceIncidMiettinenNurminenRiskDiff = define_inference_class(
 		#' @param pval_epsilon Bisection tolerance for CI bounds.
 		#' @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), the Miettinen-Nurminen score interval for the risk difference. Both bounds are \code{NA} when the arm counts are unavailable.
 		compute_asymp_confidence_interval = function(alpha = 0.05, pval_epsilon = 1e-7){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			edi_warn_cluster_independence_once(self, private, "wald")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			private$shared()
 			counts = private$cached_values$mn_counts
@@ -169,6 +174,7 @@ InferenceIncidMiettinenNurminenRiskDiff = define_inference_class(
 		#' @param delta The null treatment effect on the risk-difference scale.
 		#' @return A numeric scalar Miettinen-Nurminen score p-value in \eqn{[0, 1]}, or \code{NA_real_} when the arm counts are unavailable. A non-finite score statistic raises an error when assertions are on.
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			edi_warn_cluster_independence_once(self, private, "wald")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)

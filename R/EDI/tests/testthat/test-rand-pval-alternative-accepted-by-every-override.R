@@ -119,7 +119,9 @@ test_that("InferenceSurvivalDepCensTransformRegr: compute_rand_two_sided_pval() 
 	inf = rand_alt_build("InferenceSurvivalDepCensTransformRegr", "bern_survival")
 	expect_false(is.null(inf))
 	for (alt in c("two.sided", "greater", "less")) {
-		expect_identical(suppressWarnings(inf$compute_rand_two_sided_pval(r = 99, show_progress = FALSE, alternative = alt)), NA_real_)
+		# unsupported: the registry declares it, so the call raises the classed error (owner ruling 2026-12-03)
+		expect_error(inf$compute_rand_two_sided_pval(r = 99, show_progress = FALSE, alternative = alt),
+			class = "edi_unsupported_procedure_error", info = alt)
 	}
 	expect_error(inf$compute_rand_two_sided_pval(alternative = "sideways"))
 })

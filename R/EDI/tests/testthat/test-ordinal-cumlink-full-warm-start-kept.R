@@ -84,3 +84,17 @@ test_that("a full start on a separation boundary is not handed on to null refits
 	ctx = inf$.__enclos_env__$private$cached_values$likelihood_test_context
 	expect_true(ctx_fun(ctx$full_params, ctx$X, des$get_y(), link = "logit", linpred_sign = -1))
 })
+
+test_that("cauchit uses the common dimensional limit for backend Fisher warm starts", {
+	inf = InferenceOrdinalCauchitRegr$new(cumlink_full_warm_start_design(), verbose = FALSE)
+	priv = inf$.__enclos_env__$private
+	for (n_params in c(6L, 51L)) {
+		start = seq_len(n_params) / 10
+		fisher = diag(n_params)
+		priv$set_fit_warm_start(start, "params", fisher = fisher, force_pd = TRUE)
+		args = priv$get_backend_warm_start_args(n_params)
+		expect_identical(args$start_params, start)
+		if (n_params <= 50L) expect_identical(args$warm_start_fisher_info, fisher)
+		else expect_null(args$warm_start_fisher_info)
+	}
+})

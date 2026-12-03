@@ -116,7 +116,7 @@ robust_survreg_with_surv_object = function(surv_object, cov_matrix_or_vector, di
 
 	# Eliminate columns that may be causing multicollinearity before attempting model fit
 	X_mat = drop_highly_correlated_cols(X_mat)$M
-	X_mat = drop_linearly_dependent_cols(X_mat)$M
+	X_mat = edi_reduce_preserve_cols(X_mat, implicit_intercept = TRUE)$X
 
 	cov_matrix_or_vector_data_frame = data.frame(X_mat)
 
@@ -226,11 +226,13 @@ robust_survreg_with_surv_object = function(surv_object, cov_matrix_or_vector, di
 #'   column is dropped on each retry, in order, until a fit converges or no columns remain.
 #' @return  The fitted \code{\link[MASS]{glm.nb}} model object, or \code{NA} if no column subset
 #'   (down to and including the response alone) produced a successful fit.
-#' @examples
-#' dat = data.frame(y = rpois(10, 2), x1 = rnorm(10), x2 = rnorm(10))
-#' robust_negbinreg(y ~ ., dat)
+#' @details Deprecated. Use \code{\link{fast_negbin_regression_with_var}} for a
+#'   matrix-based fit. This helper's backward column-dropping retry remains
+#'   available until the helper is removed.
+#' @keywords internal
 #' @export
 robust_negbinreg = function(form_obj, data_obj){
+	.Deprecated("fast_negbin_regression_with_var")
 	repeat {
 		tryCatch({
 			mod = suppressWarnings(MASS::glm.nb(form_obj, data = data_obj))

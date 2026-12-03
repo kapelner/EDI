@@ -18,7 +18,9 @@ SimpleMeanDifferencePooledVarSource = list(
 		# @param verbose Whether to print progress messages.
 		# @param smart_cold_start_default Whether to use smart cold start values.
 		# @return A new \code{InferenceAllSimpleMeanDiffPooledVar} object.
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				stop_if_design_incompatible(private$design_compatibility_reason, des_obj, list(
 					pooled_var_mean_diff_censoring_unsupported = "This type of inference is only available for uncensored responses."
@@ -29,7 +31,7 @@ SimpleMeanDifferencePooledVarSource = list(
 				verbose = verbose,
 				harden = TRUE,
 				model_formula = model_formula,
-				smart_cold_start_default = smart_cold_start_default
+				smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type
 			)
 			private$fit_warm_start_enabled = FALSE
 		},
@@ -52,9 +54,10 @@ SimpleMeanDifferencePooledVarSource = list(
 		#   asymptotic confidence-interval contract this participates in.
 		# @param alpha Confidence level.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			edi_warn_cluster_independence_once(self, private, "wald")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			pooled_stats = private$compute_direct_pooled_t_components()
 			# v1.0.7-TODO-183: an NA interval says why, on every call.
@@ -75,6 +78,7 @@ SimpleMeanDifferencePooledVarSource = list(
 		#   asymptotic two-sided p-value contract this participates in.
 		# @param delta Null treatment effect value.
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			edi_warn_cluster_independence_once(self, private, "wald")
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)

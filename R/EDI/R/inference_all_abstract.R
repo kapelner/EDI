@@ -55,8 +55,21 @@ Inference = R6::R6Class("Inference",
 		#'   likelihood-based models. Explicit starts always override this object-level policy.
 		#'   \code{NULL} (default) consults the global cold-start dispatch policy.
 		#' @param seed Integer seed for reproducibility.
+		#' @param estimate_type The point-estimate type, a critical choice: which
+		#'   estimator \code{compute_estimate()} returns and which statistic the
+		#'   bootstrap and randomization procedures resample. \code{"raw"} (default)
+		#'   is the class's own estimator; see \code{$get_supported_estimate_types()}
+		#'   and \code{$set_estimate_type()} for the others and for what each
+		#'   procedure does under them. The likelihood-ratio, score and gradient
+		#'   tests (every non-Wald \code{testing_type}, Bartlett corrections included)
+		#'   come from the likelihood and are independent of it; Wald is refused under
+		#'   a type other than \code{"raw"}. A type the class's registry entry does
+		#'   not list is an error (class \code{"edi_estimate_type_not_supported"});
+		#'   one this particular fit cannot provide is an error when the estimate is
+		#'   computed.
 		#' @template return-new
-		initialize = function(des_obj, verbose = FALSE, harden = TRUE, model_formula = NULL, smart_cold_start_default = NULL, seed = NULL){
+		initialize = function(des_obj, verbose = FALSE, harden = TRUE, model_formula = NULL, smart_cold_start_default = NULL, seed = NULL, estimate_type = "raw"){
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (is.null(smart_cold_start_default)) {
 				smart_cold_start_default = edi_cold_start_dispatch_policy(class(self)[1])
 			}
@@ -224,6 +237,12 @@ Inference = R6::R6Class("Inference",
 			# treatment (leakage), once, before any fit. Pending (re-run lazily from
 			# get_X()) when too few responses are recorded yet.
 			edi_perfect_predictor_check(self, private)
+			# DECISION-v1.1.0-TODO-5a (a'): the root rejects every illegal estimate type. The
+			# supported types are a class-level registry entry, so they are known here; the
+			# part that depends on the object (the parametric bootstrap's live
+			# supports_param_bootstrap_estimate(), e.g. InferenceCountKKGLMM with
+			# use_rcpp = FALSE) is refused when the estimate is computed.
+			self$set_estimate_type(estimate_type)
 			if (private$verbose){
 				cat(paste0(
 					"Initialized inference methods for a ",
@@ -305,8 +324,12 @@ Inference = R6::R6Class("Inference",
 		#'   coefficient, maximum-likelihood parameter, estimating-equation solution,
 		#'   mean or risk contrast, survival contrast, or rank statistic. Interval,
 		#'   p-value, bootstrap, jackknife, and randomization methods use this method
-		#'   as the canonical point-estimate contract.
+		#'   as the canonical point-estimate contract. Under an estimate type other
+		#'   than \code{"raw"} (see \code{$set_estimate_type()}) it returns that
+		#'   type's estimate instead: every class's \code{compute_estimate()} first
+		#'   checks the type (DECISION-v1.1.0-TODO-5b).
 		#' @param estimate_only If TRUE, skip variance component calculations.
+		#'   Ignored under a type other than \code{"raw"}.
 		#' @return A numeric treatment estimate.
 		compute_estimate = function(estimate_only = FALSE){
 			stop("Must be implemented by concrete class.")
@@ -347,8 +370,8 @@ Inference = R6::R6Class("Inference",
 			cv0 = private$cached_values
 			if (is.null(cv0$beta_hat_T) || (is.null(cv0$summary_table) && is.null(cv0$s_beta_hat_T))) {
 				est_ret = tryCatch(
-					self$compute_estimate(estimate_only = FALSE),
-					error = function(e) tryCatch(self$compute_estimate(), error = function(e2) NULL)
+					private$compute_raw_estimate(estimate_only = FALSE),
+					error = function(e) tryCatch(private$compute_raw_estimate(), error = function(e2) NULL)
 				)
 			}
 			fallback = private$cached_values$model_fit_fallback
@@ -547,12 +570,13 @@ Inference = R6::R6Class("Inference",
 		get_supported_estimands = function(){
 			private$stop_estimand_not_supported("get_supported_estimands()")
 		},
-		#' @description The point-estimate types this object can compute with
-		#'   \code{$compute_typed_estimate()}. Each type is a different estimator
+		#' @description The point-estimate types this object can be switched to
+		#'   with \code{$set_estimate_type()}. Each type is a different estimator
 		#'   of the same estimand, computed from the same fitted model (a post-fit
 		#'   correction), and has its own named method:
 		#'   \itemize{
-		#'     \item \code{"raw"}: \code{$compute_estimate()}, always available;
+		#'     \item \code{"raw"}: the class's own estimator, always available (the
+		#'       default);
 		#'     \item \code{"param_bootstrap"}: the parametric-bootstrap
 		#'       bias-corrected estimate, \code{$compute_param_bootstrap_estimate()},
 		#'       on classes whose parametric bootstrap can simulate from the fitted
@@ -562,66 +586,83 @@ Inference = R6::R6Class("Inference",
 		#'       \code{\link[EDI:InferenceJackknife]{jackknife}} that do not report it
 		#'       as permanently unsupported.
 		#'   }
-		#'   The list is read from the class's capabilities; nothing is computed.
+		#'   The list is read from the inference class registry, the single source
+		#'   of truth for it (the constructor's check and \code{$set_estimate_type()}
+		#'   read the same entry); nothing is computed. Unless a class declares its
+		#'   types, they follow its capabilities: \code{"param_bootstrap"} with the
+		#'   parametric likelihood bootstrap, \code{"jackknife_bc"} with the
+		#'   jackknife. Support that depends on this object rather than on the class
+		#'   (whether the parametric bootstrap can simulate from this fit) is checked
+		#'   when the estimate is computed.
 		#'   Firth's penalized-likelihood estimate is not an estimate type: it solves
 		#'   a different estimating equation (a different fit), not a correction of
 		#'   this one.
 		#' @return A character vector, starting with \code{"raw"}.
 		get_supported_estimate_types = function(){
-			types = "raw"
-			pboot_ok = isTRUE(self$supports("parametric_likelihood_bootstrap")) &&
-				is.function(self$compute_param_bootstrap_estimate) &&
-				is.function(private$supports_param_bootstrap_estimate) &&
-				isTRUE(private$supports_param_bootstrap_estimate())
-			if (pboot_ok) types = c(types, "param_bootstrap")
-			jk_ok = isTRUE(self$supports("jackknife")) &&
-				is.function(self$compute_jackknife_estimate) &&
-				!(is.function(private$jackknife_always_nonestimable) &&
-					isTRUE(private$jackknife_always_nonestimable()))
-			if (jk_ok) types = c(types, "jackknife_bc")
-			types
+			edi_registered_estimate_types(class(self))
 		},
-		#' @description Computes the treatment-effect point estimate of the given
-		#'   type by calling that type's named method with \code{...}; see
-		#'   \code{$get_supported_estimate_types()} for the types. The result is
-		#'   exactly what the named method returns:
-		#'   \code{compute_typed_estimate("raw", ...)} is
-		#'   \code{$compute_estimate(...)},
-		#'   \code{compute_typed_estimate("param_bootstrap", ...)} is
-		#'   \code{$compute_param_bootstrap_estimate(...)} and
-		#'   \code{compute_typed_estimate("jackknife_bc", ...)} is
-		#'   \code{$compute_jackknife_estimate(...)}. This method stores no state: the
-		#'   type is not remembered, and \code{$compute_estimate()} always returns
-		#'   the raw estimate. Firth's penalized-likelihood estimate is not a type
-		#'   (it is a different fit, not a correction of this one).
+		#' @description Choose the point-estimate type: which estimator
+		#'   \code{$compute_estimate()} returns, and which statistic the
+		#'   nonparametric bootstrap and the randomization test resample. The
+		#'   default, \code{"raw"}, is the class's own estimator; see
+		#'   \code{$get_supported_estimate_types()} for the others. An unknown
+		#'   type, or one this class does not support, is an error of class
+		#'   \code{"edi_estimate_type_not_supported"} and leaves the type unchanged.
+		#'   Changing the type drops the cached resampling distributions, so no
+		#'   result computed under the old type is returned under the new one.
+		#'
+		#'   Under a type other than \code{"raw"}:
+		#'   \itemize{
+		#'     \item \code{$compute_estimate()} returns that type's estimate (each
+		#'       \code{compute_estimate()} of a class first checks the type);
+		#'     \item the nonparametric bootstrap (\code{"percentile"} and
+		#'       \code{"basic"} intervals, \code{"percentile"} and
+		#'       \code{"symmetric"} p-values) and the randomization p-value and
+		#'       interval resample that estimate, unless the type itself resamples
+		#'       (\code{"param_bootstrap"}, \code{"jackknife_bc"}: about
+		#'       \eqn{B \times n}{B x n} or \eqn{B \times B}{B x B} fits), which they
+		#'       refuse with an error of class \code{"edi_estimate_type_nested_resampling"};
+		#'     \item Wald intervals and p-values (the Wald \code{testing_type} of
+		#'       \code{compute_asymp_*()}, \code{compute_wald_*()}, and the asymptotic
+		#'       methods of classes without a \code{testing_type}) are refused with an
+		#'       error of class \code{"edi_estimate_type_wald_unsupported"}: Wald centres
+		#'       on the estimate, and no type supplies its own standard error yet;
+		#'     \item the likelihood-ratio, score and gradient tests and their intervals
+		#'       (every non-Wald \code{testing_type}, the Bartlett-corrected ones included,
+		#'       and the parametric-bootstrap likelihood-ratio test) are computed from the
+		#'       likelihood and are independent of \code{estimate_type}: they never use
+		#'       the point estimate, so \code{$compute_estimate()} can report a corrected
+		#'       value while these p-values and intervals stay based on the uncorrected
+		#'       fit. The two are orthogonal axes: \code{estimate_type} corrects the
+		#'       point estimate, \code{testing_type} selects and corrects the test
+		#'       statistic;
+		#'     \item every other procedure (Bayesian, m-out-of-n and studentized
+		#'       bootstraps, subsampling, the bootstrap randomization test, the
+		#'       jackknife-Wald interval, exact tests, the parametric-bootstrap
+		#'       interval and p-value, a class's own bootstrap or randomization
+		#'       override) is refused with an error of class
+		#'       \code{"edi_estimate_type_procedure_unsupported"}, the parent class of
+		#'       the two above.
+		#'   }
+		#'   Firth's penalized-likelihood estimate is not an estimate type (it is a
+		#'   different fit, not a correction of this one).
 		#' @param estimate_type One of \code{$get_supported_estimate_types()}.
 		#'   Default \code{"raw"}.
-		#' @param ... Arguments passed to the named method, e.g. \code{B} for
-		#'   \code{"param_bootstrap"} or \code{unit} for \code{"jackknife_bc"}.
-		#' @return A numeric treatment estimate, as returned by the named method.
-		compute_typed_estimate = function(estimate_type = "raw", ...){
-			known = c(raw = "compute_estimate", param_bootstrap = "compute_param_bootstrap_estimate",
-				jackknife_bc = "compute_jackknife_estimate")
-			if (!is.character(estimate_type) || length(estimate_type) != 1L || is.na(estimate_type)) {
-				stop("`estimate_type` must be a single character string.", call. = FALSE)
+		#' @return Invisibly returns \code{self}.
+		set_estimate_type = function(estimate_type = "raw"){
+			estimate_type = edi_validate_estimate_type(self, private, estimate_type)
+			if (!identical(estimate_type, private$estimate_type)) {
+				edi_invalidate_estimate_type_caches(private)
+				private$estimate_type = estimate_type
 			}
-			supported = self$get_supported_estimate_types()
-			if (!estimate_type %in% supported) {
-				cls = class(self)[1L]
-				stop(structure(
-					class = c("edi_estimate_type_not_supported", "error", "condition"),
-					list(
-						message = sprintf("%s %s estimate_type = \"%s\". Supported values are: %s.",
-							cls, if (estimate_type %in% names(known)) "does not support" else "has no",
-							estimate_type, paste0("\"", supported, "\"", collapse = ", ")),
-						call = NULL,
-						inference_class = cls,
-						estimate_type = estimate_type,
-						supported = supported
-					)
-				))
-			}
-			self[[known[[estimate_type]]]](...)
+			invisible(self)
+		},
+		#' @description The current point-estimate type (see
+		#'   \code{$set_estimate_type()}); \code{"raw"} unless it was set at
+		#'   construction or with \code{$set_estimate_type()}.
+		#' @return A character scalar.
+		get_estimate_type = function(){
+			private$estimate_type %||% "raw"
 		},
 		#' @description Return the model formula used for covariate adjustment.
 		#' @return A formula object or \code{NULL}.
@@ -772,6 +813,79 @@ Inference = R6::R6Class("Inference",
 		# (marginal_estimand_report.md), not this.
 		get_estimand_type = function(){
 			NA_character_
+		},
+		# DECISION-v1.1.0-TODO-5a (a') / -5b (b): the point-estimate type, set by the
+		# constructor's estimate_type and set_estimate_type(). Clones (resampling
+		# workers) copy it, so the workers estimate the same type.
+		estimate_type = "raw",
+		# TRUE while a corrected estimate is being built from the raw one (the
+		# jackknife, the parametric bootstrap, compute_raw_estimate()): every
+		# compute_estimate() on this object, and on the clones made meanwhile,
+		# then returns the raw estimate, so a correction never recurses.
+		estimate_type_force_raw = FALSE,
+		# The estimate-type vocabulary: per type, the named public method that
+		# computes it, whether it resamples (refused on the bootstrap and
+		# randomization paths, DECISION-v1.1.0-TODO-5e) and whether it supplies its
+		# own standard error (no Wald refusal). A new correction (e.g. "cox_snell")
+		# adds one entry here and one capability check in
+		# get_supported_estimate_types().
+		estimate_type_vocabulary = function(){
+			list(
+				raw = list(method = "compute_estimate", nests_resampling = FALSE, supplies_se = TRUE),
+				param_bootstrap = list(method = "compute_param_bootstrap_estimate", nests_resampling = TRUE, supplies_se = FALSE,
+					available = function(self, private) is.function(private$supports_param_bootstrap_estimate) &&
+						isTRUE(private$supports_param_bootstrap_estimate()),
+					unavailable_reason = "its parametric bootstrap cannot simulate from this fit (supports_param_bootstrap_estimate() is FALSE)."),
+				jackknife_bc = list(method = "compute_jackknife_estimate", nests_resampling = TRUE, supplies_se = FALSE)
+			)
+		},
+		# Whether this class's randomization statistic
+		# (compute_treatment_estimate_during_randomization_inference()) is its
+		# treatment estimate. A class whose statistic is something else (a rank
+		# statistic, a z score) overrides this to FALSE, and its randomization test
+		# then refuses a type other than "raw" instead of resampling a different
+		# statistic (InferenceAllKKWilcoxIVWC).
+		randomization_statistic_is_estimate = function(){
+			TRUE
+		},
+		# The raw estimate (the class's own estimator) whatever the current type.
+		# Every internal caller that builds a corrected estimate from the raw one
+		# calls this (DECISION-v1.1.0-TODO-5b (b)).
+		compute_raw_estimate = function(...){
+			prev = private$estimate_type_force_raw
+			private$estimate_type_force_raw = TRUE
+			on.exit(private$estimate_type_force_raw <- prev, add = TRUE)
+			self$compute_estimate(...)
+		},
+		# The single typed-estimate helper: the estimate for the current type.
+		# compute_estimate() routes here under a type other than "raw", and so do
+		# the bootstrap worker and randomization statistic hooks. Under "raw" it is
+		# exactly self$compute_estimate(...). A non-raw value is cached per type
+		# (the cache is dropped when the type changes).
+		compute_current_typed_estimate = function(...){
+			type = private$estimate_type %||% "raw"
+			if (identical(type, "raw") || isTRUE(private$estimate_type_force_raw)) {
+				return(self$compute_estimate(...))
+			}
+			cache = private$cached_values$typed_estimate
+			if (!is.null(cache) && !is.null(cache[[type]])) return(cache[[type]])
+			info = private$estimate_type_vocabulary()[[type]]
+			method = info$method
+			# Support that depends on this object, not on the class (the registry part was
+			# checked by set_estimate_type()).
+			if (is.function(info$available) && !isTRUE(info$available(self, private))) {
+				stop(edi_estimate_type_condition(self, "edi_estimate_type_not_supported",
+					sprintf("%s cannot compute estimate_type = \"%s\" for this object: %s",
+						class(self)[1L], type, info$unavailable_reason %||% "not available."), type))
+			}
+			# The named method builds the correction from the raw estimate, so it
+			# (and every clone it makes) runs with compute_estimate() raw.
+			prev = private$estimate_type_force_raw
+			private$estimate_type_force_raw = TRUE
+			val = tryCatch(self[[method]](), finally = private$estimate_type_force_raw <- prev)
+			if (is.null(private$cached_values$typed_estimate)) private$cached_values$typed_estimate = list()
+			private$cached_values$typed_estimate[[type]] = val
+			val
 		},
 		seed = NULL,
 		harden = TRUE,
@@ -1763,7 +1877,7 @@ Inference = R6::R6Class("Inference",
 # be pulled up into a base class (v1.1.0-TODO-272).
 edi_asymp_ci_from_shared_s_and_df = function(private, alpha){
 	if (should_run_asserts()) {
-		assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+		assert_open_unit_interval(alpha)
 	}
 	private$shared()
 	private$compute_z_or_t_ci_from_s_and_df(alpha)
@@ -2081,4 +2195,226 @@ edi_drop_perfect_predictor_cols = function(private, M){
 	hit = colnames(M) %in% drop
 	if (!any(hit)) return(M)
 	M[, !hit, drop = FALSE]
+}
+
+# ---------------------------------------------------------------------------
+# Estimate types (DECISION-v1.1.0-TODO-5a (a'), -5b (b); v1.1.0-TODO-5,
+# expanded_estimate_report.md TODO-2). Plain functions rather than private
+# methods so the component contracts are unchanged; the state lives in the
+# root's private$estimate_type / private$estimate_type_force_raw, the
+# vocabulary in private$estimate_type_vocabulary() and the single typed-estimate
+# helper in private$compute_current_typed_estimate().
+# ---------------------------------------------------------------------------
+
+#' @keywords internal
+#' @noRd
+edi_estimate_type_condition = function(self, subclass, message, estimate_type, ...) {
+	cls = class(self)[1L]
+	structure(
+		class = c(subclass, "error", "condition"),
+		list(message = message, call = NULL, inference_class = cls, estimate_type = estimate_type, ...)
+	)
+}
+
+# The estimate types a constructor may be given: the class's registry entry
+# (get_inference_class_estimate_types()), the same one set_estimate_type() and
+# get_supported_estimate_types() read. Daughter constructors gate on it with
+# checkmate before anything else runs.
+#' @keywords internal
+#' @noRd
+edi_estimate_type_choices = function(self) {
+	edi_registered_estimate_types(class(self))
+}
+
+# The registry entry of the nearest registered class in `class_names` (R6
+# includes ancestors in class(self), so an unregistered subclass takes its
+# parent's entry); "raw" alone when none is registered.
+#' @keywords internal
+#' @noRd
+edi_registered_estimate_types = function(class_names) {
+	for (nm in class_names) {
+		if (exists(nm, envir = EDI_INFERENCE_CLASS_REGISTRY, inherits = FALSE)) {
+			return(get_inference_class_estimate_types(nm))
+		}
+	}
+	"raw"
+}
+
+# The root gate behind set_estimate_type() (and so the constructor argument):
+# unknown vocabulary, or a type this object does not support, is an
+# edi_estimate_type_not_supported error naming the supported types.
+#' @keywords internal
+#' @noRd
+edi_validate_estimate_type = function(self, private, estimate_type) {
+	if (!is.character(estimate_type) || length(estimate_type) != 1L || is.na(estimate_type)) {
+		stop("`estimate_type` must be a single character string.", call. = FALSE)
+	}
+	if (identical(estimate_type, "raw")) return(estimate_type)
+	known = names(private$estimate_type_vocabulary())
+	supported = self$get_supported_estimate_types()
+	if (!(estimate_type %in% known) || !(estimate_type %in% supported)) {
+		stop(edi_estimate_type_condition(self, "edi_estimate_type_not_supported",
+			sprintf("%s %s estimate_type = \"%s\". Supported values are: %s.",
+				class(self)[1L], if (estimate_type %in% known) "does not support" else "has no",
+				estimate_type, paste0("\"", supported, "\"", collapse = ", ")),
+			estimate_type, supported = supported))
+	}
+	estimate_type
+}
+
+# Drops every cached value that depends on the estimate type when the type
+# changes: the resampling distributions, the affine randomization cache, the
+# reused workers (clones that carry the old type) and the typed estimate.
+# Raw fits and the jackknife summary (built from the raw estimate) are kept.
+#' @keywords internal
+#' @noRd
+edi_invalidate_estimate_type_caches = function(private) {
+	cv = private$cached_values
+	if (!length(cv)) return(invisible(NULL))
+	drop = c(vapply(EDI_RESAMPLING_DRAW_CONTRACTS, function(x) x$cache_name, character(1)),
+		"jack_distr_cache", "bayes_jack_distr_cache", "t0s_rand", "t0s_rand_slopes",
+		"t0s_rand_permutation_signature", "reusable_rand_worker", "reusable_bootstrap_worker",
+		"typed_estimate")
+	for (nm in intersect(drop, names(cv))) cv[nm] = list(NULL)
+	cv$rand_distr_cache = list()
+	private$cached_values = cv
+	invisible(NULL)
+}
+
+# TRUE when compute_estimate() and the resampling hooks must use a corrected
+# estimate: the type is not "raw" and no corrected estimate is being built from
+# the raw one at the moment.
+#' @keywords internal
+#' @noRd
+edi_estimate_type_is_active = function(private) {
+	!identical(private$estimate_type %||% "raw", "raw") && !isTRUE(private$estimate_type_force_raw)
+}
+
+# Appends the estimate type to a resampling cache key under a non-raw type
+# (raw keys are unchanged).
+#' @keywords internal
+#' @noRd
+edi_estimate_type_cache_key = function(private, cache_key) {
+	if (!edi_estimate_type_is_active(private)) return(cache_key)
+	paste0(cache_key, "::estimate_type=", private$estimate_type)
+}
+
+# The procedure gate, the first statement of every public inference procedure
+# (no-op under "raw"). family: "wald" (refused unless the type supplies its own
+# standard error), "bootstrap" / "randomization" (the generic nonparametric
+# bootstrap and randomization paths: refused only for a type that itself
+# resamples, DECISION-v1.1.0-TODO-5e, or, for randomization, when the class's
+# randomization statistic is not its estimate), "other" (procedures that do not
+# read the type yet: refused).
+#' @keywords internal
+#' @noRd
+edi_estimate_type_gate = function(self, private, family, procedure) {
+	if (!edi_estimate_type_is_active(private)) return(invisible(NULL))
+	type = private$estimate_type
+	info = private$estimate_type_vocabulary()[[type]] %||% list()
+	cls = class(self)[1L]
+	parent = "edi_estimate_type_procedure_unsupported"
+	# The likelihood-ratio, score and gradient tests (every non-Wald testing_type,
+	# Bartlett-corrected variants included) and their intervals come from the
+	# likelihood and never use the point estimate: they are independent of the
+	# estimate type (owner ruling 2026-12-03, DECISION-v1.1.0-TODO-5a addendum).
+	# testing_type selects and corrects the test statistic; estimate_type corrects
+	# the point estimate. They run with compute_estimate() raw for the rest of the
+	# calling method, so nothing inside them (a search centre, a start) picks up
+	# the corrected estimate.
+	likelihood_test = identical(family, "likelihood") ||
+		(identical(family, "wald") && startsWith(procedure, "compute_asymp_") &&
+			is.function(self$get_testing_type) &&
+			!identical(tryCatch(self$get_testing_type(), error = function(e) "wald"), "wald"))
+	if (likelihood_test) {
+		edi_estimate_type_raw_until_exit(private, parent.frame())
+		return(invisible(NULL))
+	}
+	if (identical(family, "wald")) {
+		if (isTRUE(info$supplies_se)) return(invisible(NULL))
+		stop(edi_estimate_type_condition(self, c("edi_estimate_type_wald_unsupported", parent),
+			sprintf(paste0("%s: %s() is not available under estimate_type = \"%s\": that type has no ",
+				"standard error of its own, so a Wald / asymptotic interval or test would describe the raw ",
+				"estimate. Use the bootstrap or randomization procedures, or set_estimate_type(\"raw\")."),
+				cls, procedure, type), type, procedure = procedure))
+	}
+	if (family %in% c("bootstrap", "randomization")) {
+		if (isTRUE(info$nests_resampling)) {
+			stop(edi_estimate_type_condition(self, c("edi_estimate_type_nested_resampling", parent),
+				sprintf(paste0("%s: %s() is refused under estimate_type = \"%s\": that estimate is itself a ",
+					"resampling estimate, so every replicate would run a whole resampling procedure (about B x n ",
+					"or B x B fits; DECISION-v1.1.0-TODO-5e). Use set_estimate_type(\"raw\")."),
+					cls, procedure, type), type, procedure = procedure))
+		}
+		if (identical(family, "randomization") && !isTRUE(private$randomization_statistic_is_estimate())) {
+			stop(edi_estimate_type_condition(self, parent,
+				sprintf(paste0("%s: %s() is refused under estimate_type = \"%s\": this class's randomization ",
+					"statistic is not its treatment estimate."), cls, procedure, type), type, procedure = procedure))
+		}
+		return(invisible(NULL))
+	}
+	stop(edi_estimate_type_condition(self, parent,
+		sprintf(paste0("%s: %s() does not use the estimate type yet, so it is refused under estimate_type = ",
+			"\"%s\". Under a type other than \"raw\" only compute_estimate(), the nonparametric bootstrap ",
+			"(percentile / basic / symmetric) and the randomization p-value and interval follow the type."),
+			cls, procedure, type), type, procedure = procedure))
+}
+
+# Makes compute_estimate() raw on this object until `frame` (the calling
+# method) exits, as base::on.exit() would there.
+#' @keywords internal
+#' @noRd
+edi_estimate_type_raw_until_exit = function(private, frame) {
+	prev = private$estimate_type_force_raw
+	private$estimate_type_force_raw = TRUE
+	restore = function() private$estimate_type_force_raw <- prev
+	do.call(base::on.exit, list(as.call(list(restore)), TRUE, FALSE), envir = frame)
+	invisible(NULL)
+}
+
+# The bootstrap interval / p-value types that work on a resampled corrected
+# estimate: the ones that need only the replicate estimates (no replicate
+# standard errors, no jackknife acceleration, no second-level bootstrap).
+#' @keywords internal
+#' @noRd
+edi_estimate_type_bootstrap_type_gate = function(self, private, type, procedure) {
+	if (!edi_estimate_type_is_active(private)) return(invisible(NULL))
+	if (type %in% c("percentile", "basic", "symmetric")) return(invisible(NULL))
+	stop(edi_estimate_type_condition(self, "edi_estimate_type_procedure_unsupported",
+		sprintf(paste0("%s: %s(type = \"%s\") needs replicate standard errors, a jackknife or a second-level ",
+			"bootstrap of the raw estimate, so it is refused under estimate_type = \"%s\"; use type = ",
+			"\"percentile\" or \"basic\" (\"symmetric\" for the p-value)."),
+			class(self)[1L], procedure, type, private$estimate_type),
+		private$estimate_type, procedure = procedure))
+}
+
+# A reusable worker's statistic under a non-raw type: the worker's estimate for
+# the current type (workers are clones, so they carry the type).
+#' @keywords internal
+#' @noRd
+edi_worker_estimate_for_type = function(worker) {
+	wp = worker$.__enclos_env__$private
+	theta = as.numeric(wp$compute_current_typed_estimate(estimate_only = TRUE))[1L]
+	if (is.function(worker$is_nonestimable) && isTRUE(worker$is_nonestimable("estimate"))) return(NA_real_)
+	theta
+}
+
+# Wraps a resampling estimator hook: the hook itself under "raw" (unchanged
+# behaviour), else the worker's estimate for the current type.
+#' @keywords internal
+#' @noRd
+edi_estimate_type_worker_hook = function(private, hook) {
+	if (!edi_estimate_type_is_active(private)) return(hook)
+	function(worker_state, ...) edi_worker_estimate_for_type(worker_state$worker)
+}
+
+# The randomization statistic of an object (the observed one or a worker's):
+# the class's hook under "raw", else the estimate for the current type.
+#' @keywords internal
+#' @noRd
+edi_randomization_statistic = function(private, ...) {
+	if (!edi_estimate_type_is_active(private)) {
+		return(private$compute_treatment_estimate_during_randomization_inference(...))
+	}
+	private$compute_current_typed_estimate(estimate_only = TRUE)
 }

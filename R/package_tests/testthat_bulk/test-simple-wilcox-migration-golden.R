@@ -70,25 +70,15 @@ expect_simple_wilcox_golden = function(label, method, args, expected, tolerance 
 }
 
 # v1.0.6-TODO-153: the jackknife is never supported for the Hodges-Lehmann
-# Wilcoxon classes (jackknife_always_nonestimable()). Each jackknife method
-# returns NA and signals exactly one classed `edi_unsupported_procedure`
-# warning carrying the documented reason. The former goldens compared that NA
-# with NA (and let the warnings leak, or suppressed them on the KK side), so
-# they could not catch a regression; this asserts the contract instead.
+# Wilcoxon classes. Since the owner ruling of 2026-12-03 the inference registry
+# declares this, and each jackknife method raises an error of class
+# `edi_unsupported_procedure_error` carrying the documented reason (it used to
+# warn and return NA). `expected_length` is kept for the callers; it is unused.
 expect_wilcox_jackknife_unsupported = function(label, obj, method, args, reason, expected_length = 1L) {
-	signals = list()
-	actual = withCallingHandlers(
-		do.call(obj[[method]], args),
-		edi_unsupported_procedure = function(w) {
-			signals[[length(signals) + 1L]] <<- w
-			invokeRestart("muffleWarning")
-		}
-	)
-	expect_length(signals, 1L)
-	expect_identical(signals[[1L]]$reason, reason, info = label)
+	err = tryCatch(do.call(obj[[method]], args), error = function(e) e)
+	expect_s3_class(err, "edi_unsupported_procedure_error")
+	expect_identical(err$reason, reason, info = label)
 	expect_identical(obj$.__enclos_env__$private$cached_values$unsupported_procedure_reason, reason, info = label)
-	expect_length(actual, expected_length)
-	expect_true(all(is.na(actual)), info = label)
 	expect_false(obj$is_nonestimable("any"), info = label)
 }
 
@@ -133,7 +123,7 @@ test_that("migrated simple Wilcoxon exposes retained APIs only", {
 			# of the randomization-bootstrap component now advertises its own
 			# capability distinct from the pval side (see contracts_mixins.R).
 			"randomization_bootstrap_ci",
-			"jackknife",
+			# 2026-12-03: "jackknife" is gone; the registry declares it unsupported for this class.
 			"wald"
 		)
 	)
@@ -173,7 +163,7 @@ test_that("migrated KK Wilcoxon exposes retained APIs only", {
 			"nonparametric_bootstrap",
 			"randomization_bootstrap",
 			"randomization_bootstrap_ci",
-			"jackknife",
+			# 2026-12-03: "jackknife" is gone; the registry declares it unsupported for this class.
 			"wald",
 			"kk_passthrough",
 			"kk_compound"
@@ -209,7 +199,8 @@ test_that("migrated simple Wilcoxon golden outputs are stable", {
 		"asymptotic confidence interval",
 		"compute_asymp_confidence_interval",
 		list(alpha = 0.2),
-		c(-0.011038369548522855, 0.89536898480746385),
+		# v1.1.0-TODO-292: the interval is now named by percentile; the pinned values are unchanged.
+		c(`10%` = -0.011038369548522855, `90%` = 0.89536898480746385),
 		tolerance = 1e-4
 	)
 	expect_simple_wilcox_golden(

@@ -148,7 +148,7 @@ InferenceExtMOutOfNBootstrap = list(
 		#'   kept).
 		compute_m_out_of_n_bootstrap_confidence_interval_impl = function(alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = ratio_resampling_min_fraction_usable){
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 				assertCount(B, positive = TRUE)
 				assertCount(min_number_usable_samples, positive = TRUE)
 				assertChoice(type, c("basic"))
@@ -191,7 +191,7 @@ InferenceExtMOutOfNBootstrap = list(
 		select_optimal_m_out_of_n_bootstrap_impl = function(B = 251, alpha = 0.05, m_pow_of_n_grid = seq(0.5, 0.9, by = 0.05), m_grid = NULL, objective = "ci_width", target = "ci", volatility_window = 3L, bootstrap_type = NULL, scaling = "sqrt_n", show_progress = TRUE, min_finite_fraction = 0.8){
 			if (should_run_asserts()) {
 				assertCount(B, positive = TRUE)
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 				assertChoice(target, c("ci"))
 			}
 			unit_info = private$get_exchangeable_units(unit = "auto", resampling_type = bootstrap_type)

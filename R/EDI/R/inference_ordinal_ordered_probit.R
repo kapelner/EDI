@@ -11,8 +11,10 @@ OrdinalOrderedProbitLikelihoodSource = list(
 		#   design's imputed covariates.
 		# @param verbose Whether to print progress messages.
 		# @param smart_cold_start_default Whether to use smart cold start values by default.
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
-			ordinal_cumlink_initialize(super, private, des_obj, model_formula, verbose, smart_cold_start_default)
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+			ordinal_cumlink_initialize(super, private, des_obj, model_formula, verbose, smart_cold_start_default, estimate_type = estimate_type)
 		},
 		# @description Recomputes the treatment estimate under subject/block-level
 		#   bootstrap weights (Bayesian-bootstrap or nonparametric-bootstrap draw
@@ -241,12 +243,12 @@ NULL
 
 #' @keywords internal
 #' @noRd
-ordinal_cumlink_initialize = function(super, private, des_obj, model_formula, verbose, smart_cold_start_default) {
+ordinal_cumlink_initialize = function(super, private, des_obj, model_formula, verbose, smart_cold_start_default, estimate_type = "raw") {
 	if (should_run_asserts()) {
 		assertResponseType(des_obj$get_response_type(), "ordinal")
 		assertFormula(model_formula, null.ok = TRUE)
 	}
-	super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+	super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 	if (should_run_asserts()) {
 		assertNoCensoring(private$any_censoring)
 	}
@@ -455,7 +457,7 @@ ordinal_cumlink_expected_information = function(X, y, params, link, eta_sign = -
 # v1.0.6-TODO-156).
 #' @keywords internal
 #' @noRd
-ordinal_cumlink_likelihood_test_spec = function(private, fit_fn, score_fn, hessian_fn, link, direct_warm_start = FALSE) {
+ordinal_cumlink_likelihood_test_spec = function(private, fit_fn, score_fn, hessian_fn, link) {
 	private$shared(estimate_only = FALSE)
 	ctx = private$cached_values$likelihood_test_context
 	if (is.null(ctx)) return(NULL)
@@ -468,16 +470,12 @@ ordinal_cumlink_likelihood_test_spec = function(private, fit_fn, score_fn, hessi
 		full_fit = full_fit,
 		fit_null = function(delta, start = NULL){
 			n_params = length(ctx$full_params)
-			if (!direct_warm_start) ws_args = private$get_backend_warm_start_args(n_params)
+			ws_args = private$get_backend_warm_start_args(n_params)
 			res = tryCatch(
 				ordinal_fit_scaled(fit_fn,
 					X_fit, y,
-					warm_start_params = start %||% if (direct_warm_start) {
-						private$get_fit_warm_start_for_length("params", n_params)
-					} else ws_args$start_params,
-					warm_start_fisher_info = if (direct_warm_start) {
-						private$get_fit_warm_start_fisher(n_params)
-					} else ws_args$warm_start_fisher_info,
+					warm_start_params = start %||% ws_args$start_params,
+					warm_start_fisher_info = ws_args$warm_start_fisher_info,
 					fixed_idx = j_treat, fixed_values = delta,
 					smart_cold_start = private$smart_cold_start_default
 				),

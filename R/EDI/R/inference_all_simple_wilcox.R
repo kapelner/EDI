@@ -157,7 +157,9 @@ SimpleWilcoxSource = list(
 		#   fail the replicate is recorded as \code{NA}, silently reducing the effective \code{B}.
 		#   Must be a positive integer. Default \code{50L}.
 		# @param smart_cold_start_default Flag for consistent API.
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, max_resample_attempts = 50L, smart_cold_start_default = NULL){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, max_resample_attempts = 50L, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertCount(max_resample_attempts, positive = TRUE)
 			}
@@ -178,7 +180,7 @@ SimpleWilcoxSource = list(
 			if (should_run_asserts()) {
 				assertResponseType(res_type, c("continuous", "count", "proportion", "survival", "ordinal"))
 			}
-			super$initialize(des_obj = des_obj, verbose = verbose, harden = TRUE, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj = des_obj, verbose = verbose, harden = TRUE, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			private$max_resample_attempts = max_resample_attempts
 		},
 		# @description Returns the \strong{Hodges-Lehmann} estimate of location
@@ -188,6 +190,8 @@ SimpleWilcoxSource = list(
 		#   Robust to outliers and does not assume normality or equal variances.
 		# @param estimate_only If TRUE, skip variance component calculations.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared(estimate_only = estimate_only)
 			private$cached_values$beta_hat_T
 		},
@@ -203,6 +207,7 @@ SimpleWilcoxSource = list(
 		#   the same distribution.
 		# @param delta Null treatment effect. Default 0.
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			edi_warn_cluster_independence_once(self, private, "wald")
 			private$shared(estimate_only = FALSE)
 			yT = as.numeric(private$y[private$w == 1])
@@ -231,6 +236,7 @@ SimpleWilcoxSource = list(
 		#   (v1.0.7-TODO-218).
 		# @param alpha Significance level. Default 0.05.
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			edi_warn_cluster_independence_once(self, private, "wald")
 			private$shared(estimate_only = FALSE)
 			ci = private$cached_values$wilcox_conf_int
@@ -276,6 +282,7 @@ SimpleWilcoxSource = list(
 		#   mode.
 		# @param delta Null treatment effect. Default 0.
 		compute_wald_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
 			self$compute_asymp_two_sided_pval(delta = delta)
 		},
 		# @description Delegates to the genuine rank-based
@@ -296,6 +303,7 @@ SimpleWilcoxSource = list(
 		#   test directly and does not go through this derived SE at all.
 		# @param alpha Significance level. Default 0.05.
 		compute_wald_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
 			self$compute_asymp_confidence_interval(alpha = alpha)
 		},
 		# @description Reports the jackknife point-estimate as explicitly
@@ -310,8 +318,7 @@ SimpleWilcoxSource = list(
 		#   jackknife contract this method participates in.
 		# @param unit Deletion unit. Default \code{"auto"}.
 		compute_jackknife_estimate = function(unit = "auto"){
-			private$signal_unsupported_procedure("wilcox_hl_jackknife_not_supported")
-			NA_real_
+			edi_stop_unsupported_procedure(self, "jackknife")
 		},
 		# @description Reports the jackknife bias-correction estimate as
 		#   non-estimable for this simple Wilcoxon estimator, for the same reason
@@ -321,8 +328,7 @@ SimpleWilcoxSource = list(
 		#   jackknife contract.
 		# @param unit Deletion unit. Default \code{"auto"}.
 		compute_jackknife_bias_estimate = function(unit = "auto"){
-			private$signal_unsupported_procedure("wilcox_hl_jackknife_not_supported")
-			NA_real_
+			edi_stop_unsupported_procedure(self, "jackknife")
 		},
 		# @description Reports the jackknife standard error as non-estimable for
 		#   this simple Wilcoxon estimator, for the same reason as
@@ -331,8 +337,8 @@ SimpleWilcoxSource = list(
 		#   jackknife contract.
 		# @param unit Deletion unit. Default \code{"auto"}.
 		compute_jackknife_std_error = function(unit = "auto"){
-			private$signal_unsupported_procedure("wilcox_hl_jackknife_not_supported")
-			NA_real_
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_std_error")
+			edi_stop_unsupported_procedure(self, "jackknife")
 		},
 		# @description Reports the jackknife-Wald p-value as non-estimable here,
 		#   for the same reason as \code{$compute_jackknife_estimate()}; see
@@ -340,8 +346,8 @@ SimpleWilcoxSource = list(
 		# @param delta Null treatment-effect value. Default 0.
 		# @param unit Deletion unit. Default \code{"auto"}.
 		compute_jackknife_wald_two_sided_pval = function(delta = 0, unit = "auto"){
-			private$signal_unsupported_procedure("wilcox_hl_jackknife_not_supported")
-			NA_real_
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_two_sided_pval")
+			edi_stop_unsupported_procedure(self, "jackknife")
 		},
 		# @description Reports the jackknife-Wald confidence interval as
 		#   non-estimable here, for the same reason as
@@ -350,8 +356,8 @@ SimpleWilcoxSource = list(
 		# @param alpha Significance level. Default 0.05.
 		# @param unit Deletion unit. Default \code{"auto"}.
 		compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
-			private$signal_unsupported_procedure("wilcox_hl_jackknife_not_supported")
-			edi_na_ci(alpha)
+			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_confidence_interval")
+			edi_stop_unsupported_procedure(self, "jackknife")
 		}
 	),
 	private = list(
@@ -700,35 +706,30 @@ NULL
 
 #' @R6method InferenceAllSimpleWilcox$compute_jackknife_estimate
 #' @template simple-wilcox-jackknife-estimate
-#' @return Always \code{NA_real_}: this class does not support the jackknife estimate.
-#'   Calling it signals a warning of class \code{edi_unsupported_procedure} (reason
-#'   \code{"wilcox_hl_jackknife_not_supported"}) and leaves the fitted estimate untouched.
+#' @return Does not return: this class never supports the jackknife (declared in the
+#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 NULL
 
 #' @R6method InferenceAllSimpleWilcox$compute_jackknife_bias_estimate
 #' @template simple-wilcox-jackknife-bias-estimate
-#' @return Always \code{NA_real_}: this class does not support the jackknife bias estimate.
-#'   Calling it signals a warning of class \code{edi_unsupported_procedure} (reason
-#'   \code{"wilcox_hl_jackknife_not_supported"}) and leaves the fitted estimate untouched.
+#' @return Does not return: this class never supports the jackknife (declared in the
+#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 NULL
 
 #' @R6method InferenceAllSimpleWilcox$compute_jackknife_std_error
 #' @template simple-wilcox-jackknife-std-error
-#' @return Always \code{NA_real_}: this class does not support the jackknife standard error.
-#'   Calling it signals a warning of class \code{edi_unsupported_procedure} (reason
-#'   \code{"wilcox_hl_jackknife_not_supported"}) and leaves the fitted estimate untouched.
+#' @return Does not return: this class never supports the jackknife (declared in the
+#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 NULL
 
 #' @R6method InferenceAllSimpleWilcox$compute_jackknife_wald_two_sided_pval
 #' @template simple-wilcox-jackknife-wald-two-sided-pval
-#' @return Always \code{NA_real_}: this class does not support the jackknife Wald p-value.
-#'   Calling it signals a warning of class \code{edi_unsupported_procedure} (reason
-#'   \code{"wilcox_hl_jackknife_not_supported"}) and leaves the fitted estimate untouched.
+#' @return Does not return: this class never supports the jackknife (declared in the
+#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 NULL
 
 #' @R6method InferenceAllSimpleWilcox$compute_jackknife_wald_confidence_interval
 #' @template simple-wilcox-jackknife-wald-confidence-interval
-#' @return Always two \code{NA_real_} bounds, named by percentile (\code{"2.5\%"} and \code{"97.5\%"} at \code{alpha = 0.05}): this class does not support the
-#'   jackknife-Wald interval. Calling it signals a warning of class \code{edi_unsupported_procedure}
-#'   (reason \code{"wilcox_hl_jackknife_not_supported"}).
+#' @return Does not return: this class never supports the jackknife (declared in the
+#'   inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
 NULL

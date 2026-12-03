@@ -1652,11 +1652,37 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
          restricted fits (~7–14% of a replicate).
        - **Verdict, by time saved:** (new step 1a) the Count jackknife, then step 3, step 2, step 5, step 4 (nothing to
          gain).
-    1a. (added 2026-12-02 from step 1) **Count KK GLMM jackknife:** warm-start each leave-one-out refit from the full fit
-       with a single start (no multistart), and cache the jackknife on the design so the tasks of one replicate share it
-       (or run it only when a Wald SE is requested, if score / LR / gradient / rand never use the inflated SE: check
-       first). Measured 4–10x on the jackknife; with the cache, the non-randomization Count tasks at n = 1000 go from
-       ~1,400 s to ~100 s per replicate (extrapolated).
+    1a. (added 2026-12-02 from step 1) **Replace the jackknife SE floor with a pair-clustered sandwich** in
+       `InferenceCountKKGLMM`, `InferenceCountKKHurdlePoissonOneLik` and `InferenceCountKKCondPoissonOneLik`
+       (corrected 2026-12-03: not the hurdle IVWC class, which never calls the floor): Wald SE = max(model SE,
+       cluster-robust SE), the robust SE from per-pair score vectors and Hessian blocks of the marginal log-likelihood
+       at the MLE, computed in C++ (no refits; the jackknife's 107 / 505 multistart refits per object go away).
+       - Decided 2026-12-02 (owner): replace the jackknife with a pair-clustered sandwich; see
+         [DECISION-v1.2.0-TODO-269a](COMPLETED_DECISIONS.md#DECISION-v1.2.0-TODO-269a).
+       - Owner decision pending: [DECISION-v1.2.0-TODO-269b](PENDING_DECISIONS.md#DECISION-v1.2.0-TODO-269b) (which
+         variant: CR1, CR0, or a CR3-type one-step delete-one-pair jackknife?).
+       - Steps: (i) C++ kernel returning per-pair score vectors and Hessian blocks for each of the two likelihoods
+         (Poisson random-intercept GLMM by Gauss-Hermite quadrature; the KK hurdle Poisson combined likelihood), an
+         `EDI_CORE_ONLY` core with a thin Rcpp wrapper; check the summed scores / Hessian against the existing
+         `get_poisson_glmm_score_cpp` / `_hessian_cpp`; (ii) compare the three variants with today's jackknife SE on
+         calibration-DGP replicates (n = 50 / 200 / 1000, KK14 and KK21) to inform 269b; (iii) after the ruling, wire
+         the chosen variant in place of `compute_jackknife_summary()` inside the floor, NEWS entry, tests (SE matches a
+         reference implementation; floor still >= model SE; no refits during `compute_estimate()`).
+       - The owner also asked (2026-12-02) for the jackknife to be computed lazily. Found on inspection: the Wald SE
+         is read directly in 181 places across 87 files, so laziness needs every reader that can reach these classes
+         to trigger it first, and a missed reader would silently get the smaller model SE. With the sandwich the floor
+         costs one score/Hessian pass, so laziness adds nothing; held pending the owner's confirmation to drop it.
+       - Not adopted: the profile's interim ideas (warm single-start jackknife refits, a design-level jackknife cache),
+         superseded by the sandwich.
+       - Steps (i)-(ii) done 2026-12-03 (agent; prototype `kk_cluster_sandwich.cpp` in the session scratch dir, compiled
+         with `sourceCpp` only, nothing in `R/EDI` edited): per-unit score and Hessian sums match each class's totals
+         to 3e-14 across 983 fits; CR3-type / jackknife SE median 0.99-1.00 in every cell (all fits: median 0.996,
+         1st-99th pct 0.945-1.036), CR1 10-20% below the jackknife at n = 50; null Wald coverage at n = 50 identical to
+         the jackknife for CR3; kernel 0.5-17 ms vs 0.2-217 s for the jackknife. Evidence and caveats in
+         DECISION-v1.2.0-TODO-269b. Wiring needs: a sigma-fixed fallback when the full or a leave-one-out information
+         is not positive definite (sigma at the barrier), unit ids stored in the cond-Poisson likelihood context,
+         per-unit versions of the cond-Poisson pairs-only / reservoir-only fallback fits, and a decision for the
+         `glmmTMB` fallback path (evaluate the kernel at its estimates, or keep the jackknife there).
     2. Adaptive Gauss-Hermite quadrature (`performance_profiling_and_upgrades.md` TODO-153, already the scheduled
        accuracy fix): per-group mode-centred nodes should reach the 60-node accuracy with far fewer nodes. Keep its
        `glmer(nAGQ = 25)` / `ordinal::clmm` before/after gate.
@@ -1688,3 +1714,18 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
     overhead. Estimated campaign speedup ~1.3–1.4× through the plan's TODO-9, ~1.6–1.8× through TODO-13.
   - v4.0.0 compatibility: rule 1 (R-free cores, thin Rcpp wrappers); the loop is the prototype of `CPPABI-404`.
   - Done when: the plan's TODO-1..17 are each landed or closed with a measured reason.
+
+- [ ] TODO-271 (added 2026-12-02, agent, owner request: "write a new plan to implement type=score for randomization
+  tests throughout the inference classes"): **`type = "score"` randomization p-values for every inference class**
+  - Owning plan: `../new_feature_plans/v1_2_0/randomization_score_statistic_all_classes.md → TODO-1..13`, in order: shared
+    plumbing (generalizing the KK CLMM version, DECISION-v1.1.0-TODO-267), inventory and validity audit, then the
+    families (continuous, incidence, count, ordinal, proportion, survival, KK GLMM / GEE / compound), calibration of
+    `rand_score` for every class, then the owner's per-family default decision; optional studentized (weak-null) and
+    additive-family CI pieces.
+  - Opt-in, default unchanged; p-values at delta = 0 (no sharp null for nonlinear coefficients); per-unit scores in C++
+    (owner rule 2026-12-02).
+  - Why: one null fit plus a dot product per redraw instead of a refit (KK CLMM: ~600-3,000x per p-value), no per-redraw
+    optimization failures, exact under the sharp null; the randomization p-value is 77% of calibration CPU.
+  - Ordering with v1.2.0-TODO-270: do this plan's TODO-1..5 before TODO-270's hurdle / zero-inflated steps, so the
+    default-statistic decision is informed before the refit loop is built for those families.
+  - Done when: the plan's TODO-1..11 are landed or closed with a reason (TODO-12 / 13 optional).

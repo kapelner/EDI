@@ -59,9 +59,13 @@
 #'     choice when exactness matters.
 #'   \item \code{FALSE}: exact. Every randomization draw replays the entire sequential
 #'     design from subject 1, refitting the stepwise weights at every step using only the
-#'     responses available at that point, so pairs may form differently in each draw.
-#'     This costs on the order of \eqn{r \times n} stepwise weight fits per set of
-#'     \eqn{r} draws and is dramatically slower.
+#'     responses available at that point, so pairs may form differently in each draw, and
+#'     each draw uses its own pairs. When testing a nonzero shift \code{delta} (and so for
+#'     confidence intervals), the replay sees the responses implied by that null and by the
+#'     draw's own assignments, and the draws are regenerated for every \code{delta}; see
+#'     \code{\link[EDI:DesignSeqOneByOneKK21]{DesignSeqOneByOneKK21}}. This costs on the order
+#'     of \eqn{r \times n} stepwise weight fits per set of \eqn{r} draws, per \code{delta},
+#'     and is dramatically slower.
 #' }
 #'
 #' \strong{Everything else is inherited from KK21.} Burn-in fallback to KK14, the
@@ -221,15 +225,10 @@ DesignSeqOneByOneKK21stepwise = R6::R6Class("DesignSeqOneByOneKK21stepwise",
 			imputation_refit_proportion = 0.25,
 			...
 		){
-			if (should_run_asserts()) {
-				assertFlag(condition_on_ws_for_rand_tests)
-			}
-			private$condition_on_ws_for_rand_tests = condition_on_ws_for_rand_tests
-			super$initialize(response_type, include_is_missing_as_a_new_feature, n, verbose, lambda, t_0_pct, morrison, p, num_boot, count_use_speedup, proportion_use_speedup, survival_use_speedup_for_no_censoring, ordinal_use_speedup, missingness_method, design_formula, sequential_imputation = sequential_imputation, imputation_refit_proportion = imputation_refit_proportion, ...)
+			super$initialize(response_type, include_is_missing_as_a_new_feature, n, verbose, lambda, t_0_pct, morrison, p, num_boot, count_use_speedup, proportion_use_speedup, survival_use_speedup_for_no_censoring, ordinal_use_speedup, missingness_method, design_formula, sequential_imputation = sequential_imputation, imputation_refit_proportion = imputation_refit_proportion, condition_on_ws_for_rand_tests = condition_on_ws_for_rand_tests, ...)
 		}
 	),
 	private = list(
-		condition_on_ws_for_rand_tests = TRUE,
 		# Unlike KK21, the stepwise weights regress y on the treatment column ws too,
 		# so they depend on the preceding assignments and a new assignment path can
 		# produce different pairs even under the sharp null. By default
@@ -238,58 +237,8 @@ DesignSeqOneByOneKK21stepwise = R6::R6Class("DesignSeqOneByOneKK21stepwise",
 		# replay the full sequential rule while exposing only responses available
 		# before each assignment, restoring the completed design even if one replay
 		# errors (exact but slow).
-		draw_ws_raw = function(r = 100){
-			if (isTRUE(private$condition_on_ws_for_rand_tests)) {
-				return(super$draw_ws_raw(r))
-			}
-			# v1.0.6-TODO-83: a reusable bootstrap worker clears private$X (and marks it
-			# stale) on a rank-deficient resample. assign_wt() reads private$X directly
-			# (too_early_to_match(), KK21's is.null(X) check), so without this rebuild the
-			# whole replay saw "no covariates" and randomized every subject. A no-op on a
-			# completed design, whose matrix is already current.
-			private$ensure_model_matrix_current()
-			n_completed = private$t
-			state = list(
-				t = private$t,
-				w = private$w,
-				m = private$m,
-				y = private$y,
-				y_L = private$y_L,
-				y_R = private$y_R,
-				covariate_weights = private$covariate_weights,
-				iteration_weights = private$iteration_weights
-			)
-			on.exit({
-				private$t = state$t
-				private$w = state$w
-				private$m = state$m
-				private$y = state$y
-				private$y_L = state$y_L
-				private$y_R = state$y_R
-				private$covariate_weights = state$covariate_weights
-				private$iteration_weights = state$iteration_weights
-			}, add = TRUE)
-
-			w_mat = matrix(NA_real_, nrow = n_completed, ncol = r)
-			for (j in seq_len(r)) {
-				private$w = rep(NA_real_, length(state$w))
-				private$m = rep(NA_real_, length(state$m))
-				private$covariate_weights = NULL
-				private$iteration_weights = list()
-				for (t_replay in seq_len(n_completed)) {
-					private$t = t_replay
-					private$y = state$y
-					private$y_L = state$y_L
-					private$y_R = state$y_R
-					private$y[t_replay:n_completed] = NA_real_
-					private$y_L[t_replay:n_completed] = NA_real_
-					private$y_R[t_replay:n_completed] = NA_real_
-					private$w[t_replay] = self$assign_wt()
-				}
-				w_mat[, j] = private$w[seq_len(n_completed)]
-			}
-			w_mat
-		},
+		# draw_ws_raw() and the replay are inherited from KK21 (v1.0.7-TODO-226).
+		kk21_weights_are_stepwise = function() TRUE,
 		compute_weights = function(all_subject_data){ #stepwise function
 			xs = all_subject_data$X_all_with_y_scaled
 			ys = all_subject_data$y_all
@@ -385,20 +334,6 @@ DesignSeqOneByOneKK21stepwise = R6::R6Class("DesignSeqOneByOneKK21stepwise",
 				mod = fast_logistic_regression_with_var(cbind(1, covariate_data_matrix), response_obj)
 				abs(mod$b[2] / sqrt(mod$ssq_b_2))
 			})
-		},
-		compute_weights_KK21stepwise_count = function(xs, ys, ws, ...){
-			if (!private$count_use_speedup){
-				weight = private$compute_weights_KK21stepwise(xs, ys, ws, function(response_obj, covariate_data_matrix){
-							negbin_regr_mod = robust_negbinreg(response_obj ~ ., cbind(data.frame(response_obj = response_obj), covariate_data_matrix))
-							abs(stats::coef(summary_glm_lean(negbin_regr_mod))[2, 3])
-			#				mod = fast_negbin_regression_with_var(cbind(1, covariate_data_matrix), response_obj)
-			#				abs(mod$b[2] / sqrt(mod$ssq_b_2))
-						})
-				if (!anyNA(weight)){
-					return(weight)
-				}
-			}
-			private$compute_weights_KK21stepwise_continuous(xs, log(ys + 1), ws, ...)
 		},
 		compute_weights_KK21stepwise_proportion = function(xs, ys, ws, ...){
 			if (!private$proportion_use_speedup){

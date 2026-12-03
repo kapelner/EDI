@@ -21,11 +21,13 @@ IncidenceLogBinomialLikelihoodSource = list(
 		#' @param harden                Whether to apply robustness measures.
 		#' @param max_abs_reasonable_coef Cap for reasonable log-binomial coefficients.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, harden = TRUE, max_abs_reasonable_coef = 25){
+		initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, harden = TRUE, max_abs_reasonable_coef = 25, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
 				assertResponseType(des_obj$get_response_type(), "incidence")
 			}
-			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, harden = harden, smart_cold_start_default = smart_cold_start_default)
+			super$initialize(des_obj, model_formula = model_formula, verbose = verbose, harden = harden, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			private$max_abs_reasonable_coef = max_abs_reasonable_coef
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)
@@ -115,6 +117,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 		#'   \code{1 - alpha} coverage.
 		#' @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (private$testing_type == "wald") {
 				if (edi_log_binomial_wald_unavailable_at_boundary(self, private)) return(edi_log_binomial_na_ci(alpha))
 				private$shared(estimate_only = FALSE)
@@ -134,6 +137,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 		#' @param delta Null value of \eqn{\beta_T} (log risk ratio). Default 0.
 		#' @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (private$testing_type == "wald") {
 				if (edi_log_binomial_wald_unavailable_at_boundary(self, private)) return(NA_real_)
 				private$shared(estimate_only = FALSE)
@@ -151,8 +155,9 @@ IncidenceLogBinomialLikelihoodSource = list(
 		#'   \code{1 - alpha} coverage.
 		#' @template return-asymp-confidence-interval
 		compute_wald_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 			}
 			if (edi_log_binomial_wald_unavailable_at_boundary(self, private)) return(edi_log_binomial_na_ci(alpha))
 			private$compute_wald_confidence_interval_impl(alpha)
@@ -163,6 +168,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 		#' @param delta Null value of \eqn{\beta_T} (log risk ratio). Default 0.
 		#' @template return-asymp-two-sided-pval
 		compute_wald_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
 			if (edi_log_binomial_wald_unavailable_at_boundary(self, private)) return(NA_real_)
 			private$compute_wald_two_sided_pval_impl(delta)
 		},
@@ -700,6 +706,10 @@ IncidenceLogBinomialLikelihoodSource = list(
 #' link. \code{likelihood_tier = "full"}: Wald, score, gradient, and
 #' likelihood-ratio tests are all available when the model converges, plus
 #' parametric-likelihood-bootstrap calibration of the likelihood-ratio test.
+#' The estimate, confidence interval and \code{delta} use the log risk-ratio
+#' scale (\code{delta = 0} is no effect). For a standardized risk ratio reported
+#' on the ratio scale (\code{delta = 1} is no effect), see
+#' \code{\link[EDI:InferenceIncidGCompRiskRatio]{InferenceIncidGCompRiskRatio}}.
 #' Because the log link does not constrain fitted probabilities to
 #' \eqn{[0,1]} (only to \eqn{[0,\infty)}), fits are hardened by QR
 #' column-dropping and a coefficient-magnitude cap

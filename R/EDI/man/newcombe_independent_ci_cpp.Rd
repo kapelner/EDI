@@ -42,8 +42,4 @@ Newcombe, R. G. (1998). "Interval Estimation for the Difference
   \emph{Statistics in Medicine}, 17(8), 873-890,
   \doi{10.1002/(SICI)1097-0258(19980430)17:8<873::AID-SIM779>3.0.CO;2-I}.
 }
-\seealso{
-\code{\link{newcombe_paired_ci_cpp}} for the matched-pair
-  generalization of this same hybrid-score method.
-}
 \keyword{internal}

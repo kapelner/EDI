@@ -38,10 +38,10 @@
 # is therefore only reachable inside a method body actually defined on that
 # leaf; a component-level "initialize" that a flat composition's `overrides`
 # declares the host as winning is otherwise unreachable, per Lesson 1).
-.init_kk_quantile_regr_ivwc = function(self, private, super, des_obj, model_formula, tau, transform_y_fn, verbose, smart_cold_start_default){
+.init_kk_quantile_regr_ivwc = function(self, private, super, des_obj, model_formula, tau, transform_y_fn, verbose, smart_cold_start_default, estimate_type = "raw"){
 	if (should_run_asserts()) {
 		assertFormula(model_formula, null.ok = TRUE)
-		assertNumeric(tau, len = 1, lower = .Machine$double.eps, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+		assert_open_unit_interval(tau, lower = .Machine$double.eps)
 	}
 	if (should_run_asserts()) {
 		if (!check_package_installed("quantreg")) {
@@ -50,7 +50,7 @@
 	}
 	private$tau = tau
 	private$transform_y_fn_list = list(fn = transform_y_fn)
-	super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+	super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 	# Lesson 1 (see KKNewcombeRiskDiffIVWCSource): post-migration
 	# super$initialize() resolves to the root Inference, not
 	# InferenceKKPassThroughCompoundNoParamBootstrap, so the KK match-structure
@@ -135,14 +135,18 @@ KKQuantileRegrIVWCSource = list(
 		#'   Default is \code{FALSE}.
 		#' @param smart_cold_start_default Whether to use smart cold start values.
 		#' @template return-new
-		initialize = function(des_obj, model_formula = NULL, tau = 0.5, transform_y_fn = identity,  verbose = FALSE, smart_cold_start_default = NULL){
-			.init_kk_quantile_regr_ivwc(self, private, super, des_obj, model_formula, tau, transform_y_fn, verbose, smart_cold_start_default)
+		initialize = function(des_obj, model_formula = NULL, tau = 0.5, transform_y_fn = identity,  verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
+			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
+			.init_kk_quantile_regr_ivwc(self, private, super, des_obj, model_formula, tau, transform_y_fn, verbose, smart_cold_start_default, estimate_type = estimate_type)
 		},
 		#' @description Computes the appropriate quantile regression compound estimate
 		#'
 		#' @return 	The setting-appropriate numeric estimate of the treatment effect
 		#' @param estimate_only If TRUE, skip variance component calculations.
 		compute_estimate = function(estimate_only = FALSE){
+			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
+			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			if (is.null(private$cached_values$beta_hat_T)){
 				private$shared(estimate_only = estimate_only)
 			}
@@ -156,6 +160,7 @@ KKQuantileRegrIVWCSource = list(
 		#'
 		#' @return 	A (1 - alpha)-sized frequentist confidence interval for the treatment effect
 		compute_asymp_confidence_interval = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			# shared() returns at once when s_beta_hat_T is cached, so the old
 			# is.null(s_beta_hat_T) guard here was redundant (v1.1.0-TODO-272).
 			edi_asymp_ci_from_shared_s_and_df(private, alpha)
@@ -166,6 +171,7 @@ KKQuantileRegrIVWCSource = list(
 		#'
 		#' @return 	The approximate frequentist p-value
 		compute_asymp_two_sided_pval = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			edi_asymp_pval_from_shared_s_and_df(private, delta)
 		}
 	),

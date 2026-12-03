@@ -125,6 +125,7 @@ endfunction()
 add_subdirectory(smoke)        # TODO-2: proves the scaffold builds and runs (header-only)
 add_subdirectory(optimizer)    # Target A (TODO-3): optimizer edge cases (header-only)
 add_subdirectory(cox)          # Target B (TODO-4): Cox partial likelihood and descent guard
+add_subdirectory(logistic)     # Logistic kernel on non-finite input (v1.0.7-TODO-214)
 
 if(EDI_FUZZ)
     if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")

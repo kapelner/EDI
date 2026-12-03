@@ -25,18 +25,18 @@ nb_loglik <- function(par, X, y) {
 	sum(dnbinom(y, size = exp(par[p + 1L]), mu = exp(as.numeric(X %*% par[seq_len(p)])), log = TRUE))
 }
 
-test_that("every jackknife method reports the explicit unsupported state", {
-	# TODO-116: stubs warn (edi_unsupported_procedure), return NA, record the reason, and do NOT set the nonestimable flag.
+test_that("every jackknife method refuses with the registry's classed error", {
+	# Owner ruling 2026-12-03: the registry declares the jackknife unsupported for this class, so each method raises
+	# edi_unsupported_procedure_error (it used to warn and return NA). The nonestimable flag is not set.
 	f <- nb_fixture()
-	unsup <- function(expr) { val <- NULL; expect_warning(val <- expr, class = "edi_unsupported_procedure"); val }
-	expect_true(is.na(unsup(f$inf$compute_jackknife_estimate())))
-	expect_true(is.na(unsup(f$inf$compute_jackknife_bias_estimate())))
-	expect_true(is.na(unsup(f$inf$compute_jackknife_std_error())))
-	expect_true(is.na(unsup(f$inf$compute_jackknife_wald_two_sided_pval(delta = 0.1))))
-	ci <- unsup(f$inf$compute_jackknife_wald_confidence_interval(alpha = 0.1))
-	expect_true(all(is.na(ci)))
-	expect_equal(names(ci), c("5%", "95%"))
-	expect_identical(f$priv$cached_values$unsupported_procedure_reason, "negbin_jackknife_not_supported")
+	expect_false(f$inf$supports("jackknife"))
+	for (call in list(function() f$inf$compute_jackknife_estimate(), function() f$inf$compute_jackknife_bias_estimate(),
+			function() f$inf$compute_jackknife_std_error(), function() f$inf$compute_jackknife_wald_two_sided_pval(delta = 0.1),
+			function() f$inf$compute_jackknife_wald_confidence_interval(alpha = 0.1))) {
+		err <- tryCatch(call(), error = function(e) e)
+		expect_s3_class(err, "edi_unsupported_procedure_error")
+		expect_identical(err$reason, "negbin_jackknife_not_supported")
+	}
 	expect_false(f$inf$is_nonestimable("se"))
 })
 

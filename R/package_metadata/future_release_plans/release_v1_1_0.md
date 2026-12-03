@@ -581,8 +581,8 @@ ticked in their **owning plans**; this list is the release index.
     wait on 5a (`bias_correction_cox_snell.md` TODO-4 and `cordeiro_mccullagh_bias_correction_report.md`
     TODO-2 take their API shape from it). v1.1.0-TODO-168..188 checked: none resolved or advanced by
     step 1; notes added there.
-  - Decided 2026-12-02 (owner): (b) stateless dispatcher, `get_supported_estimate_types()` + `compute_typed_estimate()`; see [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-5b](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5b) (should `compute_estimate()` follow `estimate_type`, or stay raw?).
+  - Decided 2026-12-02, revised 2026-12-03 (owner): (a′) stateful `set_estimate_type()` read by the resampling hooks, plus an optional `estimate_type` constructor argument on the `Inference` root; see [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a).
+  - Decided 2026-12-03 (owner): (b) `compute_estimate()` follows the current `estimate_type`; see [DECISION-v1.1.0-TODO-5b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5b).
   - Owner decision pending: [DECISION-v1.1.0-TODO-5c](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5c) (keep or deprecate the named `compute_param_bootstrap_*` / `compute_jackknife_*` methods?).
   - Status 2026-12-02 (Claude, step 1 agent, after the 5a ruling): step 1 built as ruled. The `Inference` root
     (`R/EDI/R/inference_all_abstract.R`) has `get_supported_estimate_types()` (capability-driven: `"raw"`;
@@ -598,6 +598,24 @@ ticked in their **owning plans**; this list is the release index.
     `bias_correction_cox_snell.md` TODO-4 and `cordeiro_mccullagh_bias_correction_report.md` TODO-2 got notes naming
     the value and method to add (`"cox_snell"` / `compute_cox_snell_estimate()`).
   - Owner decision pending: [DECISION-v1.1.0-TODO-5d](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5d) (mark the always-`NA` jackknife of NegBin / HurdleNegBin / ZIP / ZINB / HurdlePoisson / DepCensTransform as permanently unsupported, dropping their `run_all_inference()` jackknife rows?).
+  - Status 2026-12-03 (Claude, stateful-switch agent): step 1 rebuilt as the revised rulings (5a (a′), 5b (b), the
+    registry and likelihood-test addenda). The `Inference` root has `set_estimate_type()` / `get_estimate_type()` and an
+    `estimate_type = "raw"` constructor argument, passed through every inference `initialize()` (108 signatures, 102
+    `super$initialize()` calls, 2 shared init helpers; each opens with
+    `checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))`). The supported types are a registry
+    entry (`get_inference_class_estimate_types()`, derived from the capabilities); constructor gate, setter and
+    `get_supported_estimate_types()` all read it. `compute_estimate()` of every class (83 definitions) first returns the
+    estimate for the current type through the single helper `private$compute_current_typed_estimate()`;
+    `private$compute_raw_estimate()` and a raw mode keep the jackknife and parametric-bootstrap corrections from
+    recursing. The bootstrap worker and randomization statistic hooks read the type centrally
+    (`edi_estimate_type_worker_hook()`, `edi_randomization_statistic()`); class fast kernels are skipped under a non-raw
+    type. Refusals: nested resampling (filed as 5e), Wald (5f), every procedure that does not read the type yet (5g);
+    LR / score / gradient (Bartlett included) are independent of the type. `compute_typed_estimate()` removed. Tests:
+    `test-estimate-type-switch-drives-estimate-and-resampling.R` (mocked non-resampling type registered in the registry)
+    and the reworked `test-typed-estimate-dispatcher-forwards-to-named-methods.R`.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-5e](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5e) (`"jackknife_bc"` / `"param_bootstrap"` on the bootstrap and randomization paths nest resampling: refuse, warn and allow, or allow under a fit budget?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-5f](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5f) (Wald under a non-raw `estimate_type`: refuse, allow with the raw SE and a warning, or allow with a resampling SE?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-5g](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5g) (keep refusing the procedures that do not read the type yet, or extend each?).
 - [ ] ~~TODO-5 (steps 5–8)~~ **→ moved 2026-09-06 to `release_v1_4_0.md →
   TODO-14`**:
   5. `l1_l2_penalties_all_likelihood_paths_report.md → TODO-2` then
@@ -2624,7 +2642,7 @@ ticked in their **owning plans**; this list is the release index.
     `InferenceIncidKKCondLogitGLMMIVWC`) now use n = 30. Vignettes: the code of all 13 vignettes and 15 articles runs,
     display-only (`eval = FALSE`) ones included; fixed the last snippet of `articles/relation-to-other-packages.Rmd`,
     which used undefined `X` and `y`. `articles/try-edi-in-your-browser.Rmd` needs `webr` (by design); its other chunks
-    run. Still left: the real `R CMD check` on an installed build (a full compile; owner's call).
+    run. Owner ran `R CMD build` + `R CMD check` on 2026-12-03: examples, tests, vignettes and the PDF manual all OK; the one WARNING (a non-ASCII `§` in a string in `inference_class_registry.R`) and the one NOTE (`.claude` sandbox stub directories under `R/` and `tests/`, which `.Rbuildignore` only excluded at the top level) are fixed.
 
 - [ ] TODO-278 (added 2026-12-01, agent, owner request; first of six "make the audits improve themselves" items, v1.1.0-TODO-278..283, highest leverage first): **Score every audit: accepted findings, cost per accepted finding, time to merge.**
   - Why: without a score, a change to an audit (prompt, model, thresholds) cannot be shown to be an improvement. v1.1.0-TODO-279..283 all need this as their yardstick.
@@ -2710,7 +2728,7 @@ ticked in their **owning plans**; this list is the release index.
   - Owner decision pending: [DECISION-v1.1.0-TODO-290i](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-290i) (replicates for the power / coverage runs).
   - Owner decision pending: [DECISION-v1.1.0-TODO-290j](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-290j) (selection settings in `advisor_rule()` or top-level).
 
-- [ ] TODO-291 (added 2026-12-01, agent, owner request; found by the v1.1.0-TODO-276 docs agents): **Wald p-values at a nonzero `delta`: 10 code paths refuse it, and what they do depends on the assertions switch.**
+- [x] TODO-291 (added 2026-12-01, agent, owner request; found by the v1.1.0-TODO-276 docs agents): **Wald p-values at a nonzero `delta`: 10 code paths refuse it, and what they do depends on the assertions switch.**
   - The 9 paths below test `if (delta == 0)` and call `compute_z_or_t_two_sided_pval_from_s_and_df(delta)`. That helper already computes `(beta_hat_T - delta) / s_beta_hat_T` (`inference_all_abstract_asymp.R` ~L210), so the guard buys nothing. Otherwise they `stop()` when `should_run_asserts()` is on and return a bare `NA_real_` (no classed warning, no reason) when it is off. Five of them stop with the literal message `"TO-DO"`:
     - `inference_all_abstract_mle_or_KM_summary_table.R:65` (`"TO-DO"`)
     - `inference_continuous_KK_ols_ivwc.R:75` (`"TO-DO"`)
@@ -2732,8 +2750,21 @@ ticked in their **owning plans**; this list is the release index.
     - Every CI method that inverts these p-values at a nonzero `delta` gains a working path too, so rerun the CI tests for these classes.
   - Additive: `delta = 0` is unchanged, and a nonzero `delta` used to error or return NA.
   - Done when: no `stop("TO-DO")` remains in `R/EDI/R`; a test calls `compute_asymp_two_sided_pval(delta = 0.3)` on each class above, with assertions on and off, and gets the same finite value both ways, equal to the Wald formula; the `@return` text that says "only `delta = 0` is supported" is updated.
+  - Status 2026-12-03 (agent): fixed.
+    - All 10 paths now pass `delta` to the Wald statistic. In `inference_survival_rmst.R` the statistic now subtracts `delta`; it used to ignore it.
+    - Correction to the class list above: the OneLik variants (`InferenceCountKKCondPoissonOneLik`, `InferenceCountKKHurdlePoissonOneLik`, `InferenceSurvivalKKStratCoxPHOneLik`, `InferenceContinKKOLSOneLik`) already tested a nonzero `delta`.
+    - The classes that changed:
+      - the four KK GEE classes;
+      - the four KK CLMM classes;
+      - `InferenceSurvivalRestrictedMeanDiff`;
+      - the legacy IVWC classes `InferenceContinKKOLSIVWC`, `InferenceAllKKWilcoxIVWC`, `InferenceCountKKHurdlePoissonIVWC`, `InferenceSurvivalKKStratCoxPHIVWC`, `InferenceSurvivalKKLWACoxPHIVWC` and `InferenceSurvivalKKRankRegrIVWC`.
 
-- [ ] TODO-292 (added 2026-12-01, agent, owner request; found by the v1.1.0-TODO-276 docs agents; widened 2026-12-02 by the owner to one naming standard for every CI): **One naming standard for every confidence interval EDI returns, on success and on failure.**
+      The KK GEE classes that use jackknife-Wald calibration already took their own `delta`-aware path.
+    - `test-wald-pval-nonzero-delta.R` checks each class at `delta = 0.3` with assertions on and off (identical values), against the Wald formula from the cached estimate, SE and df, and checks that p = 1 at `delta` equal to the estimate. A static check bans `stop("TO-DO")`.
+    - Roxygen and NEWS are updated.
+    - Out of scope (they are rank tests, not Wald): the log-rank, Gehan-Wilcoxon, KM-difference log-rank, paired sign and exact Fisher tests still refuse a nonzero `delta`.
+
+- [x] TODO-292 (added 2026-12-01, agent, owner request; found by the v1.1.0-TODO-276 docs agents; widened 2026-12-02 by the owner to one naming standard for every CI): **One naming standard for every confidence interval EDI returns, on success and on failure.**
   - Standard: every `compute_*confidence_interval()` returns a length-2 numeric vector named by `edi_ci_names(alpha)`: the lower name is `100 * alpha / 2` to 4 significant digits plus `"%"`, the upper is 100 minus the lower (`"2.5%"`, `"97.5%"` at `alpha = 0.05`; `"1.667%"`, `"98.333%"` at `alpha = 0.1 / 3`). `edi_na_ci(alpha)` is the all-`NA` case. The helper also replaces the 56 hand-written `paste0(...)` copies.
   - Survey 2026-12-02 (installed build, `alpha = 0.1`, `DesignFixedBernoulli` or KK14 data, every exported non-IVWC class):
     - Asymptotic CI: 92 of the 94 classes that returned one are named `"5%"`/`"95%"`.
@@ -2792,6 +2823,9 @@ ticked in their **owning plans**; this list is the release index.
   - Adds `se_type = NULL | "classical" | "HC0" | "HC1" | "HC2" | "HC3" | "HC4" | "HC4m" | "HC5"` (and `"CR0"`-`"CR3"` on cluster designs) by tier: linear classes (exact hat matrix) and GLMs (weighted hat matrix) get all seven HC types; likelihood / M-estimator classes without a hat matrix (beta, ZOIB, hurdle, ZI, ordinal, robust regression, Weibull, Cox) get HC0/HC1; KK pair-level classes get the CR analogues; random-effects, quantile, rank, design-based, closed-form 2x2 and exact classes refuse it. One C++ meat engine; parity with `sandwich::vcovHC` / `vcovCL` / `clubSandwich`.
   - Done when: every tier 1-4 class matches `sandwich` for each offered type, `se_type = NULL` reproduces the current golden outputs, unsupported types refuse with a reason, and the studentized-randomization harness shows HC2/HC3 at or below 0.05 + MC error on the count and proportion cells where HC0 was 0.09-0.105.
   - Decided 2026-12-02 (owner): switch the Wald default to HC2 + BM df / HC2 / HC1 / CR2 (else CR1, t(G − 1)) in v1.1.0; see [DECISION-v1.1.0-TODO-294](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294).
+  - Decided 2026-12-03 (owner): both GLM CR2 forms, `CR2a` (whitened) and `CR2b` (clubSandwich; `CR2` = alias); see [DECISION-v1.1.0-TODO-294a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294a).
+  - Decided 2026-12-03 (owner): both CR2 df, `bell_mccaffrey` (BM, default) and `imbens_kolesar` (Imbens–Kolesár); see [DECISION-v1.1.0-TODO-294b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294b).
+  - Decided 2026-12-03 (owner): all-zero I − H_gg block contributes zero, counted in `summary()`; see [DECISION-v1.1.0-TODO-294c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294c).
 
 <a id="todo-295"></a>
 
@@ -3620,3 +3654,47 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
       draws rerun the walk from the full design on every resample (28.8 fits per draw vs 0.9 on a synthetic separated
       design, n = 600, p = 30), and randomization draws do the same whenever the point fit failed (`best_X_colnames`
       stays NULL). Closed by step M2.
+
+- [ ] TODO-296 (added 2026-12-03, agent, owner request; found while writing
+  `../new_feature_plans/v1_2_0/randomization_score_statistic_all_classes.md` rule 3): **KK CLMM
+  `compute_rand_two_sided_pval(type = "score")` must refuse, or recompute its scores, when redraws carry their own
+  pairings (`permutations$m_mat`)**
+  - Problem: the score statistic (v1.1.0-TODO-267, `compute_clmm_score_rand_pval()`,
+    `R/EDI/R/inference_ordinal_KK_clmm_abstract.R` ~L295-333) computes its per-unit scores once from the observed
+    pairing (`clmm_group_id()`) and reads only `permutations$w_mat`. On `DesignSeqOneByOneKK21stepwise` with
+    `condition_on_ws_for_rand_tests = FALSE` the redraws replay the full sequential rule and form their own pairs,
+    which `generate_permutations()` returns as `permutations$m_mat` (`R/EDI/R/inference_all_abstract_rand.R`
+    ~L1363-1368). The score path ignores them, so its statistic depends on the realized assignment through the
+    observed pairing and the test is no longer exact. The same holds for user-supplied `permutations` with an
+    `m_mat`. Found by reading the code; not yet reproduced.
+  - Not affected: KK14 and KK21 (redraws keep the observed pairs and that conditioning is exact,
+    `design_seq_one_by_one_KK21.R` ~L401), and KK21stepwise with the default `condition_on_ws_for_rand_tests = TRUE`
+    (conditions on the realized pairs, approximate and documented, the same as the default refit statistic).
+  - Fix: (a) refuse `type = "score"` with a classed `edi_unsupported_procedure` condition when `permutations$m_mat`
+    is non-NULL, naming the design setting; or (b) compute one null fit per distinct replayed pairing and score each
+    redraw against its own pairing. (a) first; (b) only if the exact-replay mode needs the score statistic.
+  - Tests: a KK21stepwise design with `condition_on_ws_for_rand_tests = FALSE` refuses `type = "score"` (or, under (b),
+    matches a reference that refits the null per pairing); supplied `permutations` with an `m_mat` refuse too; KK14 /
+    KK21 results unchanged. Document the restriction in the `type` parameter's roxygen.
+  - The all-classes plan (v1.2.0-TODO-271) uses the same guard in its shared plumbing (its TODO-1); land this first or
+    fold it in there.
+  - Done (a) 2026-12-03 (agent, owner request; R only, no rebuild; Rd not regenerated): `compute_clmm_score_rand_pval()`
+    returns NA with a classed `edi_unsupported_procedure` warning (reason `kk_clmm_score_rand_requires_fixed_pairs`)
+    when `private$rand_draws_depend_on_delta()` is TRUE (checked before any draw, so the slow replay never runs), or
+    when the supplied or generated permutations carry pairings (`m_mat`, or draws with `m_vec`). The `type` roxygen
+    documents it. Note: `DesignSeqOneByOneKK21` itself also has the exact-replay switch
+    (`design_seq_one_by_one_KK21.R` ~L442-459), not only KK21stepwise. Test:
+    `R/package_tests/testthat_bulk/test-ordinal-kk-clmm-score-randomization-refuses-replayed-pairs.R`.
+  - (b) not built. The first reason given (2026-12-03), that exact-replay draws are nearly all NA, was checked the
+    same day and no longer holds: on the installed build (07:04, which includes the uncommitted v1.0.7-TODO-226 replay
+    rework) a KK21stepwise exact-replay design with `InferenceContinKKOLSOneLik` gave 0 of 30 NA statistics on the
+    default p-value path, at delta = 0.5, and with supplied draws, because the reusable worker now installs each
+    redraw's own pairing (`m_vec` from `m_mat`). The Dec 2 learning described the code before that rework. (b) stays
+    unbuilt because nothing needs the score statistic in exact-replay mode yet; build it if exact replay becomes a
+    supported mode for CLMM randomization tests. The guard calls `rand_draws_depend_on_delta()` defensively, since that
+    method arrives with the TODO-226 work.
+
+- [ ] TODO-297 (from v1.0.7-TODO-30): Remove the deprecated `robust_negbinreg()` export
+  after the v1.0.7 deprecation period. Remove its Rd, tests specific to the old export, and
+  inventory entry, and regenerate the API registries. The matrix-based alternative is
+  `fast_negbin_regression_with_var()`.

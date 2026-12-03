@@ -51,12 +51,14 @@ incidence_gcomp_generic_alias_overrides = list(
 	# InferenceNonParamBootstrap. Documented via @R6method (see
 	# gcomp-bootstrap-distribution-beta-hat-t template).
 	approximate_bootstrap_distribution_beta_hat_T = function(B = 501, show_progress = TRUE, debug = FALSE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE){
+		edi_estimate_type_gate(self, private, "other", "approximate_bootstrap_distribution_beta_hat_T")
 		private$approximate_bootstrap_distribution_beta_hat_T_generic(B, show_progress, debug, bootstrap_type,
 			reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample)))
 	},
 	# Computes a bootstrap confidence interval for the treatment effect.
 	# Documented via @R6method (see gcomp-bootstrap-confidence-interval template).
 	compute_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE){
+		edi_estimate_type_gate(self, private, "other", "compute_bootstrap_confidence_interval")
 		reimpute = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
 		type_resolved = tolower(type %||% "percentile")
 		if (identical(private$get_estimand_type(), "RR") && identical(type_resolved, "basic")) {
@@ -69,6 +71,7 @@ incidence_gcomp_generic_alias_overrides = list(
 	# Computes a bootstrap two-sided p-value for the treatment effect.
 	# Documented via @R6method (see gcomp-bootstrap-two-sided-pval template).
 	compute_bootstrap_two_sided_pval = function(delta = NULL, B = 501, type = "symmetric", na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE){
+		edi_estimate_type_gate(self, private, "other", "compute_bootstrap_two_sided_pval")
 		reimpute = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
 		if (is.null(delta)){
 			delta = private$default_null_value()
@@ -79,6 +82,7 @@ incidence_gcomp_generic_alias_overrides = list(
 	# Computes a Bayesian-bootstrap two-sided p-value for the treatment effect.
 	# Documented via @R6method (see gcomp-bayesian-bootstrap-two-sided-pval template).
 	compute_bayesian_bootstrap_two_sided_pval = function(delta = NULL, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95){
+		edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_two_sided_pval")
 		if (is.null(delta)){
 			delta = private$default_null_value()
 		}
@@ -87,6 +91,7 @@ incidence_gcomp_generic_alias_overrides = list(
 	# Computes a Bayesian-bootstrap confidence interval for the treatment effect.
 	# Documented via @R6method (see gcomp-bayesian-bootstrap-confidence-interval template).
 	compute_bayesian_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL){
+		edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_confidence_interval")
 		type_resolved = tolower(type %||% "percentile")
 		# v1.0.6-TODO-116 (a): symmetric studentized interval on log(RR) (RR classes only).
 		if (identical(private$get_estimand_type(), "RR") && identical(type_resolved, "symmetric-percentile-t")) {
@@ -100,6 +105,7 @@ incidence_gcomp_generic_alias_overrides = list(
 	# Computes a jackknife-Wald two-sided p-value for the treatment effect.
 	# Documented via @R6method (see gcomp-jackknife-wald-two-sided-pval template).
 	compute_jackknife_wald_two_sided_pval = function(delta = NULL, unit = "auto"){
+		edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_two_sided_pval")
 		if (is.null(delta)){
 			delta = private$default_null_value()
 		}
@@ -111,6 +117,7 @@ incidence_gcomp_generic_alias_overrides = list(
 	# Computes a jackknife-Wald confidence interval for the treatment effect.
 	# Documented via @R6method (see gcomp-jackknife-wald-confidence-interval template).
 	compute_jackknife_wald_confidence_interval = function(alpha = 0.05, unit = "auto"){
+		edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_confidence_interval")
 		if (identical(private$get_estimand_type(), "RR")) {
 			return(private$compute_rr_jackknife_wald_confidence_interval(alpha = alpha, unit = unit))
 		}
@@ -119,6 +126,7 @@ incidence_gcomp_generic_alias_overrides = list(
 	# Computes a PRW subsampling two-sided p-value for the treatment effect.
 	# Documented via @R6method (see gcomp-subsampling-two-sided-pval template).
 	compute_subsampling_two_sided_pval = function(delta = NULL, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE){
+		edi_estimate_type_gate(self, private, "other", "compute_subsampling_two_sided_pval")
 		# v1.0.7-TODO-190: both branches reach the base resampling methods, which inherit this.
 		prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 		on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
@@ -136,6 +144,7 @@ incidence_gcomp_generic_alias_overrides = list(
 	# Computes a PRW subsampling confidence interval for the treatment effect.
 	# Documented via @R6method (see gcomp-subsampling-confidence-interval template).
 	compute_subsampling_confidence_interval = function(alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE){
+		edi_estimate_type_gate(self, private, "other", "compute_subsampling_confidence_interval")
 		# v1.0.7-TODO-190: both branches reach the base resampling methods, which inherit this.
 		prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 		on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
@@ -150,6 +159,7 @@ incidence_gcomp_generic_alias_overrides = list(
 	# Computes an m-out-of-n bootstrap two-sided p-value for the treatment effect.
 	# Documented via @R6method (see gcomp-m-out-of-n-bootstrap-two-sided-pval template).
 	compute_m_out_of_n_bootstrap_two_sided_pval = function(delta = NULL, B = 501, m = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE){
+		edi_estimate_type_gate(self, private, "other", "compute_m_out_of_n_bootstrap_two_sided_pval")
 		# v1.0.7-TODO-190: both branches reach the base resampling methods, which inherit this.
 		prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 		on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
@@ -167,6 +177,7 @@ incidence_gcomp_generic_alias_overrides = list(
 	# Computes an m-out-of-n bootstrap confidence interval for the treatment effect.
 	# Documented via @R6method (see gcomp-m-out-of-n-bootstrap-confidence-interval template).
 	compute_m_out_of_n_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE){
+		edi_estimate_type_gate(self, private, "other", "compute_m_out_of_n_bootstrap_confidence_interval")
 		# v1.0.7-TODO-190: both branches reach the base resampling methods, which inherit this.
 		prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 		on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)

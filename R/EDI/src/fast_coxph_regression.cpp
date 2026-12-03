@@ -511,7 +511,6 @@ CoxFitResult cox_lbfgs(
     res.num_iter = fit.niter;
     res.hit_iteration_cap = fit.hit_iteration_cap;
     res.gradient_norm = fit.gradient_norm;
-    res.min_eigenvalue_information = fit.min_eigenvalue_information;
 
     if (!estimate_only && (fit.converged || true)) { // Always try to get Hessian if not estimate_only
         res.hess_mat = obj.hessian(fit.params);
@@ -562,9 +561,28 @@ CoxFitResult cox_fit(
         }
         return unavailable;
     }
-    if (optimization_alg == "lbfgs")
-        return cox_lbfgs(strata_data, warm_start_beta, smart_cold_start, fixed_spec, estimate_only, maxit, tol, warm_start_fisher_info);
-    return cox_newton_raphson(strata_data, warm_start_beta, smart_cold_start, fixed_spec, estimate_only, maxit, tol, warm_start_fisher_info);
+    CoxFitResult fit = optimization_alg == "lbfgs"
+        ? cox_lbfgs(strata_data, warm_start_beta, smart_cold_start, fixed_spec,
+                    estimate_only, maxit, tol, warm_start_fisher_info)
+        : cox_newton_raphson(strata_data, warm_start_beta, smart_cold_start, fixed_spec,
+                             estimate_only, maxit, tol, warm_start_fisher_info);
+    if (!fit.converged && !fit.beta.empty() &&
+        std::all_of(fit.beta.begin(), fit.beta.end(), [](double b) { return std::isfinite(b); })) {
+        // The final accepted step may have changed beta after the saved
+        // Hessian, so evaluate the diagnostic at the returned coefficients.
+        const Eigen::Index p = static_cast<Eigen::Index>(fit.beta.size());
+        const Eigen::Map<const Eigen::VectorXd> beta(fit.beta.data(), p);
+        StratifiedCoxObjective obj(strata_data, p);
+        const Eigen::MatrixXd information = obj.hessian(beta);
+        if (information.allFinite()) {
+            Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> solver(
+                0.5 * (information + information.transpose()), Eigen::EigenvaluesOnly);
+            if (solver.info() == Eigen::Success) {
+                fit.min_eigenvalue_information = solver.eigenvalues().minCoeff();
+            }
+        }
+    }
+    return fit;
 }
 
 Eigen::MatrixXd compute_robust_vcov(

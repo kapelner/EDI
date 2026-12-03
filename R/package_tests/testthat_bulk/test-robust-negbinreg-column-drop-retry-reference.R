@@ -25,7 +25,7 @@ test_that("robust_negbinreg matches an independent MASS::glm.nb fit when the fir
 	y <- rnbinom(n, size = 3, mu = exp(1 + 0.3 * x1 - 0.2 * x2))
 	df <- data.frame(response_obj = y, x1 = x1, x2 = x2)
 
-	res <- EDI:::robust_negbinreg(response_obj ~ ., df)
+	expect_warning(res <- EDI::robust_negbinreg(response_obj ~ ., df), class = "deprecatedWarning")
 	ref <- suppressWarnings(MASS::glm.nb(response_obj ~ ., data = df))
 
 	expect_s3_class(res, "negbin")
@@ -41,7 +41,7 @@ test_that("robust_negbinreg drops one trailing bad column and refits successfull
 	y <- rnbinom(n, size = 2, mu = exp(1.2 + 0.25 * x1))
 	df <- data.frame(response_obj = y, x1 = x1, x_bad = x_bad)
 
-	res <- EDI:::robust_negbinreg(response_obj ~ ., df)
+	expect_warning(res <- EDI::robust_negbinreg(response_obj ~ ., df), class = "deprecatedWarning")
 	ref <- suppressWarnings(MASS::glm.nb(response_obj ~ x1, data = df))
 
 	expect_s3_class(res, "negbin")
@@ -58,7 +58,7 @@ test_that("robust_negbinreg drops multiple trailing bad columns one at a time un
 	y <- rnbinom(n, size = 3, mu = exp(1.1 + 0.2 * x1))
 	df <- data.frame(response_obj = y, x1 = x1, x_bad1 = x_bad1, x_bad2 = x_bad2)
 
-	res <- EDI:::robust_negbinreg(response_obj ~ ., df)
+	expect_warning(res <- EDI::robust_negbinreg(response_obj ~ ., df), class = "deprecatedWarning")
 	ref <- suppressWarnings(MASS::glm.nb(response_obj ~ x1, data = df))
 
 	expect_s3_class(res, "negbin")
@@ -73,7 +73,7 @@ test_that("robust_negbinreg falls back to an intercept-only fit when every covar
 	y <- rnbinom(n, size = 2, mu = 6)
 	df <- data.frame(response_obj = y, x_bad = rep(Inf, n))
 
-	res <- EDI:::robust_negbinreg(response_obj ~ ., df)
+	expect_warning(res <- EDI::robust_negbinreg(response_obj ~ ., df), class = "deprecatedWarning")
 	ref <- suppressWarnings(MASS::glm.nb(response_obj ~ 1, data = df))
 
 	expect_s3_class(res, "negbin")

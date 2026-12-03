@@ -105,6 +105,20 @@ ModelResult fast_poisson_internal(const Eigen::Ref<const Eigen::MatrixXd>& X,
     bool use_weights = (weights.size() == n);
     FixedParamSpec fixed_spec = make_fixed_param_spec(p, fixed_idx, fixed_values);
     std::string alg = normalize_optimizer_algorithm(optimization_alg, "irls", true);
+    // A non-finite covariate or warm start gives an unavailable fit (NaN, not converged) before either path runs
+    // (v1.0.7-TODO-227, as v1.0.7-TODO-214 for logistic). With every weight 0 the score is 0 even at an infinite
+    // warm start, so IRLS "converged" there at once; the shared optimizers now refuse such a start themselves.
+    if (!X.allFinite() || (warm_start_beta.has_value() && !warm_start_beta->allFinite())) {
+        const double na = std::numeric_limits<double>::quiet_NaN();
+        ModelResult unavailable;
+        unavailable.b = VectorXd::Constant(p, na);
+        if (!estimate_only) {
+            unavailable.mu = VectorXd::Constant(n, na);
+            unavailable.XtWX = MatrixXd::Constant(p, p, na);
+            unavailable.score = VectorXd::Constant(p, na);
+        }
+        return unavailable;
+    }
     VectorXd beta_start = VectorXd::Zero(p);
     if (warm_start_beta.has_value() && warm_start_beta->size() > 0) {
         beta_start = *warm_start_beta;
@@ -329,7 +343,9 @@ ModelResult fast_poisson_internal(const Eigen::Ref<const Eigen::MatrixXd>& X,
                                                        compute_neg_loglik(beta_free), tol);
         }
     }
-    res.hit_iteration_cap = (res.num_iter >= maxit) && !res.converged;
+    // Never report a non-finite fit as converged or capped (v1.0.7-TODO-227); a no-op for every finite fit.
+    if (!beta_free.allFinite()) res.converged = false;
+    res.hit_iteration_cap = (res.num_iter >= maxit) && !res.converged && beta_free.allFinite();
     // v1.0.6-TODO-199 / v1.0.6-TODO-200 / v1.0.6-TODO-201 (2026-11-23): with large counts (cell means ~2e4)
     // the first IRLS step from the default zero start overshoots by ~1e4, no
     // step-halving is accepted and the loop stops at beta = 0 unconverged.

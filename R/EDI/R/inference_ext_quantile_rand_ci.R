@@ -30,8 +30,9 @@ InferenceExtQuantileRandCI = list(
 		#' @param ci_search_control Ignored for this Zhang-based CI implementation.
 		#' @return 	A length-2 numeric vector giving the lower and upper CI boundary.
 		compute_rand_confidence_interval = function(alpha = 0.05, r = 501, pval_epsilon = 1e-6, show_progress = TRUE, ci_search_control = NULL){
+			edi_estimate_type_gate(self, private, "other", "compute_rand_confidence_interval")
 			if (should_run_asserts()) {
-				assertNumeric(alpha, len = 1, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps, any.missing = FALSE)
+				assert_open_unit_interval(alpha)
 				assertNumeric(pval_epsilon, len = 1, lower = .Machine$double.xmin, upper = 1, any.missing = FALSE)
 				assertCount(r, positive = TRUE)
 			}

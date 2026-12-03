@@ -790,6 +790,8 @@ inference_class_supported_testing_types = function(nm, des_obj, params = list())
 #' @keywords internal
 #' @noRd
 inference_class_jackknife_always_nonestimable = function(nm) {
+	# Owner ruling 2026-12-03: the inference registry is the source of truth.
+	if ("jackknife" %in% (EDI_INFERENCE_EXCLUDED_CAPABILITIES[[nm]] %||% character())) return(TRUE)
 	generator = tryCatch(get(nm, envir = getNamespace("EDI")), error = function(e) NULL)
 	current = generator
 	while (!is.null(current)) {
@@ -1912,7 +1914,11 @@ run_all_inference_one_class = function(cls_name, des_obj, params, alpha, design_
 			estimate = inf_obj$compute_estimate()
 			se = tryCatch({
 				priv = inf_obj$.__enclos_env__$private
-				if (is.function(priv$get_standard_error)) {
+				if (edi_estimate_type_is_active(priv)) {
+					# DECISION-v1.1.0-TODO-5a: under a non-raw estimate type the estimate is
+					# corrected but the model's standard error is the raw one's, so none is shown.
+					NA_real_
+				} else if (is.function(priv$get_standard_error)) {
 					as.numeric(priv$get_standard_error())
 				} else if (is.function(inf_obj$get_standard_error)) {
 					# Some classes (e.g. `InferenceIncidGCompRiskRatio`/
@@ -5335,7 +5341,7 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 			if (should_run_asserts()) {
 				assertFlag(screen)
 				assertFlag(html)
-				assertNumber(alpha, lower = .Machine$double.xmin, upper = 1 - .Machine$double.eps)
+				assert_open_unit_interval(alpha)
 				assertFlag(compute_conf_intervals)
 				assertCharacter(output_dir, len = 1L, any.missing = FALSE)
 				assertFlag(save_results_as_JSON)

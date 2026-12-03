@@ -13,7 +13,7 @@ ruling, the reasons and the date added; the TODO's pointer line becomes `  - Dec
 newest first, and within a release, TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-12-02.
+Last updated 2026-12-03.
 
 ## Summary
 
@@ -24,6 +24,7 @@ Last updated 2026-12-02.
 | [DECISION-v4.0.0-TODO-5a](#DECISION-v4.0.0-TODO-5a) | [v4.0.0-TODO-5](release_v4_0_0.md) | GPU backends: implement at all? |
 | [DECISION-v1.3.0-TODO-5j](#DECISION-v1.3.0-TODO-5j) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm no C++ change in v1.3.0 (computability checks use the R-side redraw cache; no per-redraw failure reasons)? |
 | [DECISION-v1.3.0-TODO-5e](#DECISION-v1.3.0-TODO-5e) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm the effect statistics and default `min_effect` values of the p-value checks (plan §2B) |
+| [DECISION-v1.2.0-TODO-269b](#DECISION-v1.2.0-TODO-269b) | [v1.2.0-TODO-269](release_v1_2_0.md) | Which pair-clustered sandwich replaces the jackknife SE floor: CR1, CR0, or a CR3-type one-step delete-one-pair jackknife? |
 | [DECISION-v1.1.0-TODO-295](#DECISION-v1.1.0-TODO-295) | [v1.1.0-TODO-295](release_v1_1_0.md#todo-295) | `InferenceAllSimpleMeanDiffPooledVar` undercoverage now documented as inherent: keep the 2 accepted rows (reworded to cite the documentation) and close the TODO? |
 | [DECISION-v1.1.0-TODO-290j](#DECISION-v1.1.0-TODO-290j) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: selection settings inside `advisor_rule()` or top-level? |
 | [DECISION-v1.1.0-TODO-290i](#DECISION-v1.1.0-TODO-290i) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: how many replicates for the power and coverage runs? |
@@ -38,14 +39,16 @@ Last updated 2026-12-02.
 | [DECISION-v1.1.0-TODO-262](#DECISION-v1.1.0-TODO-262) | [v1.1.0-TODO-262](release_v1_1_0.md) | `InferenceSurvivalKKStratCoxPHOneLik` gradient test 0.12 at n = 50 `~.` (confirmed, not a bug): accept as small-sample with an accepted row, or document / restrict the test? |
 | [DECISION-v1.1.0-TODO-218](#DECISION-v1.1.0-TODO-218) | [v1.1.0-TODO-218](release_v1_1_0.md) | Should the stratified delete-1 jackknife replace leave-one-stratum-out for every `"block"` unit? |
 | [DECISION-v1.1.0-TODO-174b](#DECISION-v1.1.0-TODO-174b) | [v1.1.0-TODO-174](release_v1_1_0.md) | ZIP `~1`: make the robust score / LR / gradient its default too (reopens DECISION-v1.1.0-TODO-216)? |
+| [DECISION-v1.1.0-TODO-5g](#DECISION-v1.1.0-TODO-5g) | [v1.1.0-TODO-5](release_v1_1_0.md) | Under a non-raw `estimate_type`, keep refusing the procedures that do not read the type yet (Bayesian / m-out-of-n / studentized / BCa bootstraps, subsampling, bootstrap randomization test, jackknife-Wald, exact, parametric-bootstrap CI / p-value, class-specific bootstrap / randomization overrides), or extend each? |
+| [DECISION-v1.1.0-TODO-5f](#DECISION-v1.1.0-TODO-5f) | [v1.1.0-TODO-5](release_v1_1_0.md) | Wald under a non-raw `estimate_type` (no corrected SE yet): refuse (as built), allow centred on the corrected estimate with the raw SE and a warning, or allow with a resampling SE? |
+| [DECISION-v1.1.0-TODO-5e](#DECISION-v1.1.0-TODO-5e) | [v1.1.0-TODO-5](release_v1_1_0.md) | `"jackknife_bc"` / `"param_bootstrap"` on the bootstrap and randomization paths nest resampling (about B x n and B x B fits): refuse (as built), warn and allow, or allow under a fit budget? |
 | [DECISION-v1.1.0-TODO-5d](#DECISION-v1.1.0-TODO-5d) | [v1.1.0-TODO-5](release_v1_1_0.md) | Mark the always-`NA` jackknife of NegBin / HurdleNegBin / ZIP / ZINB / HurdlePoisson / DepCensTransform as permanently unsupported (drops their `run_all_inference()` jackknife rows)? |
 | [DECISION-v1.1.0-TODO-5c](#DECISION-v1.1.0-TODO-5c) | [v1.1.0-TODO-5](release_v1_1_0.md) | Keep the named `compute_param_bootstrap_*` / `compute_jackknife_*` methods once `estimate_type` exists, or deprecate them? |
-| [DECISION-v1.1.0-TODO-5b](#DECISION-v1.1.0-TODO-5b) | [v1.1.0-TODO-5](release_v1_1_0.md) | Should `compute_estimate()` follow `estimate_type`, or stay raw with a separate typed method? |
 | [DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1) | [v1.1.0-TODO-1](release_v1_1_0.md) | The v1.1.0 Phase 0 decision batch (ten cascading plan decisions) |
 | [DECISION-v1.0.7-TODO-219](#DECISION-v1.0.7-TODO-219) | [v1.0.7-TODO-219](release_v1_0_7.md#todo-219) | Calibration study: should low-yield cells (results finite in under half the replicates) fail the gate, and at what floor? |
 | [DECISION-v1.0.7-TODO-218](#DECISION-v1.0.7-TODO-218) | [v1.0.7-TODO-218](release_v1_0_7.md#todo-218) | Wilcox (Hodges-Lehmann) on count / ordinal responses: how should the calibration study treat its lattice-valued truth? |
 | [DECISION-v1.0.7-TODO-159](#DECISION-v1.0.7-TODO-159) | [v1.0.7-TODO-159](release_v1_0_7.md#todo-159) | Weibull `~1` model-based tests oversized from omitted covariates: accept the rows as inherent, or add robust tests? |
-| [DECISION-v1.0.7-TODO-156](#DECISION-v1.0.7-TODO-156) | [v1.0.7-TODO-156](release_v1_0_7.md#todo-156) | Quantile classes: confirm dropping the jackknife (agent's call), or keep it with a quantile-specific NA reason? |
+| [DECISION-v1.0.7-TODO-32](#DECISION-v1.0.7-TODO-32) | [v1.0.7-TODO-32](release_v1_0_7.md#todo-32) | KK mixed-model Bayesian bootstrap: weight observations inside the random-effect integral, or weight the integrated pair likelihood? |
 | [DECISION-v1.0.7-TODO-22](#DECISION-v1.0.7-TODO-22) | [v1.0.7-TODO-22](release_v1_0_7.md#todo-22) | KK risk-difference IVWC Wald test oversized at n = 50 on all KK designs: adjust the component variances, or accept the rows? |
 | [DECISION-v1.0.7-TODO-21](#DECISION-v1.0.7-TODO-21) | [v1.0.7-TODO-21](release_v1_0_7.md#todo-21) | Calibration fixes confirmed on fresh seeds by targeted runs (v1.0.7-TODO-21 / 23 / 169 / 220): prune v1.0.7-TODO-21's 4 accepted rows and tick the TODOs now, or wait for the next campaign? |
 | [DECISION-v1.0.7-TODO-13](#DECISION-v1.0.7-TODO-13) | [v1.0.7-TODO-13](release_v1_0_7.md#todo-13) | ZIP / ZINB tests oversized at n = 50 from zero-part separation and theta-at-cap fits: accept the rows as small-sample (move to v1.1.0), or refuse tests on those fits? |
@@ -141,6 +144,57 @@ Last updated 2026-12-02.
   rows, [DECISION-v1.3.0-TODO-5h](COMPLETED_DECISIONS.md#DECISION-v1.3.0-TODO-5h) (owner, 2026-11-29). What is left is
   the effect statistic and default `min_effect` of each p-value check (§2B table) and `transform_gof`'s, still TBD.
 - **Raised:** 2026-11-29 by Claude while writing up DECISION-v1.3.0-TODO-5c.
+
+## v1.2.0
+
+<a id="DECISION-v1.2.0-TODO-269b"></a>
+### DECISION-v1.2.0-TODO-269b: Which pair-clustered sandwich replaces the jackknife SE floor of the KK count GLMM / hurdle classes?
+
+- **TODO:** [v1.2.0-TODO-269](release_v1_2_0.md) step 1a; the ruling to replace the jackknife is
+  [DECISION-v1.2.0-TODO-269a](COMPLETED_DECISIONS.md#DECISION-v1.2.0-TODO-269a).
+- **Context:** the Wald SE stays max(model SE, robust SE); the robust SE moves from a refitted delete-one jackknife
+  (unit = pair, "auto") to an analytic pair-clustered sandwich computed in C++ from per-pair score vectors s_g and
+  per-pair Hessian blocks H_g of the marginal (quadrature) log-likelihood at the MLE. All variants below need the same
+  C++ kernel; they differ only in the finite-sample adjustment, so they move the SE by a few percent at n = 50 and
+  almost nothing at n = 1000.
+- **Options:**
+  - (a) CR1: H^-1 (sum_g s_g s_g') H^-1 times G / (G - 1). Simplest; smaller than the jackknife in small samples, so
+    the Wald SE would shrink slightly where the floor binds.
+  - (b) CR3-type: the delete-one-pair jackknife variance with each leave-one-pair estimate replaced by its one-step
+    linearization, theta_(-g) = theta_hat + (H - H_g)^-1 s_g. Closest to the current jackknife (exact for linear
+    models), so the smallest change in reported SEs.
+  - (c) CR0 (no adjustment). Smallest SE of the three.
+- **Classes:** `InferenceCountKKGLMM`, `InferenceCountKKHurdlePoissonOneLik`, `InferenceCountKKCondPoissonOneLik`. The
+  jackknife unit ("auto") is the matched set: one unit per KK pair plus one per reservoir subject.
+- **Evidence (2026-12-03, agent prototype, calibration DGP, formula `~ .`, ~20 reps per cell; n = 1000 only 1 rep, KK21
+  null, because the installed EDI went missing mid-run during an install):** SE as a ratio to today's jackknife SE,
+  median per cell:
+
+  | class | n | CR0 | CR1 | CR3-type |
+  |---|---|---|---|---|
+  | KK GLMM | 50 | 0.88-0.89 | 0.89-0.91 | 0.99-1.00 |
+  | KK GLMM | 200 | 0.98 | 0.98 | 1.00 |
+  | KK hurdle OneLik | 50 | 0.82-0.87 | 0.83-0.88 | 0.99 |
+  | KK hurdle OneLik | 200 | 0.97 | 0.97 | 1.00 |
+  | KK cond-Poisson OneLik | 50 | 0.77-0.81 | 0.78-0.82 | 0.99-1.00 |
+  | KK cond-Poisson OneLik | 200 | 0.94 | 0.95 | 1.00 |
+  | all three | 1000 (1 rep) | 0.97-1.00 | 0.97-1.00 | 1.00 |
+
+  Over all 979 fits CR3-type / jackknife has median 0.996, 1st-99th percentile 0.945-1.036. Null Wald coverage at
+  n = 50 (KK21, ~200 reps, MCSE ~0.012), Wald SE = max(model, robust): KK GLMM jackknife 0.980 / CR3 0.980 / CR1 0.970
+  / model only 0.965; hurdle 0.970 / 0.970 / 0.950 / 0.945; cond-Poisson 0.970 / 0.970 / 0.960 / 0.955. Time per object:
+  kernel 0.5-17 ms vs jackknife 2.6 s / 13 s / 217 s for the GLMM at n = 50 / 200 / 1000. Per-unit score and Hessian
+  sums match the classes' totals to 3e-14.
+- **Edge case any option must handle:** with sigma at its lower barrier the full or a leave-one-out information can be
+  not positive definite (18 of 301 hurdle fits for the full information; 69 fits for some leave-one-out block), and
+  the full-parameter one-step can then blow up; holding log sigma fixed in those fits gives CR3-type / jackknife 0.99
+  median (0.90-1.02).
+- **Recommendation (Claude, after the comparison):** (b) CR3-type with the sigma-fixed fallback: it keeps today's SE
+  and coverage, so the change is speed only. (a) CR1 / (c) CR0 are 10-20% smaller at n = 50 and bind the floor about
+  half as often, a change of method; they agree with (b) within ~0.5% at n = 1000.
+- **Consequences:** whichever is chosen changes the Wald SE of these three classes at tolerance level or a few percent
+  (NEWS entry; calibration baselines for their Wald rows shift). Score, LR, gradient and randomization are unchanged.
+- **Raised:** 2026-12-02 by Claude, while implementing DECISION-v1.2.0-TODO-269a.
 
 ## v1.1.0
 
@@ -470,11 +524,99 @@ Last updated 2026-12-02.
 - **Recommendation (agent, 2026-11-25):** (a), for consistency with HurdlePoisson, after checking the n = 50 `~.` NAs.
 - **Raised:** 2026-11-26, split from DECISION-v1.1.0-TODO-174 at the owner's request.
 
+<a id="DECISION-v1.1.0-TODO-5g"></a>
+### DECISION-v1.1.0-TODO-5g: Under a non-raw `estimate_type`, keep refusing the procedures that do not read the type yet, or extend each?
+
+- **TODO:** [v1.1.0-TODO-5](release_v1_1_0.md) (`expanded_estimate_report.md` TODO-2), the stateful switch of
+  [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a) (a′) with `compute_estimate()` following it
+  ([DECISION-v1.1.0-TODO-5b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5b) (b)).
+- **Context:** as built 2026-12-03, a non-raw type is honoured by `compute_estimate()`, the generic nonparametric
+  bootstrap (`"percentile"` / `"basic"` CIs, `"percentile"` / `"symmetric"` p-values) and the generic randomization
+  p-value and CI; the likelihood-ratio / score / gradient tests are independent of it (owner ruling); Wald is refused
+  (DECISION-v1.1.0-TODO-5f). Every other public procedure starts with `edi_estimate_type_gate(..., "other", ...)` and
+  refuses with `edi_estimate_type_procedure_unsupported`: the Bayesian, m-out-of-n, studentized / bootstrap-t / BCa /
+  calibrated / smoothed bootstraps, subsampling, the bootstrap randomization test, the jackknife SE and jackknife-Wald,
+  exact tests, the parametric-bootstrap CI / p-value, and every class's own override of `compute_bootstrap_*` /
+  `compute_rand_*` (92 gate lines in 94 files). Each of these computes its statistic its own way (replicate SEs, a
+  jackknife of the raw estimate for the BCa acceleration, weighted refits, closed-form kernels), so running it under a
+  corrected type would silently resample the raw estimate.
+- **Options:**
+  - (a) **Keep refusing (as built)** until a type that does not resample exists (`"cox_snell"`,
+    `bias_correction_cox_snell.md`); then extend procedures one at a time, each with a test that its statistic is the
+    typed estimate.
+  - (b) **Extend now** to the procedures whose statistic is only the replicate estimate (m-out-of-n, subsampling,
+    Bayesian bootstrap), through the same worker hook the plain bootstrap uses; keep refusing the SE- and
+    jackknife-based ones.
+  - (c) **Fall back to raw with a warning** instead of refusing.
+- **Evidence (2026-12-03, Claude):** today's only supported non-raw types (`"param_bootstrap"`, `"jackknife_bc"`) are
+  refused on every resampling path anyway (DECISION-v1.1.0-TODO-5e), so no user-visible procedure is lost now; the
+  refusals are pinned with a mocked non-resampling type in
+  `test-estimate-type-switch-drives-estimate-and-resampling.R`.
+- **Recommendation (Claude, 2026-12-03):** (a); (c) is the silent-raw behaviour the switch exists to prevent.
+- **Raised:** 2026-12-03, by Claude (v1.1.0-TODO-5 stateful-switch agent).
+
+<a id="DECISION-v1.1.0-TODO-5f"></a>
+### DECISION-v1.1.0-TODO-5f: Wald under a non-raw `estimate_type`: refuse, allow with the raw SE and a warning, or allow with a resampling SE?
+
+- **TODO:** [v1.1.0-TODO-5](release_v1_1_0.md), the switch of
+  [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a) (a′).
+- **Context:** Wald centres on the estimate; no estimate type supplies its own standard error yet (the vocabulary's
+  `supplies_se` is FALSE for `"param_bootstrap"` and `"jackknife_bc"`). As built 2026-12-03, every Wald entry point
+  (`compute_asymp_*()` under `testing_type = "wald"` or on classes without a testing type, and `compute_wald_*()`;
+  190 gate lines) refuses with `edi_estimate_type_wald_unsupported`. The non-Wald testing types (score, gradient, LR,
+  every Bartlett variant) are independent of the estimate type by owner ruling (2026-12-03 addendum to 5a) and are
+  not affected. `run_all_inference()` rows under a non-raw type show the corrected estimate with `se = NA` and the
+  Wald CI / p-value as refused, with the reason in `message`.
+- **Options:**
+  - (a) **Refuse (as built)** until a type supplies its own SE (Cox-Snell has an analytic one: the same Fisher
+    information; `bias_correction_cox_snell.md`).
+  - (b) **Allow, centred on the corrected estimate with the raw model SE**, warning that the SE is the uncorrected
+    fit's. First-order valid for O(1/n) corrections, but the interval is no longer the one the test inverts.
+  - (c) **Allow with a resampling SE** (jackknife or bootstrap SE of the corrected estimate): nests resampling, so it
+    inherits DECISION-v1.1.0-TODO-5e's cost question.
+- **Evidence (2026-12-03, Claude):** `test-estimate-type-switch-drives-estimate-and-resampling.R` pins the refusal
+  (mocked type on OLS; `"jackknife_bc"` on logistic regression) and that score / gradient / LR /
+  `lik_ratio_bartlett_approx` p-values and CIs are identical to the raw object's.
+- **Recommendation (Claude, 2026-12-03):** (a) now; let each new type declare `supplies_se` when it has one.
+- **Raised:** 2026-12-03, by Claude (v1.1.0-TODO-5 stateful-switch agent).
+
+<a id="DECISION-v1.1.0-TODO-5e"></a>
+### DECISION-v1.1.0-TODO-5e: Nested resampling: refuse `"jackknife_bc"` / `"param_bootstrap"` on the bootstrap and randomization paths, warn and allow, or allow under a fit budget?
+
+- **TODO:** [v1.1.0-TODO-5](release_v1_1_0.md), the switch of
+  [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a) (a′) ("Watch" note there).
+- **Context:** under a non-raw type the bootstrap and randomization replicates use the replicate's estimate for that
+  type. For `"jackknife_bc"` that is a full delete-1 jackknife per replicate (about B x n fits: 501 x 200 = 100,200 at
+  the defaults), for `"param_bootstrap"` a full parametric bootstrap per replicate (about B x B: 501 x 199 = 99,699).
+  As built 2026-12-03 both are refused at the entry of every bootstrap / randomization procedure with
+  `edi_estimate_type_nested_resampling` (a subclass of `edi_estimate_type_procedure_unsupported`), from the
+  vocabulary's `nests_resampling` flag, so the refusal comes before any work and not as NA per replicate. The only
+  type the resampling paths will usefully take is the planned `"cox_snell"`, which does not resample.
+- **Options:**
+  - (a) **Refuse (as built).**
+  - (b) **Warn and allow:** a classed warning naming the fit count, then run.
+  - (c) **Allow under a budget:** run when B x (inner fits) is below a threshold (e.g. 20,000 fits, or a per-call
+    `max_nested_fits` argument), refuse above it.
+- **Evidence (2026-12-03, Claude):** OLS at n = 40 runs one jackknife in ~0.05 s, so (b) at B = 501 is ~25 s there but
+  hours for a GLMM or a KK OneLik class at n = 200. Pinned in
+  `test-estimate-type-switch-drives-estimate-and-resampling.R` for both types and all five entry points.
+- **Recommendation (Claude, 2026-12-03):** (a); revisit if a user needs a double bootstrap of a corrected estimate.
+- **Raised:** 2026-12-03, by Claude (v1.1.0-TODO-5 stateful-switch agent).
+
 <a id="DECISION-v1.1.0-TODO-5d"></a>
 ### DECISION-v1.1.0-TODO-5d: Mark the always-`NA` jackknife of NegBin / HurdleNegBin / ZIP / ZINB / HurdlePoisson / DepCensTransform as permanently unsupported?
 
-- **TODO:** [v1.1.0-TODO-5](release_v1_1_0.md) step 1 (`expanded_estimate_report.md` TODO-2), the stateless
-  dispatcher of [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a).
+- **TODO:** [v1.1.0-TODO-5](release_v1_1_0.md) step 1 (`expanded_estimate_report.md` TODO-2), first built for the
+  stateless dispatcher of [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a), now the stateful
+  switch (a′).
+- **Update 2026-12-03 (Claude, stateful-switch rework):** the flag now feeds the inference class registry, which the
+  owner made the single source of truth for each class's estimate types: `get_inference_class_estimate_types()`
+  (`inference_class_registry.R`) derives `"jackknife_bc"` from the `jackknife` capability minus
+  `jackknife_always_nonestimable()`, and the constructor's checkmate gate, `set_estimate_type()` and
+  `get_supported_estimate_types()` all read that entry. The trade-off changes for (b) and (c): (b)'s second predicate
+  would now be a second registry input; (c) would make the six classes list `"jackknife_bc"`, so
+  `set_estimate_type("jackknife_bc")` succeeds and `compute_estimate()` then returns `NA` with the unsupported warning
+  (no longer an error from a dispatcher call). (a) still needs nothing else.
 - **Context:** `get_supported_estimate_types()` must list `"jackknife_bc"` only where the jackknife estimate exists.
   The `jackknife` capability alone over-reports: six classes compose the Jackknife component but override every
   jackknife method with a stub that warns `edi_unsupported_procedure` and returns `NA` for every dataset
@@ -510,7 +652,11 @@ Last updated 2026-12-02.
 
 - **TODO:** [v1.1.0-TODO-5](release_v1_1_0.md) step 1 (**Corrections track, core**), i.e.
   `expanded_estimate_report.md` TODO-4 (open question 2). Only matters if
-  [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a) is "go" (ruled 2026-12-02: (b), a stateless dispatcher).
+  [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a) is "go" (ruled 2026-12-02: (b), a stateless dispatcher; revised 2026-12-03 to (a′), a stateful switch).
+- **Update 2026-12-03 (Claude):** as built under (a′), `set_estimate_type()` takes no tuning arguments, so
+  `compute_estimate()` under `"param_bootstrap"` / `"jackknife_bc"` calls the named method with its defaults
+  (`B = 199`, `unit = "auto"`); the named methods remain the only way to pass `B` / `unit`, which argues for (a). The
+  2026-12-02 `compute_typed_estimate()` was removed (redundant with `compute_estimate()` after 5b (b)).
 - **Context:** the classes already expose each corrected estimate as a named public method:
   `compute_param_bootstrap_estimate()` / `_pval()` / `_confidence_interval()` (`inference_all_abstract_param_boot.R`,
   on in every class whose `supports_lik_ratio_param_bootstrap()` is TRUE) and, since the plan was written, `compute_jackknife_estimate(unit)` /
@@ -524,25 +670,6 @@ Last updated 2026-12-02.
 - **Evidence (2026-12-02, Claude):** the jackknife pair takes a `unit` argument and the parametric bootstrap takes
   `B` / `min_number_usable_samples` / `max_attempts_per_replicate`, so a single string switch cannot carry them without
   extra state. The report's own open question 2 argues for named methods (per-argument roxygen).
-- **Recommendation (Claude, 2026-12-02):** (a).
-- **Raised:** 2026-12-02, by Claude (v1.1.0-TODO-5 step 1 agent).
-
-<a id="DECISION-v1.1.0-TODO-5b"></a>
-### DECISION-v1.1.0-TODO-5b: Should `compute_estimate()` itself follow `estimate_type`, or stay the raw estimate with a separate typed method?
-
-- **TODO:** [v1.1.0-TODO-5](release_v1_1_0.md) step 1, i.e. `expanded_estimate_report.md` TODO-3 (open question 1).
-  Only matters if [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a) is "go" (ruled 2026-12-02: (b), a stateless dispatcher).
-- **Options:**
-  - (a) `compute_estimate()` always returns the raw estimate; the corrected estimate comes from a new method
-    (working name `compute_typed_estimate(estimate_type = ...)`, or the named methods of DECISION-v1.1.0-TODO-5c).
-    No existing result changes.
-  - (b) `compute_estimate()` returns whichever `estimate_type` was set. Every caller's result then depends on earlier
-    state, and the Wald / bootstrap / randomization intervals would need to decide whether to centre on it.
-- **Evidence (2026-12-02, Claude):** `compute_estimate(` is called at 417 places in 124 files of `R/EDI/R`, including
-  `inference_suite.R` and `simulations_framework.R`. The corrected estimates are built *from* it: the jackknife takes
-  `theta_hat` from `self$compute_estimate(estimate_only = TRUE)` (`inference_all_abstract_jackknife.R`), so under (b)
-  `"jackknife_bc"` would call itself unless every such call is rerouted to a private raw estimate. The report leans
-  against (b).
 - **Recommendation (Claude, 2026-12-02):** (a).
 - **Raised:** 2026-12-02, by Claude (v1.1.0-TODO-5 step 1 agent).
 
@@ -667,33 +794,22 @@ Last updated 2026-12-02.
   DECISION-v1.1.0-TODO-184 accepted; robust tests are worth having but are a feature, not a 1.0.7 fix.
 - **Raised:** 2026-11-27, by the agent investigating v1.0.7-TODO-159 / -160 / -161.
 
-<a id="DECISION-v1.0.7-TODO-156"></a>
-### DECISION-v1.0.7-TODO-156: Quantile classes: confirm dropping the jackknife (agent's call), or keep it with a quantile-specific NA reason?
+<a id="DECISION-v1.0.7-TODO-32"></a>
+### DECISION-v1.0.7-TODO-32: How should the KK mixed-model Bayesian bootstrap apply pair weights?
 
-- **TODO:** [v1.0.7-TODO-156](release_v1_0_7.md#todo-156): **The quantile classes offer a jackknife that is NA on clean data, and the warning blames separation.**
-- **Context:** `InferenceContinQuantileRegr`, `InferencePropQuantileRegr` and the four KK quantile classes
-  (Contin/Prop x IVWC/OneLik) composed the `Jackknife` component. On clean interior data (n = 60, Bernoulli design,
-  seed 1) both non-KK classes return an NA jackknife-Wald CI with reason `jackknife_extreme_summary`, whose text said
-  the cause is "typical[ly]" separation. The delete-1 jackknife variance is inconsistent for sample quantiles
-  (Efron 1982, ch. 3; Shao & Tu 1995): the leave-one-out quantile takes only a couple of distinct values, so the
-  jackknife SE does not converge and the bias-vs-SE guard trips often.
+- **TODO:** [v1.0.7-TODO-32](release_v1_0_7.md#todo-32).
+- **Context:** Applying the same weight to both observations in a pair inside the random-effect integral generally
+  gives a different objective from applying that weight to the pair's integrated log-likelihood.
 - **Options:**
-  (a) **Implemented 2026-11-27 (agent's judgment call):** drop the `Jackknife` component from the six classes (class
-  definitions and `inference_class_registry.R`). `compute_jackknife_*` and `approximate_jackknife_distribution_beta_hat_T`
-  disappear from these classes, `supports("jackknife")` is FALSE, `InferenceSuite` schedules no jackknife task, and the
-  small-sample help table loses its jackknife row on the next roxygen run. BCa bootstrap CIs are unaffected (their
-  acceleration jackknife is NonparametricBootstrap's private helper). Breaking for any user who called the quantile
-  jackknife, but those calls were unreliable anyway.
-  (b) Keep the jackknife and add a quantile-specific NA reason (e.g. `jackknife_nonsmooth_quantile`) with its own
-  text, or always report NA like the Wilcoxon classes (`jackknife_always_nonestimable() = TRUE`). No API change, but the
-  classes keep advertising a procedure that is not valid for them.
-  Either way the generic `jackknife_extreme_summary` text now names separation as one possible cause among others
-  (done, applies to every class).
-- **Evidence:** repro above; `tests/testthat/test-quantile-classes-offer-no-jackknife.R` (48 expectations, pass).
-- **Recommendation (agent):** (a). A procedure that is inconsistent for the estimator should not be offered; the
-  delete-d (d ~ sqrt(n)) jackknife would be valid but is a feature, not a 1.0.7 fix, and m-out-of-n / subsampling
-  already cover that ground for these classes.
-- **Raised:** 2026-11-27, by the agent fixing v1.0.7-TODO-156.
+  - (a) Keep observation weights inside the integral and document that objective.
+  - (b) Weight each pair's integrated log-likelihood. Add group weights to the native GLMM and ordinal GLMM
+    objectives, switch the affected callers, and compare interval coverage and refit time with `ordinal::clmm`.
+    This can change Bayesian-bootstrap results.
+- **Evidence:** In 200 paired ordinal-logit draws at each sample size, 195 fits at n = 50 and 199 at n = 200
+  were usable under both objectives. Switching to group weighting changed the treatment coefficient by a median
+  absolute 0.179 at n = 50 and 0.056 at n = 200. The investigation measured differences between objectives,
+  with interval coverage still to be checked if the backend changes.
+- **Raised:** 2026-12-03, during the TODO-32 investigation.
 
 <a id="DECISION-v1.0.7-TODO-22"></a>
 ### DECISION-v1.0.7-TODO-22: KK risk-difference IVWC Wald test oversized at n = 50 (all KK designs): adjust the component variances, or accept the rows?

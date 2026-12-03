@@ -373,8 +373,11 @@ cal_extra_pval <- function(inf_obj, label, extras = CAL_EXTRA_PVAL_PROCEDURES) {
 # InferenceSurvivalDepCensTransformRegr's rand); `errors`: the suite's error texts, matched against the package's
 # testing-type refusals (InferencePropFractionalLogit's score: "does not expose a likelihood-test specification").
 # "test is not supported by this class": EDI's own skip reason for a testing type the instance lacks (v1.0.7-TODO-221).
+# "unsupported procedure, reason": the marker of EDI's edi_unsupported_procedure_error (owner ruling 2026-12-03: a
+# procedure the registry declares unsupported is an error, no longer a warning and NA).
 CAL_REFUSAL_PATTERNS <- c("does not expose a likelihood-test specification", "does not support testing_type",
-	"this procedure is not supported by", "test is not supported by this class")
+	"this procedure is not supported by", "test is not supported by this class", "unsupported procedure, reason",
+	"this class does not offer")
 cal_procedure_refused <- function(warnings = NULL, errors = NULL) {
 	if (length(warnings)) return(warnings[[1L]])
 	errors <- as.character(errors[!is.na(errors)])
