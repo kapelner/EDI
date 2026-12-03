@@ -410,8 +410,7 @@ The `(1 + b) / (1 + B)` rule that counts the observed allocation as one draw
   Methods." *Statistics in Medicine*, 17(8), 873-890.
   [doi:10.1002/(SICI)1097-0258(19980430)17:8<873::AID-SIM779>3.0.CO;2-I](https://doi.org/10.1002/%28SICI%291097-0258%2819980430%2917:8%3C873::AID-SIM779%3E3.0.CO;2-I). —
   Used by: `InferenceIncidNewcombeRiskDiff`, `InferenceIncidKKNewcombeRiskDiff`,
-  `newcombe_independent_ci_cpp`, `newcombe_paired_ci_cpp` ("Method 10" hybrid
-  Wilson-score interval).
+  `newcombe_independent_ci_cpp` ("Method 10" hybrid Wilson-score interval).
 - **[Fisher1935Logic]** Fisher, R. A. (1935). "The Logic of Inductive
   Inference." *Journal of the Royal Statistical Society*, 98(1), 39-82.
   [doi:10.2307/2342435](https://doi.org/10.2307/2342435). — Used by: the exact conditional test underlying
