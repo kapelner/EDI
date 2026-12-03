@@ -1406,7 +1406,7 @@ infer_inference_likelihood_properties = function(name) {
 
 # Robust (sandwich) standard errors, audited 2026-12-01 (v1.1.0-TODO-294,
 # new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md; the per-class SE
-# audit is in new_feature_plans/v1_1_0/studentized_randomization_test_weak_null.md §2c).
+# audit is in new_feature_plans/v1_1_0/studentized_randomization_test_weak_null.md, section 2c).
 # Every concrete class has one entry. The fields are:
 #
 # robust_se_current: the SE the class reports for the treatment estimate today
@@ -1503,7 +1503,7 @@ EDI_INFERENCE_ROBUST_SE_PROPERTIES = local({
 		InferenceCountQuasiPoisson = robust_se_props("classical", character(), all_hc, all_cr,
 			paste(glm_note, "Reports phi (X'WX)^-1 today, which corrects overdispersion but not heteroskedasticity of unknown form.")),
 		InferenceCountRobustPoisson = robust_se_props("HC0", "HC0", all_hc, all_cr,
-			paste(glm_note, "HC0 is hard-wired today; at small n with heavy tails HC0 runs slightly liberal (studentized plan §2c), where HC2/HC3 help.")),
+			paste(glm_note, "HC0 is hard-wired today; at small n with heavy tails HC0 runs slightly liberal (studentized plan, section 2c), where HC2/HC3 help.")),
 		InferenceCountNegBin = robust_se_props("classical", character(), all_hc, all_cr,
 			paste(glm_note, "theta is held at its estimate (the sandwich-package convention).")),
 		InferencePropFractionalLogit = robust_se_props("classical", character(), all_hc, all_cr,

@@ -19,7 +19,7 @@ check_survfit.R
 # local agent-tool artifacts (graft index caches, MCP configs) anywhere in the tree
 (^|/)\.mcp\.json$
 (^|/)graft$
-^\.claude$
+(^|/)\.claude$
 ^man-roxygen$
 ^tests/\.prepush_errors$
 ^tests/\.prepush_test_stdout\.log$
