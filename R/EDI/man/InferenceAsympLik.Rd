@@ -597,8 +597,9 @@ the types in its \code{get_supported_testing_types()}.}
 \if{latex}{\out{\hypertarget{method-InferenceAsympLik-compute_lik_ratio_bartlett_approx_two_sided_pval}{}}}
 \subsection{\code{InferenceAsympLik$compute_lik_ratio_bartlett_approx_two_sided_pval()}}{
   Computes the approximate (Monte-Carlo) Bartlett-corrected likelihood-ratio
-two-sided p-value regardless of configured testing type. Returns \code{NA_real_}
-for subclasses that do not implement an approximate Bartlett correction factor.
+two-sided p-value regardless of configured testing type. Raises an error of class
+\code{edi_unsupported_procedure_error} for subclasses that do not implement an approximate
+Bartlett correction factor.
 
 The approximate Bartlett factor is estimated by Monte Carlo (e.g. the generic
 \code{InferenceParamBootstrap} factor): \code{B} datasets are simulated under
@@ -683,9 +684,9 @@ factor. Default 99.}
 \subsection{\code{InferenceAsympLik$compute_lik_ratio_bartlett_exact_two_sided_pval()}}{
   Computes the exact (closed-form analytic) Bartlett-corrected
 likelihood-ratio two-sided p-value regardless of configured testing type.
-Returns \code{NA_real_}, with an \code{edi_bartlett_unsupported_warning}
-naming the reason, for subclasses that do not implement an exact,
-bespoke analytic Bartlett correction factor. Concrete families opt in
+Raises an error of class \code{edi_unsupported_procedure_error}, naming the
+reason, for subclasses that do not implement an exact, bespoke analytic
+Bartlett correction factor. Concrete families opt in
 through \code{get_bartlett_factor_exact()}.
 
 Unlike \code{compute_lik_ratio_bartlett_approx_two_sided_pval()}, this path
@@ -715,8 +716,8 @@ involves no simulation and no Monte-Carlo replicate count.
 \subsection{\code{InferenceAsympLik$compute_lik_ratio_bartlett_exact_confidence_interval()}}{
   Computes the exact (closed-form analytic) Bartlett-corrected
 likelihood-ratio confidence interval regardless of configured testing type.
-Returns \code{c(NA_real_, NA_real_)} for subclasses that do not implement an
-exact, bespoke analytic Bartlett correction factor.
+Raises an error of class \code{edi_unsupported_procedure_error} for subclasses that do not
+implement an exact, bespoke analytic Bartlett correction factor.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAsympLik$compute_lik_ratio_bartlett_exact_confidence_interval(

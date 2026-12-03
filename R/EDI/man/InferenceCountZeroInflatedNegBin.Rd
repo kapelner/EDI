@@ -124,7 +124,6 @@ under References.
 \tabular{lllllll}{\strong{Procedure} \tab \strong{Regime} \tab \strong{Error order} \tab \strong{Effective n} \tab \strong{Regularity} \tab \strong{Basis} \tab \strong{References} \cr
 \code{rand} \tab finite sample \tab exact \tab subjects \tab regular \tab theory \tab [Fisher1935], [LehmannRomano2005] \cr
 \code{wald} \tab asymptotic \tab unknown \tab subjects \tab mixture \tab unknown \tab [SelfLiang1987] \cr
-\code{jackknife} \tab asymptotic \tab unknown \tab subjects \tab mixture \tab unknown \tab [SelfLiang1987] \cr
 \code{score} \tab asymptotic \tab unknown \tab subjects \tab mixture \tab unknown \tab [SelfLiang1987] \cr
 \code{lik_ratio} \tab asymptotic \tab unknown \tab subjects \tab mixture \tab unknown \tab [SelfLiang1987] \cr
 \code{gradient} \tab asymptotic \tab unknown \tab subjects \tab mixture \tab unknown \tab [SelfLiang1987] \cr
@@ -156,8 +155,8 @@ The procedure list is by declared capability; an object can still report a proce
 
 Design-specific differences from the table:
 \itemize{
-\item On any design with unequal allocation (\code{prob_T} not 0.5), for \code{wald}, \code{jackknife}, \code{score}, \code{lik_ratio}, \code{gradient}, \code{lik_ratio_bartlett_approx}, \code{lik_ratio_bartlett_exact}, \code{param_boot}, \code{param_boot_direct}, \code{bootstrap}, \code{bayes_boot}, \code{rand_bootstrap}: the effective n is the size of the smaller arm.
-\item On \code{DesignFixedBlockedCluster}, \code{DesignFixedCluster}, for \code{wald}, \code{jackknife}, \code{score}, \code{lik_ratio}, \code{gradient}, \code{lik_ratio_bartlett_approx}, \code{lik_ratio_bartlett_exact}, \code{param_boot}, \code{param_boot_direct}, \code{bootstrap}, \code{bayes_boot}, \code{rand_bootstrap}: the effective n is the number of clusters.
+\item On any design with unequal allocation (\code{prob_T} not 0.5), for \code{wald}, \code{score}, \code{lik_ratio}, \code{gradient}, \code{lik_ratio_bartlett_approx}, \code{lik_ratio_bartlett_exact}, \code{param_boot}, \code{param_boot_direct}, \code{bootstrap}, \code{bayes_boot}, \code{rand_bootstrap}: the effective n is the size of the smaller arm.
+\item On \code{DesignFixedBlockedCluster}, \code{DesignFixedCluster}, for \code{wald}, \code{score}, \code{lik_ratio}, \code{gradient}, \code{lik_ratio_bartlett_approx}, \code{lik_ratio_bartlett_exact}, \code{param_boot}, \code{param_boot_direct}, \code{bootstrap}, \code{bayes_boot}, \code{rand_bootstrap}: the effective n is the number of clusters.
 }
 }
 

@@ -26,9 +26,9 @@ built from Hodges-Lehmann/Wilcoxon estimators rather than sample means, this
 method is robust to outliers and does not assume a specific parametric
 distribution for the response — but it does not currently support censored
 survival data or incidence (binary) responses (see \code{$initialize()}), and
-its jackknife methods all report explicit non-estimability rather than
-computing a (statistically unreliable) delete-1 jackknife of the
-Hodges-Lehmann functional.
+it does not support the jackknife (a delete-1 jackknife of the
+Hodges-Lehmann functional is statistically unreliable): its jackknife methods
+raise an error of class \code{edi_unsupported_procedure_error}.
 }
 \details{
 \strong{Legacy class.} Not fully tested in \code{comprehensive_tests.R}.
@@ -374,8 +374,8 @@ treatment effect at all this is set to zero (the default).}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    \code{NA_real_}: jackknife inference is not supported for this model, so a warning
-  of class \code{edi_unsupported_procedure} is signalled and no value is computed.
+    Does not return: this class never supports the jackknife (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 
@@ -402,8 +402,8 @@ treatment effect at all this is set to zero (the default).}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    \code{NA_real_}: jackknife inference is not supported for this model, so a warning
-  of class \code{edi_unsupported_procedure} is signalled and no value is computed.
+    Does not return: this class never supports the jackknife (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 
@@ -429,8 +429,8 @@ treatment effect at all this is set to zero (the default).}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    \code{NA_real_}: jackknife inference is not supported for this model, so a warning
-  of class \code{edi_unsupported_procedure} is signalled and no value is computed.
+    Does not return: this class never supports the jackknife (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 
@@ -458,8 +458,8 @@ treatment effect at all this is set to zero (the default).}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    \code{NA_real_}: jackknife inference is not supported for this model, so a warning
-  of class \code{edi_unsupported_procedure} is signalled and no value is computed.
+    Does not return: this class never supports the jackknife (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 
@@ -488,9 +488,8 @@ treatment effect at all this is set to zero (the default).}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Two \code{NA_real_} bounds, named by percentile (\code{"2.5\%"} and \code{"97.5\%"} at \code{alpha = 0.05}): jackknife inference is not supported
-  for this model, so a warning of class \code{edi_unsupported_procedure} is signalled and no
-  interval is computed.
+    Does not return: this class never supports the jackknife (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 

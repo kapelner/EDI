@@ -34,9 +34,9 @@ comprehensive test suite; the joint likelihood takes no observation weights,
 and a weighted Cox fit would estimate a log hazard ratio, not this class's log
 time ratio; jackknife bias correction is unstable for this likelihood on small
 censored samples) — every jackknife/randomization/Bayesian-bootstrap
-method returns \code{NA} with a classed \code{edi_unsupported_procedure}
-warning rather than computing a value; the estimate, standard error and
-\code{is_nonestimable()} are left untouched. Nonparametric-bootstrap confidence intervals are
+method raises an error of class \code{edi_unsupported_procedure_error} (the
+inference registry declares them unsupported, so the class does not advertise
+these capabilities). Nonparametric-bootstrap confidence intervals are
 computed and returned whenever both endpoints are finite; they are never
 replaced based on width, sign, or agreement with a Wald interval. Numerical
 failures return \code{NA}.
@@ -63,9 +63,7 @@ complete-randomization design; it is not a measured size. Reference keys are exp
 under References.
 
 \tabular{lllllll}{\strong{Procedure} \tab \strong{Regime} \tab \strong{Error order} \tab \strong{Effective n} \tab \strong{Regularity} \tab \strong{Basis} \tab \strong{References} \cr
-\code{rand} \tab finite sample \tab exact \tab events \tab regular \tab theory \tab [Fisher1935], [LehmannRomano2005] \cr
 \code{wald} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab events \tab regular \tab assumed default \tab [Hall1992] \cr
-\code{jackknife} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab events \tab regular \tab assumed default \tab [ShaoTu1995] \cr
 \code{score} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab events \tab regular \tab assumed default \tab [BarndorffNielsenCox1994] \cr
 \code{lik_ratio} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab events \tab regular \tab assumed default \tab [BarndorffNielsenCox1994] \cr
 \code{gradient} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab events \tab regular \tab assumed default \tab [Terrell2002], [Lemonte2016] \cr
@@ -74,7 +72,6 @@ under References.
 \code{param_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-2})}{O(n_eff^-2)} \tab events \tab regular \tab assumed default \tab [Beran1988], [DiCiccioMartinStern2001], [Hall1992] \cr
 \code{param_boot_direct} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab events \tab regular \tab assumed default \tab [Hall1992] \cr
 \code{bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab events \tab regular \tab assumed default \tab [Hall1992] \cr
-\code{bayes_boot} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab events \tab regular \tab assumed default \tab [Rubin1981], [Lo1987] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab events \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
 
 The point estimate's bias is of order \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} (assumed default: [CoxSnell1968]).
@@ -132,13 +129,7 @@ inf$compute_estimate()
 }
 }
 \references{
-[Fisher1935] Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
-
-[LehmannRomano2005] Lehmann, E. L., and Romano, J. P. (2005). \emph{Testing Statistical Hypotheses} (3rd ed.). Springer.
-
 [Hall1992] Hall, P. (1992). \emph{The Bootstrap and Edgeworth Expansion}. Springer.
-
-[ShaoTu1995] Shao, J., and Tu, D. (1995). \emph{The Jackknife and Bootstrap}. Springer.
 
 [BarndorffNielsenCox1994] Barndorff-Nielsen, O. E., and Cox, D. R. (1994). \emph{Inference and Asymptotics}. Chapman and Hall.
 
@@ -153,10 +144,6 @@ inf$compute_estimate()
 [Beran1988] Beran, R. (1988). "Prepivoting Test Statistics: A Bootstrap View of Asymptotic Refinements." \emph{Journal of the American Statistical Association}, 83(403), 687-697.
 
 [DiCiccioMartinStern2001] DiCiccio, T. J., Martin, M. A., and Stern, S. E. (2001). "Simple and Accurate One-Sided Inference from Signed Roots of Likelihood Ratios." \emph{Canadian Journal of Statistics}, 29(1), 67-76.
-
-[Rubin1981] Rubin, D. B. (1981). "The Bayesian Bootstrap." \emph{The Annals of Statistics}, 9(1), 130-134.
-
-[Lo1987] Lo, A. Y. (1987). "A Large Sample Study of the Bayesian Bootstrap." \emph{The Annals of Statistics}, 15(1), 360-375.
 
 [Kallus2018] Kallus, N. (2018). "Optimal a priori balance in the design of controlled experiments." \emph{Journal of the Royal Statistical Society: Series B}, 80(1), 85-112. Section 5 ("Algorithms for inference"), Algorithm 4.
 
@@ -347,9 +334,8 @@ inf$compute_estimate()
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    A numeric vector of length \code{r} filled with \code{NA_real_}: randomization
-  inference is not supported for this model, so a warning of class
-  \code{edi_unsupported_procedure} is signalled and no distribution is computed.
+    Does not return: this class never supports randomization inference (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 
@@ -492,9 +478,8 @@ bootstrap weights (unused).}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    \code{NA_real_}: Bayesian-bootstrap re-estimation is not supported for this model,
-  so a warning of class \code{edi_unsupported_procedure} is signalled and no value is
-  computed.
+    Does not return: this class never supports the Bayesian bootstrap (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 
@@ -534,8 +519,8 @@ bootstrap weights (unused).}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    \code{NA_real_}: Bayesian-bootstrap inference is not supported for this model, so a
-  warning of class \code{edi_unsupported_procedure} is signalled and no value is computed.
+    Does not return: this class never supports the Bayesian bootstrap (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 
@@ -573,10 +558,8 @@ bootstrap weights (unused).}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    A named numeric vector \code{c(NA, NA)} (names are the percentiles, e.g.
-  \code{"2.5\%"} and \code{"97.5\%"}): Bayesian-bootstrap inference is not supported for
-  this model, so a warning of class \code{edi_unsupported_procedure} is signalled and no
-  interval is computed.
+    Does not return: this class never supports the Bayesian bootstrap (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 
@@ -600,8 +583,8 @@ bootstrap weights (unused).}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    \code{NA_real_}: jackknife inference is not supported for this model, so a warning
-  of class \code{edi_unsupported_procedure} is signalled and no value is computed.
+    Does not return: this class never supports the jackknife (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 
@@ -625,8 +608,8 @@ bootstrap weights (unused).}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    \code{NA_real_}: jackknife inference is not supported for this model, so a warning
-  of class \code{edi_unsupported_procedure} is signalled and no value is computed.
+    Does not return: this class never supports the jackknife (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 
@@ -650,8 +633,8 @@ bootstrap weights (unused).}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    \code{NA_real_}: jackknife inference is not supported for this model, so a warning
-  of class \code{edi_unsupported_procedure} is signalled and no value is computed.
+    Does not return: this class never supports the jackknife (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 
@@ -677,8 +660,8 @@ bootstrap weights (unused).}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    \code{NA_real_}: jackknife inference is not supported for this model, so a warning
-  of class \code{edi_unsupported_procedure} is signalled and no value is computed.
+    Does not return: this class never supports the jackknife (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 
@@ -704,10 +687,8 @@ bootstrap weights (unused).}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    A named numeric vector \code{c(NA, NA)} (names are the percentiles, e.g.
-  \code{"2.5\%"} and \code{"97.5\%"}): jackknife inference is not supported for this model,
-  so a warning of class \code{edi_unsupported_procedure} is signalled and no interval is
-  computed.
+    Does not return: this class never supports the jackknife (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 
@@ -749,8 +730,8 @@ accepted for the shared signature (the result is \code{NA} for every value).}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    \code{NA_real_}: randomization inference is not supported for this model, so a
-  warning of class \code{edi_unsupported_procedure} is signalled and no value is computed.
+    Does not return: this class never supports randomization inference (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 
@@ -782,10 +763,8 @@ accepted for the shared signature (the result is \code{NA} for every value).}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    A named numeric vector \code{c(NA, NA)} (names are the percentiles, e.g.
-  \code{"2.5\%"} and \code{"97.5\%"}): randomization inference is not supported for this
-  model, so a warning of class \code{edi_unsupported_procedure} is signalled and no interval
-  is computed.
+    Does not return: this class never supports the randomization confidence interval (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 

@@ -14,7 +14,7 @@ the quasi-Poisson dispersion scaling used by
 \eqn{\widehat{\mathrm{Var}}(\hat\beta) = B\,M\,B}, with "bread" \eqn{B =
 (X^\top \hat W X)^{-1}} (the Poisson Fisher information at \eqn{\hat\beta})
 and "meat" \eqn{M = X^\top \mathrm{diag}((y_i-\hat\mu_i)^2) X} (the empirical
-score outer product), via \code{robust_sandwich_variance_from_xtwx()}. This
+score outer product), via \code{robust_sandwich_variance_from_xtwx_cpp()}. This
 is robust to arbitrary mean-variance misspecification (not just
 proportional overdispersion), at the cost of somewhat higher variance in the
 SE estimate itself for small samples. This class has no likelihood-ratio/

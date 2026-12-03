@@ -58,7 +58,6 @@ under References.
 \tabular{lllllll}{\strong{Procedure} \tab \strong{Regime} \tab \strong{Error order} \tab \strong{Effective n} \tab \strong{Regularity} \tab \strong{Basis} \tab \strong{References} \cr
 \code{rand} \tab finite sample \tab exact \tab subjects \tab regular \tab theory \tab [Fisher1935], [LehmannRomano2005] \cr
 \code{wald} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992] \cr
-\code{jackknife} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [ShaoTu1995] \cr
 \code{bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992] \cr
 \code{rand_bootstrap} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992], [Kallus2018]}
 
@@ -77,8 +76,8 @@ need a design with a randomization mechanism (not \code{ObservationalDesign}).
 
 Design-specific differences from the table:
 \itemize{
-\item On any design with unequal allocation (\code{prob_T} not 0.5), for \code{wald}, \code{jackknife}, \code{bootstrap}, \code{rand_bootstrap}: the effective n is the size of the smaller arm.
-\item On \code{DesignFixedBlockedCluster}, \code{DesignFixedCluster}, for \code{wald}, \code{jackknife}, \code{bootstrap}, \code{rand_bootstrap}: the effective n is the number of clusters.
+\item On any design with unequal allocation (\code{prob_T} not 0.5), for \code{wald}, \code{bootstrap}, \code{rand_bootstrap}: the effective n is the size of the smaller arm.
+\item On \code{DesignFixedBlockedCluster}, \code{DesignFixedCluster}, for \code{wald}, \code{bootstrap}, \code{rand_bootstrap}: the effective n is the number of clusters.
 }
 }
 
@@ -108,8 +107,6 @@ Hodges, J. L., and Lehmann, E. L. (1963). "Estimates of Location
 [LehmannRomano2005] Lehmann, E. L., and Romano, J. P. (2005). \emph{Testing Statistical Hypotheses} (3rd ed.). Springer.
 
 [Hall1992] Hall, P. (1992). \emph{The Bootstrap and Edgeworth Expansion}. Springer.
-
-[ShaoTu1995] Shao, J., and Tu, D. (1995). \emph{The Jackknife and Bootstrap}. Springer.
 
 [Kallus2018] Kallus, N. (2018). "Optimal a priori balance in the design of controlled experiments." \emph{Journal of the Royal Statistical Society: Series B}, 80(1), 85-112. Section 5 ("Algorithms for inference"), Algorithm 4.
 
@@ -484,9 +481,8 @@ computed.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Always \code{NA_real_}: this class does not support the jackknife estimate.
-  Calling it signals a warning of class \code{edi_unsupported_procedure} (reason
-  \code{"wilcox_hl_jackknife_not_supported"}) and leaves the fitted estimate untouched.
+    Does not return: this class never supports the jackknife (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 
@@ -513,9 +509,8 @@ computed.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Always \code{NA_real_}: this class does not support the jackknife bias estimate.
-  Calling it signals a warning of class \code{edi_unsupported_procedure} (reason
-  \code{"wilcox_hl_jackknife_not_supported"}) and leaves the fitted estimate untouched.
+    Does not return: this class never supports the jackknife (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 
@@ -541,9 +536,8 @@ computed.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Always \code{NA_real_}: this class does not support the jackknife standard error.
-  Calling it signals a warning of class \code{edi_unsupported_procedure} (reason
-  \code{"wilcox_hl_jackknife_not_supported"}) and leaves the fitted estimate untouched.
+    Does not return: this class never supports the jackknife (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 
@@ -571,9 +565,8 @@ computed.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Always \code{NA_real_}: this class does not support the jackknife Wald p-value.
-  Calling it signals a warning of class \code{edi_unsupported_procedure} (reason
-  \code{"wilcox_hl_jackknife_not_supported"}) and leaves the fitted estimate untouched.
+    Does not return: this class never supports the jackknife (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 
@@ -602,9 +595,8 @@ computed.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Always two \code{NA_real_} bounds, named by percentile (\code{"2.5\%"} and \code{"97.5\%"} at \code{alpha = 0.05}): this class does not support the
-  jackknife-Wald interval. Calling it signals a warning of class \code{edi_unsupported_procedure}
-  (reason \code{"wilcox_hl_jackknife_not_supported"}).
+    Does not return: this class never supports the jackknife (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 

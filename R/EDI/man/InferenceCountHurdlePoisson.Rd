@@ -124,7 +124,6 @@ under References.
 \tabular{lllllll}{\strong{Procedure} \tab \strong{Regime} \tab \strong{Error order} \tab \strong{Effective n} \tab \strong{Regularity} \tab \strong{Basis} \tab \strong{References} \cr
 \code{rand} \tab finite sample \tab exact \tab nonzero counts \tab regular \tab theory \tab [Fisher1935], [LehmannRomano2005] \cr
 \code{wald} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab nonzero counts \tab regular \tab assumed default \tab [Hall1992] \cr
-\code{jackknife} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab nonzero counts \tab regular \tab assumed default \tab [ShaoTu1995] \cr
 \code{score} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab nonzero counts \tab regular \tab assumed default \tab [BarndorffNielsenCox1994] \cr
 \code{lik_ratio} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab nonzero counts \tab regular \tab assumed default \tab [BarndorffNielsenCox1994] \cr
 \code{gradient} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab nonzero counts \tab regular \tab assumed default \tab [Terrell2002], [Lemonte2016] \cr
@@ -209,8 +208,6 @@ Mullahy, J. (1986). "Specification and Testing of Some
 [LehmannRomano2005] Lehmann, E. L., and Romano, J. P. (2005). \emph{Testing Statistical Hypotheses} (3rd ed.). Springer.
 
 [Hall1992] Hall, P. (1992). \emph{The Bootstrap and Edgeworth Expansion}. Springer.
-
-[ShaoTu1995] Shao, J., and Tu, D. (1995). \emph{The Jackknife and Bootstrap}. Springer.
 
 [BarndorffNielsenCox1994] Barndorff-Nielsen, O. E., and Cox, D. R. (1994). \emph{Inference and Asymptotics}. Chapman and Hall.
 
@@ -616,7 +613,8 @@ compute only the weighted point estimate.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    \code{NA_real_}.
+    Does not return: this class never supports the jackknife (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 
@@ -643,7 +641,8 @@ compute only the weighted point estimate.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    \code{NA_real_}.
+    Does not return: this class never supports the jackknife (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 
@@ -670,7 +669,8 @@ compute only the weighted point estimate.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    \code{NA_real_}.
+    Does not return: this class never supports the jackknife (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 
@@ -701,7 +701,8 @@ compute only the weighted point estimate.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    \code{NA_real_}.
+    Does not return: this class never supports the jackknife (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 
@@ -732,7 +733,8 @@ compute only the weighted point estimate.}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    A length-2 numeric vector of \code{NA} named by the \code{alpha / 2} and \code{1 - alpha / 2} percentages.
+    Does not return: this class never supports the jackknife (declared in the
+  inference registry), so calling it raises an error of class \code{edi_unsupported_procedure_error}.
   }
 }
 
