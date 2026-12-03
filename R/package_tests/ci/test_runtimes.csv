@@ -319,6 +319,7 @@ R/package_tests/testthat_bulk/test-design-inference.R,correctness,6.4,measured_w
 R/package_tests/testthat_bulk/test-design-lifecycle-completeness-and-single-enrollment-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-design-missingness-impute-missranger-failure-missforest-fallback-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-design-optimal-custom-objective.R,correctness,20.8,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-design-ordinal-levels-constructor-validation-contracts.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-design-parity-and-balance-argument-guards-greedy-switching-observational-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-design-r6-inherited-name-walkers-entry-kinds-and-assemble-wrappers-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-design-registry-extension-contracts.R,correctness,1,measured_with_30_percent_headroom
@@ -411,7 +412,9 @@ R/package_tests/testthat_bulk/test-gcomp-studentized-bootstrap-standard-errors.R
 R/package_tests/testthat_bulk/test-gee-pairs-singletons-kernel-cluster-size-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-gee-pairs-singletons-weighted-kernel-glm-singleton-limit-unit-weights-and-cluster-dropping-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-gehan-wilcox-nonzero-delta-not-yet-implemented-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-gehan-wilcox-zero-score-variance-survdiff-fallback-reference.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-generate-covariate-dataset-argument-shape-guards-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-get-summary-prints-fitted-model-summary-reference.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-glm-sandwich-kernels-input-guards-cluster-label-invariance-and-summary-fields-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-glmm-weibull-frailty-loggamma-ivwc-shared-estimate-only-w-star-pooling-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-glmm-weibull-frailty-loggamma-onelik-randomization-estimate-effective-time-dead-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -868,6 +871,7 @@ R/package_tests/testthat_bulk/test-non-param-boot-statistics-driver-fast-and-rep
 R/package_tests/testthat_bulk/test-non-param-boot-studentized-ci-nonfinite-se-guards-reference.R,correctness,8.7,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-nonparam-bootstrap-original-estimate-unavailable-guard-pval-and-ci-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-nonparam-bootstrap-warmup-guard-non-reusable-worker-falls-back-to-serial-reference.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-nonparam-bootstrap-warmup-guard-reusable-worker-falls-back-to-serial-reference.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-normal-frailty-ivwc-se-after-estimate-only-call.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-observational-design-draw-ws-unsupported-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-off-optimum-likelihood-eval-mixin-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1088,6 +1092,7 @@ R/package_tests/testthat_bulk/test-rand-custom-null-shift-scale-by-response-type
 R/package_tests/testthat_bulk/test-rand-custom-statistic-length-and-ci-refusal.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-rand-debug-distribution-non-reusable-worker-per-permutation-reference.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-rand-distribution-warm-start-chain-core-count-invariance.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-rand-fast-path-failure-rethrows-or-warns-once-and-falls-back-reference.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-rand-pval-and-rand-bootstrap-ci-incidence-not-supported-guards-reference.R,correctness,1.6,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-rand-pval-cached-affine-path-nonfinite-observed-statistic-guard-contracts.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-rand-pval-sequential-mc-small-batch.R,correctness,120,bootstrap
@@ -1320,6 +1325,7 @@ R/package_tests/testthat_bulk/test-tuning-plan-helpers-restrict-families-effort-
 R/package_tests/testthat_bulk/test-tuning-warm-start-operation-and-parallel-crossover-num-cores-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-turnbull-disjoint-interval-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-type1-calibration-summary-reference.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-unset-num-cores-clears-mirai-state-contracts.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-urn-design-assignment-probability-rule-and-alpha-zero-edge-reference.R,correctness,147.2,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-user-compiled-fn-normalization-validation-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-user-compiled-rand-stat-eval-shims-xptr-dispatch-and-argument-passing-reference.R,correctness,12.3,measured_with_30_percent_headroom
@@ -2128,6 +2134,7 @@ R/package_tests/testthat_bulk/test-design-inference.R,coverage,7.1,measured_with
 R/package_tests/testthat_bulk/test-design-lifecycle-completeness-and-single-enrollment-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-design-missingness-impute-missranger-failure-missforest-fallback-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-design-optimal-custom-objective.R,coverage,22.1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-design-ordinal-levels-constructor-validation-contracts.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-design-parity-and-balance-argument-guards-greedy-switching-observational-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-design-r6-inherited-name-walkers-entry-kinds-and-assemble-wrappers-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-design-registry-extension-contracts.R,coverage,1,measured_with_30_percent_headroom
@@ -2220,7 +2227,9 @@ R/package_tests/testthat_bulk/test-gcomp-studentized-bootstrap-standard-errors.R
 R/package_tests/testthat_bulk/test-gee-pairs-singletons-kernel-cluster-size-guard-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-gee-pairs-singletons-weighted-kernel-glm-singleton-limit-unit-weights-and-cluster-dropping-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-gehan-wilcox-nonzero-delta-not-yet-implemented-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-gehan-wilcox-zero-score-variance-survdiff-fallback-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-generate-covariate-dataset-argument-shape-guards-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-get-summary-prints-fitted-model-summary-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-glm-sandwich-kernels-input-guards-cluster-label-invariance-and-summary-fields-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-glmm-weibull-frailty-loggamma-ivwc-shared-estimate-only-w-star-pooling-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-glmm-weibull-frailty-loggamma-onelik-randomization-estimate-effective-time-dead-reference.R,coverage,240,bootstrap
@@ -2677,6 +2686,7 @@ R/package_tests/testthat_bulk/test-non-param-boot-statistics-driver-fast-and-rep
 R/package_tests/testthat_bulk/test-non-param-boot-studentized-ci-nonfinite-se-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-nonparam-bootstrap-original-estimate-unavailable-guard-pval-and-ci-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-nonparam-bootstrap-warmup-guard-non-reusable-worker-falls-back-to-serial-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-nonparam-bootstrap-warmup-guard-reusable-worker-falls-back-to-serial-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-normal-frailty-ivwc-se-after-estimate-only-call.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-observational-design-draw-ws-unsupported-guard-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-off-optimum-likelihood-eval-mixin-reference.R,coverage,240,bootstrap
@@ -2897,6 +2907,7 @@ R/package_tests/testthat_bulk/test-rand-custom-null-shift-scale-by-response-type
 R/package_tests/testthat_bulk/test-rand-custom-statistic-length-and-ci-refusal.R,coverage,30,bootstrap
 R/package_tests/testthat_bulk/test-rand-debug-distribution-non-reusable-worker-per-permutation-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-rand-distribution-warm-start-chain-core-count-invariance.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-rand-fast-path-failure-rethrows-or-warns-once-and-falls-back-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-rand-pval-and-rand-bootstrap-ci-incidence-not-supported-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-rand-pval-cached-affine-path-nonfinite-observed-statistic-guard-contracts.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-rand-pval-sequential-mc-small-batch.R,coverage,240,bootstrap
@@ -3129,6 +3140,7 @@ R/package_tests/testthat_bulk/test-tuning-plan-helpers-restrict-families-effort-
 R/package_tests/testthat_bulk/test-tuning-warm-start-operation-and-parallel-crossover-num-cores-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-turnbull-disjoint-interval-reference.R,coverage,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-type1-calibration-summary-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-unset-num-cores-clears-mirai-state-contracts.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-urn-design-assignment-probability-rule-and-alpha-zero-edge-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-user-compiled-fn-normalization-validation-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-user-compiled-rand-stat-eval-shims-xptr-dispatch-and-argument-passing-reference.R,coverage,240,bootstrap
