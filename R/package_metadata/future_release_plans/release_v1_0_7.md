@@ -790,7 +790,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-36"></a>
 <!-- pre-split-id: 1.0.6/68; 2026-11-25 -->
 
-- [ ] TODO-36 (added 2026-11-17, agent, owner request; from GitHub issue #25, the NEWS and version audit):
+- [x] TODO-36 (added 2026-11-17, agent, owner request; from GitHub issue #25, the NEWS and version audit): *(ticked by the TODO audit 2026-12-03: CITATION.cff:5; codemeta.json:6; R/EDI/DESCRIPTION:4; python/CITATION.cff:5; CLAUDE.md:150; scripts/sync_version.py; .github/scripts/audits/news_version.py:6)*
   **Version numbers disagree across files.** `CITATION.cff` and `codemeta.json` say 1.0.2; `python/CITATION.cff`,
   `python/README.md` and `python/README_PYPI.md` say 1.0.5; `R/EDI/DESCRIPTION` says 1.0.4. Bring the R-side
   files to the R version. Decide whether the Python package versions independently (it has its own `py-v*` tags
@@ -833,7 +833,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-38"></a>
 <!-- pre-split-id: 1.0.6/80; 2026-11-25 -->
 
-- [ ] TODO-38 (added 2026-11-17, agent, owner request; found by the custom-randomization-statistic article agent):
+- [x] TODO-38 (added 2026-11-17, agent, owner request; found by the custom-randomization-statistic article agent): *(ticked by the TODO audit 2026-12-03: R/EDI/R/inference_rand_custom.R:288; R/EDI/R/inference_rand_custom.R:188; R/package_tests/testthat_bulk/test-rand-custom-null-shift-scale-by-response-type.R)*
   **`InferenceRandCustom` with a nonzero `delta` tests an incoherent hypothesis for count and survival responses
   (probably proportion too).** The null template removes `delta` on the log scale (multiplicatively; rounded for
   counts), then the custom fast path (`R/inference_rand_custom.R` ~L186, `y + delta * wj`) adds it back
@@ -2579,7 +2579,7 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
 <a id="todo-150"></a>
 <!-- pre-split-id: 1.0.6/366; 2026-11-25 -->
 
-- [ ] TODO-150 (added 2026-11-21, agent, owner request; docs-scenarios run 44883784401):
+- [x] TODO-150 (added 2026-11-21, agent, owner request; docs-scenarios run 44883784401): *(ticked by the TODO audit 2026-12-03: R/EDI/R/inference_ordinal_jonckheere_terpstra_test.R:25; R/EDI/man/InferenceOrdinalJonckheereTerpstraTest.Rd:29; R/EDI/src/fast_jonckheere_terpstra.cpp:211; R/EDI/R/inference_ordinal_jonckheere_terpstra_test.R:27; R/package_tests/testthat_bulk/test-jonckheere-exact-enumeration.R:34)*
   **`?InferenceOrdinalJonckheereTerpstraTest` misstates the exact-enumeration cap.**
   Ids: ds-ordinal-44883784401-f12.
   The help (`R/EDI/R/inference_ordinal_jonckheere_terpstra_test.R:15-17,104-107`) says exact enumeration stops at one
