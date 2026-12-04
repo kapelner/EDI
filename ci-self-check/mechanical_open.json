@@ -1,9 +1,23 @@
 {
- "ci-self-check-m62034c18": {
-  "first_seen": "2026-11-27T16:33:40+00:00",
-  "key": "slow-run:`.github/workflows/pkgdown.yaml`: latest successful run took # min against an #-week median of # min (#x; # earlier runs; https://github.com/kapelner/EDI/actions/runs/#).",
-  "last_seen": "2026-11-27T16:33:40+00:00",
-  "text": "`.github/workflows/pkgdown.yaml`: latest successful run took 48 min against an 8-week median of 30 min (1.6x; 59 earlier runs; https://github.com/kapelner/EDI/actions/runs/45494251344).",
-  "unit": "runtime:.github/workflows/pkgdown.yaml"
+ "ci-self-check-m1a6f63c6": {
+  "first_seen": "2026-12-04T14:43:35+00:00",
+  "key": "slow-run:`.github/workflows/algorithm-audit-drift.yml`: latest successful run took # min against an #-week median of # min (#x; # earlier runs; https://github.com/kapelner/EDI/actions/runs/#).",
+  "last_seen": "2026-12-04T14:43:35+00:00",
+  "text": "`.github/workflows/algorithm-audit-drift.yml`: latest successful run took 54 min against an 8-week median of 10 min (5.1x; 10 earlier runs; https://github.com/kapelner/EDI/actions/runs/47321030399).",
+  "unit": "runtime:.github/workflows/algorithm-audit-drift.yml"
+ },
+ "ci-self-check-m321f2afb": {
+  "first_seen": "2026-12-04T14:43:35+00:00",
+  "key": "slow-run:`.github/workflows/R-CMD-check.yaml`: latest successful run took # min against an #-week median of # min (#x; # earlier runs; https://github.com/kapelner/EDI/actions/runs/#).",
+  "last_seen": "2026-12-04T14:43:35+00:00",
+  "text": "`.github/workflows/R-CMD-check.yaml`: latest successful run took 213 min against an 8-week median of 77 min (2.8x; 22 earlier runs; https://github.com/kapelner/EDI/actions/runs/46146743269).",
+  "unit": "runtime:.github/workflows/R-CMD-check.yaml"
+ },
+ "ci-self-check-mc265b2a9": {
+  "first_seen": "2026-12-04T14:43:35+00:00",
+  "key": "slow-run:`.github/workflows/audit-status.yml`: latest successful run took # min against an #-week median of # min (#x; # earlier runs; https://github.com/kapelner/EDI/actions/runs/#).",
+  "last_seen": "2026-12-04T14:43:35+00:00",
+  "text": "`.github/workflows/audit-status.yml`: latest successful run took 47 min against an 8-week median of 6 min (8.4x; 35 earlier runs; https://github.com/kapelner/EDI/actions/runs/47286331536).",
+  "unit": "runtime:.github/workflows/audit-status.yml"
  }
 }
