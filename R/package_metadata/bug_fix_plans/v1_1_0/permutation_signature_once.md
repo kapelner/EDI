@@ -1,5 +1,12 @@
 # Permutation Set: Sign Once at Generation, Never Re-Hash or Re-Copy per Call
 
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> DECISION-v1.1.0-TODO-5h (d)): randomization runs as `compute_pval()` / `compute_ci()` with
+> `procedure = edi_randomization(r, permutations, seed, ...)`, and the draws are memoized on (resolved spec minus
+> `delta`, seed) (§8 there). The signature stamped here is the natural identity of a user-supplied `permutations`
+> set inside that key, so the spec hash never re-hashes the matrix. See TODO-7 for the acceptance timing under
+> result memoization.
+
 > **Release target: v1.1.0** (`../../future_release_plans/release_v1_1_0.md →
 > TODO-42`; 2026-10-07, user decision). Under the 2026-09-23 split rule this
 > is a misfiring performance path that already shipped and would sit in
@@ -113,7 +120,10 @@ recheck.
   TODO-1 shows the regression).
 
 - [ ] TODO-7: **Acceptance.** Repeat `compute_rand_two_sided_pval()` on
-  the mean difference at n = r = 1000: ≤ 2 ms (from 12 ms); first call
+  the mean difference at n = r = 1000 (after v1.1.0-TODO-299:
+  `compute_pval(procedure = edi_randomization(r = 1000))` with a different
+  `delta` each repeat, or after clearing the result cache, since an identical
+  repeat is a result-cache hit and times nothing): ≤ 2 ms (from 12 ms); first call
   ≤ 18 ms (generation + construction + kernel); randomization CI time down
   proportionally to the number of bisection steps; p-values and CIs
   bit-identical to 1.0.2 for a fixed seed on every class with a fast path.

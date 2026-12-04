@@ -17,9 +17,11 @@
 #' tests/CIs restricted to that truncated support).
 #'
 #' Two mutually exclusive acceptance modes are supported (specifying both errors):
-#' \code{obj_val_cutoff} accepts/rejects each draw against a fixed threshold \code{a};
-#' \code{prop_acceptable} instead makes every allocation the one with the \emph{lowest}
-#' \eqn{M(w)} among \eqn{k = \mathrm{round}(1 / prop\_acceptable)} independent base draws
+#' \code{obj_val_cutoff} accepts/rejects each draw against a fixed threshold \code{a},
+#' with numerical tolerance \eqn{\sqrt{\epsilon}\max(1, |a|)};
+#' \code{prop_acceptable} instead selects the lowest \eqn{M(w)} among
+#' \eqn{k = \mathrm{round}(1 / prop\_acceptable)} independent base draws,
+#' with the first draw winning numerical ties
 #' (best of \eqn{k}). The same rule gives the realized allocation and every redrawn one
 #' (randomization p-values and CIs, bootstrap-randomization replays), so the realized
 #' allocation and the randomization reference follow the same law and the randomization
@@ -146,7 +148,8 @@ DesignFixedRerandomization = define_design_class(
 		#'   exactly \code{round(n * prob_T)} treated subjects; drawing errors if that
 		#'   leaves no treated or no control subject.
 		#' @param obj_val_cutoff 	The maximum allowable objective value \eqn{a}; a candidate
-		#'   allocation is accepted iff \eqn{M(w) \le a}. Exactly one of this and prop_acceptable is required.
+		#'   allocation is accepted when \eqn{M(w) \le a} within the numerical tolerance above.
+		#'   Exactly one of this and prop_acceptable is required.
 		#'   For how to pick \eqn{a} for a target acceptance rate, see "Choosing
 		#'   \code{obj_val_cutoff} for a target acceptance rate" in the class details.
 		#' @param prop_acceptable	The proportion of randomizations to accept, e.g. \code{0.1}: the realized
@@ -252,8 +255,7 @@ DesignFixedRerandomization = define_design_class(
 			# overall, so the randomization reference followed a tighter law than the realized
 			# allocation and the rand test over-rejected (7.25% at nominal 5%). Now draw r * k
 			# candidates and keep the best of each consecutive group of k: column j is the best of
-			# draws (j - 1) * k + 1, ..., j * k, the same rule as the realized draw. At r = 1 this is
-			# the same draws and the same pick as before, so realized allocations are unchanged.
+			# draws (j - 1) * k + 1, ..., j * k, the same rule as the realized draw.
 			if (!is.null(private$prop_acceptable)) {
 				private$ensure_S_inv_current(n)
 				X = private$X[1:n, , drop = FALSE]
@@ -269,12 +271,12 @@ DesignFixedRerandomization = define_design_class(
 					indicTs = complete_randomization_imbalanced_cpp(n, n_T, n_draw, ext_seed)
 				}
 				obj_vals = compute_objective_vals_cpp(X, indicTs, private$objective, private$S_inv)
-				# Best of each group of k (first minimum on ties, as order() picked before; an
-				# all-NaN group keeps its first draw, as order() did).
+				# Best of each group of k, with the first draw winning a numerical tie.
+				# An all-NaN group keeps its first draw.
 				obj_by_group = matrix(obj_vals, nrow = k)
 				best_in_group = apply(obj_by_group, 2L, function(v){
 					i = which.min(v)
-					if (length(i)) i else 1L
+					if (length(i)) which(v <= edi_objective_tie_upper(v[i]))[1L] else 1L
 				})
 				best_rows = (seq_len(r) - 1L) * k + best_in_group
 				# indicTs is n_draw x n; subset the r group winners, then transpose to n x r
@@ -352,7 +354,7 @@ DesignFixedRerandomization = define_design_class(
 			if (private$objective == "abs_sum_diff") X = private$abs_sum_diff_scaled_X(X)
 			p_T = private$prob_T
 			n_T_fixed = round(n * p_T)
-			cutoff = if (is.null(private$obj_val_cutoff)) Inf else private$obj_val_cutoff
+			cutoff = if (is.null(private$obj_val_cutoff)) Inf else edi_objective_tie_upper(private$obj_val_cutoff)
 			col_sums_X = colSums(X)
 			max_cand = max(r * 1000, 1e5)
 			batch = as.integer(min(max(2L * r, 512L), 20000L, max(1L, floor(2e7 / n))))
@@ -401,10 +403,11 @@ DesignFixedRerandomization = define_design_class(
 			n = self$get_n()
 			X = private$X[1:n, , drop = FALSE]
 			n_T = round(n * private$prob_T)
+			cutoff = if (is.null(private$obj_val_cutoff)) Inf else edi_objective_tie_upper(private$obj_val_cutoff)
 			repeat {
 				w_cand = sample(c(rep(1, n_T), rep(0, n - n_T)))
 				obj_val = private$compute_obj(X, w_cand)
-				if (is.null(private$obj_val_cutoff) || obj_val <= private$obj_val_cutoff){
+				if (is.null(private$obj_val_cutoff) || obj_val <= cutoff){
 					return(w_cand)
 				}
 			}

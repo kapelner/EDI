@@ -1,5 +1,11 @@
 # `InferenceAdvisor`: Choose the Inference Procedure Without Seeing the Assignment
 
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> DECISION-v1.1.0-TODO-5h (d)): the advisor's candidates are **(class, resolved procedure spec)** pairs, e.g.
+> `edi_wald(se = "HC2")`, `edi_asymp(test = "lik_ratio")`, `edi_randomization(statistic = "studentized")`, rather
+> than method-sentinel strings, and its recommendation is a spec the user passes to `compute_pval()` /
+> `compute_ci()`. Provenance records `format(spec)`. See TODO-6, TODO-7, TODO-9, TODO-14.
+
 > **Release:** v1.1.0-TODO-290 (`../../future_release_plans/release_v1_1_0.md`). Added 2026-12-01 (agent, owner
 > request), from a design conversation with the owner. v1.1.0 is the inference-quality release; this plan sits beside
 > `model_selection_framework.md` (v1.1.0-TODO-17y), which chooses among models after the fact, and
@@ -492,8 +498,13 @@ Phase A (core, continuous + incidence):
   `P(Y(1)=1|x) = expit(eta + delta)` to MC error; separation does not produce p = 0/1.
 - [ ] TODO-6: Procedure grid and cost budget (§6): skip size for rand; duality coverage for score/LR/rand; width
   subsample; `rand_ci = FALSE` default with the additive-continuous exception; "not assessed" rows.
+  The grid is a list of procedure specs per class (generated from the registry's per-family supported values,
+  `unified_procedure_api.md` TODO-2), each resolved by `edi_resolve_spec()` before it runs, so every row names
+  exactly what was measured (`se`, `df`, `B`, `r`, statistic). One-sided candidates follow
+  DECISION-v1.1.0-TODO-299a where the advisor offers them.
 - [ ] TODO-7: Rule object, provenance record (hashes of rule, `X`, `y`; version, seed, time), recommendation engine,
-  no-pass fallback, test/CI pairing flag.
+  no-pass fallback, test/CI pairing flag. The recommendation is a resolved spec (plus class and `estimand`),
+  stored in the rule object and printable as the exact `compute_pval()` / `compute_ci()` call to run.
   - Decided 2026-12-01 (owner): size <= alpha within Bonferroni tolerance; see [DECISION-v1.1.0-TODO-290a](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-290a).
   - Decided 2026-12-01 (owner): catch true size 0.07 (coverage 0.93) with 80% power; see [DECISION-v1.1.0-TODO-290d](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-290d).
   - Decided 2026-12-01 (owner): rank by worst-case power, shortest CI width as tie-break; see [DECISION-v1.1.0-TODO-290c](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-290c).
@@ -507,6 +518,8 @@ Phase A (core, continuous + incidence):
   - Owner decision pending: [DECISION-v1.1.0-TODO-290i](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-290i) (replicates for the power / coverage runs).
   - Owner decision pending: [DECISION-v1.1.0-TODO-290j](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-290j) (selection settings in `advisor_rule()` or top-level).
 - [ ] TODO-9: `InferenceSuite$run_all_inference(advice = )`: provenance line, size-valid-only Cauchy combination.
+  Suite rows are keyed by `format(spec)` after `unified_procedure_api.md` TODO-9, so the advice matches rows by
+  resolved spec, not by method name.
 - [ ] TODO-10: Sequential designs: verify the treatment hook timing for `DesignSeqOneByOne*`; per-arrival outcome
   generation for response-adaptive designs (KK21); arrival-order replay in after mode.
 - [ ] TODO-11: Calibration validator cells (§10).
@@ -521,7 +534,8 @@ Phase B (remaining response types):
 
 Phase C (randomization versions of the remaining statistics):
 
-- [ ] TODO-14: Randomization LR and gradient statistics (via `InferenceRandCustom` or a native sentinel), and
+- [ ] TODO-14: Randomization LR and gradient statistics (as `edi_randomization(statistic = "lik_ratio" |
+  "gradient")` values: registry entries + private implementations, or via `InferenceRandCustom`), and
   studentized variants where missing.
 
 ## Standing constraints

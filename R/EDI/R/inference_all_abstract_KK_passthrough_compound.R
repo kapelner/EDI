@@ -36,8 +36,9 @@ kk_passthrough_compound_host_public = list(
 				w_info$row_weights = row_weights
 				return(private$compute_weighted_estimate_ivwc(w_info, estimate_only))
 			}
-			stop(class(self)[1L], " has no weighted refit of its estimator, so it cannot compute a ",
-				"Bayesian-bootstrap replicate.", call. = FALSE)
+			edi_raise_unsupported_procedure_message(self, "bayesian_bootstrap", "bayesian_bootstrap_no_weighted_refit",
+				paste0(class(self)[1L], " has no weighted refit of its estimator, so it cannot compute a ",
+					"Bayesian-bootstrap replicate."))
 		}
 )
 

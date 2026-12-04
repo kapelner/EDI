@@ -79,8 +79,9 @@ the design's model matrix; \code{standardize_covariates} is ignored).
 \strong{Search algorithm.} For each of the \code{r} requested allocations
 independently: start from a uniformly random balanced-count allocation (a BCRD
 draw with exactly \eqn{n_T} treated), then repeatedly apply the single best
-improving treated/control pairwise exchange until no exchange improves the
-criterion (a strict local optimum). The returned allocations therefore form a
+improving treated/control pairwise exchange until no improvement exceeds
+\eqn{\sqrt{\epsilon}}. Near-tied exchanges use the lowest subject indices.
+The returned allocations therefore form a
 restricted-randomization distribution over locally optimal allocations, which is
 what makes randomization inference possible for this design. \strong{The search is
 reproducible via the constructor's \code{seed} argument}: the C++ kernels seed a
@@ -317,7 +318,7 @@ coefficients only; treatment and intercept unpenalized), or a full
 to unit variance before the penalized criterion matrices are built.
 Ignored otherwise.}
       \item{\code{n_iter}}{Number of exchange iterations. \code{Inf} (default) runs the
-exhaustive best-improvement search to a strict local optimum. Finite
+exhaustive best-improvement search to a local optimum within numerical tolerance. Finite
 values (the stochastic swap mode shared with
 \code{\link[EDI:DesignFixedGreedy]{DesignFixedGreedy}}) arrive with the
 Stage-2 shared search engine and currently raise an error.}

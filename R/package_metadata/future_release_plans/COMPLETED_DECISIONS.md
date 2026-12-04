@@ -51,6 +51,8 @@ Last updated 2026-12-03.
 | [DECISION-v1.2.0-TODO-207](#DECISION-v1.2.0-TODO-207) | [v1.2.0-TODO-207](release_v1_2_0.md) | randomization p-values: (b+1)/(B+1) per tail, two-sided doubled and capped at 1 | 2026-11-23 |
 | [DECISION-v1.2.0-TODO-36](#DECISION-v1.2.0-TODO-36) | [v1.2.0-TODO-36](release_v1_2_0.md) | calibration campaigns on free GitHub-hosted runners only | undated |
 | [DECISION-v1.2.0-TODO-31](#DECISION-v1.2.0-TODO-31) | [v1.2.0-TODO-31](release_v1_2_0.md) | D1 (b): also accept Eigen-typed source strings (additive); Eigen-only deferred to v2.0.0-TODO-7b | 2026-10-13 |
+| [DECISION-v1.1.0-TODO-299b](#DECISION-v1.1.0-TODO-299b) | [v1.1.0-TODO-299](release_v1_1_0.md) | Remove the old per-procedure methods and stored switches in v1.1.0, no deprecation period (defunct stubs naming the replacement) | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-299a](#DECISION-v1.1.0-TODO-299a) | [v1.1.0-TODO-299](release_v1_1_0.md) | One-sided p-values: `alternative` on every family with a signed statistic (Wald, score, LR / gradient signed roots, bootstraps, subsampling, randomization, exact, model-free tests); refused for Bartlett variants and symmetric types | 2026-12-04 |
 | [DECISION-v1.1.0-TODO-294c](#DECISION-v1.1.0-TODO-294c) | [v1.1.0-TODO-294](release_v1_1_0.md) | CR2 / CR3 all-zero I − H_gg block: (a) zero contribution (clubSandwich, current EDI), count in `zero_block_clusters`, printed by `summary()` | 2026-12-03 |
 | [DECISION-v1.1.0-TODO-294b](#DECISION-v1.1.0-TODO-294b) | [v1.1.0-TODO-294](release_v1_1_0.md) | CR2 df: both, `df_type = "bell_mccaffrey"` (working-independence BM, default) and `"imbens_kolesar"` (Imbens–Kolesár, `dfadjust` default) | 2026-12-03 |
 | [DECISION-v1.1.0-TODO-294a](#DECISION-v1.1.0-TODO-294a) | [v1.1.0-TODO-294](release_v1_1_0.md) | GLM CR2: both, `"CR2a"` (whitened) and `"CR2b"` (clubSandwich variance-weighted); `"CR2"` = alias of CR2b | 2026-12-03 |
@@ -96,7 +98,7 @@ Last updated 2026-12-03.
 | [DECISION-v1.1.0-TODO-5b](#DECISION-v1.1.0-TODO-5b) | [v1.1.0-TODO-5](release_v1_1_0.md) | (b) `compute_estimate()` follows the current `estimate_type` (constructor or setter) | 2026-12-03 |
 | [DECISION-v1.1.0-TODO-5a](#DECISION-v1.1.0-TODO-5a) | [v1.1.0-TODO-5](release_v1_1_0.md) | revised 2026-12-03 to (a′): stateful `set_estimate_type()` / `get_estimate_type()` read by the resampling hooks, plus an optional `estimate_type` constructor argument on the `Inference` root (was (b) stateless dispatcher, 2026-12-02) | 2026-12-03 |
 | [DECISION-v1.1.0-TODO-1a](#DECISION-v1.1.0-TODO-1a) | [v1.1.0-TODO-1](release_v1_1_0.md) | Cox-family randomization CI: refuse, like the stratified class | 2026-09-06 |
-| [DECISION-v1.0.7-TODO-226](#DECISION-v1.0.7-TODO-226) | [v1.0.7-TODO-226](release_v1_0_7.md#todo-226) | (b): exact per-delta replay as an opt-in, `condition_on_ws_for_rand_tests = FALSE`, now also on KK21 (default `TRUE` unchanged) | 2026-12-03 |
+| [DECISION-v1.0.7-TODO-226](#DECISION-v1.0.7-TODO-226) | [v1.0.7-TODO-226](release_v1_0_7.md#todo-226) | (b): exact per-delta replay as an opt-in, `condition_on_ws_for_rand_tests = FALSE`, now also on KK21; conditional default `TRUE` kept, not deleted | 2026-12-03 |
 | [DECISION-v1.0.7-TODO-213](#DECISION-v1.0.7-TODO-213) | [v1.1.0-TODO-277](release_v1_1_0.md#todo-277) | every recommendation (one `covariate_drop` control argument, `"diagnostic"` order, defaults may change results); all of M1-M7 in v1.1.0 | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-203](#DECISION-v1.0.7-TODO-203) | [v1.0.7-TODO-203](release_v1_0_7.md#todo-203) | (a) design order at every column-reduction site, plus a once-per-object warning when the treatment is not identified from the covariates | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-201](#DECISION-v1.0.7-TODO-201) | [v1.0.7-TODO-201](release_v1_0_7.md#todo-201) | (b): refuse DepCensTransform up front, with a named reason, when the likelihood provably has no maximum | 2026-11-30 |
@@ -863,6 +865,56 @@ Last updated 2026-12-03.
 - **Rejected:** (a) the per-call adapter; (c) Eigen-only, deferred to `release_v2_0_0.md → TODO-7b` (a 1.x warning on Rcpp-typed sources pointing at the Eigen form is the deprecation path).
 
 ## v1.1.0
+
+<a id="DECISION-v1.1.0-TODO-299b"></a>
+### DECISION-v1.1.0-TODO-299b: Remove the old procedure methods in v1.1.0, or deprecate in v1.1.0 and remove in v2.0.0?
+
+- **TODO:** [v1.1.0-TODO-299](release_v1_1_0.md): **One entry point per quantity.** Plan:
+  `../new_feature_plans/v1_1_0/unified_procedure_api.md` §9.
+- **Context:** the draft (moved from v2.0.0 to v1.1.0 the same day at the owner's request) kept the old
+  per-procedure methods and the `testing_type` / `information_preference` / `estimate_type` / `estimand` setters as
+  deprecation wrappers through 1.x, removing them in v2.0.0 (`release_v2_0_0.md` is where public-contract breaks
+  normally land).
+- **Options:**
+  - (a) remove in v1.1.0, no deprecation period.
+  - (b) deprecation wrappers in v1.1.0, removal in v2.0.0.
+- **Recommendation:** (b) was the draft's default; none argued.
+- **Raised:** 2026-12-04, by the plan draft.
+- **Ruling:** (a), 2026-12-04, owner: "we should deprecate immediately, there are not many users of EDI yet. We
+  don't need a staggered rollout". The old methods and setters are removed in v1.1.0; each public one leaves a
+  defunct stub that errors with `edi_defunct_procedure_method` and names the replacement call; NEWS carries the old →
+  new migration table. v2.0.0-TODO-11 (the removal-only item) was deleted.
+- **Why:** few users of EDI so far, so a staggered rollout is not worth its cost (owner).
+- **Rejected:** (b) deprecation wrappers through 1.x.
+- **Exception to:** the v2.0.0 rule that public-contract breaks wait for 2.0.0 (`release_v2_0_0.md` intro); this is
+  an owner exception for this API change only.
+- **Revisit if:** the user base grows before v1.1.0 ships, or a downstream package depends on the old methods.
+
+<a id="DECISION-v1.1.0-TODO-299a"></a>
+### DECISION-v1.1.0-TODO-299a: One-sided p-values: offer `alternative` on every family that can support it, or only where it exists today (randomization)?
+
+- **TODO:** [v1.1.0-TODO-299](release_v1_1_0.md): **One entry point per quantity** (`compute_pval(alternative = )`).
+  Plan: `../new_feature_plans/v1_1_0/unified_procedure_api.md` §4b (its Q8).
+- **Context:** as of 2026-12-04 only `compute_rand_two_sided_pval(alternative = )` (`inference_all_abstract_rand.R`
+  ~L712, tail rule `rand_pval_from_tail_counts()` ~L113) and the class overrides that pass it through are one-sided
+  capable; every other family is two-sided only, including Fisher (`fisher.test(alternative = "two.sided")`).
+- **Options:**
+  - (a) every family that can support it: those with a signed statistic and a justified one-sided reference
+    distribution; refuse the rest through the registry.
+  - (b) only randomization (today), refusing elsewhere until each is tested.
+- **Recommendation:** none recorded (raised as an open question in the plan).
+- **Raised:** 2026-12-04 by Claude, in the plan's open questions.
+- **Ruling:** (a), 2026-12-04, owner: "do: offer alternative on every family that can support it". Per the plan's
+  §4b: Wald (all SE types, jackknife-Wald), score, LR and gradient via signed roots, parametric bootstrap, the
+  nonparametric / Bayesian / m-out-of-n bootstraps (percentile, studentized, bootstrap-t, BCa), subsampling,
+  randomization, bootstrap-randomization, exact (Fisher, Binomial; Zhang per construction) and the model-free class
+  tests. Refused with `one_sided_not_supported`: the Bartlett-corrected LR variants (the correction does not fix the
+  signed root's one-sided error; r* is the analogue, new work) and the symmetric types (bootstrap "symmetric",
+  symmetric-percentile-t).
+- **Why:** "offer alternative on every family that can support it" (owner).
+- **Rejected:** (b) randomization only.
+- **Revisit if:** r* (modified signed root, v2.0.0-TODO-11) is implemented, which would give the likelihood family a corrected
+  one-sided test; or one-sided confidence bounds are requested (not decided here).
 
 <a id="DECISION-v1.1.0-TODO-294c"></a>
 ### DECISION-v1.1.0-TODO-294c: CR2 / CR3 when a cluster's whole I − H_gg block is zero: NA for the whole SE, or a zero contribution from that cluster?
@@ -2064,6 +2116,13 @@ Last updated 2026-12-03.
   owner exception to v1.0.7's entry rule 2.
 - **Why:** No reason recorded.
 - **Rejected:** (a) document only; (c) refuse.
+- **Follow-up ruling:** 2026-12-03, owner: keep the conditional test (`condition_on_ws_for_rand_tests = TRUE`) as the
+  default; do not delete it now that exact replay exists. Evidence: on 8,000 pre-specified trials (KK21, n = 100,
+  tau = 3 and 10) exact replay covered 0.951 [0.946, 0.956] and the conditional intervals 0.957 and 0.968
+  (conservative, never below nominal in any setting studied), while an exact CI costs about 11-20 s against
+  0.5-1.3 s. Rejected: deleting the conditional path; making exact replay the default. Why: No reason recorded.
+- **Revisit if:** the conditional intervals are found below nominal in some setting, or exact replay gets close to
+  the conditional test's run time.
 
 <a id="DECISION-v1.0.7-TODO-213"></a>
 ### DECISION-v1.0.7-TODO-213: One covariate-drop-on-instability helper: API name and place, default drop order and step, may defaults change results, and which release?

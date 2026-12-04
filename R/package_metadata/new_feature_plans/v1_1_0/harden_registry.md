@@ -1,5 +1,12 @@
 # Harden the Capability/Slow-Path Registries — Single Source of Truth
 
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> DECISION-v1.1.0-TODO-5h (d)): the `compute_bootstrap_*` / `compute_subsampling_*` method names below are the
+> 2026-09 audit record; in v1.1.0 they become defunct stubs and the procedures are `edi_bootstrap()` /
+> `edi_subsampling()` specs. This plan's TODOs (registry capability data) are unchanged; the registry also gains
+> `default_procedure` and per-family supported spec values there (`unified_procedure_api.md` TODO-2), which should
+> follow the same "plain data, no legacy side list" rule.
+
 > **Depends on:** none. Written 2026-09-08, growing out of a
 > `comprehensive_tests.R`/`path_audits.html` slow-path recheck session that
 > ended up auditing how many independent, drift-prone "this class can't/

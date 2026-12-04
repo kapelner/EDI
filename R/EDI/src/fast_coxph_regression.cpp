@@ -604,54 +604,48 @@ Eigen::MatrixXd compute_robust_vcov(
     for (const CoxData& sd : strata_data) {
         const int ns = sd.n;
         Eigen::VectorXd eta = sd.X * beta_map;
-        Eigen::VectorXd exp_eta = (eta.array() - eta.maxCoeff()).exp().matrix();
-
+        const int n_events = (int)sd.unique_event_times.size();
+        Eigen::VectorXd risk_max(n_events);
+        Eigen::MatrixXd ek(p, n_events);
+        Eigen::VectorXd cum_A(n_events);
+        Eigen::MatrixXd cum_B(p, n_events);
+        double max_eta = -std::numeric_limits<double>::infinity();
         double r_exp = 0.0;
         Eigen::VectorXd r_x_exp = Eigen::VectorXd::Zero(p);
-        for (int i = 0; i < ns; ++i) {
-            r_exp += exp_eta[i];
-            for (int q = 0; q < p; ++q) r_x_exp[q] += sd.X(i, q) * exp_eta[i];
-        }
 
-        const int n_events = (int)sd.unique_event_times.size();
-        Eigen::VectorXd dk_over_Rk = Eigen::VectorXd::Zero(n_events);
-        Eigen::MatrixXd ek = Eigen::MatrixXd::Zero(p, n_events);
-        Eigen::MatrixXd dk_ek_over_Rk = Eigen::MatrixXd::Zero(p, n_events);
-
-        int j = 0;
-        for (int k = 0; k < n_events; ++k) {
+        // Add subjects in reverse time order. Subtracting a dominant early
+        // subject from the full risk sum can erase the later risk sets.
+        int j = ns - 1;
+        for (int k = n_events - 1; k >= 0; --k) {
             double tk = sd.unique_event_times[k];
-            while (j < ns && sd.y[j] < tk) {
-                int id = j;
-                r_exp -= exp_eta[id];
-                for (int q = 0; q < p; ++q) r_x_exp[q] -= sd.X(id, q) * exp_eta[id];
-                ++j;
-            }
-            int dk = sd.event_counts[k];
-            if (dk > 0) {
-                double safe_r = std::max(r_exp, 1e-100);
-                dk_over_Rk[k] = (double)dk / safe_r;
-                for (int q = 0; q < p; ++q) {
-                    ek(q, k) = r_x_exp[q] / safe_r;
-                    dk_ek_over_Rk(q, k) = (double)dk * ek(q, k) / safe_r;
+            while (j >= 0 && sd.y[j] >= tk) {
+                if (eta[j] > max_eta) {
+                    double rescale = std::exp(max_eta - eta[j]);
+                    r_exp *= rescale;
+                    r_x_exp *= rescale;
+                    max_eta = eta[j];
                 }
+                double weight = std::exp(eta[j] - max_eta);
+                r_exp += weight;
+                r_x_exp += weight * sd.X.row(j).transpose();
+                --j;
             }
+            risk_max[k] = max_eta;
+            ek.col(k) = r_x_exp / r_exp;
+            cum_A[k] = static_cast<double>(sd.event_counts[k]) / r_exp;
+            cum_B.col(k) = cum_A[k] * ek.col(k);
         }
 
-        Eigen::VectorXd cum_A = Eigen::VectorXd::Zero(n_events);
-        Eigen::MatrixXd cum_B = Eigen::MatrixXd::Zero(p, n_events);
-        if (n_events > 0) {
-            cum_A[0] = dk_over_Rk[0];
-            cum_B.col(0) = dk_ek_over_Rk.col(0);
-            for (int k = 1; k < n_events; ++k) {
-                cum_A[k] = cum_A[k-1] + dk_over_Rk[k];
-                cum_B.col(k) = cum_B.col(k - 1) + dk_ek_over_Rk.col(k);
-            }
+        // Store each cumulative hazard in the scale of its current risk set.
+        // The maximum is nonincreasing in forward time, so this factor is <= 1.
+        for (int k = 1; k < n_events; ++k) {
+            double rescale = std::exp(risk_max[k] - risk_max[k - 1]);
+            cum_A[k] += rescale * cum_A[k - 1];
+            cum_B.col(k) += rescale * cum_B.col(k - 1);
         }
 
         for (int i = 0; i < ns; ++i) {
             double yi = sd.y[i];
-            double ei = exp_eta[i];
             double di = sd.dead[i];
 
             int k_last = -1;
@@ -663,6 +657,7 @@ Eigen::MatrixXd compute_robust_vcov(
                     else hi = mid - 1;
                 }
             }
+            double ei = (k_last >= 0) ? std::exp(eta[i] - risk_max[k_last]) : 0.0;
             double A_i = (k_last >= 0) ? cum_A[k_last] : 0.0;
             for (int q = 0; q < p; ++q) {
                 double B_iq    = (k_last >= 0) ? cum_B(q, k_last) : 0.0;

@@ -50,8 +50,8 @@ InferenceExtMOutOfNBootstrap = list(
 		#'   the m out of n bootstrap. \emph{The Annals of Statistics}.
 		approximate_m_out_of_n_bootstrap_distribution_beta_hat_T_impl = function(B = 501, m = NULL, show_progress = TRUE, debug = FALSE, bootstrap_type = NULL, scaling = "sqrt_n", center = "full_estimate"){
 			private$check_bootstrap_replicate_deadline("m-out-of-n bootstrap setup")
+			private$assert_design_supports_resampling("m-out-of-n bootstrap inference")
 			if (should_run_asserts()) {
-				private$assert_design_supports_resampling("m-out-of-n bootstrap inference")
 				private$assert_valid_bootstrap_type(bootstrap_type)
 				assertCount(B, positive = TRUE)
 				assertFlag(show_progress)

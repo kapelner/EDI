@@ -644,8 +644,8 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
 			reimpute = edi_bootstrap_reimputes(private)
 			if (reimpute) edi_assert_bootstrap_reimpute_supported(private)
+			private$assert_design_supports_resampling("Bootstrap inference")
 			if (should_run_asserts()) {
-				private$assert_design_supports_resampling("Bootstrap inference")
 				private$assert_valid_bootstrap_type(bootstrap_type)
 				assertCount(B, positive = TRUE); assertFlag(debug)
 			}
@@ -1171,8 +1171,8 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			edi_estimate_type_gate(self, private, "bootstrap", "compute_bootstrap_confidence_interval")
 			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
+			private$assert_design_supports_resampling("Bootstrap inference")
 			if (should_run_asserts()) {
-				private$assert_design_supports_resampling("Bootstrap inference")
 				assert_open_unit_interval(alpha)
 				assertBootstrapArgs(B = B, min_number_usable_samples = min_number_usable_samples, context = "compute_bootstrap_confidence_interval")
 			}

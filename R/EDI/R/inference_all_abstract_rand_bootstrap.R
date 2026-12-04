@@ -279,8 +279,8 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 			    any(vapply(rand_bootstrap_draws, function(draw) !is.null(draw[["smooth_noise"]]), logical(1)))) {
 				assert_rand_bootstrap_smoothing_supported(self, private$des_obj_priv_int$response_type)
 			}
+			private$assert_design_supports_resampling_replay("Bootstrap randomization inference")
 			if (should_run_asserts()) {
-				private$assert_design_supports_resampling_replay("Bootstrap randomization inference")
 				private$assert_valid_bootstrap_type(bootstrap_type)
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE); assertCount(B, positive = TRUE); assertFlag(debug)
 			}
@@ -613,8 +613,8 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 			# class's delta = 1.2 was silently that shift, not the null RR = 1.2.
 			# Owner ruling 2026-12-03: refused through the registry (EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED).
 			edi_stop_nonzero_delta_unsupported(self, "randomization_bootstrap", delta)
+			private$assert_design_supports_resampling_replay("Bootstrap randomization inference")
 			if (should_run_asserts()) {
-				private$assert_design_supports_resampling_replay("Bootstrap randomization inference")
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE); assertCount(B, positive = TRUE); assertFlag(na.rm)
 				assertChoice(tolower(type), private$rand_bootstrap_pval_types)
 				assert_min_fraction_usable_samples(min_fraction_usable_samples)

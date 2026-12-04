@@ -102,8 +102,8 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 			# v1.0.6-TODO-42 / v1.0.6-TODO-64: same incidence delta guard for every statistic form.
 			# Owner ruling 2026-12-03: refused through the registry (EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED).
 			edi_stop_nonzero_delta_unsupported(self, "randomization_test", delta)
+			private$assert_design_supports_randomization_draw("Randomization inference")
 			if (should_run_asserts()) {
-				private$assert_design_supports_randomization_draw("Randomization inference")
 				assertFlag(na.rm)
 			}
 			# v1.0.6-TODO-202: the `type` dispatch and these two refusals are behaviour, not
@@ -111,7 +111,7 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 			# `if (should_run_asserts())`, so with assertions off `type = "Zhang"` was ignored and
 			# the randomization-draw p-value came back instead, with no message.
 			if (private$should_use_zhang_incidence_randomization() && !identical(transform_responses, "none")) {
-				stop("transform_responses is not supported for incidence randomization inference.")
+				edi_raise_unsupported_procedure_message(self, "randomization_test", "transform_responses_incidence_not_supported", "transform_responses is not supported for incidence randomization inference.")
 			}
 			# Exact incidence tests only when explicitly requested via `type`; the
 			# default p-value always comes from the randomization draws.
@@ -307,8 +307,8 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 			}
 			# v1.0.6-TODO-130: a marginal estimand is not on the shift scale.
 			inference_stop_rand_ci_non_conditional_estimand(self, "Randomization confidence intervals")
+			private$assert_design_supports_randomization_draw("Randomization inference")
 			if (should_run_asserts()) {
-				private$assert_design_supports_randomization_draw("Randomization inference")
 				assert_open_unit_interval(alpha)
 				assertCount(r, positive = TRUE); assertNumeric(pval_epsilon, len = 1, lower = .Machine$double.xmin, upper = 1, any.missing = FALSE)
 				assertFlag(show_progress); show_progress = isTRUE(show_progress) && self$num_cores == 1
@@ -625,16 +625,16 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 			zhang_assert_exact_inference_params(self, type, args_for_type)
 		},
 		compute_exact_confidence_interval_rand = function(type, alpha, args_for_type){
+			private$assert_design_supports_randomization_draw("Randomization inference")
 			if (should_run_asserts()) {
-				private$assert_design_supports_randomization_draw("Randomization inference")
 				assert_open_unit_interval(alpha)
 				private$assert_exact_inference_params(type, args_for_type)
 			}
 			zhang_exact_ci_by_type(self, type, alpha, args_for_type)
 		},
 		compute_exact_two_sided_pval_rand = function(type, delta, args_for_type){
+			private$assert_design_supports_randomization_draw("Randomization inference")
 			if (should_run_asserts()) {
-				private$assert_design_supports_randomization_draw("Randomization inference")
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 				private$assert_exact_inference_params(type, args_for_type)
 			}

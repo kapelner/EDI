@@ -300,8 +300,8 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 			res
 		},
 		compute_clmm_score_rand_pval = function(r, delta, transform_responses, permutations, args_for_type, alternative){
+			private$assert_design_supports_randomization_draw("Randomization inference")
 			if (should_run_asserts()) {
-				private$assert_design_supports_randomization_draw("Randomization inference")
 				assertCount(r, positive = TRUE)
 				assertChoice(alternative, c("two.sided", "greater", "less"))
 			}

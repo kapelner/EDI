@@ -1,5 +1,14 @@
 # Should `InferenceParamBootstrap` Grow an `estimate_type` Field?
 
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> DECISION-v1.1.0-TODO-5h (d)): `estimate_type` becomes a **per-call argument** of `compute_estimate()` /
+> `compute_pval()` / `compute_ci()` / `get_summary()` (default `"auto"` → `"raw"`), threaded into the bootstrap and
+> randomization worker hooks; the stored switch, `set_estimate_type()` / `get_estimate_type()` and the constructor's
+> `estimate_type` argument built under TODO-2 are removed (DECISION-v1.1.0-TODO-299b), and tuning (`B`, `unit`)
+> moves into the procedure specs. **Conflicts with ruled decisions, to be revised only if 5h (d) is adopted:**
+> DECISION-v1.1.0-TODO-5a (a′) (stateful switch + constructor argument) and DECISION-v1.1.0-TODO-5b (b)
+> (`compute_estimate()` follows the stored type); the unified plan says so itself. See TODO-6 below.
+
 > **Depends on:** gated decision only — but it *blocks the API shape* of `bias_correction_cox_snell.md`, `cordeiro_mccullagh_bias_correction_report.md`, and `median_bias_correction_likelihood_paths_report.md`: decide `estimate_type` before any of them adds another ad hoc `compute_*_estimate()` method. (Global ordering: see `_master.md`.)
 >
 > **v1.1.0-scoped (amended 2026-08-18, user decision):** briefly pulled forward into v1.0.0 alongside `marginal_estimand_report.md` for a joint decision, then moved back to v1.1.0 the same day — nothing in v1.0.0 scope actually needs `estimate_type` (`inference_suite_inspect.md`'s Combined Evidence Metric, the plan that motivated the pull, only reads `estimand`, never `estimate_type`), and this plan's own stated urgency (unblocking the Cox-Snell/Cordeiro-McCullagh/median-bias correction plans' API shape) is itself v1.1.0-scoped. See `release_v1_1_0.md`'s `TODO-1`/`TODO-5`. `marginal_estimand_report.md → TODO-1` was decided **yes** and stays in v1.0.0; when this plan's TODO-1 is eventually decided, check which `estimand` values that plan's TODO-3 already landed on so neither enum absorbs the other's.
@@ -231,6 +240,23 @@ TODO-3` already landed on.
   - Owner decision pending: [DECISION-v1.1.0-TODO-5c](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5c) (keep the named `compute_param_bootstrap_*` / `compute_jackknife_*` methods, or deprecate them?).
   - Status 2026-12-02 (Claude): the dispatcher built under TODO-2 only forwards to the named methods, which are unchanged and still documented one by one (5c's option (a)). Deprecating them (option (b)) would need only a warning in each named method plus moving its body behind the dispatcher. Left open for the owner.
   - Status 2026-12-03 (Claude): the stateful switch calls the named methods with their defaults (`B = 199`, `unit = "auto"`): `set_estimate_type()` carries no tuning arguments, so the named methods stay the only way to pass `B` / `unit` (an argument for 5c (a)). Still open.
+- [ ] TODO-6 (added 2026-12-04, unified procedure API; depends on DECISION-v1.1.0-TODO-5h (d)): rework TODO-2's
+  stored switch into the per-call argument: `estimate_type` on the four verbs and `get_summary()`, resolved by
+  `edi_resolve_spec()` and recorded in every result (`unified_procedure_api.md` §3, §6); worker hooks receive the
+  resolved type as an argument; the memoization key includes it (§8), which answers open question 3. Delete
+  `set_estimate_type()` / `get_estimate_type()`, the `estimate_type` constructor argument and its `cached_values`
+  slot, with defunct stubs. `compute_typed_estimate()` and the named `compute_param_bootstrap_*` /
+  `compute_jackknife_*` methods also go (stubs); their tuning moves to `edi_param_bootstrap(B = )` and
+  `edi_jackknife(unit = )`. The `bias()` accessor replaces `compute_jackknife_bias_estimate()`. Built as
+  `unified_procedure_api.md` TODO-6; the tests in `test-estimate-type-switch-drives-estimate-and-resampling.R` carry
+  over to per-call form. Open: how an estimate type's tuning reaches `compute_estimate()` (which takes no procedure
+  spec): propose `compute_estimate(estimate_type = "param_bootstrap", procedure = edi_param_bootstrap(B = 999))`
+  or a typed spec, to settle in `unified_procedure_api.md` TODO-1.
+  - Note on TODO-4 / DECISION-v1.1.0-TODO-5c: DECISION-v1.1.0-TODO-299b removes every named procedure method in
+    v1.1.0, so 5c becomes moot if 5h (d) is adopted; the pending decision is left to the owner.
+  - Note on TODO-5: `unified_procedure_api.md` §3 lists a later `"firth"` estimate type and its Q2 asks whether
+    `"auto"` should pick Firth on separated fits, which contradicts TODO-5 (Firth off this axis). Flag for
+    `unified_procedure_api.md` TODO-1.
 - [x] TODO-5: Keep Firth off this axis (it is a different fitting method, not a post-fit transform), per the report's recommendation.
   - Status 2026-12-02 (Claude, v1.1.0-TODO-5 step 1): not ticked; nothing to keep Firth off until the axis exists (TODO-2). Every option in DECISION-v1.1.0-TODO-5a excludes Firth, and Firth is not implemented anywhere in `R/EDI/R` yet (only comments mention it).
   - Done 2026-12-02 (Claude): Firth is not a value of `get_supported_estimate_types()` (`compute_typed_estimate("firth")` errors as an unknown type, pinned in the TODO-2 test), and both methods' roxygen says why (a different fit, not a correction of this one).

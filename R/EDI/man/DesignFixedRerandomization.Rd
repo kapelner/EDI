@@ -21,9 +21,11 @@ well-defined — if truncated — randomization distribution, valid for randomiz
 tests/CIs restricted to that truncated support).
 
 Two mutually exclusive acceptance modes are supported (specifying both errors):
-\code{obj_val_cutoff} accepts/rejects each draw against a fixed threshold \code{a};
-\code{prop_acceptable} instead makes every allocation the one with the \emph{lowest}
-\eqn{M(w)} among \eqn{k = \mathrm{round}(1 / prop\_acceptable)} independent base draws
+\code{obj_val_cutoff} accepts/rejects each draw against a fixed threshold \code{a},
+with numerical tolerance \eqn{\sqrt{\epsilon}\max(1, |a|)};
+\code{prop_acceptable} instead selects the lowest \eqn{M(w)} among
+\eqn{k = \mathrm{round}(1 / prop\_acceptable)} independent base draws,
+with the first draw winning numerical ties
 (best of \eqn{k}). The same rule gives the realized allocation and every redrawn one
 (randomization p-values and CIs, bootstrap-randomization replays), so the realized
 allocation and the randomization reference follow the same law and the randomization
@@ -240,7 +242,8 @@ Morgan, K. L., and Rubin, D. B. (2012). "Rerandomization to improve
 exactly \code{round(n * prob_T)} treated subjects; drawing errors if that
 leaves no treated or no control subject.}
       \item{\code{obj_val_cutoff}}{The maximum allowable objective value \eqn{a}; a candidate
-allocation is accepted iff \eqn{M(w) \le a}. Exactly one of this and prop_acceptable is required.
+allocation is accepted when \eqn{M(w) \le a} within the numerical tolerance above.
+Exactly one of this and prop_acceptable is required.
 For how to pick \eqn{a} for a target acceptance rate, see "Choosing
 \code{obj_val_cutoff} for a target acceptance rate" in the class details.}
       \item{\code{prop_acceptable}}{The proportion of randomizations to accept, e.g. \code{0.1}: the realized

@@ -1,5 +1,12 @@
 # Cordeiro-McCullagh Bias-Correction Report For Likelihood Paths
 
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> DECISION-v1.1.0-TODO-5h (d)): the corrected estimate is an `estimate_type` value (`"cox_snell"`, or
+> `"cordeiro_mccullagh"` if kept separate) passed per call to `compute_estimate()` / `compute_pval()` /
+> `compute_ci()`; its corrected Wald SE is what `edi_wald()` uses when that estimate type is requested; score /
+> gradient / LR (`edi_asymp()`) ignore `estimate_type` and say so in the result. No `compute_bias_corrected_*`
+> methods and no `set_estimate_type()`. The method list under "So the package might expose" is superseded.
+
 > **Depends on:** `expanded_estimate_report.md` (API-shape decision); pairs with `bias_correction_cox_snell.md`. (Global ordering: see `_master.md`.)
 
 ## Scope
@@ -520,5 +527,11 @@ Added 2026-08-14, derived from this report's own recommendation sections
 - [ ] TODO-2: Phase 1 — explicit estimate API: `compute_bias_corrected_estimate()` / `_wald_two_sided_pval()` / `_wald_confidence_interval()`; never silently redefine the existing estimate. Coordinate with `expanded_estimate_report.md`'s `estimate_type` decision and `bias_correction_cox_snell.md` (overlapping machinery).
   - Status 2026-12-02 (Claude, v1.1.0-TODO-5 step 1): under the ruled stateless dispatcher ([DECISION-v1.1.0-TODO-5a](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a) (b)) this is the GLM matrix form of the same O(1/n) Cox-Snell bias, so it should add no value of its own: implement it as `"cox_snell"` / `compute_cox_snell_estimate()` (`bias_correction_cox_snell.md` TODO-4) rather than `compute_bias_corrected_estimate()`, whose generic name would be ambiguous next to `"param_bootstrap"` and `"jackknife_bc"`, which are bias-corrected too; if it must stay separate, add `"cordeiro_mccullagh"` / `compute_cordeiro_mccullagh_estimate()` the same way (one value, one named method, one capability check). To be confirmed when this plan's TODO-1 is ruled. The Wald p-value / CI companions stay named methods; the dispatcher covers estimates only.
   - Revised 2026-12-03 (Claude, stateful switch, DECISION-v1.1.0-TODO-5a (a′) + 5b (b) + registry addendum): with `compute_estimate()` following `set_estimate_type()`, "never silently redefine the existing estimate" now means "only under an explicit non-raw type": the corrected estimate is `set_estimate_type("cox_snell")` (or `"cordeiro_mccullagh"`), added as `bias_correction_cox_snell.md` TODO-4's revised note describes (named method + vocabulary entry + registry derivation). The corrected Wald companions become the type's own SE (`supplies_se = TRUE` in the vocabulary), so `compute_asymp_*()` under `testing_type = "wald"` serves them instead of new `_wald_*` methods (pending DECISION-v1.1.0-TODO-5f); score / gradient / LR stay unchanged, as this plan's TODO-4 policy already says.
+  - Revised 2026-12-04 (Claude, unified procedure API, depends on DECISION-v1.1.0-TODO-5h (d)): no named method
+    and no stored type. Add `"cox_snell"` (or `"cordeiro_mccullagh"`) to the estimate-type vocabulary and the
+    registry, with a private implementation; users call `compute_estimate(estimate_type = "cox_snell")` and
+    `compute_ci(estimate_type = "cox_snell", procedure = edi_wald())`, which uses the type's own SE
+    (`supplies_se = TRUE`). This supersedes the 2026-12-03 note's `set_estimate_type()` /
+    `compute_asymp_*()` route and makes DECISION-v1.1.0-TODO-5f's question part of the `edi_wald()` design.
 - [ ] TODO-3: Phase 2 — Easy families: ordinary logit, probit, Poisson, modified-Poisson wrappers, Gaussian OLS one-likelihood path; optionally log-binomial/identity-binomial next.
 - [ ] TODO-4: Phase 3 — record the inference policy (corrected estimate + corrected Wald; ordinary score/gradient/LR unchanged) before extending further.

@@ -39,7 +39,7 @@ Last updated 2026-12-03.
 | [DECISION-v1.1.0-TODO-262](#DECISION-v1.1.0-TODO-262) | [v1.1.0-TODO-262](release_v1_1_0.md) | `InferenceSurvivalKKStratCoxPHOneLik` gradient test 0.12 at n = 50 `~.` (confirmed, not a bug): accept as small-sample with an accepted row, or document / restrict the test? |
 | [DECISION-v1.1.0-TODO-218](#DECISION-v1.1.0-TODO-218) | [v1.1.0-TODO-218](release_v1_1_0.md) | Should the stratified delete-1 jackknife replace leave-one-stratum-out for every `"block"` unit? |
 | [DECISION-v1.1.0-TODO-174b](#DECISION-v1.1.0-TODO-174b) | [v1.1.0-TODO-174](release_v1_1_0.md) | ZIP `~1`: make the robust score / LR / gradient its default too (reopens DECISION-v1.1.0-TODO-216)? |
-| [DECISION-v1.1.0-TODO-5h](#DECISION-v1.1.0-TODO-5h) | [v1.1.0-TODO-5](release_v1_1_0.md), [v1.1.0-TODO-298](release_v1_1_0.md) | Public API for the default and specific procedures: keep the split (stored switches drive the default methods; named methods ignore them), add per-call `testing_type` / `estimate_type` arguments defaulting to the stored state (emmeans pattern) with the named methods as wrappers, or that plus deprecating the named asymptotic methods? |
+| [DECISION-v1.1.0-TODO-5h](#DECISION-v1.1.0-TODO-5h) | [v1.1.0-TODO-5](release_v1_1_0.md), [v1.1.0-TODO-298](release_v1_1_0.md) | Public API for the default and specific procedures: keep the split, add per-call `testing_type` / `estimate_type` arguments defaulting to the stored state (emmeans pattern), that plus deprecating the named asymptotic methods, or (d) the unified four-verb API with procedure specs and smart defaults (`unified_procedure_api.md`, v1.1.0-TODO-299)? |
 | [DECISION-v1.1.0-TODO-5g](#DECISION-v1.1.0-TODO-5g) | [v1.1.0-TODO-5](release_v1_1_0.md) | Under a non-raw `estimate_type`, keep refusing the procedures that do not read the type yet (Bayesian / m-out-of-n / studentized / BCa bootstraps, subsampling, bootstrap randomization test, jackknife-Wald, exact, parametric-bootstrap CI / p-value, class-specific bootstrap / randomization overrides), or extend each? |
 | [DECISION-v1.1.0-TODO-5f](#DECISION-v1.1.0-TODO-5f) | [v1.1.0-TODO-5](release_v1_1_0.md) | Wald under a non-raw `estimate_type` (no corrected SE yet): refuse (as built), allow centred on the corrected estimate with the raw SE and a warning, or allow with a resampling SE? |
 | [DECISION-v1.1.0-TODO-5e](#DECISION-v1.1.0-TODO-5e) | [v1.1.0-TODO-5](release_v1_1_0.md) | `"jackknife_bc"` / `"param_bootstrap"` on the bootstrap and randomization paths nest resampling (about B x n and B x B fits): refuse (as built), warn and allow, or allow under a fit budget? |
@@ -49,6 +49,8 @@ Last updated 2026-12-03.
 | [DECISION-v1.0.7-TODO-219](#DECISION-v1.0.7-TODO-219) | [v1.0.7-TODO-219](release_v1_0_7.md#todo-219) | Calibration study: should low-yield cells (results finite in under half the replicates) fail the gate, and at what floor? |
 | [DECISION-v1.0.7-TODO-218](#DECISION-v1.0.7-TODO-218) | [v1.0.7-TODO-218](release_v1_0_7.md#todo-218) | Wilcox (Hodges-Lehmann) on count / ordinal responses: how should the calibration study treat its lattice-valued truth? |
 | [DECISION-v1.0.7-TODO-159](#DECISION-v1.0.7-TODO-159) | [v1.0.7-TODO-159](release_v1_0_7.md#todo-159) | Weibull `~1` model-based tests oversized from omitted covariates: accept the rows as inherent, or add robust tests? |
+| [DECISION-v1.0.7-TODO-40b](#DECISION-v1.0.7-TODO-40b) | [v1.0.7-TODO-40](release_v1_0_7.md#todo-40) | Which Python result keys should be standardized, and how should distinct matrices be named? |
+| [DECISION-v1.0.7-TODO-40a](#DECISION-v1.0.7-TODO-40a) | [v1.0.7-TODO-40](release_v1_0_7.md#todo-40) | How should Python callers explicitly opt into zero-based indices during the migration release? |
 | [DECISION-v1.0.7-TODO-32](#DECISION-v1.0.7-TODO-32) | [v1.0.7-TODO-32](release_v1_0_7.md#todo-32) | KK mixed-model Bayesian bootstrap: weight observations inside the random-effect integral, or weight the integrated pair likelihood? |
 | [DECISION-v1.0.7-TODO-22](#DECISION-v1.0.7-TODO-22) | [v1.0.7-TODO-22](release_v1_0_7.md#todo-22) | KK risk-difference IVWC Wald test oversized at n = 50 on all KK designs: adjust the component variances, or accept the rows? |
 | [DECISION-v1.0.7-TODO-21](#DECISION-v1.0.7-TODO-21) | [v1.0.7-TODO-21](release_v1_0_7.md#todo-21) | Calibration fixes confirmed on fresh seeds by targeted runs (v1.0.7-TODO-21 / 23 / 169 / 220): prune v1.0.7-TODO-21's 4 accepted rows and tick the TODOs now, or wait for the next campaign? |
@@ -554,10 +556,20 @@ Last updated 2026-12-03.
     carries the type, so caching is unaffected.
   - (c) **(b) plus deprecation** of the named asymptotic methods (score / gradient / LR / Bartlett) over a release,
     leaving one entry point per quantity.
+  - (d) **Unified four-verb API** (added 2026-12-04, owner request): `compute_estimate()`, `compute_se()`,
+    `compute_pval()`, `compute_ci()` (plus `get_summary()`) take `estimand`, `estimate_type` and a procedure spec object per family
+    (`edi_wald()`, `edi_asymp()`, `edi_bootstrap()`, `edi_randomization()`, `edi_exact()`, `edi_jackknife()`, …) as
+    arguments; every argument has a deterministic smart default (`"auto"` resolved from class,
+    design and data, recorded on the result); caches are keyed on the resolved spec so they cannot change answers; all
+    stored switches and per-procedure methods go (removed in v1.1.0 with no deprecation period, v1.1.0-TODO-299, [DECISION-v1.1.0-TODO-299b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299b)).
+    Revises [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a) (a′) and
+    [DECISION-v1.1.0-TODO-5b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5b) (b). Full design and its seven open
+    questions (now eight): `../new_feature_plans/v1_1_0/unified_procedure_api.md`.
 - **Consequences:** (b) touches every class's default-method signatures (the Rd and the contracts lists follow); the
   per-call value must be validated against the same registry lookup the constructor and setters use. (c) breaks user
   code after the deprecation window and shrinks the Rd.
 - **Recommendation (Claude, 2026-12-03):** (b); (c) only if the named methods turn out to be little used.
+- **Recommendation update (Claude, 2026-12-04):** (d), with spec objects, memoization keyed on the resolved spec and smart defaults stamped on each result. The owner moved the plan to v1.1.0 the same day, with the old methods removed in v1.1.0 (no deprecation period), so (b) is no longer needed as an interim step.
 - **Raised:** 2026-12-03, by Claude, in the API-organization discussion with the owner; filed at the owner's request.
 
 <a id="DECISION-v1.1.0-TODO-5g"></a>
@@ -829,6 +841,39 @@ Last updated 2026-12-03.
 - **Recommendation (agent):** (c). The `~1` excess is the model, not the code, and a 0.07-0.09 size is within what
   DECISION-v1.1.0-TODO-184 accepted; robust tests are worth having but are a feature, not a 1.0.7 fix.
 - **Raised:** 2026-11-27, by the agent investigating v1.0.7-TODO-159 / -160 / -161.
+
+<a id="DECISION-v1.0.7-TODO-40b"></a>
+### DECISION-v1.0.7-TODO-40b: Which Python result keys should be standardized?
+
+- **TODO:** [v1.0.7-TODO-40](release_v1_0_7.md#todo-40).
+- **Context:** `b` and `coefficients` can name the same coefficient vector. `XtWX`, `fisher_information` and
+  `vcov` can describe different quantities. In particular OLS returns the raw crossproduct and a separate residual-
+  variance estimate, while Cox returns a covariance matrix and can also return information.
+- **Options:** (a) Adopt `coefficients` and `covariance` where those quantities are present. Use `information` only for
+  genuine information matrices and retain a distinct `design_crossproduct` for an unscaled normal-equation matrix.
+  Preserve component-specific vectors and other diagnostics. (b) Standardize coefficient naming only and continue
+  to document each kernel's matrix keys.
+- **Recommendation:** (a), with per-kernel mapping tests that assert numeric identity and keep coefficient dimensions,
+  information and covariance distinct. Legacy key access lasts through the transition release.
+- **Raised:** 2026-12-03, during the Python public API inventory.
+
+<a id="DECISION-v1.0.7-TODO-40a"></a>
+### DECISION-v1.0.7-TODO-40a: How should Python callers opt into zero-based indices?
+
+- **TODO:** [v1.0.7-TODO-40](release_v1_0_7.md#todo-40).
+- **Evidence:** 40 of the 64 public stub functions have a positional index currently interpreted as one-based.
+  This includes 39 signatures with `fixed_idx`, four with `j`, and one with `j_treat`, with overlap. Five GLMM
+  functions already take zero-based `j_T`. The Clayton kernel also takes zero-based `pair_idx` and `singleton_rows`.
+  An input such as `fixed_idx=[1]` is valid in both bases and names different parameters, so callers must identify
+  the base explicitly during the transition.
+- **Options:** (a) Add one keyword-only opt-in to the new schema on affected public functions, keep legacy calls valid
+  with deprecation warnings for one release, and switch the default at the next minor release. (b) Expose the new
+  conventions through a separately named Python namespace and deprecate calls through the legacy namespace before
+  replacing it at the minor release.
+- **Recommendation:** (a), with the conversion at Python's public binding boundary before validation and variance
+  post-processing. Leave existing zero-based arguments in their current units. Keep legacy positional index meanings
+  during the warning release. Confirm the minor version before switching defaults.
+- **Raised:** 2026-12-03, during the Python public API inventory.
 
 <a id="DECISION-v1.0.7-TODO-32"></a>
 ### DECISION-v1.0.7-TODO-32: How should the KK mixed-model Bayesian bootstrap apply pair weights?

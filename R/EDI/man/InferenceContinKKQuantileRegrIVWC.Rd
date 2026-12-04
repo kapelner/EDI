@@ -272,6 +272,8 @@ confidence interval is 1 - \code{alpha}. The default is 0.05.}
   \eqn{b} counts the \eqn{B} finite draws with \eqn{|T_m| \ge |T_{obs}|}{|T_m| >= |T_obs|}
   (the observed statistic counted as one draw, Phipson and Smyth 2010; never 0),
   and the two are combined by Fisher's method.
+  Each reservoir permutation uses the same null-adjusted responses,
+  formed by subtracting the hypothesized shift using observed treatment.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceContinKKQuantileRegrIVWC$compute_rand_confidence_interval(

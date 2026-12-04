@@ -1,5 +1,12 @@
 # PRW Subsampling Implementation Spec
 
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> DECISION-v1.1.0-TODO-5h (d)): subsampling is reached as `compute_pval()` / `compute_ci()` with
+> `procedure = edi_subsampling(b, B, type, scaling, seed)` (and `edi_bootstrap(m = )` for m-out-of-n); the shipped
+> `compute_subsampling_*` methods become defunct stubs (DECISION-v1.1.0-TODO-299b) and
+> `compute_subsampling_sensitivity()` is renamed `get_subsampling_sensitivity()`, taking an `edi_subsampling()` spec
+> (§3b there). Diagnostics ride on the returned `edi_result` (§6), which changes TODO-14 to TODO-17 and TODO-20.
+
 > **Depends on:** implemented except Phase 4, which depends on `public_diagnostics_api_spec.md` (TODO-17/18 there). (Global ordering: see `_master.md`.)
 
 Generated: 2026-07-27
@@ -837,8 +844,12 @@ Checkboxes below updated to match verified code; Phase 4 remains genuinely open.
 Still open — the public debug API (`compute_pval_debug()`/`compute_ci_debug()`)
 itself does not exist yet (`public_diagnostics_api_spec.md` is unimplemented).
 
-- [ ] TODO-14: Wire subsampling diagnostics into `compute_pval_debug()` and
-  `compute_ci_debug()`.
+- [ ] TODO-14: Wire subsampling diagnostics into the `edi_result` returned by `compute_pval()` / `compute_ci()`
+  with an `edi_subsampling()` spec (procedure-diagnostics attributes, `unified_procedure_api.md` §6), instead of
+  separate `compute_pval_debug()` / `compute_ci_debug()` methods; `public_diagnostics_api_spec.md` should be
+  reconciled with the same rule (outside this plan).
+  - TODO-15 to TODO-17 and TODO-20 below land as fields of those diagnostics, available from `draws(result)` /
+    the result's attributes, and keyed with the cached draws on the resolved spec (§8).
 - [ ] TODO-15: Preserve optimizer diagnostics for failed refits in debug mode when available.
 - [ ] TODO-16: Add finite-fraction and failure-reason summaries.
 - [ ] TODO-17: Add `b_selection` diagnostics when minimum-volatility selection is used.

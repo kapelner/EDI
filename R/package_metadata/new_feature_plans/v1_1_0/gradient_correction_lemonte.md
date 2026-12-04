@@ -1,5 +1,11 @@
 # TODO: Vargas-Ferrari-Lemonte Bartlett-Type Gradient-Test Correction
 
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> DECISION-v1.1.0-TODO-5h (d)): the corrected gradient test is new `test` values of `edi_asymp()`
+> (`"gradient_modified_approx"`, `"gradient_modified_exact"`, best-available `"gradient_modified"`; registry entries
+> + private implementations), reached through `compute_pval()` / `compute_ci()`; no new public methods, no
+> `set_testing_type()`. The method list in "Proposed API surface" is superseded (see the note there).
+
 > **Depends on:** `score_correction_cordeiro_ferrari.md` (read first; reuses its shared polynomial helper and overlapping cumulant machinery; no mdscore-style reference exists here, so score-modified's validated machinery is the safety net). (Global ordering: see `_master.md`.)
 
 ## Scope
@@ -96,6 +102,14 @@ usable by *both* `score_modified_exact` and `gradient_modified_exact` (see Phase
 
 ## Proposed API surface (mirrors Bartlett and Cordeiro-Ferrari exactly)
 
+**Superseded 2026-12-04 by the unified procedure API** (`unified_procedure_api.md` §4), exactly as for
+`score_correction_cordeiro_ferrari.md`: `edi_asymp(test = "gradient_modified_approx" | "gradient_modified_exact" |
+"gradient_modified", B = "auto")`, `"gradient_modified"` resolved best-available by `edi_resolve_spec()` and recorded
+in the result's spec; `B` used only by the approx variant (the `edi_asymp(B = )` argument proposed in that plan).
+One-sided: refused like the Bartlett variants (DECISION-v1.1.0-TODO-299a); a plain signed gradient root is one-sided
+capable, the corrected statistic is not. The original list below is kept for the record; these methods are **not**
+to be added.
+
 - Testing types: `"gradient_modified_approx"`, `"gradient_modified_exact"`
 - Public methods, provided through the `LikelihoodTests` component and listed
   in `public_methods_for_capability` (updated 2026-08-13: the shallow hierarchy
@@ -133,8 +147,9 @@ usable by *both* `score_modified_exact` and `gradient_modified_exact` (see Phase
       lands first should build this helper; the second should reuse it, not duplicate it)
 
 ### Phase 1: Shared plumbing (`LikelihoodTests` component)
-- [ ] Add `gradient_modified_approx`/`gradient_modified_exact` to `normalize_testing_type`,
-      `set_testing_type` docs, the two dispatch switches, and the
+- [ ] Add `gradient_modified_approx`/`gradient_modified_exact`/`gradient_modified` to `edi_asymp()`'s validation,
+      the registry's per-class supported `edi_asymp()` test values, `edi_resolve_spec()`, the private
+      likelihood-test dispatch behind the verbs, and the
       `get_supported_testing_types_with_bartlett()`-style wrapper (by this point that
       wrapper should probably be renamed to something like
       `get_supported_testing_types_with_corrections()` since it now needs to fold in
@@ -153,7 +168,8 @@ usable by *both* `score_modified_exact` and `gradient_modified_exact` (see Phase
       the factory flags the spot at class-definition time)
 - [ ] CI: extend `invert_test_pval_confidence_interval()`'s eligible-testing-types set —
       no new root-finding logic, fully generic already
-- [ ] Smart wrapper: copy the exact-wins-over-approx pattern verbatim
+- [ ] Best-available resolution (`edi_asymp(test = "gradient_modified")` in `edi_resolve_spec()`, not a wrapper
+      method): copy the exact-wins-over-approx pattern verbatim
 
 ### Phase 2: Approx (Monte-Carlo) path — same cost tier as Bartlett-approx, *not* score-approx
 - [ ] Implement `get_gradient_modified_correction_approx()` in the
@@ -208,7 +224,7 @@ usable by *both* `score_modified_exact` and `gradient_modified_exact` (see Phase
       pure transcription check, independent of any GLM machinery),
       `test-gradient-modified-approx-smoke-families.R` — mirror the Bartlett test file
       structure exactly
-- [ ] Add to `comprehensive_tests.R` (`"gradient_modified"` test family,
+- [ ] Add to `comprehensive_tests.R` as `edi_asymp(test = "gradient_modified")` specs (`"gradient_modified"` test family,
       `ALL_TEST_FAMILY_FILTERS` entry, `supports_gradient_modified`/`_ci` variables)
 - [ ] Add `grad-mod-approx`/`grad-mod-exact` column pair to `path_audits_source.R`
 

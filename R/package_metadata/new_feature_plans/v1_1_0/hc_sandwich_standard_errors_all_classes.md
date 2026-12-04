@@ -17,6 +17,12 @@
 > The Wald default switches in v1.1.0: HC2 with Bell–McCaffrey df (tier 1), HC2 (tier 2), HC1 (tier 3), CR2 with
 > Bell–McCaffrey df where the H_gg blocks exist, else CR1 with t(G − 1) (tier 4); classes with their own robust SE keep
 > it. The docs carry the recommendation table (TODO-9).
+>
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> DECISION-v1.1.0-TODO-5h option (d)). The SE and df are per-call arguments, `edi_wald(se = , df = )` and the `se =`
+> argument of the studentized resampling specs, resolved by `edi_resolve_spec()` from the registry; the constructor
+> `se_type` argument and the `set_se_and_df_types()` setter designed on 2026-12-02 / 2026-12-03 are dropped
+> (DECISION-v1.1.0-TODO-299b removes stored settings). Design point 1 maps the setter rulings onto per-call rules.
 
 ## Why
 
@@ -108,13 +114,14 @@ including the legacy IVWC and internal custom classes):
 - `hc_types_applicable` and `cr_types_applicable`: what this plan will offer;
 - `hc_note`: why;
 - `cr_types_supported` (added by TODO-2, empty until TODO-3 / TODO-6): the CR types it can report today, the
-  cluster analogue of `hc_types_supported`; `set_se_and_df_types()` and the constructor accept only supported types.
-- `se_type_default` (added by TODO-10): what `se_type = NULL` resolves to, following DECISION-v1.1.0-TODO-294.
+  cluster analogue of `hc_types_supported`; `edi_wald(se = )` resolves only to supported types.
+- `se_type_default` and `df_type_default` (added by TODO-10): what `edi_wald(se = "auto", df = "auto")` resolves
+  to, following DECISION-v1.1.0-TODO-294.
 
 The registry is the source of truth; this table summarizes it.
 `R/EDI/tests/testthat/test-inference-robust-se-properties-registry.R` pins coverage and the vocabularies, and checks
 the recorded current SE live for OLS (classical), the risk difference (HC0) and Poisson (classical). When a class
-gains `se_type`, update its `hc_types_supported` in the same change.
+gains an `edi_wald(se = )` value, update its `hc_types_supported` in the same change.
 
 | Tier | Types offered | Classes |
 |---|---|---|
@@ -122,7 +129,7 @@ gains `se_type`, update its `hc_types_supported` in the same change.
 | **2. GLM (weighted hat matrix)** | HC0–HC5; CR0–CR3 on cluster designs | `InferenceIncidLogRegr`, `InferenceIncidProbitRegr`, `InferenceIncidLogBinomial`, `InferenceIncidModifiedPoisson`, `InferenceIncidBinomialIdentityRiskDiff`, `InferenceCountPoisson`, `InferenceCountQuasiPoisson`, `InferenceCountRobustPoisson`, `InferenceCountNegBin`, `InferencePropFractionalLogit`; and through the delta method on their working fit: `InferenceIncidGCompRiskDiff`, `InferenceIncidGCompRiskRatio`, `InferencePropGCompMeanDiff` |
 | **3. Likelihood / M-estimator without a hat matrix** | HC0, HC1 (the meat on per-unit scores, × n/(n − p) for HC1); CR0, CR1 on cluster designs. HC2–HC5 refused | `InferencePropBetaRegr`, `InferencePropZeroOneInflatedBetaRegr`, `InferenceCountHurdlePoisson`, `InferenceCountHurdleNegBin`, `InferenceCountZeroInflatedPoisson`, `InferenceCountZeroInflatedNegBin` (fixes its silent Poisson-only fallback), the 8 non-KK ordinal regressions (`PropOdds`, `PartialProportionalOdds`, `AdjCatLogit`, `ContRatio`, `Cloglog`, `Cauchit`, `OrderedProbit`, `StereotypeLogit`), `InferenceOrdinalGCompMeanDiff` (delta method), `InferenceContinRobustRegr` (M-estimator sandwich), `InferenceSurvivalWeibullRegr`, `InferenceSurvivalCoxPHRegr` and `InferenceSurvivalStratCoxPHRegr` (Lin–Wei robust = HC0 type); **settled by TODO-1 (2026-12-03):** `InferenceSurvivalDepCensTransformRegr` (parametric bivariate-normal M-estimator; per-unit scores from `get_dep_cens_transform_score_cpp`; NA when atanh ρ sits at its clamp) |
 | **4. Cluster-level only (pair / stratum scores)** | CR0–CR3 where a GLM hat is defined, otherwise CR0, CR1 | `InferenceIncidKKGEE`, `InferencePropKKGEE`, `InferenceCountPoissonKKGEE`, `InferenceOrdinalKKGEE` (CR0 today), `InferenceIncidKKModifiedPoisson`, `InferenceIncidKKGCompRiskDiff`, `InferenceIncidKKGCompRiskRatio`, `InferenceIncidKKCondLogitOneLik`, `InferenceCountKKCondPoissonOneLik`, `InferenceCountKKHurdlePoissonOneLik`, `InferenceContinKKRobustRegrOneLik`, `InferenceSurvivalKKWeibullMarginal`; **random-effects OneLik fits (added 2026-12-02, TODO-11):** `InferenceContinKKGLMM` (CR0–CR3: the LMM has a GLS hat matrix), `InferenceIncidKKCondLogitGLMMOneLik`, `InferenceCountKKGLMM`, `InferencePropKKGLMM`, `InferenceOrdinalKKGLMM`, the 4 `InferenceOrdinalKKCLMM*`, both `InferenceSurvivalGLMMWeibullFrailty*OneLik` (CR0/CR1); **quantile regression on cluster designs (TODO-12):** `InferenceContinKKQuantileRegrOneLik`, `InferencePropKKQuantileRegrOneLik`, and `InferenceContinQuantileRegr` / `InferencePropQuantileRegr` on cluster designs (CR0/CR1, Parente & Santos Silva 2016; their HC axis stays `nid` / `ker` / `iid`); **settled by TODO-1 (2026-12-03):** `InferenceSurvivalKKLWACoxPHOneLik` (CR0 today: pair-summed Breslow score residuals, no G/(G − 1); CR0, CR1), `InferenceSurvivalKKStratCoxPHOneLik` (model-based today; CR0, CR1 once the stratified export takes `cluster`, TODO-20), `InferenceOrdinalKKCondAdjCatLogitRegr` (at most one discordant difference row per pair, so a no-intercept logistic on independent pair rows: CR0–CR3 by pair, H_gg is 1 × 1) |
-| **Not applicable** | none; `se_type` refused | HC types for random-effects models and quantile regression (their cluster types are in tier 4 since 2026-12-02; quantile regression keeps its own `nid` / `ker` / `iid` axis for unit-level SEs); rank / nonparametric / design-based SEs (`AllSimpleWilcox`, `OrdinalRidit`, `OrdinalJonckheereTerpstraTest`, `OrdinalPairedSignTest`, `SurvivalLogRank`, `SurvivalGehanWilcox`, `SurvivalKMDiff`, `SurvivalRestrictedMeanDiff`, `IncidCMH`, `IncidExtendedRobins`, `BaiAdjustedTKK14/21`); closed-form 2×2 intervals (`IncidWald`, `IncidNewcombeRiskDiff`, `IncidMiettinenNurminenRiskDiff`, `IncidKKNewcombeRiskDiff`); exact tests (`IncidExactFisher`, `IncidExactZhang`, `IncidExactBinomial`) |
+| **Not applicable** | none; any `se` other than `"auto"` refused | HC types for random-effects models and quantile regression (their cluster types are in tier 4 since 2026-12-02; quantile regression keeps its own `nid` / `ker` / `iid` axis for unit-level SEs); rank / nonparametric / design-based SEs (`AllSimpleWilcox`, `OrdinalRidit`, `OrdinalJonckheereTerpstraTest`, `OrdinalPairedSignTest`, `SurvivalLogRank`, `SurvivalGehanWilcox`, `SurvivalKMDiff`, `SurvivalRestrictedMeanDiff`, `IncidCMH`, `IncidExtendedRobins`, `BaiAdjustedTKK14/21`); closed-form 2×2 intervals (`IncidWald`, `IncidNewcombeRiskDiff`, `IncidMiettinenNurminenRiskDiff`, `IncidKKNewcombeRiskDiff`); exact tests (`IncidExactFisher`, `IncidExactZhang`, `IncidExactBinomial`) |
 
 **Consequence for the studentized randomization test (v1.1.0-TODO-289, §2d of
 `studentized_randomization_test_weak_null.md`, 2026-12-02).** Studentizing needs a robust SE, so "Not applicable" here
@@ -148,78 +155,85 @@ sandwich reduces to CR0/CR1 on that GLM.
 
 ## Design
 
-1. **API.** `initialize(..., se_type = NULL)` on every tier 1–4 class.
-   - `NULL` means the registry's `se_type_default` (TODO-10), the ruled default of DECISION-v1.1.0-TODO-294.
-   - Accepted values: `"classical"` (model-based), `"HC0"`, `"HC1"`, `"HC2"`, `"HC3"`, `"HC4"`, `"HC4m"`, `"HC5"`
-     and, on cluster designs, `"CR0a"`, `"CR0b"`, `"CR1"`, `"CR2a"`, `"CR2b"`, `"CR3"`, with the aliases `"CR0"` =
-     CR0a and `"CR2"` = CR2b (owner, 2026-12-03). CR0a has no small-sample factor (Liang–Zeger; clubSandwich `"CR0"`,
+1. **API (revised 2026-12-04 for `unified_procedure_api.md`, v1.1.0-TODO-299; depends on DECISION-v1.1.0-TODO-5h
+   option (d)).** The SE type and the df are **per-call arguments of the Wald spec**, not object state:
+   ```r
+   inf$compute_ci(procedure = edi_wald(se = "CR2b", df = "imbens_kolesar"))
+   inf$compute_pval(procedure = edi_wald(se = "HC3"), alternative = "greater")
+   inf$compute_se()                       # edi_wald(se = "auto", df = "auto"): the ruled tier default
+   inf$compute_pval(procedure = edi_randomization(statistic = "studentized", se = "HC2"))
+   ```
+   - **Superseded (2026-12-04):** the constructor argument `se_type`, the setter `set_se_and_df_types()`, the getters
+     `get_se_type()` / `get_df_type()` and the private flag `df_type_user_set` (owner requests 2026-12-02 /
+     2026-12-03). DECISION-v1.1.0-TODO-299b removes every stored setting that changes what a call computes, so they
+     are never built. The owner's setter rulings carry over as rules on one call: the SE / df pair is still checked
+     as a unit (an explicit illegal pair such as `edi_wald(se = "CR1", df = "bell_mccaffrey")` errors, naming both);
+     a df left at `"auto"` follows the resolved `se` to its default df (CR1 → `clusters`), which replaces the
+     "default df follows the new se_type" rule; the "user-set df that is illegal errors" rule becomes "an explicit
+     df that is illegal errors", since nothing persists between calls; the "no-argument setter errors" rule has no
+     counterpart (a bare `edi_wald()` is the defaults, by design).
+   - **Where `se` appears.** `edi_wald(se = , df = )` for `compute_se()`, `compute_pval()`, `compute_ci()` and
+     `get_summary()` (whose β_j rows use the full sandwich matrix, `unified_procedure_api.md` §7). Every spec whose
+     statistic divides by an SE takes the same `se =` argument with the same vocabulary and the same `"auto"`
+     resolution: `edi_bootstrap(type = "studentized" / "bootstrap-t" / "symmetric-percentile-t")`,
+     `edi_bootstrap(weights = "bayesian", type = "wald" / "studentized" / "bootstrap-t")`,
+     `edi_rand_bootstrap(type = "studentized" / "symmetric-percentile-t")` and
+     `edi_randomization(statistic = "studentized")` (v1.1.0-TODO-289). `df` belongs to `edi_wald()` only (the
+     resampling pivots take their reference distribution from the draws). `get_vcov(procedure = edi_wald(se = ))`
+     returns the full matrix (v1.1.0-TODO-298 part 1).
+   - **`se` values:** `"auto"`, `"classical"` (model-based), `"HC0"`, `"HC1"`, `"HC2"`, `"HC3"`, `"HC4"`, `"HC4m"`,
+     `"HC5"` and, on cluster designs, `"CR0a"`, `"CR0b"`, `"CR1"`, `"CR2a"`, `"CR2b"`, `"CR3"`, with the aliases
+     `"CR0"` = CR0a and `"CR2"` = CR2b (owner, 2026-12-03); plus `"jackknife"` and `"bootstrap"` from the unified
+     plan. CR0a has no small-sample factor (Liang–Zeger; clubSandwich `"CR0"`,
      `sandwich::vcovCL(type = "HC0", cadjust = FALSE)`); CR0b multiplies it by G/(G − 1) (`vcovCL`'s default).
+   - **`"auto"`** resolves in `edi_resolve_spec()` (unified plan §5) to the registry's `se_type_default` (TODO-10),
+     the ruled default of DECISION-v1.1.0-TODO-294, and `df = "auto"` to the registry's `df_type_default` for the
+     resolved `se`. The resolved values are written into the result's spec and printed with it.
    - A type the class's tier does not support errors with the tier's reason, not a silent fallback.
-   - `get_se_type()` reports the type in force, and the result/print method shows it.
-   - `set_se_and_df_types(se_type = self$get_se_type(), df_type = self$get_df_type())` changes either or both at will on an existing
-     object (owner requests 2026-12-02 / 2026-12-03: one setter, so the SE / df pair is checked as a unit and never
-     passes through an illegal intermediate state, e.g. CR2b + `bell_mccaffrey` → CR1 + `clusters` in one call).
-     Same validation as the constructor. Defaults are the current state (owner, 2026-12-03), and the current state
-     of a fresh object is the registry default, so:
-     - `se_type` omitted: keep the current SE type. `set_se_and_df_types(df_type = "imbens_kolesar")` changes only
-       the df.
-     - `df_type` omitted: keep the current df (so HC2 + `imbens_kolesar` → CR2b keeps `imbens_kolesar`). If the
-       current df was **set by the user** (constructor or setter, not `NULL`) and is illegal with the new `se_type`,
-       the call errors and changes nothing (owner, 2026-12-03): `set_se_and_df_types("CR1")` after the user chose
-       CR2b + `bell_mccaffrey` fails, naming both, and the user passes the df too
-       (`set_se_and_df_types("CR1", "clusters")`). If the current df is only the **default** (never set, or reset
-       with `NULL`), it follows the new `se_type` to its default df, so moving from the default CR2b +
-       `bell_mccaffrey` to CR1 gives `clusters` without an error. A private flag `df_type_user_set` records which
-       case holds. A df passed explicitly is never replaced: an illegal explicit pair errors.
-     - `NULL` for either means the registry default (`se_type_default`, and the default df for the resolved
-       `se_type`, TODO-10), so `set_se_and_df_types(NULL, NULL)` restores the defaults.
-     - `get_se_type()` / `get_df_type()` always return the resolved values, never `NULL`.
-     - Calling it with neither argument (`set_se_and_df_types()`) is an error (owner, 2026-12-03): "specify
-       se_type, df_type or both". Checked first with `missing(se_type) && missing(df_type)`, before any other
-       validation, so nothing changes.
-     It returns `invisible(self)`, so calls chain. It
-     follows the `set_likelihood_test_variance()` pattern (`inference_all_abstract_asymp_lik.R:180`): validate the
-     pair first, so a refused pair leaves the object unchanged; do nothing if both are unchanged; if only the df
-     changed, invalidate only the Wald p-value / CI caches; otherwise invalidate what depends on the SE. There are no
-     separate `set_se_type()` / `set_df_type()` methods.
-   - Defined once on the shared base, not per class. A class whose registry entry accepts no `se_type` (the "Not
-     applicable" row) errors with its `hc_note`, the same as the constructor.
-   - **Argument checks use checkmate, driven by the registry** (owner request 2026-12-02). The constructor and the
-     setter share one private helper, so they accept and refuse exactly the same values:
+   - **Argument checks use checkmate, driven by the registry** (owner request 2026-12-02), split between spec
+     construction and call-time resolution:
      ```r
-     check_se_and_df_types = function(se_type, df_type){
-       # 1. vocabulary: rejects NA, non-character, length != 1 and misspellings, for every class
-       checkmate::assertChoice(se_type, c("classical", EDI_HC_SE_TYPES, EDI_CR_SE_TYPES), null.ok = TRUE)
-       checkmate::assertChoice(df_type, EDI_DF_TYPES, null.ok = TRUE)  # bell_mccaffrey, imbens_kolesar, clusters, residual, normal
-       if (is.null(se_type)) se_type = edi_se_type_default(class(self)[1])
-       # 2. this class on this design: the registry's accepted set
-       accepted = edi_se_types_accepted(class(self)[1], private$des_obj)
-       if (!se_type %in% accepted) stop(class(self)[1], " does not accept se_type = \"", se_type, "\": ",
-         edi_se_type_refusal_reason(class(self)[1], se_type, private$des_obj), call. = FALSE)
-       # 3. the pair (design point 4)
-       if (is.null(df_type)) df_type = edi_df_type_default(class(self)[1], se_type)
-       if (!edi_df_type_allowed(class(self)[1], se_type, df_type)) stop("df_type = \"", df_type,
-         "\" cannot be used with se_type = \"", se_type, "\": ", edi_df_type_refusal_reason(se_type, df_type), call. = FALSE)
-       list(se_type = se_type, df_type = df_type)
+     # spec constructor: class-agnostic vocabulary (rejects NA, non-character, length != 1, misspellings)
+     edi_wald = function(se = "auto", df = "auto", information = "auto"){
+       checkmate::assertChoice(se, c("auto", "classical", EDI_HC_SE_TYPES, EDI_CR_SE_TYPES, "jackknife", "bootstrap"))
+       if (is.character(df)) checkmate::assertChoice(df, c("auto", EDI_DF_TYPES))   # bell_mccaffrey, imbens_kolesar, clusters, residual, normal
+       else checkmate::assertNumber(df, lower = 1)                                 # a number or Inf
+       checkmate::assertChoice(information, c("auto", "fisher", "observed"))
+       structure(list(se = se, df = df, information = information), class = c("edi_wald", "edi_procedure_spec"))
+     }
+     # edi_resolve_spec(), at call time: this class on this design, then the pair
+     resolve_wald_se_df = function(class_name, des_obj, se, df){
+       if (se == "auto") se = edi_se_type_default(class_name)
+       accepted = edi_se_types_accepted(class_name, des_obj)
+       if (!se %in% accepted) edi_unsupported_procedure(class_name, "wald", se = se,
+         reason = edi_se_type_refusal_reason(class_name, se, des_obj))
+       if (identical(df, "auto")) df = edi_df_type_default(class_name, se)
+       if (is.character(df) && !edi_df_type_allowed(class_name, se, df)) edi_unsupported_procedure(class_name, "wald",
+         se = se, df = df, reason = edi_df_type_refusal_reason(se, df))
+       list(se = se, df = df)
      }
      ```
-     - Step 1 runs on every class, including the "Not applicable" ones, so `set_se_and_df_types(NA)` or
-       `set_se_and_df_types(c("HC2", "HC3"))` fails with checkmate's message everywhere, as the shared-method argument
-       tests expect.
-     - Step 2 is not a bare `assertChoice(se_type, accepted)`: checkmate's "Must be element of set" message
-       would drop the tier reason that test 3 requires. The refusal text comes from the registry's `hc_note`.
+     - The vocabulary check runs at spec construction, so `edi_wald(se = NA)` or `edi_wald(se = c("HC2", "HC3"))`
+       fails with checkmate's message before any class is involved.
+     - The class / design check is not a bare `assertChoice(se, accepted)`: checkmate's "Must be element of set"
+       message would drop the tier reason that test 3 requires. The refusal is the classed `edi_unsupported_procedure`
+       error, its text from the registry's `hc_note`.
      - `edi_se_types_accepted()` reads the registry: `"classical"` (where the class has a model-based SE) and
        `robust_se_current`, plus `hc_types_supported`, plus `cr_types_supported` on a cluster design (KK
        pairs) only. It uses the **supported** fields, not the applicable ones, so a type is accepted only once
        its tier TODO has shipped it. That needs a new registry field, `cr_types_supported` (empty until TODO-3 /
        TODO-6), next to the existing `hc_types_supported`; each tier TODO updates both in the same change.
      - `edi_se_type_default()` reads `se_type_default` (TODO-10).
-   - **What a switch invalidates.** Only what reads the SE: the Wald SE, CI and p-value; the studentized
-     bootstrap and randomization-bootstrap pivots; the studentized randomization distribution and its inverted CI.
-     The fit, the point estimate, the raw (`"estimate"`) randomization distribution, the percentile bootstrap and
-     the LR / score / gradient tests stay cached. The resampling caches that store per-draw SEs are keyed by
-     `se_type` instead of being cleared, so switching back to a type already computed costs nothing; the same
-     key rule as `statistic` in the studentized plan §3.
+     - A class with no sandwich (the "Not applicable" row) refuses every `se` other than `"auto"`, which resolves to
+       its own SE, with its `hc_note`.
+   - **Caching (replaces the old "what a switch invalidates" rule).** Nothing is invalidated: results are memoized on
+     the resolved spec (unified plan §8), so a call with a different `se` or `df` is a cache miss for exactly what
+     reads them and a hit for everything else. Keys: the Wald SE / p-value / CI on (`se`, `df`, `information`); the
+     sandwich matrix on `se` (a df-only change reuses it); the studentized bootstrap / randomization-bootstrap pivots
+     and the studentized randomization distribution on their spec, which includes `se`. The fit, the point estimate,
+     the raw (`"estimate"`) randomization distribution, the percentile bootstrap and the LR / score / gradient tests
+     have no `se` in their key, so they are shared across SE types. Returning to an SE type already computed costs
+     nothing.
 2. **One engine.** Write a C++ kernel `hc_meat_cpp(scores, resid, Xw, bread, type, cluster_ids)`. It returns the meat
    and, for the HC types, the per-unit ω; the bread stays per family.
    - Inputs: `scores` (n × p), the residuals `resid`, the (weighted) design `Xw` (X for OLS, W^½X for a GLM) and the
@@ -238,14 +252,14 @@ sandwich reduces to CR0/CR1 on that GLM.
      n × k matrix a sandwich needs. See "C++ machinery" below and TODO-13 to TODO-24.
    - **All of it in C++** (owner, 2026-12-02): meats, breads, hat diagonals and H_gg blocks, per-unit and
      per-cluster scores, working weights, df. Nothing that computes a variance is written in R or rebuilt in R from
-     cached pieces. R keeps only argument validation (`check_se_and_df_types()`), dispatch and caching, and the parity
+     cached pieces. R keeps only argument validation (the `edi_wald()` constructor and `edi_resolve_spec()`), dispatch and caching, and the parity
      references in tests.
    - Compile only touched files with `EDI_UNITY=0`, per CLAUDE.md.
 3. **Everything downstream uses it.** The Wald CI and p-value, the studentized bootstrap and randomization-bootstrap
-   pivots, and the studentized randomization statistic (v1.1.0-TODO-289) all read the SE of the `se_type` in force.
+   pivots, and the studentized randomization statistic (v1.1.0-TODO-289) all read the SE named by their spec's `se` (design point 1).
    The randomization statistic's default SE is the same `se_type_default` (DECISION-v1.1.0-TODO-294).
-4. **Degrees of freedom.** A `df_type` argument (constructor and `set_se_and_df_types()`) picks the
-   reference distribution of the Wald test and CI; its default follows the `se_type` in force
+4. **Degrees of freedom.** The `df` argument of `edi_wald()` picks the
+   reference distribution of the Wald test and CI; its default follows the resolved `se`
    (DECISION-v1.1.0-TODO-294):
    - **Tier 1, HC2 or CR2 (a or b):** `"bell_mccaffrey"`, the working-independence Bell–McCaffrey / Satterthwaite df
      (Bell & McCaffrey 2002; Pustejovsky & Tipton 2018; clubSandwich `coef_test(test = "Satterthwaite")`,
@@ -257,30 +271,22 @@ sandwich reduces to CR0/CR1 on that GLM.
    - **Tier 1, other HC types or `"classical"`:** `"residual"`, t(n − p), as today.
    - **Tiers 2–3:** `"normal"`, as today.
    - CR2 outside tier 1 (tier-2 GLM clusters, the LMM) uses `"bell_mccaffrey"` where its H_gg blocks exist, else t(G − 1).
-   - **User control** (added 2026-12-03): `initialize(..., se_type = NULL, df_type = NULL)`, the one setter
-     `set_se_and_df_types(se_type = self$get_se_type(), df_type = self$get_df_type())` (design point 1), and `get_se_type()` / `get_df_type()`, all on the
-     shared base. Accepted
-     `df_type` values: `"bell_mccaffrey"`, `"imbens_kolesar"`, `"clusters"`, `"residual"`, `"normal"`; `NULL`
-     resolves to the registry's `df_type_default` for the `se_type` in force (TODO-10).
-   - **Validation** (one private helper `check_se_and_df_types(se_type, df_type)`, sketched in design point 1,
-     shared by the constructor and the setter): step 1 checkmate on both
-     (`assertChoice(se_type, …, null.ok = TRUE)`, `assertChoice(df_type, <the five values>, null.ok = TRUE)`) on every
-     class; step 2 the class / design check of `se_type` (above); step 3 the pairing, refused with a reason naming
-     both: `"bell_mccaffrey"` / `"imbens_kolesar"` only with HC2, CR2a,
-     CR2b (`"imbens_kolesar"` also refused on weighted fits if the C++ engine reports it is defined for OLS only);
-     `"clusters"` only with a CR type; `"residual"` only on tier 1.
-   - **Pair semantics:** see design point 1 (omitted arguments keep the current state; a user-set df that is illegal
-     for a changed `se_type` errors, a default df follows it to the new default; `NULL` = registry default). An illegal explicit pair errors with both names and
-     leaves the object unchanged (no silent reset).
+   - **User control** (revised 2026-12-04, unified API): `edi_wald(df = )`, per call (design point 1). Accepted values:
+     `"auto"`, `"bell_mccaffrey"`, `"imbens_kolesar"`, `"clusters"`, `"residual"`, `"normal"`, a number or `Inf`;
+     `"auto"` resolves to the registry's `df_type_default` for the resolved `se` (TODO-10).
+   - **Validation** (design point 1): checkmate vocabulary in the `edi_wald()` constructor; at call time the pairing,
+     refused with `edi_unsupported_procedure` and a reason naming both: `"bell_mccaffrey"` / `"imbens_kolesar"` only
+     with HC2, CR2a, CR2b (`"imbens_kolesar"` also refused on weighted fits, where the C++ engine defines it for OLS
+     only); `"clusters"` only with a CR type; `"residual"` only on tier 1. A numeric df is accepted with any `se`.
    - Print / summary show both, e.g. `SE: CR2b (clubSandwich form); df: Bell–McCaffrey 6.8`, and the count of
      zero-information clusters when it is above zero (DECISION-v1.1.0-TODO-294c).
-   - Test 7 adds the df cases (setter = constructor for every legal pair; every illegal pair refused with no state
-     change; `df_type = NULL` follows `se_type`; a df-only change leaves the SE caches untouched).
+   - Test 7 adds the df cases (every legal pair resolves and runs; every illegal explicit pair is refused; `df = "auto"`
+     follows `se`; a df-only change reuses the cached sandwich).
 5. **Likelihood-based tests are unchanged.** LR, score and gradient tests keep their own variance contract. The
    existing zero-augmented `set_likelihood_test_variance("robust")` stays separate and is documented as such.
-   **Non-goal:** coupling `se_type` to robust LR / score / gradient tests (Kent 1982; Boos 1992). A one-parameter
+   **Non-goal:** coupling `se` to robust LR / score / gradient tests (Kent 1982; Boos 1992). A one-parameter
    robust LR is the LR times V_model / V_robust, so coupling would make those p-values move whenever the Wald SE
-   type changes. The docs say `se_type` affects only SE-based procedures (design point 3's list).
+   type changes. The docs say `se` affects only SE-based procedures (design point 3's list).
 
 ### C++ machinery (code audit, 2026-12-02)
 
@@ -313,10 +319,10 @@ compiled or run yet. Line numbers are as of 2026-12-02.
 - Cluster ids are already available (`compute_cluster_ids_cpp`, `kk_cluster_ids.cpp:49`;
   `design_cluster_ids_for_inference`).
 
-**Common C++ contract.** Every fit that offers an `se_type` returns, at the converged estimate, a `sandwich_parts`
+**Common C++ contract.** Every fit that offers robust `se` values returns, at the converged estimate, a `sandwich_parts`
 list built in C++: `scores` (n × k per-unit score matrix, all parameters incl. nuisance), `bread` (k × k inverse
 information, all parameters), and where a hat matrix exists `Xw` (W^½X) plus `resid_working`. `hc_meat_cpp` takes
-that list and the type; it forms h_ii or H_gg itself. A fit computes `sandwich_parts` only when an `se_type`
+that list and the type; it forms h_ii or H_gg itself. A fit computes `sandwich_parts` only when a robust `se`
 other than `"classical"` is in force, so the default-path cost of the fits that don't need it is unchanged.
 
 ## Tests (each ships with its TODO)
@@ -327,9 +333,9 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
    covariate) and one with unequal cluster sizes. A check that CR2 ≠ HC2 on paired data guards against the engine
    being fed only the diagonal. Tier 3 HC0 matches `sandwich::sandwich()` on `betareg`, `polr`,
    `pscl::hurdle` / `zeroinfl` and `survreg`; HC1 matches HC0 × n/(n − p).
-2. **No-op for the old numbers:** `se_type = <robust_se_current>` (`"classical"` for the model-based classes) with
-   the matching `df_type` reproduces the current golden SEs, CIs and p-values for every class. The default
-   (`NULL`) changes them on purpose (DECISION-v1.1.0-TODO-294); its new goldens come from TODO-10.
+2. **No-op for the old numbers:** `edi_wald(se = <robust_se_current>, df = <today's df>)` (`"classical"` for the
+   model-based classes) reproduces the current golden SEs, CIs and p-values for every class, byte for byte against
+   today's methods (the unified plan's TODO-4 golden rule). The default (`edi_wald()`, all `"auto"`) changes them on purpose (DECISION-v1.1.0-TODO-294); its new goldens come from TODO-10.
    `InferenceContinLin` and the KK OLS classes are unchanged after the engine extraction.
 3. **Refusal:** each unsupported type errors with its tier reason. HC4/HC4m/HC5 on cluster designs refuse.
    `leverage_one` gives NA plus the warning.
@@ -339,32 +345,33 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
    where HC0 was 0.09–0.105. Tier 3 classes (HC0/HC1 only) run HC1 at n_T = 24 and 48: this is the studentized
    plan's TODO-7d gate.
 6. **Python parity** for the classes exposed there.
-7. **Switching** (`set_se_and_df_types()`): on OLS, a logit GLM, a tier-3 likelihood and a KK class,
-   - `set_se_and_df_types(t)` after construction gives the same SE, CI and p-values as constructing with `se_type = t`, for
-     every type the class accepts;
-   - switching away and back returns bit-identical results, and the second switch back reuses the cached
-     per-draw SEs (no new draws, checked with a draw counter);
-   - the point estimate, the raw randomization p-value and the LR test p-value are unchanged by a switch and not
-     recomputed;
-   - a refused type errors and leaves `get_se_type()` and every cached result as before;
-   - `set_se_and_df_types()` with no arguments errors and changes nothing;
-   - `set_se_and_df_types(NULL, NULL)` restores `se_type_default` and its default df; `set_se_and_df_types(df_type = …)`
-     changes only the df (SE caches untouched); an omitted df keeps its value; a user-set df that is illegal with
-     the new `se_type` errors with no state change, while a default df follows the new type to its default; an
-     explicit illegal df errors;
-   - the constructor and the setter accept and refuse the same values (one helper), and a CR type on a
-     non-cluster design is refused with its reason.
-   Also add `set_se_and_df_types()` (both arguments) to `test-inference-args-reject-na.R` and
-   `test-inference-args-reject-nonscalar-nonfinite.R`, which call every shared method with a bad argument.
-8. **Golden parity for every (`se_type`, `df_type`) combination** (owner request 2026-12-02). One test file per
+7. **Per-call selection and caching** (revised 2026-12-04, unified API): on OLS, a logit GLM, a tier-3 likelihood and
+   a KK class,
+   - for every `se` the class accepts and every `df` it allows with it, `compute_se()` / `compute_pval()` /
+     `compute_ci()` with `edi_wald(se = , df = )` run, and each result's resolved spec records that `se` and `df`;
+   - calls alternating between two SE types return bit-identical results each time, and the studentized
+     bootstrap / randomization calls reuse their memoized per-draw SEs on the return (no new draws, checked with a
+     draw counter);
+   - the point estimate, the raw randomization p-value and the LR test p-value are shared across SE types (cache
+     hits, not recomputed);
+   - a refused `se`, a CR type on a non-cluster design and an illegal explicit pair raise
+     `edi_unsupported_procedure` with the tier / pair reason, and leave every cached result as before;
+   - `df = "auto"` follows the resolved `se` to its default df; an explicit legal df is honoured; a df-only change
+     reuses the cached sandwich matrix;
+   - `edi_wald()` with no arguments resolves to `se_type_default` and its default df;
+   - the `se =` argument of the studentized resampling specs accepts and refuses exactly the values `edi_wald()` does.
+   Also add `edi_wald(se = , df = )` bad values (NA, length 2, non-character, misspelt) to the spec-constructor
+   argument tests that replace `test-inference-args-reject-na.R` / `test-inference-args-reject-nonscalar-nonfinite.R`
+   under the unified plan.
+8. **Golden parity for every (`se`, `df`) combination** (owner request 2026-12-02). One test file per
    tier, named for the behaviour (e.g. `test-robust-se-df-parity-linear.R`; no TODO number in the name), each
    ships with its tier TODO.
-   - **What is compared:** for every class × every accepted `se_type` × every `df_type` it allows, the SE, the df,
+   - **What is compared:** for every class × every accepted `se` × every `df` it allows, the SE, the df,
      the t / z statistic, the two-sided p-value and the 95% CI, to 1e-8 relative (df to 1e-6, since
      Satterthwaite-type df are ratios of traces).
    - **Reference per cell:**
 
-     | Tier | `se_type` | `df_type` | Reference |
+     | Tier | `se` | `df` | Reference |
      |---|---|---|---|
      | 1 | `classical` | `residual` | `summary(lm())` |
      | 1 | HC0–HC5, HC4m | `residual` | `sandwich::vcovHC(lm, type = …)`, t(n − p) |
@@ -390,7 +397,7 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
      response for tier 2; one high-leverage point (HC4 / HC4m / HC5 differ from HC3); unequal cluster sizes with few
      clusters (G = 8, so G − 1 and BM df differ visibly from the normal); a pair-level covariate (singular I − H_gg,
      pseudo-inverse); a KK-pair design for tier 4.
-   - **Defaults:** for one class per tier, `se_type = NULL, df_type = NULL` equals the ruled cell
+   - **Defaults:** for one class per tier, `edi_wald()` (both `"auto"`) equals the ruled cell
      (DECISION-v1.1.0-TODO-294) of the table above.
    - **Goldens and live parity.** Each cell's reference values are stored in a fixture
      (`tests/testthat/fixtures/robust_se_df_goldens_<tier>.rds`), generated by a script in
@@ -420,33 +427,44 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     `InferenceIncidKKCondLogitOneLik` also uses `collect_discordant_pairs_cpp`, so it may likewise be a difference-row
     logistic (CR0–CR3 by pair rather than CR0–CR1); confirm in TODO-6.
 - [ ] TODO-2: Tier 1: the `hc_meat_cpp` engine, extracted from the Lin/KK OLS HC2 code without changing behaviour
-  (golden test). `se_type` on OLS, LPM / risk difference and the two simple mean-difference classes, together with
-  `set_se_and_df_types()` / `get_se_type()` / `get_df_type()` on the shared base (later tiers inherit them), with the registry-driven
-  checkmate validation and the new `cr_types_supported` registry field. Tests 1–3, 7 and test 8's tier-1 HC rows
-  (with the fixture generator script).
+  (golden test). `edi_wald(se = , df = )` resolution on OLS, LPM / risk difference and the two simple mean-difference
+  classes: the `se` / `df` vocabulary checks in the `edi_wald()` constructor and the registry-driven class / pair
+  checks in `edi_resolve_spec()` (design point 1), written once so later tiers only add registry values; the new
+  `cr_types_supported` registry field; each class's private Wald implementation takes the resolved `se` / `df` and
+  calls `hc_meat_cpp()` on its `sandwich_parts`. **Sequencing with `unified_procedure_api.md`** (v1.1.0-TODO-299):
+  needs that plan's TODO-2 (`edi_wald()` and `edi_resolve_spec()`) and TODO-3 (`edi_result`, so the resolved `se` /
+  `df` print); if this TODO lands first, build the private implementation with `se` / `df` arguments and expose it
+  through the verbs when they exist, never through a constructor argument or setter (they would be removed again in
+  the same release, DECISION-v1.1.0-TODO-299b). Tests 1–3, 7 and test 8's tier-1 HC rows (with the fixture
+  generator script).
   (Absorbs the old plan's TODO-1 to TODO-3.)
 - [ ] TODO-3: Cluster types CR0–CR3 for tier 1, built on per-cluster leverage blocks H_gg (not the diagonal).
   Test 8's tier-1 CR rows. Generalize `cluster_robust_cr2_variance()` (OLS / Lin), which already does the block eigendecomposition and the
   pseudo-inverse, into the engine; golden test that OLS / Lin CR2 SEs and df are unchanged. Add a parity case with a
   pair-level covariate (singular I − H_gg) against `clubSandwich::vcovCR`. Old plan's TODO-4 (KK OLS pass-through)
   lands here.
-- [ ] TODO-4: Tier 2: weighted-hat leverage for `edi_glm`, `se_type` on the ten GLM classes, delta-method propagation
+- [ ] TODO-4: Tier 2: weighted-hat leverage for `edi_glm`, the `edi_wald(se = )` values on the ten GLM classes (registry
+  `hc_types_supported` / `cr_types_supported` plus their private Wald implementations), delta-method propagation
   into the three G-computation classes. Tests 1–3 and test 8's tier-2 rows.
 - [ ] TODO-5: Tier 3: per-unit scores and HC0/HC1 for beta, ZOIB, hurdle, ZI (including the ZINB fix), the 8 ordinal
   models, ordinal G-computation, robust regression, Weibull and Cox. Tests 1, 3, 4 and test 8's tier-3 rows.
 - [ ] TODO-6: Tier 4: CR0–CR3 / CR0–CR1 for the KK GEE, marginal, G-computation, conditional and robust-regression
   classes. CR2/CR3 only where the class can supply the weighted design W^½X and its bread to form the H_gg blocks;
   the rest get CR0/CR1. Test 8's tier-4 GEE / marginal / G-computation rows.
-- [ ] TODO-7: Wire `se_type` into the studentized bootstrap, randomization-bootstrap and randomization statistics.
-  Test 5. Then update `studentized_randomization_test_weak_null.md` §2c, moving each class from "Yes after an SE fix"
+- [ ] TODO-7: The `se =` argument (same vocabulary and `"auto"` resolution as `edi_wald()`, design point 1) on
+  `edi_bootstrap()` (studentized, bootstrap-t, symmetric-percentile-t; Bayesian wald / studentized / bootstrap-t),
+  `edi_rand_bootstrap()` (studentized, symmetric-percentile-t) and `edi_randomization(statistic = "studentized")`:
+  the worker hooks receive the resolved `se` as an argument (the unified plan's rule for per-call settings, its §10)
+  and the memoized draws are keyed on it. Test 5. Then update `studentized_randomization_test_weak_null.md` §2c, moving each class from "Yes after an SE fix"
   to "Yes".
-- [ ] TODO-8 (required since DECISION-v1.1.0-TODO-294; was optional): `df_type` (constructor and `set_se_and_df_types()`, design point
-  4): Bell–McCaffrey df for HC2 / CR2 on tier 1 (the default there), t(G − 1) for CR0 / CR1, the existing references
+- [ ] TODO-8 (required since DECISION-v1.1.0-TODO-294; was optional): `edi_wald(df = )` (design point 4): Bell–McCaffrey df for HC2 / CR2 on tier 1 (the default there), t(G − 1) for CR0 / CR1, the existing references
   elsewhere. `bell_mccaffrey` (default) and `imbens_kolesar` (Imbens–Kolesár) per DECISION-v1.1.0-TODO-294b, both computed in the C++
   engine (TODO-13). Parity: `clubSandwich::coef_test(..., test = "Satterthwaite")` and
   `dfadjust::dfadjustSE(IK = FALSE)` for `bell_mccaffrey`, `dfadjustSE(IK = TRUE)` for `imbens_kolesar`. Test 8's `bell_mccaffrey`, `imbens_kolesar` and
   `clusters` rows for every tier already shipped.
-- [ ] TODO-9: Docs. Roxygen for `se_type`, `df_type` and `set_se_and_df_types()` on every class, with its tier and the refused types. A short "Which robust
+- [ ] TODO-9: Docs. The `edi_wald()` spec page documents `se` and `df` (the vocabulary, `"auto"`, the pairing rules);
+  each class page lists its tier, its accepted and refused `se` values and its defaults (generated from the registry,
+  with the unified plan's TODO-10 Rd work). A short "Which robust
   SE?" section in the inference vignette, which users must read to know what they get (owner, 2026-12-02):
   - the default per tier and why (the DECISION-v1.1.0-TODO-294 ruling), and that it differs from `summary(lm())`;
   - the recommendation table: HC2 + Bell–McCaffrey df for a linear model in an experiment (Samii & Aronow 2012; Lin
@@ -457,32 +475,33 @@ other than `"classical"` is in force, so the default-path cost of the fits that 
     biased downward at small n (FDA 2023; Kauermann & Carroll 2001), estimating the fitted coefficient's limit,
     which under misspecification may not be the wanted effect (Freedman 2006);
   - HC1 is Stata's `robust`; `"classical"` reproduces `lm` / `glm`;
-  - `se_type` changes only SE-based procedures (design point 3), not LR / score / gradient or exact tests.
-  Each class's help page states its default `se_type` and `df_type` and links that section; print/summary show
-  both. NEWS entry: the default change, the classes affected, and `se_type = "classical"` to get the old numbers.
+  - `se` changes only SE-based procedures (design point 3), not LR / score / gradient or exact tests.
+  Each class's help page states its default `se` and `df` and links that section; every result prints its resolved
+  `se` / `df`. NEWS entry: the default change, the classes affected, and `edi_wald(se = "classical")` to get the old
+  numbers.
   Python parity.
-- [ ] TODO-10: Apply the owner's ruling on the default `se_type` (DECISION-v1.1.0-TODO-294, decided 2026-12-02:
+- [ ] TODO-10: Apply the owner's ruling on the default SE (DECISION-v1.1.0-TODO-294, decided 2026-12-02:
   switch the Wald default in v1.1.0).
   - Record the ruling as a new registry field, `se_type_default`, in `EDI_INFERENCE_ROBUST_SE_PROPERTIES`
     (`robust_se_props()` gains the argument), one value per concrete class: HC2 for tiers 1–2, HC1 for tier 3, CR2
     for tier 4 where `cr_types_applicable` has it, else CR1. Classes with their own robust SE (the "Not applicable"
     row: `nid`, Neyman, DeLong, pair jackknife, KM) get their `robust_se_current`; classes with no SE at all get
     `NA`. A companion field `df_type_default` records the reference (design point 4).
-  - `se_type = NULL` resolves through this field and nowhere else. The constructor, `get_se_type()`, print/summary,
-    and the studentized randomization statistic's default (v1.1.0-TODO-289) all read it; no class hardcodes the
-    rule.
+  - `se = "auto"` resolves through this field and nowhere else: `edi_resolve_spec()` reads it for `edi_wald()` and for
+    the `se =` argument of the studentized resampling specs (including the studentized randomization statistic's
+    default, v1.1.0-TODO-289); no class hardcodes the rule.
   - The registry test pins it: every `se_type_default` is `NA` or a member of that class's `hc_types_applicable` ∪
     `cr_types_applicable` ∪ `"classical"` / `robust_se_current`; and for a sample of classes (OLS, a logit GLM, a
-    tier-3 likelihood, a KK class), a fit with `se_type = NULL` reports the same SE as one with
-    `se_type = <se_type_default>`.
+    tier-3 likelihood, a KK class), `compute_se()` with `edi_wald()` equals `compute_se()` with
+    `edi_wald(se = <se_type_default>)`.
   - **Rollout:** a class switches to its ruled default in the same change that ships the type (TODO-2 to TODO-6,
-    TODO-11, TODO-12); until then its `se_type_default` stays `robust_se_current`, so `NULL` never names an
+    TODO-11, TODO-12); until then its `se_type_default` stays `robust_se_current`, so `"auto"` never names an
     unsupported type. The registry test also checks `se_type_default` ∈ the accepted set at all times.
   - **Goldens:** regenerate, once per tier change, the fixtures that pin defaults (testthat goldens, Python parity
     fixtures, the comprehensive-suite CSVs, the calibration baselines). Fixtures that exist to pin `lm` / `glm` /
-    `sandwich` parity pass `se_type = "classical"` (or the type they compare) explicitly and are not regenerated.
+    `sandwich` parity pass `edi_wald(se = "classical")` (or the type they compare) explicitly and are not regenerated.
     The diff of each regeneration is reviewed: only SE-based columns (design point 3) may move.
-  - NEWS (v1.1.0): the default change per tier, the classes affected, and `se_type = "classical"` to get the old
+  - NEWS (v1.1.0): the default change per tier, the classes affected, and `edi_wald(se = "classical")` to get the old
     numbers.
 - [ ] TODO-11 (added 2026-12-02): Tier 4 random-effects fits. Per-cluster scores of the marginal likelihood for
   `InferenceContinKKGLMM`, `InferenceIncidKKCondLogitGLMMOneLik`, `InferenceCountKKGLMM`, `InferencePropKKGLMM`,
@@ -621,10 +640,10 @@ handle is listed, none was found.
     Biological Products: Guidance for Industry.* May 2023, docket FDA-2019-D-0934. (Asks for a variance estimator
     robust to model misspecification.) No DOI.
   - Kent, J. T. (1982). Robust properties of likelihood ratio tests. *Biometrika* 69(1), 19–27. (Robust LR /
-    score tests; why `se_type` stays separate from them, design point 5.) doi:10.1093/biomet/69.1.19.
+    score tests; why `se` stays separate from them, design point 5.) doi:10.1093/biomet/69.1.19.
   - Boos, D. D. (1992). On generalized score tests. *The American Statistician* 46(4), 327–333. (Sandwich-based
     score test.) doi:10.1080/00031305.1992.10475921.
 - Software: Lang, M. (2017). checkmate: fast argument checks for defensive R programming. *The R Journal* 9(1),
-  437–445. (`set_se_and_df_types()` validation.) doi:10.32614/RJ-2017-028.
+  437–445. (`edi_wald()` argument validation.) doi:10.32614/RJ-2017-028.
 - Weak-null use of the SEs: see the references of `studentized_randomization_test_weak_null.md` (Neyman 1923/1990;
   Lin 2013; Zhao & Ding 2021; Bai, Romano & Shaikh 2022).

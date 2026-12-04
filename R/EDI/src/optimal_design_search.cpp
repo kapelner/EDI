@@ -6,7 +6,7 @@
 //
 // D-optimal objective: minimize w'Pw directly (delta(i,j) is exactly
 // additive: Ai + Bj - 2P[j,i]), so its pruning bound is adaptive -- provably
-// safe to tighten using the round's live best-delta-so-far, not just the
+// safe to tighten using the round's live best-delta tie window, not just the
 // round's starting point. See DOptimalPruneObjective::prune_threshold().
 //
 // A-optimal objective: minimize the ratio (w'Hw + 1)/(n_T - w'Pw), which is
@@ -47,9 +47,9 @@ struct DOptimalPruneObjective {
 
 	double outer_bound(int i) const { return -2.0 * Pw[i] + p_diag[i]; }
 	double inner_bound(int j) const { return  2.0 * Pw[j] + p_diag[j]; }
-	// Adaptive: provably safe to tighten with the round's live best_delta
+	// Adaptive: safe to tighten to the upper end of the live tie window
 	// (delta(i,j) is exactly additive, unlike A-optimal's ratio objective).
-	double prune_threshold(double best_delta) const { return best_delta + 2.0 * max_P; }
+	double prune_threshold(double delta_cutoff) const { return delta_cutoff + 2.0 * max_P; }
 
 	double delta(int i, int j) const {
 		return outer_bound(i) + inner_bound(j) - 2.0 * p_ptr[static_cast<std::size_t>(j) * n + i];

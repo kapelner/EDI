@@ -201,8 +201,9 @@ InferenceMixinKKPassThrough = list(
 			# KKstats has no y_matched_diffs, and raw survival-time differences for the
 			# other Cox / AFT classes). Classes without a weighted refit must opt out
 			# of the Bayesian bootstrap (supports_bayesian_bootstrap() = FALSE).
-			stop(class(self)[1L], " has no weighted refit of its estimator, so it cannot compute a ",
-				"Bayesian-bootstrap replicate.", call. = FALSE)
+			edi_raise_unsupported_procedure_message(self, "bayesian_bootstrap", "bayesian_bootstrap_no_weighted_refit",
+				paste0(class(self)[1L], " has no weighted refit of its estimator, so it cannot compute a ",
+					"Bayesian-bootstrap replicate."))
 		}
 	),
 	private = list(

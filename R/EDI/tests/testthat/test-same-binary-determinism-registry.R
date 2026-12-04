@@ -34,35 +34,8 @@ SAME_BINARY_RUN_SEED = 4242L
 SAME_BINARY_RAND_R = 49L
 SAME_BINARY_RESPONSE_TYPES = c("continuous", "incidence", "count", "proportion", "survival", "ordinal")
 
-# KNOWN DETERMINISM FAILURES: class|response_type|procedure|comparison, where
-# comparison is "rerun" (same seed, same core count) or "cores" (1 vs 4).
-# Found 2026-11-16 on the installed EDI 1.0.4 (three full local runs); not
-# fixed here. They are reported, not asserted either way, as in
-# helper-worker-count-invariance.R's known failures, because the first group
-# comes and goes with R's memory layout. Remove an entry once it is fixed.
-#
-# Each entry cites the release_v1_0_6.md TODO that fixes it.
-#
-# (1) release_v1_0_7.md TODO-27. Memory-alignment-dependent sums, InferenceBaiAdjustedTKK14/KK21 (every
-#     non-resampling output; seen in 3 of 3 runs, on varying comparisons).
-#     The estimate is d_bar = mean_cpp(y_matched_diffs), and mean_cpp
-#     (_helper_functions.cpp) is Eigen::Map<VectorXd>::mean(). Eigen's
-#     vectorized reduction peels scalars until the pointer is packet-aligned,
-#     so the summation order depends on where R happened to allocate the
-#     vector: the same 17 numbers gave two different means (last bit) across
-#     300 fresh copies. Any Eigen::Map reduction (sum, mean, dot, squaredNorm)
-#     on R-allocated memory has this property; Bai is where this sweep sees it.
-# (2) Fixed 2026-11-19 (release_v1_0_6.md TODO-7, by TODO-61): the worker-count-
-#     dependent randomization p-values of InferenceIncidBinomialIdentityRiskDiff,
-#     InferenceIncidKKCondLogitGLMMOneLik and InferenceOrdinalGCompMeanDiff came
-#     from warm starts chained between replicates within each worker's chunk.
-#     Replicates no longer chain, and the three pass (3 local runs).
-SAME_BINARY_KNOWN_FAILURES = c(
-	as.vector(outer(   # v1.0.7 TODO-27
-		c("InferenceBaiAdjustedTKK14|continuous", "InferenceBaiAdjustedTKK21|continuous"),
-		as.vector(outer(c("estimate", "summary", "asymp_ci", "asymp_pval"), c("rerun", "cores"), paste, sep = "|")),
-		paste, sep = "|"))
-)
+# Bai's fixed-order means and variances address the allocation-alignment
+# discrepancy found in this sweep (v1.0.7 TODO-27). Every case is asserted.
 
 same_binary_with_seed = function(seed, expr) {
 	old_seed = if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv()) else NULL
@@ -262,14 +235,7 @@ test_that("every registry inference class is identical() across reruns and at 1 
 	ran = unique(rows$class[rows$procedure %in% names(same_binary_procedures)])
 	expect_gt(length(ran), 70L)
 
-	# Known failures are reported, not asserted either way: the alignment-
-	# dependent ones come and go with R's memory layout (see the list above).
-	unexpected = setdiff(failures, SAME_BINARY_KNOWN_FAILURES)
-	expect_true(length(unexpected) == 0L, info = paste0(
+	expect_true(length(failures) == 0L, info = paste0(
 		"not identical() across reruns (rerun) or at 1 vs 4 cores (cores):\n  ",
-		paste(unexpected, collapse = "\n  ")))
-	known_seen = intersect(failures, SAME_BINARY_KNOWN_FAILURES)
-	if (length(known_seen) && identical(Sys.getenv("EDI_SAME_BINARY_VERBOSE"), "true")) {
-		message("known same-binary determinism failures seen this run:\n  ", paste(known_seen, collapse = "\n  "))
-	}
+		paste(failures, collapse = "\n  ")))
 })

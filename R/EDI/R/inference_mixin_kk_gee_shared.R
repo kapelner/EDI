@@ -167,15 +167,15 @@ InferenceMixinKKGEEShared = list(
 			# Owner ruling 2026-12-03: refused through the registry (EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED).
 			edi_stop_nonzero_delta_unsupported(self, "randomization_test", delta,
 				exempt = !is.null(private$custom_randomization_statistic_function))
+			private$assert_design_supports_randomization_draw("Randomization inference")
 			if (should_run_asserts()) {
-				private$assert_design_supports_randomization_draw("Randomization inference")
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE) # v1.0.6-TODO-58
 				assertFlag(na.rm)
 			}
 			# v1.0.6-TODO-202: the `type` dispatch and the refusals below are behaviour, not
 			# assertions, so they run whatever the assertion setting.
 			if (private$should_use_zhang_incidence_randomization() && !identical(transform_responses, "none")) {
-				stop("transform_responses is not supported for incidence randomization inference.")
+				edi_raise_unsupported_procedure_message(self, "randomization_test", "transform_responses_incidence_not_supported", "transform_responses is not supported for incidence randomization inference.")
 			}
 			# Exact incidence tests only when explicitly requested via `type`; the
 			# default p-value always comes from the randomization draws.

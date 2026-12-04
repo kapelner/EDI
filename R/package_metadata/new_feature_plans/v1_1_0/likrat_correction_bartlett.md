@@ -1,5 +1,13 @@
 # Bartlett-Correction Report For Likelihood-Ratio Inference Paths
 
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> DECISION-v1.1.0-TODO-5h (d)): the Bartlett variants are `edi_asymp(test = "lik_ratio_bartlett_approx" |
+> "lik_ratio_bartlett_exact" | "lik_ratio_bartlett_approx_design_conservative")` values reached through
+> `compute_pval()` / `compute_ci()`; the shipped `compute_lik_ratio_bartlett*_*` wrappers and `set_testing_type()`
+> become defunct stubs (DECISION-v1.1.0-TODO-299b). One-sided p-values are refused for every Bartlett variant
+> (DECISION-v1.1.0-TODO-299a). The "public wrappers" in the design section below describe what shipped; TODO-2's
+> extension adds registry entries + private hooks only, no public methods.
+
 > **Depends on:** approx shipped. Exact rollout: gated decision; shares the GLM cumulant helper with `score_correction_cordeiro_ferrari.md`/`gradient_correction_lemonte.md` — order the three together. (Global ordering: see `_master.md`.)
 
 > **Update (2026-08-14).** This report predates the completed
@@ -436,4 +444,5 @@ Added 2026-08-14, derived from this report's own recommendation sections
 (restated for the completed shallow-hierarchy/component architecture).
 
 - [ ] TODO-1: Make a decision about whether to extend **exact** (analytic) Bartlett beyond `InferenceContinKKOLSOneLik` — ask the user. The approx path is done package-wide; the report's Phase-2 exact targets (logit, probit, Poisson, modified-Poisson, log-binomial, identity-binomial) each need a Cordeiro-style derivation, and the sibling score/gradient correction plans (`score_correction_cordeiro_ferrari.md`, `gradient_correction_lemonte.md`) would share the cumulant machinery — decide the ordering across all three together.
-- [ ] TODO-2: If extended: follow the report's Phase 2 tier first, Phase 3 (ordinal, Cox, negative binomial, Weibull) only after, and reuse/extract a shared GLM cumulant helper with the score/gradient plans rather than deriving three times.
+- [ ] TODO-2: If extended (each newly supported class gains `"lik_ratio_bartlett_exact"` in its registry list of
+  `edi_asymp()` test values plus its private exact-factor hook; no new public methods): follow the report's Phase 2 tier first, Phase 3 (ordinal, Cox, negative binomial, Weibull) only after, and reuse/extract a shared GLM cumulant helper with the score/gradient plans rather than deriving three times.

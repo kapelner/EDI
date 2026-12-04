@@ -108,6 +108,19 @@
 #'     for a nonzero \code{delta} under interval or left censoring. A replay assumes each
 #'     earlier subject's response was known when the next subject arrived.
 #' }
+#' Choosing between them:
+#' \itemize{
+#'   \item Coverage: both give valid intervals. In a pre-specified simulation (\eqn{n = 100},
+#'     effects 3 and 10, 4,000 trials each) the exact intervals covered at 0.952 and 0.950
+#'     (pooled 0.951, 95\% CI 0.946-0.956) and the conditional ones at 0.957 and 0.968. The
+#'     conditional intervals are slightly conservative and were never below nominal in any
+#'     setting studied.
+#'   \item Cost: one randomization interval (\eqn{r = 199}) took about 11-20 s exact against
+#'     about 0.5-1.3 s conditional.
+#'   \item So \code{FALSE} buys a guarantee of exactness at about 20 times the run time.
+#'     \code{TRUE} stays the default; use \code{FALSE} when exactness at every \code{delta}
+#'     matters more than speed.
+#' }
 #'
 #' @references Kapelner, A., and Krieger, A. M. (2014). "Matching on-the-fly: Sequential
 #'   allocation with higher power and efficiency." \emph{Biometrics}, 70(2), 378-388,

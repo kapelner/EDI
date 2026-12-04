@@ -4,7 +4,8 @@
 # A null draw equal to the observed statistic in exact arithmetic can land a
 # few ulps on either side of it, depending on summation order (and so on the
 # subject order, code path, libm or FMA contraction). rand_tail_counts() counts
-# draws within EDI_TIE_REL_TOL * max(|t|, max|t0s|) of t as ties in both tails.
+# draws within EDI_TIE_REL_TOL times the larger of |t| and the lower empirical
+# 99th percentile of |t0s| as ties in both tails.
 # Before the fix the tolerance scaled with |t| alone, so at t = 0 it was 0:
 # with the Ridit fixture below, 127 of 248 exact ties sat at -5.55e-17, the
 # one-sided p was 0.4968 instead of the enumerated 0.6342, and reversing the
@@ -77,6 +78,38 @@ test_that("tail counts treat rounding-level ties at t = 0 as ties, in units-free
 	# Non-finite draws are ignored, including in the scale.
 	expect_identical(EDI:::rand_tail_counts(c(NA, Inf, -5e-17, 1), 0), c(ge = 2L, le = 1L))
 	expect_equal(EDI:::EDI_TIE_REL_TOL, sqrt(.Machine$double.eps))
+})
+
+test_that("an extreme draw does not turn unrelated statistics into ties", {
+	draws = c(-1, -0.5, -0.05, 0.05, 1, 2, 3)
+	counts = c(ge = 4L, le = 3L)
+	expect_identical(EDI:::rand_tail_counts(draws, 0), counts)
+	draws[length(draws)] = 1e7
+	for (scale in c(1e-9, 1, 1e9)) {
+		expect_identical(EDI:::rand_tail_counts(draws * scale, 0), counts)
+	}
+})
+
+test_that("enumerated OLS p-values remain accurate with near-collinear randomized assignments", {
+	n = 12L
+	allocations = combn(n, n / 2L)
+	W = matrix(0, n, ncol(allocations))
+	for (j in seq_len(ncol(W))) W[allocations[, j], j] = 1
+	set.seed(1)
+	z = rnorm(n)
+	y = z + rnorm(n)
+	x = W[, 1L] + 2e-7 * z
+	w_obs = W[, 100L]
+	des = DesignFixediBCRD$new(n = n, response_type = "continuous", verbose = FALSE)
+	des$add_all_subjects_to_experiment(data.frame(x1 = x))
+	des$overwrite_all_subject_assignments(w_obs)
+	des$add_all_subject_responses(y)
+	inf = InferenceContinOLS$new(des, verbose = FALSE)
+	ref = apply(W, 2L, function(w) unname(lm.fit(cbind(1, w, x), y)$coefficients[2L]))
+	expect_gt(max(abs(ref)) / median(abs(ref)), 1e3)
+	observed = ref[100L]
+	expected = min(1, 2 * min(sum(ref >= observed), sum(ref <= observed)) / ncol(W))
+	expect_equal(inf$compute_rand_two_sided_pval(r = ncol(W), permutations = W, show_progress = FALSE), expected)
 })
 
 test_that("enumerated randomization p-values with exact ties match the exact answer", {

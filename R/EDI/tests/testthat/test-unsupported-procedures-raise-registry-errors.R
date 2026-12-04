@@ -165,3 +165,69 @@ test_that("class-level refusals of the randomization CI, exact and asymptotic in
 	expect_error(ols$compute_exact_confidence_interval(), class = "edi_unsupported_procedure_error")
 	expect_error(ols$compute_exact_two_sided_pval_for_treatment_effect(), class = "edi_unsupported_procedure_error")
 })
+
+test_that("design-mechanism and design-restriction refusals use the classed error, assertions on or off", {
+	set.seed(7); n = 20
+	obs = ObservationalDesign$new(response_type = "continuous", n = n, verbose = FALSE)
+	obs$add_all_subjects_to_experiment(data.frame(x = rnorm(n)))
+	obs$assign_w_to_all_subjects(w_precomputed = rep(0:1, n / 2)); obs$add_all_subject_responses(rnorm(n))
+	inf = InferenceContinOLS$new(obs, verbose = FALSE)
+	expect_false(unname(inf$supports("randomization_test")))
+	for (asserts in c(TRUE, FALSE)) {
+		old = options(edi.run_asserts = asserts)
+		err = tryCatch(inf$compute_rand_two_sided_pval(r = 21, show_progress = FALSE), error = function(e) e)
+		options(old)
+		expect_s3_class(err, "edi_unsupported_procedure_error")
+		if (inherits(err, "edi_unsupported_procedure_error")) {
+			expect_identical(err$reason, "design_has_no_randomization_draw")
+			expect_match(conditionMessage(err), "no randomization mechanism to draw", fixed = TRUE)
+		}
+	}
+	# Sequential designs: the registry-generated stubs for the nonparametric bootstrap.
+	des = DesignSeqOneByOneEfron$new(n = n, response_type = "continuous", verbose = FALSE)
+	for (i in seq_len(n)) {
+		w = des$add_one_subject_to_experiment_and_assign(data.frame(x = rnorm(1)))
+		des$add_one_subject_response(i, rnorm(1) + 0.3 * w)
+	}
+	seq_inf = InferenceContinOLS$new(des, verbose = FALSE)
+	err = tryCatch(seq_inf$compute_bootstrap_confidence_interval(), error = function(e) e)
+	expect_s3_class(err, "edi_unsupported_procedure_error")
+	if (inherits(err, "edi_unsupported_procedure_error")) {
+		expect_identical(err$reason, "design_restriction")
+		expect_match(conditionMessage(err), "This method is not supported", fixed = TRUE)
+	}
+})
+
+test_that("likelihood_test_variance = \"robust\" on a class without robust tests uses the classed error", {
+	set.seed(8); n = 40
+	d = DesignFixedBernoulli$new(n = n, response_type = "count", verbose = FALSE)
+	d$add_all_subjects_to_experiment(data.frame(x1 = rnorm(n))); d$assign_w_to_all_subjects(); d$add_all_subject_responses(rpois(n, 2))
+	inf = InferenceCountPoisson$new(d, verbose = FALSE)
+	err = tryCatch(inf$set_likelihood_test_variance("robust"), error = function(e) e)
+	expect_s3_class(err, "edi_unsupported_procedure_error")
+	if (inherits(err, "edi_unsupported_procedure_error")) expect_identical(err$reason, "robust_likelihood_tests_not_supported")
+})
+
+test_that("no new hand-written 'not supported' stop() appears in the inference sources", {
+	# Static refusals go through the registry gate (edi_stop_unsupported_procedure() and friends). The allowlist
+	# is the internal fall-throughs and abstract hooks a user cannot reach: a testing_type switch default
+	# (set_testing_type() validates against the registry first), the exact-test base hooks every exact class
+	# overrides, the reusable-worker hooks, off-optimum likelihood hooks callers check before using, and the
+	# estimate-type gate's own classed conditions.
+	r_dir = test_path("..", "..", "R")
+	skip_if_not(dir.exists(r_dir), "package sources not available")
+	allow = paste(c("Unsupported testing_type", "unsupported testing_type", "Unsupported bootstrap CI type",
+		"Unsupported resampling scaling", "Reusable bootstrap workers are not implemented",
+		"Exact confidence intervals are not implemented for this exact", "Exact p-values are not implemented for this exact",
+		"does not support off-optimum", "edi_estimate_type_condition", "edi_unsupported_procedure_error",
+		"edi_raise_unsupported", "edi_stop_unsupported", "Internal error"), collapse = "|")
+	hits = character()
+	for (f in list.files(r_dir, pattern = "^inference.*\\.R$", full.names = TRUE)) {
+		lines = readLines(f, warn = FALSE)
+		i = grep("stop\\(", lines)
+		i = i[grepl("not (yet )?(supported|implemented)|does not support|unsupported", lines[i], ignore.case = TRUE)]
+		i = i[!grepl(allow, lines[i])]
+		if (length(i)) hits = c(hits, paste0(basename(f), ":", i, ": ", trimws(lines[i])))
+	}
+	expect_identical(hits, character(), info = paste(hits, collapse = "\n"))
+})

@@ -1,5 +1,12 @@
 # Audit: Inference Classes vs. Experimental Practice in the Literature
 
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> DECISION-v1.1.0-TODO-5h (d)): new classes found here plug in behind `compute_estimate()` / `compute_se()` /
+> `compute_pval()` / `compute_ci()` with registry entries, not new public methods. Row #18 (NI / equivalence) is
+> largely covered by `compute_pval(delta = margin, alternative = "greater" | "less")` on every family that supports
+> one-sided tests (DECISION-v1.1.0-TODO-299a); TOST and one-sided confidence bounds remain (the latter is not
+> decided in `unified_procedure_api.md` §4b).
+
 Generated 2026-08-26. Three-part audit: (1) every concrete exported
 inference class in `R/EDI/R/inference_*.R`, (2) every new inference class or
 response type proposed in `new_feature_plans/`, (3) a literature survey of

@@ -8,6 +8,7 @@
 // Header-only: compiles no R/EDI/src .cpp file.
 
 #include "_helper_functions_core.h"
+#include "greedy_pairwise_swap_engine.h"
 
 #include <catch_amalgamated.hpp>
 
@@ -17,6 +18,21 @@
 
 using Catch::Matchers::WithinAbs;
 using Catch::Matchers::WithinRel;
+
+TEST_CASE("A one-ulp tie in a swap round is resolved by subject index", "[optimizer][design]") {
+    const std::vector<int> treated{2, 0};
+    const std::vector<int> control{4, 3};
+    for (double perturbation : {-2.0, std::nextafter(-2.0, -3.0)}) {
+        const auto scan = [&](const auto&, const auto& visit) {
+            visit(0, 0, perturbation);
+            visit(1, 1, -2.0);
+            visit(1, 0, -1.0);
+        };
+        const auto choice = edi_search::best_improving_swap(treated, control, 0.0, scan);
+        REQUIRE(choice.first == 1);
+        REQUIRE(choice.second == 1);
+    }
+}
 
 namespace {
 

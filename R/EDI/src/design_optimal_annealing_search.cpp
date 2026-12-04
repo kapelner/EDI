@@ -31,6 +31,7 @@
 
 #include <RcppEigen.h>
 #include "RNG.h"
+#include "design_objective_tolerance.h"
 #include "user_compiled_fns.h"
 #ifdef _OPENMP
 #include <omp.h>
@@ -220,7 +221,9 @@ Rcpp::List annealing_design_search_cpp(
 			}
 			if (feasible) {
 				const double delta = f_new - f_cur;
-				if (delta < 0.0 || rng.unif_rand() < std::exp(-delta / T)) {
+				const double margin = edi_search::objective_tie_margin(f_cur);
+				const double annealing_delta = std::abs(delta) <= margin ? 0.0 : delta;
+				if (annealing_delta < 0.0 || rng.unif_rand() < std::exp(-annealing_delta / T)) {
 					// Accept: swap a <-> b and update caches (custom's wd is
 					// already flipped from the evaluation above).
 					st.treated[static_cast<std::size_t>(ti)] = b;
@@ -238,7 +241,7 @@ Rcpp::List annealing_design_search_cpp(
 						}
 					}
 					f_cur = f_new;
-					if (f_cur < chain_best_f) {
+					if (chain_best_f > edi_search::objective_tie_upper(f_cur)) {
 						chain_best_f = f_cur;
 						chain_best_w = st.w;
 					}
@@ -254,9 +257,12 @@ Rcpp::List annealing_design_search_cpp(
 		best_w[static_cast<std::size_t>(c)] = chain_best_w;
 	}
 
-	int argmin = 0;
-	for (int c = 1; c < n_chains; c++)
-		if (best_f[static_cast<std::size_t>(c)] < best_f[static_cast<std::size_t>(argmin)]) argmin = c;
+	const double minimum = *std::min_element(best_f.begin(), best_f.end());
+	const double tie_upper = edi_search::objective_tie_upper(minimum);
+	const auto chosen = std::find_if(best_f.begin(), best_f.end(), [&](double value) {
+		return value <= tie_upper;
+	});
+	const auto argmin = chosen == best_f.end() ? 0U : static_cast<std::size_t>(chosen - best_f.begin());
 
 	if (kind == ObjKind::ratio && !std::isfinite(best_f[static_cast<std::size_t>(argmin)])) {
 		Rcpp::stop("Ratio annealing found no feasible allocation.");

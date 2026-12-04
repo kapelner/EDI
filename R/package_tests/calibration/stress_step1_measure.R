@@ -9,6 +9,7 @@
 #
 # Usage: Rscript R/package_tests/calibration/stress_step1_measure.R --out-dir DIR [--reps 5] [--cores 3]
 #          [--ns 10,30] [--scenarios all|a,b] [--response-types all|a,b] [--designs default|a,b] [--max-units 0]
+#          [--exclude-classes A,B]
 # Uses the INSTALLED EDI. Summarize with stress_step1_summarize.R.
 
 suppressPackageStartupMessages({ library(EDI); library(parallel) })
@@ -25,6 +26,8 @@ ns <- as.integer(split_csv(arg_value("--ns", "10,30")))
 scen_arg <- arg_value("--scenarios", "all")
 rt_arg <- arg_value("--response-types", "all")
 max_units <- as.integer(arg_value("--max-units", "0"))
+# --exclude-classes A,B: drop these inference classes from every unit (e.g. a class too slow for the pilot budget).
+exclude_classes <- { x <- arg_value("--exclude-classes", ""); if (nzchar(x)) split_csv(x) else character(0) }
 
 # Representative designs: iid (Bernoulli, iBCRD), strata of 1-5 subjects at n 10-30 (Blocking on x4 x x5), matched
 # pairs (BinaryMatch: 5 / 15 pairs), sequential biased coin (Efron), sequential matching (KK14). prob_T = 0.1 on the two
@@ -52,7 +55,8 @@ for (sc in scenarios) for (rt in CAL_STRESS_SCENARIOS[[sc]]$rts) {
 if (max_units > 0L) units <- head(units, max_units)
 unit_id <- function(u) gsub("[^A-Za-z0-9_.=-]", "_", sprintf("%s__%s__%s__n%d", u$scenario, u$response_type, u$design, u$n))
 dir.create(file.path(out_dir, "rows"), recursive = TRUE, showWarnings = FALSE)
-cat(sprintf("[stress step1] %d units, %d reps each, %d cores, out %s\n", length(units), reps, cores, out_dir))
+cat(sprintf("[stress step1] %d units, %d reps each, %d cores, out %s%s\n", length(units), reps, cores, out_dir,
+	if (length(exclude_classes)) paste0(", excluding ", paste(exclude_classes, collapse = "/")) else ""))
 
 done_reps <- function(path) {
 	if (!file.exists(path)) return(0L)
@@ -65,7 +69,7 @@ run_unit <- function(u) {
 	if (done_reps(path) >= reps) return(list(id = unit_id(u), status = "skipped"))
 	t0 <- proc.time()[["elapsed"]]
 	res <- tryCatch({
-		classes <- suppressWarnings(suppressMessages(cal_study_classes(u$response_type, u$design, u$n)))
+		classes <- setdiff(suppressWarnings(suppressMessages(cal_study_classes(u$response_type, u$design, u$n))), exclude_classes)
 		rows <- lapply(seq_len(reps), function(r) tryCatch(
 			suppressWarnings(suppressMessages(cal_stress_run_rep(u$scenario, u$response_type, u$design, u$n, r, classes))),
 			error = function(e) data.frame(inference_class = NA_character_, method = NA_character_, formula = NA_character_,

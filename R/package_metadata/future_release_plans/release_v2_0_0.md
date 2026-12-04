@@ -244,6 +244,13 @@ including the native design protocol, "is not a priority whatsoever").
 `migrate_EDI_into_shared_cpp_backend.md` and `more_language_bindings.md` now
 live in `release_v4_0_0.md`. Nothing else in this release depends on them.
 
+### Higher-order likelihood inference: the modified signed root r*
+
+- v2.0.0-TODO-11 (added 2026-12-04, owner): Barndorff-Nielsen's r* for the treatment
+  coefficient, the proper one-sided (and higher-order two-sided) likelihood test that
+  v1.1.0-TODO-299's one-sided p-values refuse for the Bartlett variants
+  (DECISION-v1.1.0-TODO-299a). New statistical machinery, not a reorganization.
+
 ### Deferred breaking changes
 
 - `design_fixed_greedy_pair_switch_merge.md` — **deletion** of the public
@@ -443,3 +450,36 @@ release and a migration note.
   - Every C++ addition to the `EDI_CORE_ONLY` core in this release lands with its `cpp_tests/` target in the same
     change.
   - Each target builds from a minimal source subset (the CLAUDE.md whitelist).
+
+- [ ] TODO-11 (added 2026-12-04, owner; from DECISION-v1.1.0-TODO-299a): **Barndorff-Nielsen's modified signed
+  likelihood root r* for the treatment effect: one-sided p-values, two-sided p-values and CIs with higher-order
+  accuracy.**
+  - Why: v1.1.0-TODO-299 (`../new_feature_plans/v1_1_0/unified_procedure_api.md` §4b) offers one-sided p-values from
+    the signed root r = sign(β̂ − δ) √LR, whose one-sided error is O(n^-1/2), and refuses them for the
+    Bartlett-corrected LR variants: a Bartlett factor fixes the χ² mean of LR (two-sided error O(n^-2)) but not the
+    O(n^-1/2) mean bias of the signed root, so a signed Bartlett root is no better one-sided than r. The one-sided
+    analogue is r* = r + (1/r) log(u / r), standard normal to relative error O(n^-3/2) in the moderate-deviation range
+    (Barndorff-Nielsen 1986, 1991).
+  - Scope:
+    - The nuisance-parameter (covariates, intercept, dispersion) version for a scalar interest parameter β_T, with u
+      from Skovgaard's (1996) approximation, which needs only the observed and expected information and score
+      covariances at the full and constrained fits, so it fits EDI's existing likelihood-test machinery (the
+      constrained null fits of the LR CI search); Fraser–Reid tangent-exponential u where Skovgaard's is unavailable
+      (continuous responses only).
+    - First wave: the GLM-family likelihood classes that already have LR and score tests (OLS, logistic, Poisson,
+      negative binomial, beta, Weibull), then Cox (partial likelihood: whether r* applies is to be checked; refuse
+      until shown).
+    - Discrete responses: r* is approximate there (lattice effects); document, and compare with the exact tests where
+      they exist.
+    - Delivered as a spec value, `edi_asymp(test = "r_star")`, through the v1.1.0-TODO-299 verbs: one-sided and
+      two-sided p-values and CIs by inversion, registered per class in the §4c class-support table; the r* `"auto"`
+      default is a later owner question.
+    - Refused where the likelihood is not the model for the data dependence (KK matched designs, clustered designs
+      with independence likelihoods), under the same guards the LR test uses.
+  - Numerics in C++ (owner rule, 2026-12-02); R only validates and dispatches.
+  - Tests and oracles: `likelihoodAsy::rstar()` / `rstar.ci()` (Pierce & Bellio) and the `hoa` bundle (`cond`,
+    `marg`) as test-only references; textbook examples from Brazzale, Davison & Reid (2007); a calibration-study check
+    of one-sided size at small n against r and the Wald test.
+  - Rd, REFERENCES.md (Barndorff-Nielsen 1986, 1991; Skovgaard 1996; Fraser, Reid & Wu 1999; Brazzale, Davison & Reid
+    2007), NEWS.
+  - Needs: a plan file (`../new_feature_plans/v2_0_0/`) before building; v1.1.0-TODO-299 (the spec API) first.

@@ -1505,11 +1505,13 @@ Inference = R6::R6Class("Inference",
 				}
 				cl
 			},
+			# Design-mechanism refusals (owner ruling 2026-12-03): the registry already drops these
+			# capabilities for the design (get_design_mechanism_excluded_inference_capabilities()), so they
+			# raise the classed unsupported-procedure error and run whether or not assertions are on.
 			assert_design_supports_resampling = function(method_family){
 				if (isTRUE(private$supports_design_resampling)) return(invisible(NULL))
-				if (should_run_asserts()) {
-					stop(method_family, " is not available for plain DesignFixed objects. Use asymptotic inference or a concrete design subclass.")
-				}
+				edi_raise_unsupported_procedure_message(self, edi_design_refusal_procedure(method_family),
+					"design_has_no_resampling", paste0(method_family, " is not available for plain DesignFixed objects. Use asymptotic inference or a concrete design subclass."))
 			},
 			# Narrower than assert_design_supports_resampling above: for methods that
 			# actually invoke the design's own randomization mechanism (see
@@ -1517,15 +1519,13 @@ Inference = R6::R6Class("Inference",
 			# documentation, fix_design_hierarchy.md "Observational Design Migration").
 			assert_design_supports_randomization_draw = function(method_family){
 				if (isTRUE(private$supports_design_randomization_draw)) return(invisible(NULL))
-				if (should_run_asserts()) {
-					stop(method_family, " is not available for this design (no randomization mechanism to draw a fresh assignment from). Use asymptotic inference, plain nonparametric/Bayesian bootstrap, or a concrete design subclass with a randomization mechanism.")
-				}
+				edi_raise_unsupported_procedure_message(self, edi_design_refusal_procedure(method_family),
+					"design_has_no_randomization_draw", paste0(method_family, " is not available for this design (no randomization mechanism to draw a fresh assignment from). Use asymptotic inference, plain nonparametric/Bayesian bootstrap, or a concrete design subclass with a randomization mechanism."))
 			},
 			assert_design_supports_resampling_replay = function(method_family){
 				if (isTRUE(private$supports_design_resampling_replay)) return(invisible(NULL))
-				if (should_run_asserts()) {
-					stop(method_family, " is not available for this design (no randomization mechanism to replay against resampled data). Use asymptotic inference, plain nonparametric/Bayesian bootstrap, or a concrete design subclass with a randomization mechanism.")
-				}
+				edi_raise_unsupported_procedure_message(self, edi_design_refusal_procedure(method_family),
+					"design_has_no_resampling_replay", paste0(method_family, " is not available for this design (no randomization mechanism to replay against resampled data). Use asymptotic inference, plain nonparametric/Bayesian bootstrap, or a concrete design subclass with a randomization mechanism."))
 			},
 		create_design_matrix = function(){
 			dm = private$cached_design_matrix

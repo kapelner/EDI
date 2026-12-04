@@ -1,5 +1,12 @@
 # `ModelSelection`: Comparative Fit over the Model × Formula Grid, with an Honest Exit
 
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> DECISION-v1.1.0-TODO-5h (d)): the selection-inclusive test is `compute_pval(procedure = edi_randomization())`
+> (and later `compute_ci()`) on the `InferenceRandCustom` pipeline object, and the BRT variant is
+> `edi_rand_bootstrap()`; `compute_rand_*` names below describe today's methods, which become defunct stubs. The
+> typed refusal of naive inference on a selection-tainted winner is a refusal of model-based specs (`edi_wald()`,
+> `edi_asymp()`) by the verbs, recorded through the registry like other unsupported procedures.
+
 > **Depends on:** `InferenceSuite`'s shipped plumbing (registry discovery,
 > per-class failure isolation, `num_cores`, `formulas`, screen/HTML
 > reporting) — reused, not duplicated. Consumes
@@ -300,8 +307,9 @@ resample-then-redraw) and re-run steps 1–5 per replicate, via
 `InferenceRandCustom`: construct it over the design with
 `custom_randomization_statistic_function` set to the whole
 choose-then-fit pipeline (steps 1–5 above, returning the winner's
-treatment estimate), then call `compute_rand_two_sided_pval()`/
-`compute_rand_confidence_interval()` on that object. Valid post-selection
+treatment estimate), then call `compute_pval(procedure = edi_randomization())` /
+`compute_ci(procedure = edi_randomization())` on that object (today
+`compute_rand_two_sided_pval()` / `compute_rand_confidence_interval()`). Valid post-selection
 p-values with no power sacrificed to a split and no conditioning
 formula — selection costs compute, not validity.
 
@@ -696,7 +704,9 @@ other (see the header's open question and TODO-9).
   full re-run of steps 1–5 dispatched over `set_num_cores()`'s
   persistent pool (fork on Unix, `mirai` on Windows — `globals.R:533`)
   across both replicates and cells, the provenance-driven dispatch and
-  the typed refusal of naive inference on a selection-tainted winner,
+  the typed refusal of naive inference on a selection-tainted winner (the
+  verbs refuse `edi_wald()` / `edi_asymp()` on it; `procedure = "auto"`
+  resolves to `edi_randomization()` there),
   warm-start and shared-design-matrix wiring so each replicate is cheap,
   and the level simulation study (naive inflation → exact size → power
   vs. a pre-specified model). **CI inversion for the selection-inclusive

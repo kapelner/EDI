@@ -42,7 +42,15 @@
     non-exact class, asymptotic inference on an exact class, the Bayesian
     bootstrap where it is off, the smoothed randomization bootstrap and the
     incidence randomization test, which now raise the same classed error
-    (their messages changed; match on the class, not the text).
+    (their messages changed; match on the class, not the text);
+  - randomization, bootstrap and subsampling calls on a design that cannot
+    support them (no randomization mechanism to draw or replay, plain
+    `DesignFixed`, or a sequential design's bootstrap restriction),
+    `likelihood_test_variance = "robust"` on a class without robust tests, and
+    `transform_responses` with incidence randomization inference. Their
+    messages are unchanged. The design checks used to run only with
+    assertions on; with them off the call failed later with an unrelated
+    design error.
 
   Failures that depend on the data (separation, an empty arm, too few usable
   resamples) still warn and return `NA`, so simulations keep running. Use
@@ -188,6 +196,33 @@
   dropped as perfect predictors; run the tuner again (v1.0.6-TODO-153).
 
 ## Changes that alter results
+
+* Cluster-robust Cox standard errors now accumulate Breslow risk sets in
+  reverse time. A subject with a dominant early hazard can no longer erase
+  the later risk sums through rounding when that subject leaves the risk set
+  (v1.0.7-TODO-24).
+
+* Randomization tests use the lower empirical 99th percentile of absolute
+  null draws and the absolute observed statistic to set the numerical tie
+  scale. An extreme refit still contributes to its tail, without widening
+  the tie window for the other draws. Samples with at most two finite draws
+  retain the previous scale (v1.0.7-TODO-25).
+
+* Greedy, A- and D-optimal, annealing, and rerandomization searches use a
+  consistent numerical tie tolerance. Near-tied swaps and candidates use
+  stable index order, and a rerandomization candidate within tolerance of
+  the configured cutoff is accepted. Seeded allocations can change where the
+  search encounters near ties (v1.0.7-TODO-26).
+
+* Matched and reservoir means and variances use a fixed summation order.
+  Bai adjusted-t results are independent of the input vector's memory
+  alignment and can change in their last few bits (v1.0.7-TODO-27).
+
+* Quantile IVWC randomization intervals form the reservoir's null-adjusted
+  responses once from the observed assignment and reuse them for each
+  permutation. This fixes intervals that could remain unbounded on one side
+  when the old test shifted each permuted assignment separately
+  (v1.0.7-TODO-33).
 
 * Corrected the negative-binomial dispersion update shared by KK21 and
   KK21stepwise. Count weights and seeded assignments can change when

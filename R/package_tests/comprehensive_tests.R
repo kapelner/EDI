@@ -2243,12 +2243,9 @@ run_inference_checks_impl = function(seq_des_inf, response_type, design_type, da
 	skip_ci_rand   = (!force_run_slow_paths && is_any_inference_class(ADDITIONAL_TEST_SLOW_PATHS$rand_ci)) ||
 		(!force_run_slow_paths && response_type == "count" && !is_any_inference_class_for_formula(ADDITIONAL_TEST_SLOW_PATHS$rand_ci_count_allowed)) ||
 		(response_type != "continuous" && inherits(seq_des_inf, "InferenceAllSimpleAverageDiff"))
-	supports_jackknife = inherits(seq_des_inf, "InferenceJackknife") ||
-		(
-			"compute_jackknife_wald_two_sided_pval" %in% names(seq_des_inf) &&
-			"compute_jackknife_wald_confidence_interval" %in% names(seq_des_inf)
-		)
-	supports_jackknife = supports_jackknife && (force_run_slow_paths || !is_any_inference_class_for_formula(ADDITIONAL_TEST_SLOW_PATHS$jackknife_exclude))
+	# Unsupported jackknife methods can still be present as refusal stubs.
+	supports_jackknife = supports_inference_capability(seq_des_inf, "jackknife") &&
+		(force_run_slow_paths || !is_any_inference_class_for_formula(ADDITIONAL_TEST_SLOW_PATHS$jackknife_exclude))
 	
 	snap_small_numeric_to_zero = function(x, tol = sqrt(.Machine$double.eps)){
 		if (is.null(x)) return(x)
@@ -3328,17 +3325,8 @@ call_direct_asymp = function(method_name, testing_type, ...){
 		# 2026-09-10 after a direct smoke test (InferenceAllSimpleAverageDiff/
 		# MeanDiffPooledVar on synthetic count data, 5 seeds x 3 effect sizes,
 		# 0/30 errors, jackknife estimate exactly matched compute_estimate() as
-		# expected for a linear statistic) found no structural reason these
-		# two classes' count-response jackknife estimate would fail. The
-		# blanket rule was over-broad: the count classes that genuinely are
-		# unstable under delete-one refits (hurdle/negbin/zero-augmented
-		# Poisson -- inference_count_hurdle.R, inference_count_negbin.R,
-		# inference_count_zero_augmented_poisson_abstract.R) already
-		# self-protect by overriding compute_jackknife_estimate() to return
-		# NA via cache_nonestimable_estimate() rather than erroring, and
-		# safe_call() below already catches any genuine error/timeout on its
-		# own -- there was nothing this response-type-wide pre-filter
-		# protected that wasn't already handled per-class.
+		# expected for a linear statistic) verified support for those two
+		# classes. The capability gate handles class-specific restrictions.
 		safe_call("compute_jackknife_estimate", seq_des_inf$compute_jackknife_estimate())
 		safe_call("compute_jackknife_wald_two_sided_pval", seq_des_inf$compute_jackknife_wald_two_sided_pval())
 	}
@@ -3477,22 +3465,21 @@ call_direct_asymp = function(method_name, testing_type, ...){
 					custom_inf$compute_rand_two_sided_pval(r = r, delta = 0.5, show_progress = FALSE))
 			}
 		}
-		# response_type set matches the plain/BRT rand-CI set (continuous,
-		# proportion, count, survival) as of 2026-09-13 -- count was previously
-		# excluded here with no matching restriction, unlike ordinal/incidence
-		# which both hit real package-level stop()s (see this file's earlier
-		# response_type %in% c(...) gates and their own comments). Live-verified
-		# before widening: InferenceRandCustom$compute_rand_confidence_interval()
-		# on a count-response design returns a real CI (with the routine
-		# "conservative bound" warning every response type can get, not an
-		# error) -- there was never a structural reason to exclude count here.
-		if (supports_randomization_ci && !skip_slow && !skip_ci_rand && test_compute_confidence_interval_rand && response_type %in% c("continuous", "proportion", "count", "survival")){
+		# The custom interval inverts the mean difference on the design's response
+		# scale. InferenceRandCustom supports this interval for continuous and
+		# survival outcomes. The Cox leaf's log-hazard-ratio refusal applies only
+		# to its own interval. Keep the other leaf-level exclusions in place.
+		cox_custom_ci = response_type == "survival" &&
+			EDI:::inference_is_log_hazard_ratio_class(inference_class_label)
+		if ((supports_randomization_ci || cox_custom_ci) && !skip_slow && !skip_ci_rand && test_compute_confidence_interval_rand && response_type %in% c("continuous", "survival")){
 			custom_inf_ci = InferenceRandCustom$new(
 				seq_des_inf$get_design_object(),
 				custom_randomization_statistic_cpp = mean_diff_stat_cpp,
 				verbose = FALSE
 			)
-			safe_call("compute_rand_confidence_interval(custom)", custom_inf_ci$compute_rand_confidence_interval(r = r, pval_epsilon = pval_epsilon, show_progress = FALSE))
+			if (supports_inference_capability(custom_inf_ci, "randomization_ci")) {
+				safe_call("compute_rand_confidence_interval(custom)", custom_inf_ci$compute_rand_confidence_interval(r = r, pval_epsilon = pval_epsilon, show_progress = FALSE))
+			}
 		}
 	}
 }

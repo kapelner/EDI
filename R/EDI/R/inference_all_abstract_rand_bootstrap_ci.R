@@ -133,8 +133,8 @@ InferenceRandBootstrapCI = R6::R6Class("InferenceRandBootstrapCI",
 			# v1.0.6-TODO-130: a marginal estimand is not on the shift scale either.
 			inference_stop_rand_ci_non_conditional_estimand(self, "Randomization-bootstrap confidence intervals")
 			if (identical(tolower(type), "smoothed")) assert_rand_bootstrap_smoothing_supported(self, private$des_obj_priv_int$response_type)
+			private$assert_design_supports_resampling_replay("Bootstrap randomization inference")
 			if (should_run_asserts()) {
-				private$assert_design_supports_resampling_replay("Bootstrap randomization inference")
 				assert_open_unit_interval(alpha)
 				assertCount(B, positive = TRUE)
 				assertNumeric(pval_epsilon, len = 1, lower = .Machine$double.xmin, upper = 1, any.missing = FALSE)

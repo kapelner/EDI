@@ -1,5 +1,11 @@
 # TODO: Cordeiro & Ferrari Modified Score Test
 
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> DECISION-v1.1.0-TODO-5h (d)): the modified score test is new `test` values of `edi_asymp()` (registry entries +
+> private implementations), reached through `compute_pval()` / `compute_ci()`; no new public methods, no
+> `set_testing_type()`. The method names in "Proposed API surface" below are superseded by that section's
+> 2026-12-04 replacement.
+
 > **Depends on:** `fix_inference_hierarchy.md` components (`LikelihoodTests`, `ParametricLikelihoodBootstrap` — already available); Bartlett precedent (shipped). Builds the shared `apply_bartlett_type_polynomial_correction()` helper that `gradient_correction_lemonte.md` reuses — implement before (or with) it. (Global ordering: see `_master.md`.)
 
 ## Scope
@@ -52,6 +58,20 @@ have nothing to do with formula-transcription risk.
 
 ## Proposed API surface (mirrors Bartlett exactly)
 
+**Superseded 2026-12-04 by the unified procedure API** (`unified_procedure_api.md` §4): the user-facing surface is
+
+- `edi_asymp(test = "score_modified_approx" | "score_modified_exact" | "score_modified", B = "auto")`, where
+  `"score_modified"` is the best-available value (exact wins over approx, refused if neither), resolved by
+  `edi_resolve_spec()` and written into the result's spec. `B` is a new `edi_asymp()` argument used only by the
+  Monte-Carlo variants (and by `lik_ratio_bartlett_approx`); it is recorded in the resolved spec, and a `B` given for
+  an exact-path resolution warns as today. Adding `B` to `edi_asymp()` is a change to `unified_procedure_api.md` §4's
+  table; flag it there when this plan is built.
+- One-sided: refused (`one_sided_not_supported`), like the Bartlett variants (DECISION-v1.1.0-TODO-299a): the
+  correction targets the χ² null distribution of S, not a signed statistic.
+- Registry: each class lists the supported `edi_asymp()` test values; the capabilities below gate them.
+
+The original list, kept for the record (these methods are **not** to be added):
+
 - Testing types: `"score_modified_approx"`, `"score_modified_exact"` (aliases:
   `score_modified`, `modified_score`, etc. — finalize during Phase 1)
 - Public methods, provided through the `LikelihoodTests` component and listed
@@ -87,8 +107,9 @@ have nothing to do with formula-transcription risk.
 - [ ] Decide hook return shape: `(a, b, c)` triple vs. corrected statistic directly
 
 ### Phase 1: Shared plumbing (`LikelihoodTests` component)
-- [ ] Add the two new testing types to `normalize_testing_type`, `set_testing_type` docs,
-      `compute_asymp_two_sided_pval`/`compute_asymp_confidence_interval` switches,
+- [ ] Add the new test values to `edi_asymp()`'s validation, the registry's per-class supported `edi_asymp()` test
+      values and `edi_resolve_spec()` (the `"score_modified"` best-available rule), and to the private
+      likelihood-test dispatch the verbs call (today's `compute_asymp_*` switches, which become defunct stubs).
       `get_supported_testing_types_with_bartlett()` → generalize/rename to also cover
       score-modified (or add a parallel `get_supported_testing_types_with_corrections()`
       wrapper folding in *both* Bartlett and score-modified appending logic, since the
@@ -111,9 +132,9 @@ have nothing to do with formula-transcription risk.
       same as Bartlett — no new root-finding logic needed, it's fully generic already
 - [ ] Base-class default hooks return `FALSE`/`NULL` (unimplemented), matching Bartlett's
       pattern exactly
-- [ ] Smart wrapper (`compute_score_modified_two_sided_pval`/`_confidence_interval`):
-      copy the exact-wins-over-approx-errors-if-neither logic and `B`-ignored warning
-      from the Bartlett smart wrapper
+- [ ] Best-available resolution (`edi_asymp(test = "score_modified")`, in `edi_resolve_spec()`, not a public
+      wrapper method): copy the exact-wins-over-approx-errors-if-neither logic and `B`-ignored warning
+      from the Bartlett smart wrapper; the resolved spec names the variant that ran
 
 ### Phase 2: Approx (Monte-Carlo) path — cheaper than Bartlett's approx
 - [ ] Implement `get_score_modified_correction_approx()` in the
@@ -185,8 +206,8 @@ have nothing to do with formula-transcription risk.
       pattern as `skip_if_not_installed("survival")` elsewhere in this test suite)
 - [ ] `test-score-modified-approx-smoke-families.R` — cross-family smoke suite (mirrors
       `test-bartlett-lr-approx-smoke-families.R`)
-- [ ] Add `compute_score_modified_two_sided_pval`/`compute_score_modified_confidence_interval`
-      to `comprehensive_tests.R` (new `should_run_test_family("score_modified")`, add to
+- [ ] Add `edi_asymp(test = "score_modified")` specs (p-value and CI)
+      to `comprehensive_tests.R` (spec lists per `unified_procedure_api.md` TODO-9) (new `should_run_test_family("score_modified")`, add to
       `ALL_TEST_FAMILY_FILTERS`, mirror the `supports_bartlett`/`supports_bartlett_ci`
       variable pattern)
 - [ ] Update `package_tests/path_audits_source.R` with a new `score-mod-approx` /

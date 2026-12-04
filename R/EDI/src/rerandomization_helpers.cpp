@@ -10,6 +10,7 @@
 
 #include <RcppEigen.h>
 #include "RNG.h"
+#include "design_objective_tolerance.h"
 #ifdef _OPENMP
 #include <omp.h>
 #endif
@@ -229,6 +230,12 @@ Rcpp::IntegerMatrix rerandomization_search_cpp(
     // A candidate is determined by its draw index, not by the worker which
     // happens to evaluate it.  This is what makes accepted allocations and
     // their order invariant to OpenMP scheduling and thread count.
+    // Convert the tolerance from the public objective units to this kernel's
+    // units. The balanced code divides the public objective by 2 or 4.
+    const double cutoff_scale = objective == "mahal_dist" ? 4.0 : 2.0;
+    const double cutoff_upper = std::isfinite(cutoff)
+        ? cutoff + edi_search::objective_relative_tolerance * std::max(1.0 / cutoff_scale, std::abs(cutoff))
+        : cutoff;
     const auto candidate_is_accepted = [&](int draw, std::vector<int>& w,
                                            std::vector<int>& order, VectorXd& dbl_w,
                                            VectorXd& d) {
@@ -241,7 +248,7 @@ Rcpp::IntegerMatrix rerandomization_search_cpp(
         for (int i = 0; i < n; i++) dbl_w[i] = 2.0 * static_cast<double>(w[static_cast<std::size_t>(i)]) - 1.0;
         d.noalias() = M * dbl_w;
         const double f = abs_mode ? d.lpNorm<1>() : d.squaredNorm();
-        return f <= cutoff;
+        return f <= cutoff_upper;
     };
 
     // ── Shared result storage ────────────────────────────────────────────────

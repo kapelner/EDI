@@ -609,6 +609,20 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     runner skips is a harness gap, not an accepted change.
   - Done when: every `todo24_v106_*` allowlist row cites its real cause (or is removed because the rows came back), and the
     defaults CSV is regenerated without those rows.
+  - Audit 2026-12-03: the six canonical files still omit the 29 pairs above. Nine other pairs covered by the old broad
+    regexes have observations, including 900 ordinary KKGEE randomization p-values. Replaced those broad exceptions with
+    exact method sets and recorded the originating changes. The five plain randomization-CI refusals are deliberate scale
+    checks (`c289adfa9` for Cox and v1.1.0 TODO-25 for KK quantile). The 20 Bartlett and ordinal resampling omissions are
+    timing-gated coverage gaps (`553ad5f4`, `9a91ce91`, `6a9aa13b`, `f594f18a`, `e748f16f`). The four custom Cox omissions
+    shared the plain-CI capability gate (`71d12184`). The runner now allows the standalone mean-difference interval on those
+    Cox design objects and checks the custom object's own capability. On a 30-subject survival fixture the updated branch
+    emitted both custom results, including finite CI bounds of 0.00746 and 1.27300, using a pre-existing package and an R
+    callable for the custom statistic.
+  - Regenerated the defaults with the production classifier from all six canonical files (4,421,422 attempts, 3,439
+    class/procedure pairs, counting rule `2026-10-23`). The 29 stale rates are gone. Leave this item open for canonical
+    coverage of the 24 runnable pairs. The timing-gated cases need filtered `bartlett`, `bootstrap`, and `rand` reruns with
+    `COMPREHENSIVE_FORCE_SLOW_PATHS=1`. The Cox cases need `rand_custom` reruns of the corrected harness, whose standard
+    custom-statistic setup compiles C++ source. Rerun and merge by case and provenance before retiring the coverage exceptions.
 
 <a id="todo-20"></a>
 <!-- pre-split-id: 1.0.6/25; 2026-11-25 -->
@@ -629,6 +643,38 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     findings into those TODOs rather than re-investigating them here.
   - Done when: each class above has a cause (real miscalibration with its own TODO, or an accepted limitation in NEWS /
     roxygen), and the baseline rows are re-justified or removed.
+  - Audit 2026-12-03: comparing `5e250fbd` with its parent by key recovers exactly 90 additions and 31 removals. All 90
+    still reproduce on the six canonical files. Removing the newly exposed class/response groups and recomputing
+    Benjamini–Hochberg on the remaining candidates leaves all 12 untouched-file findings flagged (adjusted p-values
+    0.000082–0.02281). The additional tests alone do not explain those findings.
+    - Proportion G-computation: all 7,200 nonparametric and 9,000 Bayesian studentized null intervals were invalid,
+      as were the corresponding p-values. The rows predate the SE fix (v1.0.6 TODO-88). Its focused regression passes
+      90 assertions and the four stale results are now covered by explicit expiry rules. Subsampling and m-out-of-n
+      had 7,150 failed attempts apiece but both returned finite intervals on current `~1` and `~.` fixtures. BCa and
+      jackknife mixtures of valid and invalid bounds and the remaining finite coverage deviations need a matched-case
+      rerun. The variance fallback question is already tracked in [TODO-155](#todo-155).
+    - AllSimple proportion: AverageDiff's worst coverage is concentrated in 136–140 invalid calls out of 690
+      attempts per bootstrap variant. Its two Wald aliases and MeanDiffPooledVar's two Wald aliases cover 97.5% with
+      no invalid intervals. Wilcox's jackknife had 998/998 invalid intervals because it is unsupported for the
+      Hodges–Lehmann estimate. The runner now consults the jackknife capability and a stale-row rule covers those
+      placeholders. Its two Wald aliases cover 97.1% and the historical randomization intervals cover 98.1–98.4%;
+      both plain and custom randomization intervals are now refused for this response by the respective registries.
+    - Ordinal KK: KKGEE's custom p-value rejects 66/1,350 at .05, but 43 p-values equal one at `r = 151`, including
+      41/450 under FixedBinaryMatch. The continuous-uniform diagnostic is picking up upper-end mass. Its Wald and
+      asymptotic aliases share a 58/816 rejection count. KKGLMM's Bayesian percentile and Wald CIs cover 77.6% and
+      84.8% over 362 attempts, with 33 invalid attempts per method. On diamonds/KK21stepwise, the 2026-11-12 records
+      contain 435 `numeric_instability` rows spanning 23 methods, including 16 point estimates and 123 jackknife
+      calls. The old overlapping rows required to isolate the original 169 transitions are absent from the current
+      snapshots. Refit this slice alongside the scaling investigation in [TODO-53](#todo-53).
+    - Untouched groups: the two CountKKGLMM p-values both reject 8/38, and CountKKHurdlePoissonOneLik rejects 6/38.
+      The incidence KK CondLogit, KK G-computation and KK GEE findings are upper-tail deviations with observed size
+      0–0.04 in 50 attempts each. The ordinal continuation-ratio finding is similarly driven by the upper tail
+      with 30/512 rejections. Repeat these small slices using the original design and p-value support before treating
+      the continuous-uniform departures as size defects. The continuous robust BRT CIs cover 41/51. Routed those
+      and the conditional-logit BRT p-value to v1.1.0 TODO-172 and TODO-177 respectively, alongside the distinct
+      Wald and gradient evidence already tracked there.
+  - Kept the baseline findings pending case-matched regenerated results. The audit counts unavailable or invalid
+    intervals as misses, so use attempt and invalid counts alongside conditional coverage when rerunning a cell.
 
 <a id="todo-21"></a>
 <!-- pre-split-id: 1.0.6/27; 2026-11-25 -->
@@ -823,11 +869,20 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     repro a regression test against `survival::coxph`.
   - Done when: the repro's cluster-robust SE matches `survival::coxph` to 1e-6 with a regression test, or the
     investigation shows no error; NEWS notes any change to cluster-robust Cox SEs.
+  - Confirmed 2026-12-03: on the 80-subject clustered fixture plus an early event with covariate 40, the installed
+    kernel misses the `coxph` SE tolerance by reaching a maximum absolute SE gap of 1.73e-6. At covariate 80 its
+    cluster covariance is infinite with essentially unchanged fitted coefficients. At that imbalance `coxph`'s
+    robust residuals also lose precision; the almost-certain early event contributes effectively zero information, so
+    the outlier-free fit is the reference. The source now accumulates backward with a moving risk-set maximum and
+    expresses the cumulative hazard in that same scale. An R translation matches independently computed event-wise
+    scores to 3.6e-15 and reference covariance to 3.6e-7 across covariate values 0, 40, 80 and 150. Extended the
+    existing clustered-Cox test with the fitted-kernel cases and added NEWS. Leave open until the new native code
+    passes the regression on an authorized build.
 
 <a id="todo-25"></a>
 <!-- pre-split-id: 1.0.6/32; 2026-11-25 -->
 
-- [ ] TODO-25 (added 2026-11-16, agent, owner request; found by the algorithm-audit re-review of drift issue #8, row E,
+- [x] TODO-25 (added 2026-11-16, agent, owner request; found by the algorithm-audit re-review of drift issue #8, row E,
   unverified): **Randomization tie tolerance scales with the largest replicate, so one blown-up refit can inflate
   p-values.**
   - Where: `R/inference_all_abstract_rand.R` `rand_tie_tolerance` (~L34): `tol = EDI_TIE_REL_TOL * max(|t|,
@@ -846,6 +901,14 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     InferenceOrdinalRidit n = 12 enumeration case need. Re-run those tests.
   - Done when: an outlier-replicate regression test shows p unchanged by a single 1e7 draw, and the TODO-112 and ridit
     tie tests still pass; or the investigation shows no class produces such draws and this is closed with the evidence.
+  - Fixed and verified 2026-12-03: an enumerated 12-subject OLS fixture with one covariate nearly collinear with
+    two reassigned treatment columns produces finite draws more than 6.2 million times the median absolute draw.
+    The old tie window gave p = 0.9394. The lower empirical 99th percentile gives p = 0.9113, matching independent
+    QR fits on all 924 assignments. Historical result CSVs contain scalar p-values rather than the draws, so they
+    cannot measure the frequency of this defect. A single 1e7 draw already in the upper tail leaves both counts
+    unchanged across three response scales. The original max is retained with at most two finite draws to
+    preserve roundoff ties in short prefixes. Five focused files passed 134 assertions, including exact Ridit
+    enumeration, affine reuse, sequential Monte Carlo, and ordinal CLMM score tests. NEWS added.
 
 <a id="todo-26"></a>
 <!-- pre-split-id: 1.0.6/33; 2026-11-25 -->
@@ -878,6 +941,18 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     - the plan's two constructed fixtures: two exactly tied swaps, and a rerandomization criterion 1 ulp from its
       threshold;
     - the same-binary and cross-platform digests, after the fixture is regenerated once.
+  - Source and regressions prepared 2026-12-03. The shared swap search finds the exact minimum first, includes its
+    tolerance window in pruning and chooses the lowest subject-index pair inside that window. The pair-constrained
+    search uses its pair index. Improvements below the tolerance are treated as flat. Annealing proposals near zero
+    use the same neutral step and RNG consumption on either side of zero; ties among chains use the first chain.
+    Rerandomization applies the tolerance in public objective units on both cutoff samplers and uses the first best-of-k
+    draw within tolerance. NEWS and affected help pages cover the draw change.
+  - On the installed pre-change binary, reordering the discrete covariates changed 45/64 Greedy, 29/64 GreedyDOptimal
+    and 49/64 pair-switching draws, with identical pair IDs. The absolute-difference rerandomization kernel rejects a
+    threshold one ulp below the objective. An independent exhaustive R reference with the new swap rule gave 0/64
+    changes for all three swap designs, and reproduced their existing continuous digests. The four discrete reference
+    digests are in the fixture, along with permutation and one-ulp regression cases. Keep open for an authorized
+    native run of those cases, fixture confirmation and cross-platform digest comparison.
 
 <a id="todo-27"></a>
 <!-- pre-split-id: 1.0.6/34; 2026-11-25 -->
@@ -898,6 +973,15 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   - Needs a build (owner). NEWS: Bai results may move in the last bit.
   - Done when: the Bai entries are removed from `SAME_BINARY_KNOWN_FAILURES` and the same-binary test passes 3 runs
     in a row.
+  - Source and regression prepared 2026-12-03. `mean_cpp` and `var_cpp`, both used by matched and reservoir summaries,
+    now sum in fixed index order. There is no standalone `sum_cpp`. On the installed binary, 900 fresh copies of
+    the same 17 seed-1203 normals produced two distinct means. With a scalar R translation substituted for the two
+    helpers, both Bai classes passed three bit-identical reruns and one-versus-four-worker comparisons, including
+    randomization, and the helper file passed 12 assertions. The test's Bai exceptions are removed. Source review
+    also found direct mapped reductions in `fast_scale_cols.cpp`, `ols_distr_parallel.cpp`, the Greedy and
+    rerandomization kernels, and likelihood/GEE expressions. Those paths are outside the demonstrated Bai failure;
+    other apparent hits use owning Eigen copies or reduce integer-valued outcomes. NEWS added. Keep open for three
+    full same-binary sweeps and the helper test with the updated native build.
 
 <a id="todo-28"></a>
 <!-- pre-split-id: 1.0.6/36; 2026-11-25 -->
@@ -1036,7 +1120,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-33"></a>
 <!-- pre-split-id: 1.0.6/41; 2026-11-25 -->
 
-- [ ] TODO-33 (added 2026-11-17, agent, owner approved; from the algorithm-research triage of run 43925959437, finding
+- [x] TODO-33 (added 2026-11-17, agent, owner approved; from the algorithm-research triage of run 43925959437, finding
   `monte-carlo-test-inversion-ci#43925959437.1`, see `audits/research_triage_drafts.md`): **Quantile IVWC Zhang CI:
   reservoir randomization p-value does not vanish as |delta| grows**
   - Check whether compute_rand_pval_reservoir tests H0: effect = delta. Unit test on a Bernoulli design (m = 0, all
@@ -1047,6 +1131,21 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     numbers. Only if the current form is kept, the one-shot affine breakpoint inversion
     (closed_form_ci_from_affine_null_draws, c_b = 1) becomes a v1.1.0 speed item.
   - Done when: the reservoir p-value is shown valid or fixed, with coverage within MC error of 95%.
+  - Fixed 2026-12-03: the reservoir had subtracted `delta * w_perm`, shifting every randomized treatment
+    coefficient by the same amount as the observed one. It now subtracts `delta * w_obs` once and permutes
+    only the treatment column. The no-match fixture uses KK14 with `lambda = 0` to get true Bernoulli assignments
+    through the supported public design interface. At the two ends of its ±20 SE grid the old reservoir p-values
+    were 0.02 and 0.99, and the upper CI was infinite. The corrected p-values are 0.01 and 0.01, also on the
+    23-pair KK14 fixture. Proportion logit-scale checks likewise reject both large shifts. The three focused test
+    files pass 76 assertions, including current migration parity. NEWS and help updated.
+  - At n = 100 and `r = 99`, 192/200 corrected no-match intervals cover the true shift of 0.5 (exact Monte Carlo
+    interval 0.923–0.983), with no nonfinite or starting-bracket-edge bounds. On the first 40 identical seeds the
+    old code has an infinite bound in 40/40 no-match and 26/40 matched intervals. The 200 matched cases at `r = 99`
+    cover 197/200 (exact Monte Carlo interval 0.957–0.997), again with no nonfinite or starting-bracket-edge bounds.
+    Enumerating the Fisher null over two independent uniform 100-point p-value grids gives 95.97% coverage at nominal
+    95%, inside that interval. At the package default of `r = 501`, the matched coverage is 193/200 (exact Monte Carlo
+    interval 0.929–0.986), with 200 finite intervals and no starting-bracket-edge hits. The study uses the same `rq`
+    solver through its matrix API, checked against the full CI entry point.
 
 <a id="todo-34"></a>
 <!-- pre-split-id: 1.0.6/43; 2026-11-25 -->
@@ -1202,6 +1301,12 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   Python choice), translate at the binding layer so the C++ and R stay unchanged, deprecate the old forms with a
   warning for a release, and update the stub, README, CHANGELOG and the article. Breaking for Python users, so
   schedule with a minor version bump.
+  - Inventory 2026-12-03 found 40 affected signatures among 64 public stubs. Existing Python input checking and
+    variance post-processing both consume the current index base, so the explicit conversion has to happen before
+    both. A review of result dictionaries confirmed that a common coefficient key is feasible and that covariance,
+    information and the raw OLS normal equations need distinct keys.
+  - Owner decision pending: [DECISION-v1.0.7-TODO-40a](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-40a) (select the Python index migration and minor release).
+  - Owner decision pending: [DECISION-v1.0.7-TODO-40b](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-40b) (confirm the canonical result keys).
 
 ### Test dimensions the v1.0.6 vignettes exposed
 The agents writing the new pkgdown articles found 22 bugs (v1.0.6-TODO-36 / v1.0.7-TODO-37 / v1.0.6-TODO-37 / v1.0.6-TODO-38 / v1.0.6-TODO-39 / v1.0.6-TODO-40 / v1.0.6-TODO-41 / v1.0.7-TODO-38 / v1.0.6-TODO-42 / v1.0.6-TODO-43 / v1.0.6-TODO-44 / v1.0.6-TODO-45 / v1.0.6-TODO-46 / v1.0.6-TODO-47 / v1.0.6-TODO-48 / v1.0.7-TODO-39 / v1.0.7-TODO-40 / v1.0.6-TODO-49 / v1.0.6-TODO-50 / v1.0.6-TODO-51 / v1.0.6-TODO-52 / v1.0.6-TODO-53) that the testthat suite, the
@@ -5087,6 +5192,8 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     covers them).
   - Cloglog verified 2026-12-01 on the user's build installed 06:28 EST (after f86ebbe7, which reworked the override
     into `edi_extract_param_bootstrap_coef()`): `test-cloglog-parametric-bootstrap-native-sign.R` passes 14/14.
+  - Both verified 2026-12-03 on the user's build installed 16:15 EST: the cloglog test passes 14/14 and
+    `test-dep-cens-param-bootstrap-draws-censoring-from-model.R` passes 8/8.
   - Both regression files pass on the user's 2026-12-02 build: cloglog 14/14 and dependent censoring 8/8
     with the latter file's non-CRAN tests enabled.
 
@@ -5544,7 +5651,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
 
 <a id="todo-226"></a>
 
-- [x] TODO-226 (added 2026-12-03, agent, owner request; implemented 2026-12-03, uncommitted, needs a package rebuild for the C++ engine): **Randomization CIs under `DesignSeqOneByOneKK21` (and
+- [x] TODO-226 (added 2026-12-03, agent, owner request; implemented 2026-12-03 in fc14c6d9; C++ engine verified on the user's 16:15 EST build): **Randomization CIs under `DesignSeqOneByOneKK21` (and
   `KK21stepwise`) are approximate: the pairs depend on y, so at delta != 0 they depend on the assignment.**
   - KK21's covariate weights regress y on each covariate, and KK21stepwise's also on w. Under the sharp null
     H0: tau = delta with delta != 0, y(0) = y - delta * w, but the design matched on y = y(0) + delta * w, so the realized
@@ -5568,6 +5675,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     KK14's over-coverage is the known inclusive-tail conservatism at r = 199. KK21 shows no trend with tau, including
     tau = 10 (about 4 SD of y). Script: `kk_rand_ci_coverage.R` (agent scratchpad, not committed).
   - Decided 2026-12-03 (owner): (b), exact per-delta replay as an opt-in; see [DECISION-v1.0.7-TODO-226](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-226).
+  - Decided 2026-12-03 (owner): keep the conditional test as the default, do not delete it; see [DECISION-v1.0.7-TODO-226](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-226).
   - Implemented 2026-12-03 (agent, uncommitted; `load_all(compile = FALSE)`):
     - `DesignSeqOneByOneKK21` gains `condition_on_ws_for_rand_tests` (default `TRUE`); KK21stepwise now hands its own
       flag to KK21. The replay moved from KK21stepwise to KK21 as `replay_sequential_draws(r, draw_seeds,

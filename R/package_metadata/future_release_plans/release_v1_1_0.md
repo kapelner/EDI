@@ -179,6 +179,12 @@ the randomization test and CI: exact under the sharp null, asymptotically conser
 the effect heterogeneity. Default for in-scope classes from v1.1.0 (owner ruling 2026-12-01, an exception to the
 1.x default rule); `statistic = "estimate"` restores the old numbers.
 
+Score randomization statistic *(added 2026-12-02 for v1.2.0, agent, owner request; moved to v1.1.0 2026-12-03,
+owner)*: `randomization_score_statistic_all_classes.md` (`TODO-300`, was v1.2.0-TODO-271). An opt-in statistic
+T(w) = sum_i w_i r_i from per-unit scores of one null fit, generalizing the KK CLMM score type (`TODO-267`) to every
+class: exact under the sharp null, no refit per redraw. p-values at delta = 0; a randomization CI only for additive
+(continuous) families (plan TODO-13, required).
+
 Procedure choice before unblinding *(added 2026-12-01, agent, owner request)*:
 `inference_advisor.md` (`TODO-290`). `InferenceAdvisor`, a new class on top of `SimulationFramework`: measures size,
 power, coverage and CI width of every applicable procedure on the user's design and X (and pooled y, never the
@@ -2015,6 +2021,7 @@ ticked in their **owning plans**; this list is the release index.
 - [ ] TODO-172 (added 2026-11-09, owner; opened for accepted calibration rows): **`InferenceContinKKRobustRegrOneLik`: KK robust regression OneLik: Wald oversized at n = 50.**
   - Why: accepted rows wald ~. n = 50 prob_T 0.5 (size 0.09, coverage 0.91); small-sample (n = 50 only) asymptotic anti-conservatism, shrinking with n (the n = 200 cell passes); 2026-10-30 run. Documented in the class's roxygen ("Small samples") for now.
   - Investigate first: SE vs sd(estimate) at n = 50; whether the sandwich / scale estimate is biased low at small n.
+  - Related comprehensive evidence from [v1.0.7 TODO-20](release_v1_0_7.md#todo-20): the `~1` percentile and smoothed bootstrap-randomization CIs each cover 41/51 null attempts (80.4%, adjusted p = 0.00036). Check them separately from the `~.` Wald correction because they use a different reference distribution.
   - Fix (candidates): small-sample sandwich correction (HC2/HC3-type) or t reference.
   - Done when: the cell passes the fast-tier gate at nominal and its accepted rows (reason starting `v1.1 TODO-172`) in `R/package_tests/calibration/calibration_fast_tier_accepted.csv` are pruned; or, if it is an inherent property, the owner rules so and the rows stay with a reason saying why.
   - **Triage 2026-11-10:** `release_v1_0_7.md → TODO-10` checks this first; a bug found there moves the fix to v1.0.6, otherwise it stays here.
@@ -2164,6 +2171,7 @@ ticked in their **owning plans**; this list is the release index.
 - [ ] TODO-177 (added 2026-11-09, owner; opened for accepted calibration rows): **`InferenceIncidKKCondLogitOneLik`: KK conditional logit OneLik: gradient test oversized at n = 50.**
   - Why: accepted rows gradient ~. n = 50 prob_T 0.5 (size 0.09, coverage 0.925); small-sample (n = 50 only) asymptotic anti-conservatism, shrinking with n (the n = 200 cell passes); 2026-10-30 run. Documented in the class's roxygen ("Small samples") for now.
   - Investigate first: compare with score / Wald / LR in the same cell; few discordant pairs at n = 50.
+  - Related comprehensive evidence from [v1.0.7 TODO-20](release_v1_0_7.md#todo-20): the `~.` percentile bootstrap-randomization p-values reject 0/50 at .05, with a continuous-uniform screen adjusted p = 0.0044 from upper-end mass. Check the resampling p-value support separately from the oversized gradient test.
   - Fix (candidates): exact conditional test for small discordant counts, or document.
   - Done when: the cell passes the fast-tier gate at nominal and its accepted rows (reason starting `v1.1 TODO-177`) in `R/package_tests/calibration/calibration_fast_tier_accepted.csv` are pruned; or, if it is an inherent property, the owner rules so and the rows stay with a reason saying why.
   - **Triage 2026-11-10:** `release_v1_0_7.md → TODO-10` checks this first; a bug found there moves the fix to v1.0.6, otherwise it stays here.
@@ -3656,8 +3664,8 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
       design, n = 600, p = 30), and randomization draws do the same whenever the point fit failed (`best_X_colnames`
       stays NULL). Closed by step M2.
 
-- [ ] TODO-296 (added 2026-12-03, agent, owner request; found while writing
-  `../new_feature_plans/v1_2_0/randomization_score_statistic_all_classes.md` rule 3): **KK CLMM
+- [x] TODO-296 (added 2026-12-03, agent, owner request; (a) done 2026-12-03, (b) deferred; found while writing
+  `../new_feature_plans/v1_1_0/randomization_score_statistic_all_classes.md` rule 3): **KK CLMM
   `compute_rand_two_sided_pval(type = "score")` must refuse, or recompute its scores, when redraws carry their own
   pairings (`permutations$m_mat`)**
   - Problem: the score statistic (v1.1.0-TODO-267, `compute_clmm_score_rand_pval()`,
@@ -3677,7 +3685,7 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
   - Tests: a KK21stepwise design with `condition_on_ws_for_rand_tests = FALSE` refuses `type = "score"` (or, under (b),
     matches a reference that refits the null per pairing); supplied `permutations` with an `m_mat` refuse too; KK14 /
     KK21 results unchanged. Document the restriction in the `type` parameter's roxygen.
-  - The all-classes plan (v1.2.0-TODO-271) uses the same guard in its shared plumbing (its TODO-1); land this first or
+  - The all-classes plan (v1.1.0-TODO-300, was v1.2.0-TODO-271) uses the same guard in its shared plumbing (its TODO-1); land this first or
     fold it in there.
   - Done (a) 2026-12-03 (agent, owner request; R only, no rebuild; Rd not regenerated): `compute_clmm_score_rand_pval()`
     returns NA with a classed `edi_unsupported_procedure` warning (reason `kk_clmm_score_rand_requires_fixed_pairs`)
@@ -3693,7 +3701,9 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     redraw's own pairing (`m_vec` from `m_mat`). The Dec 2 learning described the code before that rework. (b) stays
     unbuilt because nothing needs the score statistic in exact-replay mode yet; build it if exact replay becomes a
     supported mode for CLMM randomization tests. The guard calls `rand_draws_depend_on_delta()` defensively, since that
-    method arrives with the TODO-226 work.
+    method arrives with the v1.0.7-TODO-226 work.
+  - Ticked 2026-12-03 (owner request) with (b) deferred: reopen, or open a new TODO, if exact replay becomes a
+    supported mode for the CLMM score randomization test. Until then the guard's refusal is the intended behaviour.
 
 - [ ] TODO-297 (from v1.0.7-TODO-30): Remove the deprecated `robust_negbinreg()` export
   after the v1.0.7 deprecation period. Remove its Rd, tests specific to the old export, and
@@ -3744,3 +3754,37 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     Part 3: β_j percentile bootstrap CIs come from the same replicates as the treatment's; a corrected β_j row matches
     the correction's own vector; HC β_j SEs match the sandwich diagonal; no β_j row ever carries a randomization result.
   - Rd: regenerate the root-class page; NEWS entry.
+
+- [ ] TODO-299 (added 2026-12-04, Claude, owner request; moved from v2.0.0 the same day, owner: "We shouldn't wait
+  until v2.0.0. It's already unwieldy"): **One entry point per quantity: `compute_estimate` / `compute_se` /
+  `compute_pval` / `compute_ci` (plus `get_summary()`), with procedure specs and smart defaults.**
+  - Plan: `../new_feature_plans/v1_1_0/unified_procedure_api.md` (draft, for owner review; its TODO-1 to TODO-11).
+  - Every choice becomes an argument: `estimand`, `estimate_type` and a procedure spec per family (`edi_wald()`,
+    `edi_asymp()`, `edi_bootstrap()`, `edi_randomization()`, `edi_exact()`, `edi_jackknife()`, …). Every argument has a
+    deterministic smart default recorded on the result; caches are keyed on the resolved spec. The old per-procedure
+    methods and the stored switches are removed in v1.1.0 (defunct stubs that name the replacement). Revises DECISION-v1.1.0-TODO-5a / -5b if
+    adopted; absorbs v1.1.0-TODO-298 parts 2 and 3; the v1.1.0-TODO-5 stateful switch becomes the per-call argument.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-5h](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5h) (public API: keep the default-plus-named-method split, add per-call `testing_type` / `estimate_type` arguments that default to the stored state, or adopt the unified four-verb API of option (d)?).
+  - Decided 2026-12-04 (owner): remove the old methods and setters in v1.1.0, no deprecation period; see [DECISION-v1.1.0-TODO-299b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299b).
+  - Decided 2026-12-04 (owner): one-sided p-values on every family that can support it (signed statistics; Bartlett variants and symmetric types refused); see [DECISION-v1.1.0-TODO-299a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299a).
+
+- [ ] TODO-300 (added 2026-12-02 as v1.2.0-TODO-271, agent, owner request: "write a new plan to implement type=score
+  for randomization tests throughout the inference classes"; moved to v1.1.0 2026-12-03, owner): **`type = "score"` randomization p-values for every inference class**
+  - Owning plan: `../new_feature_plans/v1_1_0/randomization_score_statistic_all_classes.md → TODO-1..13`, in order: shared
+    plumbing (generalizing the KK CLMM version, DECISION-v1.1.0-TODO-267), inventory and validity audit, then the
+    families (continuous, incidence, count, ordinal, proportion, survival, KK GLMM / GEE / compound), calibration of
+    `rand_score` for every class, then the owner's per-family default decision; the additive-family randomization CI
+    (plan TODO-13, required: owner 2026-12-03); optional studentized (weak-null) piece.
+  - Opt-in, default unchanged; p-values at delta = 0 (no sharp null for nonlinear coefficients); per-unit scores in C++
+    (owner rule 2026-12-02).
+  - Why: one null fit plus a dot product per redraw instead of a refit (KK CLMM: ~600-3,000x per p-value), no per-redraw
+    optimization failures, exact under the sharp null; the randomization p-value is 77% of calibration CPU.
+  - Ordering with v1.2.0-TODO-270 (native refit loop): this now lands a release earlier, so the per-family
+    default-statistic decision (plan TODO-11) is in before TODO-270 builds the refit loop for hurdle / zero-inflated.
+  - API: build on v1.1.0-TODO-299 (`unified_procedure_api.md`), which removes the per-call `type` argument; the score
+    statistic becomes a choice in the randomization procedure spec. The shared plumbing (plan TODO-1) absorbs the
+    v1.1.0-TODO-296 refuse-on-replayed-pairs guard.
+  - Randomization CIs: additive (continuous) families get one via plan TODO-13 (one null fit per delta; required,
+    owner 2026-12-03: "TODO13 is not optional");
+    nonlinear-coefficient families have no sharp null at delta != 0, so the score type gives p-values only.
+  - Done when: the plan's TODO-1..11 and TODO-13 are landed or closed with a reason (TODO-12 optional).

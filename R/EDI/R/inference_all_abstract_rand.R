@@ -276,7 +276,14 @@ normalize_randomization_permutations = function(permutations, n, r){
 }
 
 rand_tie_tolerance = function(t0s, t){
-	scale = max(abs(t), abs(t0s[is.finite(t0s)]), 0)
+	magnitudes = abs(t0s[is.finite(t0s)])
+	# Take the lower empirical 99th percentile so even in a small set one
+	# extreme refit cannot expand the tie window for the other draws. Keep the
+	# original scale with only one or two draws, where there is no bulk to use.
+	n = length(magnitudes)
+	if (n <= 2L) return(EDI_TIE_REL_TOL * max(abs(t), magnitudes))
+	rank = floor(0.99 * n)
+	scale = max(abs(t), sort.int(magnitudes, partial = rank)[rank])
 	EDI_TIE_REL_TOL * scale
 }
 rand_tail_counts = function(t0s, t){
@@ -376,8 +383,8 @@ InferenceRand = R6::R6Class("InferenceRand",
 			# prefix() from compute_two_sided_pval_with_sequential_mc()).
 			private$begin_rand_worker_reuse_session()
 			on.exit(private$end_rand_worker_reuse_session(), add = TRUE)
+			private$assert_design_supports_randomization_draw("Randomization inference")
 			if (should_run_asserts()) {
-				private$assert_design_supports_randomization_draw("Randomization inference")
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE); assertCount(r, positive = TRUE); assertFlag(debug)
 			}
 			permutations = normalize_randomization_permutations(permutations, private$n, r)
@@ -718,8 +725,8 @@ InferenceRand = R6::R6Class("InferenceRand",
 			# R-function form used to be exempt.
 			# Owner ruling 2026-12-03: refused through the registry (EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED).
 			edi_stop_nonzero_delta_unsupported(self, "randomization_test", delta)
+			private$assert_design_supports_randomization_draw("Randomization inference")
 			if (should_run_asserts()) {
-				private$assert_design_supports_randomization_draw("Randomization inference")
 				# v1.0.6-TODO-58: the delta check downstream (in
 				# approximate_randomization_distribution_beta_hat_T()) is skipped when the
 				# null distribution comes from the cache, so an NA delta returned a p-value.

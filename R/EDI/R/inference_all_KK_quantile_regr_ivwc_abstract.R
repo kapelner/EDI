@@ -461,6 +461,8 @@ KKQuantileRegrIVWCSource = list(
 			cn = paste0("xr", seq_len(p))
 			cn[j_treat] = "trt__"
 			X_full = private$set_colnames_safely(X_full, cn)
+			# Impute the response under the sharp null using the observed
+			# assignment. Every permutation tests on this same response.
 			y_adj_obs = ty - delta_0 * w_r
 			# suppressWarnings hoisted here for the same reason as in compute_rand_pval_matched_pairs.
 			suppressWarnings({
@@ -471,7 +473,7 @@ KKQuantileRegrIVWCSource = list(
 						w_perm = sample(w_r)
 						X_perm = X_full
 						X_perm[, j_treat] = w_perm
-						private$qr_trt_coef_reservoir(ty - delta_0 * w_perm, X_perm, tau)
+						private$qr_trt_coef_reservoir(y_adj_obs, X_perm, tau)
 					}, error = function(e) NA_real_)
 				}, FUN.VALUE = numeric(1L))
 			})

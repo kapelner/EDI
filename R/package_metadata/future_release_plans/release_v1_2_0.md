@@ -1715,17 +1715,6 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
   - v4.0.0 compatibility: rule 1 (R-free cores, thin Rcpp wrappers); the loop is the prototype of `CPPABI-404`.
   - Done when: the plan's TODO-1..17 are each landed or closed with a measured reason.
 
-- [ ] TODO-271 (added 2026-12-02, agent, owner request: "write a new plan to implement type=score for randomization
-  tests throughout the inference classes"): **`type = "score"` randomization p-values for every inference class**
-  - Owning plan: `../new_feature_plans/v1_2_0/randomization_score_statistic_all_classes.md → TODO-1..13`, in order: shared
-    plumbing (generalizing the KK CLMM version, DECISION-v1.1.0-TODO-267), inventory and validity audit, then the
-    families (continuous, incidence, count, ordinal, proportion, survival, KK GLMM / GEE / compound), calibration of
-    `rand_score` for every class, then the owner's per-family default decision; optional studentized (weak-null) and
-    additive-family CI pieces.
-  - Opt-in, default unchanged; p-values at delta = 0 (no sharp null for nonlinear coefficients); per-unit scores in C++
-    (owner rule 2026-12-02).
-  - Why: one null fit plus a dot product per redraw instead of a refit (KK CLMM: ~600-3,000x per p-value), no per-redraw
-    optimization failures, exact under the sharp null; the randomization p-value is 77% of calibration CPU.
-  - Ordering with v1.2.0-TODO-270: do this plan's TODO-1..5 before TODO-270's hurdle / zero-inflated steps, so the
-    default-statistic decision is informed before the refit loop is built for those families.
-  - Done when: the plan's TODO-1..11 are landed or closed with a reason (TODO-12 / 13 optional).
+- [x] TODO-271 (added 2026-12-02, agent, owner request): **`type = "score"` randomization p-values for every inference
+  class.** Moved 2026-12-03 (owner) to [v1.1.0-TODO-300](release_v1_1_0.md); plan now
+  `../new_feature_plans/v1_1_0/randomization_score_statistic_all_classes.md`.

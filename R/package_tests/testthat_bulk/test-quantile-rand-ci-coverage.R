@@ -79,7 +79,7 @@ test_that("quantile CI represents failed or nonfinite estimates as missing limit
   for (inf in list(quantile_ci_coverage_fixture(estimate = NA_real_),
                    quantile_ci_coverage_fixture(estimate = Inf),
                    quantile_ci_coverage_fixture(estimate_error = TRUE))) {
-    expect_identical(inf$compute_rand_confidence_interval(r = 19L),
+    expect_identical(unname(inf$compute_rand_confidence_interval(r = 19L)),
                      c(NA_real_, NA_real_))
   }
 })
@@ -110,4 +110,35 @@ test_that("a completed KK quantile fit supplies finite randomization limits", {
   expect_true(all(is.finite(ci)))
   expect_lte(ci[1L], estimate)
   expect_gte(ci[2L], estimate)
+})
+
+test_that("reservoir permutations reject large shifts on both sides of the estimate", {
+  skip_if_not_installed("quantreg")
+  for (lambda in c(0, 0.01)) {
+    set.seed(948L)
+    n <- 100L
+    X <- data.frame(x1 = rnorm(n), x2 = rnorm(n))
+    y0 <- 0.4 * X$x1 + 0.2 * X$x2 + rnorm(n)
+    # lambda = 0 gives Bernoulli assignments with no matches, while retaining
+    # the KK class's design interface for the all-reservoir case.
+    des <- DesignSeqOneByOneKK14$new(n = n, response_type = "continuous",
+                                    lambda = lambda, verbose = FALSE)
+    for (i in seq_len(n)) {
+      w <- des$add_one_subject_to_experiment_and_assign(X[i, , drop = FALSE])
+      des$add_one_subject_response(i, y0[i] + 0.5 * w)
+    }
+    inf <- InferenceContinKKQuantileRegrIVWC$new(des, model_formula = ~1, verbose = FALSE)
+    estimate <- inf$compute_estimate()
+    priv <- inf$.__enclos_env__$private
+    expect_identical(priv$cached_values$KKstats$m > 0, lambda > 0)
+    se <- priv$cached_values$s_beta_hat_T
+    priv$nsim_rand <- 39L
+    grid <- estimate + c(-20, -10, 0, 10, 20) * se
+    p <- vapply(grid, function(delta) {
+      set.seed(915L)
+      priv$compute_rand_pval_reservoir(delta)
+    }, numeric(1L))
+    expect_true(all(p[-3L] < 0.05))
+    expect_gt(p[3L], 0.05)
+  }
 })

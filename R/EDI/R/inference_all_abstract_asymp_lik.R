@@ -182,7 +182,8 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		set_likelihood_test_variance = function(likelihood_test_variance = c("model", "robust")){
 			likelihood_test_variance = match.arg(likelihood_test_variance)
 			if (identical(likelihood_test_variance, "robust") && !isTRUE(private$supports_robust_likelihood_tests())) {
-				stop(class(self)[1], " does not support likelihood_test_variance = \"robust\". Supported values are: model", call. = FALSE)
+				edi_raise_unsupported_procedure_message(self, "robust_likelihood_tests", "robust_likelihood_tests_not_supported",
+					paste0(class(self)[1], " does not support likelihood_test_variance = \"robust\". Supported values are: model"))
 			}
 			if (!identical(private$likelihood_test_variance, likelihood_test_variance)) {
 				private$likelihood_test_variance = likelihood_test_variance

@@ -537,6 +537,31 @@ edi_raise_unsupported_procedure = function(self, procedure, reason, why = NULL, 
 	))
 }
 
+#' The classed unsupported-procedure error with a caller-written message
+#'
+#' For refusals whose established wording is kept (design mechanism, design restriction, argument combinations
+#' a class can never honour). Same condition classes and fields as edi_raise_unsupported_procedure().
+#' @keywords internal
+#' @noRd
+edi_raise_unsupported_procedure_message = function(self, procedure, reason, message) {
+	cls = class(self)[1L]
+	private = tryCatch(self$.__enclos_env__$private, error = function(e) NULL)
+	if (!is.null(private)) private$cached_values$unsupported_procedure_reason = reason
+	stop(structure(
+		class = c("edi_unsupported_procedure_error", "edi_unsupported_procedure", "error", "condition"),
+		list(message = message, call = NULL, reason = reason, procedure = procedure, inference_class = cls)
+	))
+}
+
+# The registry capability a design-mechanism refusal's method family names.
+edi_design_refusal_procedure = function(method_family) {
+	switch(method_family,
+		"Bayesian bootstrap inference" = "bayesian_bootstrap",
+		"Bootstrap randomization inference" = "randomization_bootstrap",
+		"Randomization inference" = "randomization_test",
+		"nonparametric_bootstrap")
+}
+
 #' Refuse a nonzero null `delta` where the registry says the procedure cannot test one
 #'
 #' Reads EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED (by class lineage, then by response type). Runs whether or not
@@ -3443,7 +3468,7 @@ apply_inference_design_restrictions = function(self, des_obj) {
 	for (method_name in intersect(methods, names(self))) {
 		original = self[[method_name]]
 		if (!is.function(original)) next
-		unsupported = eval(bquote(function(...) stop(.(inference_design_restriction_message(method_name, des_obj)), call. = FALSE)))
+		unsupported = eval(bquote(function(...) edi_raise_unsupported_procedure_message(self, .(method_name), "design_restriction", .(inference_design_restriction_message(method_name, des_obj)))))
 		formals(unsupported) = formals(original)
 		# R6's clone() only re-locks a copied method binding when the function's
 		# OWN environment (pre-copy) is (somewhere in the class chain of) the

@@ -111,8 +111,8 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 			prev_resampling_operation = private$active_resampling_operation
 			private$active_resampling_operation = "bayesian_boot"
 			on.exit(private$active_resampling_operation <- prev_resampling_operation, add = TRUE)
+			private$assert_design_supports_resampling("Bayesian bootstrap inference")
 			if (should_run_asserts()) {
-				private$assert_design_supports_resampling("Bayesian bootstrap inference")
 				private$assert_valid_bootstrap_type(weighting_unit_type)
 				assertCount(B, positive = TRUE)
 				assertFlag(debug)

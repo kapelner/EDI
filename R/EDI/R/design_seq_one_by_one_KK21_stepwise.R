@@ -67,6 +67,9 @@
 #'     of \eqn{r \times n} stepwise weight fits per set of \eqn{r} draws, per \code{delta},
 #'     and is dramatically slower.
 #' }
+#' For the coverage and run-time comparison of the two settings, and the reason
+#' \code{TRUE} stays the default, see "Choosing between them" in
+#' \code{\link[EDI:DesignSeqOneByOneKK21]{DesignSeqOneByOneKK21}}.
 #'
 #' \strong{Everything else is inherited from KK21.} Burn-in fallback to KK14, the
 #' bootstrapped acceptance-threshold test, matched-pair assignment, and the

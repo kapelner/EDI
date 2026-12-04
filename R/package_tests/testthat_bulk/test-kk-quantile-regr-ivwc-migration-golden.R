@@ -62,8 +62,9 @@ make_contin_kk_quantile_regr_legacy_generator = function() {
 				inherit = LegacyKKPassThroughCompoundNoParamBootstrap,
 				components = "QuantileRandomizationCI",
 				public = list(
-					initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
-						super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+					initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+						super$initialize(des_obj, verbose = verbose, model_formula = model_formula,
+							smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 					}
 				),
 				private = list(
@@ -103,8 +104,9 @@ make_prop_kk_quantile_regr_legacy_generator = function() {
 				inherit = LegacyKKPassThroughCompoundNoParamBootstrap,
 				components = "QuantileRandomizationCI",
 				public = list(
-					initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
-						super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+					initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+						super$initialize(des_obj, verbose = verbose, model_formula = model_formula,
+							smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 					}
 				),
 				private = list(
@@ -157,6 +159,11 @@ kk_quantile_regr_maybe_dropped_labels = c(
 
 run_kk_quantile_regr_golden = function(legacy, migrated) {
 	for (label in names(inference_migration_method_calls)) {
+		# v1.0.7 TODO-156 retired delete-one jackknife for sample quantiles.
+		if (label %in% c("jackknife_estimate", "jackknife_se", "jackknife_ci", "jackknife_pval")) {
+			expect_false(migrated$supports("jackknife"), info = label)
+			next
+		}
 		spec = inference_migration_method_calls[[label]]
 		# score_ci/score_pval/gradient_ci/gradient_pval/lik_ratio_ci/lik_ratio_pval
 		# are probed on a throwaway deep clone, not the shared `legacy` used for

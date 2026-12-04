@@ -3,7 +3,10 @@
 Date: 2026-12-02. Owner request: "write a new plan to implement type=score for randomization tests throughout the
 inference classes."
 
-Release: v1.2.0 ([v1.2.0-TODO-271](../../future_release_plans/release_v1_2_0.md)).
+Release: v1.1.0 ([v1.1.0-TODO-300](../../future_release_plans/release_v1_1_0.md)); moved from v1.2.0-TODO-271 on
+2026-12-03 (owner). Under v1.1.0-TODO-299 (`../v1_1_0/unified_procedure_api.md`) the per-call `type` argument goes
+away; read `type = "score"` below as the score statistic choice in the randomization procedure spec
+(`edi_randomization()`), whichever form that spec takes.
 Precedent: the KK CLMM classes' opt-in `compute_rand_two_sided_pval(type = "score")`
 ([DECISION-v1.1.0-TODO-267](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-267),
 `R/EDI/R/inference_ordinal_KK_clmm_abstract.R`, `compute_clmm_score_rand_pval()` ~L295).
@@ -37,8 +40,9 @@ redraw is a dot product (`crossprod(w_mat, r)`).
    `edi_unsupported_procedure` condition (the calibration harness's refusal handling relies on that).
 2. **p-values at delta = 0 only.** For nonlinear coefficients (log-odds, log-rate, log-hazard, latent ordinal) there is
    no sharp null at delta != 0 (DECISION-v1.1.0-TODO-267b), so `type = "score"` refuses `delta != 0` and transformed
-   responses there. Additive-shift families (continuous) may support `delta != 0` (null fit refit at each delta), which
-   also gives a score-based randomization CI; that is TODO-13, not the first pass.
+   responses there. Additive-shift families (continuous) support `delta != 0` (null fit refit at each delta), which
+   also gives a score-based randomization CI; that is TODO-13 (required, owner 2026-12-03), built after the continuous
+   family's p-value step.
 3. **The scores must not depend on the realized assignment.** r is computed from y, the covariates and design
    structure that every redraw shares. Checked 2026-12-02 for the KK designs (owner raised it):
    - **KK14 and KK21: valid.** Redraws hold the observed pairs fixed (`generate_permutations_matching_cpp(m)`, flip
@@ -119,8 +123,9 @@ redraw is a dot product (`crossprod(w_mat, r)`).
   cheap) makes the test valid for the weak null of zero average effect, not only the sharp null (owner rulings
   DECISION-v1.1.0-TODO-289 / -289b: studentizing needs a robust SE, not a model SE). Depends on the C++ robust-variance
   machinery of `../v1_1_0/hc_sandwich_standard_errors_all_classes.md`.
-- [ ] TODO-13: **Score-based randomization CI for additive families**, optional. Continuous classes only (rule 2): one
-  null fit per delta, so a CI search costs one fit per step instead of a full refit set.
+- [ ] TODO-13: **Score-based randomization CI for additive families**, required (owner 2026-12-03: "TODO13 is not
+  optional"). Continuous classes only (rule 2): one null fit per delta, so a CI search costs one fit per step instead
+  of a full refit set.
 
 ## Relation to other work
 
@@ -135,8 +140,8 @@ redraw is a dot product (`crossprod(w_mat, r)`).
 
 ## Effort
 
-About 6-10 weeks for TODO-1..10 (one engineer), most of it the per-family C++ per-unit score cores and their tests;
-TODO-12 and TODO-13 are separate, optional pieces.
+About 6-10 weeks for TODO-1..10 (one engineer), most of it the per-family C++ per-unit score cores and their tests,
+plus TODO-13 (required). TODO-12 is a separate, optional piece.
 
 ## Decisions
 
