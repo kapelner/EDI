@@ -96,7 +96,7 @@ InferenceOrdinalCauchitRegr = R6::R6Class("InferenceOrdinalCauchitRegr",
 				hessian_fn = get_ordinal_cauchit_regression_hessian_cpp, link = "cauchit")
 		},
 		generate_mod = function(estimate_only = FALSE){
-			ordinal_cumlink_generate_mod(private, estimate_only, function(X_fit){
+			ordinal_cumlink_generate_mod(self, private, estimate_only, function(X_fit){
 				n_params = ncol(X_fit) + length(sort(unique(private$y))) - 1L
 				ws_args = private$get_backend_warm_start_args(n_params)
 				warm_start_params = ws_args$start_params

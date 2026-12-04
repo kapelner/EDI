@@ -23,9 +23,9 @@ up as several runs between the same two files with short gaps between them. This
    the `arm_sign *` of v1.0.6-TODO-71), and gives the family a divergence score that is highest
    for a long shared stretch with a few structural differences.
 
-A family's id (`dup-<12 hex>`) hashes its two file paths and the normalized text of its two regions,
-not line numbers, so it survives code moving around the file; any edit inside a region makes a new
-id. Its decision id (`code-duplication-d<8 hex>`, from the framework) is what the owner lists in
+A family's content id (`dup-<12 hex>`) hashes its paths and normalized regions. The weekly audit
+keeps the original id for a judged family when both regions still overlap and their structural
+diff is unchanged. Its decision id (`code-duplication-d<8 hex>`, from the framework) is what the owner lists in
 R/package_metadata/audits/DISMISSED_DECISIONS.md to dismiss it.
 
 Weekly job (audit-code-duplication.yml): candidates are the divergent families plus long exact
@@ -460,6 +460,84 @@ def decision_id_of(uid):
 
 # ---------------------------------------------------------------- weekly audit stages
 
+def structural_signature(family):
+    return ac.text_hash(*(
+        token for h in family["hunks"] if h["kind"] == "structural"
+        for token in (h["a_tokens"], h["b_tokens"])
+    ))
+
+
+def verdict_spans(verdict):
+    spans = []
+    for location in verdict.get("files") or []:
+        match = re.fullmatch(r"(.+):(\d+)-(\d+)", location)
+        if not match:
+            return []
+        spans.append((match[1], int(match[2]), int(match[3])))
+    return spans
+
+
+def stable_weekly_families(ctx, families, verdicts):
+    """Reuse a judgment only for the same regions and unchanged structural differences."""
+    previous_sha = ctx.manifest.get("code_sha")
+    previous_lines = {}
+
+    def legacy_signature(uid, a, b):
+        # Old verdicts have no fingerprint. Validate their stored locations
+        # against the last audit revision before using its structural diff.
+        if not previous_sha:
+            return None
+        for path in (a[0], b[0]):
+            if path not in previous_lines:
+                source = ac.git("show", f"{previous_sha}:{path}", cwd=ctx.repo, check=False)
+                previous_lines[path] = code_lines(path, source)
+        old = analyze((*a, *b, 1), previous_lines[a[0]], previous_lines[b[0]], extend=0)
+        return structural_signature(old) if old and old["id"] == uid else None
+
+    previous_pairs = {}
+    aliases = {}
+    for uid, verdict in verdicts.items():
+        for raw in verdict.get("family_id_history", []):
+            aliases[raw] = uid
+        spans = verdict_spans(verdict)
+        if len(spans) == 2:
+            a, b = spans
+            previous_pairs.setdefault((a[0], b[0]), []).append((uid, a, b))
+
+    def overlaps_both(x, y):
+        common = max(0, min(x[2], y[2]) - max(x[1], y[1]) + 1)
+        return 2 * common >= max(x[2] - x[1] + 1, y[2] - y[1] + 1)
+
+    chosen = {f["id"]: f["id"] for f in families if f["id"] in verdicts}
+    claimed = set(chosen.values())
+    for f in families:
+        raw = f["id"]
+        canonical = aliases.get(raw)
+        if raw not in chosen and canonical is not None and canonical not in claimed:
+            chosen[raw] = canonical
+            claimed.add(canonical)
+
+    proposals = {}
+    for f in families:
+        raw = f["id"]
+        if raw in chosen:
+            continue
+        a, b = f["a"], f["b"]
+        signature = structural_signature(f)
+        matches = []
+        for uid, old_a, old_b in previous_pairs.get((a[0], b[0]), []):
+            if uid in claimed or not overlaps_both(a, old_a) or not overlaps_both(b, old_b):
+                continue
+            previous_signature = verdicts[uid].get("structural_signature") or legacy_signature(uid, old_a, old_b)
+            if signature == previous_signature:
+                matches.append(uid)
+        if len(matches) == 1:
+            proposals.setdefault(matches[0], []).append(raw)
+    # Ambiguous split/merge matches need fresh judgments.
+    chosen.update({raws[0]: uid for uid, raws in proposals.items() if len(raws) == 1})
+    return [{**f, "id": chosen.get(f["id"], f["id"]), "content_id": f["id"]} for f in families]
+
+
 def _detected(ctx):
     if getattr(ctx, "_dup", None) is None:
         try:
@@ -507,7 +585,8 @@ def units(ctx):
     d = _detected(ctx)
     verdicts = load_verdicts(ctx)
     dismissed = ac.dismissed_decisions(ctx.repo)
-    waiting = [f for f in d["families"] if is_candidate(f) and f["id"] not in verdicts
+    fams = stable_weekly_families(ctx, d["families"], verdicts)
+    waiting = [f for f in fams if is_candidate(f) and f["id"] not in verdicts
                and decision_id_of(f["id"]) not in dismissed]
     ctx._dup["waiting"] = len(waiting)
     last = ctx.manifest.get("code_sha")
@@ -538,8 +617,8 @@ def _verdict_text(v):
 
 def apply(ctx, results, mech):
     d = _detected(ctx)
-    fams = {f["id"]: f for f in d["families"]}
     verdicts = load_verdicts(ctx)
+    fams = {f["id"]: f for f in stable_weekly_families(ctx, d["families"], verdicts)}
     stamp = ac.now_utc().isoformat(timespec="seconds")
     new_counts = {}
     for r in results:
@@ -553,10 +632,14 @@ def apply(ctx, results, mech):
             new_counts[v] = new_counts.get(v, 0) + 1
     for u, v in verdicts.items():   # where the family is now (lines move; the id does not)
         if u in fams:
-            v["files"] = [loc(fams[u], "a"), loc(fams[u], "b")]
+            family = fams[u]
+            v["files"] = [loc(family, "a"), loc(family, "b")]
+            v["structural_signature"] = structural_signature(family)
+            if family["content_id"] != u:
+                v["family_id_history"] = sorted(set(v.get("family_id_history", [])) | {family["content_id"]})
     save_verdicts(ctx, verdicts)
     dismissed = ac.dismissed_decisions(ctx.repo)
-    waiting = [f for f in d["families"] if is_candidate(f) and f["id"] not in verdicts
+    waiting = [f for f in fams.values() if is_candidate(f) and f["id"] not in verdicts
                and decision_id_of(f["id"]) not in dismissed]
     m = ctx.notes.manifest()
     if not d["error"]:
@@ -573,7 +656,7 @@ def apply(ctx, results, mech):
     listed.sort(key=lambda u: (order[verdicts[u]["verdict"]], -score.get(u, 0), u))
     human = [ac.decision(_verdict_text(verdicts[u]), unit=u, key="dup") for u in listed]
     st = d["stats"]
-    cands = [f for f in d["families"] if is_candidate(f)]
+    cands = [f for f in fams.values() if is_candidate(f)]
     intentional = sum(1 for f in cands if verdicts.get(f["id"], {}).get("verdict") == "intentional")
     summary = []
     if d["error"]:

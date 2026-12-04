@@ -179,7 +179,8 @@ test_that("observational DGP estimands override standard class-based estimands",
       }
     } else make_data
     out <- dispatch_worker_run(fixture$state)
-    expect_length(out$errors, 0L)
+    worker_errors <- vapply(out$errors, function(error) error$error_message, character(1L))
+    expect_true(length(out$errors) == 0L, info = paste(worker_errors, collapse = "\n"))
     expect_equal(out$results_dt$true_estimand, 4)
     expect_equal(observed$n, 8L)
     expect_equal(observed$p, 1L)

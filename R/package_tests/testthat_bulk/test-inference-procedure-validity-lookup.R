@@ -27,12 +27,14 @@ make_validity_bernoulli = function(n = 40L, prob_T = 0.5) {
 	des
 }
 
-test_that("function form: shape, no data, measured hook is NULL with a note", {
+test_that("function form: shape, no data, measured values from the shipped campaign", {
 	v = validity_fn("DesignFixedBernoulli", "InferenceContinLin")
 	expect_named(v, c("expectation", "measured", "measured_note"))
 	expect_identical(names(v$expectation), validity_cols)
-	expect_null(v$measured)
-	expect_true(is.character(v$measured_note) && nzchar(v$measured_note))
+	# v1.0.7-TODO-16: the campaign ran ContinLin on FixedBernoulli, so measured rows exist.
+	expect_s3_class(v$measured, "data.frame")
+	expect_null(v$measured_note)
+	expect_true(all(v$measured$procedure %in% v$expectation$procedure))
 	e = v$expectation
 	expect_true(all(e$supported))
 	expect_true(all(is.na(e$n_eff)))
@@ -80,7 +82,8 @@ test_that("method form: realised n_eff, procedure subset, same rows as the funct
 	r = inf$get_procedure_validity()
 	expect_named(r, c("expectation", "measured", "measured_note"))
 	expect_identical(names(r$expectation), validity_cols)
-	expect_null(r$measured)
+	# n_eff = 40 is below every campaign n (50, 200, 1000): closest_n marks n = 50.
+	expect_true(all(r$measured$n[r$measured$closest_n] == 50))
 	expect_true(all(r$expectation$supported))
 	expect_true(all(r$expectation$n_eff == 40))
 	expect_identical(r$expectation$class, rep("InferenceContinLin", nrow(r$expectation)))
@@ -123,4 +126,33 @@ test_that("method form: matched design reports n_pairs-based n_eff", {
 	w = inf$get_procedure_validity("wald")$expectation
 	expect_identical(w$n_eff_rule, "n_pairs_plus_reservoir")
 	expect_equal(w$n_eff, n / 2)
+})
+
+# v1.0.7-TODO-16: measured size / coverage / bias shipped from a complete campaign.
+test_that("measured table: counts, exact intervals, campaign id and closest n", {
+	tab = EDI:::edi_procedure_validity_measured_table()
+	skip_if(is.null(tab), "calibration_measured.csv.gz not installed")
+	expect_true(nzchar(attr(tab, "campaign")))
+	expect_match(attr(tab, "edi_commit"), "^[0-9a-f]{40}$")
+	m = EDI:::edi_procedure_validity_measured("DesignFixedBernoulli@prob_T=0.2", "InferenceContinLin", "wald", n_eff = 120)
+	expect_s3_class(m, "data.frame")
+	expect_setequal(unique(m$formula), c("~1", "~."))
+	expect_true(all(m$procedure == "wald"))
+	raw = tab[tab$design == "DesignFixedBernoulli@prob_T=0.2" & tab$class == "InferenceContinLin" & tab$procedure == "wald", ]
+	r1 = raw[raw$formula == "~." & raw$n == 50, ]
+	m1 = m[m$formula == "~." & m$n == 50, ]
+	expect_equal(m1$size, r1$rej / r1$reps)
+	expect_equal(m1$size_lower, stats::qbeta(0.025, r1$rej, r1$reps - r1$rej + 1))
+	expect_equal(m1$size_upper, stats::qbeta(0.975, r1$rej + 1, r1$reps - r1$rej))
+	expect_true(all(m$size_lower <= m$size & m$size <= m$size_upper))
+	expect_true(all(m$coverage_lower <= m$coverage & m$coverage <= m$coverage_upper, na.rm = TRUE))
+	# largest campaign n at or below n_eff = 120 is 50, per formula
+	expect_identical(sort(m$formula[m$closest_n]), c("~.", "~1"))
+	expect_true(all(m$n[m$closest_n] == 50))
+	expect_true(all(m$campaign == attr(tab, "campaign")))
+	none = EDI:::edi_procedure_validity_measured("DesignFixedBernoulli", "InferenceContinLin", "jackknife")
+	expect_null(none)
+	v = get_inference_procedure_validity("DesignFixedBernoulli", "InferenceContinLin", "jackknife")
+	expect_null(v$measured)
+	expect_true(is.character(v$measured_note) && nzchar(v$measured_note))
 })

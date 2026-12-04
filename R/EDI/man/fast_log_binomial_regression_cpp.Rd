@@ -43,7 +43,8 @@ rather than estimate.}
 \item{smart_cold_start}{Logical. If \code{TRUE} (default) and no
 \code{warm_start_beta} is supplied, use an OLS-based initial guess.}
 
-\item{warm_start_weights}{Optional initial working weights for the first IRLS iteration.}
+\item{warm_start_weights}{Ignored by this unweighted fit (accepted for symmetry with the
+weighted variant); a vector whose length is not \code{nrow(X)} is an error.}
 
 \item{warm_start_fisher_info}{Optional initial Fisher Information matrix for the first IRLS iteration.}
 

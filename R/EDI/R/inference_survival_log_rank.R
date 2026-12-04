@@ -230,6 +230,23 @@ InferenceSurvivalLogRank = define_inference_class(
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-299 (unified_procedure_api.md §4b, DECISION-v1.1.0-TODO-299a): one-sided p-values and the
+		# test statistic for the unified verbs (protocol: unified_api_family_exact_jackknife.R). Positive statistic
+		# <=> estimate above delta.
+		unified_one_sided_tests = function() c("wald", "log_rank"),
+		unified_one_sided_pval = function(test, delta, alternative){
+			private$compute_shared()
+			if (identical(test, "log_rank")) {
+				edi_stop_nonzero_delta_unsupported(self, "log_rank", delta)
+				# O - E for the treatment arm over its null variance: same sign as the martingale-residual
+				# difference (interval censoring: ictest()'s Z, oriented treatment minus control, variance 1).
+				out = edi_unified_score_pval(private$cached_values$logrank_score, private$cached_values$logrank_var, alternative)
+				if (is.null(out)) return(list(value = edi_rank_test_unavailable_na(self, private), statistic = NULL))
+				return(out)
+			}
+			# Wald: the z / t of compute_z_or_t_ci_from_s_and_df(), which compute_asymp_two_sided_pval() inverts.
+			edi_unified_cached_wald_pval(self, private, delta, alternative)
+		},
 		supports_interval_or_left_censored_data = function() TRUE,
 		compute_fast_rand_bootstrap_distr = function(y0_full, rand_bootstrap_draws, delta, transform_responses, zero_one_logit_clamp = .Machine$double.eps){
 			# compute_logrank_rand_bootstrap_parallel_cpp() assumes ordinary

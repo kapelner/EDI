@@ -34,8 +34,10 @@
 #' \strong{Objective \eqn{M(w)}.} \code{objective = "mahal_dist"} (default) uses the
 #' squared Mahalanobis distance between treated and control covariate means,
 #' \eqn{M(w) = (\bar X_T - \bar X_C)^\top S^{-1} (\bar X_T - \bar X_C)}, where \eqn{S} is
-#' the sample covariance of all covariates (ridge-regularized by \eqn{10^{-6}I} if
-#' \eqn{|\det S| < 10^{-10}}), cached in \code{private$S_inv} and recomputed
+#' the sample covariance of the covariates, after dropping constant columns and
+#' columns that are linear combinations of the others (the distance is then the
+#' generalized Mahalanobis distance over all covariates, and every draw path uses the same
+#' columns), cached in \code{private$S_inv} and recomputed
 #' whenever the covariate matrix changes (e.g. on a bootstrap-randomization replay).
 #' \code{objective = "abs_sum_diff"} instead uses the sum of absolute
 #' \emph{standardized} mean differences,
@@ -57,11 +59,12 @@
 #' \code{"mahal_dist"} and \eqn{f_{\mathrm{cpp}} = M(w)/2} for \code{"abs_sum_diff"};
 #' the user-facing \code{obj_val_cutoff} is converted to this internal scale before
 #' being passed to C++, so the accepted allocations are those with \eqn{M(w) \le a},
-#' exactly as on the other paths. One exception: if the Cholesky factorization of the
-#' covariate covariance fails (a covariance that is not numerically positive definite),
-#' the fast path's \code{"mahal_dist"} falls back to the standardized
-#' \code{"abs_sum_diff"} criterion (accepting \eqn{M_{\mathrm{abs}}(w) \le a/2}),
-#' whereas the other paths ridge-regularize \eqn{S}. The
+#' exactly as on the other paths. Constant and collinear columns are dropped before the
+#' covariance is formed (as on the other paths), so the Cholesky factorization only fails
+#' for a covariance that is numerically not positive definite; the fast path's
+#' \code{"mahal_dist"} then falls back to the standardized \code{"abs_sum_diff"}
+#' criterion (accepting \eqn{M_{\mathrm{abs}}(w) \le a/2}), whereas the other paths
+#' ridge-regularize \eqn{S}. The
 #' sampler draws up to \code{max(r * 1000, 100000)} candidates internally; if fewer than
 #' \code{r} allocations are accepted within that budget (an overly tight cutoff), this
 #' errors naming how many were actually found -- loosen \code{obj_val_cutoff} or use
@@ -212,6 +215,7 @@ DesignFixedRerandomization = define_design_class(
 		objective = NULL,
 		S_inv = NULL,
 		S_inv_source_X = NULL,
+		mahal_keep = NULL,
 		assert_supported_objective = function(objective){
 			if (!is.character(objective) || length(objective) != 1L || is.na(objective) ||
 					!(objective %in% c("mahal_dist", "abs_sum_diff"))) {
@@ -270,7 +274,7 @@ DesignFixedRerandomization = define_design_class(
 				} else {
 					indicTs = complete_randomization_imbalanced_cpp(n, n_T, n_draw, ext_seed)
 				}
-				obj_vals = compute_objective_vals_cpp(X, indicTs, private$objective, private$S_inv)
+				obj_vals = compute_objective_vals_cpp(private$mahal_X(X), indicTs, private$objective, private$S_inv)
 				# Best of each group of k, with the first draw winning a numerical tie.
 				# An all-NaN group keeps its first draw.
 				obj_by_group = matrix(obj_vals, nrow = k)
@@ -303,8 +307,9 @@ DesignFixedRerandomization = define_design_class(
 				# found -- now errors instead of silently recycling already-found columns
 				# to pad out to r (which would have meant some "independent" replicates
 				# were literal duplicates).
+				private$ensure_S_inv_current(n)
 				w_mat = rerandomization_search_cpp(
-					X_raw     = X,
+					X_raw     = private$mahal_X(X),
 					r         = as.integer(r),
 					objective = private$objective,
 					cutoff    = as.double(cutoff_cpp),
@@ -333,13 +338,24 @@ DesignFixedRerandomization = define_design_class(
 			if (private$objective != "mahal_dist") return(invisible(NULL))
 			X = private$X[1:n, , drop = FALSE]
 			if (!is.null(private$S_inv) && identical(private$S_inv_source_X, X)) return(invisible(NULL))
-			S = var(X)
+			# v1.0.7-TODO-68: the distance is taken over the constant-free, linearly
+			# independent columns (rerand_mahal_columns()), on every path, so the C++
+			# cutoff path (whose Cholesky failed on a constant or collinear column and
+			# fell back to abs_sum_diff) and these R paths (which ridged S) agree.
+			keep = rerand_mahal_columns(X)
+			S = var(X[, keep, drop = FALSE])
 			if (abs(det(S)) < 1e-10){
-				S = S + diag(1e-6, ncol(X))
+				S = S + diag(1e-6, ncol(S))
 			}
 			private$S_inv = solve(S)
 			private$S_inv_source_X = X
+			private$mahal_keep = keep
 			invisible(NULL)
+		},
+		# Columns of X the mahal_dist objective uses (all columns for abs_sum_diff).
+		mahal_X = function(X){
+			if (private$objective != "mahal_dist" || is.null(private$mahal_keep)) return(X)
+			X[, private$mahal_keep, drop = FALSE]
 		},
 		# Batched rejection sampler for the unbalanced / odd-n case (TODO-118). Same
 		# candidate law as every other path and generate_one_rerandomized_w(): a fixed
@@ -352,6 +368,7 @@ DesignFixedRerandomization = define_design_class(
 			n = self$get_n()
 			X = private$X[1:n, , drop = FALSE]
 			if (private$objective == "abs_sum_diff") X = private$abs_sum_diff_scaled_X(X)
+			X = private$mahal_X(X)
 			p_T = private$prob_T
 			n_T_fixed = round(n * p_T)
 			cutoff = if (is.null(private$obj_val_cutoff)) Inf else edi_objective_tie_upper(private$obj_val_cutoff)
@@ -414,6 +431,7 @@ DesignFixedRerandomization = define_design_class(
 		},
 		compute_obj = function(X, w){
 			if (private$objective == "mahal_dist"){
+				X = private$mahal_X(X)
 				diff = colMeans(X[w == 1, , drop = FALSE]) - colMeans(X[w == 0, , drop = FALSE])
 				return(as.numeric(diff %*% private$S_inv %*% diff))
 			} else if (private$objective == "abs_sum_diff"){
@@ -425,3 +443,22 @@ DesignFixedRerandomization = define_design_class(
 		}
 	)
 )
+
+# v1.0.7-TODO-68: columns of X the rerandomization mahal_dist objective uses: the
+# nonconstant columns, reduced to a linearly independent set (QR with pivoting on the
+# centred, unit-norm columns, tolerance 1e-7), in their original order. A constant
+# column carries no imbalance and a collinear one adds no direction, so the
+# Mahalanobis distance over the kept columns is the generalized (pseudo-inverse)
+# distance over all of them, and the covariance the paths invert is nonsingular.
+rerand_mahal_columns = function(X){
+	X = as.matrix(X)
+	p = ncol(X)
+	if (!p || nrow(X) < 2L) return(seq_len(p))
+	Xc = sweep(X, 2L, colMeans(X), "-")
+	nrm = sqrt(colSums(Xc^2))
+	nonconst = unname(which(nrm > 1e-12 * pmax(1, sqrt(colSums(X^2)))))
+	if (!length(nonconst)) return(seq_len(p))
+	S = Xc[, nonconst, drop = FALSE] / rep(nrm[nonconst], each = nrow(X))
+	q = qr(S, tol = 1e-7)
+	sort(unname(nonconst[q$pivot[seq_len(q$rank)]]))
+}

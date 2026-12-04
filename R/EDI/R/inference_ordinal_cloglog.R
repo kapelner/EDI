@@ -307,7 +307,7 @@ InferenceOrdinalCloglogRegr = R6::R6Class("InferenceOrdinalCloglogRegr",
 			)
 		},
 		generate_mod = function(estimate_only = FALSE){
-			ordinal_cumlink_generate_mod(private, estimate_only, function(X_fit){
+			ordinal_cumlink_generate_mod(self, private, estimate_only, function(X_fit){
 				n_params = ncol(X_fit) + length(sort(unique(private$y))) - 1L
 				warm_start_params = private$get_fit_warm_start_for_length("params", n_params)
 				warm_fisher = private$get_fit_warm_start_fisher(n_params)

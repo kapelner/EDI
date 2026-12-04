@@ -102,15 +102,15 @@ for (cn in names(rand_alt_overrides)) {
 	})
 }
 
-# The KK GEE override refuses incidence randomization unless the design is a
-# rerandomization design, which InferenceIncidKKGEE (KK designs only) never
-# has; the call must reach that refusal, not fail on the argument list.
+# DECISION-v1.0.6-TODO-373 (a) (owner 2026-12-03): the KK GEE override no longer refuses incidence
+# randomization; InferenceIncidKKGEE uses the base draw-based p-value, so every alternative returns one.
 test_that("InferenceIncidKKGEE: compute_rand_two_sided_pval() accepts `alternative`", {
 	inf = rand_alt_build("InferenceIncidKKGEE", "match_incidence")
 	if (is.null(inf)) skip("InferenceIncidKKGEE cannot be built here")
 	for (alt in c("two.sided", "greater", "less")) {
-		expect_error(inf$compute_rand_two_sided_pval(r = 99, show_progress = FALSE, alternative = alt),
-			class = "edi_unsupported_procedure_error", info = alt)
+		set.seed(1)
+		p = suppressWarnings(inf$compute_rand_two_sided_pval(r = 99, show_progress = FALSE, alternative = alt))
+		expect_true(is.numeric(p) && length(p) == 1L && (is.na(p) || (p >= 0 && p <= 1)), info = alt)
 	}
 	expect_error(inf$compute_rand_two_sided_pval(alternative = "sideways"), "should be one of")
 })

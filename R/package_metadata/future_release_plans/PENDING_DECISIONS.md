@@ -13,7 +13,7 @@ ruling, the reasons and the date added; the TODO's pointer line becomes `  - Dec
 newest first, and within a release, TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-12-03.
+Last updated 2026-12-04.
 
 ## Summary
 
@@ -24,22 +24,25 @@ Last updated 2026-12-03.
 | [DECISION-v4.0.0-TODO-5a](#DECISION-v4.0.0-TODO-5a) | [v4.0.0-TODO-5](release_v4_0_0.md) | GPU backends: implement at all? |
 | [DECISION-v1.3.0-TODO-5j](#DECISION-v1.3.0-TODO-5j) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm no C++ change in v1.3.0 (computability checks use the R-side redraw cache; no per-redraw failure reasons)? |
 | [DECISION-v1.3.0-TODO-5e](#DECISION-v1.3.0-TODO-5e) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm the effect statistics and default `min_effect` values of the p-value checks (plan §2B) |
-| [DECISION-v1.1.0-TODO-295](#DECISION-v1.1.0-TODO-295) | [v1.1.0-TODO-295](release_v1_1_0.md#todo-295) | `InferenceAllSimpleMeanDiffPooledVar` undercoverage now documented as inherent: keep the 2 accepted rows (reworded to cite the documentation) and close the TODO? |
 | [DECISION-v1.1.0-TODO-290j](#DECISION-v1.1.0-TODO-290j) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: selection settings inside `advisor_rule()` or top-level? |
 | [DECISION-v1.1.0-TODO-290i](#DECISION-v1.1.0-TODO-290i) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: how many replicates for the power and coverage runs? |
 | [DECISION-v1.1.0-TODO-290h](#DECISION-v1.1.0-TODO-290h) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: in what form does the user give the target effect(s)? |
-| [DECISION-v1.1.0-TODO-272e](#DECISION-v1.1.0-TODO-272e) | [v1.1.0-TODO-272](release_v1_1_0.md) | Move `InferenceNonParamBootstrap`'s 9 public m-out-of-n / subsampling wrappers into the Ext lists, though it reorders the class's help page? |
-| [DECISION-v1.1.0-TODO-272d](#DECISION-v1.1.0-TODO-272d) | [v1.1.0-TODO-272](release_v1_1_0.md) | Make the InferenceAsymp CI default return NA (instead of erroring) on a missing SE, so 14 duplicate `compute_asymp_confidence_interval` overrides can be deleted? |
+| [DECISION-v1.1.0-TODO-272e](#DECISION-v1.1.0-TODO-272e) | [v1.1.0-TODO-272](release_v1_1_0.md) | Move `InferenceNonParamBootstrap`'s 9 public m-out-of-n / subsampling wrappers into the Ext lists, though it reorders the class's help page? (Likely moot: v1.1.0-TODO-299 removes them; new option (e) close.) |
+| [DECISION-v1.1.0-TODO-272d](#DECISION-v1.1.0-TODO-272d) | [v1.1.0-TODO-272](release_v1_1_0.md) | Make the InferenceAsymp CI default return NA (instead of erroring) on a missing SE, so 14 duplicate `compute_asymp_confidence_interval` overrides can be deleted? (Reframed 2026-12-04: under v1.1.0-TODO-299, NA `edi_result` with a reason vs error, for every family.) |
 | [DECISION-v1.1.0-TODO-272b](#DECISION-v1.1.0-TODO-272b) | [v1.1.0-TODO-272](release_v1_1_0.md) | Class-architecture audit: keep the provisional thresholds, or retune before the first scheduled run? |
 | [DECISION-v1.1.0-TODO-264](#DECISION-v1.1.0-TODO-264) | [v1.1.0-TODO-264](release_v1_1_0.md) | `InferenceOrdinalKKCLMM` n = 1000 null bias re-measured at -0.05..-0.01 SD on complete replicates: tick on this targeted evidence, or wait for the next campaign? |
 | [DECISION-v1.1.0-TODO-263](#DECISION-v1.1.0-TODO-263) | [v1.1.0-TODO-263](release_v1_1_0.md) | `InferenceSurvivalRestrictedMeanDiff`: the default horizon (smaller arm's largest time) is null-biased under unequal allocation; document only, or change the default horizon rule? |
 | [DECISION-v1.1.0-TODO-262](#DECISION-v1.1.0-TODO-262) | [v1.1.0-TODO-262](release_v1_1_0.md) | `InferenceSurvivalKKStratCoxPHOneLik` gradient test 0.12 at n = 50 `~.` (confirmed, not a bug): accept as small-sample with an accepted row, or document / restrict the test? |
 | [DECISION-v1.1.0-TODO-218](#DECISION-v1.1.0-TODO-218) | [v1.1.0-TODO-218](release_v1_1_0.md) | Should the stratified delete-1 jackknife replace leave-one-stratum-out for every `"block"` unit? |
-| [DECISION-v1.1.0-TODO-174b](#DECISION-v1.1.0-TODO-174b) | [v1.1.0-TODO-174](release_v1_1_0.md) | ZIP `~1`: make the robust score / LR / gradient its default too (reopens DECISION-v1.1.0-TODO-216)? |
+| [DECISION-v1.1.0-TODO-5i](#DECISION-v1.1.0-TODO-5i) | [v1.1.0-TODO-5](release_v1_1_0.md) | Under the unified API, where does Firth live: an `estimate_type` value, a model specification chosen at construction, or a new per-call fitting argument? |
 | [DECISION-v1.1.0-TODO-1](#DECISION-v1.1.0-TODO-1) | [v1.1.0-TODO-1](release_v1_1_0.md) | The v1.1.0 Phase 0 decision batch (ten cascading plan decisions) |
 | [DECISION-v1.0.7-TODO-219](#DECISION-v1.0.7-TODO-219) | [v1.0.7-TODO-219](release_v1_0_7.md#todo-219) | Calibration study: should low-yield cells (results finite in under half the replicates) fail the gate, and at what floor? |
 | [DECISION-v1.0.7-TODO-218](#DECISION-v1.0.7-TODO-218) | [v1.0.7-TODO-218](release_v1_0_7.md#todo-218) | Wilcox (Hodges-Lehmann) on count / ordinal responses: how should the calibration study treat its lattice-valued truth? |
-| [DECISION-v1.0.7-TODO-159](#DECISION-v1.0.7-TODO-159) | [v1.0.7-TODO-159](release_v1_0_7.md#todo-159) | Weibull `~1` model-based tests oversized from omitted covariates: accept the rows as inherent, or add robust tests? |
+| [DECISION-v1.0.7-TODO-202](#DECISION-v1.0.7-TODO-202) | [v1.0.7-TODO-202](release_v1_0_7.md#todo-202) | Add native tolerance for inference QR first, or change the rank policy of the two design kernels in the same change? |
+| [DECISION-v1.0.7-TODO-192](#DECISION-v1.0.7-TODO-192) | [v1.0.7-TODO-192](release_v1_0_7.md#todo-192) | Extend the count mixed-model max(model, jackknife) Wald SE rule to ordinal, including missing-SE cases? |
+| [DECISION-v1.0.7-TODO-177](#DECISION-v1.0.7-TODO-177) | [v1.0.7-TODO-177](release_v1_0_7.md#todo-177) | Preserve support for mixed-model groups above two rows with adaptive quadrature, or restrict those fits? |
+| [DECISION-v1.0.7-TODO-159](#DECISION-v1.0.7-TODO-159) | [v1.0.7-TODO-159](release_v1_0_7.md#todo-159) | Weibull `~1` model-based tests oversized from omitted covariates: accept the rows as interim until the v1.1.0 robust defaults (DECISION-v1.1.0-TODO-294d) land? |
+| [DECISION-v1.0.7-TODO-64b](#DECISION-v1.0.7-TODO-64b) | [v1.1.0-TODO-303](release_v1_1_0.md#todo-303) | Real Newcombe intervals for the KK risk difference: which combination method, and does DECISION-v1.0.7-TODO-22 wait for it? |
 | [DECISION-v1.0.7-TODO-40b](#DECISION-v1.0.7-TODO-40b) | [v1.0.7-TODO-40](release_v1_0_7.md#todo-40) | Which Python result keys should be standardized, and how should distinct matrices be named? |
 | [DECISION-v1.0.7-TODO-40a](#DECISION-v1.0.7-TODO-40a) | [v1.0.7-TODO-40](release_v1_0_7.md#todo-40) | How should Python callers explicitly opt into zero-based indices during the migration release? |
 | [DECISION-v1.0.7-TODO-32](#DECISION-v1.0.7-TODO-32) | [v1.0.7-TODO-32](release_v1_0_7.md#todo-32) | KK mixed-model Bayesian bootstrap: weight observations inside the random-effect integral, or weight the integrated pair likelihood? |
@@ -143,37 +146,6 @@ Last updated 2026-12-03.
 
 ## v1.1.0
 
-<a id="DECISION-v1.1.0-TODO-295"></a>
-### DECISION-v1.1.0-TODO-295: `InferenceAllSimpleMeanDiffPooledVar` undercoverage now documented as inherent: keep the 2 accepted rows (reworded to cite the documentation) and close the TODO?
-
-- **TODO:** [v1.1.0-TODO-295](release_v1_1_0.md#todo-295): **`InferenceAllSimpleMeanDiffPooledVar` on counts at prob_T
-  0.2: the pooled-variance Wald CI undercovers at power80.**
-- **Context:** the pooled (equal-variance) SE is the class's definition. At prob_T 0.2 under power80 the small treated
-  arm has the larger count variance, so the pooled SE is too small: coverage 0.925 on 5,000 confirmation replicates
-  (Fixed:Bernoulli@0.2, n = 200, `~.` and `~1`, which are one cell because the class ignores covariates) against 0.95.
-  Two accepted rows (`R/package_tests/calibration/calibration_study_accepted.csv`, level 0.865) cite this TODO with the
-  Behrens-Fisher explanation. The TODO's Done-when asks for documentation (or an HC option) and for the rows to be
-  pruned or kept citing the documentation. The rule that every accepted row cites an open TODO conflicts with closing
-  a TODO whose cells stay failing by design; DECISION-v1.1.0-TODO-216 / -217 (2026-11-19) closed such TODOs as
-  "inherent, documented" with their rows kept.
-- **Evidence (2026-12-02, agent):** roxygen + Rd now state the direction of the error, that it persists at any n, the
-  measured example, and that `InferenceAllSimpleAverageDiff` is the robust counterpart. Checked numerically: the Welch SE
-  of `InferenceAllSimpleAverageDiff` equals the HC2 sandwich SE of the OLS of y on (1, w) (0.7899917 both, n = 60
-  count data at prob_T 0.2), and this class's SE equals that regression's classical SE (0.5734757). So an HC option
-  here (v1.1.0-TODO-294 lists the class in tier 1) only reproduces another class, and does not move the default.
-- **Options:**
-  - (a) Inherent, documented: keep both rows, reword their reason to cite the documentation (e.g. "v1.1.0-TODO-295
-    (inherent, documented in the class roxygen 2026-12-02): pooled SE with unequal arms and arm-dependent variance"),
-    and tick v1.1.0-TODO-295, as in DECISION-v1.1.0-TODO-216 / -217. The cell keeps passing the gate at 0.865.
-  - (b) Keep the rows as they are and v1.1.0-TODO-295 open as their standing citation (no reword). Nothing changes,
-    but an open TODO with no remaining work stays in the release file.
-  - (c) Prune the rows: the cell then fails every campaign (coverage 0.925, below its gate level), which reports a
-    documented property of the class as a failure.
-  - (d) Change the class's default SE to the HC2 / Welch one: it would then be `InferenceAllSimpleAverageDiff` under
-    another name (the class exists to offer the pooled t-test), and a default change under the release rule.
-- **Recommendation (agent):** (a), matching the precedent of DECISION-v1.1.0-TODO-216 / -217.
-- **Raised:** 2026-12-02, by the agent working v1.1.0-TODO-295.
-
 <a id="DECISION-v1.1.0-TODO-290j"></a>
 ### DECISION-v1.1.0-TODO-290j: `InferenceAdvisor`: selection settings inside `advisor_rule()` or as top-level constructor arguments?
 
@@ -260,6 +232,14 @@ Last updated 2026-12-03.
     none or the two accessors reordered; one file per feature; those paragraphs sit apart from their methods.
     Needs a pinned-roxygen regen and a drift check.
 - **Recommendation (agent, updated 2026-11-28):** (d) if one file per feature matters, else (a), which costs nothing.
+- **Update 2026-12-04 (Claude, unified API):** DECISION-v1.1.0-TODO-299b removes every public per-procedure method in
+  v1.1.0, including 8 of these 9 wrappers (they become `compute_pval()` / `compute_ci()` with `edi_bootstrap(m = )` or
+  `edi_subsampling()`, and `resampled_draws()` replaces the two `approximate_*_distribution_*` methods);
+  `compute_subsampling_sensitivity()` survives as `get_subsampling_sensitivity()` taking an `edi_subsampling()` spec.
+  `select_optimal_m_out_of_n_bootstrap()` / `select_optimal_b_subsampling()` become the `m = "auto"` / `b = "auto"`
+  resolution. So the move is moot: (e) close this decision as overtaken by v1.1.0-TODO-299, and let the weekly audit
+  re-judge `InferenceNonParamBootstrap`'s size after the unified plan's Phase 4 removal. **Recommendation (Claude,
+  2026-12-04):** (e).
 - **Raised:** 2026-11-27, by the refactor agent for the audit's large-class verdict on `InferenceNonParamBootstrap`.
 
 <a id="DECISION-v1.1.0-TODO-272d"></a>
@@ -277,6 +257,15 @@ Last updated 2026-12-03.
   relies on the default today (an error becomes `c(NA, NA)`), NEWS entry needed.
 - **Recommendation (agent):** (a) for now; (b) only together with a package-wide review of what a missing SE should
   do (error vs NA), since some callers may rely on the error.
+- **Update 2026-12-04 (Claude, unified API):** the 14 public `compute_asymp_confidence_interval` overrides are
+  removed with every per-procedure method in the unified plan's Phase 4 (DECISION-v1.1.0-TODO-299b), so the
+  duplication goes away whatever is ruled here. What is left is the behaviour question, for the private Wald
+  implementation behind `compute_ci(procedure = edi_wald())` and `compute_se()`: on a missing, zero or non-finite SE,
+  (a′) raise an error, as the `InferenceAsymp` default does today, or (b′) return an NA `edi_result` whose
+  `nonestimable_reason` attribute says why (the unified plan §6 already defines that attribute), as the 14 overrides
+  do today. Either way, every family should follow the same rule. **Recommendation (Claude, 2026-12-04):** (b′):
+  one consistent NA-with-reason result, which suites and simulations can tabulate without `tryCatch`; NEWS entry for
+  the classes that errored before.
 - **Raised:** 2026-11-27, by the refactor agent for the audit's asymptotic-CI pull-up candidate.
 
 <a id="DECISION-v1.1.0-TODO-272b"></a>
@@ -399,28 +388,40 @@ Last updated 2026-12-03.
 - **Question:** should the stratified delete-1 jackknife replace it for every `"block"` unit, not only below 5 blocks?
 - **Raised:** 2026-11-19, by the investigating agent.
 
-<a id="DECISION-v1.1.0-TODO-174b"></a>
-### DECISION-v1.1.0-TODO-174b: `InferenceCountZeroInflatedPoisson` `~1`: make the robust score / LR / gradient its default too?
+<a id="DECISION-v1.1.0-TODO-5i"></a>
+### DECISION-v1.1.0-TODO-5i: Under the unified API, where does Firth live: an `estimate_type` value, a model specification chosen at construction, or a new per-call fitting argument?
 
-- **TODO:** [v1.1.0-TODO-174](release_v1_1_0.md) (the robust tests), reopening
-  [DECISION-v1.1.0-TODO-216](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-216) (ZIP `~1` ruled inherent, documented).
-- **Context:** split off on 2026-11-26 when the owner made robust HurdlePoisson's default
-  ([DECISION-v1.1.0-TODO-174](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-174)) and asked to decide ZIP separately.
-  ZIP has the same cause (omitted covariates overdisperse the count part) and the same opt-in
-  (`set_likelihood_test_variance("robust")`); its default is still `"model"`. 434 confirmed failing campaign tests
-  (score / LR / gradient, `~1`, all n) carry accepted rows citing v1.1.0-TODO-216.
-  On 2026-12-01 the triage of the finished campaign added 465 more rows citing v1.1.0-TODO-216 for the same `~1`
-  tests at the power effects (coverage of the true estimand 0.75-0.85, n = 50 and 200); option (a) prunes them too.
-- **Evidence (2026-11-25, v1.1.0-TODO-174 agent):** ZIP on its own DGP, `~1`: model 0.150-0.168, robust 0.042-0.048
-  (n = 200, 1000); `~.` n >= 200: robust 0.038-0.050; robust CI coverage 0.95-0.98. Caveat: ZIP at n = 50 `~.` gives
-  NA robust p-values in about 40% of reps (the known degenerate small-sample cell, model size 0.13 there).
+- **TODO:** [v1.1.0-TODO-5](release_v1_1_0.md) (corrections track; `../new_feature_plans/v1_1_0/expanded_estimate_report.md`
+  TODO-5, done 2026-12-02: "keep Firth off the `estimate_type` axis"), and `../new_feature_plans/v1_1_0/firth_penalties_report.md`
+  (the Firth implementation, `release_v1_1_0.md` TODO-5 step 4).
+- **Context:** `expanded_estimate_report.md` TODO-5 kept Firth off the `estimate_type` axis because Firth changes the
+  estimating equation (score + penalty = 0), so a stored, per-mode-cached switch on a live object would never refit
+  and could return a wrong answer silently; `compute_typed_estimate("firth")` errors today, pinned by a test. The
+  unified API (DECISION-v1.1.0-TODO-5h (d), `unified_procedure_api.md` §3) lists a later `"firth"` estimate type, and
+  DECISION-v1.1.0-TODO-299c made `estimate_type = "auto"` always `"raw"` with Firth opt-in. The original objection
+  was about stored state, which the unified API removes: `estimate_type` is now per call and the memo key includes
+  it, so a Firth refit would be cached under its own key. A second problem remains: Firth also changes the
+  likelihood tests (penalized LR and profile-penalized CIs, Heinze & Schemper 2002), while the unified plan says the
+  likelihood tests ignore `estimate_type` (the 5a rule).
 - **Options:**
-  - (a) Make `"robust"` ZIP's default (override the private field in `inference_count_zero_inflated.R`, NEWS
-    entry). Every ZIP score / LR / gradient result changes; DECISION-v1.1.0-TODO-216's rows are pruned after the next
-    campaign; the n = 50 `~.` NA share needs a look first (fall back to model-based, or warn).
-  - (b) Keep `"model"` the default with the documented opt-in; DECISION-v1.1.0-TODO-216 stands.
-- **Recommendation (agent, 2026-11-25):** (a), for consistency with HurdlePoisson, after checking the n = 50 `~.` NAs.
-- **Raised:** 2026-11-26, split from DECISION-v1.1.0-TODO-174 at the owner's request.
+  - (a) `estimate_type = "firth"`, per call. The verbs already carry the argument; the Firth refit is memoized. The
+    5a rule gets an exception: `edi_asymp()` reads `estimate_type` when it is `"firth"` and runs the penalized tests,
+    and `edi_wald()` uses the penalized fit's information. Reverses `expanded_estimate_report.md` TODO-5 (its test
+    pin changes). Mixing calls is easy (a raw Wald CI next to a Firth LR CI on the same object).
+  - (b) A model specification chosen at construction (e.g. `penalty = "firth"` on the likelihood classes that
+    compose a Firth component), like the formula or the class: the whole object is a Firth fit and every procedure
+    reads the penalized likelihood. Keeps TODO-5 as done. Needs a ruling that a construction-time model choice is not
+    a "stored setting" in the sense of DECISION-v1.1.0-TODO-299b (it fixes the model, not the procedure). Comparing
+    Firth with the raw fit takes two objects.
+  - (c) A fourth per-call axis on every verb (e.g. `fit = "ml" | "firth"`), read by every family (Wald, likelihood
+    tests, bootstrap and randomization statistics). Keeps TODO-5 and stays per call, but widens the verb signature
+    and the memo key, and the registry needs per-family support for the new axis.
+- **Recommendation (Claude, 2026-12-04):** (b). Firth is a different model fit, not a correction of the ML estimate,
+  so it belongs with the model choice; it keeps every procedure consistent with one likelihood, needs no exception
+  to the 5a rule, and leaves the verb signature alone. If (b), `unified_procedure_api.md` §3 drops `"firth"` from the
+  `estimate_type` list.
+- **Raised:** 2026-12-04, by Claude at the owner's request (conflict flagged by the plan-update agent between
+  `expanded_estimate_report.md` TODO-5 and `unified_procedure_api.md` §3).
 
 <a id="DECISION-v1.1.0-TODO-1"></a>
 ### DECISION-v1.1.0-TODO-1: The v1.1.0 Phase 0 decision batch (ten cascading plan decisions)
@@ -517,6 +518,59 @@ Last updated 2026-12-03.
 - **Raised:** 2026-12-01, by the agent triaging campaign 2026-11-15-e36c7710.
 
 <a id="DECISION-v1.0.7-TODO-159"></a>
+### DECISION-v1.0.7-TODO-202: Scope of the native QR tolerance change
+
+The common R path now checks rank on a centred and scaled copy. The native inference selector
+still uses the machine-precision cutoff plus an R prune to enforce the inference tolerance.
+The two design-side selectors use their own tolerances and selection orders. Modifying them could
+change designs and regenerated randomization assignments on near-collinear inputs.
+
+- **A. Change the inference selector first.** Add an explicit relative residual tolerance,
+  preserving the required/design order, then remove the R prune after validating old and new
+  rank-deficient fixtures. Keep the design-side rank policies for independent benchmarking.
+- **B. Standardize the design-side selectors at the same time.** Baseline the affected design and
+  permutation matrices and confirm which changed assignments are intended.
+
+Recommendation: A. The inference and design-side changes have different compatibility consequences.
+
+### DECISION-v1.0.7-TODO-192: Standard errors for KK mixed models
+
+Count uses the larger finite model and delete-pair jackknife SE for Wald inference. If only the
+model or jackknife SE is usable, count uses that SE when it has a finite treatment estimate.
+Ordinal uses model information and exposes a separate jackknife Wald procedure. Its native path
+can discard the estimate when the variance is unavailable.
+
+On eight n = 50 null fixtures per outcome, jackknife SE was larger for 3 count and 7 ordinal fits.
+The largest increases were 20.2% and 14.0%, respectively. These are SE comparisons; size and
+coverage need their own study. Applying the rule to ordinal Wald also adds one refit per pair.
+
+- **A. Keep the current defaults.** Continue documenting each Wald target, including the
+  separate ordinal jackknife.
+- **B. Use the count rule for both.** A valid point estimate plus either positive finite SE suffices.
+  If neither SE is usable, retain a valid point estimate and report Wald as unavailable.
+  A failed or separated point fit would still be refused.
+
+Recommendation: A for v1.0.7. Qualify option B on a matched-design calibration before changing the
+ordinal result and runtime.
+
+### DECISION-v1.0.7-TODO-177: Larger groups in the mixed-model kernels
+
+The R and Python kernels accept arbitrary group IDs. Comparisons for groups of 3–6 give the expected
+likelihood at moderate random-effect SD. With the colon groups of six, 80 fixed nodes understate the
+negative log-likelihood by 8.207 at the EDI fit, which makes an inferior parameter vector look better
+than the adaptive reference. Poisson also needs substantially more than its default fixed node count
+on some ordinary fits. The group layout and accumulation survive row reordering.
+
+- **A. Preserve larger-group support.** Use adaptive quadrature on groups larger than two rows, and
+  validate objective, score and Hessian against independent integration. Existing package and direct
+  kernel callers retain the same input domain. This changes fit results and needs native verification.
+- **B. Restrict the affected kernels to singleton/pair inputs.** Reject unsupported cluster sizes
+  explicitly, and update the R and Python contract and existing tests that use larger groups.
+
+Recommendation: A. The reference checks show that the likelihoods are well defined and can be
+evaluated for these inputs, which the existing tests exercise. Keep the pair/singleton path and its
+existing cost while qualifying the adaptive path.
+
 ### DECISION-v1.0.7-TODO-159: Weibull `~1` model-based tests oversized from omitted covariates: accept the rows as inherent, or add robust tests?
 
 - **TODO:** [v1.0.7-TODO-159](release_v1_0_7.md#todo-159): **`InferenceSurvivalWeibullRegr`: Wald / LR / gradient oversized at n = 1000 with `~1`, and score oversized at every n.**
@@ -542,6 +596,35 @@ Last updated 2026-12-03.
 - **Recommendation (agent):** (c). The `~1` excess is the model, not the code, and a 0.07-0.09 size is within what
   DECISION-v1.1.0-TODO-184 accepted; robust tests are worth having but are a feature, not a 1.0.7 fix.
 - **Raised:** 2026-11-27, by the agent investigating v1.0.7-TODO-159 / -160 / -161.
+- **Update 2026-12-04 (owner ruling elsewhere):** the default half is decided by
+  [DECISION-v1.1.0-TODO-294d](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294d): robust by default wherever the
+  class can compute it. For the Weibull family that means (1) the default Wald SE becomes the tier-3 robust SE
+  (HC1; DECISION-v1.1.0-TODO-294 / -299f, built by the HC plan's TODO-5 and TODO-20), and (2) `edi_asymp(variance =
+  "auto")` becomes `"robust"` once the Weibull per-unit scores exist and the robust tests pass the n = 50 check (HC
+  plan TODO-25). What is left here is the v1.0.7 interim: accept the confirmed `~1` rows citing v1.0.7-TODO-159
+  until the v1.1.0 robust defaults land, then prune them (option (c)'s first half), or leave them failing until then.
+  **Recommendation (Claude, 2026-12-04):** accept them as interim, with that pruning condition in the reason text.
+
+<a id="DECISION-v1.0.7-TODO-64b"></a>
+### DECISION-v1.0.7-TODO-64b: Real Newcombe intervals for the KK risk difference: which combination method, and does DECISION-v1.0.7-TODO-22 wait for it?
+
+- **TODO:** [v1.1.0-TODO-303](release_v1_1_0.md#todo-303): **The KK "Newcombe" risk-difference class uses Wald variances.**
+- **Context:** the TODO was v1.0.7-TODO-64 until 2026-12-04. [DECISION-v1.0.7-TODO-64](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-64) (2026-12-04) ruled to implement
+  real Newcombe intervals and keep the name. Plan:
+  [`kk_newcombe_risk_diff_intervals.md`](../new_feature_plans/v1_1_0/kk_newcombe_risk_diff_intervals.md). Paired
+  Method 10 (pairs) and independent Method 10 (reservoir) each give an asymmetric interval, and there is no standard
+  inverse-variance combination of the two.
+- **Release:** ruled 2026-12-04 (owner): v1.1.0, recorded with [DECISION-v1.0.7-TODO-64](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-64).
+- **Choice 2, combination.** (a) Symmetric variance backed out of each interval's half-width, then today's Wald IVWC
+  (simplest; loses the asymmetry). (b) MOVER (Zou and Donner 2008) with weights from those backed-out variances, and
+  a p-value from inverting the interval (keeps the asymmetry; closed form; the same device Newcombe's independent
+  Method 10 uses). (c) Invert a stratified score test over the two parts (principled, consistent test and CI, but not
+  Newcombe and more work). (d) MOVER with weights by part size (no weight noise; less efficient).
+- **Choice 3.** Should [DECISION-v1.0.7-TODO-22](#DECISION-v1.0.7-TODO-22) (n = 50 Wald oversize; Agresti-Caffo vs
+  accept) wait for this plan's calibration step, which may supersede it?
+- **Recommendation (Claude):** Choice 2 (b), with (a) and (d) as
+  comparison rows in the calibration step and (c) as the fallback; Choice 3 yes.
+- **Raised:** 2026-12-04, by Claude, writing the plan at the owner's request.
 
 <a id="DECISION-v1.0.7-TODO-40b"></a>
 ### DECISION-v1.0.7-TODO-40b: Which Python result keys should be standardized?
@@ -605,7 +688,7 @@ Last updated 2026-12-03.
   variances then hands it extra weight exactly when its variance is underestimated, and V1 V2 / (V1 + V2) ignores the
   weights' noise. The combined SE is about 20% too small (mean SE 0.126 vs SD of the estimate 0.149-0.159). The
   matched component alone is close to nominal (0.055-0.088). KK21 and KK21stepwise are hit slightly harder than KK14
-  only because their reservoirs are smaller. The method choice overlaps v1.0.7-TODO-64 (implement real Newcombe
+  only because their reservoirs are smaller. The method choice overlaps v1.1.0-TODO-303 (was v1.0.7-TODO-64) (implement real Newcombe
   intervals for the components, or rename the class).
 - **Options:**
   (a) Agresti-Caffo-type adjustment in `shared_combined()` / `compute_weighted_estimate_ivwc()`: reservoir
@@ -617,7 +700,7 @@ Last updated 2026-12-03.
   natural away from 0.
   (c) Unbiased (n-1) variances only: size 0.083-0.093, still above the 0.10/0.05 band edge on some designs; not
   enough on its own.
-  (d) Implement the real Newcombe components (v1.0.7-TODO-64): fixes the name too, but there is no closed-form IVWC
+  (d) Implement the real Newcombe components (v1.1.0-TODO-303): fixes the name too, but there is no closed-form IVWC
   of two Wilson intervals; needs a design choice (e.g. MOVER-style combination) and its own calibration.
   (e) Accept the n = 50 Wald rows on all three KK designs citing v1.0.7-TODO-22 (KK14 and KK21 rows would need
   adding) and document the small-reservoir behavior in the roxygen.
@@ -629,9 +712,9 @@ Last updated 2026-12-03.
   seeds); the campaign not flagging KK21 / KK14 at n = 50 looks like sampling near the cap, not a design difference.
   n = 200 (150 replicates, MCSE ~0.018): current Wald size 0.047 / 0.067 / 0.067 with ~93 pairs and ~14 reservoir
   subjects, so the excess is a small-reservoir, small-n effect that fades once the matched part dominates.
-- **Recommendation (agent):** (a), decided together with v1.0.7-TODO-64 (it is a standard small-sample correction,
+- **Recommendation (agent):** (a), decided together with v1.1.0-TODO-303 (it is a standard small-sample correction,
   keeps the Wald/IVWC structure and moves size into 0.04-0.06); (e) if the owner wants no method change before
-  v1.0.7-TODO-64 is settled.
+  v1.1.0-TODO-303 is settled.
 - **Raised:** 2026-11-27, by the agent investigating v1.0.7-TODO-22.
 
 <a id="DECISION-v1.0.7-TODO-21"></a>

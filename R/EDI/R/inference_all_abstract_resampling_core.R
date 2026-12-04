@@ -37,7 +37,11 @@ InferenceResamplingCore = R6::R6Class("InferenceResamplingCore",
 			resampling_distribution_cache_get(
 				private$cached_values,
 				operation,
-				# DECISION-v1.1.0-TODO-5a (a'): the key carries a non-raw estimate type.
+				# DECISION-v1.1.0-TODO-5a (a'): the key carries a non-raw estimate type. Since
+				# v1.1.0-TODO-299 TODO-6 the whole distribution cache also sits in the partition of
+				# its (estimate type, estimand) context (edi_estimate_context_slots(),
+				# unified_api_family_estimate.R), so this suffix is a second guard that keeps raw
+				# keys unchanged.
 				edi_estimate_type_cache_key(private, cache_key)
 			)
 		},
@@ -55,8 +59,8 @@ InferenceResamplingCore = R6::R6Class("InferenceResamplingCore",
 			unit = tolower(as.character(unit)[1L])
 			# "permuted_block" and "observation_within_block": v1.0.6-TODO-1 (see
 			# NonparametricBootstrap's resolve_jackknife_unit()).
-			valid = c("auto", "observation", "cluster", "block", "pair", "matched_set",
-				"permuted_block", "observation_within_block")
+			# The unit vocabulary lives in the registry constant (unified_api_family_exact_jackknife.R).
+			valid = c("auto", EDI_JACKKNIFE_UNITS)
 			if (should_run_asserts()) {
 				assertChoice(unit, valid)
 			}
@@ -104,7 +108,12 @@ InferenceResamplingCore = R6::R6Class("InferenceResamplingCore",
 		# NonparametricBootstrap). It is called by RandomizationTest,
 		# NonparametricBootstrap, RandomizationBootstrap and BayesianBootstrap.
 		# Wald, the cached-likelihood base and several leaf classes override it;
-		# they compose after this component, so their overrides still win.
+		# they compose after this component, so their overrides still win. The
+		# cached worker (cached_values$reusable_bootstrap_worker) is a clone carrying
+		# its call's estimate context, and is partitioned by that context; the
+		# statistic it computes under a non-raw estimate type comes from
+		# edi_typed_worker_hook(), which receives the call's type as an argument
+		# (v1.1.0-TODO-299 TODO-6).
 		create_bootstrap_worker_state = function(){
 			NULL
 		}

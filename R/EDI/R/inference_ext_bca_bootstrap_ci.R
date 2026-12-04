@@ -69,7 +69,11 @@ InferenceExtBcaBootstrapCI = list(
 		# Shared BCa two-sided p-value math -- see bca_ci_core() above for the shared
 		# bias-correction (z0) / acceleration (a) derivation; this additionally maps a
 		# tested null value `delta` through the same adjustment to get a two-sided p-value.
-		bca_pval_core = function(boot_distr, est, delta, jack, reason_prefix, on_failure, strata = NULL){
+		# `alternative` (v1.1.0-TODO-299, plan §4b): "greater" / "less" give the one-sided BCa p-value,
+		# Phi(adj_z) / Phi(-adj_z): adj_z is the normal score of the BCa-adjusted level at which delta is
+		# the lower interval endpoint, so the two one-sided p-values sum to 1 and twice the smaller is the
+		# two-sided one. The floor is 1 / B (half the two-sided 2 / B).
+		bca_pval_core = function(boot_distr, est, delta, jack, reason_prefix, on_failure, strata = NULL, alternative = "two.sided"){
 			z0 = stats::qnorm(private$bca_midrank_cdf(boot_distr, est))
 			a = edi_jackknife_acceleration(jack, strata)
 			if (!is.finite(z0) || !is.finite(a) || abs(z0) > 2.5 || abs(a) > 1) {
@@ -97,19 +101,32 @@ InferenceExtBcaBootstrapCI = list(
 			# situation. The old code clamped the CDF to machine epsilon (qnorm = -8.1), tripped the
 			# |adj_z| > 8 check and returned NA silently. A large finite |adj_z| on the monotone
 			# branch is likewise just a far-tail delta, so it also gets the floor.
+			two_sided = identical(alternative, "two.sided")
 			p_floor = 2 / length(boot_distr)
+			# One-sided: delta beyond every BCa endpoint on its side gives the floor 1 / B on that side and
+			# 1 on the other ("greater" is small when delta lies below the bootstrap draws).
+			one_sided_beyond = function(delta_below) {
+				p_small = p_floor / 2
+				if (identical(alternative, "greater")) { if (delta_below) p_small else 1 } else { if (delta_below) 1 else p_small }
+			}
 			F_delta = mean(boot_distr < delta) + 0.5 * mean(boot_distr == delta)
-			if (F_delta <= 0 || F_delta >= 1) return(p_floor)
+			if (F_delta <= 0 || F_delta >= 1) return(if (two_sided) p_floor else one_sided_beyond(F_delta <= 0))
 			z_delta = stats::qnorm(F_delta)
 			s = z_delta - z0
 			denom = 1 + a * s
 			if (!is.finite(denom)) {
 				return(on_failure(paste0(reason_prefix, "unstable_bias_or_acceleration")))
 			}
-			if (denom <= sqrt(.Machine$double.eps)) return(p_floor)
+			if (denom <= sqrt(.Machine$double.eps)) return(if (two_sided) p_floor else one_sided_beyond(s < 0))
 			adj_z = s / denom - z0
 			if (!is.finite(adj_z)) {
 				return(on_failure(paste0(reason_prefix, "adjustment_on_boundary")))
+			}
+			edi_bootstrap_capture(private, statistic = list(statistic = adj_z, kind = "bca_adjusted_normal_score",
+				reference = "standard normal (BCa-adjusted bootstrap CDF at delta)", z0 = z0, acceleration = a, n_draws = length(boot_distr)))
+			if (!two_sided) {
+				p_one = if (identical(alternative, "greater")) stats::pnorm(adj_z) else stats::pnorm(-adj_z)
+				return(min(1, max(p_floor / 2, p_one)))
 			}
 			p_raw = min(1, 2 * min(stats::pnorm(adj_z), stats::pnorm(-adj_z)))
 			min(1, max(p_floor, p_raw))

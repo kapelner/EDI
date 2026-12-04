@@ -1013,6 +1013,15 @@ gcomp_incid_compute_effect_pvalue = function(self, private, delta) {
 }
 
 gcomp_incid_fit_and_cache_effects = function(self, private, estimate_only) {
+	# v1.0.7-TODO-114: with every subject in one arm the standardized risks are not
+	# identified (the fit used to return a finite number off the covariates alone).
+	w_obs = private$w[is.finite(private$w)]
+	if (length(unique(w_obs)) < 2L) {
+		private$set_failed_fit_cache(inference_ready = !estimate_only)
+		private$cached_values$estimate_na_reason = "gcomp_no_treatment_variation"
+		private$cache_nonestimable_estimate("gcomp_no_treatment_variation")
+		return(invisible(NULL))
+	}
 	X_full = gcomp_normalize_treatment_design_matrix(
 		private$build_design_matrix(),
 		covariate_names = private$get_covariate_names
@@ -1040,6 +1049,8 @@ gcomp_incid_fit_and_cache_effects = function(self, private, estimate_only) {
 		} else {
 			"gcomp_standardized_effect_not_finite"
 		}
+		# v1.0.7-TODO-109: the NA estimate is flagged, so is_nonestimable() says so too.
+		private$cache_nonestimable_estimate(private$cached_values$estimate_na_reason)
 		return(invisible(NULL))
 	}
 	private$cached_values$estimate_na_reason = NULL

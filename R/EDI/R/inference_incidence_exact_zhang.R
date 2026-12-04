@@ -72,7 +72,7 @@ ExactZhangIncidenceSource = list(
 		resolve_exact_type = function(type){
 			if (is.null(type)) type = private$default_exact_type
 			if (should_run_asserts()) {
-				assertChoice(type, c("Zhang"))
+				assertChoice(type, private$supported_exact_types())
 			}
 			type
 		},
@@ -89,12 +89,13 @@ ExactZhangIncidenceSource = list(
 			}
 			zhang_exact_ci_by_type(self, type, alpha, args_for_type)
 		},
-		compute_exact_two_sided_pval_for_treatment_effect_by_type = function(type, delta, args_for_type){
+		compute_exact_two_sided_pval_for_treatment_effect_by_type = function(type, delta, args_for_type, alternative = "two.sided"){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 				private$assert_exact_inference_params(type, args_for_type)
 			}
-			zhang_exact_pval_by_type(self, type, delta, args_for_type)
+			# v1.1.0-TODO-299 (§4b): one-sided Zhang combines one-sided component p-values (inference_helpers_zhang.R).
+			zhang_exact_pval_by_type(self, type, delta, args_for_type, alternative = alternative, with_statistic = TRUE)
 		}
 	)
 )

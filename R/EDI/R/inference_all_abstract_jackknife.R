@@ -220,26 +220,7 @@ InferenceJackknife = R6::R6Class("InferenceJackknife",
 		#' @return A two-sided jackknife-Wald p-value.
 		compute_jackknife_wald_two_sided_pval = function(delta = 0, unit = "auto"){
 			edi_estimate_type_gate(self, private, "other", "compute_jackknife_wald_two_sided_pval")
-			unit = private$normalize_jackknife_unit(unit)
-			if (private$mark_jackknife_nonestimable_if_block_unsupported(unit = unit)) return(NA_real_)
-			private$assert_jackknife_supported(unit = unit)
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			jack_summary = private$compute_jackknife_summary(unit = unit)
-			se_j = jack_summary$std_error
-			if (!is.finite(jack_summary$estimate)) {
-				edi_warn_jackknife_na(self, private, "compute_jackknife_wald_two_sided_pval()", fallback_reason = "jackknife_estimate_unavailable")
-				if (isTRUE(private$harden)) private$cache_procedure_failure("jackknife", "jackknife_estimate_unavailable")
-				return(NA_real_)
-			}
-			if (!is.finite(se_j) || se_j <= 0) {
-				edi_warn_jackknife_na(self, private, "compute_jackknife_wald_two_sided_pval()", fallback_reason = "jackknife_standard_error_unavailable")
-				if (isTRUE(private$harden)) private$cache_procedure_failure("jackknife", "jackknife_standard_error_unavailable")
-				return(NA_real_)
-			}
-			theta_j = as.numeric(jack_summary$estimate)[1L]
-			edi_jackknife_wald_pval((theta_j - delta) / se_j, jack_summary$df)
+			as.numeric(private$jackknife_wald_pval_core(delta = delta, unit = unit, alternative = "two.sided"))
 		},
 		#' @description Computes a Wald confidence interval using the jackknife estimate
 		#'   and jackknife standard error.
@@ -292,6 +273,38 @@ InferenceJackknife = R6::R6Class("InferenceJackknife",
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-299 (unified_procedure_api.md §4b): the jackknife-Wald p-value for any `alternative`.
+		# The statistic t = (theta_J - delta) / SE_J is signed (positive <=> the bias-corrected estimate is
+		# above delta); "greater" / "less" take its upper / lower tail of N(0, 1), or of t_df for the
+		# stratified units. Returns the p-value with attribute "statistic" (list(statistic, df, name)), or
+		# NA_real_ (with the shared warning) when the jackknife is unavailable. The public two-sided method
+		# and the unified verbs (edi_wald(se = edi_jackknife())) both call this.
+		jackknife_wald_pval_core = function(delta = 0, unit = "auto", alternative = "two.sided"){
+			unit = private$normalize_jackknife_unit(unit)
+			if (private$mark_jackknife_nonestimable_if_block_unsupported(unit = unit)) return(NA_real_)
+			private$assert_jackknife_supported(unit = unit)
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+			}
+			jack_summary = private$compute_jackknife_summary(unit = unit)
+			se_j = jack_summary$std_error
+			if (!is.finite(jack_summary$estimate)) {
+				edi_warn_jackknife_na(self, private, "compute_jackknife_wald_two_sided_pval()", fallback_reason = "jackknife_estimate_unavailable")
+				if (isTRUE(private$harden)) private$cache_procedure_failure("jackknife", "jackknife_estimate_unavailable")
+				return(NA_real_)
+			}
+			if (!is.finite(se_j) || se_j <= 0) {
+				edi_warn_jackknife_na(self, private, "compute_jackknife_wald_two_sided_pval()", fallback_reason = "jackknife_standard_error_unavailable")
+				if (isTRUE(private$harden)) private$cache_procedure_failure("jackknife", "jackknife_standard_error_unavailable")
+				return(NA_real_)
+			}
+			theta_j = as.numeric(jack_summary$estimate)[1L]
+			stat = (theta_j - delta) / se_j
+			df = as.numeric(jack_summary$df %||% Inf)[1L]
+			finite_df = is.finite(df) && df > 0
+			structure(edi_jackknife_wald_pval(stat, jack_summary$df, alternative = alternative),
+				statistic = list(statistic = stat, df = if (finite_df) df else Inf, name = if (finite_df) "t" else "z"))
+		},
 		# Whether jackknife is *permanently* unsupported for this class --
 		# a per-class constant, true for every dataset, as opposed to a
 		# particular fit happening to be data-dependently nonestimable
@@ -562,9 +575,14 @@ edi_jackknife_wald_quantile = function(alpha, df = Inf){
 	df = as.numeric(df %||% Inf)[1L]
 	if (is.finite(df) && df > 0) stats::qt(1 - alpha / 2, df) else stats::qnorm(1 - alpha / 2)
 }
-edi_jackknife_wald_pval = function(stat, df = Inf){
+# v1.1.0-TODO-299 (§4b): `alternative` = "greater" / "less" is the upper / lower tail of the signed statistic;
+# "two.sided" is unchanged.
+edi_jackknife_wald_pval = function(stat, df = Inf, alternative = "two.sided"){
 	df = as.numeric(df %||% Inf)[1L]
-	if (is.finite(df) && df > 0) 2 * stats::pt(-abs(stat), df) else 2 * stats::pnorm(-abs(stat))
+	cdf = if (is.finite(df) && df > 0) function(q, ...) stats::pt(q, df, ...) else function(q, ...) stats::pnorm(q, ...)
+	if (identical(alternative, "greater")) return(cdf(stat, lower.tail = FALSE))
+	if (identical(alternative, "less")) return(cdf(stat))
+	2 * cdf(-abs(stat))
 }
 
 # v1.0.6-TODO-1: the unit count compared with EDI_JACKKNIFE_MIN_DELETION_UNITS. With G

@@ -16,8 +16,9 @@ R() { taskset -c 0,1 nice -n 10 Rscript "$@"; }
 
 loop() {  # loop <label> <args...>: rerun until exit 0 (done), at most 60 restarts
 	local label="$1"; shift
+	local rc=124
 	for i in $(seq 1 60); do
-		timeout 1500 taskset -c 0,1 nice -n 10 Rscript "$S" "$@" --out "$OUT" --budget-sec 900 >> "$OUT/work/${label}.log" 2>&1
+		GOLDEN_LAST_RC=$rc timeout 1500 taskset -c 0,1 nice -n 10 Rscript "$S" "$@" --out "$OUT" --budget-sec 900 >> "$OUT/work/${label}.log" 2>&1
 		rc=$?
 		echo "[$(date -u +%H:%M:%S)] $label pass $i exit $rc" >> "$OUT/work/driver.log"
 		[ "$rc" -eq 0 ] && return 0

@@ -1062,7 +1062,7 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 			# generate_mod_icen() above.
 			if (isTRUE(private$has_general_censoring)) return(NULL)
 			if (delta != 0 && !identical(transform_responses, "log")) return(NULL)
-			mats = private$rand_bootstrap_draw_matrices(rand_bootstrap_draws)
+			mats = private$rand_bootstrap_draw_matrices(rand_bootstrap_draws, y0 = y0_full)
 			if (is.null(mats)) return(NULL)
 			Xc = if (!is.null(private$cox_X_fit_cache) && ncol(private$cox_X_fit_cache) > 1L) {
 				as.matrix(private$cox_X_fit_cache[, -1L, drop = FALSE])

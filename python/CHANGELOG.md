@@ -73,6 +73,14 @@ or permutation function is exposed in Python.
 
 ### Changed
 
+- KK21 covariate weights (`kk21_continuous_weights_cpp`,
+  `kk21_stepwise_continuous_weights_cpp`, shared with R): a covariate that
+  predicts the responses so far exactly, with at least 5 residual degrees of
+  freedom, now gets the weight instead of `eps` / `NA`. Perfect predictors
+  split it uniformly when nothing else carries weight; otherwise they take 90%
+  and the rest share 10% by their usual weights. Weights without a perfect
+  predictor are unchanged (v1.0.7-TODO-50).
+
 - `fast_zero_one_inflated_beta`: a default call (`estimate_only=False`) now
   also computes the Hessian and the information matrices, so it is slower;
   `estimate_only=True` keeps the old, estimate-only path (v1.0.6-TODO-212).

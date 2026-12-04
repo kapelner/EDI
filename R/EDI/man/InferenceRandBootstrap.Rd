@@ -247,13 +247,18 @@ Monte Carlo randomization p-value (see \code{[PhipsonSmyth2010]}
 </details>
 <details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
@@ -267,6 +272,7 @@ Monte Carlo randomization p-value (see \code{[PhipsonSmyth2010]}
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
@@ -383,7 +389,8 @@ perfect predictors); a class-specific batch kernel is bypassed when it is
   zero_one_logit_clamp = .Machine$double.eps,
   type = "percentile",
   min_fraction_usable_samples = 0.95,
-  reimpute_missing_vals_each_resample = FALSE
+  reimpute_missing_vals_each_resample = FALSE,
+  alternative = "two.sided"
 )}
     \if{html}{\out{</div>}}
   }
@@ -444,7 +451,9 @@ so exact 0 and 1 values stay finite. Default \code{.Machine$double.eps}.}
   refits and ordinal Ridit/Jonckheere-Terpstra estimators reject this type because Gaussian noise
   leaves their response support. For count responses the noisy draw is rounded and
   floored at zero so it stays on the non-negative integer support the Poisson-family
-  likelihoods require; at the default bandwidth this makes smoothing nearly a no-op
+  likelihoods require. For survival responses the noise is multiplicative: each
+  resampled time is multiplied by \eqn{\exp(\varepsilon_b)}, with \eqn{\hat{\sigma}} the
+  standard deviation of the log times, so times stay positive; at the default bandwidth this makes smoothing nearly a no-op
   for low counts.
 
   \strong{Theoretical justification.} Order-statistic/rank-based estimators (e.g. the

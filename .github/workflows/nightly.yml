@@ -322,7 +322,26 @@ jobs:
             echo "Unexpected errors: $errors; invariant failures: $invariants (sweep outcome: ${{ steps.argsweep.outcome }})."
             echo; echo "Failures by target: see public_argument_combination_failures.csv in the artifact."; } >> "$GITHUB_STEP_SUMMARY"
           if [ "${{ steps.argsweep.outcome }}" = "failure" ]; then
-            echo "::warning title=Argument combinations (report-only)::$errors unexpected error(s), $invariants invariant failure(s) across all targets; mostly harness gaps (release_v1_0_7.md TODO-18)"
+            # v1.0.7-TODO-18: a sweep that halted (run 45985043096 died on an elapsed-time limit)
+            # leaves the gate step's summary in place, so "0 / 0" would read as a clean sweep.
+            echo "::warning title=Argument combinations (report-only)::the sweep step failed; if it halted before writing results, the counts below are from the gate step, not the ALL sweep. $errors unexpected error(s), $invariants invariant failure(s); mostly harness gaps (release_v1_0_7.md TODO-18)"
+            echo; echo "**The sweep step failed.** If its log ends in \`Execution halted\`, these counts are the gate step's, not the ALL sweep's." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Data-shape option matrix (v1.0.7-TODO-41): n = NULL, unequal block / cluster sizes, censoring
+      # type, missing data and effect size, crossed pairwise with design and class. Report-only until
+      # it has a clean baseline: failures are listed in the step summary and in the artifact.
+      - name: Run the data-shape option matrix (report-only)
+        id: datashape
+        if: ${{ !cancelled() }}
+        working-directory: R
+        continue-on-error: true
+        run: |
+          Rscript package_tests/run_public_argument_data_shape_matrix.R package_tests "" "" 60
+          f=package_tests/public_argument_combination_data_shape_failures.csv
+          if [ -f "$f" ]; then
+            n=$(( $(wc -l < "$f") - 1 ))
+            { echo "### Data-shape option matrix"; echo; echo "Failing cases: $n (see public_argument_combination_data_shape_failures.csv in the artifact)."; } >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Upload argument-combination artifacts
@@ -332,6 +351,10 @@ jobs:
           name: public-argument-combinations-nightly
           retention-days: 14
           path: |
+            R/package_tests/public_argument_combination_data_shape_cases.csv
+            R/package_tests/public_argument_combination_data_shape_results.csv
+            R/package_tests/public_argument_combination_data_shape_failures.csv
+            R/package_tests/public_argument_combination_data_shape_summary.csv
             R/package_tests/public_argument_combination_cases.csv
             R/package_tests/public_argument_combination_results.csv
             R/package_tests/public_argument_combination_coverage.csv

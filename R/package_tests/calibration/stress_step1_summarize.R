@@ -6,6 +6,7 @@
 #   size.csv       per (unit, class, formula, procedure): rejections at 0.05 among finite p-values, Clopper-Pearson 95%
 #                  interval, regime (EDI_INFERENCE_PROCEDURE_REGIME), and `flag` = TRUE when a finite-sample procedure's
 #                  interval lies wholly above 0.05 (an early sign of a bug: rand on any design, exact on its own design)
+#   timeouts.csv   fits the runner killed at --fit-timeout, per (unit, class)
 #   projection.csv rough campaign cost at --target-reps per cell, scaled from the measured units
 #   README.md      the headline numbers
 # No EDI needed. Usage: Rscript stress_step1_summarize.R --out-dir DIR [--target-reps 10000] [--full-designs 31]
@@ -43,8 +44,14 @@ de <- d[d$status %in% c("design_error", "harness_error"), ]
 de_tab <- if (nrow(de)) aggregate(rep ~ unit + status + message, de, length) else data.frame()
 utils::write.csv(de_tab, file.path(sdir, "design_errors.csv"), row.names = FALSE)
 
+# Fits killed by the runner's --fit-timeout (a hang or a pathologically slow fit), per (unit, class).
+to <- d[d$status %in% "timeout", ]
+to_tab <- if (nrow(to)) aggregate(rep ~ unit + scenario + response_type + design + prob_T + n + inference_class, to, length) else data.frame()
+if (nrow(to_tab)) names(to_tab)[names(to_tab) == "rep"] <- "timeouts"
+utils::write.csv(to_tab, file.path(sdir, "timeouts.csv"), row.names = FALSE)
+
 # Yield and size per task.
-t <- d[!is.na(d$inference_class), ]
+t <- d[!is.na(d$inference_class) & !d$status %in% "timeout", ]
 t$finite <- is.finite(t$pval)
 t$rej <- t$finite & t$pval < 0.05
 key <- c(ukey, "inference_class", "formula", "method")
@@ -86,6 +93,8 @@ writeLines(c(
 		target_reps, format(round(core_h), big.mark = ","), format(round(core_h / 32), big.mark = ","), meas_designs), "",
 	sprintf("Finite-sample cells whose 95%% interval lies above 0.05 (sharp-null scenarios): %d.", nrow(fl)),
 	sprintf("Tasks with yield < 50%%: %d of %d.", sum(s$yield < 0.5), nrow(s)),
-	sprintf("Design build/assign failures: %d replicates.", if (nrow(de)) sum(de_tab$rep) else 0L)
+	sprintf("Design build/assign failures: %d replicates.", if (nrow(de)) sum(de_tab$rep) else 0L),
+	sprintf("Fits killed by the per-fit timeout: %d (classes: %s).", nrow(to),
+		if (nrow(to)) paste(sort(unique(to$inference_class)), collapse = ", ") else "none")
 ), file.path(sdir, "README.md"))
 cat(readLines(file.path(sdir, "README.md")), sep = "\n")

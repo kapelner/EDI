@@ -33,15 +33,15 @@ ExactFisherIncidenceSource = list(
 		resolve_exact_type = function(type){
 			if (is.null(type)) type = private$default_exact_type
 			if (should_run_asserts()) {
-				assertChoice(type, c("Fisher"))
+				assertChoice(type, private$supported_exact_types())
 			}
 			type
 		},
 		normalize_exact_inference_args = function(type, args_for_type = NULL){
-			edi_exact_incidence_args(type, args_for_type, "Fisher")
+			edi_exact_incidence_args(type, args_for_type, private$supported_exact_types())
 		},
 		assert_exact_inference_params = function(type, args_for_type){
-			args = edi_validate_exact_incidence_args(private, type, args_for_type, "Fisher")
+			args = edi_validate_exact_incidence_args(private, type, args_for_type, private$supported_exact_types())
 			if (should_run_asserts()) {
 				if (!private$design_supports_exact_fisher()) {
 					stop("Fisher exact inference requires iBCRD, blocking, or matching designs.")
@@ -58,13 +58,13 @@ ExactFisherIncidenceSource = list(
 				Fisher = private$ci_exact_fisher(alpha)
 			)
 		},
-		compute_exact_two_sided_pval_for_treatment_effect_by_type = function(type, delta, args_for_type){
+		compute_exact_two_sided_pval_for_treatment_effect_by_type = function(type, delta, args_for_type, alternative = "two.sided"){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 				private$assert_exact_inference_params(type, args_for_type)
 			}
 			switch(type,
-				Fisher = private$pval_exact_fisher(delta)
+				Fisher = private$pval_exact_fisher(delta, alternative = alternative)
 			)
 		},
 		# Mechanical family-membership translation of the same 5 classes previously
@@ -95,8 +95,15 @@ ExactFisherIncidenceSource = list(
 			if (!eligible) return("exact_fisher_requires_ibcrd_blocking_or_matching_design")
 			NA_character_
 		},
-		pval_exact_fisher = function(delta_0){
-			as.numeric(private$get_exact_fisher_htest(delta_0 = delta_0)$p.value)
+		# v1.1.0-TODO-299 (§4b): `alternative` goes to fisher.test() / mantelhaen.test() (the conditional
+		# hypergeometric tail; "greater" = odds ratio above exp(delta)). The value carries the statistic:
+		# the number of treated events (summed over strata), the sufficient statistic of the conditional test.
+		pval_exact_fisher = function(delta_0, alternative = "two.sided"){
+			test = private$get_exact_fisher_htest(delta_0 = delta_0, alternative = alternative)
+			tabs = private$get_exact_fisher_tables()
+			n11 = if (tabs$n_strata == 1L) tabs$table[1L, 1L] else sum(tabs$array[1L, 1L, ])
+			structure(as.numeric(test$p.value), statistic = list(statistic = as.numeric(n11), df = NA_real_,
+				name = "treated_events", reference = if (tabs$n_strata == 1L) "conditional hypergeometric" else "exact conditional Mantel-Haenszel"))
 		},
 		ci_exact_fisher = function(alpha){
 			test = private$get_exact_fisher_htest(alpha = alpha, delta_0 = 0)
@@ -134,12 +141,12 @@ ExactFisherIncidenceSource = list(
 			}
 			est
 		},
-		get_exact_fisher_htest = function(alpha = 0.05, delta_0 = 0){
+		get_exact_fisher_htest = function(alpha = 0.05, delta_0 = 0, alternative = "two.sided"){
 			if (should_run_asserts()) {
 				assert_open_unit_interval(alpha)
 				assertNumeric(delta_0, len = 1, finite = TRUE, any.missing = FALSE)
 			}
-			is_default_call = (abs(alpha - 0.05) < .Machine$double.eps && abs(delta_0) < .Machine$double.eps)
+			is_default_call = (abs(alpha - 0.05) < .Machine$double.eps && abs(delta_0) < .Machine$double.eps) && identical(alternative, "two.sided")
 			if (is_default_call && !is.null(private$cached_values$incid_exact_fisher_htest)) {
 				return(private$cached_values$incid_exact_fisher_htest)
 			}
@@ -148,7 +155,7 @@ ExactFisherIncidenceSource = list(
 			result = if (fisher_tables$n_strata == 1L) {
 				stats::fisher.test(
 					fisher_tables$table,
-					alternative = "two.sided",
+					alternative = alternative,
 					or = exp(delta_0),
 					conf.level = conf_level
 				)
@@ -163,7 +170,7 @@ ExactFisherIncidenceSource = list(
 				}
 				stats::mantelhaen.test(
 					fisher_tables$array,
-					alternative = "two.sided",
+					alternative = alternative,
 					exact = TRUE,
 					conf.level = conf_level
 				)

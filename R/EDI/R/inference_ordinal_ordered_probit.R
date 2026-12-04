@@ -59,7 +59,7 @@ OrdinalOrderedProbitLikelihoodSource = list(
 				hessian_fn = get_ordinal_probit_regression_hessian_cpp, link = "probit")
 		},
 		generate_mod = function(estimate_only = FALSE){
-			ordinal_cumlink_generate_mod(private, estimate_only, function(X_fit){
+			ordinal_cumlink_generate_mod(self, private, estimate_only, function(X_fit){
 				n_params = ncol(X_fit) + length(sort(unique(private$y))) - 1L
 				ws_args = private$get_backend_warm_start_args(n_params)
 				if (estimate_only) {
@@ -538,7 +538,7 @@ ordinal_cumlink_start_on_boundary = function(params, X, y, link, linpred_sign, t
 	any(!is.finite(cum_p)) || any(pmin(cum_p, 1 - cum_p) < tol)
 }
 
-ordinal_cumlink_generate_mod = function(private, estimate_only, fit_fun, negate = FALSE,
+ordinal_cumlink_generate_mod = function(self, private, estimate_only, fit_fun, negate = FALSE,
 		require_convergence = FALSE, cast_context = FALSE, link = "logit") {
 	X_full = private$build_design_matrix()
 	attempt = private$fit_with_hardened_qr_column_dropping(implicit_intercept = TRUE,
@@ -576,6 +576,11 @@ ordinal_cumlink_generate_mod = function(private, estimate_only, fit_fun, negate 
 		# unusable length-2 start, so those fits cold-start exactly as before.
 		on_boundary = ordinal_cumlink_start_on_boundary(attempt$fit$params, attempt$X, private$y,
 			link = link, linpred_sign = if (negate) 1 else -1)
+		if (!estimate_only && isTRUE(edi_ordinal_cumulative_data_separated(attempt$X, private$y))) {
+			edi_warn_separation_once(self, private, "the cumulative-link data have a separating direction",
+				link = link, advice = "Consider a likelihood-ratio p-value or a randomization test.")
+			return(list(b = c(0, treatment), ssq_b_2 = NA_real_, se_na_reason = "ordinal_cumulative_separation"))
+		}
 		if (on_boundary) return(list(b = c(0, treatment), ssq_b_2 = attempt$fit$ssq_b_j))
 		list(b = c(0, treatment), ssq_b_2 = attempt$fit$ssq_b_j,
 			params = attempt$fit$params, fisher_information = attempt$fit$observed_information)

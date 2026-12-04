@@ -1,11 +1,42 @@
+# v1.1.0-TODO-299 (unified_procedure_api.md §4a, DECISION-v1.1.0-TODO-299k): the sharp-null shift
+# scales, the one table both the unified verbs (edi_randomization(shift = ) / edi_rand_bootstrap(shift = ),
+# R/EDI/R/unified_api_family_randomization.R) and the 1.0.x transform_responses argument read.
+# EDI_RAND_SHIFT_TRANSFORM maps each shift to the 1.0.x token that means exactly that model:
+# "additive" is its own token, because 1.0.x "none" means "resolve by response type" on the p-values
+# but "additive" on approximate_randomization_distribution_*() (the two meanings 299k ends).
+EDI_RAND_SHIFT_TRANSFORM = c(additive = "additive", multiplicative = "log", logit = "logit")
+# Legal 1.0.x transform_responses values: "none" (resolve by response type on the p-values, additive on
+# the distributions) and the explicit tokens.
+EDI_RAND_TRANSFORM_VALUES = c("none", unname(EDI_RAND_SHIFT_TRANSFORM))
+# shift = "auto" (and 1.0.x "none" on the p-values and the CIs) by response type; any other response
+# type is additive.
+EDI_RAND_AUTO_SHIFT_BY_RESPONSE = c(proportion = "logit", count = "multiplicative", survival = "multiplicative")
+
+#' The shift "auto" resolves to for a response type.
+#' @keywords internal
+#' @noRd
+edi_rand_auto_shift = function(response_type) {
+	s = EDI_RAND_AUTO_SHIFT_BY_RESPONSE[response_type]
+	if (length(s) != 1L || is.na(s)) "additive" else unname(s)
+}
+
+#' The 1.0.x transform token the p-value / CI code resolves "none" to: "none" (additive) or "log" / "logit".
+#' @keywords internal
+#' @noRd
+edi_rand_auto_transform = function(response_type) {
+	s = edi_rand_auto_shift(response_type)
+	if (identical(s, "additive")) "none" else unname(EDI_RAND_SHIFT_TRANSFORM[[s]])
+}
+
 validate_randomization_transform = function(transform_responses, private, allow_zero_counts = FALSE){
 	if (identical(transform_responses, private$cached_values$validated_randomization_transform) &&
 			!is.null(transform_responses)) return(transform_responses)
 	if (!is.character(transform_responses) || length(transform_responses) != 1L ||
-			!transform_responses %in% c("none", "log", "logit")) {
-		stop('transform_responses must be one of "none", "log", or "logit".', call. = FALSE)
+			!transform_responses %in% EDI_RAND_TRANSFORM_VALUES) {
+		stop("transform_responses must be one of ", paste0('"', EDI_RAND_TRANSFORM_VALUES, '"', collapse = ", "), ".", call. = FALSE)
 	}
-	if (transform_responses == "none") return(transform_responses)
+	# An explicit additive shift is the additive ("none") path below the p-value's resolution step.
+	if (transform_responses %in% c("none", "additive")) return("none")
 
 	y = private$y
 	if (transform_responses == "log") {
@@ -34,16 +65,13 @@ with_validated_randomization_transform = function(private, transform_responses, 
 }
 
 resolve_randomization_pval_transform = function(transform_responses, private){
+	# An explicit "additive" is additive whatever the response type (it is not resolved).
+	if (identical(transform_responses, "additive")) return(validate_randomization_transform(transform_responses, private))
 	transform_responses = validate_randomization_transform(transform_responses, private)
 	if (transform_responses != "none") return(transform_responses)
 
 	response_type = private$des_obj_priv_int$response_type
-	transform_responses = switch(response_type,
-		proportion = "logit",
-		count = "log",
-		survival = "log",
-		"none"
-	)
+	transform_responses = edi_rand_auto_transform(response_type)
 	# The default count shift multiplies integer counts and preserves zeros.
 	validate_randomization_transform(transform_responses, private, allow_zero_counts = response_type == "count")
 }
@@ -711,7 +739,7 @@ InferenceRand = R6::R6Class("InferenceRand",
 		#' @return 	Randomization p-value.
 		compute_rand_two_sided_pval = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
 			edi_estimate_type_gate(self, private, "randomization", "compute_rand_two_sided_pval")
-			alternative = match.arg(alternative, c("two.sided", "greater", "less"))
+			alternative = match.arg(alternative, EDI_UNIFIED_VERB_SCHEMA$alternative$values)
 			if (inherits(self, "InferenceRandCustom")) assertInt(r, lower = 10L)
 			# v1.0.6-TODO-42 / v1.0.6-TODO-64: nonzero delta is refused on incidence however the
 			# statistic is supplied (built-in, custom R function or custom C++); the
@@ -1177,6 +1205,9 @@ InferenceRand = R6::R6Class("InferenceRand",
 			), use.names = FALSE))
 		},
 		compute_two_sided_randomization_pval_from_t0s = function(t0s, t, alternative = "two.sided", procedure = "randomization p-value"){
+			# v1.1.0-TODO-299: the draws and statistic this p-value used, for the unified verbs' result
+			# (no-op unless a unified verb call on this object is collecting them).
+			edi_rand_draws_sink_record(private, t0s, t)
 			na_t0s = !is.finite(t0s)
 			nsim_adj = sum(!na_t0s)
 			min_required = max(10L, as.integer(length(t0s) * 0.10))

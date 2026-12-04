@@ -25,7 +25,9 @@ for (cn in exps) {
   meths = grep("^compute_.*(confidence_interval|pval)", names(inf), value = TRUE)
   for (m in meths) {
     f = inf[[m]]; if (!is.function(f)) next
-    fm = names(formals(f))
+    component = attr(f, "inference_lazy_component_stub", exact = TRUE)
+    implementation = if (is.null(component)) f else EDI:::get_lazy_component_dispatch(component, cn)$public[[m]]
+    fm = names(formals(implementation))
     for (a in intersect(c("alpha","delta","pval_epsilon"), fm)) {
       args = setNames(list(NA_real_), a)
       if ("B" %in% fm) args$B = 11L; if ("r" %in% fm) args$r = 11L; if ("show_progress" %in% fm) args$show_progress = FALSE

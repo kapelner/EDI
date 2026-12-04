@@ -112,7 +112,12 @@ capture_call = function(fun, args, timeout_sec) {
 	result = NULL
 	error_message = ""
 	status = "ok"
-	tryCatch({
+	# v1.0.7-TODO-18: the elapsed limit stays armed until it is cleared, so once a slow case
+	# (nightly 45985043096: InferenceCountHurdleNegBin in fast_hurdle_negbin_cpp) passed it, the
+	# limit fired again inside the error handler, escaped, and halted the whole ALL sweep with
+	# no results written. The handler clears the limit first, and this outer guard records a
+	# limit error raised anywhere else in the case as that case's timeout.
+	tryCatch(tryCatch({
 		setTimeLimit(elapsed = timeout_sec, transient = TRUE)
 		on.exit(setTimeLimit(cpu = Inf, elapsed = Inf, transient = FALSE), add = TRUE)
 		# `=`, not `<<-`: this expression runs in this frame, so `<<-` wrote to the global env
@@ -129,9 +134,15 @@ capture_call = function(fun, args, timeout_sec) {
 			}
 		)
 	}, error = function(e) {
+		setTimeLimit(cpu = Inf, elapsed = Inf, transient = FALSE)
 		status <<- "error"
 		error_message <<- conditionMessage(e)
+	}), error = function(e) {
+		setTimeLimit(cpu = Inf, elapsed = Inf, transient = FALSE)
+		status <<- "error"
+		if (!nzchar(error_message)) error_message <<- conditionMessage(e)
 	})
+	setTimeLimit(cpu = Inf, elapsed = Inf, transient = FALSE)
 	duration = proc.time()[["elapsed"]] - start
 	options(expressions = old_limit)
 	list(

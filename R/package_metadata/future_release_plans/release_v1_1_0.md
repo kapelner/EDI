@@ -623,6 +623,7 @@ ticked in their **owning plans**; this list is the release index.
   - Decided 2026-12-04 (owner): (a) refuse Wald under a non-raw type until the type declares `supplies_se`; see [DECISION-v1.1.0-TODO-5f](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5f).
   - Decided 2026-12-04 (owner): (a) keep refusing procedures that do not read the estimate type yet; extend one at a time; see [DECISION-v1.1.0-TODO-5g](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5g).
   - Decided 2026-12-04 (owner): (d) unified four-verb API with procedure specs and smart defaults (v1.1.0-TODO-299); see [DECISION-v1.1.0-TODO-5h](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5h).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-5i](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5i) (where Firth lives under the unified API: `estimate_type` value, construction-time model choice, or a new per-call fitting argument?).
 - [ ] ~~TODO-5 (steps 5–8)~~ **→ moved 2026-09-06 to `release_v1_4_0.md →
   TODO-14`**:
   5. `l1_l2_penalties_all_likelihood_paths_report.md → TODO-2` then
@@ -2145,7 +2146,7 @@ ticked in their **owning plans**; this list is the release index.
       `information_invertible` (the full-fit wrapper has no `information` element) and returns a 1 x 1 TRUE. Nothing
       in the current tests calls it on the full fit, but `[[` with `exact = TRUE` would be safer.
   - Decided 2026-11-26 (owner): (a) robust score / LR / gradient are HurdlePoisson's default; see [DECISION-v1.1.0-TODO-174](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-174). The 500 accepted campaign rows citing this TODO are pruned after the next campaign shows the `~1` cells pass.
-  - Owner decision pending: [DECISION-v1.1.0-TODO-174b](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-174b) (make robust ZIP's default too, reopening DECISION-v1.1.0-TODO-216?).
+  - Decided 2026-12-04 (owner): (a) ZIP robust likelihood tests by default after its n = 50 check, via the package-wide rule; see [DECISION-v1.1.0-TODO-174b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-174b) and [DECISION-v1.1.0-TODO-294d](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294d).
   - Status 2026-12-02 (Claude, v1.1.0-TODO-5 step 1): not resolved or advanced. Step 1 (`expanded_estimate_report.md` TODO-2..5, `estimate_type`) concerns point-estimate bias corrections, changes no test, and wrote no code (gated on [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a)); this TODO's cause (omitted covariates, fixed by the robust variance) is outside the corrections track.
 
 - [ ] TODO-175 (added 2026-11-09, owner; opened for accepted calibration rows): **`InferenceIncidBinomialIdentityRiskDiff`: Binomial identity risk difference: Wald / LR oversized at prob_T = 0.2, n = 50.**
@@ -2826,10 +2827,11 @@ ticked in their **owning plans**; this list is the release index.
   - Decided 2026-12-03 (owner): both GLM CR2 forms, `CR2a` (whitened) and `CR2b` (clubSandwich; `CR2` = alias); see [DECISION-v1.1.0-TODO-294a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294a).
   - Decided 2026-12-03 (owner): both CR2 df, `bell_mccaffrey` (BM, default) and `imbens_kolesar` (Imbens–Kolesár); see [DECISION-v1.1.0-TODO-294b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294b).
   - Decided 2026-12-03 (owner): all-zero I − H_gg block contributes zero, counted in `summary()`; see [DECISION-v1.1.0-TODO-294c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294c).
+  - Decided 2026-12-04 (owner): robust variance by default wherever a class can compute it, incl. `edi_asymp(variance = "auto")` → robust where supported and calibrated at small n (plan TODO-25); see [DECISION-v1.1.0-TODO-294d](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294d).
 
 <a id="todo-295"></a>
 
-- [ ] TODO-295 (added 2026-12-01, agent, owner request; from calibration campaign 2026-11-15-e36c7710): **`InferenceAllSimpleMeanDiffPooledVar`
+- [x] TODO-295 (added 2026-12-01, agent, owner request; from calibration campaign 2026-11-15-e36c7710): **`InferenceAllSimpleMeanDiffPooledVar`
   on counts at prob_T 0.2: the pooled-variance Wald CI undercovers at power80.**
   - Symptom: Fixed:Bernoulli@0.2, n = 200, power80, count, Wald coverage 0.908 for both `~.` and `~1` (the class ignores
     covariates, so it is one cell twice) on 500 screening replicates and 0.925 on 5,000 confirmation replicates, against
@@ -2860,8 +2862,7 @@ ticked in their **owning plans**; this list is the release index.
     - Not ticked: the two accepted rows (`calibration_study_accepted.csv`, count Fixed:Bernoulli@0.2 n = 200 power80
       coverage, `~.` and `~1`, level 0.865) cite this TODO and the Behrens-Fisher cause, not the documentation; changing
       their wording (or the TODO they cite) is the owner's call.
-  - Owner decision pending: [DECISION-v1.1.0-TODO-295](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-295) (pooled-variance
-    undercoverage now documented as inherent: keep the 2 accepted rows citing the documentation and close this TODO?).
+  - Decided 2026-12-04 (owner): (a) keep the pooled SE, inherent and documented; rows reworded, TODO ticked; the class is an exception to the TODO-294 tier-1 HC2 default; see [DECISION-v1.1.0-TODO-295](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-295).
 
 ## Standing constraints
 
@@ -3766,6 +3767,15 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
   - Decided 2026-12-04 (owner): (a) `edi_result` is a classed numeric with attributes; see [DECISION-v1.1.0-TODO-299h](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299h).
   - Decided 2026-12-04 (owner): remove the old methods and setters in v1.1.0, no deprecation period; see [DECISION-v1.1.0-TODO-299b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299b).
   - Decided 2026-12-04 (owner): one-sided p-values on every family that can support it (signed statistics; Bartlett variants and symmetric types refused); see [DECISION-v1.1.0-TODO-299a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299a).
+  - Decided 2026-12-04 (owner): (a) refuse one-sided Zhang with Stouffer; see [DECISION-v1.1.0-TODO-299p](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299p).
+  - Decided 2026-12-04 (owner): (a) add exact type `"Jonckheere_Terpstra"`; see [DECISION-v1.1.0-TODO-299q](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299q).
+  - Decided 2026-12-04 (owner): (a) `edi_randomization(on_search_failure = )`, default `"fallback"`, `procedure_used()` names the fallback; see [DECISION-v1.1.0-TODO-299o](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299o).
+  - Decided 2026-12-04 (owner): (a) keep the verbs' behaviour where the gate exposed old-method bugs (NEWS behaviour changes); see [DECISION-v1.1.0-TODO-299i](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299i).
+  - Decided 2026-12-04 (owner): (a) adopt the extra spec vocabulary Phase 1 added, as named; see [DECISION-v1.1.0-TODO-299j](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299j).
+  - Decided 2026-12-04 (owner): (a) every unmapped old argument gets a home (`resample`, spec arguments, `edi_numerics()`); `rand_bootstrap_draws` dropped; see [DECISION-v1.1.0-TODO-299k](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299k).
+  - Decided 2026-12-04 (owner): (c) `delta` is a real-line shift with null 0; the registry refuses a nonzero `delta` on ratio estimands; see [DECISION-v1.1.0-TODO-299l](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299l).
+  - Decided 2026-12-04 (owner): (c) accessors `procedure_used()`, `resampled_draws()`, `test_statistic()`, `estimated_bias()`; see [DECISION-v1.1.0-TODO-299m](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299m).
+  - Decided 2026-12-04 (owner): (a) flag the GCompRiskDiff case nondeterministic and open v1.1.0-TODO-301 (warm-start dependence of draws); see [DECISION-v1.1.0-TODO-299n](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299n).
 
 - [ ] TODO-300 (added 2026-12-02 as v1.2.0-TODO-271, agent, owner request: "write a new plan to implement type=score
   for randomization tests throughout the inference classes"; moved to v1.1.0 2026-12-03, owner): **`type = "score"` randomization p-values for every inference class**
@@ -3790,3 +3800,53 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     owner 2026-12-03: "TODO13 is not optional");
     nonlinear-coefficient families have no sharp null at delta != 0, so the score type gives p-values only.
   - Done when: the plan's TODO-1..11 and TODO-13 are landed or closed with a reason (TODO-12 optional).
+- [ ] TODO-301 (added 2026-12-04, Claude, per [DECISION-v1.1.0-TODO-299n](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299n)):
+  **Resampling draws depend on the object's fit history (warm starts).** The v1.1.0-TODO-299 Phase 1 gate found that
+  `approximate_*_distribution` draws on the same object, same seed, differ by up to 2.9e-2 relative depending on which
+  fits ran on that object before (warm starts and cached fits carried into the replicates); a fresh object reproduces
+  the golden values. The unified verbs work around it by drawing on a clean work object, but the old methods and any
+  caller-object path still show it. Find which families and fields carry the history (start with bootstrap, Bayesian
+  bootstrap, jackknife, subsampling, m-out-of-n; randomization never chains warm starts, owner 2026-11-19), and make
+  replicates independent of fit history, or bound the difference to solver tolerance. Also explain the
+  `InferenceIncidGCompRiskDiff` `compute_subsampling_sensitivity(B = 49)` case that does not reproduce its own value
+  on a fresh object (golden case `fc5d5086f5ee0ce8`, `n_finite` 47 vs 46), now flagged nondeterministic.
+  Test: same seed, same draws on a fresh object and on an object that has already run every other procedure.
+
+- [ ] TODO-302 (added 2026-12-04, Claude, owner request): **KK GEE classes hang on sparse matched data.** The
+  calibration stress pilot (v1.1.0-TODO-288, Step 1) found two KK GEE fits that ran about 9.5 h at ~70% CPU without
+  finishing, on 3-replicate units whose other classes take seconds:
+  - `InferenceIncidKKGEE`: scenario `rare_events_02` (incidence, ~2% events), `DesignSeqOneByOneKK14`, n = 30, rep 1,
+    seed 62722066. Reproduced 2026-12-04: hung again and was killed at a 20 s per-fit limit while every other class
+    on the replicate finished. The same unit also never finished in the first pilot run.
+  - `InferenceCountPoissonKKGEE`: scenario `zero_heavy` (count, ~75% zeros), `DesignFixedBinaryMatch`, n = 10, rep 3,
+    seed 1866276935. Seen once (9.5 h); not yet re-run in isolation.
+  Reproduce on the installed EDI (from `R/package_tests/calibration`; the runner sets the seed from scenario, response
+  type, effective n and rep):
+  ```r
+  library(EDI); script_dir <- getwd(); source("calibration_stress_common.R")
+  cls <- "InferenceIncidKKGEE"   # or InferenceCountPoissonKKGEE with "zero_heavy", "count", "DesignFixedBinaryMatch", 10, 3
+  cal_stress_run_rep("rare_events_02", "incidence", "DesignSeqOneByOneKK14", 30L, 1L, cls)  # does not return
+  ```
+  or `Rscript stress_step1_measure.R --out-dir $TMPDIR/kkgee --reps 1 --cores 1 --ns 30 --scenarios rare_events_02
+  --designs DesignSeqOneByOneKK14 --fit-timeout 20` (the heartbeat in `status/` names the stuck class). The call runs
+  every planned procedure for the class (`CAL_STUDY_TIER1_METHODS`), so first find which one hangs: the point fit, a
+  likelihood test, or a resampling loop (a replicate refit with no iteration cap). Likely cause: the GEE solver
+  (`R/EDI/src/fast_gee.cpp`, `gee_grouped_fit.h`, `R/EDI/R/inference_mixin_kk_gee_shared.R`) iterating without bound
+  on near-separated or all-zero matched strata. Fix: a hard iteration cap and a non-convergence exit (NA plus a
+  reason) on every GEE loop, in C++; check the other KK GEE classes (Prop, Ordinal, ...) on the same path. The stress
+  pilot's `timeouts.csv` lists any further hanging cells; add them here. Test: each reproduction above returns
+  (a value or NA with a reason) within seconds.
+
+<a id="todo-303"></a>
+
+- [ ] TODO-303 (moved 2026-12-04 from `release_v1_0_7.md → TODO-64`, owner request; originally added 2026-11-19, owner; `source-comment-rot-df6e615ac`): **The KK "Newcombe" risk-difference class
+  uses Wald variances.** `shared_combined()` in `R/EDI/R/inference_incidence_KK_newcombe_ivwc_univ.R` computes
+  Wald variances (var_m = (p10 + p01 - (p10 - p01)^2)/n, var_r = pRT(1-pRT)/nRT + pRC(1-pRC)/nRC) and no Wilson-score
+  interval. The docs now say so, but the class name promises Newcombe.
+  - Decide: implement the paired (Newcombe Method 10) and independent Newcombe intervals for the components, or
+    rename the class (with a deprecated alias) to describe the Wald combination.
+  - Done when: the name and the method agree; if the method changes, calibration coverage is rechecked and NEWS says
+    so.
+  - Decided 2026-12-04 (owner): implement real Newcombe intervals, keep the class name; see [DECISION-v1.0.7-TODO-64](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-64). Next: a short plan for combining the paired and reservoir Wilson-score intervals. Release: v1.1.0 (owner, 2026-12-04).
+  - Plan 2026-12-04 (Claude, owner request): [`kk_newcombe_risk_diff_intervals.md`](../new_feature_plans/v1_1_0/kk_newcombe_risk_diff_intervals.md). Recommends combining the paired and independent Method 10 intervals by MOVER (Zou and Donner 2008), with weights from the Wilson-derived variances, and an inverted p-value. Open for the owner: combination option and whether DECISION-v1.0.7-TODO-22 waits for the plan's calibration step.
+  - Owner decision pending: [DECISION-v1.0.7-TODO-64b](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-64b) (combination method, and whether DECISION-v1.0.7-TODO-22 waits).

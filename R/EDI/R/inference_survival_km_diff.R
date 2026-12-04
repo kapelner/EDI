@@ -430,6 +430,49 @@ InferenceSurvivalKMDiff = define_inference_class(
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-299 (unified_procedure_api.md §4b, DECISION-v1.1.0-TODO-299a): one-sided p-values and the
+		# test statistic for the unified verbs (protocol: unified_api_family_exact_jackknife.R). Positive statistic
+		# <=> estimate above delta.
+		unified_one_sided_tests = function() c("wald", "native", "log_rank"),
+		unified_one_sided_pval = function(test, delta, alternative){
+			if (identical(test, "log_rank")) {
+				edi_stop_nonzero_delta_unsupported(self, "log_rank", delta)
+				if (isTRUE(private$has_general_censoring)) {
+					edi_unified_refuse_one_sided(self, "asymp", "the log-rank test of InferenceSurvivalKMDiff needs right-censored data (survival::survdiff())")
+				}
+				sd = survival::survdiff(survival::Surv(private$y, private$dead) ~ private$w)
+				v = if (is.matrix(sd$var)) sd$var[2L, 2L] else NA_real_
+				# E - O of the treatment arm: positive when the treated survive longer, the sign of the median difference.
+				out = edi_unified_score_pval(sd$exp[2L] - sd$obs[2L], v, alternative)
+				if (is.null(out)) return(list(value = NA_real_, statistic = NULL))
+				return(out)
+			}
+			n0 = private$km_median_warn_count()
+			private$shared()
+			if (identical(test, "wald")) return(edi_unified_cached_wald_pval(self, private, delta, alternative))
+			if (isTRUE(private$has_general_censoring)) {
+				edi_unified_refuse_one_sided(self, "asymp", "on interval-censored data the asymptotic p-value of InferenceSurvivalKMDiff is a bootstrap p-value; use edi_bootstrap()")
+			}
+			if (!is.finite(private$cached_values$beta_hat_T)) {
+				private$explain_median_na(n0)
+				return(list(value = NA_real_, statistic = NULL))
+			}
+			if (is.na(private$cached_values$s_beta_hat_T)) {
+				return(list(value = edi_wald_unavailable_na(self, private, reason = "km_brookmeyer_crowley_bound_unavailable"), statistic = NULL))
+			}
+			edi_warn_cluster_independence_once(self, private, "wald")
+			d = private$cached_values$beta_hat_T
+			# compute_asymp_two_sided_pval()'s side-specific MOVER SE (the side of the estimate delta lies on).
+			hw = private$mover_half_widths(private$cached_values$km_median_arms_95)
+			se = (if (delta <= d) hw[["lower"]] else hw[["upper"]]) / stats::qnorm(0.975)
+			if (!is.finite(d) || !is.finite(se) || se <= 0) return(list(value = NA_real_, statistic = NULL))
+			z = (d - delta) / se
+			list(value = edi_unified_signed_pval(z, alternative), statistic = list(statistic = z, df = Inf, name = "z"))
+		},
+		# The jackknife-Wald p-value for any alternative, with this class's median-specific NA reason.
+		jackknife_wald_one_sided = function(delta, unit, alternative){
+			private$jackknife_wald_with_reason(function() private$jackknife_wald_pval_core(delta = delta, unit = unit, alternative = alternative), unit)
+		},
 		rand_pval_impl = InferenceRand$public_methods$compute_rand_two_sided_pval,
 		# v1.0.7-TODO-182: how many edi_km_median_not_reached_warnings this fit has raised, so a
 		# public method can tell whether shared() just explained the NA it is about to return.

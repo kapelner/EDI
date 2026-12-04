@@ -403,6 +403,12 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 					if (!is.null(attempt$fit$b)) {
 						private$set_fit_warm_start(attempt$fit$b, "beta", fisher = attempt$fit$XtWX %||% attempt$fit$fisher_information)
 					}
+					if (!estimate_only && edi_poisson_wald_separated(attempt$X, private$y, attempt$fit$b)) {
+						attempt$fit$ssq_b_2 = NA_real_
+						attempt$fit$ssq_b_j = NA_real_
+						attempt$fit$se_na_reason = "modified_poisson_separation"
+						edi_warn_modified_poisson_separation_once(self, private)
+					}
 				}
 				attempt$fit
 			}

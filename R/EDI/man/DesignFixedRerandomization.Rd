@@ -38,8 +38,10 @@ a truncation at a fixed cutoff.
 \strong{Objective \eqn{M(w)}.} \code{objective = "mahal_dist"} (default) uses the
 squared Mahalanobis distance between treated and control covariate means,
 \eqn{M(w) = (\bar X_T - \bar X_C)^\top S^{-1} (\bar X_T - \bar X_C)}, where \eqn{S} is
-the sample covariance of all covariates (ridge-regularized by \eqn{10^{-6}I} if
-\eqn{|\det S| < 10^{-10}}), cached in \code{private$S_inv} and recomputed
+the sample covariance of the covariates, after dropping constant columns and
+columns that are linear combinations of the others (the distance is then the
+generalized Mahalanobis distance over all covariates, and every draw path uses the same
+columns), cached in \code{private$S_inv} and recomputed
 whenever the covariate matrix changes (e.g. on a bootstrap-randomization replay).
 \code{objective = "abs_sum_diff"} instead uses the sum of absolute
 \emph{standardized} mean differences,
@@ -61,11 +63,12 @@ objective \eqn{f_{\mathrm{cpp}}}: \eqn{f_{\mathrm{cpp}} = M(w)/4} for
 \code{"mahal_dist"} and \eqn{f_{\mathrm{cpp}} = M(w)/2} for \code{"abs_sum_diff"};
 the user-facing \code{obj_val_cutoff} is converted to this internal scale before
 being passed to C++, so the accepted allocations are those with \eqn{M(w) \le a},
-exactly as on the other paths. One exception: if the Cholesky factorization of the
-covariate covariance fails (a covariance that is not numerically positive definite),
-the fast path's \code{"mahal_dist"} falls back to the standardized
-\code{"abs_sum_diff"} criterion (accepting \eqn{M_{\mathrm{abs}}(w) \le a/2}),
-whereas the other paths ridge-regularize \eqn{S}. The
+exactly as on the other paths. Constant and collinear columns are dropped before the
+covariance is formed (as on the other paths), so the Cholesky factorization only fails
+for a covariance that is numerically not positive definite; the fast path's
+\code{"mahal_dist"} then falls back to the standardized \code{"abs_sum_diff"}
+criterion (accepting \eqn{M_{\mathrm{abs}}(w) \le a/2}), whereas the other paths
+ridge-regularize \eqn{S}. The
 sampler draws up to \code{max(r * 1000, 100000)} candidates internally; if fewer than
 \code{r} allocations are accepted within that budget (an overly tight cutoff), this
 errors naming how many were actually found -- loosen \code{obj_val_cutoff} or use

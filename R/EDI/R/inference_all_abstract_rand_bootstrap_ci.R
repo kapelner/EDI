@@ -157,14 +157,9 @@ InferenceRandBootstrapCI = R6::R6Class("InferenceRandBootstrapCI",
 					"compute_rand_bootstrap_confidence_interval: B = %d is too small for alpha = %g (smallest p-value 2/(B+1) = %.4g >= alpha = %.4g); bounds will be conservative. Use B >= %d.",
 					as.integer(B), alpha, 2 / (as.integer(B) + 1), alpha, B_min))
 			}
-			transform_arg = switch(
-				private$des_obj_priv_int$response_type,
-				continuous = "none",
-				proportion = "logit",
-				count = "log",
-				survival = "log",
-				"none"
-			)
+			# The shift scale is the response type's (EDI_RAND_AUTO_SHIFT_BY_RESPONSE): the interval is on
+			# the estimand's scale only for that shift, so the unified registry offers no other.
+			transform_arg = edi_rand_auto_transform(private$des_obj_priv_int$response_type)
 			missing_ci = function(reason){
 				edi_record_procedure_failure(self, private, reason, "se")
 				# v1.0.6-TODO-113: warn once instead of a silent NA (silent inside resampling).
@@ -219,6 +214,7 @@ InferenceRandBootstrapCI = R6::R6Class("InferenceRandBootstrapCI",
 						if (is.list(t_obs) && "b" %in% names(t_obs)) t_obs = t_obs$b[1]
 						t_obs = as.numeric(t_obs)[1]
 						if (!is.finite(t_obs)) NULL else {
+							edi_rand_draws_sink_record_ci(private, affine$A)
 							private$closed_form_ci_from_affine_null_draws(affine$A, affine$c, t_obs, alpha)
 						}
 					}
@@ -277,9 +273,7 @@ InferenceRandBootstrapCI = R6::R6Class("InferenceRandBootstrapCI",
 				# Tags draws with a "_smoothed" draws_id suffix so the distribution cache
 				# is keyed separately from the same draws used without smoothing.
 				n_int = as.integer(private$n)
-				sd_y = stats::sd(private$y, na.rm = TRUE)
-				if (!is.finite(sd_y) || sd_y <= 0) sd_y = 1.0
-				bw = sd_y / sqrt(n_int)
+				bw = private$rand_bootstrap_smooth_bandwidth()
 				for (b in seq_along(draws)) draws[[b]][["smooth_noise"]] = stats::rnorm(n_int, 0, bw)
 				attr(draws, "draws_id") = paste0(attr(draws, "draws_id"), "_smoothed")
 				est = as.numeric(tryCatch(self$compute_estimate(), error = function(e) NA_real_))
@@ -330,6 +324,8 @@ InferenceRandBootstrapCI = R6::R6Class("InferenceRandBootstrapCI",
 				zero_one_logit_clamp = zero_one_logit_clamp
 			)
 			} # end percentile/studentized branch
+			# v1.1.0-TODO-299: the delta = 0 null draws of this interval's common draws, for the unified verbs' result.
+			edi_rand_draws_sink_record_ci(private, t0s)
 			t0s_finite = t0s[is.finite(t0s)]
 			if (length(t0s_finite) < 2L) {
 				return(missing_ci("rand_bootstrap_ci_too_few_finite_null_draws"))
@@ -370,7 +366,7 @@ InferenceRandBootstrapCI = R6::R6Class("InferenceRandBootstrapCI",
 		# own ancestor); kept as its own named constant for clarity/
 		# consistency with the other two bootstrap-family sentinels rather
 		# than relying on the inherited field under a different name.
-		rand_bootstrap_ci_types = c("percentile", "studentized", "symmetric-percentile-t", "smoothed"),
+		rand_bootstrap_ci_types = EDI_RAND_BOOTSTRAP_TYPES,
 		rand_bootstrap_ci_timeout_deadline = function(){
 			deadline = getOption("EDI.ci_timeout_deadline", default = NA_real_)
 			suppressWarnings(as.numeric(deadline)[1L])

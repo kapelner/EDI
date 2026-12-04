@@ -35,6 +35,36 @@ but keep the covariates. Classes whose fit does not use the covariates skip the
 check.
 }
 
+\section{Linearly dependent covariate columns are dropped without warning}{
+
+When the covariate matrix (from the design, or from \code{model_formula}) is
+rank-deficient, the columns that are linear combinations of the others are
+dropped \strong{silently}: no warning or message is issued and the fit goes on
+with the remaining columns. Typical causes are aliased factor dummies, a
+covariate entered twice (or rescaled, e.g. \code{x} and \code{2 * x + 3}), and an
+interaction already spanned by its main effects. Which column of a dependent set
+is kept follows the pivot order of a QR decomposition (tolerance \code{1e-7}),
+so a dropped column's effect is absorbed by the kept ones and the treatment
+estimate is unaffected. The rank test runs on a centred, unit-norm copy of the
+columns, so large covariate units or offsets do not by themselves get a column
+dropped. The treatment column is never dropped this way. The one case that
+warns is when the treatment itself lies in the span of the covariates (the
+treatment effect is not identified): a warning of class
+\code{edi_treatment_not_identified_warning} names the dropped columns.
+}
+
+\section{Extending}{
+
+The unified verbs (\code{compute_estimate()}, \code{compute_se()},
+\code{compute_pval()}, \code{compute_ci()}) memoize each result on the resolved
+call, the data and the object's documented settings (v1.1.0-TODO-299). A subclass
+that keeps other private state which changes results (for example a tuning
+constant users can set) must return that state from a private
+\code{unified_state_key()} method, which is added to the memo and work-object
+keys, or its users must call \code{clear_cache()} after changing it; otherwise a
+result memoized before the change is returned.
+}
+
 \keyword{internal}
 \section{Active bindings}{
   \if{html}{\out{<div class="r6-active-bindings">}}
@@ -59,6 +89,12 @@ Defaults to the global budget unless overridden on the object.}
     \item \href{#method-Inference-get_nonestimable_reason}{\code{Inference$get_nonestimable_reason()}}
     \item \href{#method-Inference-get_nonestimable_stage}{\code{Inference$get_nonestimable_stage()}}
     \item \href{#method-Inference-get_summary}{\code{Inference$get_summary()}}
+    \item \href{#method-Inference-compute_se}{\code{Inference$compute_se()}}
+    \item \href{#method-Inference-compute_pval}{\code{Inference$compute_pval()}}
+    \item \href{#method-Inference-compute_ci}{\code{Inference$compute_ci()}}
+    \item \href{#method-Inference-clear_cache}{\code{Inference$clear_cache()}}
+    \item \href{#method-Inference-cache_size}{\code{Inference$cache_size()}}
+    \item \href{#method-Inference-get_subsampling_sensitivity}{\code{Inference$get_subsampling_sensitivity()}}
     \item \href{#method-Inference-duplicate}{\code{Inference$duplicate()}}
     \item \href{#method-Inference-get_response}{\code{Inference$get_response()}}
     \item \href{#method-Inference-get_treatment}{\code{Inference$get_treatment()}}
@@ -371,13 +407,208 @@ coefficient names and a covariance matrix are available, otherwise (including
 classes without a fitted model, such as randomization-only classes) a one-row
 treatment summary. Pieces that are unavailable (e.g. a Wald standard error) are
 shown as \code{NA}; this method never errors because one is missing.
+With any of the unified arguments given (v1.1.0-TODO-299, Phase 1 thin
+version), it instead prints a one-row treatment table (estimate, SE,
+p-value, CI and the resolved procedure) built from \code{compute_estimate()},
+\code{compute_se()}, \code{compute_pval()} and \code{compute_ci()} with the
+same procedure.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{Inference$get_summary()}
+    \preformatted{Inference$get_summary(
+  alpha = 0.05,
+  procedure = "auto",
+  estimate_type = "auto",
+  estimand = "auto",
+  control = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{Significance level of the interval column.}
+      \item{\code{procedure}}{A procedure spec (\code{edi_wald()}, ...), a shorthand or \code{"auto"}.}
+      \item{\code{estimate_type}}{\code{"auto"} or one of \code{$get_supported_estimate_types()}.}
+      \item{\code{estimand}}{\code{"auto"} or one of the class's estimands.}
+      \item{\code{control}}{An \code{edi_control()} object.}
+    }
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    Invisibly, the printed summary as a numeric matrix.
+    Invisibly, the printed summary as a numeric matrix (a data frame
+  with the unified arguments).
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Inference-compute_se"></a>}}
+\if{latex}{\out{\hypertarget{method-Inference-compute_se}{}}}
+\subsection{\code{Inference$compute_se()}}{
+  Standard error of the treatment effect (v1.1.0-TODO-299,
+  unified_procedure_api.md §3). Accepts the SE-producing procedures:
+  \code{edi_wald()}, \code{edi_bootstrap()} (n-out-of-n, ordinary or
+  Bayesian weights) and \code{edi_jackknife()}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Inference$compute_se(
+  procedure = "auto",
+  estimate_type = "auto",
+  estimand = "auto",
+  control = edi_control()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{procedure}}{A procedure spec, a shorthand or \code{"auto"} (the class's
+registered default: its Wald SE, else the jackknife).}
+      \item{\code{estimate_type}}{\code{"auto"} (\code{"raw"}) or one of
+\code{$get_supported_estimate_types()}.}
+      \item{\code{estimand}}{\code{"auto"} (\code{"conditional"}) or a registered estimand.}
+      \item{\code{control}}{An \code{edi_control()} object.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    An \code{edi_result} (a numeric scalar carrying its resolved spec).
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Inference-compute_pval"></a>}}
+\if{latex}{\out{\hypertarget{method-Inference-compute_pval}{}}}
+\subsection{\code{Inference$compute_pval()}}{
+  P-value for H0: treatment effect = \code{delta}
+  (v1.1.0-TODO-299, unified_procedure_api.md §3).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Inference$compute_pval(
+  delta = 0,
+  alternative = "two.sided",
+  procedure = "auto",
+  estimate_type = "auto",
+  estimand = "auto",
+  control = edi_control()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{delta}}{Null treatment effect.}
+      \item{\code{alternative}}{\code{"two.sided"}, \code{"less"} or \code{"greater"}
+(one-sided only where the family supports it; §4b).}
+      \item{\code{procedure}}{A procedure spec, a shorthand or \code{"auto"} (the class's
+registered default procedure).}
+      \item{\code{estimate_type}}{\code{"auto"} or one of \code{$get_supported_estimate_types()}.}
+      \item{\code{estimand}}{\code{"auto"} or a registered estimand.}
+      \item{\code{control}}{An \code{edi_control()} object.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    An \code{edi_result} (a numeric scalar carrying its resolved spec).
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Inference-compute_ci"></a>}}
+\if{latex}{\out{\hypertarget{method-Inference-compute_ci}{}}}
+\subsection{\code{Inference$compute_ci()}}{
+  Confidence interval for the treatment effect
+  (v1.1.0-TODO-299, unified_procedure_api.md §3).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Inference$compute_ci(
+  alpha = 0.05,
+  procedure = "auto",
+  estimate_type = "auto",
+  estimand = "auto",
+  control = edi_control()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{alpha}}{Significance level (the interval has level \code{1 - alpha}).}
+      \item{\code{procedure}}{A procedure spec, a shorthand or \code{"auto"}.}
+      \item{\code{estimate_type}}{\code{"auto"} or one of \code{$get_supported_estimate_types()}.}
+      \item{\code{estimand}}{\code{"auto"} or a registered estimand.}
+      \item{\code{control}}{An \code{edi_control()} object.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    An \code{edi_result} (a numeric vector of length 2 carrying its resolved spec).
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Inference-clear_cache"></a>}}
+\if{latex}{\out{\hypertarget{method-Inference-clear_cache}{}}}
+\subsection{\code{Inference$clear_cache()}}{
+  Drop every memoized unified-verb result, the pooled work
+  objects and the object's result caches (v1.1.0-TODO-299,
+  unified_procedure_api.md §8). Results are memoized on the resolved call,
+  the data and the object's documented settings; a subclass that keeps
+  other result-affecting state must return it from its private
+  \code{unified_state_key()} hook, or its users must call
+  \code{clear_cache()} after changing that state.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Inference$clear_cache()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{self}, invisibly.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Inference-cache_size"></a>}}
+\if{latex}{\out{\hypertarget{method-Inference-cache_size}{}}}
+\subsection{\code{Inference$cache_size()}}{
+  Number of memoized unified-verb results and the memory the
+  object's caches use (v1.1.0-TODO-299, unified_procedure_api.md §8).
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Inference$cache_size()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A named numeric vector: \code{entries}, \code{bytes}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Inference-get_subsampling_sensitivity"></a>}}
+\if{latex}{\out{\hypertarget{method-Inference-get_subsampling_sensitivity}{}}}
+\subsection{\code{Inference$get_subsampling_sensitivity()}}{
+  The subsampling sensitivity diagnostic (the renamed
+  \code{compute_subsampling_sensitivity()}, unified_procedure_api.md §3b),
+  with B, scaling and seed taken from an \code{edi_subsampling()} spec.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Inference$get_subsampling_sensitivity(
+  procedure = "auto",
+  control = edi_control(),
+  ...
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{procedure}}{An \code{edi_subsampling()} spec or \code{"auto"}.}
+      \item{\code{control}}{An \code{edi_control()} object.}
+      \item{\code{...}}{Other arguments passed to \code{compute_subsampling_sensitivity()}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The sensitivity diagnostic list.
   }
 }
 

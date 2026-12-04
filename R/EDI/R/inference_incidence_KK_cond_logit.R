@@ -234,6 +234,8 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 			# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
 			if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 			private$shared_combined_likelihood(estimate_only = estimate_only)
+			# DECISION-v1.0.7-TODO-182 (a): re-warn when handing back a cached non-estimable NA.
+			edi_warn_cached_nonestimable_estimate(self, private)
 			private$cached_values$beta_hat_T
 		},
 		#' @description Recomputes the combined conditional-logistic estimate under
@@ -875,6 +877,9 @@ IncidKKCondLogitIVWCSource = list(
 				# DECISION-v1.1.0-TODO-5b (b): the estimate for the current estimate type.
 				if (edi_estimate_type_is_active(private)) return(private$compute_current_typed_estimate())
 				private$shared(estimate_only = estimate_only)
+				# DECISION-v1.0.7-TODO-182 (a): a cached non-estimable fit warned when it was fitted; a later public
+				# call that hands back the same cached NA says why again (once per call, silent inside resampling).
+				edi_warn_cached_nonestimable_estimate(self, private)
 				private$cached_values$beta_hat_T
 			},
 			#' @description Uses the shared asymptotic confidence-interval contract; see
@@ -919,6 +924,18 @@ IncidKKCondLogitIVWCSource = list(
 				private$logistic_for_reservoir(KKstats, X_covars),
 				cache_se = TRUE)
 			private$cached_values$df = Inf
+			pair_y = KKstats$yTs_matched - KKstats$yCs_matched
+			discordant = which(abs(pair_y) == 1)
+			matched_separated = length(discordant) > 0L && isTRUE(edi_binary_data_separated(
+				cbind(treatment = 1, KKstats$X_matched_diffs[discordant, , drop = FALSE]), (pair_y[discordant] + 1) / 2))
+			reservoir_separated = KKstats$nRT > 0L && KKstats$nRC > 0L && isTRUE(edi_binary_data_separated(
+				cbind(1, KKstats$w_reservoir, KKstats$X_reservoir), KKstats$y_reservoir))
+			if (matched_separated || reservoir_separated) {
+				private$cache_nonestimable_se("kk_clogit_ivwc_separation")
+				piece = paste(c("matched pairs"[matched_separated], "reservoir"[reservoir_separated]), collapse = " and ")
+				edi_warn_separation_once(self, private, paste("separation in the", piece),
+					link = "logit", advice = "Consider an exact incidence method or a randomization test.")
+			}
 		},
 		# v1.0.6-TODO-158: the Bayesian-bootstrap replicate. It used to fall through to
 		# the KK compound's generic fallback, a weighted risk difference (0.30 for a

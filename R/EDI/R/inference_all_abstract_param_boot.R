@@ -1,14 +1,42 @@
 # Procedure names for the parametric-bootstrap NA warnings (v1.0.6-TODO-148).
 EDI_PARAM_BOOT_LR_PVAL_PROCEDURE = "parametric-bootstrap likelihood-ratio p-value"
 EDI_PARAM_BOOT_LR_CI_PROCEDURE = "parametric-bootstrap likelihood-ratio confidence interval"
+# The stages a parametric-bootstrap failure is recorded at (edi_record_procedure_failure()).
+EDI_PROCEDURE_FAILURE_STAGES = c("se", "estimate")
+
+# v1.1.0-TODO-299 (plan §4b): the alternative of the parametric-bootstrap p-value being computed,
+# "two.sided" unless compute_pval(alternative = ) set it for the call (private$param_boot_pval_alternative,
+# applied by edi_param_boot_with_alternative()).
+edi_param_boot_alternative = function(private) {
+	alt = private$param_boot_pval_alternative
+	if (is.character(alt) && length(alt) == 1L && alt %in% EDI_UNIFIED_VERB_SCHEMA$alternative$values) alt else "two.sided"
+}
+
+#' Run `fn()` with the parametric-bootstrap p-value's alternative set on the object, restoring it after.
+#' @keywords internal
+#' @noRd
+edi_param_boot_with_alternative = function(private, alternative, fn) {
+	prev = private$param_boot_pval_alternative
+	on.exit(private$param_boot_pval_alternative <- prev, add = TRUE)
+	private$param_boot_pval_alternative = alternative
+	fn()
+}
+
+# The single-tail parametric-bootstrap p-value of a signed statistic (plan §4b): the observed value
+# against the null-simulated ones, (1 + count) / (1 + n) as for randomization. "greater": the upper tail.
+edi_param_boot_one_sided_pval = function(observed, replicates, alternative) {
+	n = length(replicates)
+	count = if (identical(alternative, "greater")) sum(replicates >= observed) else sum(replicates <= observed)
+	min(1, (1 + count) / (1 + n))
+}
 
 # Record a parametric-bootstrap procedure failure and warn that the public method
 # returns NA for it, instead of a silent NA (v1.0.6-TODO-148, the v1.0.6-TODO-67
 # rule). The warning is silent inside a resampling operation (edi_warn_procedure_na()).
 #' @keywords internal
 #' @noRd
-edi_param_boot_record_and_warn_na = function(self, private, procedure, reason, stage = c("se", "estimate"), detail = NULL){
-	stage = match.arg(stage)
+edi_param_boot_record_and_warn_na = function(self, private, procedure, reason, stage = EDI_PROCEDURE_FAILURE_STAGES, detail = NULL){
+	stage = edi_match_registry_choice(stage, EDI_PROCEDURE_FAILURE_STAGES, "stage")
 	edi_record_procedure_failure(self, private, reason, stage)
 	edi_warn_procedure_na(self, private, procedure = procedure, reason = reason, detail = detail)
 }
@@ -184,6 +212,11 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 				return(NA_real_)
 			}
 			null_fit = eval_obs$null_fit
+			alternative = edi_param_boot_alternative(private)
+			# v1.1.0-TODO-299 (plan §4b): the signed root r = sign(beta_hat - delta) sqrt(LR).
+			r_obs = edi_signed_root(max(0, lr_obs), edi_likelihood_spec_estimate(spec, as.integer(spec$j), self) - delta)
+			private$cached_values$last_param_bootstrap_statistic = list(statistic = lr_obs, df = 1, signed_root = r_obs,
+				name = "LR", reference = "parametric bootstrap")
 
 			run = private$run_param_bootstrap_replicates(
 				spec = spec,
@@ -236,6 +269,17 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 						"likelihood-ratio statistic; at least ", as.integer(min_number_usable_samples), " are needed ",
 						"(see get_last_param_bootstrap_diagnostics())."))
 				return(NA_real_)
+			}
+			if (!identical(alternative, "two.sided")) {
+				r_boots = vapply(results, function(res) as.numeric(res$signed_root %||% NA_real_)[1L], numeric(1))
+				r_boots = r_boots[is.finite(lr_boots)]
+				if (!is.finite(r_obs) || anyNA(r_boots)) {
+					edi_param_boot_record_and_warn_na(self, private, EDI_PARAM_BOOT_LR_PVAL_PROCEDURE,
+						"lik_ratio_bootstrap_signed_root_unavailable", "se",
+						detail = "The fits do not expose the tested coefficient, so the signed likelihood-ratio root of a one-sided p-value is unavailable.")
+					return(NA_real_)
+				}
+				return(edi_param_boot_one_sided_pval(r_obs, r_boots, alternative))
 			}
 			n_exceed = sum(finite_lr >= lr_obs)
 			min(1, max(2 / (1 + n_finite), (1 + n_exceed) / (1 + n_finite)))
@@ -671,7 +715,14 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 			n = length(batch$finite_reps)
 			left_tail = (1 + sum(batch$finite_reps <= t_delta)) / (1 + n)
 			right_tail = (1 + sum(batch$finite_reps >= t_delta)) / (1 + n)
-			min(1, 2 * min(left_tail, right_tail))
+			private$cached_values$last_param_bootstrap_statistic = list(statistic = batch$raw_estimate - as.numeric(delta)[1L],
+				df = NA_real_, name = "estimate - delta", reference = "parametric bootstrap (basic reflection)")
+			# v1.1.0-TODO-299 (plan §4b): under H0, beta_hat - delta is distributed as beta* - beta_hat, so
+			# H1: beta > delta rejects in the upper tail of beta* beyond 2 beta_hat - delta.
+			switch(edi_param_boot_alternative(private),
+				greater = min(1, right_tail),
+				less = min(1, left_tail),
+				min(1, 2 * min(left_tail, right_tail)))
 		}
 	),
 	private = c(InferenceExtBartlettApprox$private, InferenceExtParamBootstrapEstimate$private, list(
@@ -922,13 +973,15 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 				details = details
 			)
 		},
-		param_boot_success_result = function(lr, attempts = 1L){
+		param_boot_success_result = function(lr, attempts = 1L, signed_root = NA_real_){
 			list(
 				success = TRUE,
 				lr = as.numeric(lr)[1L],
 				reason = "success",
 				attempts = as.integer(attempts)[1L],
-				details = NULL
+				details = NULL,
+				# v1.1.0-TODO-299: sign(beta*_hat - delta) sqrt(LR*), for one-sided p-values
+				signed_root = as.numeric(signed_root)[1L]
 			)
 		},
 		validate_param_bootstrap_spec = function(boot_spec){
@@ -954,7 +1007,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 			reason = boot_spec$failure_reason %||% attr(boot_spec, "edi_param_boot_failure_reason", exact = TRUE)
 			if (is.null(reason) || !length(reason) || !is.character(reason)) default else reason[[1L]]
 		},
-		compute_param_bootstrap_lr_from_boot_spec = function(boot_spec, delta){
+		compute_param_bootstrap_lr_from_boot_spec = function(boot_spec, delta, j = NULL){
 			if (is.null(boot_spec)) {
 				return(private$param_boot_failure_result("simulated_data_failure"))
 			}
@@ -977,7 +1030,10 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 			)
 			if (!is.finite(null_nll_boot)) return(private$param_boot_failure_result("non_finite_lr"))
 			lr_boot = 2 * (null_nll_boot - full_nll_boot)
-			if (is.finite(lr_boot)) private$param_boot_success_result(lr_boot) else private$param_boot_failure_result("non_finite_lr")
+			if (!is.finite(lr_boot)) return(private$param_boot_failure_result("non_finite_lr"))
+			jj = as.integer(boot_spec$j %||% j %||% NA_integer_)[1L]
+			private$param_boot_success_result(lr_boot,
+				signed_root = edi_signed_root(max(0, lr_boot), edi_likelihood_fit_param(boot_spec$full_fit, jj) - delta))
 		},
 		compute_param_bootstrap_lr_impl = function(spec, delta, null_fit, seed = NULL, max_attempts_per_replicate = 1L, worker_priv = NULL){
 			runner_priv = worker_priv %||% private
@@ -988,7 +1044,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 						runner_priv$simulate_under_lik_null(spec, delta, null_fit),
 						error = function(e) NULL
 					)
-					res = runner_priv$compute_param_bootstrap_lr_from_boot_spec(boot_spec, delta)
+					res = runner_priv$compute_param_bootstrap_lr_from_boot_spec(boot_spec, delta, j = spec$j)
 					res$attempts = as.integer(attempt)
 					last_result = res
 					if (isTRUE(res$success) && is.finite(res$lr)) return(res)
@@ -1127,13 +1183,16 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 								res = private$param_boot_failure_result("null_refit_failure")
 							} else {
 								lr_boot = 2 * (worker_eval$null_negloglik - worker_eval$full_negloglik)
-								res = if (is.finite(lr_boot)) private$param_boot_success_result(lr_boot) else private$param_boot_failure_result("non_finite_lr")
+								res = if (is.finite(lr_boot)) private$param_boot_success_result(lr_boot,
+									signed_root = edi_signed_root(max(0, lr_boot), edi_likelihood_fit_param(worker_spec$full_fit, as.integer(worker_spec$j)[1L]) - delta)) else
+									private$param_boot_failure_result("non_finite_lr")
 							}
 						}
 					} else {
 						res = worker_state$worker_priv$compute_param_bootstrap_lr_from_boot_spec(
 							worker_state$state_env$current_param_bootstrap_draw,
-							delta
+							delta,
+							j = worker_state$spec$j
 						)
 					}
 					res$attempts = as.integer(attempt)

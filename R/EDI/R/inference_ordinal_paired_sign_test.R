@@ -241,6 +241,14 @@ InferenceOrdinalPairedSignTest = define_inference_class("InferenceOrdinalPairedS
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-299 (unified_procedure_api.md §4b, DECISION-v1.1.0-TODO-299a): one-sided p-values and the
+		# test statistic for the unified verbs (protocol: unified_api_family_exact_jackknife.R). Positive statistic
+		# <=> estimate above delta.
+		unified_one_sided_tests = function() "wald",
+		unified_one_sided_pval = function(test, delta, alternative){
+			private$shared()
+			edi_unified_cached_wald_pval(self, private, delta, alternative)
+		},
 		# Self/private-free so it's safe to call unbound against a candidate
 		# des_obj before construction, same "safe invoke without construction"
 		# contract as design_compatibility_reason() elsewhere (Wilcox/CMH/

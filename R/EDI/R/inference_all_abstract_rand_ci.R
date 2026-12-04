@@ -449,7 +449,9 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 				fallback_ci = as.numeric(bounds$fallback_ci)
 				fallback_mode = ci_search_control$fallback
 				if (identical(fallback_mode, "error")) {
-					stop("Randomization CI search failed to bracket the target p-value within the configured search radius.")
+					# v1.1.0-TODO-299: classed, so edi_randomization(on_search_failure = "error") can be caught.
+					stop(structure(class = c("edi_rand_ci_search_failed", "error", "condition"), list(call = NULL,
+						message = "Randomization CI search failed to bracket the target p-value within the configured search radius.")))
 				}
 				if (identical(fallback_mode, "na") || length(fallback_ci) < 2L || !all(is.finite(fallback_ci[1:2]))) {
 					edi_record_procedure_failure(self, private, "rand_ci_search_bounds_failed", "se")
@@ -459,6 +461,7 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 					ci = edi_na_ci(alpha)
 				} else {
 					ci = sort(fallback_ci[1:2])
+					edi_rand_ci_fallback_note(bounds$fallback_source, alpha, "rand_ci_search_bounds_failed")
 				}
 				if (length(ci) != 2L) ci = edi_na_ci(alpha)
 				names(ci) = edi_ci_names(alpha)
@@ -478,6 +481,7 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 				fallback_ci = as.numeric(bounds$fallback_ci)
 				if (length(fallback_ci) >= 2L && all(is.finite(fallback_ci[1:2]))) {
 					ci = sort(fallback_ci[1:2])
+					edi_rand_ci_fallback_note(bounds$fallback_source, alpha, "rand_ci_bisection_failed")
 				} else {
 					edi_record_procedure_failure(self, private, "rand_ci_bisection_failed", "se")
 					edi_warn_procedure_na(self, private, procedure = "randomization confidence interval",
@@ -582,8 +586,9 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 			}
 			ctrl = utils::modifyList(defaults, if (is.null(ci_search_control)) list() else ci_search_control)
 			if (should_run_asserts()) {
-				assertChoice(ctrl$fallback, c("fallback", "na", "error"))
-				assertChoice(ctrl$seed, c("asymp_then_boot", "boot_then_asymp", "asymp_only", "boot_only", "none"))
+				# v1.1.0-TODO-299 (§4c): the legal values come from the unified registry.
+				assertChoice(ctrl$fallback, EDI_UNIFIED_RANDOMIZATION_ON_SEARCH_FAILURE)
+				assertChoice(ctrl$seed, EDI_UNIFIED_NUMERICS_SCHEMA$ci_search_seed$values)
 			}
 			if (should_run_asserts()) {
 				assertNumber(ctrl$max_radius_se_mult, lower = 0, finite = TRUE)
@@ -697,6 +702,8 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 			}
 			default_seed_ci = sort(c(est - 2 * se_guess, est + 2 * se_guess))
 			fallback_ci = if (all(is.finite(wald_ci))) wald_ci else if (all(is.finite(asym_ci))) asym_ci else c(NA_real_, NA_real_)
+			# v1.1.0-TODO-299 (DECISION-v1.1.0-TODO-299o): which procedure the fallback interval comes from.
+			fallback_source = if (all(is.finite(wald_ci))) "wald" else if (all(is.finite(asym_ci))) "asymptotic" else NA_character_
 			seed_ci = switch(ci_search_control$seed,
 				asymp_then_boot = if (all(is.finite(wald_ci))) wald_ci else if (all(is.finite(asym_ci))) asym_ci else default_seed_ci,
 				boot_then_asymp = if (all(is.finite(wald_ci))) wald_ci else if (all(is.finite(asym_ci))) asym_ci else default_seed_ci,
@@ -729,7 +736,7 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 					# CI or an NA CI flagged non-estimable -- rather than erroring.
 					# Only a finite-but-all-rejected search is an error.
 					if (all(is.finite(fallback_ci)) || !is.finite(best_pval)) {
-						return(list(est = est, l = NA_real_, u = NA_real_, fallback_ci = fallback_ci))
+						return(list(est = est, l = NA_real_, u = NA_real_, fallback_ci = fallback_ci, fallback_source = fallback_source))
 					}
 					stop("Randomization CI search could not find any shift delta with randomization p-value >= alpha (best p = ",
 						signif(best_pval, 3), " at delta = ", signif(best_delta, 4),
@@ -744,7 +751,7 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 			if (!is.finite(u) || u <= est) u = est + min_radius
 			l = private$expand_bound(inf_obj, l, est, r, transform_arg, permutations, alpha, TRUE, max_radius, ci_search_control$max_expansions, ci_search_control, ci_pval_cache)
 			u = private$expand_bound(inf_obj, u, est, r, transform_arg, permutations, alpha, FALSE, max_radius, ci_search_control$max_expansions, ci_search_control, ci_pval_cache)
-			list(est = est, l = l, u = u, fallback_ci = fallback_ci)
+			list(est = est, l = l, u = u, fallback_ci = fallback_ci, fallback_source = fallback_source)
 		},
 		get_randomization_ci_seed_candidates = function(inf_obj, alpha){
 			normalize_ci = function(ci){

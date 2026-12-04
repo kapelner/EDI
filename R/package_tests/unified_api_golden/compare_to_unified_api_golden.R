@@ -140,8 +140,8 @@ golden_eval_new = function(fn, case) {
 	tryCatch({
 		inf = build_golden_case_object(case, apply_setters = FALSE)
 		val = suppressWarnings(suppressMessages(fn(case, inf)))
-		u = if (is.list(val)) unlist(val) else val
-		list(status = "ok", value = as.numeric(u))
+		# same flattening as the capture (numeric / logical leaves only, in order)
+		list(status = "ok", value = golden_flatten_value(val)$value)
 	}, error = function(e) list(status = "error", cond_class = paste(class(e), collapse = ","), cond_msg = conditionMessage(e)))
 }
 

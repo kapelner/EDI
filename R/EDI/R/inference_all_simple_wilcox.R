@@ -358,6 +358,28 @@ SimpleWilcoxSource = list(
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-299 (unified_procedure_api.md §4b, DECISION-v1.1.0-TODO-299a): one-sided p-values and the
+		# test statistic for the unified verbs (protocol: unified_api_family_exact_jackknife.R). Positive statistic
+		# <=> estimate above delta.
+		unified_one_sided_tests = function() "wald",
+		unified_one_sided_pval = function(test, delta, alternative){
+			edi_warn_cluster_independence_once(self, private, "wald")
+			private$shared(estimate_only = FALSE)
+			yT = as.numeric(private$y[private$w == 1])
+			yC = as.numeric(private$y[private$w == 0])
+			if (length(yT) == 0L || length(yC) == 0L) return(list(value = NA_real_, statistic = NULL))
+			# compute_asymp_two_sided_pval()'s rank-sum test (normal approximation with continuity and tie
+			# corrections), in the requested tail: "greater" = yT shifted above yC + delta.
+			mod = tryCatch(stats::wilcox.test(yT, yC, mu = delta, exact = FALSE, alternative = alternative),
+				error = function(e) {
+					if (is_edi_control_condition(e)) stop(e)
+					NULL
+				})
+			pv = if (is.null(mod)) NA_real_ else as.numeric(mod$p.value)
+			W = if (is.null(mod)) NA_real_ else as.numeric(mod$statistic)
+			list(value = wilcox_all_tied_pval(yT - delta, yC, pv),
+				statistic = list(statistic = W, df = NA_real_, name = "W", null_mean = length(yT) * length(yC) / 2))
+		},
 		# Discovery-time counterpart of the two initialize()-time stop()s above
 		# (incidence response, censored survival) -- self/private-free so it's
 		# safe to call unbound against a candidate des_obj before construction,

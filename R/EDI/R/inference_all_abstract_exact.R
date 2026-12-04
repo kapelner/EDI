@@ -39,18 +39,28 @@ exact_test_public = list(
 		#' @param args_for_type    Structured per-type arguments as a list.
 		compute_exact_two_sided_pval_for_treatment_effect = function(delta = 0, type = NULL, args_for_type = NULL){
 			edi_estimate_type_gate(self, private, "other", "compute_exact_two_sided_pval_for_treatment_effect")
-			if (should_run_asserts()) {
-				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
-			}
-			exact_type = private$resolve_exact_type(type)
-			exact_args = private$normalize_exact_inference_args(exact_type, args_for_type = args_for_type)
-			private$compute_exact_two_sided_pval_for_treatment_effect_by_type(exact_type, delta, exact_args)
+			as.numeric(private$compute_exact_pval_impl(delta = delta, type = type, args_for_type = args_for_type, alternative = "two.sided"))
 		}
 	)
 
 exact_test_private = list(
 		is_a_exact = function() TRUE,
 		default_exact_type = NULL,
+		# v1.1.0-TODO-299 (§4b, §4c): the exact p-value for any `alternative` ("two.sided", "greater",
+		# "less"; positive direction = log odds ratio above delta). The public two-sided method and the
+		# unified verbs (edi_exact()) both call this. The value may carry attribute "statistic".
+		compute_exact_pval_impl = function(delta = 0, type = NULL, args_for_type = NULL, alternative = "two.sided"){
+			if (should_run_asserts()) {
+				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
+				assertChoice(alternative, EDI_UNIFIED_VERB_SCHEMA$alternative$values)
+			}
+			exact_type = private$resolve_exact_type(type)
+			exact_args = private$normalize_exact_inference_args(exact_type, args_for_type = args_for_type)
+			private$compute_exact_two_sided_pval_for_treatment_effect_by_type(exact_type, delta, exact_args, alternative = alternative)
+		},
+		# The exact types this class supports: its own default type (the registry's class-support table
+		# reads the same field), never a literal list (§4c).
+		supported_exact_types = function() private$default_exact_type,
 		resolve_exact_type = function(type){
 			if (is.null(type)) type = private$default_exact_type
 			if (should_run_asserts()) {
@@ -85,7 +95,7 @@ exact_test_private = list(
 			}
 			stop("Exact confidence intervals are not implemented for this exact inference class.")
 		},
-		compute_exact_two_sided_pval_for_treatment_effect_by_type = function(type, delta, args_for_type){
+		compute_exact_two_sided_pval_for_treatment_effect_by_type = function(type, delta, args_for_type, alternative = "two.sided"){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 				private$assert_exact_inference_params(type, args_for_type)

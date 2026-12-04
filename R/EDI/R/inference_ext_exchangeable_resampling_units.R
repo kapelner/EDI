@@ -1,3 +1,110 @@
+# v1.1.0-TODO-299 (unified_procedure_api.md §4c, Phase 2 family (b)): the one list of legal values for
+# the nonparametric-bootstrap family's procedure arguments (bootstrap / Bayesian / m-out-of-n /
+# subsampling). The unified API's family schema (unified_api_family_bootstrap.R) and the old
+# compute_* methods both read these values; no method of the family carries its own literal choice
+# list. Defined here, in the first file of the family in the Collate order, because the R6 class
+# definitions of InferenceNonParamBootstrap / InferenceBayesianBootstrap read the type lists when the
+# classes are built (the family schema file is collated after them).
+#' @keywords internal
+#' @noRd
+EDI_BOOTSTRAP_FAMILY_VOCABULARY = list(
+	# interval / p-value `type` per scheme and verb (the class-support defaults; a class may narrow or
+	# extend its own list through its private *_types fields)
+	types = list(
+		ordinary = list(
+			pval = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
+			ci = c("percentile", "basic", "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted",
+				"double-bootstrap", "calibrated", "smoothed")),
+		bayesian = list(
+			pval = c("percentile", "symmetric", "wald", "studentized", "bootstrap-t", "bca"),
+			ci = c("percentile", "basic", "wald", "studentized", "bootstrap-t", "bca")),
+		m_out_of_n = list(pval = "centered", ci = "basic"),
+		subsampling = list(pval = "centered", ci = "basic")),
+	# types that divide by a per-replicate standard error (need the statistics path with SEs)
+	se_types = c("studentized", "bootstrap-t", "symmetric-percentile-t"),
+	# the studentized (t) pivot types without symmetrization
+	t_types = c("studentized", "bootstrap-t"),
+	# second-level types: a nested bootstrap calibrates the level, or the replicates are smoothed
+	nested_types = c("prepivoted", "double-bootstrap", "calibrated"),
+	smoothed_types = "smoothed",
+	# types built from |statistic|: no one-sided p-value (plan §4b, DECISION-v1.1.0-TODO-299a)
+	symmetric_types = c("symmetric", "symmetric-percentile-t"),
+	# p-value types with a signed statistic, so a one-sided p-value (§4b)
+	one_sided_pval_types = c("percentile", "studentized", "bootstrap-t", "bca", "wald", "centered"),
+	# n-out-of-n types whose statistic is the estimate itself (read a non-raw estimate type, 5a / 5e)
+	reads_estimate_type = c("percentile", "basic", "symmetric"),
+	# `resample` (DECISION-v1.1.0-TODO-299k): 1.0.x bootstrap_type / subsampling_type / weighting_unit_type;
+	# "design_default" is 1.0.x NULL
+	resample = c("design_default", "within_blocks", "resample_blocks"),
+	resample_default = "design_default",
+	# the old argument each scheme's `resample` replaces
+	resample_old_arg = c(ordinary = "bootstrap_type", bayesian = "weighting_unit_type", m_out_of_n = "bootstrap_type",
+		subsampling = "subsampling_type"),
+	# the designs on which a non-default `resample` is defined (assert_valid_bootstrap_type())
+	blocking_designs = c("DesignFixedBlocking", "DesignFixedOptimalBlocks", "DesignSeqOneByOneSPBR", "DesignFixedBlockedCluster"),
+	# m-out-of-n / subsampling size selection (select_optimal_*(), compute_subsampling_sensitivity())
+	size_targets = "ci",
+	size_objectives = c("ci_width", "pval_stability", "estimate_stability", "finite_fraction_penalized_ci_width"),
+	scaling = "sqrt_n"
+)
+
+#' Whether a non-default resampling scheme (`resample` / 1.0.x bootstrap_type) is defined on a design:
+#' only the blocking designs listed in EDI_BOOTSTRAP_FAMILY_VOCABULARY$blocking_designs. NULL /
+#' "design_default" is defined everywhere. The unified API's named predicate and the old methods'
+#' assert_valid_bootstrap_type() both call this, so they cannot disagree.
+#' @keywords internal
+#' @noRd
+edi_bootstrap_resample_defined = function(des_obj, resample) {
+	if (is.null(resample) || identical(resample, EDI_BOOTSTRAP_FAMILY_VOCABULARY$resample_default)) return(TRUE)
+	if (is.null(des_obj)) return(FALSE)
+	any(vapply(EDI_BOOTSTRAP_FAMILY_VOCABULARY$blocking_designs, function(cls) methods::is(des_obj, cls), logical(1)))
+}
+
+#' Record the resampling draws (and the test statistic) a family computation used, for the unified
+#' verbs' results (v1.1.0-TODO-299, plan §6 / §8: resampled_draws() returns exactly the draws the
+#' p-value or interval was computed from, so a result never has to recompute them or keep a reference
+#' to its inference object). The verb's dispatch hook installs a capture environment on the object it
+#' runs on (private$unified_draws_capture, owner = that object's private environment); outside a verb
+#' call, or on another object (a duplicate or resampling worker inherits the field), this is a no-op.
+#' The first record of each kind wins: the outer computation records before any nested one runs.
+#' @keywords internal
+#' @noRd
+edi_bootstrap_capture = function(private, draws = NULL, statistic = NULL, estimate = NULL) {
+	cap = private$unified_draws_capture
+	if (!is.environment(cap) || !identical(cap$owner, private)) return(invisible(NULL))
+	if (!is.null(draws) && !exists("draws", envir = cap, inherits = FALSE)) cap$draws = draws
+	if (!is.null(statistic) && !exists("statistic", envir = cap, inherits = FALSE)) cap$statistic = statistic
+	if (!is.null(estimate) && !exists("estimate", envir = cap, inherits = FALSE)) cap$estimate = estimate
+	invisible(NULL)
+}
+
+#' One-sided tail p-value of a signed resampling statistic: (1 + #{draws on the alternative's side of
+#' the observed value}) / (1 + n), the randomization rule (rand_pval_from_tail_counts()); plan §4b.
+#' `null_draws` are the draws of the statistic under the null, `observed` the observed statistic, both
+#' signed so that a positive value means "estimate above delta".
+#' @keywords internal
+#' @noRd
+edi_bootstrap_one_sided_tail_pval = function(null_draws, observed, alternative) {
+	null_draws = null_draws[is.finite(null_draws)]
+	n = length(null_draws)
+	if (!n || !is.finite(observed)) return(NA_real_)
+	if (identical(alternative, "greater")) {
+		rand_pval_from_tail_counts(sum(null_draws >= observed), 0L, n, "greater")
+	} else {
+		rand_pval_from_tail_counts(0L, sum(null_draws <= observed), n, "less")
+	}
+}
+
+#' Refuse a one-sided p-value inside an old method whose statistic is symmetric (|statistic|).
+#' @keywords internal
+#' @noRd
+edi_bootstrap_refuse_one_sided = function(self, alternative, what) {
+	if (identical(alternative, "two.sided")) return(invisible(NULL))
+	edi_unified_raise(self, "bootstrap", "one_sided_not_supported",
+		why = sprintf("alternative = \"%s\" with %s: its statistic is symmetric (|statistic|), so it has no one-sided p-value",
+			alternative, what), label = "a one-sided p-value")
+}
+
 #' Shared Exchangeable Resampling Unit Helpers
 #'
 #' Internal helpers for resampling methods that operate on empirical units.
@@ -386,6 +493,9 @@ InferenceExtExchangeableResamplingUnits = list(
 					return(fail(if (m_out_of_n) "m_out_of_n_m_selection_failed" else "subsampling_b_selection_failed", harden_only = FALSE))
 				}
 			}
+			# v1.1.0-TODO-299: check the resampling scheme before sizing; on a design without blocks
+			# "resample_blocks" finds no units and used to fail as "m must satisfy 5 <= m <= 0."
+			private$assert_valid_bootstrap_type(resampling_type)
 			unit_info = private$get_exchangeable_units(unit = "auto", resampling_type = resampling_type)
 			size = private$resolve_resampling_size(size, unit_info$n_units, if (m_out_of_n) "m" else "b")
 			pivot = if (m_out_of_n) {
@@ -414,11 +524,19 @@ InferenceExtExchangeableResamplingUnits = list(
 		# p = mean(|pivot| >= |t_obs|) instead of the equal-tailed 2 * min(left, right). On the
 		# log-ratio scale the small-b law of the estimate is skewed toward the observed effect,
 		# and the equal-tailed rule doubles that heavy tail.
-		resampling_centered_pval = function(centered_scaled, est, delta, n_units, scaling = "sqrt_n", symmetric = FALSE){
+		# alternative (v1.1.0-TODO-299, plan §4b): "greater" / "less" are the single tail of the signed
+		# scaled centred statistic, (1 + count) / (1 + n); not offered with symmetric = TRUE.
+		resampling_centered_pval = function(centered_scaled, est, delta, n_units, scaling = "sqrt_n", symmetric = FALSE, alternative = "two.sided"){
 			centered_scaled = centered_scaled[is.finite(centered_scaled)]
 			if (!length(centered_scaled)) return(NA_real_)
 			tau_n = private$resampling_scaling_factor(n_units, scaling)
 			t_obs = tau_n * (as.numeric(est)[1L] - as.numeric(delta)[1L])
+			edi_bootstrap_capture(private, statistic = list(statistic = t_obs, kind = if (isTRUE(symmetric)) "abs_scaled_centered" else "scaled_centered",
+				reference = "scaled centred resample statistics tau_size * (T* - estimate)", n_draws = length(centered_scaled)))
+			if (!identical(alternative, "two.sided")) {
+				if (isTRUE(symmetric)) edi_bootstrap_refuse_one_sided(self, alternative, "a symmetric centred resampling p-value")
+				return(edi_bootstrap_one_sided_tail_pval(centered_scaled, t_obs, alternative))
+			}
 			if (isTRUE(symmetric)) {
 				return(min(1, max(1 / length(centered_scaled), mean(abs(centered_scaled) >= abs(t_obs)))))
 			}

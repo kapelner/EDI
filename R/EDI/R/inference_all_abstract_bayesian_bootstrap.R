@@ -346,7 +346,11 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 		#'
 		#' @return A numeric two-sided p-value, or \code{NA_real_} if too few usable
 		#'   replicates remain or the estimate is non-finite.
-		compute_bayesian_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95){
+		#' @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"}: a one-sided
+		#'   p-value is the single tail of the signed statistic ((1 + count) / (1 + B) for the percentile
+		#'   and studentized types, the normal tail for \code{"wald"}, the BCa-adjusted normal tail for
+		#'   \code{"bca"}); \code{"symmetric"} has none (v1.1.0-TODO-299, plan §4b).
+		compute_bayesian_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"){
 			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_two_sided_pval")
 			if (!isTRUE(private$supports_bayesian_bootstrap())) edi_stop_unsupported_procedure(self, "bayesian_bootstrap", known_unsupported = TRUE)
 			edi_stop_if_bayesian_bootstrap_under_general_censoring(self, private)
@@ -360,7 +364,10 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 			type = tolower(type %||% "percentile")
 			if (should_run_asserts()) {
 				assertChoice(type, private$bayesian_bootstrap_pval_types)
+				assertChoice(alternative, EDI_UNIFIED_VERB_SCHEMA$alternative$values)
 			}
+			if (type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$symmetric_types) edi_bootstrap_refuse_one_sided(self, alternative, paste0("the Bayesian bootstrap p-value type \"", type, "\""))
+			two_sided = identical(alternative, "two.sided")
 			est = as.numeric(self$compute_estimate())[1L]
 			if (!is.finite(est)) {
 				if (isTRUE(private$harden)) private$cache_nonestimable_estimate("bayesian_bootstrap_original_estimate_unavailable")
@@ -371,7 +378,7 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 			if (type == "bca" && private$mark_jackknife_nonestimable_if_block_unsupported(unit = "auto")) {
 				return(NA_real_)
 			}
-			if (type %in% c("studentized", "bootstrap-t")) {
+			if (type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$t_types) {
 				# NA for missing/unstable SEs warns like the CI does (v1.0.6-TODO-93); silent inside resampling.
 				warn_studentized_na = function(reason) edi_warn_procedure_na(self, private,
 					procedure = "Bayesian bootstrap p-value", reason = reason, detail = bootstrap_studentized_se_na_detail())
@@ -379,23 +386,26 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 					B = B, show_progress = show_progress, na.rm = isTRUE(na.rm),
 					require_se = TRUE, weighting_unit_type = weighting_unit_type
 				)
+				edi_bootstrap_capture(private, draws = structure(boot_stats$theta, se = boot_stats$se), estimate = est)
 				se_hat = tryCatch(private$infer_original_se(), error = function(e) NA_real_)
 				if (!is.finite(se_hat) || se_hat <= 0) {
 					if (isTRUE(private$harden)) private$cache_nonestimable_se("bayesian_bootstrap_original_standard_error_unavailable")
 					warn_studentized_na("bayesian_bootstrap_original_standard_error_unavailable")
 					return(NA_real_)
 				}
-				t_boot = tryCatch(
+				# Signed pivots (theta*_b - est) / se*_b; the two-sided p-value uses their absolute values.
+				t_boot_signed = tryCatch(
 					private$studentized_bootstrap_pivots(
 						theta = boot_stats$theta,
 						se = boot_stats$se,
 						est = est,
 						se_hat = se_hat,
 						min_number_usable_samples = min_number_usable_samples,
-						symmetric = TRUE
+						symmetric = FALSE
 					),
 					error = function(e) numeric(0)
 				)
+				t_boot = abs(t_boot_signed)
 				if (length(t_boot) < as.integer(min_number_usable_samples)) {
 					if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "bayesian_bootstrap_unstable_studentized_standard_errors", "se")
 					warn_studentized_na("bayesian_bootstrap_unstable_studentized_standard_errors")
@@ -417,6 +427,9 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 					return(NA_real_)
 				}
 				t_obs = abs(est - delta) / se_hat
+				edi_bootstrap_capture(private, statistic = list(statistic = (est - delta) / se_hat, kind = "studentized",
+					reference = "studentized Bayesian-bootstrap pivots (theta* - estimate) / se*", n_draws = length(t_boot), se = se_hat))
+				if (!two_sided) return(edi_bootstrap_one_sided_tail_pval(t_boot_signed, (est - delta) / se_hat, alternative))
 				return(min(1, max(1 / length(t_boot), mean(t_boot >= t_obs))))
 			}
 			boot_distr = self$approximate_bayesian_bootstrap_distribution_beta_hat_T(
@@ -424,6 +437,7 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 				show_progress = show_progress,
 				weighting_unit_type = weighting_unit_type
 			)
+			edi_bootstrap_capture(private, draws = boot_distr, estimate = est)
 			if (isTRUE(na.rm)) boot_distr = boot_distr[is.finite(boot_distr)]
 			else if (any(!is.finite(boot_distr))) {
 				edi_warn_bootstrap_nonfinite_na_once(self, private, boot_distr, fn = "compute_bayesian_bootstrap_two_sided_pval")
@@ -455,6 +469,9 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 			if (type == "percentile") {
 				boot_null = boot_distr - mean(boot_distr) + delta
 				n_bs = length(boot_null)
+				edi_bootstrap_capture(private, statistic = list(statistic = est - delta, kind = "estimate_minus_delta",
+					reference = "Bayesian-bootstrap draws centred at delta", n_draws = n_bs))
+				if (!two_sided) return(edi_bootstrap_one_sided_tail_pval(boot_null - delta, est - delta, alternative))
 				return(min(1, max(2 / n_bs, 2 * min(
 					sum(boot_null >= est) / n_bs,
 					sum(boot_null <= est) / n_bs
@@ -464,6 +481,8 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 				D_obs = abs(est - delta)
 				D_boot = abs(boot_distr - mean(boot_distr))
 				n_bs = length(D_boot)
+				edi_bootstrap_capture(private, statistic = list(statistic = D_obs, kind = "abs_estimate_minus_delta",
+					reference = "absolute deviations of the Bayesian-bootstrap draws from their mean", n_draws = n_bs))
 				return(min(1, max(2 / n_bs, mean(D_boot >= D_obs))))
 			}
 			if (type == "bca") {
@@ -473,7 +492,7 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 				warn_bca_na = function(detail = NULL) edi_warn_procedure_na(self, private,
 					procedure = "Bayesian bootstrap p-value", reason = "bayesian_bootstrap_bca_pvalue_unavailable", detail = detail)
 				p_value = tryCatch(
-					private$pval_bayesian_bca(boot_distr, est, delta, weighting_unit_type = weighting_unit_type),
+					private$pval_bayesian_bca(boot_distr, est, delta, weighting_unit_type = weighting_unit_type, alternative = alternative),
 					error = function(e) {
 						if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "bayesian_bootstrap_bca_pvalue_unavailable", "se")
 						warn_bca_na(paste0("The BCa p-value failed: ", conditionMessage(e)))
@@ -500,7 +519,13 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 				return(NA_real_)
 			}
 			n_bs = length(boot_distr)
-			min(1, max(2 / n_bs, 2 * stats::pnorm(-abs((est - delta) / se_boot))))
+			z = (est - delta) / se_boot
+			edi_bootstrap_capture(private, statistic = list(statistic = z, kind = "wald_z",
+				reference = "standard normal (SE = SD of the Bayesian-bootstrap draws)", n_draws = n_bs, se = se_boot))
+			# One-sided: the Wald rule (plan §4b), floored at half the two-sided floor so that twice the
+			# smaller one-sided p-value is the two-sided one.
+			if (!two_sided) return(min(1, max(1 / n_bs, stats::pnorm(if (identical(alternative, "greater")) -z else z))))
+			min(1, max(2 / n_bs, 2 * stats::pnorm(-abs(z))))
 		},
 		#' @description Computes a Bayesian-bootstrap confidence interval for the
 		#'   treatment effect.
@@ -553,6 +578,7 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 			if (should_run_asserts()) {
 				assertChoice(type, private$bayesian_bootstrap_ci_types)
 			}
+			if (!is.null(weighting_unit_type)) private$assert_valid_bootstrap_type(weighting_unit_type)
 			est = as.numeric(self$compute_estimate())[1L]
 			edi_clear_procedure_failure(private, "bayesian_bootstrap")
 			private$cached_values$ci_call_failure_reason = NA_character_
@@ -565,11 +591,12 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 			if (type == "bca" && private$mark_jackknife_nonestimable_if_block_unsupported(unit = "auto")) {
 				return(private$missing_bootstrap_ci(alpha, "jackknife_block_size_gt_one_not_supported", stage = "se"))
 			}
-			if (type %in% c("studentized", "bootstrap-t")) {
+			if (type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$t_types) {
 				boot_stats = private$approximate_bayesian_bootstrap_statistics_beta_hat_T(
 					B = B, show_progress = show_progress, na.rm = isTRUE(na.rm),
 					require_se = TRUE, weighting_unit_type = weighting_unit_type
 				)
+				edi_bootstrap_capture(private, draws = structure(boot_stats$theta, se = boot_stats$se), estimate = est)
 				ok = is.finite(boot_stats$theta) & is.finite(boot_stats$se) & boot_stats$se > 0
 				if (sum(ok) < as.integer(min_number_usable_samples)) {
 					return(private$missing_bootstrap_ci(alpha, "bayesian_bootstrap_too_few_finite_standard_errors", stage = "se"))
@@ -594,6 +621,7 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 				show_progress = show_progress,
 				weighting_unit_type = weighting_unit_type
 			)
+			edi_bootstrap_capture(private, draws = boot_distr, estimate = est)
 			private$cached_values$ci_call_ctx = list(B = B, alpha = alpha, all_finite = all(is.finite(boot_distr)))
 			boot_distr = boot_distr[is.finite(boot_distr)]
 			if (length(boot_distr) < as.integer(min_number_usable_samples)) {
@@ -648,8 +676,10 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 		# bayesian_bootstrap_pval_types()/get_supported_bayesian_bootstrap_
 		# ci_types() accessors -- "basic"/"symmetric" swap between the two
 		# sides, confirmed by reading source directly.
-		bayesian_bootstrap_pval_types = c("percentile", "symmetric", "wald", "studentized", "bootstrap-t", "bca"),
-		bayesian_bootstrap_ci_types = c("percentile", "basic", "wald", "studentized", "bootstrap-t", "bca"),
+		# v1.1.0-TODO-299: the values come from the family vocabulary (EDI_BOOTSTRAP_FAMILY_VOCABULARY,
+		# inference_ext_exchangeable_resampling_units.R), which the unified API's schema reads too.
+		bayesian_bootstrap_pval_types = EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$bayesian$pval,
+		bayesian_bootstrap_ci_types = EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$bayesian$ci,
 		bayesian_bootstrap_cache_key = function(B, weighting_unit_type = NULL){
 			paste0(as.integer(B), "::", weighting_unit_type %||% "default")
 		},
@@ -926,7 +956,7 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 				private$missing_bootstrap_ci(alpha, reason, stage = "se", warn = !bca_specific)
 			})
 		},
-		pval_bayesian_bca = function(boot_distr, est, delta, weighting_unit_type = NULL) {
+		pval_bayesian_bca = function(boot_distr, est, delta, weighting_unit_type = NULL, alternative = "two.sided") {
 			jack_all = private$approximate_bayesian_jackknife_distribution_beta_hat_T(weighting_unit_type = weighting_unit_type)
 			jack = jack_all[is.finite(jack_all)]
 			# v1.0.6-TODO-89 follow-up: also NA below EDI_JACKKNIFE_MIN_DELETION_UNITS units.
@@ -937,7 +967,7 @@ InferenceBayesianBootstrap = R6::R6Class("InferenceBayesianBootstrap",
 					n_units = length(jack_all))
 				return(NA_real_)
 			}
-			private$bca_pval_core(boot_distr, est, delta, jack, reason_prefix = "bayesian_bootstrap_bca_", on_failure = function(reason){
+			private$bca_pval_core(boot_distr, est, delta, jack, reason_prefix = "bayesian_bootstrap_bca_", alternative = alternative, on_failure = function(reason){
 				edi_record_procedure_failure(self, private, reason, "se")
 				# v1.0.6-TODO-68: warn like the BCa CI does on the same boundary (no-op for other reasons)
 				edi_warn_bca_boundary_once(self, private, length(boot_distr), "bca", reason, what = "p-value")

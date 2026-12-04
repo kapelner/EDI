@@ -168,6 +168,46 @@ InferenceOrdinalJonckheereTerpstraTest = define_inference_class(
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-299 (unified_procedure_api.md §4b, DECISION-v1.1.0-TODO-299a): one-sided p-values and the
+		# test statistic for the unified verbs (protocol: unified_api_family_exact_jackknife.R). Positive statistic
+		# <=> estimate above delta.
+		# DECISION-v1.1.0-TODO-299q: the exact JT test is edi_exact(type = "Jonckheere_Terpstra") (a test of no
+		# effect; no exact CI). The unified exact family calls compute_exact_pval_impl().
+		default_exact_type = "Jonckheere_Terpstra",
+		supported_exact_types = function() private$default_exact_type,
+		# The exact permutation p-value for any alternative: "greater" is the upper tail P(U >= u_obs) of the
+		# Mann-Whitney statistic (the superiority estimate rises with it), "less" the lower tail, "two.sided"
+		# twice the smaller tail (the public method's value). Past the enumeration limit the asymptotic z
+		# replaces it, with the public method's warning. Only delta = 0 (no shifted null exists).
+		compute_exact_pval_impl = function(delta = 0, type = NULL, args_for_type = NULL, alternative = "two.sided"){
+			type = type %||% private$default_exact_type
+			if (should_run_asserts()) {
+				assertChoice(type, private$supported_exact_types())
+				assertChoice(alternative, EDI_UNIFIED_VERB_SCHEMA$alternative$values)
+			}
+			# Refused here directly: EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED (coordinator-owned) has no JT row yet.
+			if (isTRUE(is.numeric(delta) && length(delta) == 1L && !is.na(delta) && delta != 0)) {
+				edi_raise_unsupported_procedure(self, "exact_test", "exact_test_nonzero_delta_not_supported",
+					"the exact Jonckheere-Terpstra test is a permutation test of no effect; it has no shifted-null version",
+					label = "the exact Jonckheere-Terpstra test at a nonzero delta",
+					alternative = "Test delta = 0, or use edi_wald() / the bootstrap for a shifted null.")
+			}
+			private$compute_exact_jt_components()
+			cv = private$cached_values
+			stat = list(statistic = cv$jt_stat2 / 2, df = NA_real_, name = "U", reference = "exact permutation distribution (per-category treated counts)")
+			if (identical(alternative, "two.sided")) return(structure(cv$p_exact, statistic = stat))
+			if (is.finite(cv$p_lower %||% NA_real_) && is.finite(cv$p_upper %||% NA_real_)) {
+				return(structure(if (identical(alternative, "greater")) cv$p_upper else cv$p_lower, statistic = stat))
+			}
+			z = cv$beta_hat_T / cv$s_beta_hat_T
+			structure(edi_unified_signed_pval(z, alternative), statistic = list(statistic = z, df = Inf, name = "z", reference = "normal (exact enumeration too large)"))
+		},
+		unified_one_sided_tests = function() "wald",
+		unified_one_sided_pval = function(test, delta, alternative){
+			private$compute_asymptotic_jt_components()
+			if (!is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) return(list(value = NA_real_, statistic = NULL))
+			edi_unified_cached_wald_pval(self, private, delta, alternative)
+		},
 		compute_fast_rand_bootstrap_distr = function(y0_full, rand_bootstrap_draws, delta, transform_responses, zero_one_logit_clamp = .Machine$double.eps){
 			# ordinal: no sharp-null shift supported
 			if (delta != 0) return(NULL)

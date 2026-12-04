@@ -8,30 +8,98 @@
 # get_inference_procedure_validity(). Nothing here keeps its own copy of a
 # regime, rate, rule or reference: every value is read from the registry.
 
-# Note attached to the `measured` element until measured calibration values
-# ship (v1.0.7 TODO-16, was v1.0.5 TODO-196).
+# Note attached to the `measured` element when the shipped table has no row for
+# the requested design and class (v1.0.7-TODO-16).
 #
 #' @keywords internal
 #' @noRd
 EDI_PROCEDURE_VALIDITY_MEASURED_NOTE = paste(
-	"No measured calibration values are shipped with this version of EDI yet",
-	"(planned: size, coverage and bias per design, class, procedure and n from a",
-	"complete calibration campaign). Until then only the registry expectation is",
-	"reported."
+	"No measured calibration values are shipped for this design and inference",
+	"class (the calibration campaign did not run this combination, or the shipped",
+	"table is missing). Only the registry expectation is reported."
 )
 
-# Hook for v1.0.7 TODO-16's measured values. Returns `NULL` (nothing shipped) or,
-# once the measured table exists, a data.frame of the measured size / coverage /
-# bias rows (with campaign id and EDI commit) for the requested triples.
-# `design` here is the registry design key (class name, optional `@prob_T=`
-# suffix), `n_eff` the realised effective n or `NA`. Only this function needs to
-# change when the measured table lands; the callers below pass its result
-# through as the `measured` element.
+# Shipped measured table (inst/extdata/calibration_measured.csv.gz, written by
+# R/package_tests/calibration/export_calibration_measured.R) and its sidecar
+# (campaign id, EDI commit), read once per session. NULL when not installed.
+edi_procedure_validity_measured_cache = new.env(parent = emptyenv())
+
+#' @keywords internal
+#' @noRd
+edi_procedure_validity_measured_table = function() {
+	if (exists("table", envir = edi_procedure_validity_measured_cache, inherits = FALSE)) {
+		return(get("table", envir = edi_procedure_validity_measured_cache))
+	}
+	path = system.file("extdata", "calibration_measured.csv.gz", package = "EDI")
+	meta_path = system.file("extdata", "calibration_measured.csv.dcf", package = "EDI")
+	tab = NULL
+	if (nzchar(path) && file.exists(path)) {
+		tab = tryCatch(utils::read.csv(path, stringsAsFactors = FALSE, check.names = FALSE), error = function(e) NULL)
+		if (!is.null(tab)) {
+			meta = if (nzchar(meta_path) && file.exists(meta_path)) tryCatch(read.dcf(meta_path), error = function(e) NULL) else NULL
+			get_meta = function(k) if (!is.null(meta) && k %in% colnames(meta)) unname(meta[1L, k]) else NA_character_
+			attr(tab, "campaign") = get_meta("campaign")
+			attr(tab, "edi_commit") = get_meta("edi_commit")
+		}
+	}
+	assign("table", tab, envir = edi_procedure_validity_measured_cache)
+	tab
+}
+
+# Measured size / coverage / bias for the requested triples (v1.0.7-TODO-16),
+# from the shipped table of the latest complete calibration campaign. `design`
+# is the registry design key (class name, optional `@prob_T=` suffix), as in
+# the table. Returns NULL when the table has no row for any requested triple;
+# otherwise one row per (response type, design, class, procedure, formula, n)
+# with every campaign n and both formulas. Size is rej / reps with an exact
+# (Clopper-Pearson) 95% interval; coverage likewise (NA where the procedure has
+# no interval in the campaign). `closest_n` marks, per (procedure, formula),
+# the largest campaign n at or below the realised `n_eff` (the smallest
+# campaign n when n_eff is below all of them); it is FALSE everywhere when
+# n_eff is NA. Campaign id and EDI commit are columns so a reader can tell
+# whether an estimator changed since.
 #
 #' @keywords internal
 #' @noRd
 edi_procedure_validity_measured = function(design, class, procedure, n_eff = NA_real_) {
-	NULL
+	tab = edi_procedure_validity_measured_table()
+	if (is.null(tab) || !length(procedure)) return(NULL)
+	n_eff = rep_len(as.numeric(n_eff), length(procedure))
+	keys = unique(data.frame(design = design, class = class, procedure = procedure, n_eff = n_eff, stringsAsFactors = FALSE))
+	cp = function(x, m, lower) ifelse(m > 0, if (lower) ifelse(x == 0, 0, stats::qbeta(0.025, x, m - x + 1)) else
+		ifelse(x == m, 1, stats::qbeta(0.975, x + 1, m - x)), NA_real_)
+	out = lapply(seq_len(nrow(keys)), function(i) {
+		k = keys[i, ]
+		rows = tab[tab$design == k$design & tab$class == k$class & tab$procedure == k$procedure, , drop = FALSE]
+		if (!nrow(rows)) return(NULL)
+		rows = rows[order(rows$response_type, rows$formula, rows$n), , drop = FALSE]
+		rows$closest_n = FALSE
+		if (is.finite(k$n_eff)) {
+			for (g in split(seq_len(nrow(rows)), paste(rows$response_type, rows$formula))) {
+				ns = rows$n[g]
+				target = if (any(ns <= k$n_eff)) max(ns[ns <= k$n_eff]) else min(ns)
+				rows$closest_n[g] = ns == target
+			}
+		}
+		rows
+	})
+	out = do.call(rbind, out)
+	if (is.null(out) || !nrow(out)) return(NULL)
+	data.frame(
+		design = out$design, class = out$class, procedure = out$procedure,
+		response_type = out$response_type, formula = out$formula, n = out$n, effect = out$effect,
+		closest_n = out$closest_n,
+		size = ifelse(out$reps > 0, out$rej / out$reps, NA_real_),
+		size_lower = cp(out$rej, out$reps, TRUE), size_upper = cp(out$rej, out$reps, FALSE),
+		reps = out$reps,
+		coverage = ifelse(out$reps_ci > 0, out$cov / out$reps_ci, NA_real_),
+		coverage_lower = cp(out$cov, out$reps_ci, TRUE), coverage_upper = cp(out$cov, out$reps_ci, FALSE),
+		reps_ci = out$reps_ci,
+		bias = out$bias, sd = out$sd, n_est = out$n_est, stage = out$stage,
+		campaign = attr(tab, "campaign") %||% NA_character_,
+		edi_commit = attr(tab, "edi_commit") %||% NA_character_,
+		stringsAsFactors = FALSE
+	)
 }
 
 #' Sentinel procedures a concrete inference class supports by default, in
@@ -178,8 +246,19 @@ edi_procedure_validity_for_object = function(inf, procedure = NULL) {
 #'       \code{n_eff_rule}, \code{n_eff} (realised value, or \code{NA}),
 #'       \code{regularity}, \code{basis}, \code{reference}, \code{bias_basis},
 #'       \code{bias_reference}, and the registry layer that supplied each field.}
-#'     \item{\code{measured}}{Measured size, coverage and bias from calibration
-#'       campaigns. \code{NULL} in this version: none are shipped yet.}
+#'     \item{\code{measured}}{Measured null size, coverage and bias of the
+#'       estimate from the latest complete calibration campaign shipped with EDI,
+#'       or \code{NULL} when the campaign has no row for this design and class.
+#'       A data frame with one row per procedure, response type, formula
+#'       (\code{~1} or \code{~.}) and campaign \code{n}: \code{size}
+#'       (rejection rate at level 0.05 under the null) with an exact 95\%
+#'       interval (\code{size_lower}, \code{size_upper}) over \code{reps}
+#'       replicates, \code{coverage} of the 95\% interval with its exact interval
+#'       over \code{reps_ci}, \code{bias} and \code{sd} of the estimate,
+#'       \code{closest_n} (the campaign \code{n} nearest at or below the
+#'       realised \code{n_eff}), and the \code{campaign} id and \code{edi_commit}
+#'       it was measured at. Values measured at an older commit do not reflect
+#'       later estimator fixes.}
 #'     \item{\code{measured_note}}{A sentence saying why \code{measured} is
 #'       \code{NULL}, or \code{NULL} when it is not.}
 #'   }

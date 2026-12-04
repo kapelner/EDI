@@ -120,7 +120,7 @@ InferenceOrdinalPropOddsRegr = R6::R6Class("InferenceOrdinalPropOddsRegr",
 				private$cached_values$likelihood_test_context = NULL
 				return(NULL)
 			}
-			ordinal_cumlink_generate_mod(private, estimate_only, function(X_fit){
+			ordinal_cumlink_generate_mod(self, private, estimate_only, function(X_fit){
 				n_params = ncol(X_fit) + length(sort(unique(private$y))) - 1L
 				ws_args = private$get_backend_warm_start_args(n_params)
 				if (estimate_only) {

@@ -157,7 +157,8 @@ test_that("survival CoxPH retains its smoothed bootstrap path", {
 	inf <- InferenceSurvivalCoxPHRegr$new(des, verbose = FALSE)
 	inf$num_cores <- 1L
 	expect_true("smoothed" %in% inf$get_supported_rand_bootstrap_pval_types())
-	expect_equal(inf$.__enclos_env__$private$add_rand_bootstrap_smooth_noise(c(1, 2), c(0.1, -0.2), "survival"), c(1.1, 1.8))
+	# v1.0.7-TODO-48: survival noise is multiplicative (times stay positive).
+	expect_equal(inf$.__enclos_env__$private$add_rand_bootstrap_smooth_noise(c(1, 2), c(0.1, -0.2), "survival"), c(1, 2) * exp(c(0.1, -0.2)))
 	expect_true(is.finite(inf$compute_rand_bootstrap_two_sided_pval(B = 21L, type = "smoothed", show_progress = FALSE)))
 })
 

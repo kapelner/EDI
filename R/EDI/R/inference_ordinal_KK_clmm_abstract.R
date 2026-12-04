@@ -499,7 +499,8 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 		clmm_predictors_df_from_design = function(full_X){
 			X_model = full_X[, -1, drop = FALSE]
 			colnames(X_model)[1] = "w"
-			as.data.frame(X_model)
+			# v1.0.7-TODO-53: badly scaled covariates are standardized (beta_T unchanged).
+			edi_standardize_badly_scaled_covariates(as.data.frame(X_model), keep = "w")
 		},
 		# Build X matrix for Rcpp (no intercept, treatment at col 1)
 		clmm_X_for_rcpp = function(){

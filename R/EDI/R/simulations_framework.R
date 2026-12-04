@@ -309,7 +309,7 @@ edi_sim_inference_scores_mean_diff = function(inf_obj) {
 #'   ),
 #'   inference_classes_and_params = list(
 #'     InferenceContinOLS = list(),
-#'     InferenceContinKKOLSIVWC = list()
+#'     InferenceContinKKOLSOneLik = list()
 #'   ),
 #'   inference_types_and_params = list(
 #'     asymp_ci = list(),

@@ -221,7 +221,7 @@ golden_args_str = function(args) {
 # supplied through lazily-loaded components are `function(...)` stubs until first called).
 GOLDEN_B_RX = "bootstrap|subsampling|lik_ratio_bartlett_approx|lik_ratio_bartlett_(two_sided_pval|confidence_interval)$"
 GOLDEN_R_RX = "^compute_rand_(two_sided_pval|confidence_interval)$|^approximate_randomization_distribution"
-GOLDEN_PROGRESS_RX = "bootstrap|subsampling|^compute_rand_|^approximate_"
+GOLDEN_PROGRESS_RX = "bootstrap|subsampling|^compute_rand_|^approximate_(randomization|rand_bootstrap|bootstrap|bayesian_bootstrap|m_out_of_n|subsampling)"
 GOLDEN_NESTED_BOOT_TYPES = c("double-bootstrap", "prepivoted", "calibrated")  # B^2 cost: B = GOLDEN_B_NESTED
 GOLDEN_B_NESTED = 19L
 # The nested bootstrap CI types run >= 25 x 25 refits on a 5-point alpha grid whatever B is
@@ -509,6 +509,17 @@ golden_plan = function(out_dir, class_filter = NULL) {
 # ---------------------------------------------------------------------------------------------
 # Running one case.
 # ---------------------------------------------------------------------------------------------
+# Wall-clock fields inside list results (e.g. compute_subsampling_sensitivity()$grid_table$elapsed_sec)
+# are not results; they are dropped from every captured value (and by the comparator).
+GOLDEN_TIMING_NAME_RX = "(^|\\.)(elapsed|elapsed_sec|time_sec|seconds|runtime)(\\[|$)"
+golden_drop_timing = function(r) {
+	if (length(r$value_names) && length(r$value_names) == length(r$value)) {
+		keep = !grepl(GOLDEN_TIMING_NAME_RX, r$value_names)
+		r$value = r$value[keep]; r$value_names = r$value_names[keep]
+	}
+	r
+}
+
 golden_flatten_value = function(v) {
 	if (is.null(v)) return(list(value = numeric(), value_names = character(), value_kind = "NULL"))
 	if (inherits(v, "R6")) return(list(value = numeric(), value_names = character(), value_kind = "R6"))
@@ -516,9 +527,20 @@ golden_flatten_value = function(v) {
 		return(list(value = as.numeric(v), value_names = names(v) %||% character(), value_kind = class(v)[1]))
 	}
 	if (is.list(v)) {
-		u = unlist(v)
-		u = u[vapply(seq_along(u), function(i) is.numeric(u[[i]]) || is.logical(u[[i]]), logical(1))]
-		return(list(value = as.numeric(u), value_names = names(u) %||% character(), value_kind = paste0("list:", class(v)[1])))
+		# recursive walk keeping only numeric / logical leaves (data.frame columns included), so a
+		# list with character parts (e.g. compute_subsampling_sensitivity()) keeps its numbers
+		vals = numeric(); nms = character()
+		walk = function(x, path) {
+			if (is.list(x)) {
+				nm = names(x) %||% rep("", length(x))
+				for (i in seq_along(x)) walk(x[[i]], paste0(path, if (nzchar(path)) "." else "", if (nzchar(nm[i])) nm[i] else i))
+			} else if (is.numeric(x) || is.logical(x)) {
+				vals <<- c(vals, as.numeric(x))
+				nms <<- c(nms, if (length(x) == 1L) path else paste0(path, "[", seq_along(x), "]"))
+			}
+		}
+		walk(v, "")
+		return(golden_drop_timing(list(value = vals, value_names = nms, value_kind = paste0("list:", class(v)[1]))))
 	}
 	list(value = numeric(), value_names = character(), value_kind = paste0("other:", class(v)[1]))
 }
@@ -558,7 +580,7 @@ golden_run_case = function(cs) {
 			nonest = safe(if (isTRUE(inf$is_nonestimable())) as.character(inf$get_nonestimable_reason() %||% "nonestimable") else NA_character_, NA_character_)
 			list(v = v, nonest = nonest)
 		}, error = function(e) {
-			setTimeLimit(elapsed = Inf)
+			try(setTimeLimit(elapsed = Inf), silent = TRUE)
 			list(err = e)
 		}),
 		warning = function(w) {
@@ -602,7 +624,27 @@ golden_write_chunk = function(dir, prefix, results) {
 	saveRDS(results, f)
 }
 
-golden_run_ids = function(plan, ids, dir, prefix, budget_sec) {
+# Run-order priority: point estimates and closed-form / asymptotic procedures first, then each
+# resampling family at its defaults, then the per-argument variants. Used with the per-fixture
+# budget below so that a slow class still gets its most important cases.
+golden_case_priority = function(cs) {
+	m = cs$method; a = cs$args
+	if (m == "compute_estimate") return(1L)
+	if (grepl("bartlett", m)) return(3L)
+	if (!grepl("bootstrap|rand|subsampling|^approximate_", m)) return(2L)
+	variant = !is.null(a$type) || !is.null(a$bootstrap_type) || !is.null(a$unit) ||
+		!is.null(a$alternative) || isTRUE(a$alpha == 0.1) || isTRUE(a$delta != 0) || length(cs$setters) > 0
+	if (!variant) 3L else 4L
+}
+
+# Per-(class, response type) wall budget (seconds of case time). Added after the first 30 min of
+# the 2026-12-04 run showed a handful of slow classes (negative binomial / hurdle count models,
+# whose randomization CIs and Bartlett CIs take 40-100 s per call at n = 48, B = 49, r = 99,
+# and setTimeLimit cannot interrupt native code) would push the corpus to several hours. Once a
+# fixture has used this much, its remaining cases are recorded "skipped_budget". NULL = no cap.
+GOLDEN_FIXTURE_BUDGET_SEC = 150
+
+golden_run_ids = function(plan, ids, dir, prefix, budget_sec, fixture_budget = GOLDEN_FIXTURE_BUDGET_SEC) {
 	golden_cap_threads()
 	dir.create(dir, showWarnings = FALSE, recursive = TRUE)
 	marker = file.path(dir, paste0(prefix, "_inflight.txt"))
@@ -610,7 +652,10 @@ golden_run_ids = function(plan, ids, dir, prefix, budget_sec) {
 	# A case left in flight by a killed process is recorded as a hard timeout and not retried.
 	if (file.exists(marker)) {
 		stuck = readLines(marker, warn = FALSE)
-		if (length(stuck) && nzchar(stuck[1]) && !(stuck[1] %in% done)) {
+		# Only a kill by the driver's `timeout` (exit 124, passed in GOLDEN_LAST_RC) means the case
+		# hung; after any other exit (a harness error) the case is simply run again.
+		killed = Sys.getenv("GOLDEN_LAST_RC", "124") %in% c("124", "137")
+		if (killed && length(stuck) && nzchar(stuck[1]) && !(stuck[1] %in% done)) {
 			r = list(case_id = stuck[1], status = "timeout_hard", cond_class = NA_character_,
 				cond_msg = "process killed by the driver while this case ran (uninterruptible native code or > driver limit)",
 				warnings = character(), elapsed = NA_real_, value = numeric(), value_names = character(),
@@ -621,11 +666,44 @@ golden_run_ids = function(plan, ids, dir, prefix, budget_sec) {
 		unlink(marker)
 	}
 	todo = setdiff(ids, done)
+	fx = function(id) paste(plan$cases[[id]]$class, plan$cases[[id]]$response_type)
+	if (length(todo)) {
+		pri = vapply(todo, function(id) golden_case_priority(plan$cases[[id]]), integer(1))
+		fxs = vapply(todo, fx, character(1))
+		todo = todo[order(match(fxs, unique(fxs)), pri)]
+	}
+	spent = list()
+	if (!is.null(fixture_budget)) {
+		prev = golden_read_results(dir, prefix)
+		for (id in intersect(names(prev), names(plan$cases))) { k = fx(id); el = prev[[id]]$elapsed %||% 0; if (!is.finite(el)) el = 1e6; spent[[k]] = (spent[[k]] %||% 0) + el }
+	}
 	cat(sprintf("[%s] %d cases to do (%d done)\n", prefix, length(todo), length(intersect(ids, done))))
 	start = proc.time()[["elapsed"]]; buf = list(); last_flush = start
 	for (id in todo) {
 		writeLines(id, marker)
-		r = golden_run_case(plan$cases[[id]])
+		k = fx(id)
+		if (!is.null(fixture_budget) && (spent[[k]] %||% 0) > fixture_budget) {
+			r = list(case_id = id, status = "skipped_budget", cond_class = NA_character_,
+				cond_msg = sprintf("fixture time budget (%g s) used up before this case", fixture_budget),
+				warnings = character(), elapsed = 0, value = numeric(), value_names = character(),
+				value_kind = NA_character_, nonestimable = NA_character_)
+		} else {
+			# Outer guard: a time-limit error can fire inside the inner error handler itself (R checks
+			# the elapsed limit on the handler's first call after a long native call), escaping the
+			# inner tryCatch; catch it here so it never kills the worker.
+			t_case = proc.time()[["elapsed"]]
+			r = tryCatch(golden_run_case(plan$cases[[id]]), error = function(e) {
+				try(setTimeLimit(elapsed = Inf), silent = TRUE)
+				msg = conditionMessage(e)
+				list(case_id = id, status = if (grepl("time limit", msg)) "timeout" else "error",
+					cond_class = paste(class(e), collapse = ","), cond_msg = substr(msg, 1, 500),
+					warnings = character(), elapsed = proc.time()[["elapsed"]] - t_case, value = numeric(),
+					value_names = character(), value_kind = NA_character_, nonestimable = NA_character_)
+			})
+			try(setTimeLimit(elapsed = Inf), silent = TRUE)
+			while (sink.number() > 0) sink()
+		}
+		spent[[k]] = (spent[[k]] %||% 0) + (if (is.na(r$elapsed)) 0 else r$elapsed)
 		buf[[id]] = r
 		now = proc.time()[["elapsed"]]
 		if (length(buf) >= 50 || now - last_flush > 60) {
@@ -658,6 +736,7 @@ golden_merge = function(out_dir) {
 		x = golden_read_results(work, p); res[names(x)] = x
 	}
 	rerun = golden_read_results(work, "rerun")
+	res = lapply(res, golden_drop_timing); rerun = lapply(rerun, golden_drop_timing)
 	ids = names(plan$cases)
 	idx = do.call(rbind, lapply(ids, function(id) {
 		cs = plan$cases[[id]]; r = res[[id]]
@@ -733,13 +812,25 @@ golden_main = function(argv = commandArgs(trailingOnly = TRUE)) {
 		plan = readRDS(file.path(out_dir, "plan.rds"))
 		frac = as.numeric(opt("frac", "0.1"))
 		ids = names(plan$cases)
-		sup = vapply(plan$cases, function(c) isTRUE(c$supported_by_registry) && !isTRUE(c$skipped_budget), logical(1))
+		main = list()
+		for (p in unique(sub("_chunk_.*$", "", list.files(work, pattern = "^shard[0-9]+_chunk_")))) { x = golden_read_results(work, p); main[names(x)] = x }
+		sup = ids %in% names(main) & vapply(ids, function(id) isTRUE(main[[id]]$status %in% c("ok", "error")), logical(1))
 		set.seed(99L)
 		pick = sample(ids[sup], ceiling(frac * sum(sup)))
 		# always include every randomization-distribution / OLS randomization case (known suspect)
-		extra = ids[vapply(plan$cases, function(c) grepl("rand", c$method) && c$class %in% c("InferenceContinOLS", "InferenceContinKKOLSOneLik", "InferenceContinKKOLSIVWC", "InferenceContinLin"), logical(1))]
+		extra = ids[sup & vapply(plan$cases, function(c) grepl("rand", c$method) && c$class %in% c("InferenceContinOLS", "InferenceContinKKOLSOneLik", "InferenceContinKKOLSIVWC", "InferenceContinLin"), logical(1))]
 		pick = rev(unique(c(pick, extra)))  # reversed order: different process state than the first run
-		rem = golden_run_ids(plan, pick, work, "rerun", budget)
+		rem = golden_run_ids(plan, pick, work, "rerun", budget, fixture_budget = NULL)
+		quit(status = if (rem > 0) 3L else 0L)
+	} else if (mode == "redo") {
+		# Recompute named cases (after a harness fix) without the fixture budget; written under the
+		# prefix "shard99", whose chunks sort last, so they override the earlier results in merge.
+		plan = readRDS(file.path(out_dir, "plan.rds"))
+		ids = intersect(readLines(opt("ids-file")), names(plan$cases))
+		for (f in list.files(work, pattern = "^shard99_chunk_", full.names = TRUE)) {
+			x = readRDS(f); ids = setdiff(ids, names(x))
+		}
+		rem = golden_run_ids(plan, ids, work, "shard99", budget, fixture_budget = NULL)
 		quit(status = if (rem > 0) 3L else 0L)
 	} else if (mode == "merge") {
 		golden_merge(out_dir)

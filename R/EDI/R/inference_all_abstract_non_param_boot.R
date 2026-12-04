@@ -240,14 +240,18 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#'   then its estimate is \code{NA}). Without missing covariates the two are identical.
 		#'   Not available when the inference's covariate matrix differs from the design's.
 		#'   See \code{compute_bootstrap_confidence_interval()}.
-		compute_m_out_of_n_bootstrap_two_sided_pval = function(delta = 0, B = 501, m = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE){
+		#' @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"}: a
+		#'   one-sided p-value is the single tail of the signed scaled centred statistic,
+		#'   (1 + count) / (1 + B). Not offered for ratio estimands, whose p-value is symmetric
+		#'   (v1.1.0-TODO-299, plan §4b).
+		compute_m_out_of_n_bootstrap_two_sided_pval = function(delta = 0, B = 501, m = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"){
 			edi_estimate_type_gate(self, private, "other", "compute_m_out_of_n_bootstrap_two_sided_pval")
 			# v1.0.7-TODO-190: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
 			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
 			if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
 			if (should_run_asserts()) assert_min_fraction_usable_samples(min_fraction_usable_samples)
-			private$compute_m_out_of_n_bootstrap_two_sided_pval_impl(delta = delta, B = B, m = m, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, bootstrap_type = bootstrap_type, scaling = scaling, min_fraction_usable_samples = min_fraction_usable_samples)
+			private$compute_m_out_of_n_bootstrap_two_sided_pval_impl(delta = delta, B = B, m = m, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, bootstrap_type = bootstrap_type, scaling = scaling, min_fraction_usable_samples = min_fraction_usable_samples, alternative = alternative)
 		},
 		#' @description Computes a basic m-out-of-n bootstrap confidence interval.
 		#'
@@ -444,14 +448,18 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#'   then its estimate is \code{NA}). Without missing covariates the two are identical.
 		#'   Not available when the inference's covariate matrix differs from the design's.
 		#'   See \code{compute_bootstrap_confidence_interval()}.
-		compute_subsampling_two_sided_pval = function(delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE){
+		#' @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"}: a
+		#'   one-sided p-value is the single tail of the signed scaled centred statistic,
+		#'   (1 + count) / (1 + B). Not offered for ratio estimands, whose p-value is symmetric
+		#'   (v1.1.0-TODO-299, plan §4b).
+		compute_subsampling_two_sided_pval = function(delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"){
 			edi_estimate_type_gate(self, private, "other", "compute_subsampling_two_sided_pval")
 			# v1.0.7-TODO-190: NULL-forwarding rule of edi_bootstrap_reimpute_enter().
 			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
 			if (edi_bootstrap_reimputes(private)) edi_assert_bootstrap_reimpute_supported(private)
 			if (should_run_asserts()) assert_min_fraction_usable_samples(min_fraction_usable_samples)
-			private$compute_subsampling_two_sided_pval_impl(delta = delta, B = B, b = b, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, subsampling_type = subsampling_type, scaling = scaling, min_fraction_usable_samples = min_fraction_usable_samples)
+			private$compute_subsampling_two_sided_pval_impl(delta = delta, B = B, b = b, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, subsampling_type = subsampling_type, scaling = scaling, min_fraction_usable_samples = min_fraction_usable_samples, alternative = alternative)
 		},
 		#' @description Computes a basic PRW subsampling confidence interval.
 		#'
@@ -937,8 +945,14 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#'   available when the inference's covariate matrix differs from the design's (a
 		#'   \code{model_formula}, or covariates dropped as perfect predictors); a class-specific
 		#'   batch kernel is bypassed when it is \code{TRUE}.
-		#' @return 	A bootstrap two-sided p-value.
-		compute_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE){
+		#' @param alternative \code{"two.sided"} (default), \code{"greater"} (H1: effect > \code{delta}) or
+		#'   \code{"less"}. A one-sided p-value is the single tail of the signed statistic,
+		#'   (1 + count) / (1 + B) for the percentile and studentized types and the BCa-adjusted normal
+		#'   tail for \code{"bca"}; \code{"symmetric"} has none (v1.1.0-TODO-299, plan §4b).
+		#' @param bootstrap_type Optional resampling scheme (\code{NULL}, \code{"within_blocks"} or
+		#'   \code{"resample_blocks"}); see \code{approximate_bootstrap_distribution_beta_hat_T()}.
+		#' @return 	A bootstrap p-value (two-sided unless \code{alternative} says otherwise).
+		compute_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL){
 			edi_estimate_type_gate(self, private, "bootstrap", "compute_bootstrap_two_sided_pval")
 			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
@@ -954,7 +968,10 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			type = tolower(private$get_bootstrap_type(type))
 			if (should_run_asserts()) {
 				assertChoice(type, private$bootstrap_pval_types)
+				assertChoice(alternative, EDI_UNIFIED_VERB_SCHEMA$alternative$values)
 			}
+			if (type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$symmetric_types) edi_bootstrap_refuse_one_sided(self, alternative, paste0("the bootstrap p-value type \"", type, "\""))
+			if (!is.null(bootstrap_type)) private$assert_valid_bootstrap_type(bootstrap_type)
 			edi_estimate_type_bootstrap_type_gate(self, private, type, "compute_bootstrap_two_sided_pval")
 			est = as.numeric(self$compute_estimate())
 			if (length(est) == 0L || !is.finite(est[1])) {
@@ -971,17 +988,21 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			# The other NA returns warn the same way (v1.0.6-TODO-97).
 			warn_pval_na = function(reason, detail = NULL) edi_warn_procedure_na(self, private,
 				procedure = "bootstrap p-value", reason = reason, detail = detail)
-			if (type %in% c("studentized", "bootstrap-t")) {
+			if (type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$t_types) {
 				boot_stats = private$approximate_bootstrap_statistics_beta_hat_T(
 					B = B,
 					na.rm = isTRUE(na.rm),
 					require_se = TRUE,
-					show_progress = show_progress
+					show_progress = show_progress,
+					bootstrap_type = bootstrap_type
 				)
 				boot_distr = boot_stats$theta
+				edi_bootstrap_capture(private, draws = structure(boot_stats$theta, se = boot_stats$se), estimate = est)
 			} else {
-				boot_distr = self$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = show_progress)
+				boot_distr = if (is.null(bootstrap_type)) self$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = show_progress) else
+					self$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = show_progress, bootstrap_type = bootstrap_type)
 				boot_stats = NULL
+				edi_bootstrap_capture(private, draws = boot_distr, estimate = est)
 			}
 			if (isTRUE(na.rm)) boot_distr = boot_distr[is.finite(boot_distr)]
 			else if (any(!is.finite(boot_distr))) {
@@ -1021,10 +1042,12 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				# Shift bootstrap distribution to be centred at delta (null hypothesis)
 				boot_null = boot_distr - mean(boot_distr) + delta
 				n_bs = length(boot_null)
-				pval = min(1, max(2 / n_bs, 2 * min(
+				edi_bootstrap_capture(private, statistic = list(statistic = est - delta, kind = "estimate_minus_delta",
+					reference = "bootstrap draws centred at delta", n_draws = n_bs))
+				pval = if (identical(alternative, "two.sided")) min(1, max(2 / n_bs, 2 * min(
 					sum(boot_null >= est) / n_bs,
 					sum(boot_null <= est) / n_bs
-				)))
+				))) else edi_bootstrap_one_sided_tail_pval(boot_null - delta, est - delta, alternative)
 				if (!is.finite(pval)) {
 					if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "bootstrap_pvalue_unavailable", "estimate")
 					warn_pval_na("bootstrap_pvalue_unavailable")
@@ -1037,6 +1060,8 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				D_obs = abs(est - delta)
 				D_boot = abs(boot_distr - mean(boot_distr))
 				n_bs = length(D_boot)
+				edi_bootstrap_capture(private, statistic = list(statistic = D_obs, kind = "abs_estimate_minus_delta",
+					reference = "absolute deviations of the bootstrap draws from their mean", n_draws = n_bs))
 				pval = min(1, max(2 / n_bs, mean(D_boot >= D_obs)))
 				if (!is.finite(pval)) {
 					if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "bootstrap_pvalue_unavailable", "estimate")
@@ -1044,7 +1069,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 					return(NA_real_)
 				}
 				pval
-			} else if (type %in% c("studentized", "bootstrap-t")) {
+			} else if (type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$t_types) {
 				# Studentized (bootstrap-t) p-value: pivot by standard error.
 				# t_obs = (est - delta) / se_hat
 				# t*_b  = (T*_b  - est)  / se*_b    [centred at original estimate, not null]
@@ -1057,17 +1082,19 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				}
 				t_obs = abs(est - delta) / se_hat
 				se_boot = boot_stats$se
-				t_boot = tryCatch(
+				# Signed pivots (T*_b - est) / se*_b; the two-sided p-value uses their absolute values.
+				t_boot_signed = tryCatch(
 					private$studentized_bootstrap_pivots(
 						theta = boot_distr,
 						se = se_boot,
 						est = est,
 						se_hat = se_hat,
 						min_number_usable_samples = min_number_usable_samples,
-						symmetric = TRUE
+						symmetric = FALSE
 					),
 					error = function(e) numeric(0)
 				)
+				t_boot = abs(t_boot_signed)
 					if (length(t_boot) < as.integer(min_number_usable_samples)) {
 						if (isTRUE(private$harden)) edi_record_procedure_failure(self, private, "bootstrap_unstable_studentized_standard_errors", "se")
 						warn_studentized_na("bootstrap_unstable_studentized_standard_errors")
@@ -1084,11 +1111,14 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 						warn_studentized_na("bootstrap_unstable_studentized_standard_errors")
 						return(NA_real_)
 					}
+					edi_bootstrap_capture(private, statistic = list(statistic = (est - delta) / se_hat, kind = "studentized",
+						reference = "studentized bootstrap pivots (T* - estimate) / se*", n_draws = length(t_boot), se = se_hat))
+					if (!identical(alternative, "two.sided")) return(edi_bootstrap_one_sided_tail_pval(t_boot_signed, (est - delta) / se_hat, alternative))
 					min(1, max(2 / length(t_boot), mean(t_boot >= t_obs)))
 				} else if (type == "bca") {
 				# BCa p-value via closed-form CI inversion (Efron 1987; Efron & Tibshirani 1993).
 				pval = tryCatch(
-					private$pval_bca(boot_distr, est, delta),
+					private$pval_bca(boot_distr, est, delta, alternative = alternative),
 					error = function(e) {
 						if (isTRUE(private$harden)) {
 							edi_record_procedure_failure(self, private, "bootstrap_pvalue_unavailable", "estimate")
@@ -1166,8 +1196,12 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		#'   available when the inference's covariate matrix differs from the design's (a
 		#'   \code{model_formula}, or covariates dropped as perfect predictors); a class-specific
 		#'   batch kernel is bypassed when it is \code{TRUE}.
+		#' @param bootstrap_type Optional resampling scheme (\code{NULL}, \code{"within_blocks"} or
+		#'   \code{"resample_blocks"}); see \code{approximate_bootstrap_distribution_beta_hat_T()}. Not
+		#'   available for the nested types (\code{"prepivoted"}, \code{"double-bootstrap"},
+		#'   \code{"calibrated"}), whose inner bootstrap always uses the design default.
 		#' @return 	A bootstrap confidence interval.
-		compute_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE){
+		compute_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL){
 			edi_estimate_type_gate(self, private, "bootstrap", "compute_bootstrap_confidence_interval")
 			prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
 			on.exit(private$cached_values$bootstrap_reimpute_active <- prev_reimpute, add = TRUE)
@@ -1179,6 +1213,12 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			type = tolower(private$get_bootstrap_type(type))
 			if (should_run_asserts()) {
 				assertChoice(type, private$bootstrap_ci_types)
+			}
+			if (!is.null(bootstrap_type)) {
+				private$assert_valid_bootstrap_type(bootstrap_type)
+				if (type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$nested_types) {
+					stop("bootstrap_type is not available for the nested bootstrap CI type \"", type, "\" (its inner bootstrap uses the design default).", call. = FALSE)
+				}
 			}
 			edi_estimate_type_bootstrap_type_gate(self, private, type, "compute_bootstrap_confidence_interval")
 			est = as.numeric(self$compute_estimate(estimate_only = FALSE))
@@ -1194,21 +1234,28 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			on.exit({private$cached_values$ci_call_failure_reason <- NULL; private$cached_values$ci_call_ctx <- NULL}, add = TRUE)
 			# BCa only needs theta (not se), so route it through the parallel bootstrap path.
 			# studentized/symmetric-percentile-t need se per replicate → serial statistics path.
-			boot_stats = if (type %in% c("studentized", "bootstrap-t", "symmetric-percentile-t", "prepivoted", "double-bootstrap", "calibrated", "smoothed")) {
+			se_types = EDI_BOOTSTRAP_FAMILY_VOCABULARY$se_types
+			second_level = c(EDI_BOOTSTRAP_FAMILY_VOCABULARY$nested_types, EDI_BOOTSTRAP_FAMILY_VOCABULARY$smoothed_types)
+			boot_stats = if (type %in% c(se_types, second_level)) {
 				private$approximate_bootstrap_statistics_beta_hat_T(
 					B = B,
 					show_progress = show_progress,
 					na.rm = na.rm,
-					smooth = identical(type, "smoothed"),
-					require_se = type %in% c("studentized", "bootstrap-t", "symmetric-percentile-t")
+					smooth = type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$smoothed_types,
+					require_se = type %in% se_types,
+					bootstrap_type = bootstrap_type
 				)
 			} else {
-				list(theta = self$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = show_progress), se = NULL)
+				list(theta = if (is.null(bootstrap_type)) self$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = show_progress) else
+					self$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = show_progress, bootstrap_type = bootstrap_type), se = NULL)
 			}
+			# v1.1.0-TODO-299: the draws this interval is computed from (the second-level types draw
+			# again inside their calibration, so they record none).
+			if (!(type %in% second_level)) edi_bootstrap_capture(private, draws = if (is.null(boot_stats$se)) boot_stats$theta else structure(boot_stats$theta, se = boot_stats$se), estimate = est)
 			boot_distr = boot_stats$theta
 			private$cached_values$ci_call_ctx = list(B = B, alpha = alpha, all_finite = all(is.finite(boot_distr)))
 			boot_distr = boot_distr[is.finite(boot_distr)]
-			if (type %in% c("studentized", "bootstrap-t", "symmetric-percentile-t")) {
+			if (type %in% se_types) {
 				se_boot = boot_stats$se
 				ok = is.finite(boot_stats$theta) & is.finite(se_boot) & se_boot > 0
 				if (sum(ok) < as.integer(min_number_usable_samples)) {
@@ -1234,16 +1281,16 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 					private$ci_from_boot_distribution(boot_distr, alpha, "percentile")
 				} else if (type == "basic") {
 					private$ci_from_boot_distribution(boot_distr, alpha, "basic", est = est)
-				} else if (type %in% c("studentized", "bootstrap-t")) {
+				} else if (type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$t_types) {
 					private$ci_studentized(boot_stats, alpha, est, min_number_usable_samples = min_number_usable_samples)
 				} else if (type == "symmetric-percentile-t") {
 					private$ci_symmetric_studentized(boot_stats, alpha, est, min_number_usable_samples = min_number_usable_samples)
 				} else if (type == "bca") {
 					private$ci_bca(boot_distr, alpha, est)
-				} else if (type %in% c("prepivoted", "double-bootstrap", "calibrated")) {
+				} else if (type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$nested_types) {
 					private$ci_calibrated_bootstrap(alpha, B, type, est, show_progress = show_progress, na.rm = na.rm)
-				} else if (type == "smoothed") {
-					private$ci_smoothed_bootstrap(alpha, B, est, show_progress = show_progress, na.rm = na.rm)
+				} else if (type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$smoothed_types) {
+					private$ci_smoothed_bootstrap(alpha, B, est, show_progress = show_progress, na.rm = na.rm, bootstrap_type = bootstrap_type)
 				} else {
 					if (should_run_asserts()) {
 						stop("Unsupported bootstrap CI type: ", type)
@@ -1251,7 +1298,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				}
 			}, error = function(e) {
 				if (isTRUE(private$harden)) {
-					stage = if (type %in% c("studentized", "bootstrap-t", "symmetric-percentile-t")) "se" else "estimate"
+					stage = if (type %in% se_types) "se" else "estimate"
 					reason = if (identical(stage, "se")) "bootstrap_standard_error_ci_unavailable" else "bootstrap_ci_unavailable"
 					return(private$missing_bootstrap_ci(alpha, reason, stage = stage))
 				}
@@ -1259,7 +1306,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			})
 				if (length(ci) != 2L || !all(is.finite(ci[1:2]))) {
 					if (isTRUE(private$harden)) {
-						stage = if (type %in% c("studentized", "bootstrap-t", "symmetric-percentile-t", "bca")) "se" else "estimate"
+						stage = if (type %in% c(se_types, "bca")) "se" else "estimate"
 					reason = if (identical(stage, "se")) {
 						if (type == "bca" && private$jackknife_block_size_gt_one_unsupported(unit = "auto")) {
 							"jackknife_block_size_gt_one_not_supported"
@@ -1279,7 +1326,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 					}
 					stop("Degenerate bootstrap confidence interval")
 				}
-				if (type %in% c("studentized", "bootstrap-t", "symmetric-percentile-t") &&
+				if (type %in% se_types &&
 				    private$studentized_interval_scale_unstable(theta = boot_stats$theta, ci = ci, est = est, alpha = alpha)) {
 					if (isTRUE(private$harden)) {
 						return(private$missing_bootstrap_ci(alpha, "bootstrap_unstable_studentized_interval", stage = "se"))
@@ -1288,7 +1335,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				}
 				if (private$bootstrap_confidence_interval_extreme(ci, est = est, theta = boot_distr)) {
 					if (isTRUE(private$harden)) {
-						stage = if (type %in% c("studentized", "bootstrap-t", "symmetric-percentile-t")) "se" else "estimate"
+						stage = if (type %in% se_types) "se" else "estimate"
 						return(private$missing_bootstrap_ci(alpha, "bootstrap_extreme_confidence_interval", stage = stage))
 					}
 					stop("Bootstrap confidence interval is numerically unstable.")
@@ -1319,21 +1366,19 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		# reading source directly that the two sides are NOT the same set
 		# ("symmetric" pval-side vs. "symmetric-percentile-t" CI-side; CI
 		# side has 10 values, pval side has 5).
-		bootstrap_pval_types = c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"),
-		bootstrap_ci_types = c(
-			"percentile", "basic", "studentized", "bootstrap-t",
-			"symmetric-percentile-t", "bca", "prepivoted",
-			"double-bootstrap", "calibrated", "smoothed"
-		),
+		# v1.1.0-TODO-299: the values come from the family vocabulary (EDI_BOOTSTRAP_FAMILY_VOCABULARY,
+		# inference_ext_exchangeable_resampling_units.R), which the unified API's schema reads too.
+		bootstrap_pval_types = EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$ordinary$pval,
+		bootstrap_ci_types = EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$ordinary$ci,
 		assert_valid_bootstrap_type = function(bootstrap_type){
 			if (is.null(bootstrap_type)) return(invisible(NULL))
 			if (should_run_asserts()) {
-				assertChoice(bootstrap_type, c("within_blocks", "resample_blocks"))
+				assertChoice(bootstrap_type, setdiff(EDI_BOOTSTRAP_FAMILY_VOCABULARY$resample, EDI_BOOTSTRAP_FAMILY_VOCABULARY$resample_default))
 			}
-			valid_blocking_classes = c("DesignFixedBlocking", "DesignFixedOptimalBlocks", "DesignSeqOneByOneSPBR", "DesignFixedBlockedCluster")
+			# v1.1.0-TODO-299: the same rule as the unified API's blocking_design_resample predicate.
 			if (should_run_asserts()) {
-				if (!any(vapply(valid_blocking_classes, function(cls) is(private$des_obj, cls), logical(1)))){
-					stop("bootstrap_type can only be set for blocking designs: ", paste(valid_blocking_classes, collapse = ", "))
+				if (!edi_bootstrap_resample_defined(private$des_obj, bootstrap_type)) {
+					stop("bootstrap_type can only be set for blocking designs: ", paste(EDI_BOOTSTRAP_FAMILY_VOCABULARY$blocking_designs, collapse = ", "))
 				}
 			}
 			invisible(NULL)
@@ -2465,7 +2510,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				c(theta = NA_real_, se = NA_real_)
 			})
 		},
-		approximate_bootstrap_statistics_beta_hat_T = function(B = 501, show_progress = TRUE, na.rm = TRUE, smooth = FALSE, require_se = FALSE){
+		approximate_bootstrap_statistics_beta_hat_T = function(B = 501, show_progress = TRUE, na.rm = TRUE, smooth = FALSE, require_se = FALSE, bootstrap_type = NULL){
 			# v1.0.6-TODO-131: restore the caller's operation (not NULL) so a nested call keeps an outer one.
 			prev_resampling_operation = private$active_resampling_operation
 			private$active_resampling_operation = "non_param_boot"
@@ -2475,7 +2520,8 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				assertFlag(require_se)
 			}
 			if (!isTRUE(require_se) && !isTRUE(smooth)) {
-				theta = self$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = show_progress)
+				theta = if (is.null(bootstrap_type)) self$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = show_progress) else
+					self$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = show_progress, bootstrap_type = bootstrap_type)
 				if (isTRUE(na.rm)) theta = theta[is.finite(theta)]
 				if (length(theta) == 0L) {
 					return(list(theta = numeric(0), se = numeric(0)))
@@ -2493,6 +2539,11 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			# entry.  Wholesale cached_values resets (set_optimization_alg(),
 			# duplicate()) drop the entry together with the plain distribution cache.
 			stats_cache_key = paste0("stats::", as.character(B), "::", if (isTRUE(smooth)) "smooth" else "plain")
+			# v1.1.0-TODO-299: a non-default resampling scheme gets its own entry (the default key is unchanged).
+			if (!is.null(bootstrap_type)) {
+				private$assert_valid_bootstrap_type(bootstrap_type)
+				stats_cache_key = paste0(stats_cache_key, "::", bootstrap_type)
+			}
 			if (edi_bootstrap_reimputes(private)) {
 				edi_assert_bootstrap_reimpute_supported(private)
 				stats_cache_key = paste0(stats_cache_key, "::reimpute")
@@ -2525,7 +2576,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			}
 			for (b in seq_len(B)) {
 				private$check_bootstrap_replicate_deadline("Bootstrap statistic replicate")
-				idx = private$bootstrap_sample_indices(n)
+				idx = private$bootstrap_sample_indices(n, bootstrap_type)
 				stats_mat[b, ] = private$bootstrap_replication_stats(idx, smooth = smooth, require_se = require_se)  # idx is a boot_draw list
 				private$check_bootstrap_replicate_deadline("Bootstrap statistic replicate")
 				if (!is.null(pb)) utils::setTxtProgressBar(pb, b)
@@ -2716,7 +2767,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				covered = logical(n_outer)
 				for (b in seq_len(n_outer)) {
 					idx = private$bootstrap_sample_indices(private$des_obj$get_n())  # returns boot_draw list
-					outer_inf = private$bootstrap_subset_inference(idx, smooth = identical(type, "smoothed"))
+					outer_inf = private$bootstrap_subset_inference(idx, smooth = type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$smoothed_types)
 					if (is.null(outer_inf)) next
 					inner_boot = outer_inf$approximate_bootstrap_distribution_beta_hat_T(B = n_inner, show_progress = FALSE, debug = FALSE)
 					inner_boot = inner_boot[is.finite(inner_boot)]
@@ -2733,7 +2784,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 				B = B,
 				show_progress = show_progress,
 				na.rm = na.rm,
-				smooth = identical(type, "smoothed")
+				smooth = type %in% EDI_BOOTSTRAP_FAMILY_VOCABULARY$smoothed_types
 			)$theta
 			outer_boot = outer_boot[is.finite(outer_boot)]
 			if (should_run_asserts()) {
@@ -2751,8 +2802,8 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 			}
 			ci
 		},
-		ci_smoothed_bootstrap = function(alpha, B, est, show_progress = TRUE, na.rm = TRUE){
-			boot_stats = private$approximate_bootstrap_statistics_beta_hat_T(B = B, show_progress = show_progress, na.rm = na.rm, smooth = TRUE)
+		ci_smoothed_bootstrap = function(alpha, B, est, show_progress = TRUE, na.rm = TRUE, bootstrap_type = NULL){
+			boot_stats = private$approximate_bootstrap_statistics_beta_hat_T(B = B, show_progress = show_progress, na.rm = na.rm, smooth = TRUE, bootstrap_type = bootstrap_type)
 			boot_distr = boot_stats$theta[is.finite(boot_stats$theta)]
 			if (should_run_asserts()) {
 				if (length(boot_distr) < 10L) stop("Smoothed bootstrap CI returned too few finite bootstrap draws.")
@@ -2777,7 +2828,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 		# delta_0.  The two-sided p-value is  2 * min(Phi(adj_z), 1 - Phi(adj_z))  where
 		#   z_delta = Phi^{-1}(F_boot(delta_0)),   s = z_delta - z0,
 		#   adj_z   = s / (1 + a*s) - z0.
-		pval_bca = function(boot_distr, est, delta){
+		pval_bca = function(boot_distr, est, delta, alternative = "two.sided"){
 			jackknife = bootstrap_bca_jackknife_inputs(private)
 			reason = jackknife$reason
 			if (!is.null(reason)) {
@@ -2786,7 +2837,7 @@ InferenceNonParamBootstrap = R6::R6Class("InferenceNonParamBootstrap",
 					n_units = length(jackknife$jack_all), unit_label = private$resolve_jackknife_unit("auto"))
 				return(NA_real_)
 			}
-			private$bca_pval_core(boot_distr, est, delta, jackknife$jack, reason_prefix = "bootstrap_bca_", strata = jackknife$strata, on_failure = function(reason){
+			private$bca_pval_core(boot_distr, est, delta, jackknife$jack, reason_prefix = "bootstrap_bca_", strata = jackknife$strata, alternative = alternative, on_failure = function(reason){
 				edi_record_procedure_failure(self, private, reason, "se")
 				# v1.0.6-TODO-68: warn like the BCa CI does on the same boundary (no-op for other reasons)
 				edi_warn_bca_boundary_once(self, private, length(boot_distr), "bca", reason, what = "p-value")

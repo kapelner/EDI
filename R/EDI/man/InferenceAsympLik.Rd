@@ -150,10 +150,15 @@ Kent, J. T. (1982). "Robust properties of likelihood ratio
 </details>
 <details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
@@ -167,6 +172,7 @@ Kent, J. T. (1982). "Robust properties of likelihood ratio
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
@@ -246,10 +252,7 @@ Kent, J. T. (1982). "Robust properties of likelihood ratio
   Sets the asymptotic testing method used by p-values and CIs.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{InferenceAsympLik$set_testing_type(
-  testing_type = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx",
-    "lik_ratio_bartlett_exact", "lik_ratio_bartlett_approx_design_conservative")
-)}
+    \preformatted{InferenceAsympLik$set_testing_type(testing_type = EDI_LIKELIHOOD_TESTING_TYPES)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
@@ -294,7 +297,7 @@ the types in its \code{get_supported_testing_types()}.}
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAsympLik$set_information_preference(
-  information_preference = c("auto", "fisher", "observed")
+  information_preference = EDI_LIKELIHOOD_INFORMATION_PREFERENCES
 )}
     \if{html}{\out{</div>}}
   }
@@ -372,7 +375,7 @@ the types in its \code{get_supported_testing_types()}.}
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceAsympLik$set_likelihood_test_variance(
-  likelihood_test_variance = c("model", "robust")
+  likelihood_test_variance = EDI_LIKELIHOOD_TEST_VARIANCES
 )}
     \if{html}{\out{</div>}}
   }

@@ -68,7 +68,7 @@ sim = SimulationFramework$new(
   ),
   inference_classes_and_params = list(
     InferenceContinOLS = list(),
-    InferenceContinKKOLSIVWC = list()
+    InferenceContinKKOLSOneLik = list()
   ),
   inference_types_and_params = list(
     asymp_ci = list(),

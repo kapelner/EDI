@@ -87,7 +87,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#'   the types in its \code{get_supported_testing_types()}.
 		#'
 		#' @return The inference object, invisibly.
-		set_testing_type = function(testing_type = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx", "lik_ratio_bartlett_exact", "lik_ratio_bartlett_approx_design_conservative")){
+		set_testing_type = function(testing_type = EDI_LIKELIHOOD_TESTING_TYPES){
 			testing_type = private$normalize_testing_type(testing_type)
 			supported = private$get_supported_testing_types_with_bartlett()
 			if (!testing_type %in% supported) {
@@ -120,7 +120,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#' @param information_preference One of \code{"auto"}, \code{"fisher"}, or \code{"observed"}.
 		#'
 		#' @return The inference object, invisibly.
-		set_information_preference = function(information_preference = c("auto", "fisher", "observed")){
+		set_information_preference = function(information_preference = EDI_LIKELIHOOD_INFORMATION_PREFERENCES){
 			information_preference = private$normalize_information_preference(information_preference)
 			supported = private$get_supported_information_preferences_impl()
 			if (!information_preference %in% supported) {
@@ -179,8 +179,9 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#' @param likelihood_test_variance One of \code{"model"} or \code{"robust"}.
 		#'
 		#' @return The inference object, invisibly.
-		set_likelihood_test_variance = function(likelihood_test_variance = c("model", "robust")){
-			likelihood_test_variance = match.arg(likelihood_test_variance)
+		set_likelihood_test_variance = function(likelihood_test_variance = EDI_LIKELIHOOD_TEST_VARIANCES){
+			# v1.1.0-TODO-299 (plan §4c): the legal values are the edi_asymp(variance = ) schema's.
+			likelihood_test_variance = edi_match_registry_choice(likelihood_test_variance, EDI_LIKELIHOOD_TEST_VARIANCES, "likelihood_test_variance")
 			if (identical(likelihood_test_variance, "robust") && !isTRUE(private$supports_robust_likelihood_tests())) {
 				edi_raise_unsupported_procedure_message(self, "robust_likelihood_tests", "robust_likelihood_tests_not_supported",
 					paste0(class(self)[1], " does not support likelihood_test_variance = \"robust\". Supported values are: model"))
@@ -610,7 +611,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 
 		get_supported_testing_types_impl = function(){
 			if (isTRUE(private$supports_likelihood_tests())) {
-				c("wald", "score", "gradient", "lik_ratio")
+				c("wald", EDI_LIKELIHOOD_SIGNED_ROOT_TESTING_TYPES)
 			} else {
 				"wald"
 			}
@@ -650,7 +651,8 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 
 		get_supported_information_preferences_impl = function(){
 			if (isTRUE(private$supports_information_preference())) {
-				if (isTRUE(private$supports_fisher_information())) c("auto", "fisher", "observed") else c("auto", "observed")
+				prefs = EDI_LIKELIHOOD_INFORMATION_PREFERENCES
+				if (isTRUE(private$supports_fisher_information())) prefs else setdiff(prefs, "fisher")
 			} else {
 				"auto"
 			}
@@ -689,10 +691,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 					# v1.0.7-TODO-138: name only the types this object accepts (what
 					# set_testing_type() would then allow), not every type any class has.
 					supported = tryCatch(private$get_supported_testing_types_with_bartlett(), error = function(e) NULL)
-					if (!is.character(supported) || !length(supported)) {
-						supported = c("wald", "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx",
-							"lik_ratio_bartlett_exact", "lik_ratio_bartlett_approx_design_conservative")
-					}
+					if (!is.character(supported) || !length(supported)) supported = EDI_LIKELIHOOD_TESTING_TYPES
 					stop(class(self)[1L], ": testing_type = \"", testing_type, "\" is not recognized. ",
 						"Supported values are: ", paste(supported, collapse = ", "), call. = FALSE)
 				}

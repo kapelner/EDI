@@ -618,6 +618,28 @@ edi_binary_data_separated = function(X, y, tol = 1e-7) {
 	sqrt(sum((M %*% x - target)^2)) > scale_tol
 }
 
+# In the proportional-odds model (McCullagh 1980, doi:10.1111/j.2517-6161.1980.tb01109.x),
+# each observed category has probability F(upper) - F(lower). A separating
+# direction can move finite upper bounds up and finite lower bounds down,
+# with at least one strict move. Conversely, a diverging sequence with
+# likelihood bounded away from zero must keep each finite upper bound
+# bounded below and lower bound bounded above. Its limiting normalized
+# direction satisfies these signs, after removing null directions.
+# Each observed middle category also imposes the ordering of its two
+# cutpoint increments, so the adjacent constraints suffice. Use a column
+# per cutpoint and one shared slope across all these binary inequalities.
+edi_ordinal_cumulative_data_separated = function(X, y) {
+	if (is.null(X) || anyNA(y)) return(NA)
+	level = match(y, sort(unique(y)))
+	K = length(unique(level))
+	if (K < 2L || nrow(X) != length(level)) return(NA)
+	upper = which(level < K)
+	lower = which(level > 1L)
+	cut = c(level[upper], level[lower] - 1L)
+	stack = cbind(diag(K - 1L)[cut, , drop = FALSE], as.matrix(X)[c(upper, lower), , drop = FALSE])
+	edi_binary_data_separated(stack, c(rep(1L, length(upper)), rep(0L, length(lower))))
+}
+
 # Warn once per object when a logistic fit shows (quasi-)complete separation
 # (v1.0.6-TODO-63)
 #
@@ -649,11 +671,19 @@ edi_warn_logistic_separation_once = function(self, private, X_fit, b, eps = 1e-8
 	if (isTRUE(private$cached_values$logistic_separation_warned)) return(invisible(FALSE))
 	n_extreme = edi_logistic_n_fitted_extreme(X_fit, b, eps, link = link)
 	if (is.na(n_extreme) || n_extreme == 0L) return(invisible(FALSE))
-	private$cached_values$logistic_separation_warned = TRUE
 	n = nrow(as.matrix(X_fit))
+	edi_warn_separation_once(self, private, paste0(
+		"fitted probabilities numerically 0 or 1 occurred (", n_extreme, " of ", n, " subject(s))"
+	), link, advice, n_extreme, n)
+}
+
+edi_warn_separation_once = function(self, private, detail, link, advice = NULL, n_extreme = NA_integer_, n = NA_integer_) {
+	if (!is.null(private$active_resampling_operation)) return(invisible(FALSE))
+	if (isTRUE(private$cached_values$logistic_separation_warned)) return(invisible(FALSE))
+	private$cached_values$logistic_separation_warned = TRUE
 	msg = paste0(
-		class(self)[1L], ": fitted probabilities numerically 0 or 1 occurred (", n_extreme, " of ", n,
-		" subject(s)); the data look (quasi-)completely separated, so the maximum-likelihood estimate does not exist ",
+		class(self)[1L], ": ", detail,
+		"; the data look (quasi-)completely separated, so the maximum-likelihood estimate does not exist ",
 		"and the reported estimate is where the fitter stopped. Wald standard errors, p-values and confidence ",
 		"intervals are not meaningful here. ",
 		if (length(advice) && nzchar(advice[1L])) paste0(advice[1L], " ") else paste0(
@@ -667,6 +697,20 @@ edi_warn_logistic_separation_once = function(self, private, X_fit, b, eps = 1e-8
 		list(message = msg, call = NULL, n_extreme = n_extreme, n = n, link = link)
 	))
 	invisible(TRUE)
+}
+
+# A Poisson separating direction leaves the predictor unchanged on
+# positive rows and decreases it on at least one zero row. The fractional
+# response puts both inequalities on positive rows in the shared solver.
+edi_poisson_wald_separated = function(X, y, b, eps = 1e-8) {
+	if (is.null(X) || length(b) != ncol(X) || any(!is.finite(b))) return(FALSE)
+	saw_boundary = any(drop(X %*% b)[y == 0] < log(eps))
+	isTRUE(saw_boundary) && isTRUE(edi_binary_data_separated(X, ifelse(y > 0, 0.5, 0)))
+}
+
+edi_warn_modified_poisson_separation_once = function(self, private) {
+	edi_warn_separation_once(self, private, "a separating direction drives fitted means to zero",
+		link = "poisson_log", advice = "Consider a randomization test or an exact incidence method.")
 }
 
 # Warn once per object when the hardened refit drops a covariate

@@ -42,10 +42,12 @@ first resulting column is named \code{"(Intercept)"} (i.e. the formula was not g
 \code{- 1} / \code{+ 0}), that column is dropped — this function always returns a
 covariate-only matrix with no intercept column, since EDI's design and inference classes
 add their own intercept/treatment columns at a fixed position. (4) The result is passed
-through \code{drop_linearly_dependent_cols}, which detects the numeric rank of
-the matrix (via \code{matrix_rank_cpp()} at tolerance \code{1e-7}) and, if the matrix is
-rank-deficient, greedily retains a full-rank subset of columns using the pivot order
-from \code{\link[base]{qr}(M, tol = 1e-7)} (dropping the same tolerance's worth of
+through \code{drop_linearly_dependent_cols}, which detects the numeric rank of a
+centred, unit-norm copy of the matrix (via \code{matrix_rank_cpp()} at tolerance
+\code{1e-7}; the copy makes the test independent of covariate units and offsets,
+v1.0.7-TODO-52) and, if the matrix is rank-deficient, greedily retains a full-rank
+subset of columns using the pivot order from \code{\link[base]{qr}} on that copy at
+\code{tol = 1e-7} (dropping the same tolerance's worth of
 redundant/aliased columns, e.g. from collinear dummy expansions or an over-specified
 interaction structure); this rank-reduction step is silent — no warning is issued when
 columns are dropped, and the dropped columns' identity/names are not returned to the

@@ -1718,3 +1718,16 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
 - [x] TODO-271 (added 2026-12-02, agent, owner request): **`type = "score"` randomization p-values for every inference
   class.** Moved 2026-12-03 (owner) to [v1.1.0-TODO-300](release_v1_1_0.md); plan now
   `../new_feature_plans/v1_1_0/randomization_score_statistic_all_classes.md`.
+
+- [ ] TODO-272 (added 2026-12-04, Claude, owner request; slated for v1.2.0 by the owner): **Robust gradient test,
+  `edi_asymp(test = "gradient", variance = "robust")`.**
+  - Owning plan: `../new_feature_plans/v1_2_0/robust_gradient_test.md → TODO-1..8`.
+  - Why: [DECISION-v1.1.0-TODO-294d](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294d) makes the likelihood tests
+    robust by default wherever computable; v1.1.0 (`hc_sandwich_standard_errors_all_classes.md` TODO-25) does the
+    score and LR, and the gradient test stays model-based by default until this lands. A robust gradient statistic
+    exists (Lemonte 2013, doi:10.1016/j.spl.2012.10.008); open here are its small-sample behaviour, matched-pair /
+    cluster versions, one-sided roots, CI inversion and validity under randomization.
+  - Depends on: v1.1.0-TODO-299 (unified API), v1.1.0-TODO-294 (per-unit C++ scores), v1.1.0-TODO-174 (robust
+    likelihood-test machinery).
+  - Done when: the plan's TODO-1..8 are landed or closed with a measured reason, and every class's gradient test has a
+    recorded `variance = "auto"` resolution.

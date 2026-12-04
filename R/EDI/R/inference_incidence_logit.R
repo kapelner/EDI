@@ -185,6 +185,10 @@ IncidenceLogisticLikelihoodSource = list(
 		supports_fisher_information = function(){
 			TRUE
 		},
+		param_bootstrap_estimate_refit_separated = function(spec, boot_spec){
+			n_extreme = edi_logistic_n_fitted_extreme(spec$X, boot_spec$full_fit$b, eps = 1e-6)
+			isTRUE(n_extreme > 0L) && isTRUE(edi_binary_data_separated(spec$X, boot_spec$worker_data$y))
+		},
 		simulate_under_lik_null = function(spec, delta, null_fit){
 			b_null = as.numeric(null_fit$b)
 			eta    = as.numeric(spec$X %*% b_null)
@@ -569,7 +573,7 @@ InferenceIncidLogRegr = define_inference_class(
 			"compute_treatment_estimate_during_randomization_inference",
 			"supports_reusable_bootstrap_worker", "supports_likelihood_tests",
 			"generate_mod", "get_likelihood_test_spec",
-			"supports_lik_ratio_param_bootstrap", "simulate_under_lik_null",
+			"supports_lik_ratio_param_bootstrap", "simulate_under_lik_null", "param_bootstrap_estimate_refit_separated",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",
 			"create_bootstrap_worker_state", "load_bootstrap_sample_into_worker",

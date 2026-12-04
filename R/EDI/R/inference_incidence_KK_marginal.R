@@ -308,6 +308,7 @@ InferenceIncidKKModifiedPoisson = R6::R6Class("InferenceIncidKKModifiedPoisson",
 		},
 		shared = function(estimate_only = FALSE){
 			if (estimate_only && !is.null(private$cached_values$beta_hat_T)) return(invisible(NULL))
+			if (identical(private$cached_values$nonestimable_reason, "modified_poisson_separation")) return(invisible(NULL))
 			if (!estimate_only && isTRUE(private$cached_values$s_beta_hat_T > 0)) return(invisible(NULL))
 			X_full = private$build_design_matrix()
 			if (is.null(dim(X_full))){
@@ -354,6 +355,12 @@ InferenceIncidKKModifiedPoisson = R6::R6Class("InferenceIncidKKModifiedPoisson",
 			private$cached_values$full_coefficients = fit$coefficients
 			private$cached_values$full_vcov = fit$vcov
 			private$cached_values$summary_table = fit$summary_table
+			if (edi_poisson_wald_separated(X_fit, private$y, private$cached_mod$b)) {
+				private$cached_values$full_vcov = NULL
+				private$cached_values$summary_table = NULL
+				private$cache_nonestimable_se("modified_poisson_separation")
+				edi_warn_modified_poisson_separation_once(self, private)
+			}
 		}
 	)
 )

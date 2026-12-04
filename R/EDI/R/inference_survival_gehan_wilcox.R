@@ -239,6 +239,29 @@ InferenceSurvivalGehanWilcox = define_inference_class(
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-299 (unified_procedure_api.md §4b, DECISION-v1.1.0-TODO-299a): one-sided p-values and the
+		# test statistic for the unified verbs (protocol: unified_api_family_exact_jackknife.R). Positive statistic
+		# <=> estimate above delta.
+		unified_one_sided_tests = function() c("wald", "native"),
+		unified_one_sided_pval = function(test, delta, alternative){
+			if (identical(test, "wald")) {
+				private$compute_shared()
+				return(edi_unified_cached_wald_pval(self, private, delta, alternative))
+			}
+			edi_stop_nonzero_delta_unsupported(self, "wald", delta)
+			private$compute_shared()
+			# The Peto-Prentice score for the treatment arm over its null variance (interval censoring:
+			# ictest()'s Z, oriented treatment minus control, variance 1); same sign as the estimate.
+			out = edi_unified_score_pval(private$cached_values$gw_score, private$cached_values$gw_var, alternative)
+			if (!is.null(out)) return(out)
+			if (isTRUE(private$has_general_censoring)) return(list(value = edi_rank_test_unavailable_na(self, private), statistic = NULL))
+			# compute_asymp_two_sided_pval()'s survdiff(rho = 1) fallback, signed: (O - E) of the treatment arm.
+			sd = survival::survdiff(survival::Surv(private$y, private$dead) ~ private$w, rho = 1)
+			v = if (is.matrix(sd$var)) sd$var[2L, 2L] else NA_real_
+			out = edi_unified_score_pval(sd$obs[2L] - sd$exp[2L], v, alternative)
+			if (is.null(out)) return(list(value = NA_real_, statistic = NULL))
+			out
+		},
 		supports_interval_or_left_censored_data = function() TRUE,
 		weighted_peto_prentice_mean_difference = function(row_weights){
 			# Shared with InferenceSurvivalLogRank (v1.0.7-TODO-54); the Peto-Prentice

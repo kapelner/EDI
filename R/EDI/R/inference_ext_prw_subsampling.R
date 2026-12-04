@@ -100,20 +100,24 @@ InferenceExtPRWSubsampling = list(
 		#' @return A numeric two-sided p-value, or \code{NA_real_} if the procedure
 		#'   fails (recorded as a failure of this procedure only; the Wald estimate
 		#'   and standard error are kept).
-		compute_subsampling_two_sided_pval_impl = function(delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = ratio_resampling_min_fraction_usable){
+		compute_subsampling_two_sided_pval_impl = function(delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = ratio_resampling_min_fraction_usable, alternative = "two.sided"){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 				assertCount(B, positive = TRUE)
 				assertCount(min_number_usable_samples, positive = TRUE)
-				assertChoice(type, c("centered"))
+				assertChoice(type, EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$subsampling$pval)
+				assertChoice(alternative, EDI_UNIFIED_VERB_SCHEMA$alternative$values)
 			}
+			# v1.0.6-TODO-164: ratio estimands use the symmetric p-value, which has no one-sided version.
+			symmetric = !is.null(edi_ratio_resampling_degenerate_rule(self, private))
+			if (symmetric) edi_bootstrap_refuse_one_sided(self, alternative, "the subsampling p-value of a ratio estimand (symmetric, v1.0.6-TODO-164)")
 			setup = private$resampling_centered_pivot_for_inference("subsampling", "pval", B = B, size = b, alpha = NULL, show_progress = show_progress,
 				min_number_usable_samples = min_number_usable_samples, resampling_type = subsampling_type, scaling = scaling, min_fraction_usable_samples = min_fraction_usable_samples)
 			if (is.null(setup$pivot)) return(setup$value)
 			pivot = setup$pivot
 			# v1.0.6-TODO-164: ratio estimands (classes with a degenerate-draw rule) use the symmetric p-value.
 			private$resampling_centered_pval(pivot$centered_scaled, est = pivot$est, delta = delta, n_units = pivot$n_units, scaling = scaling,
-				symmetric = !is.null(edi_ratio_resampling_degenerate_rule(self, private)))
+				symmetric = symmetric, alternative = alternative)
 		},
 		#' @description Computes a basic PRW subsampling confidence interval.
 		#'
@@ -147,7 +151,7 @@ InferenceExtPRWSubsampling = list(
 				assert_open_unit_interval(alpha)
 				assertCount(B, positive = TRUE)
 				assertCount(min_number_usable_samples, positive = TRUE)
-				assertChoice(type, c("basic"))
+				assertChoice(type, EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$subsampling$ci)
 			}
 			setup = private$resampling_centered_pivot_for_inference("subsampling", "ci", B = B, size = b, alpha = alpha, show_progress = show_progress,
 				min_number_usable_samples = min_number_usable_samples, resampling_type = subsampling_type, scaling = scaling, min_fraction_usable_samples = min_fraction_usable_samples)
@@ -188,7 +192,7 @@ InferenceExtPRWSubsampling = list(
 			if (should_run_asserts()) {
 				assertCount(B, positive = TRUE)
 				assert_open_unit_interval(alpha)
-				assertChoice(target, c("ci"))
+				assertChoice(target, EDI_BOOTSTRAP_FAMILY_VOCABULARY$size_targets)
 			}
 			unit_info = private$get_exchangeable_units(unit = "auto", resampling_type = subsampling_type)
 			if (is.null(b_grid)) {
@@ -278,6 +282,8 @@ InferenceExtPRWSubsampling = list(
 						subsampling_type = subsampling_type,
 						scaling = scaling
 					)
+					# v1.1.0-TODO-299: the draws behind this pivot, for the unified verbs' results.
+					edi_bootstrap_capture(private, draws = sub)
 					finite = sub[is.finite(sub)]
 					# Fraction-based failure gate (2026-09-06): see the identical
 					# comment in inference_ext_m_out_of_n_bootstrap.R's
@@ -312,12 +318,15 @@ InferenceExtPRWSubsampling = list(
 						n_units = unit_info$n_units,
 						scaling = scaling,
 						n_draws = length(sub),
-						n_degenerate = sum(is.nan(sub))
+						n_degenerate = sum(is.nan(sub)),
+						draws = sub
 					)
 					pivot
 				})()
 				if (!isTRUE(pivot$ok)) return(pivot)
 				private$set_cached_centered_resampling_pivot("subsampling", cache_key, pivot)
+			} else {
+				edi_bootstrap_capture(private, draws = pivot$draws)
 			}
 			# v1.0.6-TODO-164 / 269: a ratio estimand with degenerate (NaN) or failed (NA) draws needs
 			# min_fraction_usable_samples of the B subsamples to be usable. Checked after the cache so a

@@ -51,6 +51,7 @@ InferenceExtParamBootstrapEstimate = list(
 			candidates = candidates[is.finite(candidates) & candidates > 0]
 			if (length(candidates)) min(candidates) else EDI_SEPARATION_THRESHOLD
 		},
+		param_bootstrap_estimate_refit_separated = function(spec, boot_spec) FALSE,
 		param_bootstrap_estimate_extreme = function(theta, est = NA_real_, max_abs = private$param_bootstrap_estimate_threshold()){
 			theta = as.numeric(theta)
 			theta = theta[is.finite(theta)]
@@ -219,7 +220,8 @@ InferenceExtParamBootstrapEstimate = list(
 						last_result = list(success = FALSE, b = NA_real_, reason = "simulated_refit_failure", attempts = as.integer(attempt))
 						next
 					}
-					if (private$param_bootstrap_estimate_extreme(boot_coef, est = private$extract_param_bootstrap_estimate_coef(full_fit, j, field = coef_field))) {
+					if (private$param_bootstrap_estimate_refit_separated(spec, boot_spec) ||
+						private$param_bootstrap_estimate_extreme(boot_coef, est = private$extract_param_bootstrap_estimate_coef(full_fit, j, field = coef_field))) {
 						last_result = list(success = FALSE, b = NA_real_, reason = "simulated_refit_extreme_estimate", attempts = as.integer(attempt))
 						next
 					}

@@ -137,7 +137,8 @@ InferenceMixinKKGLMMShared = list(
 			# create_design_matrix uses "treatment"; glmmTMB path expects "w"
 			if ("treatment" %in% colnames(df))
 				colnames(df)[colnames(df) == "treatment"] = "w"
-			df
+			# v1.0.7-TODO-53: badly scaled covariates are standardized (beta_T unchanged).
+			edi_standardize_badly_scaled_covariates(df, keep = "w")
 		},
 		glmm_predictors_df_candidates = function(){
 			predictors_df = private$glmm_predictors_df()

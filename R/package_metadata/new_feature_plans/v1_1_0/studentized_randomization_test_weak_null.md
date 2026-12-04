@@ -25,11 +25,13 @@
 >   supplies the robust SEs (HC0–HC5, CR0–CR3) this statistic needs.
 > - `brent_ci_inversion.md`: the studentized CI loses the affine-shift reuse (§4), so its cost rides on the search.
 >
-> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
-> DECISION-v1.1.0-TODO-5h option (d)). The statistic and its SE are arguments of the randomization spec,
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299, adopted as
+> [DECISION-v1.1.0-TODO-5h](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5h) (d); Phase 1
+> foundation built). The statistic and its SE are arguments of the randomization spec,
 > `edi_randomization(statistic = , se = )`, passed to `compute_pval()` / `compute_ci()`; no new argument on the
-> removed `compute_rand_*` methods, and no stored SE type (the HC plan's setter is dropped). Defaults resolve through
-> `edi_resolve_spec()` from the registry.
+> removed `compute_rand_*` methods, and no stored SE type (the HC plan's setter is dropped). Arguments are checked by
+> `edi_validate_call()` against the registry's family schema and class-support tables, and `"auto"` resolves in the
+> randomization family's hook (`R/EDI/R/unified_api_family_randomization.R`).
 
 ## Why
 
@@ -89,14 +91,18 @@ one they usually assume they already have (validity for the average effect).
 
 `edi_randomization(statistic = "auto", se = "auto", ...)` (revised 2026-12-04 for the unified API), passed as
 `procedure` to `compute_pval()` and `compute_ci()`: `inf$compute_pval(procedure = edi_randomization(statistic =
-"studentized", se = "HC3"))`. `statistic = "auto"` resolves per class in `edi_resolve_spec()`: `"studentized"` for
-the in-scope classes of §2, `"estimate"` for every other class. `edi_randomization(statistic = "estimate")`
-reproduces the v1.0.x numbers exactly (golden test against today's `compute_rand_two_sided_pval()` /
-`compute_rand_confidence_interval()`, the unified plan's TODO-4 rule), and the NEWS entry says so. The spec's
-`statistic` values are `"estimate"`, `"score"` and `"studentized"`; `"score"` is today's `type = "score"` on the KK
-CLMM classes (DECISION-v1.1.0-TODO-267), so the naming question this paragraph used to leave open is settled by the
-spec: `type` keeps only the Zhang variant. `se` (same values and `"auto"` resolution as `edi_wald(se = )`, HC plan
-design point 1) is read only by `"studentized"` and recorded as ignored otherwise. `"studentized"` uses `T = (τ̂ - δ) / se(τ̂)` on the observed assignment and `T_b = (τ̂_b - δ) / se_b` on every
+"studentized", se = "HC3"))`. `statistic = "auto"` resolves per class in the randomization family's hook: `"studentized"` for
+the in-scope classes of §2, else the class's 1.0.x statistic (`"estimate"`, or `"class_statistic"` where the class has
+its own, e.g. the KK Wilcoxon statistic, DECISION-v1.1.0-TODO-299j). `edi_randomization(statistic = "estimate")`
+reproduces the v1.0.x numbers (D2 rule, against the unified plan's Phase 0 snapshot of
+`compute_rand_two_sided_pval()` / `compute_rand_confidence_interval()`), and the NEWS entry says so. The spec's
+`statistic` values (Phase 1 schema) are `"estimate"`, `"score"` and `"studentized"`, plus `"class_statistic"` as a
+resolved-only value; `"score"` is today's `type = "score"` on the KK CLMM classes (DECISION-v1.1.0-TODO-267), so the
+naming question this paragraph used to leave open is settled by the spec: `type` keeps `"standard"` (1.0.x
+`type = NULL`) and `"Zhang"`. `"studentized"` is in the schema but no class supports it yet; this plan adds it to the
+class-support table per §2. `se` (same values as `edi_wald(se = )`, HC plan design point 1) is read only by
+`"studentized"`, where `"auto"` resolves to `"class_default"` until the HC plan's TODO-10 switches it to
+`se_type_default`; on the other statistics it resolves to `"not_applicable"`. `"studentized"` uses `T = (τ̂ - δ) / se(τ̂)` on the observed assignment and `T_b = (τ̂_b - δ) / se_b` on every
 draw, with the draw's own SE.
 
 New capability `"randomization_studentized"` (registry + `capabilities()`), listed only for classes in the scope of
@@ -125,7 +131,8 @@ Randomization test: estimate (raw difference in means); exact under the sharp nu
 ```
 On a KK21 / KK21stepwise design, where §2b keeps `"estimate"`, the line says why ("studentized not offered on this
 design: see ?edi_randomization"). The `edi_result` carries the same information: its resolved spec (`statistic`,
-`se`), `statistic(result)` (the observed T and the reference draws' summary) and a `null_label` attribute, so
+`se`, via `procedure_used()`), `test_statistic(result)` (the observed T and the reference draws' summary;
+DECISION-v1.1.0-TODO-299m names the accessors) and a `null_label` attribute, so
 scripts can read it without parsing text. Test 8.
 
 ### 2. Which SE, which classes (scope)
@@ -529,12 +536,15 @@ failure as a bug and a small-n weak-null miss as a documented threshold.
 - [ ] TODO-1: Verify each in-scope class's SE form (§2 table), the matched-pairs coverage of the stratified theorem,
   and the rerandomization extension cited in `../v2_0_0/rerandomization_criterion_variants.md` §D (Zhao & Ding 2024)
   before relying on it. Write the verified class list into this plan.
-- [ ] TODO-2: `statistic` and `se` on `edi_randomization()` (and `statistic` resolution in `edi_resolve_spec()`),
-  the `randomization_studentized` capability, the refusal path (`edi_unsupported_procedure`), the worker hooks taking
-  the resolved `statistic` / `se` as arguments, and the memoization key (§1, §3); tests 1, 6, 7. Needs
-  `unified_procedure_api.md` TODO-2 (specs and resolver); if it lands first, build the private implementation with
-  these arguments and expose it only through the verbs, never as a new argument on the `compute_rand_*` methods
-  that v1.1.0 removes (DECISION-v1.1.0-TODO-299b).
+- [ ] TODO-2: The studentized statistic behind `edi_randomization(statistic = "studentized", se = )`: the
+  `randomization_studentized` capability, `"studentized"` in the in-scope classes' class-support entries (generated
+  from the capability by `R/package_tests/unified_api_golden/generate_unified_api_class_support.R`), the
+  `statistic = "auto"` rule in the randomization family's hook, the refusal path (`edi_unsupported_procedure`), the
+  worker hooks taking the resolved `statistic` / `se` as arguments, and the memoization key (§1, §3); tests 1, 6, 7.
+  The spec arguments already exist (unified plan Phase 1). Phase 2 family (c) (randomization + bootstrap-randomization)
+  owns `unified_api_family_randomization.R` while it runs (`R/package_tests/unified_api_golden/PHASE2_FILE_OWNERSHIP.md`),
+  so this TODO starts after family (c) closes or routes its hook change through the coordinator; never as a new
+  argument on the `compute_rand_*` methods that v1.1.0 removes (DECISION-v1.1.0-TODO-299b).
 - [ ] TODO-3: Mean-difference kernel: unpooled SE per draw in C++ (targeted compile only, `EDI_UNITY=0`); tests 2,
   3, 4.
 - [ ] TODO-4: Lin/OLS with HC2, blocking, clustering (after `heteroskedasticity_robust_standard_errors.md` lands HC2);

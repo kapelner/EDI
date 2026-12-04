@@ -323,7 +323,8 @@ zhang_tail_bound_cpp_args = function(comps){
 }
 
 zhang_combination_method_code = function(combination_method){
-	code = match(combination_method, c("Fisher", "Stouffer", "min_p")) - 1L
+	# The C++ kernels' integer code is the position in EDI_EXACT_ZHANG_COMBINATIONS (0-based): keep that order.
+	code = match(combination_method, EDI_EXACT_ZHANG_COMBINATIONS) - 1L
 	if (is.na(code)) stop("unknown combination method: ", combination_method)
 	code
 }
@@ -442,10 +443,10 @@ zhang_incid_mle_ci = function(stats, alpha){
 
 zhang_normalize_exact_inference_args = function(type, args_for_type = NULL, pval_epsilon = NULL){
 	if (should_run_asserts()) {
-		assertChoice(type, c("Zhang"))
+		assertChoice(type, EDI_EXACT_ZHANG_TYPE)
 		assertList(args_for_type, null.ok = TRUE)
 	}
-	default_args = list(combination_method = "Fisher")
+	default_args = list(combination_method = EDI_EXACT_ZHANG_DEFAULT_COMBINATION)
 	if (!is.null(pval_epsilon)) default_args$pval_epsilon = pval_epsilon
 	utils::modifyList(setNames(list(default_args), type), if (is.null(args_for_type)) list() else args_for_type)
 }
@@ -453,7 +454,7 @@ zhang_normalize_exact_inference_args = function(type, args_for_type = NULL, pval
 zhang_assert_exact_inference_params = function(inf_obj, type, args_for_type){
 	private = inf_obj$.__enclos_env__$private
 	if (should_run_asserts()) {
-		assertChoice(type, c("Zhang"))
+		assertChoice(type, EDI_EXACT_ZHANG_TYPE)
 		assertList(args_for_type)
 		if (!(type %in% names(args_for_type))) stop("args_for_type must contain a list for ", type)
 	}
@@ -466,7 +467,7 @@ zhang_assert_exact_inference_params = function(inf_obj, type, args_for_type){
 		if (!is_bernoulli && !private$has_match_structure) stop("Zhang incidence inference requires Bernoulli or matching designs.")
 		assertResponseType(private$des_obj$get_response_type(), "incidence")
 		assertNoCensoring(private$any_censoring)
-		assertChoice(args$combination_method, c("Fisher", "Stouffer", "min_p"))
+		assertChoice(args$combination_method, EDI_EXACT_ZHANG_COMBINATIONS)
 		if (!is.null(args$pval_epsilon)) assertNumeric(args$pval_epsilon, len = 1, lower = .Machine$double.xmin, upper = 1, any.missing = FALSE)
 	}
 	invisible(args)
@@ -530,11 +531,71 @@ zhang_compute_exact_pval_reservoir = function(inf_obj, delta_0){
 	zhang_exact_fisher_pval_cpp(exact_stats$n11, exact_stats$n10, exact_stats$n01, exact_stats$n00, delta_0)
 }
 
-zhang_pval_exact_combined = function(inf_obj, delta_0, combination_method = "Fisher"){
+zhang_pval_exact_combined = function(inf_obj, delta_0, combination_method = EDI_EXACT_ZHANG_DEFAULT_COMBINATION, alternative = "two.sided", with_statistic = FALSE){
 	exact_stats = zhang_get_exact_stats(inf_obj)
-	p_M = if (exact_stats$m > 0) zhang_compute_exact_pval_matched_pairs(inf_obj, delta_0) else NA_real_
-	p_R = if (exact_stats$nRT > 0 && exact_stats$nRC > 0) zhang_compute_exact_pval_reservoir(inf_obj, delta_0) else NA_real_
-	zhang_combine_exact_pvals(p_M, p_R, exact_stats$m, exact_stats$nRT, exact_stats$nRC, combination_method)
+	one_sided = !identical(alternative, "two.sided")
+	p_M = if (exact_stats$m > 0) {
+		if (one_sided) zhang_compute_exact_one_sided_pval_matched_pairs(inf_obj, delta_0, alternative) else zhang_compute_exact_pval_matched_pairs(inf_obj, delta_0)
+	} else NA_real_
+	p_R = if (exact_stats$nRT > 0 && exact_stats$nRC > 0) {
+		if (one_sided) zhang_compute_exact_one_sided_pval_reservoir(inf_obj, delta_0, alternative) else zhang_compute_exact_pval_reservoir(inf_obj, delta_0)
+	} else NA_real_
+	p = if (one_sided) zhang_combine_exact_one_sided_pvals(p_M, p_R, exact_stats$m, exact_stats$nRT, exact_stats$nRC, combination_method)
+		else zhang_combine_exact_pvals(p_M, p_R, exact_stats$m, exact_stats$nRT, exact_stats$nRC, combination_method)
+	if (!isTRUE(with_statistic)) return(p)
+	structure(p, statistic = zhang_combined_statistic(p_M, p_R, exact_stats, combination_method, one_sided))
+}
+
+# v1.1.0-TODO-299 (unified_procedure_api.md §4b, DECISION-v1.1.0-TODO-299a): the one-sided Zhang test.
+# Each component is replaced by its one-sided exact p-value in the requested direction ("greater" = log
+# odds ratio above delta_0): the matched-pairs binomial tail of d_plus under plogis(delta_0), and the
+# reservoir's conditional (noncentral hypergeometric, odds ratio exp(delta_0)) tail of the treated-event
+# count. Independent one-sided p-values are then combined in the usual one-sided way: Fisher
+# (-2 sum log p ~ chi^2_4) and min_p (1 - (1 - min p)^2) use the same formulas as the two-sided test;
+# Stouffer adds the signed z-scores qnorm(1 - p) and takes the upper tail of their scaled sum. Each
+# component p-value is super-uniform (discrete), so the combined test keeps its level (conservatively).
+zhang_compute_exact_one_sided_pval_matched_pairs = function(inf_obj, delta_0, alternative){
+	private = inf_obj$.__enclos_env__$private
+	if (!private$has_match_structure) return(NA_real_)
+	exact_stats = zhang_get_exact_stats(inf_obj)
+	d_total = exact_stats$d_plus + exact_stats$d_minus
+	if (exact_stats$m == 0L || d_total == 0L) return(NA_real_)
+	p_0 = stats::plogis(delta_0)
+	if (identical(alternative, "greater")) stats::pbinom(exact_stats$d_plus - 1L, d_total, p_0, lower.tail = FALSE)
+	else stats::pbinom(exact_stats$d_plus, d_total, p_0)
+}
+
+zhang_compute_exact_one_sided_pval_reservoir = function(inf_obj, delta_0, alternative){
+	exact_stats = zhang_get_exact_stats(inf_obj)
+	if (exact_stats$nRT == 0L || exact_stats$nRC == 0L) return(NA_real_)
+	if (exact_stats$n11 + exact_stats$n01 == 0L || exact_stats$n10 + exact_stats$n00 == 0L) return(NA_real_)
+	tab = matrix(c(exact_stats$n11, exact_stats$n01, exact_stats$n10, exact_stats$n00), nrow = 2L)
+	as.numeric(stats::fisher.test(tab, or = exp(delta_0), alternative = alternative)$p.value)
+}
+
+zhang_combine_exact_one_sided_pvals = function(p_M, p_R, m, nRT, nRC, method){
+	if (!identical(method, "Stouffer")) return(zhang_combine_exact_pvals(p_M, p_R, m, nRT, nRC, method))
+	has_M = m > 0              && is.finite(p_M) && p_M >= 0
+	has_R = nRT > 0 && nRC > 0 && is.finite(p_R) && p_R >= 0
+	if (has_M && has_R) return(stats::pnorm((stats::qnorm(1 - p_M) + stats::qnorm(1 - p_R)) / base::sqrt(2), lower.tail = FALSE))
+	zhang_combine_exact_pvals(p_M, p_R, m, nRT, nRC, method)
+}
+
+# The combined test statistic behind a Zhang p-value (test_statistic() of the unified verbs): Fisher's
+# -2 sum log p (chi^2, 4 df), Stouffer's z, or the smaller component p-value (min_p); a single usable
+# component reports its own p-value. The component p-values ride along.
+zhang_combined_statistic = function(p_M, p_R, exact_stats, method, one_sided){
+	has_M = exact_stats$m > 0 && is.finite(p_M) && p_M >= 0
+	has_R = exact_stats$nRT > 0 && exact_stats$nRC > 0 && is.finite(p_R) && p_R >= 0
+	comps = c(matched = if (has_M) p_M else NA_real_, reservoir = if (has_R) p_R else NA_real_)
+	if (!(has_M && has_R)) {
+		return(list(statistic = if (has_M) p_M else if (has_R) p_R else NA_real_, df = NA_real_, name = "component_pval", components = comps))
+	}
+	switch(method,
+		Fisher = list(statistic = -2 * (base::log(p_M) + base::log(p_R)), df = 4, name = "chisq", components = comps),
+		Stouffer = list(statistic = if (one_sided) (stats::qnorm(1 - p_M) + stats::qnorm(1 - p_R)) / base::sqrt(2)
+			else (stats::qnorm(1 - p_M / 2) + stats::qnorm(1 - p_R / 2)) / base::sqrt(2), df = Inf, name = "z", components = comps),
+		min_p = list(statistic = base::min(p_M, p_R), df = NA_real_, name = "min_pval", components = comps))
 }
 
 zhang_compute_ci_bounds_parallel = function(inf_obj, inside, lo_bound, hi_bound, alpha, pval_epsilon, combination_method){
@@ -628,7 +689,7 @@ zhang_ci_inside_point_grid = function(p_at, pts, alpha, p_best, n_grid = 2001L, 
 	structure(NA_real_, max_pval = p_best)
 }
 
-zhang_ci_exact_combined = function(inf_obj, alpha, pval_epsilon, combination_method = "Fisher"){
+zhang_ci_exact_combined = function(inf_obj, alpha, pval_epsilon, combination_method = EDI_EXACT_ZHANG_DEFAULT_COMBINATION){
 	exact_stats = zhang_get_exact_stats(inf_obj)
 	# The search works on the exact test's own tables, not the pooled table the point
 	# estimate uses (v1.0.6-TODO-99): `exact_stats` holds the reservoir table under
@@ -694,12 +755,14 @@ zhang_exact_ci_by_type = function(self, type, alpha, args_for_type) {
 	)
 }
 
-zhang_exact_pval_by_type = function(self, type, delta, args_for_type) {
+zhang_exact_pval_by_type = function(self, type, delta, args_for_type, alternative = "two.sided", with_statistic = FALSE) {
 	switch(type,
 		Zhang = zhang_pval_exact_combined(
 			self,
 			delta_0 = delta,
-			combination_method = args_for_type[[type]]$combination_method
+			combination_method = args_for_type[[type]]$combination_method,
+			alternative = alternative,
+			with_statistic = with_statistic
 		)
 	)
 }

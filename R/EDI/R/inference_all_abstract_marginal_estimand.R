@@ -48,13 +48,21 @@ InferenceMarginalEstimand = R6::R6Class("InferenceMarginalEstimand",
 					call. = FALSE
 				)
 			}
+			# v1.1.0-TODO-299 (TODO-6): a thin wrapper over the per-call estimate context
+			# (unified_api_family_estimate.R). The stored switch is written and the result caches
+			# move to the new estimand's partition; nothing is dropped. The resampling distributions,
+			# randomization statistics, reusable workers and jackknife pieces computed under the old
+			# estimand wait in the store and are only read back under that estimand
+			# (v1.0.6-TODO-130 and the Phase 1 jackknife finding stay fixed: they were caches of the
+			# old estimand read under the new one). The fit (cached_mod, the raw beta_hat_T /
+			# s_beta_hat_T) is shared by every estimand, so a switch never refits.
 			old_estimand = private$estimand
-			private$estimand = estimand
+			edi_estimate_context_set_stored(private, estimand = estimand)
 			if (isTRUE(self$supports("likelihood_tests"))) {
 				current_testing_type = self$get_testing_type()
 				still_supported = self$get_supported_testing_types()
 				if (!current_testing_type %in% still_supported) {
-					private$estimand = old_estimand
+					edi_estimate_context_set_stored(private, estimand = old_estimand)
 					stop(
 						class(self)[1L], ": cannot set estimand = \"", estimand,
 						"\" while testing_type = \"", current_testing_type,
@@ -65,28 +73,14 @@ InferenceMarginalEstimand = R6::R6Class("InferenceMarginalEstimand",
 					)
 				}
 			}
-			# v1.0.6-TODO-130: the resampling distribution caches (randomization,
-			# bootstrap, BRT, ...) are keyed by draw settings only, not by estimand,
-			# so after a switch a cached distribution of the old estimand's
-			# statistic was reused against the new estimand's estimate (ZOIB: rand p
-			# 0.63 after switching vs 0.26 on a fresh object). Drop them on a change,
-			# along with the cached reusable workers, which are duplicates holding
-			# the old estimand (ZOIB BRT p 0.61 vs 0.40 fresh).
-			if (!identical(old_estimand, estimand) && is.list(private$cached_values)) {
-				for (contract in EDI_RESAMPLING_DRAW_CONTRACTS) {
-					private$cached_values[[contract$cache_name]] = NULL
-				}
-				for (nm in c("t0s_rand", "t0s_rand_slopes", "t0s_rand_permutation_signature",
-						"reusable_bootstrap_worker", "reusable_rand_worker")) {
-					private$cached_values[[nm]] = NULL
-				}
-			}
 			invisible(self)
 		},
-		#' @description Gets the current target estimand.
+		#' @description Gets the current target estimand: the stored setting, or, while a
+		#'   unified verb call with its own \code{estimand} runs, that call's estimand (the
+		#'   stored setting is never changed by a call).
 		#' @return A character scalar, one of \code{get_supported_estimands()}.
 		get_estimand = function(){
-			private$estimand
+			edi_effective_estimand(private)
 		},
 		#' @description Gets the estimands supported by this inference object.
 		#' @return A character vector. Always includes \code{"conditional"}.
@@ -129,7 +123,7 @@ InferenceMarginalEstimand = R6::R6Class("InferenceMarginalEstimand",
 		#' combine with this so a cache entry built under one estimand is never
 		#' reused under another.
 		marginal_estimand_cache_key = function(){
-			as.character(private$estimand)
+			as.character(edi_effective_estimand(private))
 		}
 	)
 )

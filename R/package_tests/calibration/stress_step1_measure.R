@@ -9,7 +9,7 @@
 #
 # Usage: Rscript R/package_tests/calibration/stress_step1_measure.R --out-dir DIR [--reps 5] [--cores 3]
 #          [--ns 10,30] [--scenarios all|a,b] [--response-types all|a,b] [--designs default|a,b] [--max-units 0]
-#          [--exclude-classes A,B]
+#          [--exclude-classes A,B] [--fit-timeout 300]
 # Uses the INSTALLED EDI. Summarize with stress_step1_summarize.R.
 
 suppressPackageStartupMessages({ library(EDI); library(parallel) })
@@ -18,6 +18,7 @@ source(file.path(script_dir, "calibration_stress_common.R"))
 
 args <- commandArgs(TRUE)
 arg_value <- function(flag, default = NULL) { i <- match(flag, args); if (is.na(i) || i == length(args)) default else args[[i + 1L]] }
+`%||%` <- function(a, b) if (is.null(a)) b else a
 split_csv <- function(x) trimws(strsplit(x, ",", fixed = TRUE)[[1L]])
 out_dir <- arg_value("--out-dir"); if (is.null(out_dir)) stop("--out-dir is required")
 reps <- as.integer(arg_value("--reps", "5"))
@@ -27,6 +28,9 @@ scen_arg <- arg_value("--scenarios", "all")
 rt_arg <- arg_value("--response-types", "all")
 max_units <- as.integer(arg_value("--max-units", "0"))
 # --exclude-classes A,B: drop these inference classes from every unit (e.g. a class too slow for the pilot budget).
+# --fit-timeout SECS (default 300): each class fit on one replicate runs in a forked child, killed past this limit and
+# recorded as status "timeout" (works for hangs inside compiled code, which setTimeLimit cannot interrupt).
+fit_timeout <- as.numeric(arg_value("--fit-timeout", "300"))
 exclude_classes <- { x <- arg_value("--exclude-classes", ""); if (nzchar(x)) split_csv(x) else character(0) }
 
 # Representative designs: iid (Bernoulli, iBCRD), strata of 1-5 subjects at n 10-30 (Blocking on x4 x x5), matched
@@ -56,6 +60,8 @@ if (max_units > 0L) units <- head(units, max_units)
 unit_id <- function(u) gsub("[^A-Za-z0-9_.=-]", "_", sprintf("%s__%s__%s__n%d", u$scenario, u$response_type, u$design, u$n))
 dir.create(file.path(out_dir, "rows"), recursive = TRUE, showWarnings = FALSE)
 dir.create(file.path(out_dir, "status"), recursive = TRUE, showWarnings = FALSE)
+stop_file <- file.path(out_dir, "STOP_edi_install_changed")
+if (file.exists(stop_file)) file.remove(stop_file)
 cat(sprintf("[stress step1] %d units, %d reps each, %d cores, out %s%s\n", length(units), reps, cores, out_dir,
 	if (length(exclude_classes)) paste0(", excluding ", paste(exclude_classes, collapse = "/")) else ""))
 
@@ -68,6 +74,9 @@ done_reps <- function(path) {
 run_unit <- function(u) {
 	path <- file.path(out_dir, "rows", paste0(unit_id(u), ".csv.gz"))
 	if (done_reps(path) >= reps) return(list(id = unit_id(u), status = "skipped"))
+	# A reinstall of EDI under the run corrupts the lazy-load database for every later unit: the first unit that sees it
+	# drops a sentinel and the rest skip at once, so the run stops instead of failing through the queue.
+	if (file.exists(stop_file)) return(list(id = unit_id(u), status = "skipped: EDI install changed"))
 	t0 <- proc.time()[["elapsed"]]
 	res <- tryCatch({
 		classes <- setdiff(suppressWarnings(suppressMessages(cal_study_classes(u$response_type, u$design, u$n))), exclude_classes)
@@ -77,8 +86,26 @@ run_unit <- function(u) {
 		grid <- expand.grid(cls = classes, r = seq_len(reps), stringsAsFactors = FALSE)
 		rows <- lapply(seq_len(nrow(grid)), function(i) { r <- grid$r[i]; cls <- grid$cls[i]
 			cat(sprintf("%s rep %d %s\n", format(Sys.time(), "%H:%M:%S"), r, cls), file = hb, append = TRUE)
-			tryCatch(
-			suppressWarnings(suppressMessages(cal_stress_run_rep(u$scenario, u$response_type, u$design, u$n, r, cls))),
+			tryCatch({
+				job <- parallel::mcparallel(suppressWarnings(suppressMessages(
+					cal_stress_run_rep(u$scenario, u$response_type, u$design, u$n, r, cls))), silent = TRUE)
+				got <- parallel::mccollect(job, wait = FALSE, timeout = fit_timeout)
+				if (is.null(got)) {
+					tools::pskill(job$pid, tools::SIGKILL); invisible(parallel::mccollect(job, wait = TRUE, timeout = 5))
+					cat(sprintf("%s rep %d %s TIMEOUT\n", format(Sys.time(), "%H:%M:%S"), r, cls), file = hb, append = TRUE)
+					entry <- cal_plan_entry(u$design)
+					data.frame(inference_class = cls, method = NA_character_, formula = NA_character_, estimate = NA_real_,
+						ci_a = NA_real_, ci_b = NA_real_, pval = NA_real_, null_value = NA_real_, p_at_ci_a = NA_real_,
+						p_at_ci_b = NA_real_, fit_secs = fit_timeout, status = "timeout",
+						message = sprintf("fit exceeded %g s and was killed", fit_timeout), scenario = u$scenario,
+						response_type = u$response_type, design = entry$design, prob_T = entry$prob_T,
+						n = cal_study_effective_n(u$design, u$n), rep = r, stringsAsFactors = FALSE)
+				} else {
+					val <- got[[1L]]
+					if (inherits(val, "try-error")) stop(attr(val, "condition") %||% simpleError(as.character(val)))
+					val
+				}
+			},
 			error = function(e) data.frame(inference_class = cls, method = NA_character_, formula = NA_character_,
 				estimate = NA_real_, ci_a = NA_real_, ci_b = NA_real_, pval = NA_real_, null_value = NA_real_, p_at_ci_a = NA_real_,
 				p_at_ci_b = NA_real_, fit_secs = NA_real_, status = "harness_error", message = cal_clean_msg(conditionMessage(e)),
@@ -86,11 +113,16 @@ run_unit <- function(u) {
 				prob_T = cal_plan_entry(u$design)$prob_T, n = u$n, rep = r, stringsAsFactors = FALSE)) })
 		tab <- do.call(rbind, Filter(Negate(is.null), rows))
 		if (is.null(tab)) stop("no rows (no applicable class)")
+		bad <- grep("lazy-load database|EDI\\.rdb|EDI\\.rdx", tab$message, value = TRUE)
+		if (length(bad)) stop(bad[[1L]])  # not saved: the unit reruns once EDI loads again
 		tmp <- paste0(path, ".tmp")
 		con <- gzfile(tmp, "w"); utils::write.csv(tab, con, row.names = FALSE); close(con)
 		file.rename(tmp, path)
 		"ok"
-	}, error = function(e) paste("unit error:", conditionMessage(e)))
+	}, error = function(e) {
+		if (grepl("lazy-load database|EDI\\.rdb|EDI\\.rdx", conditionMessage(e))) writeLines(conditionMessage(e), stop_file)
+		paste("unit error:", conditionMessage(e))
+	})
 	secs <- round(proc.time()[["elapsed"]] - t0, 1)
 	cat(sprintf("[stress step1] %s: %s (%.1f s)\n", unit_id(u), res, secs))
 	list(id = unit_id(u), status = res, secs = secs)

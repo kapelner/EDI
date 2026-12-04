@@ -272,3 +272,19 @@ test_that("compute_param_bootstrap_pval errors when the family does not support 
 		"does not support parametric-bootstrap"
 	)
 })
+
+test_that("the logistic parametric bootstrap counts separated finite refits as extreme", {
+	set.seed(2026)
+	n = 150L
+	des = DesignFixediBCRD$new(n = n, response_type = "incidence", prob_T = 0.5, seed = 1)
+	des$add_all_subjects_to_experiment(data.frame(age = round(rnorm(n, 45, 12)), female = rbinom(n, 1, 0.5)))
+	des$assign_w_to_all_subjects()
+	w = des$get_w()
+	des$add_all_subject_responses(rbinom(n, 1, ifelse(w == 1, 0.03, 0.18)))
+	inf = InferenceIncidLogRegr$new(des)
+	inf$set_seed(1)
+	expect_lt(inf$compute_param_bootstrap_estimate(), 0)
+	diag = inf$get_last_param_bootstrap_estimate_diagnostics()
+	expect_gt(diag$n_extreme, 0L)
+	expect_gte(sum(is.na(diag$replicate_estimates)), diag$n_extreme)
+})

@@ -313,6 +313,16 @@ Collate:
     'local_machine_tuning_persistence.R'
     'local_machine_tuning_correctness.R'
     'local_machine_tuning.R'
+    'unified_api_schema.R'
+    'unified_api_class_support_generated.R'
+    'unified_api_registry.R'
+    'unified_api_result.R'
+    'unified_api_verbs.R'
+    'unified_api_family_wald_asymp.R'
+    'unified_api_family_bootstrap.R'
+    'unified_api_family_randomization.R'
+    'unified_api_family_exact_jackknife.R'
+    'unified_api_family_estimate.R'
     'zzz.R'
 URL: https://github.com/kapelner/EDI,
     https://kapelner.github.io/EDI/,

@@ -31,6 +31,13 @@ assert_rand_bootstrap_smoothing_supported <- function(inf_obj, response_type){
 	}
 }
 
+# v1.1.0-TODO-299 (§4c): the bootstrap-randomization types, the one list the class's
+# rand_bootstrap_pval_types / rand_bootstrap_ci_types fields and the unified registry
+# (edi_rand_bootstrap(type = ), R/EDI/R/unified_api_family_randomization.R) read.
+EDI_RAND_BOOTSTRAP_TYPES = c("percentile", "studentized", "symmetric-percentile-t", "smoothed")
+# Types whose statistic is an absolute pivot: no one-sided p-value (§4b).
+EDI_RAND_BOOTSTRAP_SYMMETRIC_TYPES = "symmetric-percentile-t"
+
 #' Bootstrap Randomization Test Inference
 #'
 #' Abstract class implementing the bootstrap randomization test (BRT), a hybrid of the
@@ -517,7 +524,9 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 		#'   refits and ordinal Ridit/Jonckheere-Terpstra estimators reject this type because Gaussian noise
 		#'   leaves their response support. For count responses the noisy draw is rounded and
 		#'   floored at zero so it stays on the non-negative integer support the Poisson-family
-		#'   likelihoods require; at the default bandwidth this makes smoothing nearly a no-op
+		#'   likelihoods require. For survival responses the noise is multiplicative: each
+		#'   resampled time is multiplied by \eqn{\exp(\varepsilon_b)}, with \eqn{\hat{\sigma}} the
+		#'   standard deviation of the log times, so times stay positive; at the default bandwidth this makes smoothing nearly a no-op
 		#'   for low counts.
 		#'
 		#'   \strong{Theoretical justification.} Order-statistic/rank-based estimators (e.g. the
@@ -595,8 +604,17 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 		#'   perfect predictors); a class-specific batch kernel is bypassed when it is
 		#'   \code{TRUE}. See \code{compute_bootstrap_confidence_interval()}.
 		#' @return 	A two-sided p-value.
-		compute_rand_bootstrap_two_sided_pval = function(B = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, rand_bootstrap_draws = NULL, zero_one_logit_clamp = .Machine$double.eps, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE){
+		compute_rand_bootstrap_two_sided_pval = function(B = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, rand_bootstrap_draws = NULL, zero_one_logit_clamp = .Machine$double.eps, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"){
 			edi_estimate_type_gate(self, private, "other", "compute_rand_bootstrap_two_sided_pval")
+			# v1.1.0-TODO-299 (unified_procedure_api.md §4b, DECISION-v1.1.0-TODO-299a): one-sided p-values are
+			# the single tail of the signed null statistics (percentile, smoothed) or signed pivots
+			# (studentized); the symmetric pivot |t| has no one-sided reading and is refused.
+			alternative = match.arg(alternative, EDI_UNIFIED_VERB_SCHEMA$alternative$values)
+			if (!identical(alternative, "two.sided") && tolower(type) %in% EDI_RAND_BOOTSTRAP_SYMMETRIC_TYPES) {
+				edi_raise_unsupported_procedure(self, "randomization_bootstrap", "one_sided_not_supported",
+					why = sprintf("type = \"%s\" uses the absolute pivot, which has no one-sided tail", type),
+					alternative = "Use type = \"studentized\" or \"percentile\" for a one-sided p-value.")
+			}
 			if (identical(tolower(type), "smoothed")) assert_rand_bootstrap_smoothing_supported(self, private$des_obj_priv_int$response_type)
 			# v1.0.7-TODO-190: the methods this one calls inherit the setting (they are called
 			# without the argument). Supplied draws get their once-per-draw imputation here, so
@@ -642,15 +660,12 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 					rand_bootstrap = TRUE, valid = valid)
 				TRUE
 			}
+			# "none" resolves by response type (EDI_RAND_AUTO_SHIFT_BY_RESPONSE, the same table as
+			# compute_rand_two_sided_pval()); an explicit "additive" is additive whatever the response.
 			if (identical(transform_responses, "none")) {
-				transform_responses = switch(
-					private$des_obj_priv_int$response_type,
-					continuous = "none",
-					proportion = "logit",
-					count = "log",
-					survival = "log",
-					"none"
-				)
+				transform_responses = edi_rand_auto_transform(private$des_obj_priv_int$response_type)
+			} else if (identical(transform_responses, "additive")) {
+				transform_responses = "none"
 			}
 			t = private$compute_treatment_estimate_during_randomization_inference()
 			if (is.function(self$is_nonestimable) && isTRUE(self$is_nonestimable("estimate"))) return(NA_real_)
@@ -710,7 +725,7 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 					if (brt_na_rm_false_na(brt_stats$t0, valid = ok_stud)) return(NA_real_)
 					n_ok_stud = sum(ok_stud)
 					if (brt_valid_fraction_short(n_ok_stud, length(brt_stats$t0), what = "null draws (statistic and standard error)")) return(NA_real_)
-					return(private$compute_two_sided_brt_pval_studentized(t, brt_stats$t0, brt_stats$se0, stud_center, se_obs_stud, symmetric = symmetric_pivot))
+					return(private$compute_two_sided_brt_pval_studentized(t, brt_stats$t0, brt_stats$se0, stud_center, se_obs_stud, symmetric = symmetric_pivot, alternative = alternative))
 				}
 			}
 			if (class(self)[1L] %in% c("InferenceContinOLS", "InferenceCountPoisson") &&
@@ -746,9 +761,7 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 						private$generate_rand_bootstrap_draws(B, bootstrap_type = bootstrap_type, materialize_w = FALSE)
 					}
 					n_int = as.integer(private$n)
-					sd_y = stats::sd(private$y, na.rm = TRUE)
-					if (!is.finite(sd_y) || sd_y <= 0) sd_y = 1.0
-					bw = sd_y / sqrt(n_int)
+					bw = private$rand_bootstrap_smooth_bandwidth()
 					for (b in seq_along(d)) d[[b]][["smooth_noise"]] = stats::rnorm(n_int, 0, bw)
 					attr(d, "draws_id") = paste0(attr(d, "draws_id"), "_smoothed")
 					d
@@ -760,13 +773,14 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 				)
 				if (brt_na_rm_false_na(t0s_sm)) return(NA_real_)
 				if (brt_valid_fraction_short(sum(is.finite(t0s_sm)), length(t0s_sm))) return(NA_real_)
-				return(private$compute_two_sided_randomization_pval_from_t0s(t0s_sm, t, procedure = "randomization-bootstrap p-value"))
+				return(private$compute_two_sided_randomization_pval_from_t0s(t0s_sm, t, alternative = alternative, procedure = "randomization-bootstrap p-value"))
 			}
 			# SMC early-stopping: evaluate the null distribution in batches; stop once the
 			# Clopper-Pearson 99% band around the p-value clears the mc_stop_threshold on
 			# one side. Activated by brt_mc_control (set by CI inversion or the user).
 			mc_ctrl = private$brt_mc_control
-			if (!is.null(mc_ctrl) && isTRUE(mc_ctrl$mc_enable) && isTRUE(is.finite(mc_ctrl$mc_stop_threshold))) {
+			# The early-stopping band is two-sided; a one-sided p-value uses the full B draws.
+			if (identical(alternative, "two.sided") && !is.null(mc_ctrl) && isTRUE(mc_ctrl$mc_enable) && isTRUE(is.finite(mc_ctrl$mc_stop_threshold))) {
 				# Ensure w_b is materialized so the prefix cache gives consistent per-draw values.
 				if (is.null(rand_bootstrap_draws)) {
 					if (!is.null(private$seed)) {
@@ -818,7 +832,7 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 			)
 			if (brt_na_rm_false_na(t0s)) return(NA_real_)
 			if (brt_valid_fraction_short(sum(is.finite(t0s)), length(t0s))) return(NA_real_)
-			private$compute_two_sided_randomization_pval_from_t0s(t0s, t, procedure = "randomization-bootstrap p-value")
+			private$compute_two_sided_randomization_pval_from_t0s(t0s, t, alternative = alternative, procedure = "randomization-bootstrap p-value")
 		}
 	),
 	private = list(
@@ -834,7 +848,7 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 		# and p-value type sets genuinely match; kept as two separate
 		# constants (one per class/file) rather than shared, since the two
 		# classes are separate R6 generators.
-		rand_bootstrap_pval_types = c("percentile", "studentized", "symmetric-percentile-t", "smoothed"),
+		rand_bootstrap_pval_types = EDI_RAND_BOOTSTRAP_TYPES,
 		# Adds the per-draw smoothed-BRT kernel noise to a resampled response vector.
 		# Count responses are projected back onto the non-negative integer support
 		# (round, then floor at 0) -- the same convention shift_randomization_responses()
@@ -846,13 +860,33 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 		# responses, keep raw additive noise. The C++ batch kernels
 		# (mean difference, Wilcoxon, survival) apply noise_mat themselves; none of them
 		# fits an integer-support likelihood, so they are unaffected.
+		#
+		# v1.0.7-TODO-48: survival times are positive, so their noise is multiplicative,
+		# y * exp(noise), with the bandwidth taken on the log scale
+		# (rand_bootstrap_smooth_bandwidth()). Additive noise on raw time made times
+		# negative (min -0.40 on a right-censored rexp sample), and the Weibull refits of
+		# most draws failed, so the smoothed p-value was NA. The C++ survival kernels add
+		# noise_mat themselves, so rand_bootstrap_draw_matrices() hands them the additive
+		# equivalent y0[i_b] * expm1(noise).
 		add_rand_bootstrap_smooth_noise = function(y, noise, response_type){
 			assert_rand_bootstrap_smoothing_supported(self, response_type)
+			if (identical(response_type, "survival")) return(as.numeric(y) * exp(as.numeric(noise)))
 			y_noisy = as.numeric(y) + as.numeric(noise)
 			if (identical(response_type, "count")) {
 				return(pmax(0L, as.integer(round(y_noisy))))
 			}
 			y_noisy
+		},
+		# Smoothed-BRT kernel bandwidth: sd(y) / sqrt(n), or for survival sd(log y) / sqrt(n)
+		# over the positive times, since survival noise is multiplicative (v1.0.7-TODO-48).
+		# 1 when the spread is not finite and positive.
+		rand_bootstrap_smooth_bandwidth = function(){
+			n_int = as.integer(private$n)
+			y = as.numeric(private$y)
+			if (identical(private$des_obj_priv_int$response_type, "survival")) y = log(y[is.finite(y) & y > 0])
+			sd_y = stats::sd(y, na.rm = TRUE)
+			if (!is.finite(sd_y) || sd_y <= 0) sd_y = 1.0
+			sd_y / sqrt(n_int)
 		},
 		# Maps (transform_responses, response_type) to the shared C++ shift code used by all
 		# BRT batch kernels: 0 = additive, 1 = multiplicative (log), 2 = logit,
@@ -867,13 +901,18 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 		},
 		# Packs materialized draws into the (row-index, assignment) matrices consumed by the
 		# C++ batch kernels; NULL if any draw lacks a full-size materialized assignment.
-		rand_bootstrap_draw_matrices = function(rand_bootstrap_draws){
+		# Survival noise is multiplicative (v1.0.7-TODO-48): the kernels add noise_mat, so
+		# they get y0[i_b] * expm1(noise) and need y0 (the y0_full they are passed); without
+		# it a survival draw set with noise returns NULL and the caller takes the R path.
+		rand_bootstrap_draw_matrices = function(rand_bootstrap_draws, y0 = NULL){
 			n = as.integer(private$n)
 			B = length(rand_bootstrap_draws)
 			if (B == 0L) return(NULL)
 			i_mat = matrix(NA_integer_, nrow = n, ncol = B)
 			w_mat = matrix(NA_integer_, nrow = n, ncol = B)
 			has_noise = !is.null(rand_bootstrap_draws[[1L]][["smooth_noise"]])
+			multiplicative_noise = has_noise && identical(private$des_obj_priv_int$response_type, "survival")
+			if (multiplicative_noise && (is.null(y0) || length(y0) != n)) return(NULL)
 			noise_mat = if (has_noise) matrix(0, nrow = n, ncol = B) else NULL
 			for (b in seq_len(B)) {
 				draw = rand_bootstrap_draws[[b]]
@@ -882,7 +921,11 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 				w_mat[, b] = as.integer(draw$w_b)
 				if (has_noise) {
 					if (is.null(draw[["smooth_noise"]]) || length(draw[["smooth_noise"]]) != n) return(NULL)
-					noise_mat[, b] = as.numeric(draw[["smooth_noise"]])
+					noise_mat[, b] = if (multiplicative_noise) {
+						as.numeric(y0)[draw$i_b] * expm1(as.numeric(draw[["smooth_noise"]]))
+					} else {
+						as.numeric(draw[["smooth_noise"]])
+					}
 				}
 			}
 			list(i_mat = i_mat, w_mat = w_mat, noise_mat = noise_mat)
@@ -1282,7 +1325,9 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 		# observed statistic as one draw (v1.2.0-TODO-207): (1 + #{|z0| >= |z_obs|}) / (1 + n) for
 		# the symmetric pivot (smallest 1/(n+1)), min(1, 2 * (1 + min tail count) / (1 + n)) for the
 		# signed one (smallest 2/(n+1)).
-		compute_two_sided_brt_pval_studentized = function(t, t0_b, se0_b, delta, se_obs, symmetric = FALSE){
+		compute_two_sided_brt_pval_studentized = function(t, t0_b, se0_b, delta, se_obs, symmetric = FALSE, alternative = "two.sided"){
+			# v1.1.0-TODO-299: the draws (null statistics, their SEs) and pivot this p-value used.
+			edi_rand_draws_sink_record(private, t0_b, if (is.finite(se_obs) && se_obs > 0) (t - delta) / se_obs else NA_real_, se = se0_b)
 			if (!is.finite(se_obs) || se_obs <= 0 || !is.finite(t)) return(NA_real_)
 			ok = is.finite(t0_b) & is.finite(se0_b) & se0_b > 0
 			n_ok = sum(ok)
@@ -1296,7 +1341,7 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 				z0 = (t0_b[ok] - delta) / se0_b[ok]
 				z_obs = (t - delta) / se_obs
 				tails = rand_tail_counts(z0, z_obs)
-				rand_pval_from_tail_counts(tails[["ge"]], tails[["le"]], n_ok)
+				rand_pval_from_tail_counts(tails[["ge"]], tails[["le"]], n_ok, alternative)
 			}
 		},
 		# One null draw: build the resampled sub-design/sub-inference, draw (or inject) a fresh

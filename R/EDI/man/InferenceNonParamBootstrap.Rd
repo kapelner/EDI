@@ -222,13 +222,18 @@ Politis, D. N., Romano, J. P., and Wolf, M. (1999).
 </details>
 <details><summary>+ inherited public methods from Inference</summary>
 <ul>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-cache_size'><code>Inference$cache_size()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-capabilities'><code>Inference$capabilities()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-clear_cache'><code>Inference$clear_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-clear_randomization_cache'><code>Inference$clear_randomization_cache()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_confidence_interval'><code>Inference$compute_asymp_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_asymp_two_sided_pval'><code>Inference$compute_asymp_two_sided_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_ci'><code>Inference$compute_ci()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_estimate'><code>Inference$compute_estimate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_confidence_interval'><code>Inference$compute_exact_confidence_interval()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-compute_exact_two_sided_pval_for_treatment_effect'><code>Inference$compute_exact_two_sided_pval_for_treatment_effect()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_pval'><code>Inference$compute_pval()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-compute_se'><code>Inference$compute_se()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-duplicate'><code>Inference$duplicate()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_analysis_data'><code>Inference$get_analysis_data()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_covariates'><code>Inference$get_covariates()</code></a></li>
@@ -242,6 +247,7 @@ Politis, D. N., Romano, J. P., and Wolf, M. (1999).
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_procedure_validity'><code>Inference$get_procedure_validity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response'><code>Inference$get_response()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_response_type'><code>Inference$get_response_type()</code></a></li>
+  <li><a href='../../EDI/html/Inference.html#method-Inference-get_subsampling_sensitivity'><code>Inference$get_subsampling_sensitivity()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_summary'><code>Inference$get_summary()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimands'><code>Inference$get_supported_estimands()</code></a></li>
   <li><a href='../../EDI/html/Inference.html#method-Inference-get_supported_estimate_types'><code>Inference$get_supported_estimate_types()</code></a></li>
@@ -362,7 +368,8 @@ See \code{compute_bootstrap_confidence_interval()}.}
   bootstrap_type = NULL,
   scaling = "sqrt_n",
   min_fraction_usable_samples = 0.8,
-  reimpute_missing_vals_each_resample = FALSE
+  reimpute_missing_vals_each_resample = FALSE,
+  alternative = "two.sided"
 )}
     \if{html}{\out{</div>}}
   }
@@ -405,6 +412,10 @@ imputation per resample (a small resample may hold too few rows to impute, and
 then its estimate is \code{NA}). Without missing covariates the two are identical.
 Not available when the inference's covariate matrix differs from the design's.
 See \code{compute_bootstrap_confidence_interval()}.}
+      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"}: a
+one-sided p-value is the single tail of the signed scaled centred statistic,
+(1 + count) / (1 + B). Not offered for ratio estimands, whose p-value is symmetric
+(v1.1.0-TODO-299, plan §4b).}
     }
     \if{html}{\out{</div>}}
   }
@@ -620,7 +631,8 @@ See \code{compute_bootstrap_confidence_interval()}.}
   subsampling_type = NULL,
   scaling = "sqrt_n",
   min_fraction_usable_samples = 0.8,
-  reimpute_missing_vals_each_resample = FALSE
+  reimpute_missing_vals_each_resample = FALSE,
+  alternative = "two.sided"
 )}
     \if{html}{\out{</div>}}
   }
@@ -663,6 +675,10 @@ imputation per resample (a small resample may hold too few rows to impute, and
 then its estimate is \code{NA}). Without missing covariates the two are identical.
 Not available when the inference's covariate matrix differs from the design's.
 See \code{compute_bootstrap_confidence_interval()}.}
+      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"}: a
+one-sided p-value is the single tail of the signed scaled centred statistic,
+(1 + count) / (1 + B). Not offered for ratio estimands, whose p-value is symmetric
+(v1.1.0-TODO-299, plan §4b).}
     }
     \if{html}{\out{</div>}}
   }
@@ -950,7 +966,9 @@ batch kernel is bypassed when it is \code{TRUE}.}
   show_progress = TRUE,
   min_number_usable_samples = 5L,
   min_fraction_usable_samples = 0.95,
-  reimpute_missing_vals_each_resample = FALSE
+  reimpute_missing_vals_each_resample = FALSE,
+  alternative = "two.sided",
+  bootstrap_type = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -1028,11 +1046,17 @@ one imputation per resample. Without missing covariates the two are identical. N
 available when the inference's covariate matrix differs from the design's (a
 \code{model_formula}, or covariates dropped as perfect predictors); a class-specific
 batch kernel is bypassed when it is \code{TRUE}.}
+      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} (H1: effect > \code{delta}) or
+\code{"less"}. A one-sided p-value is the single tail of the signed statistic,
+(1 + count) / (1 + B) for the percentile and studentized types and the BCa-adjusted normal
+tail for \code{"bca"}; \code{"symmetric"} has none (v1.1.0-TODO-299, plan §4b).}
+      \item{\code{bootstrap_type}}{Optional resampling scheme (\code{NULL}, \code{"within_blocks"} or
+\code{"resample_blocks"}); see \code{approximate_bootstrap_distribution_beta_hat_T()}.}
     }
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    A bootstrap two-sided p-value.
+    A bootstrap p-value (two-sided unless \code{alternative} says otherwise).
   }
 }
 
@@ -1053,7 +1077,8 @@ batch kernel is bypassed when it is \code{TRUE}.}
   na.rm = TRUE,
   show_progress = TRUE,
   min_number_usable_samples = 5L,
-  reimpute_missing_vals_each_resample = FALSE
+  reimpute_missing_vals_each_resample = FALSE,
+  bootstrap_type = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -1111,6 +1136,10 @@ one imputation per resample. Without missing covariates the two are identical. N
 available when the inference's covariate matrix differs from the design's (a
 \code{model_formula}, or covariates dropped as perfect predictors); a class-specific
 batch kernel is bypassed when it is \code{TRUE}.}
+      \item{\code{bootstrap_type}}{Optional resampling scheme (\code{NULL}, \code{"within_blocks"} or
+\code{"resample_blocks"}); see \code{approximate_bootstrap_distribution_beta_hat_T()}. Not
+available for the nested types (\code{"prepivoted"}, \code{"double-bootstrap"},
+\code{"calibrated"}), whose inner bootstrap always uses the design default.}
     }
     \if{html}{\out{</div>}}
   }

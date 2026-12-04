@@ -12,7 +12,7 @@ added. Before reopening or re-arguing a choice, check this file. Order: releases
 TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-12-03.
+Last updated 2026-12-04.
 
 ## Summary
 
@@ -52,6 +52,15 @@ Last updated 2026-12-03.
 | [DECISION-v1.2.0-TODO-207](#DECISION-v1.2.0-TODO-207) | [v1.2.0-TODO-207](release_v1_2_0.md) | randomization p-values: (b+1)/(B+1) per tail, two-sided doubled and capped at 1 | 2026-11-23 |
 | [DECISION-v1.2.0-TODO-36](#DECISION-v1.2.0-TODO-36) | [v1.2.0-TODO-36](release_v1_2_0.md) | calibration campaigns on free GitHub-hosted runners only | undated |
 | [DECISION-v1.2.0-TODO-31](#DECISION-v1.2.0-TODO-31) | [v1.2.0-TODO-31](release_v1_2_0.md) | D1 (b): also accept Eigen-typed source strings (additive); Eigen-only deferred to v2.0.0-TODO-7b | 2026-10-13 |
+| [DECISION-v1.1.0-TODO-299q](#DECISION-v1.1.0-TODO-299q) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) add exact type `"Jonckheere_Terpstra"` | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-299p](#DECISION-v1.1.0-TODO-299p) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) refuse one-sided Zhang with Stouffer | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-299o](#DECISION-v1.1.0-TODO-299o) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) `edi_randomization(on_search_failure = )`, default `"fallback"`; `procedure_used()` names the fallback | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-299n](#DECISION-v1.1.0-TODO-299n) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) flag the GCompRiskDiff case nondeterministic and open v1.1.0-TODO-301 (warm-start dependence of draws) | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-299m](#DECISION-v1.1.0-TODO-299m) | [v1.1.0-TODO-299](release_v1_1_0.md) | (c) accessors `procedure_used()`, `resampled_draws()`, `test_statistic()`, `estimated_bias()` | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-299l](#DECISION-v1.1.0-TODO-299l) | [v1.1.0-TODO-299](release_v1_1_0.md) | (c) `delta` is a real-line shift with null 0; the registry refuses a nonzero `delta` on ratio estimands | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-299k](#DECISION-v1.1.0-TODO-299k) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) every unmapped old argument gets a home (`resample`, spec arguments, `edi_numerics()`); `rand_bootstrap_draws` dropped | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-299j](#DECISION-v1.1.0-TODO-299j) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) adopt the extra spec vocabulary Phase 1 added, as named | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-299i](#DECISION-v1.1.0-TODO-299i) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) keep the verbs' behaviour where the gate exposed old-method bugs (NEWS behaviour changes) | 2026-12-04 |
 | [DECISION-v1.1.0-TODO-299h](#DECISION-v1.1.0-TODO-299h) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) `edi_result` is a classed numeric with attributes | 2026-12-04 |
 | [DECISION-v1.1.0-TODO-299g](#DECISION-v1.1.0-TODO-299g) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) Raise `B` / `r` defaults (999 / 1999 by tail count) and enumerate exactly at most 10,000 assignments | 2026-12-04 |
 | [DECISION-v1.1.0-TODO-299f](#DECISION-v1.1.0-TODO-299f) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) Likelihood classes default to Wald with the TODO-294 HC SE | 2026-12-04 |
@@ -60,6 +69,8 @@ Last updated 2026-12-03.
 | [DECISION-v1.1.0-TODO-299c](#DECISION-v1.1.0-TODO-299c) | [v1.1.0-TODO-299](release_v1_1_0.md) | `estimate_type = "auto"` always resolves to `"raw"`; Firth opt-in only | 2026-12-04 |
 | [DECISION-v1.1.0-TODO-299b](#DECISION-v1.1.0-TODO-299b) | [v1.1.0-TODO-299](release_v1_1_0.md) | Remove the old per-procedure methods and stored switches in v1.1.0, no deprecation period (defunct stubs naming the replacement) | 2026-12-04 |
 | [DECISION-v1.1.0-TODO-299a](#DECISION-v1.1.0-TODO-299a) | [v1.1.0-TODO-299](release_v1_1_0.md) | One-sided p-values: `alternative` on every family with a signed statistic (Wald, score, LR / gradient signed roots, bootstraps, subsampling, randomization, exact, model-free tests); refused for Bartlett variants and symmetric types | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-295](#DECISION-v1.1.0-TODO-295) | [v1.1.0-TODO-295](release_v1_1_0.md#todo-295) | (a) keep the pooled SE (inherent, documented); rows reworded, TODO ticked; exception to the TODO-294 tier-1 HC2 default | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-294d](#DECISION-v1.1.0-TODO-294d) | [v1.1.0-TODO-294](release_v1_1_0.md) | Robust by default wherever computable: `edi_wald(se = "auto")` robust (294), `edi_asymp(variance = "auto")` robust where supported and calibrated at small n, else model; opt-out per call | 2026-12-04 |
 | [DECISION-v1.1.0-TODO-294c](#DECISION-v1.1.0-TODO-294c) | [v1.1.0-TODO-294](release_v1_1_0.md) | CR2 / CR3 all-zero I − H_gg block: (a) zero contribution (clubSandwich, current EDI), count in `zero_block_clusters`, printed by `summary()` | 2026-12-03 |
 | [DECISION-v1.1.0-TODO-294b](#DECISION-v1.1.0-TODO-294b) | [v1.1.0-TODO-294](release_v1_1_0.md) | CR2 df: both, `df_type = "bell_mccaffrey"` (working-independence BM, default) and `"imbens_kolesar"` (Imbens–Kolesár, `dfadjust` default) | 2026-12-03 |
 | [DECISION-v1.1.0-TODO-294a](#DECISION-v1.1.0-TODO-294a) | [v1.1.0-TODO-294](release_v1_1_0.md) | GLM CR2: both, `"CR2a"` (whitened) and `"CR2b"` (clubSandwich variance-weighted); `"CR2"` = alias of CR2b | 2026-12-03 |
@@ -98,6 +109,7 @@ Last updated 2026-12-03.
 | [DECISION-v1.1.0-TODO-194a](#DECISION-v1.1.0-TODO-194a) | [v1.1.0-TODO-194](release_v1_1_0.md) | path-audit gate: complete cloud campaign or local regeneration, whichever first | 2026-11-13 |
 | [DECISION-v1.1.0-TODO-194b](#DECISION-v1.1.0-TODO-194b) | [v1.1.0-TODO-194](release_v1_1_0.md) | cloud comprehensive study runs 50 reps | 2026-11-13 |
 | [DECISION-v1.1.0-TODO-184](#DECISION-v1.1.0-TODO-184) | [v1.1.0-TODO-184](release_v1_1_0.md) | frailty `~1` score rows: inherent misspecification, rows stay | 2026-11-12 |
+| [DECISION-v1.1.0-TODO-174b](#DECISION-v1.1.0-TODO-174b) | [v1.1.0-TODO-174](release_v1_1_0.md) | (a) ZIP robust likelihood tests by default (via DECISION-v1.1.0-TODO-294d), after its n = 50 check | 2026-12-04 |
 | [DECISION-v1.1.0-TODO-174](#DECISION-v1.1.0-TODO-174) | [v1.1.0-TODO-174](release_v1_1_0.md) | (a) robust score / LR / gradient are HurdlePoisson's default; ZIP decided separately (DECISION-v1.1.0-TODO-174b) | 2026-11-26 |
 | [DECISION-v1.1.0-TODO-163](#DECISION-v1.1.0-TODO-163) | [v1.1.0-TODO-163](release_v1_1_0.md) | 1.0.5: keep grading KK StratCox `~.` against the harness truth; known limitation in NEWS | 2026-10-31 |
 | [DECISION-v1.1.0-TODO-158](#DECISION-v1.1.0-TODO-158) | [v1.1.0-TODO-158](release_v1_1_0.md) | observational classes get the `Fixed` prefix; old names deprecated for one release | 2026-10-25 |
@@ -133,6 +145,8 @@ Last updated 2026-12-03.
 | [DECISION-v1.0.7-TODO-137](#DECISION-v1.0.7-TODO-137) | [v1.0.7-TODO-137](release_v1_0_7.md#todo-137) | (b): negate HurdlePoisson's printed `hurdle:` rows so both hurdle classes print P(Y > 0) as documented | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-133](#DECISION-v1.0.7-TODO-133) | [v1.0.7-TODO-133](release_v1_0_7.md#todo-133) | (a): keep the 1e-300 lower p-value floor in the Combined Evidence Cauchy combination; upper cap stays 1 - 1e-4 | 2026-11-29 |
 | [DECISION-v1.0.7-TODO-102](#DECISION-v1.0.7-TODO-102) | [v1.0.7-TODO-102](release_v1_0_7.md#todo-102) | trials above 5,000 rows subsampled to 2,000; control vs first other arm; percentile bootstrap; explained NAs are nonestimable | 2026-11-26 |
+| [DECISION-v1.0.7-TODO-64](#DECISION-v1.0.7-TODO-64) | [v1.1.0-TODO-303](release_v1_1_0.md#todo-303) | (a): implement real Newcombe (Wilson-score) intervals and keep the class name, in v1.1.0; combination method still open | 2026-12-04 |
+| [DECISION-v1.0.7-TODO-52](#DECISION-v1.0.7-TODO-52) | [v1.0.7-TODO-52](release_v1_0_7.md#todo-52) | (b): drop linearly dependent columns silently, and say so in the docs | 2026-12-04 |
 | [DECISION-v1.0.7-TODO-23](#DECISION-v1.0.7-TODO-23) | [v1.0.7-TODO-23](release_v1_0_7.md#todo-23) | (a): the calibration study gives `InferenceIncidLogBinomial` log-link incidence data (`CAL_DGP_BY_CLASS`, dgp `incidence_log`); no package change | 2026-11-27 |
 | [DECISION-v1.0.7-TODO-23b](#DECISION-v1.0.7-TODO-23b) | [v1.0.7-TODO-23](release_v1_0_7.md#todo-23) | (a): keep the 0.9 probability cap in the log-link data at n = 50 power50 / power80 | 2026-11-28 |
 | [DECISION-v1.0.6-TODO-429](#DECISION-v1.0.6-TODO-429) | [v1.0.7-TODO-179](release_v1_0_7.md#todo-179) | StereotypeLogit asymp_ci / asymp_pval become known failures of the worker-count sweep (reported, not asserted); cause still open | 2026-11-25 |
@@ -147,7 +161,7 @@ Last updated 2026-12-03.
 | [DECISION-v1.0.6-TODO-352](#DECISION-v1.0.6-TODO-352) | [v1.0.6-TODO-220](release_v1_0_6.md#todo-220) | set the version to 1.0.5 (next release to ship) | 2026-11-21 |
 | [DECISION-v1.0.6-TODO-327](#DECISION-v1.0.6-TODO-327) | [v1.0.6-TODO-208](release_v1_0_6.md#todo-208) | Bartlett LR stays model-only; design-conservative variant becomes its own option (v1.0.6-TODO-225) | 2026-11-21 |
 | [DECISION-v1.0.6-TODO-326](#DECISION-v1.0.6-TODO-326) | [v1.0.6-TODO-176](release_v1_0_6.md#todo-176) | DepCens Bayesian bootstrap unsupported (warn, NA) | 2026-11-21 |
-| [DECISION-v1.0.6-TODO-303](#DECISION-v1.0.6-TODO-303) | [v1.0.7-TODO-76](release_v1_0_7.md#todo-76) | (a) allow the plain incidence randomization test at delta = 0 on Factorial / Blocking / iBCRD; nonzero delta refused | 2026-12-03 |
+| [DECISION-v1.0.6-TODO-303](#DECISION-v1.0.6-TODO-303) | [v1.0.7-TODO-76](release_v1_0_7.md#todo-76) | (a) allow the plain incidence randomization test at delta = 0 on every design; nonzero delta refused | 2026-12-03 |
 | [DECISION-v1.0.6-TODO-298](#DECISION-v1.0.6-TODO-298) | [v1.0.6-TODO-185](release_v1_0_6.md#todo-185) | (a) n = NULL takes n from nrow(X_all); a disagreeing n keeps the error; assigning before subjects with n unknown errors | 2026-11-23 |
 | [DECISION-v1.0.6-TODO-294](#DECISION-v1.0.6-TODO-294) | [v1.0.6-TODO-181](release_v1_0_6.md#todo-181) | best-of-k reference draws (realized allocations unchanged) | 2026-11-23 |
 | [DECISION-v1.0.6-TODO-285](#DECISION-v1.0.6-TODO-285) | [v1.0.6-TODO-206](release_v1_0_6.md#todo-206) | 1.2-1.3x is close enough; no further speedups; allowlist row stays until the v1.0.6 release | 2026-11-21 |
@@ -941,6 +955,196 @@ Last updated 2026-12-03.
 
 ## v1.1.0
 
+<a id="DECISION-v1.1.0-TODO-299q"></a>
+### DECISION-v1.1.0-TODO-299q: Jonckheere-Terpstra exact test: give it an exact type so the verbs can reach it, or let it go when the old methods are removed?
+
+- TODO: [v1.1.0-TODO-299](release_v1_1_0.md) (unified procedure API; plan `../new_feature_plans/v1_1_0/unified_procedure_api.md` §4b, §14 Phase 2).
+- Raised 2026-12-04 by Claude (Phase 2 family (d) agent report).
+
+**Context.** `InferenceOrdinalJonckheereTerpstraTest$compute_exact_two_sided_pval_for_treatment_effect()` exists and its C++ already computes exact one-sided `p_lower` / `p_upper`, but the class declares no `exact_test` capability or exact type, so no verb reaches it; under DECISION-v1.1.0-TODO-299b the old method is removed in v1.1.0 and the exact JT test would disappear.
+
+**Options.**
+- (a) Add an exact type `"Jonckheere_Terpstra"` (family (d) schema change; coordinator adds the capability and class-support entry), with one-sided support from the existing C++ tails.
+- (b) Let it go (NEWS lists it as removed).
+
+**Recommendation (Claude, Phase 2 family (d) agent):** (a).
+- **Ruling:** (a), 2026-12-04, owner: "do the recommendations". Add an exact type `"Jonckheere_Terpstra"` for `InferenceOrdinalJonckheereTerpstraTest` (family (d) schema; coordinator adds the `exact_test` capability and class-support entry), with one-sided support from the existing C++ tails `p_lower` / `p_upper`.
+- **Why:** Owner accepted the recommendation ("do the recommendations").
+- **Rejected:** (b) let it go.
+- **Revisit if:** the exact enumeration proves too slow at typical n (then gate it on n like other exact paths).
+
+<a id="DECISION-v1.1.0-TODO-299p"></a>
+### DECISION-v1.1.0-TODO-299p: One-sided Zhang exact test with the Stouffer combination: refuse, allow, or use mid-p z-scores?
+
+- TODO: [v1.1.0-TODO-299](release_v1_1_0.md) (unified procedure API; plan `../new_feature_plans/v1_1_0/unified_procedure_api.md` §4b, §14 Phase 2).
+- Raised 2026-12-04 by Claude (Phase 2 family (d) agent report).
+
+**Context.** One-sided Zhang combines one-sided component p-values. With `combination = "Stouffer"`, a component whose one-sided p-value is 1 gives z = −Inf and pins the combined p-value at 1 (seen on the KK14 fixture). Fisher and min_p combinations have no such degeneracy and are supported one-sided.
+
+**Options.**
+- (a) Refuse one-sided Zhang with Stouffer (`one_sided_not_supported`); currently implemented.
+- (b) Allow it: valid at level alpha, but no power whenever any component's one-sided p-value is 1.
+- (c) Use mid-p z-scores: no degeneracy, but the level is no longer guaranteed.
+
+**Recommendation (Claude, Phase 2 family (d) agent):** (a).
+- **Ruling:** (a), 2026-12-04, owner: "do the recommendations". One-sided Zhang with `combination = "Stouffer"` is refused with `one_sided_not_supported`; Fisher and min_p combinations stay supported one-sided.
+- **Why:** Owner accepted the recommendation ("do the recommendations").
+- **Rejected:** (b) allow it; (c) mid-p z-scores.
+- **Revisit if:** a level-preserving fix for the degenerate component (z = −Inf) is found.
+
+<a id="DECISION-v1.1.0-TODO-299o"></a>
+### DECISION-v1.1.0-TODO-299o: Randomization CI search failure (`ci_search_control$fallback`): spec argument, keep the 1.0.x default only, or default to NA?
+
+- TODO: [v1.1.0-TODO-299](release_v1_1_0.md) (unified procedure API; plan `../new_feature_plans/v1_1_0/unified_procedure_api.md` §4a).
+- Raised 2026-12-04 by Claude (Phase 2 prep agent report).
+
+**Context.** `ci_search_control$fallback` (`"fallback"` / `"na"` / `"error"`) decides what `compute_rand_confidence_interval()` returns when the randomization CI search cannot bracket the interval. `"fallback"` (the 1.0.x default) returns the Wald / asymptotic interval instead, so the result is a different procedure's answer under the randomization label. DECISION-v1.1.0-TODO-299k put the rest of `ci_search_control` into `edi_numerics()`, but its "revisit if" excludes entries that change which procedure runs; this is one, so it was left out and the verbs currently always use `"fallback"`.
+
+**Options.**
+- (a) A spec argument, `edi_randomization(on_search_failure = "fallback" | "na" | "error")`, default `"fallback"` (1.0.x results reproduce). When the fallback fires, the result's `procedure_used()` names the procedure that actually produced it.
+- (b) Keep the 1.0.x behaviour with no argument.
+- (c) As (a) but default `"na"`: a randomization CI is either a randomization CI or NA (behaviour change, NEWS).
+
+**Recommendation (Claude, Phase 2 prep agent):** (a). Not blocking: the randomization family agent wires today's default meanwhile.
+- **Ruling:** (a), 2026-12-04, owner: "do (a) a spec argument edi_randomization(on_search_failure = "fallback" | "na" | "error"), keeping "fallback" as the default and making procedure_used() say a Wald interval was returned". `edi_randomization(on_search_failure = "fallback" | "na" | "error")`, default `"fallback"` (1.0.x results reproduce); when the fallback fires, `procedure_used()` names the Wald / asymptotic procedure that produced the interval. Migration map: `ci_search_control$fallback` → `spec:on_search_failure`.
+- **Why:** Owner chose the recommendation.
+- **Rejected:** (b) keep 1.0.x with no argument; (c) default `"na"`.
+- **Revisit if:** the fallback fires often enough in the calibration study that a randomization-labelled call usually returns a Wald interval (then reconsider default `"na"`).
+
+<a id="DECISION-v1.1.0-TODO-299n"></a>
+### DECISION-v1.1.0-TODO-299n: Snapshot hygiene: flag the `GCompRiskDiff` subsampling-sensitivity case nondeterministic, and open a TODO for `approximate_*` draws depending on fit history?
+
+- TODO: [v1.1.0-TODO-299](release_v1_1_0.md) (unified procedure API; plan `../new_feature_plans/v1_1_0/unified_procedure_api.md` §14 Phase 1).
+- Raised 2026-12-04 by Claude (Phase 1 foundation agent report).
+
+**Context.** Phase 1's gate found that `InferenceIncidGCompRiskDiff$compute_subsampling_sensitivity(B = 49)` does not reproduce its own golden value on a fresh object (`n_finite` 47 vs 46 in the first grid row); Phase 0's 10% rerun missed it. Separately, `approximate_*_distribution` draws on the same object depend on earlier fits (warm starts), by up to 2.9e-2 relative; the verbs work around it by drawing on a `duplicate()`.
+
+**Options.**
+- (a) Mark the case `nondeterministic = TRUE` in the snapshot and open a v1.1.0 TODO for the warm-start dependence of resampling draws (a reproducibility bug: same seed, different draws).
+- (b) Mark the case only; treat the warm-start dependence as acceptable.
+
+**Recommendation (Claude, Phase 1 agent):** (a).
+- **Ruling:** (a) both, 2026-12-04, owner: "v1.1.0-TODO-299n: both". The `InferenceIncidGCompRiskDiff` `compute_subsampling_sensitivity` case (`fc5d5086f5ee0ce8`) is flagged `nondeterministic = TRUE` in `unified_api_golden.rds` and the CSV index (with a note in `meta$nondeterministic_manual`), and v1.1.0-TODO-301 is opened for the warm-start dependence of resampling draws.
+- **Why:** No reason recorded beyond accepting the recommendation.
+- **Rejected:** (b) flag the case only and accept the warm-start dependence.
+- **Revisit if:** the warm-start dependence turns out to be confined to solver-tolerance differences.
+
+<a id="DECISION-v1.1.0-TODO-299m"></a>
+### DECISION-v1.1.0-TODO-299m: Export the result accessors as `spec()` / `draws()` / `statistic()` / `bias()`, or as `edi_spec()` etc.?
+
+- TODO: [v1.1.0-TODO-299](release_v1_1_0.md) (unified procedure API; plan `../new_feature_plans/v1_1_0/unified_procedure_api.md` §14 Phase 1).
+- Raised 2026-12-04 by Claude (Phase 1 foundation agent report).
+
+**Context.** Phase 1 exports four S3 generics for `edi_result`. Short names collide with other packages (`readr::spec` exists; `statistic`/`bias` are common), so whichever package is attached last masks the other.
+
+**Options.**
+- (a) Keep the short names (plan §6 as written). Consequence: masking warnings on attach; users of readr get `spec()` masked.
+- (b) Rename to `edi_spec()`, `edi_draws()`, `edi_statistic()`, `edi_bias()`, matching the `edi_*` spec constructors. Consequence: longer, but no masking; plan §6 and the migration map change wording only.
+
+**Recommendation (Claude):** (b), for consistency with the `edi_*` constructors and no masking.
+- **Ruling:** (c), a new option, 2026-12-04, owner: "I don't like edi_spec. Think of a new verb that does not conflict." then "Go with option A". The accessors are `procedure_used()` (the resolved spec), `resampled_draws()`, `test_statistic()` and `estimated_bias()`. None is exported by any of the 798 packages installed on the owner's machine (checked 2026-12-04; `spec` clashes with readr / vroom, `statistic` with coin, `bias` with mlr3measures). CRAN-wide clashes are left to the Phase 4 release checks.
+- **Why:** Owner disliked `edi_spec()`; option A names say what is returned and avoid the `get_*` prefix, which in EDI means an R6 method on the inference object.
+- **Rejected:** (a) the short names `spec()` / `draws()` / `statistic()` / `bias()` (masking); (b) `edi_spec()` etc. (owner disliked); option B `get_procedure()` / `get_draws()` / `get_statistic()` / `get_bias()` (confusable with R6 getters).
+- **Revisit if:** a CRAN package exporting one of these names turns up in the Phase 4 checks.
+
+<a id="DECISION-v1.1.0-TODO-299l"></a>
+### DECISION-v1.1.0-TODO-299l: What does the verb-level `delta` mean on ratio estimands, where 0 is not the null?
+
+- TODO: [v1.1.0-TODO-299](release_v1_1_0.md) (unified procedure API; plan `../new_feature_plans/v1_1_0/unified_procedure_api.md` §14 Phase 1).
+- Raised 2026-12-04 by Claude (Phase 1 foundation agent report).
+
+**Context.** The verbs default `delta = 0`, but the GComp risk-ratio (and other ratio-scale) classes today default `delta = NULL` to their own null value (1, or 0 on the log scale). A verb default of 0 on a ratio scale would test an impossible null.
+
+**Options.**
+- (a) `delta = "auto"` on `compute_pval`, resolved from the class's estimand scale (0 for differences and log-ratios, 1 for ratios reported on the natural scale); recorded on the result like any other auto. Consequence: signature in plan §3 changes from `delta = 0` to `delta = "auto"`.
+- (b) Define `delta` always on the scale of `compute_estimate()` with null 0, i.e. ratios tested on the log scale. Consequence: a user giving `delta = 1.2` for a risk ratio must pass `log(1.2)`.
+
+**Recommendation (Claude):** (a).
+- **Ruling:** (c), a new option, 2026-12-04, owner: "I think we should disallow in the registry. delta is the shift in the sharp null. It only works on the real number line which is why we use the transformations."
+  - `delta` is always an additive shift on the real line, with null 0: a difference, or the transformed scale chosen by `shift` (log ratio, log odds) per DECISION-v1.1.0-TODO-299k. The verb default stays `delta = 0` (plan §3 unchanged).
+  - A ratio-scale null (`delta` given on the natural ratio scale, null 1) is not a shift and is not offered: the registry declares, per class and estimand, whether a nonzero `delta` is supported, and the validator refuses one where it is not (`edi_unsupported_procedure`, reason `delta_not_a_real_line_shift`).
+  - Affected in 1.0.x: the G-computation incidence classes with `estimand_type = "RR"` (`helper_gcomp.R` `default_null_value()` returns 1; the `delta = NULL` defaults in `inference_incidence_gcomp.R`, `inference_incidence_gcomp_abstract.R`, `inference_incidence_KK_gcomp_abstract.R`). Under the verbs, `delta = 0` means no effect (RR = 1); a nonzero `delta` is refused for the RR estimand. The migration map sends an old `delta = NULL` / `delta = 1` on these classes to `delta = 0`, and any other old ratio-scale `delta` has no replacement (listed in NEWS as a removed capability).
+- **Why:** Owner: "delta is the shift in the sharp null. It only works on the real number line which is why we use the transformations."
+- **Rejected:** (a) `delta = "auto"` resolved from the estimand scale (would keep ratio-scale nulls); (b) as worded, `delta` silently reinterpreted on the log scale for ratio classes (the ruling refuses instead of reinterpreting).
+- **Revisit if:** users need a non-unit ratio null on the RR classes; the route then is a log-scale estimand with `shift = "multiplicative"`, not a ratio-scale `delta`.
+
+<a id="DECISION-v1.1.0-TODO-299k"></a>
+### DECISION-v1.1.0-TODO-299k: Old arguments with no spec argument yet: add each to a spec / `edi_control()`, or drop it?
+
+- TODO: [v1.1.0-TODO-299](release_v1_1_0.md) (unified procedure API; plan `../new_feature_plans/v1_1_0/unified_procedure_api.md` §14 Phase 1).
+- Raised 2026-12-04 by Claude (Phase 1 foundation agent report).
+
+**Context.** The Phase 1 migration map marks these old-method arguments `unmapped`: `transform_responses`, `args_for_type`, `zero_one_logit_clamp`, `weighting_unit_type`, `subsampling_type`, `root_tolerance` / `max_root_iterations`, `max_expansions`, `rand_bootstrap_draws`; and the setter `set_likelihood_test_variance()` (v1.1.0-TODO-174), currently only part of the memo key. The old methods are removed in v1.1.0 (DECISION-v1.1.0-TODO-299b), so an argument with no new home disappears.
+
+**Options.**
+- (a) Give every one a home: procedure-defining ones as spec arguments (`transform_responses`, `args_for_type`, `weighting_unit_type`, `subsampling_type`, `rand_bootstrap_draws`, the likelihood-test variance as `edi_asymp(variance = )`); numerical tuning (`root_tolerance`, `max_root_iterations`, `max_expansions`, `zero_one_logit_clamp`) in `edi_control()`.
+- (b) As (a), but drop the numerical-tuning ones (internal constants only).
+- (c) Decide per argument.
+
+**Recommendation (Claude):** (a); it keeps every 1.0.x result reachable, which the golden gate relies on.
+- **Ruling:** (a) as revised, 2026-12-04, owner: "v1.1.0-TODO-299k: rule as recommended with edi_numerics". Per argument (investigated 2026-12-04 in the coordinator session):
+  - **Dropped:** `rand_bootstrap_draws` (internal common-random-numbers plumbing for the CI search; the verbs' memo shares draws keyed on spec and seed).
+  - **Become `resample`:** `subsampling_type` → `edi_subsampling(resample = )` (new schema argument) and `weighting_unit_type` → `edi_bootstrap(weights = "bayesian", resample = )`. Both are `bootstrap_type` under another name: same validator `assert_valid_bootstrap_type()`, same values (`within_blocks` / `resample_blocks`), same 4 blocking designs; `resample = "design_default"` reproduces today's `NULL`.
+  - **Spec arguments:** `args_for_type` → `edi_exact(combination = "Fisher" | "Stouffer" | "min_p")` (Zhang only); `set_likelihood_test_variance()` → `edi_asymp(variance = "model" | "robust")`; `transform_responses` → `edi_randomization(shift = "auto" | "additive" | "multiplicative" | "logit")` and the same on `edi_rand_bootstrap()`. `shift = "auto"` resolves by response type (today's p-value behaviour); the migration map sends an old `"none"` to `"additive"` on `approximate_randomization_distribution_*` and to `"auto"` on `compute_rand_two_sided_pval`, removing today's two meanings of `"none"`; the domain checks (log needs positive, logit needs [0, 1], Zhang incidence needs additive) become registry predicates. `shift` and the verb `delta` scale must resolve consistently (DECISION-v1.1.0-TODO-299l).
+  - **`edi_numerics()`**, passed as `edi_control(numerics = edi_numerics(...))`: `zero_one_logit_clamp`, `root_tolerance`, `max_root_iterations`, `max_expansions` (today duplicated as a top-level argument and a `ci_search_control` entry) and every `ci_search_control` entry (`fallback` and `seed` to be checked for being procedure choices first). Defaults unchanged (1.0.x reproducible under D2), ranges from the schema, entries that change a result in the memo key.
+- **Why:** Owner: "rule as recommended with edi_numerics" (asked for a numerical options list for the tuning arguments).
+- **Rejected:** (b) drop the numerical-tuning arguments; (c) decide per argument without a common home.
+- **Revisit if:** a `ci_search_control` entry turns out to change which procedure runs rather than how it converges (move it to a spec argument).
+
+<a id="DECISION-v1.1.0-TODO-299j"></a>
+### DECISION-v1.1.0-TODO-299j: Adopt the spec vocabulary Phase 1 had to add beyond the plan, or rename before Phase 2?
+
+- TODO: [v1.1.0-TODO-299](release_v1_1_0.md) (unified procedure API; plan `../new_feature_plans/v1_1_0/unified_procedure_api.md` §14 Phase 1).
+- Raised 2026-12-04 by Claude (Phase 1 foundation agent report).
+
+**Context.** To express every old method, Phase 1 added values the plan does not name:
+- `edi_wald(se = "class_default", df = "class_default")`; the v1.1.0-TODO-294 HC names are legal in the schema but no class supports them yet.
+- `information = "adaptive"` (today's `"auto"` information preference).
+- `edi_asymp(test = "native" / "log_rank" / "lik_ratio_bartlett")`, plus `B` / `seed` on `edi_asymp` for the approximate Bartlett; `test = "auto"` falls back to `"native"`, then `"log_rank"`, when neither LR nor score exists (extends DECISION-v1.1.0-TODO-299d).
+- `edi_randomization(type = "standard", statistic = "class_statistic")` (the KK Wilcoxon statistic).
+- `resample = "design_default"`.
+- `centered` / `basic` types on the m-out-of-n bootstrap and subsampling.
+- `pval_epsilon = "auto"` instead of the plan's constant 0.005, because Zhang exact uses 1e-6.
+- The plan names both `na_policy` (spec) and `na.rm` (control); Phase 1 accepts only `na_policy = "auto"`.
+
+Renaming after Phase 2 means touching every family's registry fragment and the migration map again.
+
+**Options.**
+- (a) Adopt as named; update plan §4/§5 to list them.
+- (b) Rename some before Phase 2 (owner to give names).
+
+**Recommendation (Claude, Phase 1 agent):** (a); and settle `na_policy` vs `na.rm` as one argument in `edi_control()`.
+- **Ruling:** (a), 2026-12-04, owner: "v1.1.0-TODO-299j: Keep the extra spec values Phase 1 had to add beyond the plan". The values listed above are adopted as named; plan §4 lists them.
+- **Why:** No reason recorded beyond the ruling.
+- **Rejected:** (b) rename some before Phase 2.
+- **Revisit if:** a name proves confusing in the Phase 2 family work or the Rd. Follow-up ruled 2026-12-04 (owner, "merge into one"): `na_policy` (spec) and `na.rm` (control) become one argument in `edi_control()`, keeping the 1.0.x name `na.rm`; the spec-level `na_policy` is removed from `edi_bootstrap()` and the schema.
+
+<a id="DECISION-v1.1.0-TODO-299i"></a>
+### DECISION-v1.1.0-TODO-299i: Old-method behaviour the Phase 1 golden gate exposed: accept the verbs' (correct) behaviour, or fix the old methods first?
+
+- TODO: [v1.1.0-TODO-299](release_v1_1_0.md) (unified procedure API; plan `../new_feature_plans/v1_1_0/unified_procedure_api.md` §14 Phase 1).
+- Raised 2026-12-04 by Claude (Phase 1 foundation agent report).
+
+**Context.** The Phase 1 gate ran 5,667 golden cases (every class × method); 15 still differ, none from the new dispatch:
+1. **`set_testing_type()` is silently ignored (8 cases).** On `InferenceContinOLS`, `InferenceOrdinalKKGLMM`, `InferenceSurvivalDepCensTransformRegr` and `InferenceSurvivalWeibullRegr`, `compute_asymp_*()` under testing type score / gradient / LR / Bartlett returns the Wald value; the named `compute_score_*()` etc. differ. The verb returns the real test. A silent wrong answer in 1.0.x.
+2. **`bootstrap_type` ignored on a non-blocking design (2).** `InferenceIncidGCompRiskRatio` m-out-of-n with `"within_blocks"` / `"resample_blocks"` on iBCRD returns a value where other classes refuse (182 refusals in the snapshot); the verb refuses.
+3. **Two old methods disagree (1).** `InferenceOrdinalPairedSignTest`: `compute_asymp_two_sided_pval(delta = 0.25)` refuses, `compute_wald_two_sided_pval(delta = 0.25)` returns a value; the verb returns the value.
+4. **Class wrapper vs generic (1).** `InferenceSurvivalDepCensTransformRegr$compute_bootstrap_confidence_interval_studentized()` differs from the generic `type = "studentized"`; the verb matches the generic.
+5. **Golden not reproducible (1).** See DECISION-v1.1.0-TODO-299n.
+6. **Solver tolerance (2).** `InferenceOrdinalStereotypeLogitRegr` asymptotic CI differs 2.7e-6 relative (above `tol_solver` 1e-6, within 10x).
+
+The old methods are removed in v1.1.0 anyway (DECISION-v1.1.0-TODO-299b).
+
+**Options.**
+- (a) Accept the verbs' behaviour, list items 1–4 in NEWS as behaviour changes, record them as accepted golden exceptions, and open a v1.0.7 TODO to fix item 1 in the 1.0.x line (silent wrong answer).
+- (b) Fix the old methods first, recapture those cases, then proceed.
+
+**Recommendation (Claude, Phase 1 agent):** (a); item 6 accepted as solver tolerance.
+- **Ruling:** (a) in part, 2026-12-04, owner: "keep the verbs' correct behavior according to our new plan". The verbs keep their behaviour for items 1–4; those cases are recorded as accepted golden exceptions and listed in NEWS as behaviour changes; item 6 is accepted as solver tolerance; item 5 is handled by DECISION-v1.1.0-TODO-299n.
+- **Why:** Owner: "keep the verbs' correct behavior according to our new plan".
+- **Rejected:** (b) fix the old methods first and recapture.
+- **Revisit if:** No 1.0.x action for the silent `set_testing_type()` wrong answer (item 1): owner 2026-12-04, "skip" (no v1.0.7 fix and no 1.0.x NEWS note; the setter is removed in v1.1.0 per DECISION-v1.1.0-TODO-299b). Revisit if a 1.0.x release after v1.0.7 is planned or a user reports it.
+
 <a id="DECISION-v1.1.0-TODO-299h"></a>
 ### DECISION-v1.1.0-TODO-299h: `edi_result`: a classed numeric with attributes, or a list with `$value`?
 
@@ -1095,6 +1299,86 @@ Last updated 2026-12-03.
 - **Rejected:** (b) randomization only.
 - **Revisit if:** r* (modified signed root, v2.0.0-TODO-11) is implemented, which would give the likelihood family a corrected
   one-sided test; or one-sided confidence bounds are requested (not decided here).
+
+<a id="DECISION-v1.1.0-TODO-295"></a>
+### DECISION-v1.1.0-TODO-295: `InferenceAllSimpleMeanDiffPooledVar` undercoverage now documented as inherent: keep the 2 accepted rows (reworded to cite the documentation) and close the TODO?
+
+- **TODO:** [v1.1.0-TODO-295](release_v1_1_0.md#todo-295): **`InferenceAllSimpleMeanDiffPooledVar` on counts at prob_T
+  0.2: the pooled-variance Wald CI undercovers at power80.**
+- **Context:** the pooled (equal-variance) SE is the class's definition. At prob_T 0.2 under power80 the small treated
+  arm has the larger count variance, so the pooled SE is too small: coverage 0.925 on 5,000 confirmation replicates
+  (Fixed:Bernoulli@0.2, n = 200, `~.` and `~1`, which are one cell because the class ignores covariates) against 0.95.
+  Two accepted rows (`R/package_tests/calibration/calibration_study_accepted.csv`, level 0.865) cite this TODO with the
+  Behrens-Fisher explanation. The TODO's Done-when asks for documentation (or an HC option) and for the rows to be
+  pruned or kept citing the documentation. The rule that every accepted row cites an open TODO conflicts with closing
+  a TODO whose cells stay failing by design; DECISION-v1.1.0-TODO-216 / -217 (2026-11-19) closed such TODOs as
+  "inherent, documented" with their rows kept.
+- **Evidence (2026-12-02, agent):** roxygen + Rd now state the direction of the error, that it persists at any n, the
+  measured example, and that `InferenceAllSimpleAverageDiff` is the robust counterpart. Checked numerically: the Welch SE
+  of `InferenceAllSimpleAverageDiff` equals the HC2 sandwich SE of the OLS of y on (1, w) (0.7899917 both, n = 60
+  count data at prob_T 0.2), and this class's SE equals that regression's classical SE (0.5734757). So an HC option
+  here (v1.1.0-TODO-294 lists the class in tier 1) only reproduces another class, and does not move the default.
+- **Options:**
+  - (a) Inherent, documented: keep both rows, reword their reason to cite the documentation (e.g. "v1.1.0-TODO-295
+    (inherent, documented in the class roxygen 2026-12-02): pooled SE with unequal arms and arm-dependent variance"),
+    and tick v1.1.0-TODO-295, as in DECISION-v1.1.0-TODO-216 / -217. The cell keeps passing the gate at 0.865.
+  - (b) Keep the rows as they are and v1.1.0-TODO-295 open as their standing citation (no reword). Nothing changes,
+    but an open TODO with no remaining work stays in the release file.
+  - (c) Prune the rows: the cell then fails every campaign (coverage 0.925, below its gate level), which reports a
+    documented property of the class as a failure.
+  - (d) Change the class's default SE to the HC2 / Welch one: it would then be `InferenceAllSimpleAverageDiff` under
+    another name (the class exists to offer the pooled t-test), and a default change under the release rule.
+- **Recommendation (agent):** (a), matching the precedent of DECISION-v1.1.0-TODO-216 / -217.
+- **Raised:** 2026-12-02, by the agent working v1.1.0-TODO-295.
+- **Ruling:** (a), 2026-12-04, owner: "do (a), keeping the pooled SE. That's the name of the class! If
+  someone uses it without the assumptions being met, it's rtheir fault". Inherent, documented: both accepted rows kept,
+  reworded to cite the class documentation; v1.1.0-TODO-295 ticked.
+- **Why:** the pooled (equal-variance) SE is what the class is; using it when its assumptions fail is the user's
+  choice, and `InferenceAllSimpleAverageDiff` is the documented robust counterpart.
+- **Consequence for v1.1.0-TODO-294:** `InferenceAllSimpleMeanDiffPooledVar` is an explicit exception to the tier-1
+  default (HC2 + Bell–McCaffrey df) of DECISION-v1.1.0-TODO-294: its registry `se_type_default` stays `"classical"`
+  (the pooled SE) with `df_type_default` `"residual"`. The HC / CR values stay available per call
+  (`edi_wald(se = "HC2")`), and the docs point to `InferenceAllSimpleAverageDiff` for the Welch / Neyman SE.
+- **Rejected:** (b) keep the rows unchanged with the TODO open; (c) prune the rows (the cell would fail every campaign
+  for a documented property); (d) switch the default SE to HC2 / Welch (the class would become
+  `InferenceAllSimpleAverageDiff` under another name).
+- **Revisit if:** the class's purpose changes (e.g. it is merged with `InferenceAllSimpleAverageDiff`).
+
+<a id="DECISION-v1.1.0-TODO-294d"></a>
+### DECISION-v1.1.0-TODO-294d: Robust variance by default everywhere a class can compute it, including the likelihood tests?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md) (HC / CR sandwich SEs; plan `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md`).
+- **Raised and ruled:** 2026-12-04. Raised by the owner while reviewing DECISION-v1.0.7-TODO-159 ("there's always
+  covariates (observed or unobserved) for ~1 in general across all inference classes in the package, shouldn't the
+  default then be robust se?"); the rule below was Claude's recommendation in reply.
+- **Context:** every fitted model omits something, so the model-based variance is almost never exactly right; a
+  sandwich variance stays valid for the coefficient's limit whether or not the model is right (Huber–White;
+  Freedman 2006). DECISION-v1.1.0-TODO-294 already made a robust SE the default Wald SE wherever a class has a
+  sandwich, and DECISION-v1.1.0-TODO-299f made that Wald the default procedure of likelihood classes. The likelihood
+  tests (LR / score / gradient) stayed model-based by default, with robust variants decided class by class:
+  HurdlePoisson robust by default (DECISION-v1.1.0-TODO-174), ZIP pending (DECISION-v1.1.0-TODO-174b), Weibull
+  pending (DECISION-v1.0.7-TODO-159), ZIP `~1` ruled inherent (DECISION-v1.1.0-TODO-216).
+- **Ruling:** 2026-12-04, owner: "do the recommendation": one package-wide rule, robust by default wherever the class
+  can compute it:
+  - `edi_wald(se = "auto")` resolves to the robust tier default (already DECISION-v1.1.0-TODO-294; exception
+    `InferenceAllSimpleMeanDiffPooledVar`, DECISION-v1.1.0-TODO-295);
+  - `edi_asymp(variance = "auto")` resolves to `"robust"` on every class that supports robust likelihood tests and
+    passes a small-n calibration check, else `"model"`;
+  - every result records which variance it used (`procedure_used()`);
+  - opting out stays possible per call: `edi_wald(se = "classical")`, `edi_asymp(variance = "model")`.
+- **Why:** omitted covariates, observed or not, are the normal case, so model-based variance should be a deliberate
+  choice, not the default.
+- **How it is applied:** per class, as robust likelihood tests become available (they need per-unit scores: today
+  HurdlePoisson and ZIP; the HC plan's tier-3 C++ score TODOs supply most others) and pass the calibration check at
+  n = 50 (size of the robust score / LR / gradient, each statistic separately; one that fails stays `"model"` for that
+  class, recorded in the registry). Plan TODO-25 of the HC plan carries the rollout.
+- **Settles:** DECISION-v1.1.0-TODO-174b (ZIP: robust default, after its n = 50 check) and the default question of
+  DECISION-v1.0.7-TODO-159 (Weibull family: robust default once its scores exist). Revisits
+  DECISION-v1.1.0-TODO-216 (ZIP `~1` inherent): its accepted rows are pruned once ZIP's robust default passes.
+- **Rejected:** keeping model-based likelihood tests as the default and deciding robust variants class by class.
+- **Revisit if:** the small-n calibration shows robust likelihood tests oversized in a family; that family stays on
+  `"model"` with a documented reason.
+
 
 <a id="DECISION-v1.1.0-TODO-294c"></a>
 ### DECISION-v1.1.0-TODO-294c: CR2 / CR3 when a cluster's whole I − H_gg block is zero: NA for the whole SE, or a zero contribution from that cluster?
@@ -2106,6 +2390,9 @@ Last updated 2026-12-03.
 - **Ruling:** (b) inherent (model misspecification), done; the accepted rows (reason starting `v1.1.0-TODO-216`) stay; documented in the class roxygen and Rd ("Omitted covariates": prefer the sandwich Wald, adjust for covariates, or use ZeroInflatedNegBin), mirroring HurdlePoisson, 2026-11-19, owner
 - **Why:** Model misspecification (omitted covariates), not a code bug.
 - **Rejected:** (a) as a requirement here: the robust variants are optional and go with v1.1.0-TODO-174, which has the same cause.
+- **Revisited 2026-12-04 (owner):** [DECISION-v1.1.0-TODO-294d](#DECISION-v1.1.0-TODO-294d) and
+  [DECISION-v1.1.0-TODO-174b](#DECISION-v1.1.0-TODO-174b) make ZIP's likelihood tests robust by default; this ruling's
+  accepted rows are pruned once that default passes its n = 50 check and the next campaign confirms the `~1` cells.
 
 <a id="DECISION-v1.1.0-TODO-215"></a>
 ### DECISION-v1.1.0-TODO-215: ExtendedRobins matched-design anti-conservatism: keep the accepted calibration rows (citing this TODO) for now?
@@ -2146,6 +2433,44 @@ Last updated 2026-12-03.
 - **Why:** No reason recorded beyond the investigation (BinaryMatch pairs on covariates that `~1` omits).
 - **Rejected:** (b) treating them as a defect.
 
+<a id="DECISION-v1.1.0-TODO-174b"></a>
+### DECISION-v1.1.0-TODO-174b: `InferenceCountZeroInflatedPoisson` `~1`: make the robust score / LR / gradient its default too?
+
+- **TODO:** [v1.1.0-TODO-174](release_v1_1_0.md) (the robust tests), reopening
+  [DECISION-v1.1.0-TODO-216](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-216) (ZIP `~1` ruled inherent, documented).
+- **Context:** split off on 2026-11-26 when the owner made robust HurdlePoisson's default
+  ([DECISION-v1.1.0-TODO-174](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-174)) and asked to decide ZIP separately.
+  ZIP has the same cause (omitted covariates overdisperse the count part) and the same opt-in
+  (`set_likelihood_test_variance("robust")`); its default is still `"model"`. 434 confirmed failing campaign tests
+  (score / LR / gradient, `~1`, all n) carry accepted rows citing v1.1.0-TODO-216.
+  On 2026-12-01 the triage of the finished campaign added 465 more rows citing v1.1.0-TODO-216 for the same `~1`
+  tests at the power effects (coverage of the true estimand 0.75-0.85, n = 50 and 200); option (a) prunes them too.
+- **Evidence (2026-11-25, v1.1.0-TODO-174 agent):** ZIP on its own DGP, `~1`: model 0.150-0.168, robust 0.042-0.048
+  (n = 200, 1000); `~.` n >= 200: robust 0.038-0.050; robust CI coverage 0.95-0.98. Caveat: ZIP at n = 50 `~.` gives
+  NA robust p-values in about 40% of reps (the known degenerate small-sample cell, model size 0.13 there).
+- **Options:**
+  - (a) Make `"robust"` ZIP's default (override the private field in `inference_count_zero_inflated.R`, NEWS
+    entry). Every ZIP score / LR / gradient result changes; DECISION-v1.1.0-TODO-216's rows are pruned after the next
+    campaign; the n = 50 `~.` NA share needs a look first (fall back to model-based, or warn).
+  - (b) Keep `"model"` the default with the documented opt-in; DECISION-v1.1.0-TODO-216 stands.
+- **Recommendation (agent, 2026-11-25):** (a), for consistency with HurdlePoisson, after checking the n = 50 `~.` NAs.
+- **Update 2026-12-04 (Claude, unified API):** `set_likelihood_test_variance()` is removed in v1.1.0; the opt-in is
+  now per call, `edi_asymp(variance = "model" | "robust")` (DECISION-v1.1.0-TODO-299k). The question becomes what
+  `edi_asymp(variance = "auto")` resolves to on ZIP: (a) `"robust"` (as on HurdlePoisson), recorded in the class's
+  registry `"auto"` rule; (b) `"model"`. The options, evidence and recommendation above are otherwise unchanged; under
+  (a) a user still gets the old numbers with `edi_asymp(variance = "model")`.
+- **Raised:** 2026-11-26, split from DECISION-v1.1.0-TODO-174 at the owner's request.
+- **Ruling:** (a), 2026-12-04, owner, through the package-wide rule of
+  [DECISION-v1.1.0-TODO-294d](#DECISION-v1.1.0-TODO-294d) ("do the recommendation": robust by default wherever the
+  class can compute it). ZIP's `edi_asymp(variance = "auto")` resolves to `"robust"` once its n = 50 check passes
+  (the `~.` NA share: fall back to model-based with a recorded reason, or warn); `edi_asymp(variance = "model")` gives
+  the old numbers.
+- **Why:** omitted covariates, observed or not, are the normal case; consistent with HurdlePoisson
+  (DECISION-v1.1.0-TODO-174).
+- **Rejected:** (b) keep `"model"` the default.
+- **Revisit if:** the n = 50 check shows the robust tests oversized or mostly NA on ZIP.
+
+
 <a id="DECISION-v1.1.0-TODO-174"></a>
 ### DECISION-v1.1.0-TODO-174: HurdlePoisson `~1`: make the robust score / LR / gradient the default, keep them opt-in, or rule it inherent?
 
@@ -2169,7 +2494,7 @@ Last updated 2026-12-03.
   ZINB (no score-contribution formula; they model the overdispersion anyway).
 - **Ruling:** (a) for HurdlePoisson: `"robust"` is its default (private field `likelihood_test_variance =
   "robust"` in `inference_count_hurdle.R`, NEWS "Changes that alter results"), 2026-11-26, owner. ZIP is decided
-  separately: [DECISION-v1.1.0-TODO-174b](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-174b). The 500 accepted
+  separately: [DECISION-v1.1.0-TODO-174b](#DECISION-v1.1.0-TODO-174b). The 500 accepted
   campaign rows (reason `v1.1 TODO-174`) are pruned after the next campaign shows the `~1` cells pass.
 - **Why:** No reason recorded beyond the agent's recommendation the owner accepted: the model-based tests are wrong
   whenever a prognostic covariate is omitted, the robust ones cost almost nothing when the model is right, and the
@@ -3079,6 +3404,70 @@ Last updated 2026-12-03.
 - **Evidence at the time:** first full run 2026-11-26: 161 trials, 2,371 cases; 450 explained NAs, 299 silent NAs, 107
   timed-out cases, 0 errors.
 
+<a id="DECISION-v1.0.7-TODO-64"></a>
+### DECISION-v1.0.7-TODO-64: KK "Newcombe" risk difference uses Wald variances: implement the Newcombe (Wilson-score) intervals, or rename the class?
+
+- **TODO:** [v1.1.0-TODO-303](release_v1_1_0.md#todo-303): **The KK "Newcombe" risk-difference class uses Wald variances.**
+- **Context:** `InferenceIncidKKNewcombeRiskDiff` (exported; component `KKNewcombeRiskDiffIVWC`,
+  `R/EDI/R/inference_incidence_KK_newcombe_ivwc_univ.R`) combines a matched-pair risk difference and a reservoir
+  risk difference by inverse-variance weighting. Both component variances are Wald (large-sample) variances:
+  var_m = (p10 + p01 - (p10 - p01)^2) / n, and var_r = pRT(1 - pRT)/nRT + pRC(1 - pRC)/nRC. The roxygen (since
+  21e0679a) says so. The class name promises Newcombe's Wilson-score intervals (paired Method 10 and
+  independent Method 10 of Newcombe 1998). The non-KK sibling `InferenceIncidNewcombeRiskDiff` appears in the
+  calibration truths; check whether it has the same naming issue before ruling.
+- **Options:**
+  (a) Implement Newcombe: Wilson-score hybrid intervals for each component (paired Method 10 for the pairs,
+  independent Method 10 for the reservoir), then combine. It is not obvious how two Wilson-score intervals should be
+  combined by IVW (e.g. back out a variance from each interval's half-width, or combine on a transformed scale).
+  That is a methods question and probably a v1.1.0 feature by the entry rule. It changes results, and calibration
+  coverage must be rechecked (NEWS).
+  (b) Rename to a name that describes the method (e.g. `InferenceIncidKKWaldRiskDiff` /
+  `...KKRiskDiffIVWCWald`), keeping `InferenceIncidKKNewcombeRiskDiff` as a deprecated alias for one release. No
+  result change. It is a user-facing API change, so by the entry rule it would also have to wait for v1.1.0
+  unless the owner makes an exception.
+  (c) Keep the name; the docs already state the variances are Wald. Close the TODO as documented.
+- **Evidence:** 2026-12-03, agent. Code read only; nothing run.
+- **Recommendation (agent):** (c) for v1.0.7, since (a) and (b) both exceed the fixes-only rule, with a v1.1.0 TODO
+  for (a) if Newcombe intervals are wanted.
+- **Raised:** 2026-12-03, by the agent working v1.0.7-TODO-64.
+- **Ruling:** 2026-12-04, owner: (a), implement real Newcombe intervals (Wilson-score hybrid: paired Method 10 for the matched pairs, independent Method 10 for the reservoir) and keep the name `InferenceIncidKKNewcombeRiskDiff`, which then describes the method, as the non-KK `InferenceIncidNewcombeRiskDiff` already does. Not ruled: how the two component intervals are combined (the class combines by inverse-variance weighting; one candidate is a variance backed out of each interval's half-width), to be settled in a short plan before code; and the release. Release ruled later the same day (owner, 2026-12-04): v1.1.0; the TODO moved from v1.0.7-TODO-64 to v1.1.0-TODO-303 and the plan to `new_feature_plans/v1_1_0/`. Until it ships, the docs keep saying the variances are Wald.
+- **Why:** no reason recorded. (Claude's note when asked for a new name: with real Newcombe intervals the current name is accurate, so a rename would only break user code.)
+- **Rejected:** (b) rename the class (e.g. `InferenceIncidKKWaldRiskDiff`) with a deprecated alias; (c) keep the Wald variances under the Newcombe name.
+- **Consequences:** results change; NEWS entry and a calibration coverage recheck when it lands.
+
+<a id="DECISION-v1.0.7-TODO-52"></a>
+### DECISION-v1.0.7-TODO-52: Warn whenever the shared design-matrix rank check drops a column, or stay silent as today?
+
+- **TODO:** [v1.0.7-TODO-52](release_v1_0_7.md#todo-52): **The shared design-matrix rank check silently drops an
+  innocent column at large covariate offsets.**
+- **Context:** the wrong-output half is fixed. `drop_linearly_dependent_cols()` now runs its rank test on a centred,
+  unit-norm copy (`edi_rank_test_scaled_copy()`, `R/EDI/R/helper_model_matrix.R`), so the colon repro keeps all 11
+  columns at every offset and `InferenceContinOLS` matches `lm` (163.7719). The TODO also asks to "warn whenever a
+  column is dropped". `drop_linearly_dependent_cols()` sits under `create_design_matrix()` for every
+  regression-type class, and genuinely collinear columns are routine there (factor dummies that alias, a covariate
+  duplicated in the formula, a design-formula strata column). Today those drops are silent, except the
+  treatment-not-identified case, which already warns (`edi_warn_treatment_not_identified_once()`).
+- **Options:**
+  (a) Warn once per object with a classed warning (e.g. `edi_design_matrix_column_dropped`, naming the columns)
+  whenever any column is dropped. This is the most transparent, but it adds a new warning to many existing fits, and
+  tests and user code that expect silence would see it.
+  (b) Stay silent for exactly collinear drops, now that the test is scale-invariant (the case that motivated the
+  TODO can no longer happen silently, since it no longer happens). Keep only the existing
+  treatment-not-identified warning.
+  (c) Record the dropped columns on the object (e.g. in `cached_values` / a `dropped_covariates` field shown by
+  `summary()`), with no warning.
+- **Evidence:** 2026-12-03, agent. With the scale-invariant test, raw / scaled / age x 1000 / age + 3e4 / age + 1e5
+  all keep 11/11 columns. Exactly collinear columns (`2 * age + 3`, also with age + 1e5) are still dropped. The
+  existing rank-cleanup reference test passes (122) after one assertion changed: an independent 1e-9-magnitude
+  column is now kept, as `lm()` keeps it.
+- **Recommendation (agent):** (c), or (b) if (c) is out of scope for v1.0.7. A warning on every routine aliasing
+  drop is noise, and the dangerous drop (an innocent column lost to scale) is what the fix removed.
+- **Raised:** 2026-12-03, by the agent working v1.0.7-TODO-52.
+- **Ruling:** 2026-12-04, owner: (b), stay silent: no warning when the rank check drops a linearly dependent column. Added by the owner: the documentation must say that such columns are dropped without warning. Done the same day: a section "Linearly dependent covariate columns are dropped without warning" in the `Inference` base-class help (`inference_all_abstract.R`), a short section in the package help `?EDI` (`EDI.R`), and the internal `create_model_matrix_from_features` doc updated for the scaled rank test. The existing `edi_treatment_not_identified_warning` (treatment in the span of the covariates, DECISION-v1.0.7-TODO-203) is not a column-drop warning and stays.
+- **Why:** owner's words: "do not throw a warning for dropping a column" and "it should be indicated in the docs that columns are dropped without warning".
+- **Rejected:** (a) a classed warning on every drop; (c) recording the dropped columns on the object (not asked for; could be revisited separately).
+- **Applies also to:** the direct callers of `edi_reduce_preserve_cols()` / `qr_reduce_preserve_cols_cpp()` listed under v1.0.7-TODO-202.
+
 <a id="DECISION-v1.0.7-TODO-23"></a>
 ### DECISION-v1.0.7-TODO-23: Log-binomial `~.` likelihood tests oversized because the study feeds it logistic data: give it log-link data, or accept the rows?
 
@@ -3351,10 +3740,11 @@ Last updated 2026-12-03.
 - **Context:** the two branches touch the same lines, so doing either before the ruling would be wasted work. The
   docs-scenario audit later added `DesignFixediBCRD` to the scope.
 - **Raised:** 2026-11-20, docs-scenario audit (ds-factorial-44358267779-f1, -f2); investigated 2026-11-21 (agent).
-- **Ruling:** (a), 2026-12-03, owner: "do (a) so we now can ungate more incidence randomization tests". The plain
-  randomization test runs for incidence at delta = 0 on `DesignFixedFactorial`, `DesignFixedBlocking` and
-  `DesignFixediBCRD` (as v1.0.6-TODO-64 did for custom statistics); nonzero delta stays refused (no sharp null for
-  a binary outcome shift). `supports_rand_pval_for_incidence()` lifts its refusal for delta = 0, so
+- **Ruling:** (a), 2026-12-03, owner: "do (a) so we now can ungate more incidence randomization tests"; scope widened
+  the same day, owner: "open it on all designs". The plain randomization test runs for incidence at delta = 0 on every
+  design that can redraw its assignments (Factorial, Blocking, iBCRD, Efron, urn, cluster and the rest, not only
+  Bernoulli, matched and rerandomization), as v1.0.6-TODO-64 did for custom statistics; nonzero delta stays refused
+  (no sharp null for a binary outcome shift). `supports_rand_pval_for_incidence()` now returns TRUE, so
   `supports("randomization_test")` and the method agree.
 - **Why:** to ungate more incidence randomization tests (owner).
 - **Rejected:** (b) keep refusing, with corrected `supports()` and messages.

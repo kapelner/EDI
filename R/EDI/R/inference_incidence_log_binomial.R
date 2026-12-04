@@ -914,6 +914,43 @@ edi_log_binomial_kkt_terms = function(X, y, b, j){
 	edi_binomial_bound_kkt_core(X, b, j, s, I, C, rep(1, length(C)), undefined)
 }
 
+# Lawson-Hanson nonnegative least squares: argmin_{x >= 0} |M x - target|
+# (v1.0.7-TODO-4; same algorithm as edi_binary_data_separated()). Returns NULL
+# when the inputs are not finite.
+edi_nnls_lawson_hanson = function(M, target, tol = 1e-10){
+	M = as.matrix(M)
+	if (any(!is.finite(M)) || any(!is.finite(target))) return(NULL)
+	m = ncol(M)
+	x = numeric(m)
+	if (!m) return(x)
+	scale_tol = tol * max(1, sqrt(sum(target^2))) * max(1, sqrt(max(colSums(M^2))))
+	maxit = 3L * (m + nrow(M)) + 30L
+	passive = logical(m)
+	grad = drop(crossprod(M, target))
+	it = 0L
+	while (any(!passive & grad > scale_tol) && it < maxit) {
+		it = it + 1L
+		passive[which.max(ifelse(passive, -Inf, grad))] = TRUE
+		repeat {
+			it = it + 1L
+			z = numeric(m)
+			cf = qr.coef(qr(M[, passive, drop = FALSE]), target)
+			cf[is.na(cf)] = 0
+			z[passive] = cf
+			if (all(z[passive] > 0) || it >= maxit) break
+			q = passive & z <= 0
+			alpha = min(x[q] / (x[q] - z[q]))
+			x = x + alpha * (z - x)
+			passive = passive & x > 1e-15
+			x[!passive] = 0
+			if (!any(passive)) break
+		}
+		x = pmax(z, 0)
+		grad = drop(crossprod(M, target - M %*% x))
+	}
+	x
+}
+
 # Shared by InferenceIncidLogBinomial and InferenceIncidBinomialIdentityRiskDiff
 # (TODO-181 leftover, v1.0.5). Given the analytic score s and information I at
 # b, the candidate rows C near a bound and the sign of each row's outward
@@ -924,17 +961,19 @@ edi_log_binomial_kkt_terms = function(X, y, b, j){
 edi_binomial_bound_kkt_core = function(X, b, j, s, I, C, sgn, undefined){
 	nj = setdiff(seq_along(b), j)
 	S = X[C, , drop = FALSE] * sgn
-	# nonnegative least squares s_n ~ S_{C,n}' lambda (small active-set loop)
-	keep = seq_along(C)
-	lambda = numeric(0)
-	for (it in seq_len(length(C) + 1L)) {
-		if (!length(keep)) break
-		lam = tryCatch(qr.solve(t(S[keep, nj, drop = FALSE]), s[nj]), error = function(e) NULL)
-		if (is.null(lam) || any(!is.finite(lam))) return(undefined("its Kuhn-Tucker multipliers are not identified"))
-		tol = 1e-8 * max(1, abs(s))
-		if (all(lam > tol)) { lambda = lam; break }
-		keep = keep[lam > tol]
-	}
+	# nonnegative least squares s_n ~ S_{C,n}' lambda over the candidate rows.
+	# v1.0.7-TODO-4: Lawson-Hanson replaces a loop that solved for every kept
+	# row at once and dropped the negative ones. At a degenerate vertex the
+	# candidate rows are linearly dependent (calibration rep 30 @ prob_T 0.2,
+	# n = 50, `~.`: four treated x2 = 1, y = 1 rows on the bound, rank 2), the
+	# multipliers are not unique and that loop either failed (qr.solve) or
+	# dropped the rows the certificate needs. Any nonnegative lambda is a valid
+	# certificate; the binding face Null(S_A) is spanned the same way.
+	lambda_all = edi_nnls_lawson_hanson(t(S[, nj, drop = FALSE]), s[nj])
+	if (is.null(lambda_all)) return(undefined("its Kuhn-Tucker multipliers are not identified"))
+	tol = 1e-8 * max(1, abs(s))
+	keep = which(lambda_all > tol)
+	lambda = lambda_all[keep]
 	A = if (length(lambda)) keep else integer(0)
 	if (!length(A)) return(list(score = s, info = I, boundary = FALSE))
 	SA = S[A, , drop = FALSE]

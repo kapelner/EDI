@@ -40,15 +40,15 @@ ExactBinomialIncidenceSource = list(
 		resolve_exact_type = function(type){
 			if (is.null(type)) type = private$default_exact_type
 			if (should_run_asserts()) {
-				assertChoice(type, c("Binomial"))
+				assertChoice(type, private$supported_exact_types())
 			}
 			type
 		},
 		normalize_exact_inference_args = function(type, args_for_type = NULL){
-			edi_exact_incidence_args(type, args_for_type, "Binomial")
+			edi_exact_incidence_args(type, args_for_type, private$supported_exact_types())
 		},
 		assert_exact_inference_params = function(type, args_for_type){
-			args = edi_validate_exact_incidence_args(private, type, args_for_type, "Binomial")
+			args = edi_validate_exact_incidence_args(private, type, args_for_type, private$supported_exact_types())
 			if (!private$design_supports_exact_binomial()) {
 				stop("Exact binomial incidence inference requires DesignFixedBinaryMatch or KK matching designs.")
 			}
@@ -72,13 +72,13 @@ ExactBinomialIncidenceSource = list(
 				Binomial = private$ci_exact_binomial(alpha)
 			)
 		},
-		compute_exact_two_sided_pval_for_treatment_effect_by_type = function(type, delta, args_for_type){
+		compute_exact_two_sided_pval_for_treatment_effect_by_type = function(type, delta, args_for_type, alternative = "two.sided"){
 			if (should_run_asserts()) {
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 				private$assert_exact_inference_params(type, args_for_type)
 			}
 			switch(type,
-				Binomial = private$pval_exact_binomial(delta)
+				Binomial = private$pval_exact_binomial(delta, alternative = alternative)
 			)
 		},
 		design_supports_exact_binomial = function(){
@@ -100,7 +100,10 @@ ExactBinomialIncidenceSource = list(
 			}
 			NA_character_
 		},
-		pval_exact_binomial = function(delta_0){
+		# v1.1.0-TODO-299 (§4b): "greater" (log odds ratio above delta_0, i.e. P(treated member is the
+		# event member of a discordant pair) above plogis(delta_0)) is the upper binomial tail P(X >= d_plus),
+		# "less" the lower tail P(X <= d_plus); "two.sided" is the equal-tail rule, twice the smaller tail.
+		pval_exact_binomial = function(delta_0, alternative = "two.sided"){
 			stats = private$get_exact_binomial_stats()
 			if (stats$m <= 0L) {
 				private$cache_nonestimable_estimate("exact_binomial_no_matched_pairs")
@@ -119,7 +122,9 @@ ExactBinomialIncidenceSource = list(
 			p_0 = stats::plogis(delta_0)
 			p_lower = stats::pbinom(stats$d_plus, d_total, p_0)
 			p_upper = stats::pbinom(stats$d_plus - 1L, d_total, p_0, lower.tail = FALSE)
-			min(1, 2 * min(p_lower, p_upper))
+			p = if (identical(alternative, "greater")) p_upper else if (identical(alternative, "less")) p_lower else min(1, 2 * min(p_lower, p_upper))
+			structure(p, statistic = list(statistic = as.numeric(stats$d_plus), df = as.numeric(d_total),
+				name = "discordant_pairs_treated_event", reference = sprintf("Binomial(%d, plogis(delta))", as.integer(d_total))))
 		},
 		ci_exact_binomial = function(alpha){
 			stats = private$get_exact_binomial_stats()

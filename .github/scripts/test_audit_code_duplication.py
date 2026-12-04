@@ -442,6 +442,48 @@ class TestWeekly(Lowered):
         self.assertEqual(parts["human"], [])
         self.assertIn("judged intentional: 1", parts["summary"])
 
+    def test_edit_preserves_weekly_verdict_and_citation(self):
+        with patched(cd, "code_changed_since", lambda ctx, sha: True):
+            ctx = self.ctx()
+            uid = next(iter(cd.units(ctx)))
+            cd.apply(ctx, [{"findings": [{"unit": uid, "verdict": "divergence_bug", "text": "Sign", "evidence": []}]}], [])
+            for rel in (LOGRANK, GEHAN):
+                path = self.repo / rel
+                path.write_text(path.read_text().replace("fit$p.value", "fit$p.value[1L]"))
+            ctx = self.ctx()
+            raw = ctx._dup["families"][0]["id"]
+            self.assertNotEqual(raw, uid)
+            self.assertEqual(cd.units(ctx), {})
+            parts = cd.apply(ctx, [], [])
+            self.assertEqual([f["unit"] for f in parts["human"]], [uid])
+            self.assertEqual(cd.load_verdicts(ctx)[uid]["family_id_history"], [raw])
+
+            # The same overlapping spans with a changed structural difference
+            # are sent for review again under the new content id.
+            path = self.repo / LOGRANK
+            path.write_text(path.read_text().replace("arm_sign * as.numeric(fit$estimate)", "-arm_sign * as.numeric(fit$estimate)"))
+            ctx = self.ctx()
+            unit = next(iter(cd.units(ctx)))
+            self.assertNotIn(unit, [uid, raw])
+
+    def test_legacy_verdict_recovers_signature_from_previous_audit_revision(self):
+        git(self.repo, "init", "-q")
+        git(self.repo, "add", ".")
+        git(self.repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "fixture")
+        sha = ac.git("rev-parse", "HEAD", cwd=self.repo).strip()
+        ctx = self.ctx()
+        family = ctx._dup["families"][0]
+        uid = family["id"]
+        ctx.manifest["code_sha"] = sha
+        cd.save_verdicts(ctx, {uid: {"verdict": "intentional", "files": [cd.loc(family, side) for side in ("a", "b")]}})
+        for rel in (LOGRANK, GEHAN):
+            path = self.repo / rel
+            path.write_text(path.read_text().replace("fit$p.value", "fit$p.value[1L]"))
+        ctx._dup["families"] = fams_of(self.repo)
+        with patched(cd, "code_changed_since", lambda ctx, sha: True):
+            self.assertEqual(cd.units(ctx), {})
+        self.assertIn("judged intentional: 1", cd.apply(ctx, [], [])["summary"])
+
     def test_no_code_change_and_no_backlog_skips_claude(self):
         with patched(cd, "code_changed_since", lambda ctx, sha: False):
             ctx = self.ctx()

@@ -27,7 +27,19 @@ cal_incidence_rep <- function(n, rep, prob_T = 0.5) {
 quiet_boundary <- function(expr) suppressWarnings(expr, classes = "edi_binomial_mle_boundary_warning")
 cv <- function(o) o$.__enclos_env__$private$cached_values
 
+# v1.0.7-TODO-4: the boundary-convergence fix in fast_log_binomial_regression.cpp reaches the MLE at
+# these four reps (both binding rows held; rep 31's nll 29.164186 instead of 29.164199), and the
+# gradient test is then defined at delta = estimate, so no substitution fires. The tests that need a
+# substitution to fire run only on a binary without that fix; the TODO-4 test runs only with it.
+has_todo4_boundary_fix <- function() {
+	o <- cal_incidence_rep(50L, 31L)
+	quiet_boundary(o$compute_estimate())
+	nll <- o$.__enclos_env__$private$cached_mod$neg_ll
+	isTRUE(is.finite(nll) && nll < 29.16419)
+}
+
 test_that("n = 50 rep 31: the LR interval is returned with a classed warning and a recorded reason", {
+	skip_if(has_todo4_boundary_fix(), "v1.0.7-TODO-4: this rep no longer substitutes")
 	o <- cal_incidence_rep(50L, 31L)
 	w <- NULL
 	ci <- withCallingHandlers(quiet_boundary(o$compute_gradient_confidence_interval()),
@@ -47,6 +59,7 @@ test_that("n = 50 rep 31: the LR interval is returned with a classed warning and
 })
 
 test_that("the substitution warns once per object, and the held NA warning is not shown", {
+	skip_if(has_todo4_boundary_fix(), "v1.0.7-TODO-4: this rep no longer substitutes")
 	o <- cal_incidence_rep(50L, 31L)
 	classes <- character()
 	collect <- function(expr) withCallingHandlers(quiet_boundary(expr),
@@ -60,6 +73,7 @@ test_that("the substitution warns once per object, and the held NA warning is no
 })
 
 test_that("n = 50 rep 30 @ prob_T 0.2: the substituted LR interval is a real LR interval (TODO-179 feasible null start)", {
+	skip_if(has_todo4_boundary_fix(), "v1.0.7-TODO-4: this rep no longer substitutes")
 	# Until 2026-11-09 the LR inversion here also failed (every null-refit start
 	# was infeasible beyond the estimate) and fell back to the Wald interval.
 	# v1.0.5 TODO-179 added a strictly feasible last-resort start to fit_null.
@@ -97,4 +111,14 @@ test_that("an ordinary fit (n = 200 rep 2) inverts the gradient test itself: no 
 	expect_false("gradient" %in% names(cv(o)$ci_fallback_reason))
 	lr <- quiet_boundary(o$compute_lik_ratio_confidence_interval())
 	expect_false(isTRUE(all.equal(unname(ci), unname(lr), tolerance = 1e-6)))
+})
+
+test_that("v1.0.7-TODO-4: the four former substitution reps now invert the gradient test itself", {
+	skip_if_not(has_todo4_boundary_fix(), "installed EDI.so predates v1.0.7-TODO-4")
+	for (spec in list(c(31, 0.5), c(4, 0.2), c(30, 0.2), c(81, 0.2))) {
+		o <- cal_incidence_rep(50L, as.integer(spec[1]), prob_T = spec[2])
+		expect_no_warning(ci <- quiet_boundary(o$compute_gradient_confidence_interval()), class = "edi_lik_ci_lik_ratio_fallback")
+		expect_true(all(is.finite(ci)), info = paste(spec, collapse = "@"))
+		expect_false("gradient" %in% names(cv(o)$ci_fallback_reason), info = paste(spec, collapse = "@"))
+	}
 })

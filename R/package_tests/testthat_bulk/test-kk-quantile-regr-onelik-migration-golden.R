@@ -136,6 +136,11 @@ kk_quantile_regr_one_lik_golden_design = function(response_type, seed = 20260817
 	})
 }
 
+# v1.0.7-TODO-156 removed the Jackknife component from the migrated classes on purpose: the delete-1
+# jackknife is inconsistent for sample quantiles (Efron 1982, ch. 3; Shao & Tu 1995). The legacy
+# generators still carry it, so these labels are expected to be absent on the migrated side.
+kk_quantile_regr_one_lik_dropped_by_design_labels = c("jackknife_estimate", "jackknife_se", "jackknife_ci", "jackknife_pval")
+
 kk_quantile_regr_one_lik_maybe_dropped_labels = c(
 	"score_ci", "score_pval", "gradient_ci", "gradient_pval",
 	"lik_ratio_ci", "lik_ratio_pval", "param_boot_pval", "param_boot_ci"
@@ -161,6 +166,10 @@ run_kk_quantile_regr_one_lik_golden = function(legacy, migrated) {
 			inference_migration_call_optional_method(migrated, spec$method, spec$args))
 		if (legacy_result$status %in% c("absent", "unsupported") &&
 				migrated_result$status %in% c("absent", "unsupported")) {
+			next
+		}
+		if (label %in% kk_quantile_regr_one_lik_dropped_by_design_labels) {
+			expect_identical(migrated_result$status, "absent", info = label)
 			next
 		}
 		if (label %in% kk_quantile_regr_one_lik_maybe_dropped_labels && identical(migrated_result$status, "absent")) {

@@ -255,8 +255,9 @@ TODO-3` already landed on.
   - Note on TODO-4 / DECISION-v1.1.0-TODO-5c: DECISION-v1.1.0-TODO-299b removes every named procedure method in
     v1.1.0, so 5c becomes moot if 5h (d) is adopted; the pending decision is left to the owner.
   - Note on TODO-5: `unified_procedure_api.md` §3 lists a later `"firth"` estimate type and its Q2 asks whether
-    `"auto"` should pick Firth on separated fits, which contradicts TODO-5 (Firth off this axis). Flag for
-    `unified_procedure_api.md` TODO-1.
+    `"auto"` should pick Firth on separated fits, which contradicts TODO-5 (Firth off this axis). Q2 was ruled
+    2026-12-04 ("raw" always, DECISION-v1.1.0-TODO-299c); where Firth lives is
+    [DECISION-v1.1.0-TODO-5i](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5i) (pending).
 - [x] TODO-5: Keep Firth off this axis (it is a different fitting method, not a post-fit transform), per the report's recommendation.
   - Status 2026-12-02 (Claude, v1.1.0-TODO-5 step 1): not ticked; nothing to keep Firth off until the axis exists (TODO-2). Every option in DECISION-v1.1.0-TODO-5a excludes Firth, and Firth is not implemented anywhere in `R/EDI/R` yet (only comments mention it).
   - Done 2026-12-02 (Claude): Firth is not a value of `get_supported_estimate_types()` (`compute_typed_estimate("firth")` errors as an unknown type, pinned in the TODO-2 test), and both methods' roxygen says why (a different fit, not a correction of this one).

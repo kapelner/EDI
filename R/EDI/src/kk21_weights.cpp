@@ -16,6 +16,45 @@ inline Eigen::ArrayXd plogis_array_kk(const Eigen::ArrayXd& eta) {
 	return nonnegative.select(pos, neg);
 }
 
+// v1.0.7-TODO-50 (owner rule, 2026-11-18): a covariate that predicts the responses so
+// far exactly (residual variance 0 in its fit) is the most useful one for matching,
+// but the kernels used to give it eps (non-stepwise) or skip it (stepwise, weight 0).
+// A covariate is "perfect" when its fit leaves a residual sum of squares of at most
+// KK21_PERFECT_PREDICTOR_REL_SSE times the residual sum of squares before it and has
+// at least KK21_PERFECT_PREDICTOR_MIN_DF residual degrees of freedom (an early fit of
+// [1, w, x_j] is exact by saturation, so below the guard the old weights stand and the
+// caller's equal-weights fallback applies). If only perfect predictors carry weight,
+// they split it uniformly; otherwise they get KK21_PERFECT_PREDICTOR_SHARE (90%)
+// uniformly and the rest get the remaining 10% in proportion to their usual weights.
+// Weights are normalized by the caller, so only the proportions matter. With no
+// perfect predictor the weights are unchanged, bit for bit.
+constexpr double KK21_PERFECT_PREDICTOR_SHARE = 0.9;
+constexpr double KK21_PERFECT_PREDICTOR_REL_SSE = 1e-10;
+constexpr int KK21_PERFECT_PREDICTOR_MIN_DF = 5;
+
+static void kk21_apply_perfect_predictor_rule(NumericVector& weights, const std::vector<bool>& perfect) {
+	int n_perfect = 0;
+	for (bool b : perfect) if (b) ++n_perfect;
+	if (n_perfect == 0) return;
+	double other_sum = 0.0;
+	int n_other = 0;
+	for (int j = 0; j < weights.size(); ++j) {
+		if (perfect[j]) continue;
+		const double wj = weights[j];
+		if (R_finite(wj) && wj > 0.0) { other_sum += wj; ++n_other; }
+	}
+	const double perfect_share = (n_other > 0 && other_sum > 0.0) ? KK21_PERFECT_PREDICTOR_SHARE : 1.0;
+	for (int j = 0; j < weights.size(); ++j) {
+		if (perfect[j]) {
+			weights[j] = perfect_share / static_cast<double>(n_perfect);
+		} else if (perfect_share < 1.0 && R_finite(weights[j]) && weights[j] > 0.0) {
+			weights[j] = (1.0 - KK21_PERFECT_PREDICTOR_SHARE) * weights[j] / other_sum;
+		} else {
+			weights[j] = 0.0;
+		}
+	}
+}
+
 // [[Rcpp::export]]
 NumericVector kk21_continuous_weights_cpp(const NumericMatrix& X,
 											const NumericVector& y) {
@@ -37,6 +76,8 @@ NumericVector kk21_continuous_weights_cpp(const NumericMatrix& X,
 	}
 	double ybar = sumy / static_cast<double>(n);
 	double eps = std::numeric_limits<double>::epsilon();
+	const double sst = sumy2 - static_cast<double>(n) * ybar * ybar;
+	std::vector<bool> perfect(p, false);
 
 	for (int j = 0; j < p; ++j) {
 	double sumx = 0.0;
@@ -61,6 +102,13 @@ NumericVector kk21_continuous_weights_cpp(const NumericMatrix& X,
 	double sse = sumy2 + static_cast<double>(n) * b0 * b0 + b1 * b1 * sumx2 +
 		2.0 * b0 * b1 * sumx - 2.0 * b0 * sumy - 2.0 * b1 * sumxy;
 	double denom = static_cast<double>(n - 2);
+	// v1.0.7-TODO-50: see kk21_apply_perfect_predictor_rule().
+	if (n - 2 >= KK21_PERFECT_PREDICTOR_MIN_DF && sst > 0.0 && R_finite(sst) &&
+		sse <= KK21_PERFECT_PREDICTOR_REL_SSE * sst) {
+		perfect[j] = true;
+		weights[j] = eps;
+		continue;
+	}
 	if (denom <= 0.0 || sse <= 0.0) {
 		weights[j] = eps;
 		continue;
@@ -74,6 +122,7 @@ NumericVector kk21_continuous_weights_cpp(const NumericMatrix& X,
 	}
 	}
 
+	kk21_apply_perfect_predictor_rule(weights, perfect);
 	return weights;
 }
 
@@ -210,6 +259,8 @@ NumericVector kk21_stepwise_continuous_weights_cpp(const NumericMatrix& X,
 	}
 
 	std::vector<bool> used(p, false);
+	std::vector<bool> perfect(p, false);
+	bool any_perfect = false;
 
 	for (int step = 0; step < p; ++step) {
 	int df = n - m - 1;
@@ -229,6 +280,15 @@ NumericVector kk21_stepwise_continuous_weights_cpp(const NumericMatrix& X,
 		double a = E_x.col(j).dot(e_y);
 		double sse = c - a * a / b;
 		if (sse < 0.0) sse = 0.0;
+		// v1.0.7-TODO-50: x_j explains what is left of the outcome exactly (see
+		// kk21_apply_perfect_predictor_rule()). Every such candidate at this step is
+		// perfect; selection stops after the step, since nothing is left to explain.
+		if (df >= KK21_PERFECT_PREDICTOR_MIN_DF && c > 0.0 && std::isfinite(c) &&
+			sse <= KK21_PERFECT_PREDICTOR_REL_SSE * c) {
+			perfect[j] = true;
+			any_perfect = true;
+			continue;
+		}
 		double sigma2 = sse / static_cast<double>(df);
 		if (sigma2 <= 0.0 || !std::isfinite(sigma2)) continue;
 
@@ -243,6 +303,7 @@ NumericVector kk21_stepwise_continuous_weights_cpp(const NumericMatrix& X,
 		}
 	}
 
+	if (any_perfect) break;
 	if (best_j < 0) break;
 
 	weights[best_j] = best_stat;
@@ -269,6 +330,7 @@ NumericVector kk21_stepwise_continuous_weights_cpp(const NumericMatrix& X,
 	}
 	}
 
+	if (any_perfect) kk21_apply_perfect_predictor_rule(weights, perfect);
 	return weights;
 }
 

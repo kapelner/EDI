@@ -316,6 +316,23 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-299 (unified_procedure_api.md §4b, DECISION-v1.1.0-TODO-299a): one-sided p-values and the
+		# test statistic for the unified verbs (protocol: unified_api_family_exact_jackknife.R). Positive statistic
+		# <=> estimate above delta.
+		unified_one_sided_tests = function() "wald",
+		unified_one_sided_pval = function(test, delta, alternative){
+			if (is.null(private$cached_values$beta_hat_T)) self$compute_estimate()
+			if (is.null(private$cached_values$s_beta_hat_T)) private$compute_s_beta_hat_T()
+			if (isTRUE(private$has_general_censoring)) {
+				edi_unified_refuse_one_sided(self, "wald", "on interval-censored data the asymptotic RMST p-value is a bootstrap p-value; use edi_bootstrap()")
+			}
+			if (!is.finite(private$cached_values$beta_hat_T) ||
+					is.na(private$cached_values$s_beta_hat_T) || private$cached_values$s_beta_hat_T <= 0) {
+				return(list(value = edi_wald_unavailable_na(self, private), statistic = NULL))
+			}
+			# compute_asymp_two_sided_pval(): the normal z of the RMST difference, whatever df is cached.
+			edi_unified_cached_wald_pval(self, private, delta, alternative, normal = TRUE)
+		},
 		supports_interval_or_left_censored_data = function() TRUE,
 		compute_fast_rand_bootstrap_distr = function(y0_full, rand_bootstrap_draws, delta, transform_responses, zero_one_logit_clamp = .Machine$double.eps){
 			# compute_survival_stat_diff_rand_bootstrap_parallel_cpp() assumes
@@ -333,7 +350,7 @@ InferenceSurvivalRestrictedMeanDiff = define_inference_class(
 			kernel_has_tau = "rmst_tau" %in% names(formals(compute_survival_stat_diff_rand_bootstrap_parallel_cpp))
 			tau_fixed = private$rmst_horizon()
 			if (!is.null(tau_fixed) && !kernel_has_tau) return(NULL)
-			mats = private$rand_bootstrap_draw_matrices(rand_bootstrap_draws)
+			mats = private$rand_bootstrap_draw_matrices(rand_bootstrap_draws, y0 = y0_full)
 			if (is.null(mats)) return(NULL)
 			args = list(
 				as.numeric(y0_full), as.integer(private$dead), mats$i_mat, mats$w_mat,

@@ -29,6 +29,32 @@
 #' but keep the covariates. Classes whose fit does not use the covariates skip the
 #' check.
 #'
+#' @section Linearly dependent covariate columns are dropped without warning:
+#' When the covariate matrix (from the design, or from \code{model_formula}) is
+#' rank-deficient, the columns that are linear combinations of the others are
+#' dropped \strong{silently}: no warning or message is issued and the fit goes on
+#' with the remaining columns. Typical causes are aliased factor dummies, a
+#' covariate entered twice (or rescaled, e.g. \code{x} and \code{2 * x + 3}), and an
+#' interaction already spanned by its main effects. Which column of a dependent set
+#' is kept follows the pivot order of a QR decomposition (tolerance \code{1e-7}),
+#' so a dropped column's effect is absorbed by the kept ones and the treatment
+#' estimate is unaffected. The rank test runs on a centred, unit-norm copy of the
+#' columns, so large covariate units or offsets do not by themselves get a column
+#' dropped. The treatment column is never dropped this way. The one case that
+#' warns is when the treatment itself lies in the span of the covariates (the
+#' treatment effect is not identified): a warning of class
+#' \code{edi_treatment_not_identified_warning} names the dropped columns.
+#'
+#' @section Extending:
+#' The unified verbs (\code{compute_estimate()}, \code{compute_se()},
+#' \code{compute_pval()}, \code{compute_ci()}) memoize each result on the resolved
+#' call, the data and the object's documented settings (v1.1.0-TODO-299). A subclass
+#' that keeps other private state which changes results (for example a tuning
+#' constant users can set) must return that state from a private
+#' \code{unified_state_key()} method, which is added to the memo and work-object
+#' keys, or its users must call \code{clear_cache()} after changing it; otherwise a
+#' result memoized before the change is returned.
+#'
 #' @keywords internal
 Inference = R6::R6Class("Inference",
 	lock_objects = FALSE,
@@ -216,6 +242,9 @@ Inference = R6::R6Class("Inference",
 			private$cached_values$m_cache = list()
 			private$cached_values$likelihood_test_eval_cache = list()
 			private$install_weighted_refit_isolation()
+			# v1.1.0-TODO-299 Phase 1: the unified compute_estimate() verb wraps the class's own
+			# compute_estimate() (unified_api_verbs.R, edi_unified_install_estimate_verb()).
+			edi_unified_install_estimate_verb(self, private)
 			# v1.0.6-TODO-108: drop covariates that predict the response exactly given
 			# treatment (leakage), once, before any fit. Pending (re-run lazily from
 			# get_X()) when too few responses are recorded yet.
@@ -347,8 +376,22 @@ Inference = R6::R6Class("Inference",
 		#' classes without a fitted model, such as randomization-only classes) a one-row
 		#' treatment summary. Pieces that are unavailable (e.g. a Wald standard error) are
 		#' shown as \code{NA}; this method never errors because one is missing.
-		#' @return Invisibly, the printed summary as a numeric matrix.
-		get_summary = function(){
+		#' With any of the unified arguments given (v1.1.0-TODO-299, Phase 1 thin
+		#' version), it instead prints a one-row treatment table (estimate, SE,
+		#' p-value, CI and the resolved procedure) built from \code{compute_estimate()},
+		#' \code{compute_se()}, \code{compute_pval()} and \code{compute_ci()} with the
+		#' same procedure.
+		#' @param alpha Significance level of the interval column.
+		#' @param procedure A procedure spec (\code{edi_wald()}, ...), a shorthand or \code{"auto"}.
+		#' @param estimate_type \code{"auto"} or one of \code{$get_supported_estimate_types()}.
+		#' @param estimand \code{"auto"} or one of the class's estimands.
+		#' @param control An \code{edi_control()} object.
+		#' @return Invisibly, the printed summary as a numeric matrix (a data frame
+		#'   with the unified arguments).
+		get_summary = function(alpha = 0.05, procedure = "auto", estimate_type = "auto", estimand = "auto", control = NULL){
+			if (!missing(alpha) || !missing(procedure) || !missing(estimate_type) || !missing(estimand) || !missing(control)) {
+				return(edi_unified_summary(self, private, alpha, procedure, estimate_type, estimand, control %||% edi_control()))
+			}
 			est_ret = NULL
 			cv0 = private$cached_values
 			if (is.null(cv0$beta_hat_T) || (is.null(cv0$summary_table) && is.null(cv0$s_beta_hat_T))) {
@@ -384,6 +427,72 @@ Inference = R6::R6Class("Inference",
 			}
 			invisible(tab)
 		},
+		#' @description Standard error of the treatment effect (v1.1.0-TODO-299,
+		#'   unified_procedure_api.md §3). Accepts the SE-producing procedures:
+		#'   \code{edi_wald()}, \code{edi_bootstrap()} (n-out-of-n, ordinary or
+		#'   Bayesian weights) and \code{edi_jackknife()}.
+		#' @param procedure A procedure spec, a shorthand or \code{"auto"} (the class's
+		#'   registered default: its Wald SE, else the jackknife).
+		#' @param estimate_type \code{"auto"} (\code{"raw"}) or one of
+		#'   \code{$get_supported_estimate_types()}.
+		#' @param estimand \code{"auto"} (\code{"conditional"}) or a registered estimand.
+		#' @param control An \code{edi_control()} object.
+		#' @return An \code{edi_result} (a numeric scalar carrying its resolved spec).
+		compute_se = function(procedure = "auto", estimate_type = "auto", estimand = "auto", control = edi_control()){
+			edi_unified_verb(self, private, "se", procedure, estimate_type, estimand, control = control)
+		},
+		#' @description P-value for H0: treatment effect = \code{delta}
+		#'   (v1.1.0-TODO-299, unified_procedure_api.md §3).
+		#' @param delta Null treatment effect.
+		#' @param alternative \code{"two.sided"}, \code{"less"} or \code{"greater"}
+		#'   (one-sided only where the family supports it; §4b).
+		#' @param procedure A procedure spec, a shorthand or \code{"auto"} (the class's
+		#'   registered default procedure).
+		#' @param estimate_type \code{"auto"} or one of \code{$get_supported_estimate_types()}.
+		#' @param estimand \code{"auto"} or a registered estimand.
+		#' @param control An \code{edi_control()} object.
+		#' @return An \code{edi_result} (a numeric scalar carrying its resolved spec).
+		compute_pval = function(delta = 0, alternative = "two.sided", procedure = "auto", estimate_type = "auto", estimand = "auto", control = edi_control()){
+			edi_unified_verb(self, private, "pval", procedure, estimate_type, estimand, delta = delta, alternative = alternative, control = control)
+		},
+		#' @description Confidence interval for the treatment effect
+		#'   (v1.1.0-TODO-299, unified_procedure_api.md §3).
+		#' @param alpha Significance level (the interval has level \code{1 - alpha}).
+		#' @param procedure A procedure spec, a shorthand or \code{"auto"}.
+		#' @param estimate_type \code{"auto"} or one of \code{$get_supported_estimate_types()}.
+		#' @param estimand \code{"auto"} or a registered estimand.
+		#' @param control An \code{edi_control()} object.
+		#' @return An \code{edi_result} (a numeric vector of length 2 carrying its resolved spec).
+		compute_ci = function(alpha = 0.05, procedure = "auto", estimate_type = "auto", estimand = "auto", control = edi_control()){
+			edi_unified_verb(self, private, "ci", procedure, estimate_type, estimand, alpha = alpha, control = control)
+		},
+		#' @description Drop every memoized unified-verb result, the pooled work
+		#'   objects and the object's result caches (v1.1.0-TODO-299,
+		#'   unified_procedure_api.md §8). Results are memoized on the resolved call,
+		#'   the data and the object's documented settings; a subclass that keeps
+		#'   other result-affecting state must return it from its private
+		#'   \code{unified_state_key()} hook, or its users must call
+		#'   \code{clear_cache()} after changing that state.
+		#' @return \code{self}, invisibly.
+		clear_cache = function(){
+			edi_unified_clear_cache(self, private)
+		},
+		#' @description Number of memoized unified-verb results and the memory the
+		#'   object's caches use (v1.1.0-TODO-299, unified_procedure_api.md §8).
+		#' @return A named numeric vector: \code{entries}, \code{bytes}.
+		cache_size = function(){
+			edi_unified_cache_size(self, private)
+		},
+		#' @description The subsampling sensitivity diagnostic (the renamed
+		#'   \code{compute_subsampling_sensitivity()}, unified_procedure_api.md §3b),
+		#'   with B, scaling and seed taken from an \code{edi_subsampling()} spec.
+		#' @param procedure An \code{edi_subsampling()} spec or \code{"auto"}.
+		#' @param control An \code{edi_control()} object.
+		#' @param ... Other arguments passed to \code{compute_subsampling_sensitivity()}.
+		#' @return The sensitivity diagnostic list.
+		get_subsampling_sensitivity = function(procedure = "auto", control = edi_control(), ...){
+			edi_unified_subsampling_sensitivity(self, private, procedure, control, ...)
+		},
 		#' @description Duplicate this inference object
 		#' @param verbose 	A flag indicating whether messages should be displayed.
 		#' @param make_fork_cluster 	Whether the duplicate should be allowed to create a fork 
@@ -398,6 +507,10 @@ Inference = R6::R6Class("Inference",
 			i$.__enclos_env__$private$cached_values$m_cache = private$cached_values$m_cache
 			i$.__enclos_env__$private$cached_values$t0s_rand = private$cached_values$t0s_rand
 			i$.__enclos_env__$private$cached_values$t0s_rand_slopes = private$cached_values$t0s_rand_slopes
+			# v1.1.0-TODO-299: duplicates (resampling workers included) never carry the verb memo.
+			i$.__enclos_env__$private$unified_memo = NULL
+			i$.__enclos_env__$private$unified_pool = NULL
+			i$.__enclos_env__$private$unified_call_cache = NULL
 			i$.__enclos_env__$private$cached_values$t0s_rand_permutation_signature = private$cached_values$t0s_rand_permutation_signature
 			i$.__enclos_env__$private$cached_values$likelihood_test_eval_cache = list()
 			if (!is.null(private$active_resampling_operation)) {
@@ -871,6 +984,24 @@ Inference = R6::R6Class("Inference",
 			val
 		},
 		seed = NULL,
+		# v1.1.0-TODO-299 Phase 1 (unified_api_verbs.R): the class's own compute_estimate()
+		# behind the unified wrapper, the memo of verb results, and the per-object seed
+		# drawn once when no seed was set.
+		compute_estimate_impl = NULL,
+		unified_memo = NULL,
+		unified_seed = NULL,
+		unified_pool = NULL,
+		unified_sig_cache = NULL,
+		unified_call_cache = NULL,
+		unified_static_caps = NULL,
+		unified_lazy_installed = FALSE,
+		# v1.1.0-TODO-299: extra key material for the unified verbs' memo and work-object pool. A
+		# subclass whose own private state changes results (e.g. a tuning constant it lets users set)
+		# overrides this to return that state, or its users must call clear_cache() after changing it;
+		# otherwise a memoized result from before the change is returned. NULL by default.
+		unified_state_key = function(){
+			NULL
+		},
 		harden = TRUE,
 		# Declared here so subclasses built with R6's default lock_objects = TRUE
 		# (e.g. test-local Slow* classes) can still receive these bootstrap fields.
@@ -925,15 +1056,20 @@ Inference = R6::R6Class("Inference",
 			# Some classes return the weighted estimate without storing it in cached_values$beta_hat_T
 			# (leaving the unweighted value there), so record what the call actually returned.
 			weighted_value = NULL
+			# v1.0.7-TODO-109 (-116, -118, -119): a weighted refit that returns a non-finite
+			# estimate is recorded as non-estimable even when the class's own failure path did
+			# not call cache_nonestimable_estimate().
+			weighted_nonfinite = FALSE
 			on.exit({
 				cv = private$cached_values
+				flag_nonfinite = weighted_nonfinite && !isTRUE(cv$nonestimable)
 				private$last_weighted_refit = list(
-					beta_hat_T = weighted_value %||% cv$beta_hat_T,
+					beta_hat_T = weighted_value %||% (if (weighted_nonfinite) NA_real_ else cv$beta_hat_T),
 					s_beta_hat_T = cv$s_beta_hat_T,
 					df = cv$df,
-					nonestimable = isTRUE(cv$nonestimable),
-					nonestimable_stage = cv$nonestimable_stage,
-					nonestimable_reason = cv$nonestimable_reason,
+					nonestimable = isTRUE(cv$nonestimable) || weighted_nonfinite,
+					nonestimable_stage = if (flag_nonfinite) "estimate" else cv$nonestimable_stage,
+					nonestimable_reason = if (flag_nonfinite) "weighted_refit_estimate_not_finite" else cv$nonestimable_reason,
 					cached_values = cv,
 					cached_mod = if (exists("cached_mod", envir = private, inherits = FALSE)) private$cached_mod else NULL,
 					# The weighted fit's own warm start, captured before it's rolled back below so
@@ -959,7 +1095,7 @@ Inference = R6::R6Class("Inference",
 			}, add = TRUE)
 			out = private$weighted_refit_impl(...)
 			v = suppressWarnings(as.numeric(out)[1L])
-			if (length(v) == 1L && is.finite(v)) weighted_value = v
+			if (length(v) == 1L && is.finite(v)) weighted_value = v else weighted_nonfinite = TRUE
 			out
 		},
 		# Outcome of the most recent weighted refit (its standard error, non-estimability).

@@ -438,7 +438,7 @@ EDI_COMPONENT_SPECS = list(
 		),
 		provides_private_methods = c(
 			"rand_bootstrap_transform_code", "rand_bootstrap_draw_matrices",
-			"add_rand_bootstrap_smooth_noise",
+			"add_rand_bootstrap_smooth_noise", "rand_bootstrap_smooth_bandwidth",
 			"generate_rand_bootstrap_draws", "load_rand_bootstrap_draw_into_worker",
 			"load_rand_bootstrap_assignment_into_worker",
 			"compute_rand_bootstrap_distribution_with_reused_workers",
@@ -965,6 +965,7 @@ EDI_COMPONENT_SPECS = list(
 			"get_bartlett_factor_approx",
 			"extract_param_bootstrap_estimate_coef",
 			"param_bootstrap_estimate_threshold",
+			"param_bootstrap_estimate_refit_separated",
 			"param_bootstrap_estimate_extreme",
 			"param_bootstrap_confidence_interval_extreme",
 			"run_param_bootstrap_estimate_batch",
@@ -1785,6 +1786,7 @@ EDI_COMPONENT_SPECS = list(
 						"supports_lik_ratio_param_bootstrap",
 						"supports_likelihood_tests",
 						"supports_fisher_information",
+						"param_bootstrap_estimate_refit_separated",
 						"simulate_under_lik_null",
 						"get_likelihood_test_spec",
 						"generate_mod",
@@ -2772,11 +2774,50 @@ get_lazy_component_dispatch = function(component_name, class_name) {
 	}
 	component = load_inference_component(component_name, class_name = class_name)
 	dispatch = list(
-		public = component$public,
+		public = edi_guard_inference_test_arguments(component$public),
 		private = component$private
 	)
 	assign(component_name, dispatch, envir = cache)
 	dispatch
+}
+
+# Prepend validation to the original method body so R6 still binds self,
+# private and super in the same environment and retains the original formals.
+edi_guard_inference_test_arguments = function(methods) {
+	for (name in grep("^compute_.*(confidence_interval|pval)", names(methods), value = TRUE)) {
+		method = methods[[name]]
+		if (!is.function(method) || isTRUE(attr(method, "edi_test_arguments_guarded", exact = TRUE))) next
+		args = intersect(c("alpha", "delta", "pval_epsilon"), names(formals(method)))
+		if (!length(args)) next
+		checks = lapply(args, function(arg) substitute(
+			if (!missing(value) && anyNA(value)) stop(message, call. = FALSE),
+			list(value = as.name(arg), message = paste0("Argument '", arg, "' contains missing values."))))
+		guard = substitute(if (should_run_asserts()) checks, list(checks = as.call(c(quote(`{`), checks))))
+		original = body(method)
+		statements = if (is.call(original) && identical(original[[1L]], quote(`{`))) {
+			as.list(original)[-1L]
+		} else list(original)
+		body(method) = as.call(c(list(quote(`{`), guard), statements))
+		attr(method, "edi_test_arguments_guarded") = TRUE
+		methods[[name]] = method
+	}
+	methods
+}
+
+# Install once at namespace load for both factory and legacy R6 generators.
+# Lazy dispatch applies the same guard to implementations behind `...` stubs.
+edi_install_inference_test_argument_guards = function(ns) {
+	for (name in ls(ns, pattern = "^Inference")) {
+		generator = get(name, envir = ns, inherits = FALSE)
+		if (!inherits(generator, "R6ClassGenerator")) next
+		guarded = edi_guard_inference_test_arguments(generator$public_methods)
+		for (method in names(guarded)) {
+			if (!identical(guarded[[method]], generator$public_methods[[method]])) {
+				generator$set("public", method, guarded[[method]], overwrite = TRUE)
+			}
+		}
+	}
+	invisible(NULL)
 }
 
 load_inference_component = function(component_name, class_name = "<global>", ns = environment(populate_inference_component_registry)) {
@@ -2978,6 +3019,9 @@ edi_rebind_lazy_components_after_clone = function(i, source_private = NULL) {
 	# so clone() leaves them bound to the SOURCE object's environment on lazy-component classes.
 	rebind_fn_env(i, "compute_estimate_with_bootstrap_weights")
 	rebind_fn_env(i_priv, "weighted_refit_impl")
+	# v1.1.0-TODO-299 Phase 1: the unified compute_estimate() wrapper and the class method behind it.
+	rebind_fn_env(i, "compute_estimate")
+	rebind_fn_env(i_priv, "compute_estimate_impl")
 	# Re-record the marker on the clone itself (as a binding if its private
 	# env isn't locked, else as the same attribute fallback
 	# install_lazy_inference_component() uses) so a clone-of-this-clone
@@ -3061,6 +3105,9 @@ install_lazy_inference_component = function(self, private, class_name, component
 			is.function(private$install_weighted_refit_isolation)) {
 		private$install_weighted_refit_isolation()
 	}
+	# v1.1.0-TODO-299 Phase 1: wrap a lazily installed compute_estimate() in the unified verb, as
+	# edi_unified_install_estimate_verb() does at construction for eagerly defined ones.
+	if ("compute_estimate" %in% names(dispatch$public)) edi_unified_install_estimate_verb(self, private)
 	loaded = unique(c(loaded, component_name))
 	if (exists(loaded_marker_name, envir = private, inherits = FALSE)) {
 		# Direct write, bypassing assign_method()'s NULL-protection: that

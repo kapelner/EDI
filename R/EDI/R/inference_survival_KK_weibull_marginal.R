@@ -377,7 +377,7 @@ SurvivalKKWeibullMarginalSource = list(
 		},
 		compute_fast_rand_bootstrap_distr = function(y0_full, rand_bootstrap_draws, delta, transform_responses, zero_one_logit_clamp = .Machine$double.eps){
 			if (delta != 0 && !identical(transform_responses, "log")) return(NULL)
-			mats = private$rand_bootstrap_draw_matrices(rand_bootstrap_draws)
+			mats = private$rand_bootstrap_draw_matrices(rand_bootstrap_draws, y0 = y0_full)
 			if (is.null(mats)) return(NULL)
 			X_data = private$get_X()
 			Xc = if (!is.null(private$best_X_colnames)) {

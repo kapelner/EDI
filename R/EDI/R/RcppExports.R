@@ -1583,7 +1583,8 @@ get_identity_binomial_regression_weighted_hessian_cpp <- function(X, y_r, weight
 #' @param warm_start_beta Optional starting values for coefficients. If provided, \code{smart_cold_start} is ignored.
 #' @param smart_cold_start Logical. If \code{TRUE} (default) and no
 #'   \code{warm_start_beta} is supplied, use an OLS-based initial guess.
-#' @param warm_start_weights Optional initial working weights for the first IRLS iteration.
+#' @param warm_start_weights Ignored by this unweighted fit (accepted for symmetry with the
+#'   weighted variant); a vector whose length is not \code{nrow(X)} is an error.
 #' @param warm_start_fisher_info Optional initial Fisher Information matrix for the first IRLS iteration.
 #' @param estimate_only Logical; if \code{TRUE}, return only the point estimate
 #'   and convergence fields (see Value), skipping \code{mu_hat},
@@ -1644,7 +1645,8 @@ fast_log_binomial_regression_cpp <- function(X, y_r, maxit = 100L, tol = 1e-6, f
 #' @param fixed_values Optional values to fix the parameters named by
 #'   \code{fixed_idx} at.
 #' @param warm_start_beta Optional starting values for coefficients. If provided, \code{smart_cold_start} is ignored.
-#' @param warm_start_weights Optional initial working weights for the first IRLS iteration.
+#' @param warm_start_weights Ignored by this unweighted fit (accepted for symmetry with the
+#'   weighted variant); a vector whose length is not \code{nrow(X)} is an error.
 #' @param smart_cold_start Logical. If \code{TRUE} (default) and no
 #'   \code{warm_start_beta} is supplied, use an OLS-based initial guess.
 #' @param warm_start_fisher_info Optional initial Fisher Information matrix for the first IRLS iteration.
@@ -1761,7 +1763,8 @@ fast_log_binomial_regression_weighted_cpp <- function(X, y_r, weights_r, maxit =
 #' @param warm_start_beta Optional starting values for coefficients. If provided, \code{smart_cold_start} is ignored.
 #' @param smart_cold_start Logical. If \code{TRUE} (default) and no
 #'   \code{warm_start_beta} is supplied, use an OLS-based initial guess.
-#' @param warm_start_weights Optional initial working weights for the first IRLS iteration.
+#' @param warm_start_weights Ignored by this unweighted fit (accepted for symmetry with the
+#'   weighted variant); a vector whose length is not \code{nrow(X)} is an error.
 #' @param warm_start_fisher_info Optional initial Fisher Information matrix for the first IRLS iteration.
 #' @return A list with components \code{b} (estimated coefficients
 #'   \eqn{\hat\beta}, on the risk-difference/identity scale), \code{mu_hat}
@@ -1828,7 +1831,8 @@ fast_identity_binomial_regression_cpp <- function(X, y_r, maxit = 100L, tol = 1e
 #' @param fixed_values Optional values to fix the parameters named by
 #'   \code{fixed_idx} at.
 #' @param warm_start_beta Optional starting values for coefficients. If provided, \code{smart_cold_start} is ignored.
-#' @param warm_start_weights Optional initial working weights for the first IRLS iteration.
+#' @param warm_start_weights Ignored by this unweighted fit (accepted for symmetry with the
+#'   weighted variant); a vector whose length is not \code{nrow(X)} is an error.
 #' @param smart_cold_start Logical. If \code{TRUE} (default) and no
 #'   \code{warm_start_beta} is supplied, use an OLS-based initial guess.
 #' @param warm_start_fisher_info Optional initial Fisher Information matrix for the first IRLS iteration.

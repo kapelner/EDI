@@ -30,6 +30,36 @@ collect_warnings_122 = function(expr) {
 
 separated_ordinal_y = function(w) ifelse(w == 1, 4, sample(1:4, length(w), replace = TRUE))
 
+test_that("ordinal GEE retains Wald inference with an extreme fitted cumulative logit", {
+	skip_if_not_installed("multgee")
+	skip_if_not_installed("nbpMatching")
+	skip_if_not_installed("ordinal")
+	set.seed(1)
+	n = 100L
+	x = rnorm(n)
+	x[n] = 35
+	des = DesignFixedBinaryMatch$new(n = n, response_type = "ordinal", verbose = FALSE)
+	des$add_all_subjects_to_experiment(data.frame(x = x))
+	des$assign_w_to_all_subjects()
+	w = des$get_w()
+	y = as.integer(cut(0.9 * x + 0.35 * w + rlogis(n), c(-Inf, -0.7, 0.9, Inf)))
+	des$add_all_subject_responses(y)
+	ref = ordinal::clm(ordered(y) ~ w + x)
+	expect_identical(ref$convergence$code, 0L)
+	expect_lt(max(abs(stats::coef(ref))), 5)
+	inf = InferenceOrdinalKKGEE$new(des, verbose = FALSE)
+	private = inf$.__enclos_env__$private
+	fit = private$fit_ordinal_gee_mod_with_fallback()
+	expect_gt(max(abs(fit$linear.predictors)), stats::qlogis(1 - 1e-8))
+	expect_false(EDI:::edi_ordinal_cumulative_data_separated(cbind(w, x), y))
+	expect_true(EDI:::edi_ordinal_cumulative_data_separated(cbind(w, x),
+		ifelse(w == 1, 3L, rep(1:2, length.out = n))))
+	ci = NULL
+	expect_no_warning(ci <- inf$compute_asymp_confidence_interval(), class = "edi_logistic_separation_warning")
+	expect_true(all(is.finite(ci)))
+	expect_true(is.finite(inf$compute_asymp_two_sided_pval()))
+})
+
 test_that("InferenceOrdinalKKGEE warns once and returns NA Wald results under separation", {
 	skip_if_not_installed("multgee")
 	des = make_kk14_design_122("ordinal", separated_ordinal_y)
@@ -124,4 +154,22 @@ test_that("KK GEE jackknife is unaffected on ordinary data, and the Poisson KK G
 	des_c = make_kk14_design_122("count", function(w) rpois(length(w), ifelse(w == 1, 4, 2)))
 	inf_c = InferenceCountPoissonKKGEE$new(des_c)
 	expect_false(isTRUE(inf_c$.__enclos_env__$private$jackknife_full_fit_is_separated()))
+})
+
+test_that("separated cumulative-link data retain finite LR p-values but refuse Wald inference", {
+	set.seed(7)
+	n = 30L
+	des = DesignFixedBernoulli$new(n = n, response_type = "ordinal", seed = 7)
+	des$add_all_subjects_to_experiment(data.frame(x1 = rnorm(n)))
+	des$assign_w_to_all_subjects()
+	des$add_all_subject_responses(ifelse(des$get_w() == 1, 1L, sample(1:5, n, TRUE)))
+	inf = InferenceOrdinalPropOddsRegr$new(des)
+	expect_warning(suppressWarnings(ci <- inf$compute_asymp_confidence_interval(),
+		classes = "edi_wald_unavailable_warning"), class = "edi_logistic_separation_warning")
+	expect_true(all(is.na(ci)))
+	expect_warning(p <- inf$compute_asymp_two_sided_pval(), class = "edi_wald_unavailable_warning")
+	expect_true(is.na(p))
+	expect_warning(lr_ci <- inf$compute_lik_ratio_confidence_interval(), class = "edi_procedure_na_warning")
+	expect_true(all(is.na(lr_ci)))
+	expect_lt(inf$compute_lik_ratio_two_sided_pval(), 1e-5)
 })

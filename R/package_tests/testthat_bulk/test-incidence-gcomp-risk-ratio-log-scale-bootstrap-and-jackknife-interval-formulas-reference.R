@@ -13,8 +13,8 @@ y <- rbinom(n, 1, plogis(-0.3 + 0.8 * w + 0.5 * X$x1)); d$add_all_subject_respon
 mk <- function(boot = NULL, bayes = NULL, jack = NULL) {
 	inf <- InferenceIncidGCompRiskRatio$new(d, verbose = FALSE); p <- inf$.__enclos_env__$private
 	est <- inf$compute_estimate()
-	if (!is.null(boot)) { unlockBinding("approximate_bootstrap_distribution_beta_hat_T", inf); inf$approximate_bootstrap_distribution_beta_hat_T <- function(B, show_progress = FALSE) boot }
-	if (!is.null(bayes)) { unlockBinding("approximate_bayesian_bootstrap_distribution_beta_hat_T", inf); inf$approximate_bayesian_bootstrap_distribution_beta_hat_T <- function(B, show_progress = FALSE, weighting_unit_type = NULL) bayes }
+	if (!is.null(boot)) { unlockBinding("approximate_bootstrap_distribution_beta_hat_T", inf); inf$approximate_bootstrap_distribution_beta_hat_T <- function(B, show_progress = FALSE, ...) boot }
+	if (!is.null(bayes)) { unlockBinding("approximate_bayesian_bootstrap_distribution_beta_hat_T", inf); inf$approximate_bayesian_bootstrap_distribution_beta_hat_T <- function(B, show_progress = FALSE, weighting_unit_type = NULL, ...) bayes }
 	if (!is.null(jack)) { unlockBinding("approximate_jackknife_distribution_beta_hat_T_private", p); p$approximate_jackknife_distribution_beta_hat_T_private <- function(unit = "auto") jack }
 	list(inf = inf, p = p, est = est)
 }

@@ -87,6 +87,7 @@ StandardModelCacheSource = list(
 		},
 		get_standard_error = function(){
 			private$shared(estimate_only = FALSE)
+			if (identical(private$cached_values$nonestimable_reason, "ordinal_cumulative_separation")) return(NA_real_)
 			if (isTRUE(private$supports_information_preference())) {
 				se = private$compute_standard_error_from_information_matrix()
 				if (is.finite(se)) return(se)
@@ -204,6 +205,17 @@ edi_warn_nonestimable_estimate_once = function(self, private, reason = NULL, det
 		detail = detail %||% edi_nonestimable_estimate_detail(reason),
 		warning_class = "edi_nonestimable_estimate_warning")
 	invisible(warned)
+}
+
+# The cache-hit half of DECISION-v1.0.7-TODO-182 (a) for classes with their own shared(): warns when
+# the cached estimate is a recorded non-estimable NA (a no-op otherwise, and once per public call).
+#' @keywords internal
+#' @noRd
+edi_warn_cached_nonestimable_estimate = function(self, private) {
+	if (!is.finite(private$cached_values$beta_hat_T %||% NA_real_) && isTRUE(private$cached_values$nonestimable)) {
+		edi_warn_nonestimable_estimate_once(self, private)
+	}
+	invisible(NULL)
 }
 
 # Caches the NA estimate with its reason (cache_nonestimable_estimate()) and

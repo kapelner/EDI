@@ -165,6 +165,10 @@ public:
 		return H;
 	}
 
+	// Expected (Fisher) information. Not returned: `fisher_information` / `vcov` use the observed
+	// hessian() above (v1.0.7-TODO-59). Not dead either: the shared convergence rule
+	// (has_expected_hessian_method in _helper_functions_core.h) uses it for the Newton-decrement
+	// check when the observed Hessian is not positive definite.
 	Eigen::MatrixXd expected_hessian(const Eigen::VectorXd& params) {
 		int total_p = m_p + 1;
 		Eigen::MatrixXd H = Eigen::MatrixXd::Zero(total_p, total_p);

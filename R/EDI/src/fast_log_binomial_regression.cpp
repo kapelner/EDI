@@ -398,10 +398,15 @@ inline ObservedNewtonStep observed_newton_step(const Eigen::MatrixXd& X_free,
     if (obs_weights != nullptr && !((*obs_weights)[i] > 0.0)) continue;
     const double de = delta_eta[i];
     if (link_type == BinomialConstrainedLink::kLog) {
+      // v1.0.7-TODO-4: a row already within kActiveMargin is held by the
+      // projection; its leftover delta_eta is rounding and must not cap t at 0.
+      if (eta[i] >= kMaxEtaLog - kActiveMargin) continue;
       if (de > 0.0) t = std::min(t, (kMaxEtaLog - eta[i]) / de);
     } else if (de > 0.0) {
+      if (eta[i] >= kMaxMu - kActiveMargin) continue;  // held (see above)
       t = std::min(t, (kMaxMu - eta[i]) / de);
     } else if (de < 0.0) {
+      if (eta[i] <= kMinMu + kActiveMargin) continue;  // held (see above)
       t = std::min(t, (kMinMu - eta[i]) / de);
     }
   }
@@ -417,9 +422,24 @@ inline ObservedNewtonStep observed_newton_step(const Eigen::MatrixXd& X_free,
 inline bool observed_newton_confirms_convergence(const ObservedNewtonStep& st,
                                                  const Eigen::VectorXd& beta_free,
                                                  double loglik,
-                                                 double tol) {
+                                                 double tol,
+                                                 bool at_bound = false) {
   if (!st.ok) return true;
-  if (st.decrement <= tol * (2.0 * std::abs(loglik) + 0.1)) return true;
+  // v1.0.7-TODO-4: a step that a not-yet-held row blocks (t_feasible < 1) is
+  // not judged by its decrement. That decrement is scaled by t (2 - t) ~ 0 when
+  // the blocking row sits just inside its bound (~1e-4 rather than within
+  // kActiveMargin), so the point passed although the MLE holds that row on the
+  // bound too (calibration rep 31, n = 50, `~.`: two y = 1 rows binding, the
+  // fit held one and stopped 1.3e-5 short in log-likelihood with a nuisance
+  // score of 0.037). Such a point must pass the increment test; otherwise the
+  // loop goes on and its line search lands the blocking row on the bound.
+  // At a point with rows held on a bound (at_bound) the decrement test is not
+  // used either: glm's relative deviance tolerance allows a log-likelihood gap
+  // of ~tol * 2 |loglik| (6e-5 at n = 50), which at a boundary MLE leaves the
+  // free-direction score at ~5e-3 (rep 81 @ prob_T 0.2) and makes the KKT
+  // check of a nearby null fit fail. Interior points keep the decrement test,
+  // so interior fits are unchanged.
+  if (!at_bound && st.t_feasible >= 1.0 && st.decrement <= tol * (2.0 * std::abs(loglik) + 0.1)) return true;
   return st.d.norm() / (beta_free.norm() + 1e-10) <= kKktTolFactor * tol;
 }
 
@@ -627,10 +647,12 @@ static edi::ResultMap fit_constrained_binomial(const Eigen::Ref<const Eigen::Mat
   Eigen::VectorXd warm_weights_vec;
   // Keep the unweighted API's historical handling of this argument (v1.0.7-TODO-127).
   const bool has_warm_start_weights = weighted && warm_start_weights.has_value();
-  if (has_warm_start_weights) {
-    warm_weights_vec = *warm_start_weights;
-    if (warm_weights_vec.size() != n) throw std::invalid_argument("warm_start_weights must have length equal to nrow(X)");
+  // v1.0.7-TODO-127: the unweighted fit ignores warm_start_weights (documented), but
+  // a wrong-length vector is still an error on both paths.
+  if (warm_start_weights.has_value() && warm_start_weights->size() != n) {
+    throw std::invalid_argument("warm_start_weights must have length equal to nrow(X)");
   }
+  if (has_warm_start_weights) warm_weights_vec = *warm_start_weights;
 
   // Keep each likelihood's original arithmetic, including observation weights.
   const auto loglik_at_eta = [&](const Eigen::VectorXd& trial_eta) {
@@ -715,7 +737,7 @@ static edi::ResultMap fit_constrained_binomial(const Eigen::Ref<const Eigen::Mat
       // inflated weights next to a bound).
       if ((kkt.n_active > 0 && kkt.ok) || (kkt_confirm_pending && (kkt.n_active == 0 || observed_newton_mode))) {
         // v1.0.6-TODO-162: the observed-information Newton step must agree.
-        if (observed_newton_confirms_convergence(observed_newton_step(X_free, eta, y, link_type, obs_weights), beta_free, ll_curr, tol)) {
+        if (observed_newton_confirms_convergence(observed_newton_step(X_free, eta, y, link_type, obs_weights), beta_free, ll_curr, tol, kkt.n_active > 0)) {
           converged = true;
           break;
         }
@@ -741,13 +763,23 @@ static edi::ResultMap fit_constrained_binomial(const Eigen::Ref<const Eigen::Mat
       ldlt, X_free, eta, beta_free_target - beta_free, link_type, obs_weights);
     const Eigen::VectorXd delta_eta = X_free * delta_beta;
     double step = 1.0;
+    // v1.0.7-TODO-4: an observed-information Newton step blocked by a row that
+    // is not held yet starts its line search just short of that row's bound
+    // (the full step would leave the mean support and be halved, so the row
+    // would only creep toward the bound). The row then sits within
+    // kActiveMargin and the projection holds it from the next iteration on.
+    if (observed_newton_mode && newton_step.ok && newton_step.t_feasible < 1.0 && newton_step.t_feasible > 1e-12) {
+      step = newton_step.t_feasible * (1.0 - 1e-6);
+    }
     // TODO-181 (b): see kCycleGuardStartIter.
     const bool cycle_guard = (iter >= kCycleGuardStartIter) && have_prev_step && delta_beta.dot(prev_step_free) < 0.0;
     Eigen::VectorXd beta_new = beta;
     Eigen::VectorXd beta_free_new = beta_free;
     bool accepted = false;
     int step_iter = 0;
-    while (step >= 1e-8) {
+    // A step landing a blocking row on its bound is tried even below 1e-8.
+    const double step_floor = std::min(1e-8, step);
+    while (step >= step_floor && step > 0.0) {
       edi_check_R_user_interrupt_every(step_iter++);
       eta_try.noalias() = eta + step * delta_eta;
       double ll_new = loglik_at_eta(eta_try);
@@ -1314,7 +1346,8 @@ Eigen::MatrixXd get_identity_binomial_regression_weighted_hessian_cpp(const Eige
 //' @param warm_start_beta Optional starting values for coefficients. If provided, \code{smart_cold_start} is ignored.
 //' @param smart_cold_start Logical. If \code{TRUE} (default) and no
 //'   \code{warm_start_beta} is supplied, use an OLS-based initial guess.
-//' @param warm_start_weights Optional initial working weights for the first IRLS iteration.
+//' @param warm_start_weights Ignored by this unweighted fit (accepted for symmetry with the
+//'   weighted variant); a vector whose length is not \code{nrow(X)} is an error.
 //' @param warm_start_fisher_info Optional initial Fisher Information matrix for the first IRLS iteration.
 //' @param estimate_only Logical; if \code{TRUE}, return only the point estimate
 //'   and convergence fields (see Value), skipping \code{mu_hat},
@@ -1388,7 +1421,8 @@ List fast_log_binomial_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X,
 //' @param fixed_values Optional values to fix the parameters named by
 //'   \code{fixed_idx} at.
 //' @param warm_start_beta Optional starting values for coefficients. If provided, \code{smart_cold_start} is ignored.
-//' @param warm_start_weights Optional initial working weights for the first IRLS iteration.
+//' @param warm_start_weights Ignored by this unweighted fit (accepted for symmetry with the
+//'   weighted variant); a vector whose length is not \code{nrow(X)} is an error.
 //' @param smart_cold_start Logical. If \code{TRUE} (default) and no
 //'   \code{warm_start_beta} is supplied, use an OLS-based initial guess.
 //' @param warm_start_fisher_info Optional initial Fisher Information matrix for the first IRLS iteration.
@@ -1534,7 +1568,8 @@ List fast_log_binomial_regression_weighted_cpp(const Eigen::Map<Eigen::MatrixXd>
 //' @param warm_start_beta Optional starting values for coefficients. If provided, \code{smart_cold_start} is ignored.
 //' @param smart_cold_start Logical. If \code{TRUE} (default) and no
 //'   \code{warm_start_beta} is supplied, use an OLS-based initial guess.
-//' @param warm_start_weights Optional initial working weights for the first IRLS iteration.
+//' @param warm_start_weights Ignored by this unweighted fit (accepted for symmetry with the
+//'   weighted variant); a vector whose length is not \code{nrow(X)} is an error.
 //' @param warm_start_fisher_info Optional initial Fisher Information matrix for the first IRLS iteration.
 //' @return A list with components \code{b} (estimated coefficients
 //'   \eqn{\hat\beta}, on the risk-difference/identity scale), \code{mu_hat}
@@ -1613,7 +1648,8 @@ List fast_identity_binomial_regression_cpp(const Eigen::Map<Eigen::MatrixXd>& X,
 //' @param fixed_values Optional values to fix the parameters named by
 //'   \code{fixed_idx} at.
 //' @param warm_start_beta Optional starting values for coefficients. If provided, \code{smart_cold_start} is ignored.
-//' @param warm_start_weights Optional initial working weights for the first IRLS iteration.
+//' @param warm_start_weights Ignored by this unweighted fit (accepted for symmetry with the
+//'   weighted variant); a vector whose length is not \code{nrow(X)} is an error.
 //' @param smart_cold_start Logical. If \code{TRUE} (default) and no
 //'   \code{warm_start_beta} is supplied, use an OLS-based initial guess.
 //' @param warm_start_fisher_info Optional initial Fisher Information matrix for the first IRLS iteration.

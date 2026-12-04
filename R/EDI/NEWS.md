@@ -210,6 +210,66 @@
 
 ## Changes that alter results
 
+* On separated data, modified Poisson, KK conditional-logit IVWC and
+  cumulative-link ordinal fits warn and return `NA` for the Wald interval
+  and p-value. Cumulative-link likelihood-ratio intervals report why they
+  are unavailable. Logistic parametric bootstrap bias correction excludes
+  separated refits and counts them in `n_extreme` (v1.0.7-TODO-146).
+
+* `InferenceOrdinalKKGEE` confirms data separation jointly across cutpoints
+  before suppressing Wald inference. An overlapping fit can retain its
+  standard error when one subject has an extreme fitted cumulative
+  probability (v1.0.7-TODO-67).
+
+* `DesignFixedRerandomization` with `objective = "mahal_dist"` now drops
+  constant and collinear covariate columns before forming the covariance, on
+  every draw path. A constant column kept by the design formula (for example
+  `~ x1 + I(x2^0)`) made the fast `obj_val_cutoff` path (even `n`,
+  `prob_T = 0.5`) fall back to the `abs_sum_diff` criterion, so it accepted a
+  much tighter set of allocations than the other paths for the same cutoff.
+  Allocations change only for designs with such a column (v1.0.7-TODO-68).
+
+* `InferenceIncidLogBinomial` (and the other constrained-binomial fits that
+  share `fast_log_binomial_regression.cpp`) now reach the constrained MLE when
+  more than one subject sits at fitted probability 1. Before, the fit could stop
+  holding only one of them, up to about 1e-5 short in log-likelihood, and the
+  gradient interval then fell back to the likelihood-ratio interval. Interior
+  fits are unchanged bit for bit; boundary fits move slightly toward the MLE
+  (v1.0.7-TODO-4).
+* KK mixed-model classes (`InferenceOrdinalKKGLMM`, `InferenceOrdinalKKCLMM` and
+  the other KK GLMM classes) standardize covariates whose scale is far from 1
+  (sd above 100 or below 0.01, or a mean more than 100 standard deviations from
+  0) before fitting. The treatment estimate does not depend on that rescaling,
+  but the optimizer used to stop short, so these classes returned `NA` on, for
+  example, age recorded in thousandths. Ordinary covariates are untouched
+  (v1.0.7-TODO-53).
+
+* The rank check that removes linearly dependent columns from a design matrix
+  (`create_design_matrix()`, used by OLS, Lin, robust and quantile regression,
+  g-computation and others) is now scale-invariant. It used to run on the raw
+  columns, so a covariate with a large offset (for example `age + 3e4`) could
+  push an independent column below the tolerance, and that column was dropped
+  without a word. On `survival::colon`, `InferenceContinOLS` gave 167.94 instead
+  of `lm()`'s 163.77. A column whose entries are tiny but independent of the
+  others is now kept (v1.0.7-TODO-52).
+
+* `DesignSeqOneByOneKK21` and `DesignSeqOneByOneKK21stepwise` (continuous
+  responses and the speed-up paths that use the continuous weights) now give
+  the matching weight to a covariate that predicts the responses so far exactly.
+  Before, it got the smallest weight (KK21) or none (KK21stepwise), so matching
+  ignored the most useful covariate. Once its fit has at least 5 residual degrees
+  of freedom, a perfect predictor takes 90% of the weight (all of it when no
+  other covariate carries weight), and the others share the remaining 10% by
+  their usual weights. Allocations change only on data with a perfect predictor
+  (v1.0.7-TODO-50).
+
+* The smoothed randomization bootstrap (`type = "smoothed"`) now uses
+  multiplicative noise for survival responses: each resampled time is
+  multiplied by `exp(e)`, with `e ~ N(0, sd(log y) / sqrt(n))`. Additive noise on
+  raw time made times negative, so on right-censored data
+  `InferenceSurvivalWeibullRegr` returned `NA` (22 of 31 draws failed). Smoothed
+  survival p-values and intervals move for every survival class (v1.0.7-TODO-48).
+
 * Cluster-robust Cox standard errors now accumulate Breslow risk sets in
   reverse time. A subject with a dominant early hazard can no longer erase
   the later risk sums through rounding when that subject leaves the risk set
@@ -1382,6 +1442,20 @@
 
 ### Survival responses
 
+* Weibull AFT fits no longer report convergence at a wrong optimum when a
+  factor level has no events. The starting values came from a least-squares
+  fit on the event rows only; with such a level and centered columns (as in
+  the class's standardized refits), that fit was singular up to rounding and
+  returned coefficients near 1e14, from which the optimizer stopped at once
+  and called the fit converged. On the `survival::cgd` trial (two centers
+  without events), the full fit's negative log-likelihood was 491 against
+  `survival::survreg()`'s 322, and under re-randomized treatment the `~.`
+  score, Wald and likelihood-ratio tests rejected in 90%, 53% and 39% of
+  redraws at level 0.05. The start now uses the event rows only when they give
+  a full-rank design (else all positive times, else the zero start), and a
+  start far worse than the zero start is dropped. Fits whose event rows were
+  already full rank are unchanged (v1.0.7-TODO-217).
+
 * Weibull AFT fits no longer fail on covariates left on their raw scale. With
   columns such as age in years or lymph-node counts next to the intercept, the
   likelihood was badly conditioned and the fitter
@@ -1498,6 +1572,23 @@
   (v1.0.6-TODO-160).
 
 ## New features
+
+* `get_inference_procedure_validity()` and `$get_procedure_validity()` now
+  return measured values in their `measured` element: the null size, interval
+  coverage, and bias and SD of the estimate from the complete calibration
+  campaign `2026-11-15-e36c7710`, for every design, procedure, formula and `n`
+  the campaign ran. Each value comes with an exact 95% interval and the campaign
+  id and commit. Values measured before a later estimator fix do not reflect
+  that fix (v1.0.7-TODO-16).
+
+* `compute_rand_two_sided_pval()` now returns the draw-based randomization p-value
+  for incidence responses at `delta = 0` on every design that can redraw its
+  assignments, including `DesignFixedFactorial`, `DesignFixedBlocking`,
+  `DesignFixediBCRD` and the Efron and urn sequential designs; it used to refuse
+  them while `$supports("randomization_test")` said `TRUE`.
+  `InferenceIncidKKGEE` now returns this p-value too; it always errored before.
+  A nonzero `delta` is still refused for incidence (v1.0.7-TODO-76,
+  v1.0.7-TODO-157).
 
 * `compute_asymp_two_sided_pval(delta = )` now tests a nonzero `delta` for
   `InferenceCountPoissonKKGEE`, `InferenceIncidKKGEE`, `InferencePropKKGEE`,
@@ -1622,6 +1713,25 @@
   (v1.0.6-TODO-105).
 
 ## Bug fixes
+
+* Inference p-values and confidence intervals reject explicitly missing
+  `alpha`, `delta`, and `pval_epsilon` arguments with an error naming the
+  argument, including class-specific and lazily loaded methods
+  (v1.0.7-TODO-45).
+
+* G-computation incidence classes (KK and non-KK risk difference and risk
+  ratio) now mark a failed working-model fit, an unusable standardized effect
+  and a design with every subject in one arm as non-estimable
+  (`is_nonestimable()` is `TRUE`, with a reason such as
+  `gcomp_outcome_model_fit_unavailable` or `gcomp_no_treatment_variation`). An
+  all-treated design used to give a finite estimate. A weighted (bootstrap)
+  refit that returns a non-finite estimate is recorded as non-estimable for
+  every class (`weighted_refit_estimate_not_finite`), which covers the Poisson,
+  beta and fractional-logit refits that returned `NA` without the flag
+  (v1.0.7-TODO-109, -114, -116, -118, -119).
+* The unweighted log- and identity-binomial kernels now refuse a
+  `warm_start_weights` vector of the wrong length; they still ignore its values,
+  as documented (v1.0.7-TODO-127).
 
 * The shared Newton and L-BFGS optimizers behind most model fits now fail at
   once on a non-finite starting point (for example an infinite warm start)

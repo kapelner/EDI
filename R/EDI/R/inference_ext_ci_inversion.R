@@ -148,6 +148,11 @@ InferenceExtCIInversion = list(
 		invert_lik_ratio_ci_newton = function(alpha){
 			edi_warn_cluster_independence_once(self, private, "likelihood")
 			spec = private$get_likelihood_test_spec()
+			if (identical(private$cached_values$nonestimable_reason, "ordinal_cumulative_separation")) {
+				edi_warn_procedure_na(self, private, "likelihood-ratio confidence interval", "ordinal_cumulative_separation",
+					detail = "The interval inversion requires a finite maximum-likelihood estimate.")
+				return(edi_na_ci(alpha))
+			}
 			if (is.null(spec)) return(private$invert_test_pval_confidence_interval(alpha, failure_testing_type = "lik_ratio"))
 			# v1.1.0-TODO-174: the robust LR rescales the statistic by a variance
 			# ratio that moves with delta, so the Newton search on the raw
@@ -284,8 +289,8 @@ edi_invert_test_pval_confidence_interval = function(self, private, alpha, testin
 		testing_type = private$normalize_testing_type(testing_type)
 		testing_type_for_note = testing_type
 		spec = private$get_likelihood_test_spec()
-		bartlett_types = c("lik_ratio_bartlett_approx", "lik_ratio_bartlett_exact")
-		pval_fn = if (!is.null(spec) && testing_type %in% c("score", "gradient", "lik_ratio", bartlett_types)) {
+		# v1.1.0-TODO-299: the test names come from the asymptotic family's schema.
+		pval_fn = if (!is.null(spec) && testing_type %in% c(EDI_LIKELIHOOD_SIGNED_ROOT_TESTING_TYPES, EDI_LIKELIHOOD_BARTLETT_TESTING_TYPES)) {
 			function(delta) {
 				private$get_memoized_likelihood_test_pval(
 					delta = delta,

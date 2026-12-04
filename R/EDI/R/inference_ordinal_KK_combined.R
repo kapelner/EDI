@@ -222,7 +222,10 @@ InferenceOrdinalKKGEE = define_inference_class(
 				mod = private$fit_ordinal_gee_mod(bstart = bstart_try, predictors_df = predictors_df)
 				if (is.null(mod)) next
 				beta = tryCatch(stats::coef(mod), error = function(e) NULL)
-				if (!is.null(beta) && private$gee_coefficients_are_usable(beta)) return(mod)
+				if (!is.null(beta) && private$gee_coefficients_are_usable(beta)) {
+					attr(mod, "edi_fit_predictors") = predictors_df
+					return(mod)
+				}
 			}
 			NULL
 		},
@@ -279,15 +282,16 @@ InferenceOrdinalKKGEE = define_inference_class(
 			# finite solution: ordLORgee stops at a huge beta_hat_T with a sandwich
 			# SE that is not an estimate of anything (repro: estimate 23.6, CI
 			# (21.33, 25.80), p ~ 1e-95). When a subject's fitted cumulative
-			# probabilities are numerically 0 or 1, warn once per object (silent
-			# inside resampling) and make the SE, hence the asymptotic p-value and
-			# CI, NA. The estimate is left as is.
+			# probabilities are numerically 0 or 1, check the fitted predictors
+			# and all cutpoints jointly before flagging separation. Only a
+			# confirmed case clears the SE, asymptotic p-value and CI.
 			private$cached_values$gee_full_fit_separated = FALSE
 			s = private$cached_values$s_beta_hat_T
 			if (is.finite(s) && s > 0) {
 				eta = private$ordinal_gee_max_abs_cumulative_logit(mod)
 				n_extreme = if (length(eta)) edi_logistic_n_fitted_extreme(matrix(eta, ncol = 1L), 1) else NA_integer_
-				if (!is.na(n_extreme) && n_extreme > 0L) {
+				if (!is.na(n_extreme) && n_extreme > 0L &&
+					isTRUE(edi_ordinal_cumulative_data_separated(attr(mod, "edi_fit_predictors"), private$y))) {
 					edi_warn_logistic_separation_once(self, private, matrix(eta, ncol = 1L), 1, advice = paste0(
 						"The sandwich standard error is degenerate, so the asymptotic p-value and confidence interval are ",
 						"returned as NA. Use a randomization test (compute_rand_two_sided_pval()), merge sparse ",

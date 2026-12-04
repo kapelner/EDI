@@ -40,3 +40,65 @@ for (cls_name in c("InferenceIncidLogRegr", "InferenceIncidProbitRegr", "Inferen
 		expect_equal(p_after, p_fresh)
 	})
 }
+
+rand_history_boundary_design = function(response_type, matched) {
+	set.seed(206L)
+	n = 60L
+	X = data.frame(x1 = rnorm(n), x2 = rbinom(n, 1, .5))
+	des = if (matched) DesignFixedBinaryMatch$new(n = n, response_type = response_type, seed = 3L) else
+		DesignFixediBCRD$new(n = n, response_type = response_type, prob_T = .5, seed = 3L)
+	des$add_all_subjects_to_experiment(X)
+	des$assign_w_to_all_subjects()
+	w = des$get_w()
+	y = switch(response_type,
+		incidence = {
+			y = as.numeric(w == 0)
+			y[which(w == 0)[1:3]] = 0
+			y
+		},
+		count = ifelse(w == 1, 0, rpois(n, exp(.5 + .3 * X$x1))),
+		ordinal = {
+			y = ifelse(w == 1, 1L, sample(1:4, n, replace = TRUE))
+			y[which(w == 1)[1L]] = 2L
+			y
+		},
+		proportion = {
+			y = rbeta(n, 2, 3)
+			y[w == 1] = 0
+			y[which(w == 1)[1:4]] = .1
+			y[which(w == 0)[1:8]] = 1
+			y
+		}
+	)
+	des$add_all_subject_responses(y)
+	des
+}
+
+for (case in list(
+	c("InferenceIncidKKModifiedPoisson", "incidence", TRUE),
+	c("InferenceCountRobustPoisson", "count", FALSE),
+	c("InferenceCountKKGLMM", "count", TRUE),
+	c("InferenceOrdinalGCompMeanDiff", "ordinal", FALSE),
+	c("InferenceOrdinalCloglogRegr", "ordinal", FALSE),
+	c("InferenceOrdinalCauchitRegr", "ordinal", FALSE),
+	c("InferenceOrdinalAdjCatLogitRegr", "ordinal", FALSE),
+	c("InferencePropZeroOneInflatedBetaRegr", "proportion", FALSE)
+)) {
+	test_that(paste(case[1L], "boundary-data randomization agrees with and without a prior estimate"), {
+		des = rand_history_boundary_design(case[2L], as.logical(case[3L]))
+		gen = get(case[1L])
+		run = function(estimate_first) {
+			inf = gen$new(des)
+			inf$num_cores = 1L
+			inf$set_seed(19L)
+			if (estimate_first) suppressWarnings(inf$compute_estimate())
+			p = suppressWarnings(inf$compute_rand_two_sided_pval(r = 19L, show_progress = FALSE))
+			private = inf$.__enclos_env__$private
+			statistic = suppressWarnings(private$compute_treatment_estimate_during_randomization_inference())
+			c(p = p, statistic = statistic)
+		}
+		fresh = run(FALSE)
+		expect_true(all(is.finite(fresh)))
+		expect_equal(run(TRUE), fresh, tolerance = 1e-6)
+	})
+}

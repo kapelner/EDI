@@ -72,7 +72,9 @@ canonical values (\code{"conditional"}, \code{"marginal_mean_diff"},
 \if{html}{\out{<a id="method-InferenceMarginalEstimand-get_estimand"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceMarginalEstimand-get_estimand}{}}}
 \subsection{\code{InferenceMarginalEstimand$get_estimand()}}{
-  Gets the current target estimand.
+  Gets the current target estimand: the stored setting, or, while a
+  unified verb call with its own \code{estimand} runs, that call's estimand (the
+  stored setting is never changed by a call).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceMarginalEstimand$get_estimand()}

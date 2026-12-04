@@ -83,7 +83,9 @@ inf$get_summary(alpha = 0.05, procedure = "auto", estimate_type = "auto", estima
 
 - `procedure` is a **procedure spec** (§4) or `"auto"` (§5). A character shorthand is accepted for the zero-argument
   case (`procedure = "score"` ≡ `edi_asymp(test = "score")`, `procedure = "bootstrap"` ≡ `edi_bootstrap()`).
-- `estimate_type` is a string (`"raw"`, `"param_bootstrap"`, `"jackknife_bc"`, later `"cox_snell"`, `"firth"`) or
+- `estimate_type` is a string (`"raw"`, `"param_bootstrap"`, `"jackknife_bc"`, later `"cox_snell"`, and `"firth"` only
+  if [DECISION-v1.1.0-TODO-5i](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5i) (pending)
+  puts Firth on this axis) or
   `"auto"`. It applies to the estimate and to every procedure that reads it (bootstrap and randomization statistics);
   the likelihood tests ignore it, as ruled for 5a, and say so in the result.
 - `estimand` is `"conditional"` (the class's treatment coefficient), a marginal estimand the class registers
@@ -111,9 +113,9 @@ Four verbs cover the four quantities. Other outputs either ride on a result or s
 
 | Output | Today | In this plan |
 |---|---|---|
-| Resampling distribution (for plots, diagnostics) | public `approximate_randomization_distribution_beta_hat_T()` (`inference_all_abstract_rand.R` ~L354, overridden in `inference_survival_dep_cens_transform.R`); bootstrap draws internal | `draws(result)` on any resampling result: the memoized draws (§8), so no recomputation. The public `approximate_randomization_distribution_*` method is removed with the others |
-| Test statistic (LR, z / t, score, randomization statistic) and its df | not returned | `statistic(result)` on every p-value result (and CI results built by test inversion) |
-| Jackknife bias estimate | `compute_jackknife_bias_estimate()` | `bias(result)` on an estimate computed with a bias-correcting `estimate_type` (raw minus corrected), so `compute_estimate(estimate_type = "jackknife_bc")` carries it |
+| Resampling distribution (for plots, diagnostics) | public `approximate_randomization_distribution_beta_hat_T()` (`inference_all_abstract_rand.R` ~L354, overridden in `inference_survival_dep_cens_transform.R`); bootstrap draws internal | `resampled_draws(result)` on any resampling result: the memoized draws (§8), so no recomputation. The public `approximate_randomization_distribution_*` method is removed with the others |
+| Test statistic (LR, z / t, score, randomization statistic) and its df | not returned | `test_statistic(result)` on every p-value result (and CI results built by test inversion) |
+| Jackknife bias estimate | `compute_jackknife_bias_estimate()` | `estimated_bias(result)` on an estimate computed with a bias-correcting `estimate_type` (raw minus corrected), so `compute_estimate(estimate_type = "jackknife_bc")` carries it |
 | Full coefficient vector and covariance matrix | private `cached_values` | `get_coefficients()` / `get_vcov()` accessors (v1.1.0-TODO-298 part 1), taking the same `estimate_type` / `edi_wald(se = )` arguments |
 | Diagnostics: `compute_subsampling_sensitivity()`, `get_procedure_validity()`, `get_nonestimable_reason()` / `is_nonestimable()` | public methods | kept as they are: they describe how procedures behave on this object rather than produce inference results. `compute_subsampling_sensitivity()` is renamed `get_subsampling_sensitivity()` and takes an `edi_subsampling()` spec |
 
@@ -124,13 +126,13 @@ class registry when the verb runs (a spec is class-agnostic until then). Every a
 
 | Spec | Arguments (smart default) | Replaces |
 |---|---|---|
-| `edi_wald(se = "auto", df = "auto", information = "auto")` | `se`: "classical" (model-based), "HC0".."HC5", "HC4m", "CR0a", "CR0b", "CR1", "CR2a", "CR2b", "CR3" (aliases "CR0" = CR0a, "CR2" = CR2b), "jackknife", "bootstrap" (auto: the DECISION-v1.1.0-TODO-294 tier default for the class, registry `se_type_default`); `df`: "auto" (registry `df_type_default` for the resolved `se`), "bell_mccaffrey", "imbens_kolesar", "clusters", "residual", "normal", a number, or `Inf`; illegal `se` / `df` pairs refused (`hc_sandwich_standard_errors_all_classes.md` design points 1 and 4); `information`: "auto", "fisher", "observed" | `compute_asymp_*` under `testing_type = "wald"`, `compute_wald_*`, `compute_jackknife_wald_*`, `set_information_preference()` |
+| `edi_wald(se = "auto", df = "auto", information = "auto")` | `se`: "class_default" (the class's 1.0.x SE), "classical" (model-based), "HC0".."HC5", "HC4m", "CR0a", "CR0b", "CR1", "CR2a", "CR2b", "CR3" (aliases "CR0" = CR0a, "CR2" = CR2b), "jackknife", "bootstrap"; the HC / CR values are supported per class as v1.1.0-TODO-294's tier TODOs ship them (auto: "class_default" as built in Phase 1; the registry's `se_type_default`, the DECISION-v1.1.0-TODO-294 tier default, once that plan's TODO-10 flips each class); `df`: "auto" ("class_default", then the registry's `df_type_default` for the resolved `se`), "class_default", "bell_mccaffrey", "imbens_kolesar", "clusters", "residual", "normal", a number, or `Inf`; illegal `se` / `df` pairs refused (`hc_sandwich_standard_errors_all_classes.md` design points 1 and 4); `information`: "auto", "fisher", "observed" | `compute_asymp_*` under `testing_type = "wald"`, `compute_wald_*`, `compute_jackknife_wald_*`, `set_information_preference()` |
 | `edi_asymp(test = "auto", information = "auto")` | `test`: "score", "gradient", "lik_ratio", "lik_ratio_bartlett_approx", "lik_ratio_bartlett_exact", "lik_ratio_bartlett_approx_design_conservative" (auto: §5) | `set_testing_type()`, `compute_score_*`, `compute_gradient_*`, `compute_lik_ratio_*`, `compute_lik_ratio_bartlett*_*` |
 | `edi_param_bootstrap(statistic = "lik_ratio", B = "auto", seed = "auto", max_attempts_per_replicate = 2L)` | `statistic`: "lik_ratio", "estimate" | `compute_param_bootstrap_*`, `compute_lik_ratio_bootstrap_*` |
-| `edi_bootstrap(type = "auto", B = "auto", resample = "auto", seed = "auto", weights = "multinomial", m = NULL, na_policy = "auto", se = "auto")` | `type` for CIs: percentile, basic, studentized, bootstrap-t, symmetric-percentile-t, bca, prepivoted, double-bootstrap, calibrated, smoothed; for p-values: percentile, symmetric, studentized, bootstrap-t, bca. `resample`: "within_blocks", "resample_blocks". `weights`: "multinomial" (ordinary), "bayesian" (Dirichlet; types percentile, basic, wald, studentized, bootstrap-t, bca). `m`: NULL (n-out-of-n) or an integer / "auto" (m-out-of-n, `scaling = "sqrt_n"`). `se`: the SE the studentized / bootstrap-t / symmetric-percentile-t / Bayesian wald types divide by, same values and resolution as `edi_wald(se)`; ignored (and recorded as such) by the other types | `compute_bootstrap_*`, `compute_bayesian_bootstrap_*`, `compute_m_out_of_n_bootstrap_*` |
+| `edi_bootstrap(type = "auto", B = "auto", resample = "auto", seed = "auto", weights = "multinomial", m = NULL, se = "auto")` (`na_policy` merged into `edi_control(na.rm = )`, §4a) | `type` for CIs: percentile, basic, studentized, bootstrap-t, symmetric-percentile-t, bca, prepivoted, double-bootstrap, calibrated, smoothed; for p-values: percentile, symmetric, studentized, bootstrap-t, bca. `resample`: "within_blocks", "resample_blocks". `weights`: "multinomial" (ordinary), "bayesian" (Dirichlet; types percentile, basic, wald, studentized, bootstrap-t, bca). `m`: NULL (n-out-of-n) or an integer / "auto" (m-out-of-n, `scaling = "sqrt_n"`). `se`: the SE the studentized types (`EDI_UNIFIED_STUDENTIZED_TYPES`) divide by, same values as `edi_wald(se)`, auto → "class_default" (later the tier default); "not_applicable" for the other types | `compute_bootstrap_*`, `compute_bayesian_bootstrap_*`, `compute_m_out_of_n_bootstrap_*` |
 | `edi_subsampling(b = "auto", B = "auto", type = "auto", scaling = "sqrt_n", seed = "auto")` | `type`: "centered" (p-value), "basic" (CI) | `compute_subsampling_*`, `compute_rr_subsampling_*` |
-| `edi_randomization(r = "auto", type = "auto", statistic = "auto", permutations = NULL, seed = "auto", ci_search = "auto", pval_epsilon = 0.005, se = "auto")` | `type`: NULL or "Zhang" (p-value), NULL (CI); `statistic`: "estimate", "score", "studentized" (auto: the class default, v1.1.0-TODO-289 rules); `se`: the SE of the studentized statistic, as `edi_wald(se)` | `compute_rand_*` |
-| `edi_rand_bootstrap(type = "auto", B = "auto", resample = "auto", seed = "auto", se = "auto")` | `type`: percentile, studentized, symmetric-percentile-t, smoothed; `se`: for the studentized types, as `edi_wald(se)` | `compute_rand_bootstrap_*` |
+| `edi_randomization(r = "auto", type = "auto", statistic = "auto", permutations = NULL, seed = "auto", ci_search = "auto", pval_epsilon = 0.005, se = "auto")` | `type`: "standard" (1.0.x NULL) or "Zhang" (p-value), "standard" (CI); `statistic`: "estimate", "score", "studentized", resolved-only "class_statistic" (auto: the class's 1.0.x statistic; "studentized" for the classes v1.1.0-TODO-289 makes default); `se`: the SE of the studentized statistic, as `edi_wald(se)`, "not_applicable" for the other statistics | `compute_rand_*` |
+| `edi_rand_bootstrap(type = "auto", B = "auto", resample = "auto", seed = "auto", se = "auto")` | `type`: percentile, studentized, symmetric-percentile-t, smoothed; `se`: for the studentized types, as `edi_wald(se)`; "not_applicable" otherwise | `compute_rand_bootstrap_*` |
 | `edi_exact(type = "auto", pval_epsilon = 0.005)` | `type`: "Fisher", "Binomial", "Zhang" (class-dependent) | `compute_exact_*` |
 | `edi_jackknife(unit = "auto")` | `unit`: auto, observation, block, cluster, pair, matched_set, permuted_block, observation_within_block | `compute_jackknife_std_error()`, used by `edi_wald(se = "jackknife")` |
 
@@ -138,6 +140,36 @@ Operational arguments that never change a result (`show_progress`, `num_cores`, 
 `min_fraction_usable_samples`, `na.rm`, `reimpute_missing_vals_each_resample`) go into a single
 `control = edi_control(...)` argument on each verb, defaulting to `edi_control()`. Of these, `na.rm`, the usable-sample
 floors and reimputation *can* change a result; they are recorded in the result's spec like everything else (§6).
+
+### 4a. Vocabulary added after review (owner rulings 2026-12-04)
+
+**Adopted as Phase 1 named them** (DECISION-v1.1.0-TODO-299j):
+
+- `edi_wald(se = "class_default", df = "class_default")`; the v1.1.0-TODO-294 HC names are legal in the schema, supported by no class until that TODO lands.
+- `information = "adaptive"` (1.0.x `information_preference = "auto"`).
+- `edi_asymp(test = "native" | "log_rank" | "lik_ratio_bartlett")`, and `B` / `seed` on `edi_asymp` for the approximate Bartlett. `test = "auto"`: LR, else score (DECISION-v1.1.0-TODO-299d), else `"native"`, else `"log_rank"`.
+- `edi_randomization(type = "standard", statistic = "class_statistic")` (`"standard"` is 1.0.x `type = NULL`; `"class_statistic"` is e.g. the KK Wilcoxon statistic).
+- `resample = "design_default"` (1.0.x `bootstrap_type = NULL`).
+- `type = "centered"` / `"basic"` on the m-out-of-n bootstrap and subsampling.
+- `pval_epsilon = "auto"` (Zhang exact needs 1e-6, others 0.005).
+- `na_policy` (spec) and `na.rm` (control) merge into one argument, `edi_control(na.rm = )` (owner 2026-12-04); `na_policy` is removed from the specs.
+
+**Homes for the old arguments** (DECISION-v1.1.0-TODO-299k):
+
+| Old argument | New home |
+|---|---|
+| `rand_bootstrap_draws` | dropped (the memo shares draws keyed on spec and seed) |
+| `bootstrap_type`, `subsampling_type`, `weighting_unit_type` | one `resample` argument on `edi_bootstrap()` (incl. `weights = "bayesian"` and m-out-of-n), `edi_subsampling()` (new) and `edi_rand_bootstrap()` |
+| `args_for_type = list(Zhang = list(combination_method = ))` | `edi_exact(combination = "Fisher" \| "Stouffer" \| "min_p")` |
+| `set_likelihood_test_variance()` | `edi_asymp(variance = "model" \| "robust")` |
+| `transform_responses` | `edi_randomization(shift = "auto" \| "additive" \| "multiplicative" \| "logit")`, same on `edi_rand_bootstrap()`; `"auto"` by response type; resolves consistently with the `delta` scale (DECISION-v1.1.0-TODO-299l) |
+| `ci_search_control$fallback` | `edi_randomization(on_search_failure = "fallback" \| "na" \| "error")`, default `"fallback"`; `procedure_used()` names the Wald / asymptotic fallback when it fires (DECISION-v1.1.0-TODO-299o) |
+| `zero_one_logit_clamp`, `root_tolerance`, `max_root_iterations`, `max_expansions`, every `ci_search_control` entry | `edi_control(numerics = edi_numerics(...))`; defaults unchanged; in the memo key |
+
+**`delta`** (DECISION-v1.1.0-TODO-299l): always an additive shift of the sharp null on the real line, null 0 (a
+difference, or the `shift` scale: log ratio, log odds). The registry declares per class and estimand whether a nonzero
+`delta` is supported; ratio-scale estimands (the G-computation RR classes) refuse it with
+`edi_unsupported_procedure` (`delta_not_a_real_line_shift`), and `delta = 0` means no effect (RR = 1).
 
 ## 4b. One-sided p-values by family
 
@@ -239,15 +271,16 @@ silently change from 1.0.x for the most common calls (§9 lists the deliberate c
 | `estimand` | "auto" | "conditional" (today's default on every class) |
 | `procedure` (CI, p-value) | "auto" | the class's registry `default_procedure`: `edi_wald()` for likelihood / GLM / Cox / quantile classes (what `testing_type = "wald"` gives today); the class's own test for model-free classes (log-rank, Gehan–Wilcoxon, KM difference, RMST, sign and rank tests); `edi_exact()` for the exact classes; `edi_randomization()` for `InferenceRandCustom`-style classes with no model |
 | `procedure` (SE) | "auto" | `edi_wald()`'s SE; classes with no Wald SE fall back to `edi_jackknife()` if registered, else refuse |
-| `edi_wald(se)`, and `se` on the studentized resampling specs | "auto" | the DECISION-v1.1.0-TODO-294 tier default (HC2 + Bell–McCaffrey df, HC2, HC1, CR2/CR1), read from the registry's `se_type_default`; classes with their own robust SE keep it; "classical" where the class has no sandwich |
-| `edi_wald(df)`, `information` | "auto" | as today's `compute_z_or_t_*` and `information_preference = "auto"` |
+| `edi_wald(se)`, and `se` on the studentized resampling specs | "auto" | "class_default" (1.0.x) as built in Phase 1; per class, once v1.1.0-TODO-294 ships its tier and that plan's TODO-10 flips it, the DECISION-v1.1.0-TODO-294 tier default (HC2 + Bell–McCaffrey df, HC2, HC1, CR2/CR1) from the registry's `se_type_default`; classes with their own robust SE keep it. "not_applicable" on non-studentized resampling types |
+| `edi_wald(df)`, `information` | "auto" | `df`: "class_default" (today's `compute_z_or_t_*`), then `df_type_default` for the resolved `se` with v1.1.0-TODO-294's TODO-10; `information`: "adaptive" (1.0.x `information_preference = "auto"`) |
 | `edi_asymp(test)` | "auto" | "lik_ratio" when the class registers it, else "score", else refuse; Bartlett variants opt-in (DECISION-v1.1.0-TODO-299d). TODO-2 checks the calibration study's LR-vs-score size on classes that have both |
+| `edi_asymp(variance)` | "auto" | "robust" on each class whose robust likelihood tests exist and pass the n = 50 calibration check (registry, per test), else "model"; DECISION-v1.1.0-TODO-294d, rolled out by `hc_sandwich_standard_errors_all_classes.md` TODO-25 |
 | `B` (bootstrap) | "auto" | enough draws in each tail of the interval: at least 25 per tail for percentile / basic / symmetric (B = 25 / (α/2) − 1, so 999 at α = 0.05), at least 50 per tail for BCa / studentized / bootstrap-t (1999); 999 for p-values; 199 for the parametric bootstrap (each replicate is a refit pair) |
 | `edi_bootstrap(type)` | "auto" | the class's registered default (today's `type = NULL` resolution), so results stay as in 1.0.x (DECISION-v1.1.0-TODO-299e); BCa is opt-in |
 | `edi_bootstrap(resample)` | "auto" | the design's registered unit: "within_blocks" for blocked / stratified / KK designs, the plain resample otherwise (today's `bootstrap_type = NULL` resolution) |
 | `edi_bootstrap(m)`, `edi_subsampling(b)` | "auto" | today's rules (`m`, `b` NULL resolution) |
 | `r` (randomization) | "auto" | **exact enumeration** when the design's number of distinct assignments is at most 10,000; otherwise 999 draws for p-values and 1999 for CIs (the inversion uses the same draws at every delta) |
-| `edi_randomization(type, statistic)` | "auto" | the class default (v1.1.0-TODO-289's studentized default where ruled, else the estimate) |
+| `edi_randomization(type, statistic)` | "auto" | `type`: "standard"; `statistic`: the class's 1.0.x statistic ("estimate" or "class_statistic"), or "studentized" where v1.1.0-TODO-289 makes it the default |
 | `edi_randomization(ci_search)` | "auto" | today's `ci_search_control = NULL` |
 | `edi_jackknife(unit)` | "auto" | today's `unit = "auto"` |
 | `seed` | "auto" | the object's seed (`set_seed()` / the constructor's seed); if none was set, one integer is drawn from the session RNG **once per object** and stored, so every resampling call on the object uses the same stream unless given its own seed. This makes a bare p-value and a bare CI use the same draws, so they agree |
@@ -258,16 +291,18 @@ Each `"auto"` rule lives in one place (`edi_resolve_spec()`), reads the registry
 
 ## 6. Results carry their spec
 
+Accessors (DECISION-v1.1.0-TODO-299m): `procedure_used()`, `resampled_draws()`, `test_statistic()`, `estimated_bias()`.
+
 ```r
 ci = inf$compute_ci()
 ci
 #> 95% CI for the treatment effect: [0.12, 0.81]
 #> procedure: Wald, SE HC2 (Bell–McCaffrey df 37.4), estimate: raw
-spec(ci)          # the resolved edi_bootstrap(...) / edi_wald(...) object, every "auto" filled in
+procedure_used(ci)  # the resolved edi_bootstrap(...) / edi_wald(...) object, every "auto" filled in
 attr(ci, "seed")  # for resampling procedures
-draws(ci)         # resampling draws, from the cache
+resampled_draws(ci) # resampling draws, from the cache
 p = inf$compute_pval(procedure = edi_asymp(test = "lik_ratio"))
-statistic(p)      # the LR statistic and its df
+test_statistic(p)   # the LR statistic and its df
 ```
 
 - `edi_result` is a thin S3 class over a numeric vector with attributes: `quantity` ("estimate", "se", "pval",
@@ -320,7 +355,7 @@ defunct stub that stops with a classed `edi_defunct_procedure_method` error nami
 - `set_testing_type()` / `get_testing_type()`, `set_information_preference()`, `set_estimate_type()` /
   `get_estimate_type()`, the constructor's `estimate_type` argument, and `set_estimand()` / `get_estimand()`;
 - `compute_two_sided_pval`-style names (the verb is `compute_pval(alternative = )`) and the public
-  `approximate_randomization_distribution_*` methods (replaced by `draws()`);
+  `approximate_randomization_distribution_*` methods (replaced by `resampled_draws()`);
 - the old `type`/`bootstrap_type`/`args_for_type` arguments, which move into the specs.
 
 **Deliberate behaviour changes** (listed in NEWS; all ruled 2026-12-04):
@@ -371,10 +406,10 @@ defunct stub that stops with a classed `edi_defunct_procedure_method` error nami
   `assert_choice()` lists (generated from today's `type = NULL`
   resolutions, so resolution reproduces 1.0.x defaults before the 299g default changes are applied). Tests: every exported class resolves
   `"auto"` for each verb to a concrete spec, deterministically.
-- [ ] TODO-3: `edi_result` class, `spec()`, `draws()`, `statistic()` and `bias()` accessors, print methods.
+- [ ] TODO-3: `edi_result` class, `procedure_used()`, `resampled_draws()`, `test_statistic()` and `estimated_bias()` accessors, print methods.
 - [ ] TODO-4: The four verbs plus `get_summary()` on the root class, dispatching to today's private implementations.
   Golden tests: for every class and every family, the verb with an explicit spec equals today's method with the same
-  seed and tuning, byte for byte.
+  seed and tuning, under the D2 rule (numerical equivalence, not bit-for-bit; owner 2026-10-15).
 - [ ] TODO-5: Memoization keyed on the resolved spec (§8); remove the state slots; `clear_cache()` / `cache_size()`.
   Tests: repeated identical calls hit the cache; any changed argument misses; p-value and CI share draws.
 - [ ] TODO-6: Per-call `estimate_type` and `estimand` threaded into the worker hooks and the marginal-estimand
@@ -444,4 +479,26 @@ Operating rules for every agent:
 
 Status:
 
-- Phase 0 started 2026-12-04 (one agent; outputs in `R/package_tests/unified_api_golden/`).
+- Phase 0 done 2026-12-04: gate met. 103 classes, 126 fixtures, 53 methods, 13,879 cases (9,119 ok, 1,444 recorded
+  refusals, 2,232 unsupported, 1,084 skipped by the 150 s/fixture budget or the nested-bootstrap cut; 0 timeouts). One
+  nondeterministic case (`InferenceContinOLS` randomization draws, last-bit, within one process too). Coverage table
+  and cuts in the folder's README; `capture_unified_api_golden.R redo --ids-file` fills skipped cases.
+- Phase 1 built 2026-12-04: new files `R/EDI/R/unified_api_{schema,class_support_generated,registry,result,verbs}.R`,
+  migration map `inst/extdata/unified_api_migration_map.csv` (71 rows), gate runner `gate_unified_api_phase1.R`. Gate:
+  5,667 stratified golden cases, 15 differ, none from the dispatch (DECISION-v1.1.0-TODO-299i). Full `all` run not done.
+  Review found 2 high (per-call estimand / seed leaking through `cached_values`) and 8 lesser issues; fixed by
+  running every verb call on an isolated work object (plus a 1.0.x `set_estimand()` jackknife-cache fix for NEWS);
+  gate back to the same 15 documented differences. Two more review rounds: per-call cost cut (own-context calls run on
+  the caller, other contexts use a pool of up to 4 work objects keyed on the full context; fresh-call overhead 0.4–3 ms
+  at n = 2000) and a pool test-type inheritance bug fixed (verified by the coordinator). **Phase 1 closed 2026-12-04.**
+  Left for later phases: one-sided beyond randomization and `test_statistic()` for other families (Phase 2); delete the
+  state slots, make bare `compute_estimate()` a verb, regenerate Rd and drop the 6 allowlist rows (Phase 4); a
+  resampling result references its object until `resampled_draws()` is read. Plan TODO-2..5 stay unticked until those land.
+- Rulings 2026-12-04: DECISION-v1.1.0-TODO-299i, -299j, -299k, -299l, -299n (see §4a). DECISION-v1.1.0-TODO-299m ruled: accessors `procedure_used()`, `resampled_draws()`, `test_statistic()`, `estimated_bias()`. No refactor decisions pending.
+- Phase 2 prep started 2026-12-04 (serial, the Phase 1 agent): apply 299i–n to the foundation, add `edi_numerics()`,
+  split per-family code into `unified_api_family_*.R` with an ownership map, so the family agents run in parallel.
+- Phase 2 prep done 2026-12-04: accessors renamed, `edi_numerics()`, `delta` registry rule, 52 accepted golden exceptions
+  (`accepted_golden_exceptions.csv`), per-family files + `PHASE2_FILE_OWNERSHIP.md`. Golden drift on
+  `InferenceIncidBinomialIdentityRiskDiff` / `InferenceIncidLogBinomial` (old methods changed by a concurrent session) is
+  being recaptured (`recapture_unified_api_golden_classes.R`). DECISION-v1.1.0-TODO-299o (CI search fallback) ruled the same day: (a).
+- Phase 2 families (a)–(e) started 2026-12-04, five agents in parallel.

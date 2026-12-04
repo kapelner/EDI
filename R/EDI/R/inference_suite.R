@@ -1761,6 +1761,13 @@ run_all_inference_fork_dispatch = function(tasks, worker_fn, num_cores, max_secs
 		)
 		old_options = options(mc.cores = 1L)
 		on.exit(options(old_options), add = TRUE)
+		# v1.0.7-TODO-130: a child forked after set_num_cores(k) inherits the parent's
+		# socket cluster / mirai state. Using it from the child broke the parent's workers
+		# ("ignoring SIGPIPE signal"). Forget the handles in the child only (never stop
+		# them: their sockets belong to the parent) and run the task serially.
+		edi_env$global_fork_cluster = NULL
+		edi_env$global_mirai_num_cores = NULL
+		edi_env$num_cores_override = 1L
 		if (requireNamespace("data.table", quietly = TRUE)) data.table::setDTthreads(1L)
 		if (requireNamespace("fixest", quietly = TRUE)) suppressWarnings(try(fixest::setFixest_nthreads(1L), silent = TRUE))
 		worker_fn(task)
@@ -5503,7 +5510,12 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 			names(results)  = vapply(tasks, `[[`, character(1L), "result_name")
 			live_header     = if (screen && n_total > 0L) run_all_inference_build_live_table_header(tasks, des_obj, compute_conf_intervals, private$inference_params) else NULL
 
-			use_fork_cluster = num_cores > 1L && .Platform$OS.type == "unix"
+			# v1.0.7-TODO-130: with max_secs_per_class set, every task runs in a forked child
+			# that the dispatcher can kill by PID, also at 1 core. In-process, setTimeLimit() was
+			# swallowed by per-draw tryCatch()es (a 69 s ZINB reported ok at a 2 s limit) or halted
+			# Rscript when it fired in native code.
+			use_fork_cluster = (num_cores > 1L || (!is.null(max_secs_per_class) && is.finite(max_secs_per_class))) &&
+				.Platform$OS.type == "unix"
 			if (num_cores > 1L && !use_fork_cluster) {
 				warning(
 					"InferenceSuite$run_all_inference: num_cores > 1 is only supported via fork clusters ",

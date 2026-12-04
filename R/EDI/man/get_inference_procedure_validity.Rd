@@ -31,8 +31,19 @@ A list with elements
       \code{n_eff_rule}, \code{n_eff} (realised value, or \code{NA}),
       \code{regularity}, \code{basis}, \code{reference}, \code{bias_basis},
       \code{bias_reference}, and the registry layer that supplied each field.}
-    \item{\code{measured}}{Measured size, coverage and bias from calibration
-      campaigns. \code{NULL} in this version: none are shipped yet.}
+    \item{\code{measured}}{Measured null size, coverage and bias of the
+      estimate from the latest complete calibration campaign shipped with EDI,
+      or \code{NULL} when the campaign has no row for this design and class.
+      A data frame with one row per procedure, response type, formula
+      (\code{~1} or \code{~.}) and campaign \code{n}: \code{size}
+      (rejection rate at level 0.05 under the null) with an exact 95\%
+      interval (\code{size_lower}, \code{size_upper}) over \code{reps}
+      replicates, \code{coverage} of the 95\% interval with its exact interval
+      over \code{reps_ci}, \code{bias} and \code{sd} of the estimate,
+      \code{closest_n} (the campaign \code{n} nearest at or below the
+      realised \code{n_eff}), and the \code{campaign} id and \code{edi_commit}
+      it was measured at. Values measured at an older commit do not reflect
+      later estimator fixes.}
     \item{\code{measured_note}}{A sentence saying why \code{measured} is
       \code{NULL}, or \code{NULL} when it is not.}
   }

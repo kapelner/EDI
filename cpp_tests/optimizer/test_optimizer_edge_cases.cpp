@@ -289,6 +289,22 @@ TEST_CASE("L-BFGS: a non-finite objective is never reported as converged", "[opt
     CHECK_FALSE(fit.hit_iteration_cap);
 }
 
+TEST_CASE("L-BFGS: an unusable Hessian cannot certify a large-gradient stop", "[optimizer][stall]") {
+    Objective o;
+    o.h = [](const Eigen::VectorXd&) { return mat1(-1.0); };
+    LikelihoodFitResult fit;
+    fit.params = vec({0.0});
+    fit.value = 100.0;
+    SECTION("a small gradient can accompany a boundary stop") {
+        lbfgs_finish_with_newton_decrement(o, fit, vec({0.1}), 1e-8, true, 1);
+        CHECK(fit.converged);
+    }
+    SECTION("a large gradient indicates a premature stop") {
+        lbfgs_finish_with_newton_decrement(o, fit, vec({20.0}), 1e-8, true, 1);
+        CHECK_FALSE(fit.converged);
+    }
+}
+
 TEST_CASE("L-BFGS: a NaN start fails at once instead of running to the cap", "[optimizer][nonfinite]") {
     // F2: from a NaN start LBFGSpp used to iterate all maxit iterations (5002 objective calls for maxit = 50, each
     // line search exhausting its 100 trials) and the result said hit_iteration_cap = true, a cap rather than a
