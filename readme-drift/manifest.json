@@ -1,6 +1,6 @@
 {
- "issue_hash": "a73bc886f607a1d0",
- "last_run": "2026-11-26T17:06:35+00:00",
+ "issue_hash": "101da8136aeed69d",
+ "last_run": "2026-12-04T07:04:43+00:00",
  "units": {
   "R/EDI/README.md": {
    "audited_at": "2026-11-26T17:06:35+00:00",
@@ -17,25 +17,25 @@
    "run": "45861648178"
   },
   "R/EDI/vignettes/articles/analyzing-an-existing-experiment.Rmd": {
-   "audited_at": "2026-11-26T17:06:35+00:00",
-   "deps": "2144e2ff9b767540",
+   "audited_at": "2026-12-04T07:04:43+00:00",
+   "deps": "fd0e5cd5978ca5f6",
    "hash": "a00ce4b20bf89a2d",
    "open_findings": 0,
-   "run": "45861648178"
+   "run": "47283317183"
   },
   "R/EDI/vignettes/articles/case-study.Rmd": {
-   "audited_at": "2026-11-26T17:06:35+00:00",
-   "deps": "e56398a7c53f98b6",
+   "audited_at": "2026-12-04T07:04:43+00:00",
+   "deps": "e101eb5fa6d49ff0",
    "hash": "7c2bf8e94622bdd4",
    "open_findings": 0,
-   "run": "45861648178"
+   "run": "47283317183"
   },
   "R/EDI/vignettes/articles/censored-survival-outcomes.Rmd": {
-   "audited_at": "2026-11-26T17:06:35+00:00",
-   "deps": "af36072673d2b21a",
+   "audited_at": "2026-12-04T07:04:43+00:00",
+   "deps": "ab43e61052de84ad",
    "hash": "4ccfc4a2db6111a6",
    "open_findings": 0,
-   "run": "45861648178"
+   "run": "47283317183"
   },
   "R/EDI/vignettes/articles/cluster-and-factorial-experiments.Rmd": {
    "audited_at": "2026-11-26T17:06:35+00:00",
@@ -45,18 +45,18 @@
    "run": "45861648178"
   },
   "R/EDI/vignettes/articles/custom-randomization-statistic.Rmd": {
-   "audited_at": "2026-11-26T17:06:35+00:00",
-   "deps": "ac0b686035715203",
+   "audited_at": "2026-12-04T07:04:43+00:00",
+   "deps": "5ceefa7949dc1b65",
    "hash": "05e7212f7f6781ac",
    "open_findings": 0,
-   "run": "45861648178"
+   "run": "47283317183"
   },
   "R/EDI/vignettes/articles/edi-from-python.Rmd": {
-   "audited_at": "2026-11-26T17:06:35+00:00",
-   "deps": "69dcbc7d62282958",
+   "audited_at": "2026-12-04T07:04:43+00:00",
+   "deps": "f1a8d5b230daabda",
    "hash": "df0b502ea47e6a20",
    "open_findings": 0,
-   "run": "45861648178"
+   "run": "47283317183"
   },
   "R/EDI/vignettes/articles/learn-statistics-through-edi.Rmd": {
    "audited_at": "2026-11-26T17:06:35+00:00",
@@ -66,46 +66,46 @@
    "run": "45861648178"
   },
   "R/EDI/vignettes/articles/matching-on-the-fly.Rmd": {
-   "audited_at": "2026-11-26T17:06:35+00:00",
-   "deps": "5d7063c624e3df69",
+   "audited_at": "2026-12-04T07:04:43+00:00",
+   "deps": "db308e574d740566",
    "hash": "ae3996a7b79ac881",
    "open_findings": 0,
-   "run": "45861648178"
+   "run": "47283317183"
   },
   "R/EDI/vignettes/articles/missing-covariates.Rmd": {
-   "audited_at": "2026-11-26T17:06:35+00:00",
-   "deps": "bb7721c25bfdbb6f",
+   "audited_at": "2026-12-04T07:04:43+00:00",
+   "deps": "d6a94e746192e767",
    "hash": "13f935ac7056f7c7",
    "open_findings": 0,
-   "run": "45861648178"
+   "run": "47283317183"
   },
   "R/EDI/vignettes/articles/planning-a-study.Rmd": {
-   "audited_at": "2026-11-26T17:06:35+00:00",
-   "deps": "fbb1e3fb33c28f2b",
+   "audited_at": "2026-12-04T07:04:43+00:00",
+   "deps": "1a785f773ab2abcb",
    "hash": "8600f18dc2865100",
    "open_findings": 0,
-   "run": "45861648178"
+   "run": "47283317183"
   },
   "R/EDI/vignettes/articles/reporting-an-analysis.Rmd": {
-   "audited_at": "2026-11-26T17:06:35+00:00",
-   "deps": "6590833bc9f0034b",
+   "audited_at": "2026-12-04T07:04:43+00:00",
+   "deps": "3e66722050a1fd2a",
    "hash": "069c61440c8ab4eb",
    "open_findings": 0,
-   "run": "45861648178"
+   "run": "47283317183"
   },
   "R/EDI/vignettes/articles/running-a-sequential-trial.Rmd": {
-   "audited_at": "2026-11-19T16:00:45+00:00",
-   "deps": "195e40ceb85b8705",
-   "hash": "0eb3f96f199c8d04",
+   "audited_at": "2026-12-04T07:04:43+00:00",
+   "deps": "4b01e7920154d34c",
+   "hash": "3d8c6f2ecabb2822",
    "open_findings": 0,
-   "run": "44557134620"
+   "run": "47283317183"
   },
   "R/EDI/vignettes/articles/speed-and-scaling.Rmd": {
-   "audited_at": "2026-11-19T16:00:45+00:00",
-   "deps": "b9a096756a35afb9",
+   "audited_at": "2026-12-04T07:04:43+00:00",
+   "deps": "924599c7683d7714",
    "hash": "0ea84b8680df5077",
    "open_findings": 0,
-   "run": "44557134620"
+   "run": "47283317183"
   },
   "R/EDI/vignettes/cookbook-continuous.Rmd": {
    "audited_at": "2026-11-26T17:06:35+00:00",
@@ -115,39 +115,39 @@
    "run": "45861648178"
   },
   "R/EDI/vignettes/cookbook-count.Rmd": {
-   "audited_at": "2026-11-19T16:00:45+00:00",
-   "deps": "faff6f99ffe9d0fc",
-   "hash": "afef83bde26e6b7e",
+   "audited_at": "2026-12-04T07:04:43+00:00",
+   "deps": "47058c7c600ede6f",
+   "hash": "1e4fcb30e8a4e0d5",
    "open_findings": 0,
-   "run": "44557134620"
+   "run": "47283317183"
   },
   "R/EDI/vignettes/cookbook-incidence.Rmd": {
-   "audited_at": "2026-11-19T16:00:45+00:00",
-   "deps": "8254e4ccc58e9706",
+   "audited_at": "2026-12-04T07:04:43+00:00",
+   "deps": "b72e8ebe12e3d4d8",
    "hash": "b1ddabcf1fb1b033",
    "open_findings": 0,
-   "run": "44557134620"
+   "run": "47283317183"
   },
   "R/EDI/vignettes/cookbook-ordinal.Rmd": {
-   "audited_at": "2026-11-19T16:00:45+00:00",
-   "deps": "5345df4f20c9ff38",
+   "audited_at": "2026-12-04T07:04:43+00:00",
+   "deps": "912bb4e474a7d7e6",
    "hash": "181f963b9f0eb52c",
    "open_findings": 0,
-   "run": "44557134620"
+   "run": "47283317183"
   },
   "R/EDI/vignettes/cookbook-proportion.Rmd": {
-   "audited_at": "2026-11-19T16:00:45+00:00",
-   "deps": "77e3d937ef9cce08",
-   "hash": "b4638ce5326ec13c",
+   "audited_at": "2026-12-04T07:04:43+00:00",
+   "deps": "9b484d0635f7f3a8",
+   "hash": "532f3e3387ab6ad8",
    "open_findings": 0,
-   "run": "44557134620"
+   "run": "47283317183"
   },
   "R/EDI/vignettes/cookbook-survival.Rmd": {
-   "audited_at": "2026-11-19T16:00:45+00:00",
-   "deps": "571de226eba8eb66",
+   "audited_at": "2026-12-04T07:04:43+00:00",
+   "deps": "6c2fa68795c16cae",
    "hash": "c2c51177071baa7f",
    "open_findings": 0,
-   "run": "44557134620"
+   "run": "47283317183"
   },
   "R/EDI/vignettes/extending-edi.Rmd": {
    "audited_at": "2026-11-26T17:06:35+00:00",
