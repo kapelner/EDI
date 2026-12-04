@@ -1,6 +1,6 @@
 # `InferenceAdvisor`: Choose the Inference Procedure Without Seeing the Assignment
 
-> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
 > DECISION-v1.1.0-TODO-5h (d)): the advisor's candidates are **(class, resolved procedure spec)** pairs, e.g.
 > `edi_wald(se = "HC2")`, `edi_asymp(test = "lik_ratio")`, `edi_randomization(statistic = "studentized")`, rather
 > than method-sentinel strings, and its recommendation is a spec the user passes to `compute_pval()` /

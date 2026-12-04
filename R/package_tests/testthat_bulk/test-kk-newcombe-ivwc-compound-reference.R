@@ -130,5 +130,5 @@ test_that("KK Newcombe IVWC initialize rejects a non-KK incidence design and a K
 	kk_cont <- DesignSeqOneByOneKK14$new(n = 10L, response_type = "continuous")
 	for (i in 1:10) kk_cont$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
 	kk_cont$add_all_subject_responses(rnorm(10))
-	expect_error(InferenceIncidKKNewcombeRiskDiff$new(kk_cont), "only available for incidence responses")
+	expect_error(InferenceIncidKKNewcombeRiskDiff$new(kk_cont), class = "edi_inference_design_incompatible")
 })

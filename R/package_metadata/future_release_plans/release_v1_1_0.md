@@ -589,7 +589,7 @@ ticked in their **owning plans**; this list is the release index.
     step 1; notes added there.
   - Decided 2026-12-02, revised 2026-12-03 (owner): (a′) stateful `set_estimate_type()` read by the resampling hooks, plus an optional `estimate_type` constructor argument on the `Inference` root; see [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a).
   - Decided 2026-12-03 (owner): (b) `compute_estimate()` follows the current `estimate_type`; see [DECISION-v1.1.0-TODO-5b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5b).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-5c](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5c) (keep or deprecate the named `compute_param_bootstrap_*` / `compute_jackknife_*` methods?).
+  - Decided 2026-12-04 (owner, via 5h (d)): named param-bootstrap / jackknife methods removed, tuning moves into specs; see [DECISION-v1.1.0-TODO-5c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5c).
   - Status 2026-12-02 (Claude, step 1 agent, after the 5a ruling): step 1 built as ruled. The `Inference` root
     (`R/EDI/R/inference_all_abstract.R`) has `get_supported_estimate_types()` (capability-driven: `"raw"`;
     `"param_bootstrap"` when `parametric_likelihood_bootstrap` and `supports_param_bootstrap_estimate()`;
@@ -603,7 +603,7 @@ ticked in their **owning plans**; this list is the release index.
     `R/EDI/tests/testthat/test-typed-estimate-dispatcher-forwards-to-named-methods.R`. Step 2 needs no structural change:
     `bias_correction_cox_snell.md` TODO-4 and `cordeiro_mccullagh_bias_correction_report.md` TODO-2 got notes naming
     the value and method to add (`"cox_snell"` / `compute_cox_snell_estimate()`).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-5d](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5d) (mark the always-`NA` jackknife of NegBin / HurdleNegBin / ZIP / ZINB / HurdlePoisson / DepCensTransform as permanently unsupported, dropping their `run_all_inference()` jackknife rows?).
+  - Decided 2026-12-04 (owner): (a) keep `jackknife_always_nonestimable` on the six always-NA classes; see [DECISION-v1.1.0-TODO-5d](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5d).
   - Status 2026-12-03 (Claude, stateful-switch agent): step 1 rebuilt as the revised rulings (5a (a′), 5b (b), the
     registry and likelihood-test addenda). The `Inference` root has `set_estimate_type()` / `get_estimate_type()` and an
     `estimate_type = "raw"` constructor argument, passed through every inference `initialize()` (108 signatures, 102
@@ -619,10 +619,10 @@ ticked in their **owning plans**; this list is the release index.
     LR / score / gradient (Bartlett included) are independent of the type. `compute_typed_estimate()` removed. Tests:
     `test-estimate-type-switch-drives-estimate-and-resampling.R` (mocked non-resampling type registered in the registry)
     and the reworked `test-typed-estimate-dispatcher-forwards-to-named-methods.R`.
-  - Owner decision pending: [DECISION-v1.1.0-TODO-5e](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5e) (`"jackknife_bc"` / `"param_bootstrap"` on the bootstrap and randomization paths nest resampling: refuse, warn and allow, or allow under a fit budget?).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-5f](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5f) (Wald under a non-raw `estimate_type`: refuse, allow with the raw SE and a warning, or allow with a resampling SE?).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-5g](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5g) (keep refusing the procedures that do not read the type yet, or extend each?).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-5h](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5h) (public API: keep the default-plus-named-method split, or add per-call `testing_type` / `estimate_type` arguments that default to the stored state?).
+  - Decided 2026-12-04 (owner): (a) refuse jackknife_bc / param_bootstrap on bootstrap and randomization paths (nested resampling); see [DECISION-v1.1.0-TODO-5e](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5e).
+  - Decided 2026-12-04 (owner): (a) refuse Wald under a non-raw type until the type declares `supplies_se`; see [DECISION-v1.1.0-TODO-5f](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5f).
+  - Decided 2026-12-04 (owner): (a) keep refusing procedures that do not read the estimate type yet; extend one at a time; see [DECISION-v1.1.0-TODO-5g](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5g).
+  - Decided 2026-12-04 (owner): (d) unified four-verb API with procedure specs and smart defaults (v1.1.0-TODO-299); see [DECISION-v1.1.0-TODO-5h](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5h).
 - [ ] ~~TODO-5 (steps 5–8)~~ **→ moved 2026-09-06 to `release_v1_4_0.md →
   TODO-14`**:
   5. `l1_l2_penalties_all_likelihood_paths_report.md → TODO-2` then
@@ -3727,7 +3727,7 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
   - Part 2 (gated): make the treatment row follow the stored `testing_type` (Wald, score, gradient, LR, Bartlett
     variants) and `estimate_type`, with a column or footnote naming the procedure used; the intercept and covariate
     rows stay Wald (most classes have no LR / score / resampling code for a nuisance coefficient) and say so.
-    - Owner decision pending: [DECISION-v1.1.0-TODO-5h](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5h) (public API: keep the default-plus-named-method split, or add per-call `testing_type` / `estimate_type` arguments that default to the stored state?).
+    - Decided 2026-12-04 (owner): (d) unified four-verb API with procedure specs and smart defaults (v1.1.0-TODO-299); see [DECISION-v1.1.0-TODO-5h](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5h).
   - Part 3 (owner, 2026-12-03): what the intercept and covariate (β_j) rows offer. In a randomized design the β_j are
     nuisance terms with no causal meaning, so they get only what is cheap or comes as a byproduct; the table says in a
     footnote which procedure each row used.
@@ -3764,13 +3764,13 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     deterministic smart default recorded on the result; caches are keyed on the resolved spec. The old per-procedure
     methods and the stored switches are removed in v1.1.0 (defunct stubs that name the replacement). Revises DECISION-v1.1.0-TODO-5a / -5b if
     adopted; absorbs v1.1.0-TODO-298 parts 2 and 3; the v1.1.0-TODO-5 stateful switch becomes the per-call argument.
-  - Owner decision pending: [DECISION-v1.1.0-TODO-5h](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5h) (public API: keep the default-plus-named-method split, add per-call `testing_type` / `estimate_type` arguments that default to the stored state, or adopt the unified four-verb API of option (d)?).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-299c](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299c) (`estimate_type = "auto"`: always `"raw"`, or `"firth"` when the fit is separated and the class supports Firth?).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-299d](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299d) (`edi_asymp(test = "auto")`: `"lik_ratio"`, or the Bartlett-approximate LR at small n?).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-299e](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299e) (`edi_bootstrap(type = "auto")`: keep each class's 1.0.x default, or BCa where the jackknife exists?).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-299f](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299f) (`procedure = "auto"` for likelihood classes: keep Wald (1.0.x behaviour), or switch to the likelihood-ratio test?).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-299g](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299g) (raise the `B` / `r` defaults and enumerate the randomization distribution exactly when feasible?).
-  - Owner decision pending: [DECISION-v1.1.0-TODO-299h](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299h) (`edi_result`: a classed numeric with attributes, or a list with `$value`?).
+  - Decided 2026-12-04 (owner): (d) unified four-verb API with procedure specs and smart defaults (v1.1.0-TODO-299); see [DECISION-v1.1.0-TODO-5h](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5h).
+  - Decided 2026-12-04 (owner): `estimate_type = "auto"` always resolves to `"raw"` (Firth opt-in only); see [DECISION-v1.1.0-TODO-299c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299c).
+  - Decided 2026-12-04 (owner): `edi_asymp(test = "auto")` is `"lik_ratio"`, else `"score"` (Bartlett opt-in); see [DECISION-v1.1.0-TODO-299d](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299d).
+  - Decided 2026-12-04 (owner): (a) bootstrap `type = "auto"` keeps each class's 1.0.x default; see [DECISION-v1.1.0-TODO-299e](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299e).
+  - Decided 2026-12-04 (owner): (a) likelihood classes default to Wald with the TODO-294 HC SE; see [DECISION-v1.1.0-TODO-299f](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299f).
+  - Decided 2026-12-04 (owner): (a) raise `B` / `r` defaults (999 / 1999 by tail count) and enumerate exactly at most 10,000 assignments; see [DECISION-v1.1.0-TODO-299g](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299g).
+  - Decided 2026-12-04 (owner): (a) `edi_result` is a classed numeric with attributes; see [DECISION-v1.1.0-TODO-299h](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299h).
   - Decided 2026-12-04 (owner): remove the old methods and setters in v1.1.0, no deprecation period; see [DECISION-v1.1.0-TODO-299b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299b).
   - Decided 2026-12-04 (owner): one-sided p-values on every family that can support it (signed statistics; Bartlett variants and symmetric types refused); see [DECISION-v1.1.0-TODO-299a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299a).
 

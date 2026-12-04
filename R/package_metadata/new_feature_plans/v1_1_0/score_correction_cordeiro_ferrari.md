@@ -1,6 +1,6 @@
 # TODO: Cordeiro & Ferrari Modified Score Test
 
-> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
 > DECISION-v1.1.0-TODO-5h (d)): the modified score test is new `test` values of `edi_asymp()` (registry entries +
 > private implementations), reached through `compute_pval()` / `compute_ci()`; no new public methods, no
 > `set_testing_type()`. The method names in "Proposed API surface" below are superseded by that section's

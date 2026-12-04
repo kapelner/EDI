@@ -21,7 +21,7 @@ test_that("the probit and cloglog CLMM leaves reject completed continuous, incid
 	)
 	for (cls in list(InferenceOrdinalKKCLMMProbit, InferenceOrdinalKKCLMMCloglog)) {
 		for (nm in names(designs)) {
-			expect_error(cls$new(designs[[nm]], verbose = FALSE), "only available for ordinal responses", info = paste(cls$classname, nm))
+			expect_error(cls$new(designs[[nm]], verbose = FALSE), class = "edi_inference_design_incompatible", info = paste(cls$classname, nm))
 		}
 	}
 	ord <- kk_design("ordinal", function(w) sample(1:4, length(w), replace = TRUE))

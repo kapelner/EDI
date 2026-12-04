@@ -1,6 +1,6 @@
 # Harden the Capability/Slow-Path Registries — Single Source of Truth
 
-> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
 > DECISION-v1.1.0-TODO-5h (d)): the `compute_bootstrap_*` / `compute_subsampling_*` method names below are the
 > 2026-09 audit record; in v1.1.0 they become defunct stubs and the procedures are `edi_bootstrap()` /
 > `edi_subsampling()` specs. This plan's TODOs (registry capability data) are unchanged; the registry also gains

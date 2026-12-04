@@ -1,6 +1,6 @@
 # Should `InferenceParamBootstrap` Grow an `estimate_type` Field?
 
-> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
 > DECISION-v1.1.0-TODO-5h (d)): `estimate_type` becomes a **per-call argument** of `compute_estimate()` /
 > `compute_pval()` / `compute_ci()` / `get_summary()` (default `"auto"` → `"raw"`), threaded into the bootstrap and
 > randomization worker hooks; the stored switch, `set_estimate_type()` / `get_estimate_type()` and the constructor's
@@ -237,10 +237,10 @@ TODO-3` already landed on.
   - Status 2026-12-02 (Claude): the dispatcher built under TODO-2 is the separate typed method of 5b's option (a); `compute_estimate()` is unchanged and still raw. Nothing built forecloses either option, but option (b) would now also mean deciding what `compute_typed_estimate("raw")` returns. Left open for the owner.
   - Status 2026-12-03 (Claude): built as ruled (b) under TODO-2: each class's `compute_estimate()` opens with a one-line check that routes a non-raw type to `private$compute_current_typed_estimate()`; internal callers that need the raw estimate (the jackknife's theta_hat, `get_summary()`) call `private$compute_raw_estimate()`, and the jackknife / parametric-bootstrap corrections run in a raw mode. `compute_typed_estimate()` was removed as redundant. Not ticked here: the 5b bookkeeping is the owner's.
 - [ ] TODO-4: Resolve open question 2: keep the dedicated `compute_param_bootstrap_*` methods as thin wrappers or deprecate them once the switch exists.
-  - Owner decision pending: [DECISION-v1.1.0-TODO-5c](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5c) (keep the named `compute_param_bootstrap_*` / `compute_jackknife_*` methods, or deprecate them?).
+  - Decided 2026-12-04 (owner, via 5h (d)): the named methods are removed in v1.1.0 and their tuning arguments move into `edi_param_bootstrap()` / `edi_jackknife()` specs; see [DECISION-v1.1.0-TODO-5c](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5c).
   - Status 2026-12-02 (Claude): the dispatcher built under TODO-2 only forwards to the named methods, which are unchanged and still documented one by one (5c's option (a)). Deprecating them (option (b)) would need only a warning in each named method plus moving its body behind the dispatcher. Left open for the owner.
   - Status 2026-12-03 (Claude): the stateful switch calls the named methods with their defaults (`B = 199`, `unit = "auto"`): `set_estimate_type()` carries no tuning arguments, so the named methods stay the only way to pass `B` / `unit` (an argument for 5c (a)). Still open.
-- [ ] TODO-6 (added 2026-12-04, unified procedure API; depends on DECISION-v1.1.0-TODO-5h (d)): rework TODO-2's
+- [ ] TODO-6 (added 2026-12-04, unified procedure API; ruled 2026-12-04, DECISION-v1.1.0-TODO-5h (d)): rework TODO-2's
   stored switch into the per-call argument: `estimate_type` on the four verbs and `get_summary()`, resolved by
   `edi_resolve_spec()` and recorded in every result (`unified_procedure_api.md` §3, §6); worker hooks receive the
   resolved type as an argument; the memoization key includes it (§8), which answers open question 3. Delete

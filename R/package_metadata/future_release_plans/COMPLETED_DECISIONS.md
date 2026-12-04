@@ -51,6 +51,12 @@ Last updated 2026-12-03.
 | [DECISION-v1.2.0-TODO-207](#DECISION-v1.2.0-TODO-207) | [v1.2.0-TODO-207](release_v1_2_0.md) | randomization p-values: (b+1)/(B+1) per tail, two-sided doubled and capped at 1 | 2026-11-23 |
 | [DECISION-v1.2.0-TODO-36](#DECISION-v1.2.0-TODO-36) | [v1.2.0-TODO-36](release_v1_2_0.md) | calibration campaigns on free GitHub-hosted runners only | undated |
 | [DECISION-v1.2.0-TODO-31](#DECISION-v1.2.0-TODO-31) | [v1.2.0-TODO-31](release_v1_2_0.md) | D1 (b): also accept Eigen-typed source strings (additive); Eigen-only deferred to v2.0.0-TODO-7b | 2026-10-13 |
+| [DECISION-v1.1.0-TODO-299h](#DECISION-v1.1.0-TODO-299h) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) `edi_result` is a classed numeric with attributes | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-299g](#DECISION-v1.1.0-TODO-299g) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) Raise `B` / `r` defaults (999 / 1999 by tail count) and enumerate exactly at most 10,000 assignments | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-299f](#DECISION-v1.1.0-TODO-299f) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) Likelihood classes default to Wald with the TODO-294 HC SE | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-299e](#DECISION-v1.1.0-TODO-299e) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) Bootstrap `type = "auto"` keeps each class's 1.0.x default | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-299d](#DECISION-v1.1.0-TODO-299d) | [v1.1.0-TODO-299](release_v1_1_0.md) | `edi_asymp(test = "auto")` resolves to `"lik_ratio"`, else `"score"`; Bartlett variants opt-in | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-299c](#DECISION-v1.1.0-TODO-299c) | [v1.1.0-TODO-299](release_v1_1_0.md) | `estimate_type = "auto"` always resolves to `"raw"`; Firth opt-in only | 2026-12-04 |
 | [DECISION-v1.1.0-TODO-299b](#DECISION-v1.1.0-TODO-299b) | [v1.1.0-TODO-299](release_v1_1_0.md) | Remove the old per-procedure methods and stored switches in v1.1.0, no deprecation period (defunct stubs naming the replacement) | 2026-12-04 |
 | [DECISION-v1.1.0-TODO-299a](#DECISION-v1.1.0-TODO-299a) | [v1.1.0-TODO-299](release_v1_1_0.md) | One-sided p-values: `alternative` on every family with a signed statistic (Wald, score, LR / gradient signed roots, bootstraps, subsampling, randomization, exact, model-free tests); refused for Bartlett variants and symmetric types | 2026-12-04 |
 | [DECISION-v1.1.0-TODO-294c](#DECISION-v1.1.0-TODO-294c) | [v1.1.0-TODO-294](release_v1_1_0.md) | CR2 / CR3 all-zero I − H_gg block: (a) zero contribution (clubSandwich, current EDI), count in `zero_block_clusters`, printed by `summary()` | 2026-12-03 |
@@ -95,6 +101,12 @@ Last updated 2026-12-03.
 | [DECISION-v1.1.0-TODO-61](#DECISION-v1.1.0-TODO-61) | [v1.1.0-TODO-61](release_v1_1_0.md) | Cox ties: Efron default, Breslow available | 2026-10-19 |
 | [DECISION-v1.1.0-TODO-48](#DECISION-v1.1.0-TODO-48) | [v1.1.0-TODO-48](release_v1_1_0.md) | portable build by default everywhere; `EDI_PORTABLE=0` opt-in | 2026-10-14 |
 | [DECISION-v1.1.0-TODO-15c](#DECISION-v1.1.0-TODO-15c) | [v1.1.0-TODO-15c](release_v1_1_0.md) | full hard `dead` -> `uncensored` rename, no compat alias | 2026-08-19 |
+| [DECISION-v1.1.0-TODO-5h](#DECISION-v1.1.0-TODO-5h) | [v1.1.0-TODO-5](release_v1_1_0.md), [v1.1.0-TODO-299](release_v1_1_0.md) | (d) unified four-verb API (`compute_estimate` / `compute_se` / `compute_pval` / `compute_ci`) with procedure specs, smart defaults and registry-driven checks; revises 5a / 5b | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-5g](#DECISION-v1.1.0-TODO-5g) | [v1.1.0-TODO-5](release_v1_1_0.md) | (a) Keep refusing procedures that do not read the estimate type yet; extend one at a time | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-5f](#DECISION-v1.1.0-TODO-5f) | [v1.1.0-TODO-5](release_v1_1_0.md) | (a) Refuse Wald under a non-raw type until the type declares `supplies_se` | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-5e](#DECISION-v1.1.0-TODO-5e) | [v1.1.0-TODO-5](release_v1_1_0.md) | (a) Refuse jackknife_bc / param_bootstrap on bootstrap and randomization paths (nested resampling) | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-5d](#DECISION-v1.1.0-TODO-5d) | [v1.1.0-TODO-5](release_v1_1_0.md) | (a) Keep `jackknife_always_nonestimable` on the six always-NA classes | 2026-12-04 |
+| [DECISION-v1.1.0-TODO-5c](#DECISION-v1.1.0-TODO-5c) | [v1.1.0-TODO-5](release_v1_1_0.md) | Closed by 5h (d): the named param-bootstrap / jackknife methods are removed; tuning moves into specs | 2026-12-04 |
 | [DECISION-v1.1.0-TODO-5b](#DECISION-v1.1.0-TODO-5b) | [v1.1.0-TODO-5](release_v1_1_0.md) | (b) `compute_estimate()` follows the current `estimate_type` (constructor or setter) | 2026-12-03 |
 | [DECISION-v1.1.0-TODO-5a](#DECISION-v1.1.0-TODO-5a) | [v1.1.0-TODO-5](release_v1_1_0.md) | revised 2026-12-03 to (a′): stateful `set_estimate_type()` / `get_estimate_type()` read by the resampling hooks, plus an optional `estimate_type` constructor argument on the `Inference` root (was (b) stateless dispatcher, 2026-12-02) | 2026-12-03 |
 | [DECISION-v1.1.0-TODO-1a](#DECISION-v1.1.0-TODO-1a) | [v1.1.0-TODO-1](release_v1_1_0.md) | Cox-family randomization CI: refuse, like the stratified class | 2026-09-06 |
@@ -865,6 +877,111 @@ Last updated 2026-12-03.
 - **Rejected:** (a) the per-call adapter; (c) Eigen-only, deferred to `release_v2_0_0.md → TODO-7b` (a 1.x warning on Rcpp-typed sources pointing at the Eigen form is the deprecation path).
 
 ## v1.1.0
+
+<a id="DECISION-v1.1.0-TODO-299h"></a>
+### DECISION-v1.1.0-TODO-299h: `edi_result`: a classed numeric with attributes, or a list with `$value`?
+
+- **TODO:** [v1.1.0-TODO-299](release_v1_1_0.md): **One entry point per quantity** (four verbs with procedure specs and
+  smart defaults). Plan: `../new_feature_plans/v1_1_0/unified_procedure_api.md` Q7.
+- **Context:** §6. Every verb returns its value plus the resolved spec, seed, estimand, estimate type, and `draws()` / `statistic()` / `bias()`.
+- **Options:**
+  - (a) classed numeric with attributes: `ci[2] - ci[1]`, `expect_equal()` and arithmetic keep working; attributes can be dropped by some operations.
+  - (b) list with `$value`: cleaner, nothing lost silently, but every caller writes `$value`.
+- **Recommendation (Claude, 2026-12-04):** (a).
+- **Raised:** 2026-12-04, by Claude, in the plan's open questions; filed the same day.
+- **Ruling:** (a), 2026-12-04, owner: "do your recommendations" (Claude's recommendation): `edi_result` is a classed numeric with attributes (arithmetic and `expect_equal()` keep working).
+- **Why:** No reason recorded beyond accepting the recommendation.
+- **Rejected:** (b) a list with `$value`.
+- **Revisit if:** an operation that silently drops the attributes causes real confusion in users' code.
+
+<a id="DECISION-v1.1.0-TODO-299g"></a>
+### DECISION-v1.1.0-TODO-299g: Raise the `B` / `r` defaults and enumerate the randomization distribution exactly when feasible?
+
+- **TODO:** [v1.1.0-TODO-299](release_v1_1_0.md): **One entry point per quantity** (four verbs with procedure specs and
+  smart defaults). Plan: `../new_feature_plans/v1_1_0/unified_procedure_api.md` Q6.
+- **Context:** §5 and §9. Today `B = 501` (bootstrap), `r = 501` (randomization), 199 (parametric bootstrap). The draft sizes `B` so each tail of the interval holds at least 25 draws (999 at alpha = 0.05; 1999 for BCa / studentized), uses 999 / 1999 draws for randomization p-values / CIs, and enumerates all assignments when there are at most 10,000.
+- **Options:**
+  - (a) yes, as drafted: more accurate tails, about 2-4x slower.
+  - (b) keep 501 / 501 / 199.
+  - (c) (a) for CIs only, keep 501 for p-values.
+- **Recommendation (Claude, 2026-12-04):** (a).
+- **Raised:** 2026-12-04, by Claude, in the plan's open questions; filed the same day.
+- **Ruling:** (a), 2026-12-04, owner: "do your recommendations" (Claude's recommendation): raise the defaults as drafted: `B` sized for 25 draws per tail (999 at alpha = 0.05; 1999 for BCa / studentized), 999 / 1999 randomization draws for p-values / CIs, exact enumeration at most 10,000 assignments; 199 kept for the parametric bootstrap.
+- **Why:** No reason recorded beyond accepting the recommendation.
+- **Rejected:** (b) keep 501 / 501 / 199; (c) raise for CIs only.
+- **Revisit if:** the 2-4x slowdown makes common workflows (Suite, simulations) impractical.
+
+<a id="DECISION-v1.1.0-TODO-299f"></a>
+### DECISION-v1.1.0-TODO-299f: `procedure = "auto"` for likelihood classes: keep Wald (1.0.x behaviour), or switch to the likelihood-ratio test?
+
+- **TODO:** [v1.1.0-TODO-299](release_v1_1_0.md): **One entry point per quantity** (four verbs with procedure specs and
+  smart defaults). Plan: `../new_feature_plans/v1_1_0/unified_procedure_api.md` Q5.
+- **Context:** §5. The default procedure for `compute_pval()` / `compute_ci()` on GLM / Cox / quantile classes. Wald uses the DECISION-v1.1.0-TODO-294 HC default SE; LR is model-based (no robust analogue) and its CI needs a null refit per endpoint search step.
+- **Options:**
+  - (a) Wald with the HC tier SE (1.0.x behaviour plus TODO-294).
+  - (b) LR: often better small-n calibration under a correct model, slower, not robust to misspecification.
+- **Recommendation (Claude, 2026-12-04):** (a): robust by default, and consistent with the TODO-294 ruling.
+- **Raised:** 2026-12-04, by Claude, in the plan's open questions; filed the same day.
+- **Ruling:** (a), 2026-12-04, owner: "do your recommendations" (Claude's recommendation): `procedure = "auto"` for likelihood classes is Wald with the DECISION-v1.1.0-TODO-294 HC tier SE (1.0.x behaviour plus TODO-294).
+- **Why:** No reason recorded beyond accepting the recommendation.
+- **Rejected:** (b) the likelihood-ratio test by default.
+- **Revisit if:** the calibration study shows HC Wald clearly worse than LR on the likelihood classes at the sample sizes users run.
+
+<a id="DECISION-v1.1.0-TODO-299e"></a>
+### DECISION-v1.1.0-TODO-299e: `edi_bootstrap(type = "auto")`: keep each class's 1.0.x default, or BCa where the jackknife exists?
+
+- **TODO:** [v1.1.0-TODO-299](release_v1_1_0.md): **One entry point per quantity** (four verbs with procedure specs and
+  smart defaults). Plan: `../new_feature_plans/v1_1_0/unified_procedure_api.md` Q4.
+- **Context:** §5. Today `type = NULL` resolves per class. BCa is second-order accurate but costs n extra fits for the acceleration and is unavailable where the jackknife is NA (DECISION-v1.1.0-TODO-5d classes).
+- **Options:**
+  - (a) keep each class's 1.0.x resolution: no result changes.
+  - (b) BCa where the jackknife is available, percentile otherwise: better coverage, slower, results change.
+- **Recommendation (Claude, 2026-12-04):** (a) for v1.1.0; (b) only with a calibration comparison.
+- **Raised:** 2026-12-04, by Claude, in the plan's open questions; filed the same day.
+- **Ruling:** (a), 2026-12-04, owner: "do your recommendations" (Claude's recommendation): `edi_bootstrap(type = "auto")` keeps each class's 1.0.x resolution (today's `type = NULL`); no results change.
+- **Why:** No reason recorded beyond accepting the recommendation.
+- **Rejected:** (b) BCa where the jackknife exists.
+- **Revisit if:** a calibration comparison shows BCa clearly better than the 1.0.x defaults.
+
+<a id="DECISION-v1.1.0-TODO-299d"></a>
+### DECISION-v1.1.0-TODO-299d: `edi_asymp(test = "auto")`: `"lik_ratio"`, or the Bartlett-approximate LR at small n?
+
+- **TODO:** [v1.1.0-TODO-299](release_v1_1_0.md): **One entry point per quantity** (four verbs with procedure specs and
+  smart defaults). Plan: `../new_feature_plans/v1_1_0/unified_procedure_api.md` Q3.
+- **Context:** §5. Only used when a user asks for `edi_asymp()` without naming a test. The draft picks `"lik_ratio"` where registered, else `"score"`. The claim that LR is usually better calibrated than score at small n is not yet checked against the calibration study.
+- **Options:**
+  - (a) `"lik_ratio"` (else score).
+  - (b) `"lik_ratio_bartlett_approx"` below an n threshold where supported, else (a): better two-sided size at small n, about 60-90% of a calibration replicate's cost in the tier-1 study (Nov 8 learning).
+- **Recommendation (Claude, 2026-12-04):** (a), and check the calibration study before ruling.
+- **Raised:** 2026-12-04, by Claude, in the plan's open questions; filed the same day.
+- **Ruling:** (a), 2026-12-04, owner: "v1.1.0-TODO-299d rule (a)". `edi_asymp(test = "auto")` resolves to
+  `"lik_ratio"` where the class registers it, else `"score"`, else the call is refused. No n threshold; the Bartlett
+  variants stay opt-in.
+- **Why:** No reason recorded.
+- **Rejected:** (b) Bartlett-approximate LR below an n threshold.
+- **Watch:** the claim that LR is better calibrated than score at small n was not checked against the calibration
+  study before this ruling; the plan's TODO-2 checks it when it builds the resolution rule.
+- **Revisit if:** the calibration study shows score (or Bartlett-approximate LR) clearly better calibrated than LR
+  on the classes that register both.
+
+<a id="DECISION-v1.1.0-TODO-299c"></a>
+### DECISION-v1.1.0-TODO-299c: `estimate_type = "auto"`: always `"raw"`, or `"firth"` when the fit is separated and the class supports Firth?
+
+- **TODO:** [v1.1.0-TODO-299](release_v1_1_0.md): **One entry point per quantity** (four verbs with procedure specs and
+  smart defaults). Plan: `../new_feature_plans/v1_1_0/unified_procedure_api.md` Q2.
+- **Context:** §5. Every verb takes `estimate_type = "auto"`; the draft resolves it to `"raw"` (today's default). Firth is a v1.1.0 plan (`firth_*`); under separation the raw MLE is infinite and every procedure returns NA.
+- **Options:**
+  - (a) always `"raw"`: predictable; separated fits stay NA with the existing nonestimable reason.
+  - (b) `"firth"` when separation is detected and the class supports Firth: a finite answer by default, but which estimator runs then depends on the data (recorded on the result).
+- **Recommendation (Claude, 2026-12-04):** (a) for now; revisit after Firth ships, since (b) depends on it.
+- **Raised:** 2026-12-04, by Claude, in the plan's open questions; filed the same day.
+- **Ruling:** (a), 2026-12-04, owner: "v1.1.0-TODO-299c rule (a)". `estimate_type = "auto"` always resolves to
+  `"raw"`; a separated fit stays NA with its existing nonestimable reason. Firth stays opt-in
+  (`estimate_type = "firth"`) once it ships.
+- **Why:** No reason recorded (matches the recommendation: predictable, and Firth does not exist yet).
+- **Rejected:** (b) automatic Firth under separation.
+- **Revisit if:** Firth ships and the calibration study shows separated cells are common enough that NA by default
+  costs users real answers.
 
 <a id="DECISION-v1.1.0-TODO-299b"></a>
 ### DECISION-v1.1.0-TODO-299b: Remove the old procedure methods in v1.1.0, or deprecate in v1.1.0 and remove in v2.0.0?
@@ -1992,6 +2109,243 @@ Last updated 2026-12-03.
 - **Why:** The package is still pre-1.0.0-frozen public API territory for this field.
 - **Rejected:** (a) R-layer-only; a compat alias.
 
+<a id="DECISION-v1.1.0-TODO-5h"></a>
+### DECISION-v1.1.0-TODO-5h: Public API for default and specific procedures: keep the split, add per-call arguments that default to the stored state, or also deprecate the named methods?
+
+- **TODO:** [v1.1.0-TODO-5](release_v1_1_0.md) (the `estimate_type` switch, [DECISION-v1.1.0-TODO-5a](#DECISION-v1.1.0-TODO-5a)
+  (a′)) and [v1.1.0-TODO-298](release_v1_1_0.md) part 2 (`get_summary()`'s treatment row following the switches).
+- **Context:** estimation, p-values and CIs each have a default method driven by stored state and a family of
+  specific methods. `testing_type` (`set_testing_type()`, values wald, score, gradient, lik_ratio and the Bartlett
+  variants) picks what `compute_asymp_two_sided_pval()` / `compute_asymp_confidence_interval()` run; the named methods
+  (`compute_score_two_sided_pval()`, `compute_lik_ratio_*`, …) ignore it. `estimate_type` (raw, param_bootstrap,
+  jackknife_bc) drives `compute_estimate()` and the bootstrap / randomization statistic; LR / score / gradient stay raw.
+  The resampling families take their own per-call `type` arguments (bootstrap CI percentile / basic / studentized / BCa
+  / …, randomization NULL or "Zhang", subsampling, jackknife `unit`, …). So a user meets three mechanisms: stored
+  switches, per-call `type`, and method names. Packages with many options (emmeans `update()` / `emm_options()` with
+  per-call overrides, sandwich `vcovHC(type=)`, boot `boot.ci(type=)`) mostly use stored defaults that any call can
+  override by argument.
+- **Options:**
+  - (a) **Keep the split as is.** Stored switches drive the default methods; named methods are the explicit route.
+    `get_summary()` (v1.1.0-TODO-298 part 2) reads the stored switches. No API change.
+  - (b) **Emmeans pattern.** Add optional `testing_type`, `estimate_type` (and, where it applies,
+    `information_preference`) arguments to `compute_estimate()`, `compute_asymp_two_sided_pval()`,
+    `compute_asymp_confidence_interval()` and `get_summary()`, each defaulting to the stored value; a per-call value
+    does not change the state. The named methods stay as thin wrappers. Every typed estimate / test cache key already
+    carries the type, so caching is unaffected.
+  - (c) **(b) plus deprecation** of the named asymptotic methods (score / gradient / LR / Bartlett) over a release,
+    leaving one entry point per quantity.
+  - (d) **Unified four-verb API** (added 2026-12-04, owner request): `compute_estimate()`, `compute_se()`,
+    `compute_pval()`, `compute_ci()` (plus `get_summary()`) take `estimand`, `estimate_type` and a procedure spec object per family
+    (`edi_wald()`, `edi_asymp()`, `edi_bootstrap()`, `edi_randomization()`, `edi_exact()`, `edi_jackknife()`, …) as
+    arguments; every argument has a deterministic smart default (`"auto"` resolved from class,
+    design and data, recorded on the result); caches are keyed on the resolved spec so they cannot change answers; all
+    stored switches and per-procedure methods go (removed in v1.1.0 with no deprecation period, v1.1.0-TODO-299, [DECISION-v1.1.0-TODO-299b](#DECISION-v1.1.0-TODO-299b)).
+    Revises [DECISION-v1.1.0-TODO-5a](#DECISION-v1.1.0-TODO-5a) (a′) and
+    [DECISION-v1.1.0-TODO-5b](#DECISION-v1.1.0-TODO-5b) (b). Full design and its seven open
+    questions (now eight): `../new_feature_plans/v1_1_0/unified_procedure_api.md`.
+- **Consequences:** (b) touches every class's default-method signatures (the Rd and the contracts lists follow); the
+  per-call value must be validated against the same registry lookup the constructor and setters use. (c) breaks user
+  code after the deprecation window and shrinks the Rd.
+- **Recommendation (Claude, 2026-12-03):** (b); (c) only if the named methods turn out to be little used.
+- **Recommendation update (Claude, 2026-12-04):** (d), with spec objects, memoization keyed on the resolved spec and smart defaults stamped on each result. The owner moved the plan to v1.1.0 the same day, with the old methods removed in v1.1.0 (no deprecation period), so (b) is no longer needed as an interim step.
+- **Raised:** 2026-12-03, by Claude, in the API-organization discussion with the owner; filed at the owner's request.
+- **Ruling:** (d) unified four-verb API, 2026-12-04, owner: "v1.1.0-TODO-5h rule d". Built as v1.1.0-TODO-299 per
+  `../new_feature_plans/v1_1_0/unified_procedure_api.md`: `compute_estimate()` / `compute_se()` / `compute_pval()` /
+  `compute_ci()` plus `get_summary()`, each taking `estimand`, `estimate_type` and a procedure spec with smart
+  `"auto"` defaults recorded on the result; argument checks come only from the registry (§4c); caches keyed on the
+  resolved spec; the old per-procedure methods and the `testing_type` / `information_preference` / `estimate_type` /
+  `estimand` setters removed in v1.1.0 with defunct stubs
+  ([DECISION-v1.1.0-TODO-299b](#DECISION-v1.1.0-TODO-299b)); one-sided p-values per
+  [DECISION-v1.1.0-TODO-299a](#DECISION-v1.1.0-TODO-299a).
+- **Why:** owner, in the discussion: "use only compute_estimate, compute_se, compute_two_sided_pval, compute_ci ...
+  so everything is unambiguous all the time", with smart defaults for every argument; and "We shouldn't wait until
+  v2.0.0. It's already unwieldy".
+- **Rejected:** (a) keep the split; (b) per-call arguments defaulting to stored state; (c) (b) plus deprecating the
+  named asymptotic methods. Also rejected in the discussion: no caching at all (CI-by-inversion and p-value / CI
+  agreement need memoization; replaced by caching keyed on the resolved spec) and requiring every argument with no
+  defaults (replaced by deterministic smart defaults stamped on each result).
+- **Revises:** [DECISION-v1.1.0-TODO-5a](#DECISION-v1.1.0-TODO-5a) (a′) (the stored `estimate_type` switch and its
+  constructor argument become a per-call argument) and [DECISION-v1.1.0-TODO-5b](#DECISION-v1.1.0-TODO-5b) (b)
+  (`compute_estimate()` takes `estimate_type` per call); closes
+  [DECISION-v1.1.0-TODO-5c](#DECISION-v1.1.0-TODO-5c).
+- **Still open under it:** DECISION-v1.1.0-TODO-299c to -299h (the plan's smart-default and result-type questions)
+  and DECISION-v1.1.0-TODO-5d to -5g (estimate-type behaviour per procedure), in `PENDING_DECISIONS.md`.
+- **Revisit if:** the registry-driven validation (§4c) cannot express a class's argument rules without per-class code.
+
+<a id="DECISION-v1.1.0-TODO-5g"></a>
+### DECISION-v1.1.0-TODO-5g: Under a non-raw `estimate_type`, keep refusing the procedures that do not read the type yet, or extend each?
+
+- **TODO:** [v1.1.0-TODO-5](release_v1_1_0.md) (`expanded_estimate_report.md` TODO-2), the stateful switch of
+  [DECISION-v1.1.0-TODO-5a](#DECISION-v1.1.0-TODO-5a) (a′) with `compute_estimate()` following it
+  ([DECISION-v1.1.0-TODO-5b](#DECISION-v1.1.0-TODO-5b) (b)).
+- **Context:** as built 2026-12-03, a non-raw type is honoured by `compute_estimate()`, the generic nonparametric
+  bootstrap (`"percentile"` / `"basic"` CIs, `"percentile"` / `"symmetric"` p-values) and the generic randomization
+  p-value and CI; the likelihood-ratio / score / gradient tests are independent of it (owner ruling); Wald is refused
+  (DECISION-v1.1.0-TODO-5f). Every other public procedure starts with `edi_estimate_type_gate(..., "other", ...)` and
+  refuses with `edi_estimate_type_procedure_unsupported`: the Bayesian, m-out-of-n, studentized / bootstrap-t / BCa /
+  calibrated / smoothed bootstraps, subsampling, the bootstrap randomization test, the jackknife SE and jackknife-Wald,
+  exact tests, the parametric-bootstrap CI / p-value, and every class's own override of `compute_bootstrap_*` /
+  `compute_rand_*` (92 gate lines in 94 files). Each of these computes its statistic its own way (replicate SEs, a
+  jackknife of the raw estimate for the BCa acceleration, weighted refits, closed-form kernels), so running it under a
+  corrected type would silently resample the raw estimate.
+- **Options:**
+  - (a) **Keep refusing (as built)** until a type that does not resample exists (`"cox_snell"`,
+    `bias_correction_cox_snell.md`); then extend procedures one at a time, each with a test that its statistic is the
+    typed estimate.
+  - (b) **Extend now** to the procedures whose statistic is only the replicate estimate (m-out-of-n, subsampling,
+    Bayesian bootstrap), through the same worker hook the plain bootstrap uses; keep refusing the SE- and
+    jackknife-based ones.
+  - (c) **Fall back to raw with a warning** instead of refusing.
+- **Evidence (2026-12-03, Claude):** today's only supported non-raw types (`"param_bootstrap"`, `"jackknife_bc"`) are
+  refused on every resampling path anyway (DECISION-v1.1.0-TODO-5e), so no user-visible procedure is lost now; the
+  refusals are pinned with a mocked non-resampling type in
+  `test-estimate-type-switch-drives-estimate-and-resampling.R`.
+- **Recommendation (Claude, 2026-12-03):** (a); (c) is the silent-raw behaviour the switch exists to prevent.
+- **Raised:** 2026-12-03, by Claude (v1.1.0-TODO-5 stateful-switch agent).
+- **Ruling:** (a), 2026-12-04, owner: "do your recommendations" (Claude's recommendation): keep refusing the procedures that do not read the estimate type yet; extend them one at a time once a non-resampling type (`"cox_snell"`) exists, each with a test that its statistic is the typed estimate. Under DECISION-v1.1.0-TODO-5h (d) the type is a per-call argument; the refusal is a registry class-support entry (unified_procedure_api.md §4c).
+- **Why:** No reason recorded beyond accepting the recommendation.
+- **Rejected:** (b) extend now; (c) fall back to raw with a warning.
+- **Revisit if:** a non-resampling estimate type ships (then extend per procedure).
+
+<a id="DECISION-v1.1.0-TODO-5f"></a>
+### DECISION-v1.1.0-TODO-5f: Wald under a non-raw `estimate_type`: refuse, allow with the raw SE and a warning, or allow with a resampling SE?
+
+- **TODO:** [v1.1.0-TODO-5](release_v1_1_0.md), the switch of
+  [DECISION-v1.1.0-TODO-5a](#DECISION-v1.1.0-TODO-5a) (a′).
+- **Context:** Wald centres on the estimate; no estimate type supplies its own standard error yet (the vocabulary's
+  `supplies_se` is FALSE for `"param_bootstrap"` and `"jackknife_bc"`). As built 2026-12-03, every Wald entry point
+  (`compute_asymp_*()` under `testing_type = "wald"` or on classes without a testing type, and `compute_wald_*()`;
+  190 gate lines) refuses with `edi_estimate_type_wald_unsupported`. The non-Wald testing types (score, gradient, LR,
+  every Bartlett variant) are independent of the estimate type by owner ruling (2026-12-03 addendum to 5a) and are
+  not affected. `run_all_inference()` rows under a non-raw type show the corrected estimate with `se = NA` and the
+  Wald CI / p-value as refused, with the reason in `message`.
+- **Options:**
+  - (a) **Refuse (as built)** until a type supplies its own SE (Cox-Snell has an analytic one: the same Fisher
+    information; `bias_correction_cox_snell.md`).
+  - (b) **Allow, centred on the corrected estimate with the raw model SE**, warning that the SE is the uncorrected
+    fit's. First-order valid for O(1/n) corrections, but the interval is no longer the one the test inverts.
+  - (c) **Allow with a resampling SE** (jackknife or bootstrap SE of the corrected estimate): nests resampling, so it
+    inherits DECISION-v1.1.0-TODO-5e's cost question.
+- **Evidence (2026-12-03, Claude):** `test-estimate-type-switch-drives-estimate-and-resampling.R` pins the refusal
+  (mocked type on OLS; `"jackknife_bc"` on logistic regression) and that score / gradient / LR /
+  `lik_ratio_bartlett_approx` p-values and CIs are identical to the raw object's.
+- **Recommendation (Claude, 2026-12-03):** (a) now; let each new type declare `supplies_se` when it has one.
+- **Raised:** 2026-12-03, by Claude (v1.1.0-TODO-5 stateful-switch agent).
+- **Ruling:** (a), 2026-12-04, owner: "do your recommendations" (Claude's recommendation): refuse Wald under a non-raw estimate type until the type supplies its own SE; each type declares `supplies_se` in the registry when it has one (Cox–Snell: the same Fisher-information SE).
+- **Why:** No reason recorded beyond accepting the recommendation.
+- **Rejected:** (b) the raw SE with a warning; (c) a resampling SE.
+- **Revisit if:** a type with an analytic SE ships (it declares `supplies_se`).
+
+<a id="DECISION-v1.1.0-TODO-5e"></a>
+### DECISION-v1.1.0-TODO-5e: Nested resampling: refuse `"jackknife_bc"` / `"param_bootstrap"` on the bootstrap and randomization paths, warn and allow, or allow under a fit budget?
+
+- **TODO:** [v1.1.0-TODO-5](release_v1_1_0.md), the switch of
+  [DECISION-v1.1.0-TODO-5a](#DECISION-v1.1.0-TODO-5a) (a′) ("Watch" note there).
+- **Context:** under a non-raw type the bootstrap and randomization replicates use the replicate's estimate for that
+  type. For `"jackknife_bc"` that is a full delete-1 jackknife per replicate (about B x n fits: 501 x 200 = 100,200 at
+  the defaults), for `"param_bootstrap"` a full parametric bootstrap per replicate (about B x B: 501 x 199 = 99,699).
+  As built 2026-12-03 both are refused at the entry of every bootstrap / randomization procedure with
+  `edi_estimate_type_nested_resampling` (a subclass of `edi_estimate_type_procedure_unsupported`), from the
+  vocabulary's `nests_resampling` flag, so the refusal comes before any work and not as NA per replicate. The only
+  type the resampling paths will usefully take is the planned `"cox_snell"`, which does not resample.
+- **Options:**
+  - (a) **Refuse (as built).**
+  - (b) **Warn and allow:** a classed warning naming the fit count, then run.
+  - (c) **Allow under a budget:** run when B x (inner fits) is below a threshold (e.g. 20,000 fits, or a per-call
+    `max_nested_fits` argument), refuse above it.
+- **Evidence (2026-12-03, Claude):** OLS at n = 40 runs one jackknife in ~0.05 s, so (b) at B = 501 is ~25 s there but
+  hours for a GLMM or a KK OneLik class at n = 200. Pinned in
+  `test-estimate-type-switch-drives-estimate-and-resampling.R` for both types and all five entry points.
+- **Recommendation (Claude, 2026-12-03):** (a); revisit if a user needs a double bootstrap of a corrected estimate.
+- **Raised:** 2026-12-03, by Claude (v1.1.0-TODO-5 stateful-switch agent).
+- **Ruling:** (a), 2026-12-04, owner: "do your recommendations" (Claude's recommendation): refuse `"jackknife_bc"` / `"param_bootstrap"` on the bootstrap and randomization paths (nested resampling).
+- **Why:** No reason recorded beyond accepting the recommendation.
+- **Rejected:** (b) warn and allow; (c) allow under a fit budget.
+- **Revisit if:** a user needs a double bootstrap of a corrected estimate.
+
+<a id="DECISION-v1.1.0-TODO-5d"></a>
+### DECISION-v1.1.0-TODO-5d: Mark the always-`NA` jackknife of NegBin / HurdleNegBin / ZIP / ZINB / HurdlePoisson / DepCensTransform as permanently unsupported?
+
+- **TODO:** [v1.1.0-TODO-5](release_v1_1_0.md) step 1 (`expanded_estimate_report.md` TODO-2), first built for the
+  stateless dispatcher of [DECISION-v1.1.0-TODO-5a](#DECISION-v1.1.0-TODO-5a), now the stateful
+  switch (a′).
+- **Update 2026-12-03 (Claude, stateful-switch rework):** the flag now feeds the inference class registry, which the
+  owner made the single source of truth for each class's estimate types: `get_inference_class_estimate_types()`
+  (`inference_class_registry.R`) derives `"jackknife_bc"` from the `jackknife` capability minus
+  `jackknife_always_nonestimable()`, and the constructor's checkmate gate, `set_estimate_type()` and
+  `get_supported_estimate_types()` all read that entry. The trade-off changes for (b) and (c): (b)'s second predicate
+  would now be a second registry input; (c) would make the six classes list `"jackknife_bc"`, so
+  `set_estimate_type("jackknife_bc")` succeeds and `compute_estimate()` then returns `NA` with the unsupported warning
+  (no longer an error from a dispatcher call). (a) still needs nothing else.
+- **Context:** `get_supported_estimate_types()` must list `"jackknife_bc"` only where the jackknife estimate exists.
+  The `jackknife` capability alone over-reports: six classes compose the Jackknife component but override every
+  jackknife method with a stub that warns `edi_unsupported_procedure` and returns `NA` for every dataset
+  (`InferenceCountNegBin`, `InferenceCountHurdleNegBin`, the zero-augmented Poisson abstract and so
+  `InferenceCountHurdlePoisson` / `InferenceCountZeroInflatedPoisson` / `InferenceCountZeroInflatedNegBin`, and
+  `InferenceSurvivalDepCensTransformRegr`). The package already has a per-class flag for exactly this,
+  `private$jackknife_always_nonestimable()` (default FALSE, TRUE on the two Wilcoxon classes), which
+  `run_all_inference()` reads (`inference_class_jackknife_always_nonestimable()`, `inference_suite.R`) to skip
+  building a doomed `"jackknife"` task. The step 1 agent set that flag to TRUE on the four hosts above and the
+  dispatcher reads it.
+- **Side effect:** `run_all_inference()` no longer builds the `"jackknife"` rows of these six classes. Those rows were
+  always `NA` with an "unsupported" reason (`test-suite-unsupported-procedure-message.R` pins one such row for NegBin;
+  it calls `run_all_inference_one_class(method = "jackknife")` directly and still passes). `comprehensive_tests.R` does
+  not use the filter, so its CSVs keep their rows. The jackknife methods themselves are unchanged.
+- **Options:**
+  - (a) **Keep it (as built):** one flag means "jackknife permanently unsupported" for the suite and the dispatcher
+    alike; the suite stops printing always-`NA` rows, as it already does for the Wilcoxon classes.
+  - (b) **Revert the flag on these classes and add a second, dispatcher-only predicate**
+    (e.g. `private$supports_jackknife_bc_estimate()`, FALSE on the six): the suite keeps its `NA` rows (they show the
+    reason), at the cost of two flags that say the same thing.
+  - (c) **Revert and let the dispatcher list `"jackknife_bc"` on these classes**, so
+    `compute_typed_estimate("jackknife_bc")` returns `NA` with the unsupported warning instead of erroring.
+- **Evidence (2026-12-02, Claude):** before/after runs of the jackknife-refusal reference tests for NegBin, ZIP/hurdle
+  and DepCens, the Wilcoxon suite-filter tests, the suite contract tests and
+  `test-suite-unsupported-procedure-message.R` pass unchanged; `inference_class_jackknife_always_nonestimable()` is
+  now TRUE for all six and still FALSE for `InferenceContinOLS`.
+- **Recommendation (Claude, 2026-12-02):** (a). It reuses the flag built for this purpose, and the rows dropped from
+  the suite never carried a number.
+- **Raised:** 2026-12-02, by Claude (v1.1.0-TODO-5 step 1 agent).
+- **Ruling:** (a), 2026-12-04, owner: "do your recommendations" (Claude's recommendation): keep `jackknife_always_nonestimable = TRUE` on NegBin / HurdleNegBin / ZIP / ZINB / HurdlePoisson / DepCensTransform: one flag means the jackknife is permanently unsupported, for the suite, the estimate-type registry and (under DECISION-v1.1.0-TODO-5h (d)) the class-support table.
+- **Why:** No reason recorded beyond accepting the recommendation.
+- **Rejected:** (b) a second, dispatcher-only predicate; (c) list `"jackknife_bc"` on these classes.
+- **Revisit if:** the jackknife on any of these classes is fixed to return finite values.
+
+<a id="DECISION-v1.1.0-TODO-5c"></a>
+### DECISION-v1.1.0-TODO-5c: Keep the named `compute_param_bootstrap_*` / `compute_jackknife_*` methods once `estimate_type` exists, or deprecate them?
+
+- **TODO:** [v1.1.0-TODO-5](release_v1_1_0.md) step 1 (**Corrections track, core**), i.e.
+  `expanded_estimate_report.md` TODO-4 (open question 2). Only matters if
+  [DECISION-v1.1.0-TODO-5a](#DECISION-v1.1.0-TODO-5a) is "go" (ruled 2026-12-02: (b), a stateless dispatcher; revised 2026-12-03 to (a′), a stateful switch).
+- **Update 2026-12-03 (Claude):** as built under (a′), `set_estimate_type()` takes no tuning arguments, so
+  `compute_estimate()` under `"param_bootstrap"` / `"jackknife_bc"` calls the named method with its defaults
+  (`B = 199`, `unit = "auto"`); the named methods remain the only way to pass `B` / `unit`, which argues for (a). The
+  2026-12-02 `compute_typed_estimate()` was removed (redundant with `compute_estimate()` after 5b (b)).
+- **Context:** the classes already expose each corrected estimate as a named public method:
+  `compute_param_bootstrap_estimate()` / `_pval()` / `_confidence_interval()` (`inference_all_abstract_param_boot.R`,
+  on in every class whose `supports_lik_ratio_param_bootstrap()` is TRUE) and, since the plan was written, `compute_jackknife_estimate(unit)` /
+  `compute_jackknife_bias_estimate(unit)` (`inference_all_abstract_jackknife.R`, overridden in 6 more files).
+- **Options:**
+  - (a) Keep them as the primary, documented API; the switch (or dispatcher) only forwards to them. No user code
+    breaks; each method keeps its own per-argument help (`B`, `unit`, `min_number_usable_samples`, ...).
+  - (b) Deprecate them in favour of the switch (warning for one release, then removal). One entry point, but the
+    tuning arguments must move to the setter or a `...`, the help loses per-argument docs, and `comprehensive_tests.R`,
+    the path audits and the contract lists (`contracts_mixins.R`) all need rewiring.
+- **Evidence (2026-12-02, Claude):** the jackknife pair takes a `unit` argument and the parametric bootstrap takes
+  `B` / `min_number_usable_samples` / `max_attempts_per_replicate`, so a single string switch cannot carry them without
+  extra state. The report's own open question 2 argues for named methods (per-argument roxygen).
+- **Recommendation (Claude, 2026-12-02):** (a).
+- **Raised:** 2026-12-02, by Claude (v1.1.0-TODO-5 step 1 agent).
+- **Ruling:** closed by [DECISION-v1.1.0-TODO-5h](#DECISION-v1.1.0-TODO-5h) (d), 2026-12-04 (owner ruled 5h; Claude
+  had noted the same day that 5c closes with it, since (d) removes the named methods). The named
+  `compute_param_bootstrap_*` / `compute_jackknife_*` methods are removed in v1.1.0
+  ([DECISION-v1.1.0-TODO-299b](#DECISION-v1.1.0-TODO-299b)); their tuning arguments (`B`, `unit`,
+  `min_number_usable_samples`, `max_attempts_per_replicate`) move into `edi_param_bootstrap()` /
+  `edi_jackknife()` specs, which answers the evidence for (a): the spec carries the tuning arguments a string switch
+  could not, with per-argument docs on the spec's Rd page.
+- **Why:** consequence of 5h (d); no separate reason recorded.
+- **Rejected:** (a) keep them as the primary API; (b) as written (deprecation through a release).
+
 <a id="DECISION-v1.1.0-TODO-5b"></a>
 ### DECISION-v1.1.0-TODO-5b: Should `compute_estimate()` itself follow `estimate_type`, or stay the raw estimate with a separate typed method?
 
@@ -2018,6 +2372,7 @@ Last updated 2026-12-03.
 - **Consequence:** internal callers that need the raw estimate (the jackknife's theta_hat, the parametric-bootstrap
   correction, anything that builds a corrected estimate from the raw one) must call a private raw-estimate method, or
   `"jackknife_bc"` recurses; with `"raw"` (the default) every result is unchanged.
+- **Revised 2026-12-04 (owner):** superseded by [DECISION-v1.1.0-TODO-5h](#DECISION-v1.1.0-TODO-5h) (d): `estimate_type` becomes a per-call argument of the four verbs (default `"auto"`); the stored switch, its setter / getter and the constructor argument are removed in v1.1.0 (v1.1.0-TODO-299).
 
 <a id="DECISION-v1.1.0-TODO-5a"></a>
 ### DECISION-v1.1.0-TODO-5a: Implement `estimate_type` at all, and as a stateful switch or a stateless dispatcher?
@@ -2086,7 +2441,8 @@ Last updated 2026-12-03.
   refuse or warn there. `compute_estimate()` follows the switch: [DECISION-v1.1.0-TODO-5b](#DECISION-v1.1.0-TODO-5b) (b), 2026-12-03.
 - **Still open:** the value names (`"raw"`, `"param_bootstrap"`, `"jackknife_bc"`, `"cox_snell"`) were used in the
   ruling as given; [DECISION-v1.1.0-TODO-5b](#DECISION-v1.1.0-TODO-5b) and
-  [DECISION-v1.1.0-TODO-5c](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5c) remain pending.
+  [DECISION-v1.1.0-TODO-5c](#DECISION-v1.1.0-TODO-5c) were pending then (both since ruled).
+- **Revised 2026-12-04 (owner):** superseded by [DECISION-v1.1.0-TODO-5h](#DECISION-v1.1.0-TODO-5h) (d): `estimate_type` becomes a per-call argument of the four verbs (default `"auto"`); the stored switch, its setter / getter and the constructor argument are removed in v1.1.0 (v1.1.0-TODO-299).
 
 <a id="DECISION-v1.1.0-TODO-1a"></a>
 ### DECISION-v1.1.0-TODO-1a: Cox-family randomization CI on the wrong scale: refuse it, or fix it?

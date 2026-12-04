@@ -18,7 +18,7 @@
 > Bell–McCaffrey df where the H_gg blocks exist, else CR1 with t(G − 1) (tier 4); classes with their own robust SE keep
 > it. The docs carry the recommendation table (TODO-9).
 >
-> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
 > DECISION-v1.1.0-TODO-5h option (d)). The SE and df are per-call arguments, `edi_wald(se = , df = )` and the `se =`
 > argument of the studentized resampling specs, resolved by `edi_resolve_spec()` from the registry; the constructor
 > `se_type` argument and the `set_se_and_df_types()` setter designed on 2026-12-02 / 2026-12-03 are dropped
@@ -155,7 +155,7 @@ sandwich reduces to CR0/CR1 on that GLM.
 
 ## Design
 
-1. **API (revised 2026-12-04 for `unified_procedure_api.md`, v1.1.0-TODO-299; depends on DECISION-v1.1.0-TODO-5h
+1. **API (revised 2026-12-04 for `unified_procedure_api.md`, v1.1.0-TODO-299; ruled 2026-12-04, DECISION-v1.1.0-TODO-5h
    option (d)).** The SE type and the df are **per-call arguments of the Wald spec**, not object state:
    ```r
    inf$compute_ci(procedure = edi_wald(se = "CR2b", df = "imbens_kolesar"))

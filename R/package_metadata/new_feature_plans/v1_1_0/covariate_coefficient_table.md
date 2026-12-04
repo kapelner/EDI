@@ -1,6 +1,6 @@
 # Covariate Coefficient Table (`get_coefficient_table()`) for Likelihood Classes
 
-> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
 > DECISION-v1.1.0-TODO-5h (d)): the table takes the same per-call arguments as the verbs,
 > `get_coefficient_table(procedure = edi_wald(se = "auto"), estimate_type = "auto")`, and returns the resolved spec
 > with it, so its SEs follow `edi_wald(se = )` (model-based, HC or CR per v1.1.0-TODO-294) rather than one fixed

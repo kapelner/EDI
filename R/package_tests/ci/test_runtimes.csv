@@ -1620,6 +1620,7 @@ R/EDI/tests/testthat/test-incidence-probit.R,coverage,1,measured_with_30_percent
 R/EDI/tests/testthat/test-inference-args-reject-na.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-inference-args-reject-nonscalar-nonfinite.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-inference-class-wiring-completeness.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-inference-construction-registry-gates.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-inference-dispatch-policy-structure.R,coverage,2.2,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-inference-factory-transitive-inheritance.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-inference-likelihood-concave-registry.R,coverage,30,bootstrap

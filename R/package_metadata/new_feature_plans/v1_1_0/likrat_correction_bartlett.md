@@ -1,6 +1,6 @@
 # Bartlett-Correction Report For Likelihood-Ratio Inference Paths
 
-> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
 > DECISION-v1.1.0-TODO-5h (d)): the Bartlett variants are `edi_asymp(test = "lik_ratio_bartlett_approx" |
 > "lik_ratio_bartlett_exact" | "lik_ratio_bartlett_approx_design_conservative")` values reached through
 > `compute_pval()` / `compute_ci()`; the shipped `compute_lik_ratio_bartlett*_*` wrappers and `set_testing_type()`

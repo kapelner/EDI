@@ -56,6 +56,19 @@
   resamples) still warn and return `NA`, so simulations keep running. Use
   `$supports()` to check before calling.
 
+* Which designs an inference class can be built on now comes from the
+  inference registry alone. `$new()` refuses a response type outside the
+  class's registered response types, and a design without KK matching
+  (`DesignSeqOneByOneKK14` and subclasses, `DesignFixedBinaryMatch`) for a
+  class that needs one. The error has class `edi_inference_design_incompatible`
+  and fields `reason` and `inference_class`. These checks used to be repeated
+  in about 90 constructors, and ran only with assertions on, so with them off a
+  class could be built on the wrong response type. The wrong-response-type
+  message is now "<class> does not support response type '<type>' (supports:
+  ...)" instead of "This type of inference is only available for ...
+  responses." `InferenceAllKKWilcoxIVWC` no longer lists incidence among its
+  response types, matching what its constructor already refused.
+
 * Internal helper methods are no longer public. The 19 `*_generic` aliases
   (e.g. `compute_asymp_confidence_interval_generic()`,
   `compute_bootstrap_two_sided_pval_generic()`) that some inference classes

@@ -4,7 +4,7 @@ Dates: 2026-05-14 (initial pass), 2026-05-17–18 (v2 follow-up)
 
 Release line: **v1.1.0** — `../../future_release_plans/release_v1_1_0.md → TODO-4b` (added 2026-08-23, user decision; `_master.md` Phase 4, second lane). The §8 TODOs (132–179) are ticked **here**, in this owning plan; the release file is only the index. Result-changing items (TODO-137, 149, 153, 156) are gated by that release's additive/bit-for-bit rule — opt-in, or an explicitly documented default change with equivalence-test tolerances re-justified.
 
-> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
 > DECISION-v1.1.0-TODO-5h (d)): user-facing procedures run through `compute_estimate()` / `compute_se()` /
 > `compute_pval()` / `compute_ci()` with procedure specs; the `compute_rand_bootstrap_*` and similar method names in
 > the historical sections describe the code as profiled and become defunct stubs in v1.1.0. Only TODO-158 changes.

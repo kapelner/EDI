@@ -7,13 +7,13 @@
 > users of EDI yet. We don't need a staggered rollout";
 > [DECISION-v1.1.0-TODO-299b](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299b)).
 >
-> **Status:** draft. Adopting it is option (d) of
-> [DECISION-v1.1.0-TODO-5h](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5h) (public API for
-> default and specific procedures). If adopted, it **revises** two ruled decisions:
-> [DECISION-v1.1.0-TODO-5a](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a) (a′) (the stateful
-> `estimate_type` switch and its constructor argument) and
-> [DECISION-v1.1.0-TODO-5b](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5b) (b)
-> (`compute_estimate()` follows the stored type). Both become per-call arguments here.
+> **Status:** adopted 2026-12-04 (owner):
+> [DECISION-v1.1.0-TODO-5h](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5h) (d). It
+> **revises** [DECISION-v1.1.0-TODO-5a](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a)
+> (a′) and [DECISION-v1.1.0-TODO-5b](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5b) (b):
+> `estimate_type` becomes a per-call argument, and closes
+> [DECISION-v1.1.0-TODO-5c](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5c). Nothing is
+> built yet.
 >
 > **Related:** v1.1.0-TODO-298 (`get_summary()` CIs, accessors and β_j rules; part 1 can ship first, parts 2 and 3 are
 > carried into §7 here and built by TODO-8),
@@ -235,15 +235,15 @@ silently change from 1.0.x for the most common calls (§9 lists the deliberate c
 | `alpha` | 0.05 | constant |
 | `delta` | 0 | constant |
 | `alternative` | "two.sided" | constant; "greater" / "less" where §4b allows |
-| `estimate_type` | "auto" | "raw"; **open question Q2**: "firth" when the fit is separated and the class supports Firth |
+| `estimate_type` | "auto" | "raw", always (DECISION-v1.1.0-TODO-299c); Firth and the other corrections are opt-in |
 | `estimand` | "auto" | "conditional" (today's default on every class) |
 | `procedure` (CI, p-value) | "auto" | the class's registry `default_procedure`: `edi_wald()` for likelihood / GLM / Cox / quantile classes (what `testing_type = "wald"` gives today); the class's own test for model-free classes (log-rank, Gehan–Wilcoxon, KM difference, RMST, sign and rank tests); `edi_exact()` for the exact classes; `edi_randomization()` for `InferenceRandCustom`-style classes with no model |
 | `procedure` (SE) | "auto" | `edi_wald()`'s SE; classes with no Wald SE fall back to `edi_jackknife()` if registered, else refuse |
 | `edi_wald(se)`, and `se` on the studentized resampling specs | "auto" | the DECISION-v1.1.0-TODO-294 tier default (HC2 + Bell–McCaffrey df, HC2, HC1, CR2/CR1), read from the registry's `se_type_default`; classes with their own robust SE keep it; "classical" where the class has no sandwich |
 | `edi_wald(df)`, `information` | "auto" | as today's `compute_z_or_t_*` and `information_preference = "auto"` |
-| `edi_asymp(test)` | "auto" | "lik_ratio" (usually better calibrated than score or Wald at small n; to be checked against the calibration study) when the class registers it, else "score", else refuse. **Open question Q3**: "lik_ratio_bartlett_approx" when n is small and the class supports it |
+| `edi_asymp(test)` | "auto" | "lik_ratio" when the class registers it, else "score", else refuse; Bartlett variants opt-in (DECISION-v1.1.0-TODO-299d). TODO-2 checks the calibration study's LR-vs-score size on classes that have both |
 | `B` (bootstrap) | "auto" | enough draws in each tail of the interval: at least 25 per tail for percentile / basic / symmetric (B = 25 / (α/2) − 1, so 999 at α = 0.05), at least 50 per tail for BCa / studentized / bootstrap-t (1999); 999 for p-values; 199 for the parametric bootstrap (each replicate is a refit pair) |
-| `edi_bootstrap(type)` | "auto" | the class's registered default (today's `type = NULL` resolution), so results stay as in 1.0.x. **Open question Q4**: BCa where the jackknife is available, percentile otherwise |
+| `edi_bootstrap(type)` | "auto" | the class's registered default (today's `type = NULL` resolution), so results stay as in 1.0.x (DECISION-v1.1.0-TODO-299e); BCa is opt-in |
 | `edi_bootstrap(resample)` | "auto" | the design's registered unit: "within_blocks" for blocked / stratified / KK designs, the plain resample otherwise (today's `bootstrap_type = NULL` resolution) |
 | `edi_bootstrap(m)`, `edi_subsampling(b)` | "auto" | today's rules (`m`, `b` NULL resolution) |
 | `r` (randomization) | "auto" | **exact enumeration** when the design's number of distinct assignments is at most 10,000; otherwise 999 draws for p-values and 1999 for CIs (the inversion uses the same draws at every delta) |
@@ -323,14 +323,13 @@ defunct stub that stops with a classed `edi_defunct_procedure_method` error nami
   `approximate_randomization_distribution_*` methods (replaced by `draws()`);
 - the old `type`/`bootstrap_type`/`args_for_type` arguments, which move into the specs.
 
-**Deliberate behaviour changes** (listed in NEWS, each its own owner question before building):
+**Deliberate behaviour changes** (listed in NEWS; all ruled 2026-12-04):
 
 - `B` and `r` defaults rise (501 → 999 / 1999; 199 kept for the parametric bootstrap) and randomization enumerates
   exactly when feasible: more accurate, slower by about 2–4×.
 - Seeds default to the object's seed, so repeated bare calls give identical results (today they differ unless the
   user seeds).
 - The Wald SE default is the DECISION-v1.1.0-TODO-294 HC tier (already decided for v1.1.0; restated here).
-- Q2–Q4 below, if accepted.
 
 ## 10. Ripple
 
@@ -348,29 +347,29 @@ defunct stub that stops with a classed `edi_defunct_procedure_method` error nami
 - **Python package** mirrors the verbs and specs (`inf.compute_ci(procedure=edi.bootstrap(B=1999))`).
 - **Vignettes, README, talk and grant examples** are rewritten to the verbs.
 
-## 11. Open questions for the owner
+## 11. Owner questions (all decided 2026-12-04)
 
-- **Q1.** Accept this plan as DECISION-v1.1.0-TODO-5h option (d), revising 5a / 5b? (Its timing is decided: verbs
-  and removal both in v1.1.0, DECISION-v1.1.0-TODO-299b.)
-- **Q2** ([DECISION-v1.1.0-TODO-299c](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299c)). `estimate_type = "auto"`: always "raw", or "firth" when the fit is separated and the class supports Firth?
-- **Q3** ([DECISION-v1.1.0-TODO-299d](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299d)). `edi_asymp(test = "auto")`: "lik_ratio", or the Bartlett-approximate LR at small n?
-- **Q4** ([DECISION-v1.1.0-TODO-299e](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299e)). `edi_bootstrap(type = "auto")`: keep each class's 1.0.x default, or BCa where the jackknife exists?
-- **Q5** ([DECISION-v1.1.0-TODO-299f](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299f)). `procedure = "auto"` for likelihood classes: keep Wald (1.0.x behaviour) or switch to LR, which calibrates
-  better at small n but costs a null refit per CI endpoint search?
-- **Q6** ([DECISION-v1.1.0-TODO-299g](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299g)). Raise `B` / `r` defaults and enumerate exactly when feasible (§9)?
-- **Q7** ([DECISION-v1.1.0-TODO-299h](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299h)). `edi_result` as a classed numeric with attributes (backward-friendly), or a list with `$value` (cleaner but
-  breaks arithmetic)?
+- **Q1.** ~~Accept this plan as DECISION-v1.1.0-TODO-5h option (d)?~~ **Decided 2026-12-04 (owner):** yes;
+  [DECISION-v1.1.0-TODO-5h](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5h).
+- **Q2.** ~~`estimate_type = "auto"`: raw or Firth under separation?~~ **Decided 2026-12-04 (owner):** always
+  "raw"; [DECISION-v1.1.0-TODO-299c](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299c).
+- **Q3.** ~~`edi_asymp(test = "auto")`: LR or Bartlett-approximate LR at small n?~~ **Decided 2026-12-04 (owner):**
+  "lik_ratio", else "score"; [DECISION-v1.1.0-TODO-299d](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299d).
+- **Q4.** ~~`edi_bootstrap(type = "auto")`: 1.0.x default or BCa?~~ **Decided 2026-12-04 (owner):** keep each class's 1.0.x default; BCa opt-in; [DECISION-v1.1.0-TODO-299e](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299e).
+- **Q5.** ~~`procedure = "auto"` for likelihood classes: Wald or LR?~~ **Decided 2026-12-04 (owner):** Wald with the DECISION-v1.1.0-TODO-294 HC SE; [DECISION-v1.1.0-TODO-299f](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299f).
+- **Q6.** ~~raise `B` / `r` and enumerate exactly when feasible?~~ **Decided 2026-12-04 (owner):** yes, as drafted (§5, §9); [DECISION-v1.1.0-TODO-299g](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299g).
+- **Q7.** ~~`edi_result`: classed numeric or list?~~ **Decided 2026-12-04 (owner):** classed numeric with attributes; [DECISION-v1.1.0-TODO-299h](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299h).
 - **Q8.** ~~One-sided p-values everywhere possible, or only randomization?~~ **Decided 2026-12-04 (owner):** every
   family that can support it (§4b); [DECISION-v1.1.0-TODO-299a](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299a).
 
 ## 12. TODOs
 
-- [ ] TODO-1: Owner review of this plan; rule Q1 (DECISION-v1.1.0-TODO-5h) and Q2–Q7 (DECISION-v1.1.0-TODO-299c…h) with the owner's answers.
+- [x] TODO-1: Owner review of this plan; Q1–Q8 all decided 2026-12-04 (DECISION-v1.1.0-TODO-5h, -299a to -299h).
 - [ ] TODO-2: The registry's family schema and class-support tables (§4c), the named predicates, `edi_validate_call()`
   and `edi_resolve_spec()`, and the spec constructors validated only from the schema; registry fields
   `default_procedure` and per-family supported values for every class, moved out of today's literal `match.arg()` /
   `assert_choice()` lists (generated from today's `type = NULL`
-  resolutions, so resolution reproduces 1.0.x defaults before any Q2–Q6 change). Tests: every exported class resolves
+  resolutions, so resolution reproduces 1.0.x defaults before the 299g default changes are applied). Tests: every exported class resolves
   `"auto"` for each verb to a concrete spec, deterministically.
 - [ ] TODO-3: `edi_result` class, `spec()`, `draws()`, `statistic()` and `bias()` accessors, print methods.
 - [ ] TODO-4: The four verbs plus `get_summary()` on the root class, dispatching to today's private implementations.
@@ -405,7 +404,7 @@ defunct stub that stops with a classed `edi_defunct_procedure_method` error nami
   internal caller.
 - **Existing users' code breaks on upgrade.** Owner judgement 2026-12-04: few users so far. Mitigation: the defunct
   stubs name the replacement, and NEWS carries the migration table.
-- **Silent default drift.** `"auto"` resolution that depends on data (exact enumeration, Q2, Q3) can change which
+- **Silent default drift.** `"auto"` resolution that depends on data (exact enumeration) can change which
   procedure runs when the data change. Mitigation: the resolved spec prints with every result and is stored in every
   Suite / simulation row.
 - **Cache growth.** Keying on the full spec stores more entries. Mitigation: the per-object bound and `clear_cache()`.

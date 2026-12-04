@@ -1,6 +1,6 @@
 # Exposure (Person-Time) Offset for Count Inference Classes
 
-> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
 > DECISION-v1.1.0-TODO-5h (d)): `exposure` is data (constructor / design), not a procedure choice, so it stays
 > stored; but the estimand is per call (`compute_ci(estimand = "marginal_ratio")`, no `set_estimand()`), the
 > reference exposure used by a marginal estimand is recorded in the result, and the memoization key's data

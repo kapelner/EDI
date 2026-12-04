@@ -1,6 +1,6 @@
 # Audit: Inference Classes vs. Experimental Practice in the Literature
 
-> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
 > DECISION-v1.1.0-TODO-5h (d)): new classes found here plug in behind `compute_estimate()` / `compute_se()` /
 > `compute_pval()` / `compute_ci()` with registry entries, not new public methods. Row #18 (NI / equivalence) is
 > largely covered by `compute_pval(delta = margin, alternative = "greater" | "less")` on every family that supports

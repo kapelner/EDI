@@ -1,6 +1,6 @@
 # Native randomization confidence intervals for ordinal model coefficients
 
-> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
 > DECISION-v1.1.0-TODO-5h (d)): the native CI is the private implementation behind
 > `compute_ci(procedure = edi_randomization())` (and `edi_rand_bootstrap()`) for these classes, enabled per class
 > by the registry's supported values for those families; the opt-in score statistic of v1.1.0-TODO-267 is

@@ -25,7 +25,7 @@
 >   supplies the robust SEs (HC0–HC5, CR0–CR3) this statistic needs.
 > - `brent_ci_inversion.md`: the studentized CI loses the affine-shift reuse (§4), so its cost rides on the search.
 >
-> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
 > DECISION-v1.1.0-TODO-5h option (d)). The statistic and its SE are arguments of the randomization spec,
 > `edi_randomization(statistic = , se = )`, passed to `compute_pval()` / `compute_ci()`; no new argument on the
 > removed `compute_rand_*` methods, and no stored SE type (the HC plan's setter is dropped). Defaults resolve through

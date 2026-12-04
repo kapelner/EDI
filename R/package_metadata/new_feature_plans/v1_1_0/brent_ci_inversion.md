@@ -1,6 +1,6 @@
 # Brent's Method for the Score / Gradient / Bartlett-LR CI Inverters
 
-> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
 > DECISION-v1.1.0-TODO-5h (d)): the kernel change is internal and unaffected. The `method` argument stays on
 > `pval_invert_ci_cpp()` only and is **not** exposed on `edi_asymp()` (it moves endpoints within `tol`, so if it
 > were ever exposed it would have to be recorded in the resolved spec and the cache key). The class-stack tests

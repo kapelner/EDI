@@ -1,6 +1,6 @@
 # Design/Inference Dependence-Structure Guard
 
-> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
 > DECISION-v1.1.0-TODO-5h (d)): "Wald-path compute methods" below means `compute_pval()` / `compute_ci()` /
 > `compute_se()` when the **resolved** procedure is model-based (`edi_wald()` with a non-cluster-robust `se`, or
 > `edi_asymp()`); the exact alternative is `procedure = edi_randomization()` on the same object, and

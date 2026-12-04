@@ -1,6 +1,6 @@
 # PRW Subsampling Implementation Spec
 
-> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
 > DECISION-v1.1.0-TODO-5h (d)): subsampling is reached as `compute_pval()` / `compute_ci()` with
 > `procedure = edi_subsampling(b, B, type, scaling, seed)` (and `edi_bootstrap(m = )` for m-out-of-n); the shipped
 > `compute_subsampling_*` methods become defunct stubs (DECISION-v1.1.0-TODO-299b) and

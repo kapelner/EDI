@@ -1,6 +1,6 @@
 # Incidence Randomization CIs: Per-Estimand-Scale Zhang Exact Intervals
 
-> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
 > DECISION-v1.1.0-TODO-5h (d)): the fix lands in the private randomization-CI implementation that
 > `compute_ci(procedure = edi_randomization())` dispatches to; `compute_rand_confidence_interval()` /
 > `compute_rand_two_sided_pval()` below describe today's code and become defunct stubs (DECISION-v1.1.0-TODO-299b).

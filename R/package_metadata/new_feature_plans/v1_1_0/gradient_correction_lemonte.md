@@ -1,6 +1,6 @@
 # TODO: Vargas-Ferrari-Lemonte Bartlett-Type Gradient-Test Correction
 
-> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
 > DECISION-v1.1.0-TODO-5h (d)): the corrected gradient test is new `test` values of `edi_asymp()`
 > (`"gradient_modified_approx"`, `"gradient_modified_exact"`, best-available `"gradient_modified"`; registry entries
 > + private implementations), reached through `compute_pval()` / `compute_ci()`; no new public methods, no

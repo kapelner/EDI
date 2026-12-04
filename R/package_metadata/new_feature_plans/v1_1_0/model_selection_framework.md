@@ -1,6 +1,6 @@
 # `ModelSelection`: Comparative Fit over the Model × Formula Grid, with an Honest Exit
 
-> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; depends on
+> **Architecture (2026-12-04):** follows `unified_procedure_api.md` (v1.1.0-TODO-299; ruled 2026-12-04,
 > DECISION-v1.1.0-TODO-5h (d)): the selection-inclusive test is `compute_pval(procedure = edi_randomization())`
 > (and later `compute_ci()`) on the `InferenceRandCustom` pipeline object, and the BRT variant is
 > `edi_rand_bootstrap()`; `compute_rand_*` names below describe today's methods, which become defunct stubs. The
