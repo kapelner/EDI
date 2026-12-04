@@ -110,6 +110,10 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     the four prior procedures above. Added the focused history and finite BCa acceleration
     regression (24 expectations passed) and enabled the Bayesian jackknife cache in the
     serial comprehensive path. The full cold/reuse harness comparison remains open.
+  - Status 2026-12-03 (agent, second pass): nothing further changed. The only step left is Work item 4's harness
+    identity check, which is a comprehensive_tests run and outside what agents may launch. Owner to run, e.g. the
+    incidence slice twice with `fork=FALSE` (`COMPREHENSIVE_REUSE_RESAMPLING_DRAWS=0` then `=1`, same seed and
+    Nrep) and diff the Bayesian BCa / jackknife columns; tick this when the two agree.
 
 <a id="todo-2"></a>
 <!-- pre-split-id: 1.0.6/2; 2026-11-25 -->
@@ -184,12 +188,22 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
 <a id="todo-4"></a>
 <!-- pre-split-id: 1.0.6/5; 2026-11-25 -->
 
-- [ ] TODO-4 (moved 2026-11-10 from `release_v1_1_0.md → TODO-165`, owner approval of the v1.0.6 triage; originally added 2026-11-08, owner; follow-up of v1.0.5 TODO-190): **`InferenceIncidLogBinomial`: tighten the full-data fit when a subject sits at fitted probability exp(X b) = 1.**
+- [ ] TODO-4 (moved 2026-11-10 from `release_v1_1_0.md → TODO-165`, owner approval of the v1.0.6 triage; originally added 2026-11-08, owner; follow-up of v1.0.5 TODO-190; v1.1.0-TODO-178 folded in 2026-12-04, owner confirmation): **`InferenceIncidLogBinomial`: tighten the full-data fit when a subject sits at fitted probability exp(X b) = 1.**
   - Found by: the v1.0.5 TODO-190 agent (2026-11-08). In 4 of 1600 calibration fits (all n = 50, `~.`), the C++ fit (`src/fast_log_binomial_regression.cpp`, TODO-128 active-set / KKT gate) stops with the nuisance score off zero: rep 31 at prob_T 0.5 has x2 score 0.037, and Nelder-Mead reaches the same log-likelihood at x2 = 0.46476 vs the kernel's 0.46442. The KKT check in `edi_log_binomial_kkt_terms()` then rejects the null fit near the estimate, the gradient p-value there is `NA`, gradient CI inversion cannot start, and v1.0.5 substitutes the LR interval (with the `edi_lik_ci_lik_ratio_fallback` warning).
   - Related: the same KKT gate also passed a non-optimal warm-started null fit where the binding set changes (v1.0.5 TODO-181 leftover, worked around by a cold refit in `fit_null`).
   - Fix: tighter boundary convergence in the kernel (for example a KKT-residual stopping rule in the free directions), verified per-file (no full build). Then drop or keep the v1.0.5 LR substitution in `compute_gradient_confidence_interval_impl()`.
   - Done when: on the TODO-190 study grid (200 reps x n 50 / 200 x prob_T 0.5 / 0.2 x `~1` / `~.`), no LR substitution fires and the full fit's nuisance score is 0 to 1e-6 at boundary MLEs.
   - 2026-12-01 (agent, v1.0.7-TODO-10 triage): v1.1.0-TODO-178's remaining score excess comes from these boundary fits. In fast-tier run 43312471393 (`~.`, a NA Wald marking a boundary MLE), score size is 0.17-0.19 at boundary fits and 0.04-0.06 at interior fits at n = 50, and 0.10 vs 0.04-0.05 at n = 200. By the triage rule it is placed with this TODO; recheck the TODO-178 cells once this fix lands.
+  - **Folded in 2026-12-04 from v1.1.0-TODO-178** (owner confirmed the v1.0.7-TODO-10 triage placement): `InferenceIncidLogBinomial` score / gradient / LR miscalibrated at prob_T = 0.2, n = 50. Its original entry, kept as written:
+    - Why: accepted rows score ~. size 0.255, gradient ~. coverage 0.88, lik_ratio ~. coverage 0.895, n = 50 prob_T 0.2; unequal allocation prob_T = 0.2 (about 10 treated at n = 50), shrinking with n (the n = 200 cell passes); 2026-11-06 run (before the v1.0.5 TODO-181 KKT boundary score). Re-run 2026-11-10 (installed build with the KKT score, 1000 reps, n = 50): score ~. size 0.106 / coverage 0.906 at prob_T 0.2 and 0.087 / 0.918 at prob_T 0.5 (still above nominal; size row tightened 0.255 -> 0.13); gradient and LR are now nominal (0.053-0.060), and their 3 coverage rows were pruned; `~1` score 0.071 at prob_T 0.2 (passes). What is left is the score test at n = 50. Documented in the class's roxygen ("Small samples") for now.
+    - Investigate first: re-run on the build with the KKT score (v1.0.5 TODO-181); share of fits at exp(Xb) = 1; overlap with v1.0.5 TODO-179 (Wald) and v1.0.7 TODO-4 (boundary full fit; was v1.1 TODO-165). Since 2026-11-09 the Wald test is NA at boundary MLEs (v1.0.5 TODO-179; leftovers in TODO-189), and LR CIs there no longer fall back to Wald for lack of a feasible null start.
+    - Fix (candidates): likely covered by v1.0.7 TODO-4 / v1.0.5 TODO-181; otherwise a boundary-aware reference distribution.
+    - Done when: the cell passes the fast-tier gate at nominal and its accepted rows (reason starting `v1.1 TODO-178`) in `R/package_tests/calibration/calibration_fast_tier_accepted.csv` are pruned; or, if it is an inherent property, the owner rules so and the rows stay with a reason saying why.
+    - **Triage 2026-11-10:** `release_v1_0_7.md → TODO-10` checks this first; a bug found there moves the fix to v1.0.6, otherwise it stays here.
+    - **Triage 2026-12-01 (agent, v1.0.7-TODO-10):** **the excess is the boundary (exp(X b) = 1) fits.** This class returns a Wald NA exactly at boundary MLEs, so a NA Wald in a rep marks a boundary fit. Split by that marker (same run, `~.`, n = 50, prob_T 0.2 / 0.5): boundary share 37% / 35%, score size 0.192 / 0.168 at boundary fits and 0.057 / 0.043 at interior fits. At n = 200: boundary share 31% / 31%, score size 0.105 / 0.104 at boundary and 0.036 / 0.052 interior. LR (0.08-0.10 at boundary vs 0.03-0.05 interior) and gradient follow the same split. Source: fast-tier run 43312471393 (2026-11-12, 1000 null reps per cell); sizes are given as n = 50 -> n = 200. SE ratio = RMS of (CI half-width / 1.96) over sd(estimate), using the class's own CI for that test. Placement: per the triage table's rule ("if it is the exp(Xb) = 1 fits, it goes with 165"), the score part goes with v1.0.7-TODO-4 (was v1.1.0-TODO-165), where a pointer has been added. This entry stays here until the owner confirms the move.
+    - **2026-11-16:** the full calibration study (campaign 2026-11-15-e36c7710) also fails it on Blocking and SeqOneByOneSPBR (score size 0.148-0.153, prob_T 0.2, n = 50). Accepted rows added to `R/package_tests/calibration/calibration_study_accepted.csv`. The n = 1000 excess is a separate item: `release_v1_0_7.md` TODO-23.
+    - Status 2026-12-02 (Claude, v1.1.0-TODO-5 step 1): not resolved or advanced. Step 1 (`expanded_estimate_report.md` TODO-2..5, `estimate_type`) concerns point-estimate bias corrections, changes no test, and wrote no code (gated on [DECISION-v1.1.0-TODO-5a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-5a)). The corrections-track item that could reach these score / LR / gradient rows is v1.1.0-TODO-5 step 3 (Cordeiro-Ferrari score, Lemonte gradient and Bartlett LR corrections), though the 2026-12-01 triage traces this excess to boundary fits, which those expansions do not cover.
+  - Done when (added with the fold-in): besides the criterion above, rerun the former v1.1.0-TODO-178 cells (score `~.`, n = 50 and 200, prob_T 0.2 and 0.5) and prune the 7 accepted rows whose reason starts `v1.0.7-TODO-4 (was v1.1.0-TODO-178)` (2 in `calibration_fast_tier_accepted.csv`, 5 in `calibration_study_accepted.csv`) once they pass; any interior-fit excess left over goes back to v1.1.0 (corrections track, v1.1.0-TODO-5 step 3). The n = 1000 excess stays with v1.0.7-TODO-23.
 
 <a id="todo-5"></a>
 <!-- pre-split-id: 1.0.6/6; 2026-11-25 -->
@@ -304,7 +318,7 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
   - **Status 2026-12-01 (agent): done.** Each of the 22 listed v1.1.0 TODOs now has a `**Triage 2026-12-01 (agent, v1.0.7-TODO-10):**` line with its numbers and placement.
     - **Data:** fast-tier run 43312471393 (2026-11-12, 1000 null reps per cell, n = 50 and 200, both prob_T; per-cell table in the session scratchpad `triage10_fast_tier.csv`); campaign `2026-11-15-e36c7710` stats for v1.1.0-TODO-174; and two local checks on the installed EDI (3 cores, a few minutes each).
     - **Bug found (1):** v1.1.0-TODO-159's check turned up the cloglog parametric-bootstrap sign bug, filed and fixed as **v1.0.7-TODO-216** (R only, uncommitted, regression test added). The conservatism TODO-159 is about is not that bug: it is the +1 p-value's ceiling of about 4% at B = 99-199, plus a small-sample tail effect at n = 50. That part stays in v1.1.0.
-    - **Moved by the triage rule (1):** v1.1.0-TODO-178. Its score excess is all at boundary (exp(X b) = 1) fits: size 0.17-0.19 there against 0.04-0.06 at interior fits at n = 50. Pointer added to v1.0.7-TODO-4 (was v1.1.0-TODO-165). The TODO-178 entry stays in v1.1.0 until the owner confirms the move.
+    - **Moved by the triage rule (1):** v1.1.0-TODO-178. Its score excess is all at boundary (exp(X b) = 1) fits: size 0.17-0.19 there against 0.04-0.06 at interior fits at n = 50. Pointer added to v1.0.7-TODO-4 (was v1.1.0-TODO-165). Owner confirmed the move 2026-12-04; the entry now lives under v1.0.7-TODO-4.
     - **Stays in v1.1.0 (20):**
       - v1.1.0-TODO-170 / 168, null-refit multistart: 0 of 167 LR rejections go away, and only 4 of 210 score rejections are on reps with a better null fit.
       - v1.1.0-TODO-174: `~.` is nominal at n = 1000 (0.051, 33 cells), so `~1` is misspecification.
@@ -2076,7 +2090,7 @@ were found by reading, not by running a fix.
   designs `supports()` and the method agree; the refusal names a class that runs; `type = "Zhang"` on a non-eligible
   design gives the new message. Repro: factorial F1, F2.
   Investigated 2026-11-21 (agent): not changed; the ruling decides the shape of every part.
-  - Owner decision pending: [DECISION-v1.0.6-TODO-303](PENDING_DECISIONS.md#DECISION-v1.0.6-TODO-303) (allow the plain randomization test at delta = 0 for incidence on these designs?).
+  - Decided 2026-12-03 (owner): (a) allow the plain randomization test at delta = 0 for incidence on these designs (and iBCRD); see [DECISION-v1.0.6-TODO-303](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-303).
   - Also reported by the docs-scenario audit: ds-incidence-44883784401-f7 (2026-11-21, the same refusal and failing
     `type = "Zhang"` advice on `DesignFixediBCRD`). Extends the scope: run the test on iBCRD too, and correct the
     "does not refuse outright" sentence in the @description of `InferenceIncidWald` (`inference_incid_wald.R:51-56`),
@@ -3427,7 +3441,7 @@ ca01dd4b under v1.0.6-TODO-191; proportion f8, by design).
   (`R/EDI/R/inference_mixin_kk_gee_shared.R` ~L125) stops with "not supported for incidence. Use Zhang method." unless
   the design is a rerandomization design, but the class accepts only KK designs, so the call always errors. The base
   method has allowed draw-based incidence p-values since 2026-10-20, so the refusal looks stale. Test either way.
-  - Owner decision pending: [DECISION-v1.0.6-TODO-373](PENDING_DECISIONS.md#DECISION-v1.0.6-TODO-373) (drop the stale incidence refusal, or remove `rand` from `InferenceIncidKKGEE`'s supported procedures?).
+  - Decided 2026-12-03 (owner): (a) drop the stale incidence refusal; `InferenceIncidKKGEE` uses the base draw-based randomization p-value; see [DECISION-v1.0.6-TODO-373](COMPLETED_DECISIONS.md#DECISION-v1.0.6-TODO-373).
 
 <a id="todo-158"></a>
 <!-- pre-split-id: 1.0.6/374; 2026-11-25 -->

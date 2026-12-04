@@ -45,6 +45,7 @@ Last updated 2026-12-03.
 | [DECISION-v1.3.0-TODO-5b](#DECISION-v1.3.0-TODO-5b) | [v1.3.0-TODO-5](release_v1_3_0.md) | multiple testing: Holm-adjust the p-value checks within each (class × formula cell), compare each adjusted p with the check's own cutoffs; magnitude checks unadjusted | 2026-11-29 |
 | [DECISION-v1.3.0-TODO-5a](#DECISION-v1.3.0-TODO-5a) | [v1.3.0-TODO-5](release_v1_3_0.md) | thresholds overridden only on the diagnostics run (`ModelDiagnostics$new(..., thresholds =)`, check-wide plus per-class keys); no global option; defaults in plan §2A (p-value checks 0.10 / 0.05) | 2026-11-27 |
 | [DECISION-v1.3.0-TODO-5](#DECISION-v1.3.0-TODO-5) | [v1.3.0-TODO-5](release_v1_3_0.md) | hybrid registry (shared check lists, per-class field, resolved per class); typed result row; Incidence GLM pilot approved; SolverDiagnostics' ok/warning/failure/NA scale; every threshold user-settable | 2026-11-27 |
+| [DECISION-v1.2.0-TODO-269b](#DECISION-v1.2.0-TODO-269b) | [v1.2.0-TODO-269](release_v1_2_0.md) | (b) CR3-type one-step delete-one-pair jackknife, sigma-fixed fallback | 2026-12-03 |
 | [DECISION-v1.2.0-TODO-269a](#DECISION-v1.2.0-TODO-269a) | [v1.2.0-TODO-269](release_v1_2_0.md) | replace the delete-one jackknife SE floor of the KK count GLMM / hurdle classes with a pair-clustered sandwich (C++, no refits); variant open as -269b | 2026-12-02 |
 | [DECISION-v1.2.0-TODO-258](#DECISION-v1.2.0-TODO-258) | [v1.2.0-TODO-258](release_v1_2_0.md) | one rerandomization kernel, documented default change, bundled with the RNG streams change | 2026-11-20 |
 | [DECISION-v1.2.0-TODO-263](#DECISION-v1.2.0-TODO-263) | [v1.2.0-TODO-263](release_v1_2_0.md) | (a) drop the replayed draw: a seeded design's replay of the realized allocation is skipped, a full enumeration's copy removed | 2026-11-23 |
@@ -81,8 +82,10 @@ Last updated 2026-12-03.
 | [DECISION-v1.1.0-TODO-272h](#DECISION-v1.1.0-TODO-272h) | [v1.1.0-TODO-272](release_v1_1_0.md) | (a) every exported class documents its own `$new()`, incl. args from components/abstract parents | 2026-11-29 |
 | [DECISION-v1.1.0-TODO-272g](#DECISION-v1.1.0-TODO-272g) | [v1.1.0-TODO-272](release_v1_1_0.md) | (a) keep help-page links to Inference's abstract placeholder methods | 2026-11-29 |
 | [DECISION-v1.1.0-TODO-272f](#DECISION-v1.1.0-TODO-272f) | [v1.1.0-TODO-272](release_v1_1_0.md) | (a) make the `*_generic` aliases and assert guards private; only the CMH pair stays allowlisted | 2026-11-29 |
+| [DECISION-v1.1.0-TODO-272c](#DECISION-v1.1.0-TODO-272c) | [v1.1.0-TODO-272](release_v1_1_0.md) | handed to v1.1.0-TODO-299: the unified API rewires the Beta / ZOIB randomization p-value; no pin change now | 2026-12-03 |
 | [DECISION-v1.1.0-TODO-272](#DECISION-v1.1.0-TODO-272) | [v1.1.0-TODO-272](release_v1_1_0.md) | (b) paired-override rules run in pre-push too (and in the weekly audit) | 2026-11-26 |
 | [DECISION-v1.1.0-TODO-269](#DECISION-v1.1.0-TODO-269) | [v1.1.0-TODO-269](release_v1_1_0.md) | (d) cap slow-list classes only (300 s / 300 replicates), on now | 2026-11-24 |
+| [DECISION-v1.1.0-TODO-268](#DECISION-v1.1.0-TODO-268) | [v1.1.0-TODO-268](release_v1_1_0.md) | (b) sequential-MC early stop on by default for every class's randomization p-value (r >= 200), every statistic | 2026-12-03 |
 | [DECISION-v1.1.0-TODO-267b](#DECISION-v1.1.0-TODO-267b) | [v1.1.0-TODO-267](release_v1_1_0.md) | (a) + (d): no randomization CI for the KK CLMM classes; their randomization p-value refuses `delta != 0` | 2026-11-24 |
 | [DECISION-v1.1.0-TODO-267](#DECISION-v1.1.0-TODO-267) | [v1.1.0-TODO-267](release_v1_1_0.md) | (a) opt-in score-at-the-null statistic via `compute_rand_two_sided_pval(type = "score")` on the KK CLMM classes; default unchanged | 2026-11-24 |
 | [DECISION-v1.1.0-TODO-266](#DECISION-v1.1.0-TODO-266) | [v1.1.0-TODO-266](release_v1_1_0.md) | (a) ruled out: CLMM redraws keep their own-data start; the observed-fit warm start reaches the same maxima but is 3-25% slower | 2026-11-24 |
@@ -140,9 +143,11 @@ Last updated 2026-12-03.
 | [DECISION-v1.0.6-TODO-380b](#DECISION-v1.0.6-TODO-380b) | [v1.0.6-TODO-225](release_v1_0_6.md#todo-225) | `InferenceCountPoisson` gets the same split (default Bartlett result changes) | 2026-11-21 |
 | [DECISION-v1.0.6-TODO-380d](#DECISION-v1.0.6-TODO-380d) | [v1.0.6-TODO-225](release_v1_0_6.md#todo-225) | rank tests drop the bootstrap fallback (NA + reason); Poisson best-available Bartlett pair stays model-only | 2026-11-23 |
 | [DECISION-v1.0.6-TODO-380c](#DECISION-v1.0.6-TODO-380c) | [v1.0.6-TODO-225](release_v1_0_6.md#todo-225) | the testing type you ask for is the test you get (no silent Wald -> bootstrap fallback) | 2026-11-21 |
+| [DECISION-v1.0.6-TODO-373](#DECISION-v1.0.6-TODO-373) | [v1.0.7-TODO-157](release_v1_0_7.md#todo-157) | (a) drop the KK GEE mixin's stale incidence refusal; `InferenceIncidKKGEE` uses the base draw-based randomization p-value | 2026-12-03 |
 | [DECISION-v1.0.6-TODO-352](#DECISION-v1.0.6-TODO-352) | [v1.0.6-TODO-220](release_v1_0_6.md#todo-220) | set the version to 1.0.5 (next release to ship) | 2026-11-21 |
 | [DECISION-v1.0.6-TODO-327](#DECISION-v1.0.6-TODO-327) | [v1.0.6-TODO-208](release_v1_0_6.md#todo-208) | Bartlett LR stays model-only; design-conservative variant becomes its own option (v1.0.6-TODO-225) | 2026-11-21 |
 | [DECISION-v1.0.6-TODO-326](#DECISION-v1.0.6-TODO-326) | [v1.0.6-TODO-176](release_v1_0_6.md#todo-176) | DepCens Bayesian bootstrap unsupported (warn, NA) | 2026-11-21 |
+| [DECISION-v1.0.6-TODO-303](#DECISION-v1.0.6-TODO-303) | [v1.0.7-TODO-76](release_v1_0_7.md#todo-76) | (a) allow the plain incidence randomization test at delta = 0 on Factorial / Blocking / iBCRD; nonzero delta refused | 2026-12-03 |
 | [DECISION-v1.0.6-TODO-298](#DECISION-v1.0.6-TODO-298) | [v1.0.6-TODO-185](release_v1_0_6.md#todo-185) | (a) n = NULL takes n from nrow(X_all); a disagreeing n keeps the error; assigning before subjects with n unknown errors | 2026-11-23 |
 | [DECISION-v1.0.6-TODO-294](#DECISION-v1.0.6-TODO-294) | [v1.0.6-TODO-181](release_v1_0_6.md#todo-181) | best-of-k reference draws (realized allocations unchanged) | 2026-11-23 |
 | [DECISION-v1.0.6-TODO-285](#DECISION-v1.0.6-TODO-285) | [v1.0.6-TODO-206](release_v1_0_6.md#todo-206) | 1.2-1.3x is close enough; no further speedups; allowlist row stays until the v1.0.6 release | 2026-11-21 |
@@ -773,6 +778,64 @@ Last updated 2026-12-03.
 - **Raised:** 2026-10-20 (moved to v1.3.0 by user decision); ruled 2026-11-27.
 
 ## v1.2.0
+
+<a id="DECISION-v1.2.0-TODO-269b"></a>
+### DECISION-v1.2.0-TODO-269b: Which pair-clustered sandwich replaces the jackknife SE floor of the KK count GLMM / hurdle classes?
+
+- **TODO:** [v1.2.0-TODO-269](release_v1_2_0.md) step 1a; the ruling to replace the jackknife is
+  [DECISION-v1.2.0-TODO-269a](COMPLETED_DECISIONS.md#DECISION-v1.2.0-TODO-269a).
+- **Context:** the Wald SE stays max(model SE, robust SE); the robust SE moves from a refitted delete-one jackknife
+  (unit = pair, "auto") to an analytic pair-clustered sandwich computed in C++ from per-pair score vectors s_g and
+  per-pair Hessian blocks H_g of the marginal (quadrature) log-likelihood at the MLE. All variants below need the same
+  C++ kernel; they differ only in the finite-sample adjustment, so they move the SE by a few percent at n = 50 and
+  almost nothing at n = 1000.
+- **Options:**
+  - (a) CR1: H^-1 (sum_g s_g s_g') H^-1 times G / (G - 1). Simplest; smaller than the jackknife in small samples, so
+    the Wald SE would shrink slightly where the floor binds.
+  - (b) CR3-type: the delete-one-pair jackknife variance with each leave-one-pair estimate replaced by its one-step
+    linearization, theta_(-g) = theta_hat + (H - H_g)^-1 s_g. Closest to the current jackknife (exact for linear
+    models), so the smallest change in reported SEs.
+  - (c) CR0 (no adjustment). Smallest SE of the three.
+- **Classes:** `InferenceCountKKGLMM`, `InferenceCountKKHurdlePoissonOneLik`, `InferenceCountKKCondPoissonOneLik`. The
+  jackknife unit ("auto") is the matched set: one unit per KK pair plus one per reservoir subject.
+- **Evidence (2026-12-03, agent prototype, calibration DGP, formula `~ .`, ~20 reps per cell; n = 1000 only 1 rep, KK21
+  null, because the installed EDI went missing mid-run during an install):** SE as a ratio to today's jackknife SE,
+  median per cell:
+
+  | class | n | CR0 | CR1 | CR3-type |
+  |---|---|---|---|---|
+  | KK GLMM | 50 | 0.88-0.89 | 0.89-0.91 | 0.99-1.00 |
+  | KK GLMM | 200 | 0.98 | 0.98 | 1.00 |
+  | KK hurdle OneLik | 50 | 0.82-0.87 | 0.83-0.88 | 0.99 |
+  | KK hurdle OneLik | 200 | 0.97 | 0.97 | 1.00 |
+  | KK cond-Poisson OneLik | 50 | 0.77-0.81 | 0.78-0.82 | 0.99-1.00 |
+  | KK cond-Poisson OneLik | 200 | 0.94 | 0.95 | 1.00 |
+  | all three | 1000 (1 rep) | 0.97-1.00 | 0.97-1.00 | 1.00 |
+
+  Over all 979 fits CR3-type / jackknife has median 0.996, 1st-99th percentile 0.945-1.036. Null Wald coverage at
+  n = 50 (KK21, ~200 reps, MCSE ~0.012), Wald SE = max(model, robust): KK GLMM jackknife 0.980 / CR3 0.980 / CR1 0.970
+  / model only 0.965; hurdle 0.970 / 0.970 / 0.950 / 0.945; cond-Poisson 0.970 / 0.970 / 0.960 / 0.955. Time per object:
+  kernel 0.5-17 ms vs jackknife 2.6 s / 13 s / 217 s for the GLMM at n = 50 / 200 / 1000. Per-unit score and Hessian
+  sums match the classes' totals to 3e-14.
+- **Edge case any option must handle:** with sigma at its lower barrier the full or a leave-one-out information can be
+  not positive definite (18 of 301 hurdle fits for the full information; 69 fits for some leave-one-out block), and
+  the full-parameter one-step can then blow up; holding log sigma fixed in those fits gives CR3-type / jackknife 0.99
+  median (0.90-1.02).
+- **Recommendation (Claude, after the comparison):** (b) CR3-type with the sigma-fixed fallback: it keeps today's SE
+  and coverage, so the change is speed only. (a) CR1 / (c) CR0 are 10-20% smaller at n = 50 and bind the floor about
+  half as often, a change of method; they agree with (b) within ~0.5% at n = 1000.
+- **Consequences:** whichever is chosen changes the Wald SE of these three classes at tolerance level or a few percent
+  (NEWS entry; calibration baselines for their Wald rows shift). Score, LR, gradient and randomization are unchanged.
+- **Raised:** 2026-12-02 by Claude, while implementing DECISION-v1.2.0-TODO-269a.
+- **Ruling:** (b) CR3-type with the sigma-fixed fallback, 2026-12-03, owner (took Claude's recommendation). The
+  robust SE is the delete-one-pair jackknife variance with each leave-one-set estimate replaced by its one-step
+  linearization theta_hat + (H - H_g)^-1 s_g; when the full or a leave-one-out information is not positive definite
+  (sigma at its barrier), log sigma is held fixed. Wald SE stays max(model SE, robust SE).
+- **Why:** No reason recorded. (The recommendation's reason: it keeps today's SEs and coverage, so the change is
+  speed only.)
+- **Rejected:** (a) CR1; (c) CR0 (10-20% smaller than the jackknife at n = 50, a change of method).
+- **Revisit if:** the n = 1000 runs (1 rep in the evidence) or the next calibration campaign show CR3-type departing
+  from the jackknife, or the sigma-fixed fallback fires often enough to move coverage.
 
 <a id="DECISION-v1.2.0-TODO-269a"></a>
 ### DECISION-v1.2.0-TODO-269a: Keep the delete-one jackknife that floors the Wald SE of the KK count GLMM / hurdle classes, or replace it?
@@ -1711,6 +1774,32 @@ Last updated 2026-12-03.
   until `drift_artifacts.sh regenerate` (run by pre-push) refreshes them.
 - **Revisit if:** an outside caller of one of these methods turns up.
 
+<a id="DECISION-v1.1.0-TODO-272c"></a>
+### DECISION-v1.1.0-TODO-272c: Beta / ZOIB regression: pin `InferenceRandCI`'s randomization p-value (like FractionalLogit) instead of `InferenceRand`'s?
+
+- **TODO:** [v1.1.0-TODO-272](release_v1_1_0.md): **Weekly class-architecture audit.**
+- **Context:** `InferencePropBetaRegr` and `InferencePropZeroOneInflatedBetaRegr` pin `InferenceRand`'s
+  `compute_rand_two_sided_pval`; `InferencePropFractionalLogit` pins `InferenceRandCI`'s and calls it the default for
+  migrated classes. `InferenceRandCI`'s version (`R/EDI/R/inference_all_abstract_rand_ci.R:99`) wraps `InferenceRand`'s
+  and adds only incidence-specific steps (Zhang exact-test dispatch through `type` / `args_for_type`, an incidence
+  nonzero-delta refusal).
+- **Evidence (2026-11-27, agent):** for proportion responses the p-values are identical (Beta seed 1 delta 0:
+  0.2549 both; seed 7 delta 0.2: 0.8235 both; ZOIB 0.2549 / 0.6863 both, r = 101). The only difference is the
+  signature: with the RandCI pin, passing `type` or `args_for_type` on a proportion response stops with "Randomization
+  type dispatch is only supported for incidence outcomes"; with the current pin it stops with R's "unused argument".
+- **Options:** (a) keep the current pin (no change); (b) switch Beta/ZOIB to the RandCI pin for consistency with
+  FractionalLogit (same p-values, clearer error message, one consistent rule for proportion classes).
+- **Recommendation (agent):** (b), low risk; it is now a one-line change since the shared overrides constant
+  `prop_beta_family_overrides` exists (Beta/ZOIB shared-constants refactor, 2026-11-27).
+- **Raised:** 2026-11-27, by the Beta/ZOIB shared-constants refactor agent.
+- **Ruling:** handed to v1.1.0-TODO-299, 2026-12-03, owner: "let v1.1.0-TODO-299 update DECISION-v1.1.0-TODO-272c".
+  No separate change to the Beta / ZOIB pins now: the unified API (`unified_procedure_api.md`) replaces
+  `compute_rand_two_sided_pval()` on every class, so it decides how these classes' randomization p-value is
+  wired, and it must give Beta, ZOIB and FractionalLogit the same behaviour (one rule for proportion classes).
+- **Why:** the pins disappear with the old methods (DECISION-v1.1.0-TODO-299b), so changing them now is wasted work.
+- **Rejected:** (a) and (b) as standalone changes before v1.1.0-TODO-299.
+- **Revisit if:** v1.1.0-TODO-299 slips out of v1.1.0; then take (b).
+
 <a id="DECISION-v1.1.0-TODO-272"></a>
 ### DECISION-v1.1.0-TODO-272: Run the class-architecture paired-override rules in pre-push too, or only in the weekly audit?
 
@@ -1775,6 +1864,48 @@ Last updated 2026-12-03.
 - **Why:** No reason recorded.
 - **Rejected:** (a) leave it off; (b) cap every unit over the threshold (it would also cap e.g. `InferenceIncidCMH` on FixedGreedy); (c) next campaign only.
 - **Revisit if:** a capped cell's size or power is too uncertain at 300 replicates (Monte Carlo SD 0.0126 at size 0.05).
+
+<a id="DECISION-v1.1.0-TODO-268"></a>
+### DECISION-v1.1.0-TODO-268: Turn on the sequential-MC early stop for the standalone randomization p-value (p-values change), and for which classes?
+
+- **TODO:** [v1.1.0-TODO-268](release_v1_1_0.md): **`InferenceOrdinalKKCLMM` randomization test: fewer redraws at
+  large n.**
+- **Context:** `compute_two_sided_pval_with_sequential_mc()` (`inference_all_abstract_rand.R`) already stops drawing once
+  the 99% Clopper-Pearson band of the running p-value excludes the threshold. Only the randomization CI search turns it on
+  (`normalize_randomization_ci_search_control()`: batch `max(25, ceil(2 sqrt(r)))` = 45, at least 100 draws, conf 0.99,
+  enabled for `r >= 200`). A standalone `compute_rand_two_sided_pval()` leaves `private$randomization_mc_control` NULL
+  and always uses all r = 501 redraws; there is no public argument to turn it on. It works for the KK CLMM classes
+  unchanged (checked, below).
+- **Evidence (2026-11-23, agent):** under the null the rule's behavior does not depend on the statistic (ranks are
+  uniform), so it was simulated with iid draws, r = 501, CI-search defaults, threshold 0.05: mean 172 of 501 draws (34%;
+  2.9x fewer), size 0.0536 both ways, reject/accept decision differs in 1 of 20,000 replicates; conf 0.999: 182 draws,
+  0 of 20,000. Under alternatives with 32 / 51 / 80% power: 51 / 58 / 59% of the draws, 0 of 5,000 decisions differ.
+  The returned p-value is the prefix's (SD of the change 0.06 under the null, 0.02-0.04 under alternatives), so every
+  p-value away from alpha changes. On the real class (`InferenceOrdinalKKCLMM`, SeqOneByOneKK14, n = 200, 3 null data
+  sets): 114 / 98 / 135 s -> 25 / 27 / 37 s; p 0.60 / 0.58 / 0.64 -> 0.71 / 0.44 / 0.53.
+- **Options:** (a) keep the default (all r draws); add a public opt-in (e.g. `mc_control =` on
+  `compute_rand_two_sided_pval()`, or an `InferenceSuite` setting) and let the calibration harness use it for the slow
+  classes; (b) turn it on by default for every class's standalone p-value when r >= 200 (release-rule default change,
+  NEWS; every rand p-value away from alpha moves); (c) on by default only for classes whose redraw refits a model (a
+  registry flag), so cheap classes keep exact full-r p-values; (d) leave as is.
+- **Recommendation (agent):** (a) now, (c) if the owner wants the calibration study to stay on the default path. The
+  saving (about 3x at the null, 1.7x under power) is smaller than DECISION-v1.1.0-TODO-267's and stacks with the
+  v1.1.0-TODO-265 retry and kernel fix ([DECISION-v1.1.0-TODO-265a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-265a)).
+- **Raised:** 2026-11-23, by the v1.1.0-TODO-265..268 agent.
+- **Ruling:** (b), 2026-12-03, owner: "early stop applies to every statistic". The sequential-MC early stop is on by
+  default for every class's standalone randomization p-value when r >= 200 (the CI-search settings: batch
+  max(25, ceil(2 sqrt(r))), at least 100 draws, 99% Clopper-Pearson band, threshold alpha), whatever the statistic:
+  the default refit statistic, the studentized one (v1.1.0-TODO-289) and the score one (v1.1.0-TODO-300). A documented
+  exception to the 1.x reproduce-the-prior-release rule: every randomization p-value away from alpha changes (NEWS).
+- **Why:** "early stop applies to every statistic" (owner). One stopping rule for every statistic, so the p-value of a
+  cheap statistic (score) and of a refit statistic follow the same procedure. Read as option (b) by Claude (the
+  owner's words name every statistic, not only the refit ones); correct here if (a) with an opt-in for every
+  statistic was meant.
+- **Rejected:** (a) opt-in only (the agent's recommendation); (c) on by default only for classes that refit per
+  redraw; (d) leave as is.
+- **Revisit if:** a class's size or decision agreement measured with the stop on departs from the full-r run (the
+  2026-11-23 simulation: size 0.0536 both ways, 1 of 20,000 decisions differ), or a user needs the full-r p-value;
+  then add a public switch to turn it off (the spec of v1.1.0-TODO-299 carries it).
 
 <a id="DECISION-v1.1.0-TODO-267b"></a>
 ### DECISION-v1.1.0-TODO-267b: What randomization CI, if any, should the KK CLMM classes offer, and on which null?
@@ -3155,6 +3286,27 @@ Last updated 2026-12-03.
 - **Why:** Owner principle: "If the user wants wald, we should always give wald." Changes results where a fallback fired, so it needs a NEWS entry.
 - **Rejected:** (a) silent fallbacks.
 
+<a id="DECISION-v1.0.6-TODO-373"></a>
+### DECISION-v1.0.6-TODO-373: `InferenceIncidKKGEE`: drop the stale incidence randomization refusal, or stop advertising `rand`?
+
+- **TODO:** [v1.0.7-TODO-157](release_v1_0_7.md#todo-157): **`InferenceIncidKKGEE` can never return a randomization
+  p-value.**
+- **Context:** the KK GEE mixin's `compute_rand_two_sided_pval` override (`inference_mixin_kk_gee_shared.R` ~L125)
+  stops with "not supported for incidence. Use Zhang method." unless the design is a rerandomization design, but the
+  class accepts only KK designs, so the call always errors. The base method has allowed draw-based incidence p-values
+  since 2026-10-20, so the refusal looks stale.
+- **Options:** (a) drop the refusal and use the draw-based path, as the base does; (b) remove `rand` from the class's
+  supported procedures and say so in its docs. Test either way.
+- **Raised:** 2026-11-21, by the agent that fixed v1.0.6-TODO-209.
+- **Ruling:** (a), 2026-12-03, owner: "do (a) to ungate it as well". Drop the KK GEE mixin's stale incidence
+  refusal so `InferenceIncidKKGEE` uses the base draw-based incidence randomization p-value (delta = 0; the base
+  method's incidence rules, including the nonzero-delta refusal, apply). Test that it returns a finite p-value on
+  KK designs.
+- **Why:** to ungate the incidence randomization test on this class (owner), as with
+  [DECISION-v1.0.6-TODO-303](#DECISION-v1.0.6-TODO-303).
+- **Rejected:** (b) remove `rand` from the class's supported procedures.
+- **Revisit if:** calibration shows the KK GEE incidence randomization test off-size.
+
 <a id="DECISION-v1.0.6-TODO-352"></a>
 ### DECISION-v1.0.6-TODO-352: Development builds report the last release's version: what version should the development tree carry?
 
@@ -3184,6 +3336,29 @@ Last updated 2026-12-03.
 - **Ruling:** (b) the Bayesian-bootstrap methods warn `edi_unsupported_procedure` and return NA, 2026-11-21, owner (recorded by the coordinator)
 - **Why:** No reason recorded; the owner chose (b) on the code reading, without a numerical reproduction first.
 - **Rejected:** (a) a weighted dependent-censoring refit.
+
+<a id="DECISION-v1.0.6-TODO-303"></a>
+### DECISION-v1.0.6-TODO-303: Allow the plain randomization test at delta = 0 for incidence on `DesignFixedFactorial` / `DesignFixedBlocking`?
+
+- **TODO:** [v1.0.7-TODO-76](release_v1_0_7.md#todo-76): **Randomization tests refuse every incidence analysis on
+  `DesignFixedFactorial` and `DesignFixedBlocking` although `supports("randomization_test")` is TRUE, and the "Use
+  Zhang method" advice then fails.**
+- **Options:** (a) allow it (as v1.0.6-TODO-64 did for custom statistics): parts (1)-(3) of the fix reduce to lifting
+  `supports_rand_pval_for_incidence()`'s refusal for delta = 0 and keeping it for nonzero delta, and
+  `supports("randomization_test")` is already right; (b) keep refusing: (1) makes `supports()` read
+  `supports_rand_pval_for_incidence()`, (2)/(3) are message changes (name `InferenceIncidExactFisher` / CMH, mention
+  Zhang only on Zhang-eligible designs), and (4) is an article and Rd change.
+- **Context:** the two branches touch the same lines, so doing either before the ruling would be wasted work. The
+  docs-scenario audit later added `DesignFixediBCRD` to the scope.
+- **Raised:** 2026-11-20, docs-scenario audit (ds-factorial-44358267779-f1, -f2); investigated 2026-11-21 (agent).
+- **Ruling:** (a), 2026-12-03, owner: "do (a) so we now can ungate more incidence randomization tests". The plain
+  randomization test runs for incidence at delta = 0 on `DesignFixedFactorial`, `DesignFixedBlocking` and
+  `DesignFixediBCRD` (as v1.0.6-TODO-64 did for custom statistics); nonzero delta stays refused (no sharp null for
+  a binary outcome shift). `supports_rand_pval_for_incidence()` lifts its refusal for delta = 0, so
+  `supports("randomization_test")` and the method agree.
+- **Why:** to ungate more incidence randomization tests (owner).
+- **Rejected:** (b) keep refusing, with corrected `supports()` and messages.
+- **Revisit if:** calibration shows the delta = 0 incidence randomization test off-size on one of these designs.
 
 <a id="DECISION-v1.0.6-TODO-298"></a>
 ### DECISION-v1.0.6-TODO-298: Fixed designs with the default `n = NULL`: infer `n = nrow(X_all)`, or require `n`?

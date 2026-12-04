@@ -55,6 +55,7 @@ for (sc in scenarios) for (rt in CAL_STRESS_SCENARIOS[[sc]]$rts) {
 if (max_units > 0L) units <- head(units, max_units)
 unit_id <- function(u) gsub("[^A-Za-z0-9_.=-]", "_", sprintf("%s__%s__%s__n%d", u$scenario, u$response_type, u$design, u$n))
 dir.create(file.path(out_dir, "rows"), recursive = TRUE, showWarnings = FALSE)
+dir.create(file.path(out_dir, "status"), recursive = TRUE, showWarnings = FALSE)
 cat(sprintf("[stress step1] %d units, %d reps each, %d cores, out %s%s\n", length(units), reps, cores, out_dir,
 	if (length(exclude_classes)) paste0(", excluding ", paste(exclude_classes, collapse = "/")) else ""))
 
@@ -70,13 +71,19 @@ run_unit <- function(u) {
 	t0 <- proc.time()[["elapsed"]]
 	res <- tryCatch({
 		classes <- setdiff(suppressWarnings(suppressMessages(cal_study_classes(u$response_type, u$design, u$n))), exclude_classes)
-		rows <- lapply(seq_len(reps), function(r) tryCatch(
-			suppressWarnings(suppressMessages(cal_stress_run_rep(u$scenario, u$response_type, u$design, u$n, r, classes))),
-			error = function(e) data.frame(inference_class = NA_character_, method = NA_character_, formula = NA_character_,
+		# One class at a time (same seed, so the same data and assignment for every class), with a heartbeat line in
+		# <out-dir>/status/<unit>.txt naming the class now fitting: a stalled worker then names its class.
+		hb <- file.path(out_dir, "status", paste0(unit_id(u), ".txt"))
+		grid <- expand.grid(cls = classes, r = seq_len(reps), stringsAsFactors = FALSE)
+		rows <- lapply(seq_len(nrow(grid)), function(i) { r <- grid$r[i]; cls <- grid$cls[i]
+			cat(sprintf("%s rep %d %s\n", format(Sys.time(), "%H:%M:%S"), r, cls), file = hb, append = TRUE)
+			tryCatch(
+			suppressWarnings(suppressMessages(cal_stress_run_rep(u$scenario, u$response_type, u$design, u$n, r, cls))),
+			error = function(e) data.frame(inference_class = cls, method = NA_character_, formula = NA_character_,
 				estimate = NA_real_, ci_a = NA_real_, ci_b = NA_real_, pval = NA_real_, null_value = NA_real_, p_at_ci_a = NA_real_,
 				p_at_ci_b = NA_real_, fit_secs = NA_real_, status = "harness_error", message = cal_clean_msg(conditionMessage(e)),
 				scenario = u$scenario, response_type = u$response_type, design = cal_plan_entry(u$design)$design,
-				prob_T = cal_plan_entry(u$design)$prob_T, n = u$n, rep = r, stringsAsFactors = FALSE)))
+				prob_T = cal_plan_entry(u$design)$prob_T, n = u$n, rep = r, stringsAsFactors = FALSE)) })
 		tab <- do.call(rbind, Filter(Negate(is.null), rows))
 		if (is.null(tab)) stop("no rows (no applicable class)")
 		tmp <- paste0(path, ".tmp")

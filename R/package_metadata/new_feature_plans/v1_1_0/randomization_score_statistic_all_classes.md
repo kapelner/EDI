@@ -43,6 +43,10 @@ redraw is a dot product (`crossprod(w_mat, r)`).
    responses there. Additive-shift families (continuous) support `delta != 0` (null fit refit at each delta), which
    also gives a score-based randomization CI; that is TODO-13 (required, owner 2026-12-03), built after the continuous
    family's p-value step.
+   **Same early stop as every statistic.** [DECISION-v1.1.0-TODO-268](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-268)
+   (b), owner 2026-12-03: the sequential-MC stop is on by default at r >= 200 for every statistic, score included.
+   The shared score path draws in batches through `compute_two_sided_pval_with_sequential_mc()` instead of one
+   `crossprod(w_mat, r)` over all r (the KK CLMM version does the latter today); the score cache key stays distinct.
 3. **The scores must not depend on the realized assignment.** r is computed from y, the covariates and design
    structure that every redraw shares. Checked 2026-12-02 for the KK designs (owner raised it):
    - **KK14 and KK21: valid.** Redraws hold the observed pairs fixed (`generate_permutations_matching_cpp(m)`, flip

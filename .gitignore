@@ -230,3 +230,7 @@ marketing_plans/
 
 # GCC bug report: preprocessed source (~650 KB, regenerate with g++ -E -O2 -fno-math-errno repro.cpp -o repro.ii)
 R/package_metadata/gcc_bug_report/repro.ii
+
+# unified_api_golden run logs and in-flight markers
+/R/package_tests/unified_api_golden/work/*.log
+/R/package_tests/unified_api_golden/work/*.txt

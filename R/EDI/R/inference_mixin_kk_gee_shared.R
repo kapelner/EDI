@@ -188,12 +188,9 @@ InferenceMixinKKGEEShared = list(
 				return(private$compute_exact_two_sided_pval_rand(rand_type, delta, exact_args))
 			}
 			private$assert_no_incidence_only_randomization_args(private$des_obj_priv_int$response_type, type, args_for_type)
-			if (private$des_obj_priv_int$response_type == "incidence" &&
-					!private$should_use_design_randomization_for_incidence()) {
-				edi_raise_unsupported_procedure(self, "randomization_test", "randomization_incidence_not_supported",
-					why = "an incidence response has no randomization test on this design",
-					alternative = "Use an exact test (e.g. InferenceIncidExactZhang) or asymptotic inference instead.")
-			}
+			# DECISION-v1.0.6-TODO-373 (a) (owner 2026-12-03): no incidence refusal here. The p-value comes from the
+			# design's redraws as in the base method (exact under the sharp null at delta = 0); nonzero delta is
+			# refused above by edi_stop_nonzero_delta_unsupported().
 			transform_responses = resolve_randomization_pval_transform(transform_responses, private)
 			permutations = normalize_randomization_permutations(permutations, private$n, r)
 			# v1.2.0-TODO-263: a supplied full enumeration holds the realized allocation; drop one copy.

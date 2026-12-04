@@ -4,8 +4,10 @@ library(EDI)
 # v1.0.7-TODO-145: a non-estimable full-data fit used to return NA (or a 0 / a
 # diverged estimate) with no warning. Each case below must now return NA, have
 # is_nonestimable() TRUE with the named reason, and raise exactly one
-# edi_nonestimable_estimate_warning (an edi_procedure_na_warning) per object,
-# however many later calls (CI, p-value, estimate again) follow.
+# edi_nonestimable_estimate_warning (an edi_procedure_na_warning) per public
+# call that returns the NA (DECISION-v1.0.7-TODO-182 (a): once per call, no
+# per-object flag), so the estimate, CI, p-value and estimate-again calls below
+# give four.
 # The InferenceOrdinalRidit case is the Ridit piece of v1.0.7-TODO-109.
 
 collect_warnings <- function(expr) {
@@ -24,8 +26,9 @@ expect_one_nonestimable_warning <- function(inf, reason) {
 		inf$compute_asymp_two_sided_pval()
 		inf$compute_estimate()
 	})
-	all_w <- c(first$warnings, later$warnings)
-	ne <- Filter(function(w) inherits(w, "edi_nonestimable_estimate_warning"), all_w)
+	is_ne <- function(w) inherits(w, "edi_nonestimable_estimate_warning")
+	ne <- Filter(is_ne, first$warnings)
+	expect_length(Filter(is_ne, later$warnings), 3L)
 	expect_true(is.na(first$value))
 	expect_true(inf$is_nonestimable())
 	expect_true(inf$is_nonestimable("estimate"))

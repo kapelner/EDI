@@ -593,20 +593,13 @@ InferenceRand = R6::R6Class("InferenceRand",
 			}
 			beta_hat_T_diff_ws
 		},
-		#' @description Whether \code{compute_rand_two_sided_pval()} is actually
-		#'   usable on this instance right now -- \code{FALSE} exactly when it
-		#'   would \code{stop()}: an \code{incidence}-response instance with no
-		#'   custom randomization statistic and a design not eligible for
-		#'   design-randomization-based incidence inference (see
-		#'   \code{private$should_use_design_randomization_for_incidence()}).
-		#'   \code{TRUE} for every other case, including every non-incidence
-		#'   response type. Public, self-contained (only reads already-set
-		#'   instance state, no side effects), so \code{InferenceSuite} can
-		#'   check this before attempting the sentinel instead of relying on
-		#'   the \code{stop()} being silently swallowed into a \code{pval = NA}
-		#'   "ok" row -- the single source of truth for both this check and
-		#'   \code{compute_rand_two_sided_pval()}'s own guard, so the two can
-		#'   never drift apart.
+		#' @description Whether \code{compute_rand_two_sided_pval()} is usable for an
+		#'   incidence response on this instance. Always \code{TRUE}: since
+		#'   DECISION-v1.0.6-TODO-303 (2026-12-03) an incidence response gets the
+		#'   draw-based randomization p-value on every design that can redraw its
+		#'   assignments, at \code{delta = 0} (the sharp null of no effect). A nonzero
+		#'   \code{delta} is still refused, because a 0/1 response cannot be shifted.
+		#'   Kept so \code{InferenceSuite} and user code that call it keep working.
 		#' @return A single logical.
 		supports_rand_pval_for_incidence = function(){
 			# Zhang-eligible incidence designs (matched-pair or Bernoulli, no
@@ -624,11 +617,11 @@ InferenceRand = R6::R6Class("InferenceRand",
 			# v1.0.6-TODO-64: a custom statistic supplied as C++
 			# (compiled_cpp_stat_fn) counts as custom just like the R-function
 			# form; only checking the R field refused the C++ form even at delta = 0.
-			private$should_use_zhang_incidence_randomization() ||
-				!(private$des_obj_priv_int$response_type == "incidence" &&
-					is.null(private[["custom_randomization_statistic_function"]]) &&
-					is.null(private[["compiled_cpp_stat_fn"]]) &&
-					!private$should_use_design_randomization_for_incidence())
+			# DECISION-v1.0.6-TODO-303 (a), owner 2026-12-03, "open it on all designs": the incidence refusal
+			# for designs that are not Bernoulli, matched or rerandomization (Factorial, Blocking, iBCRD,
+			# cluster, ...) is lifted. It dated from the Zhang dispatch removed 2026-10-20; the draw-based
+			# p-value is exact under the sharp null on any design that can redraw.
+			TRUE
 		},
 		#' @description Computes a randomization-based p-value.
 		#' @param r  	Number of randomization vectors.
@@ -732,12 +725,6 @@ InferenceRand = R6::R6Class("InferenceRand",
 				# null distribution comes from the cache, so an NA delta returned a p-value.
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 				assertFlag(na.rm)
-			}
-			# Owner ruling 2026-12-03: a refusal, so it runs whether or not assertions are on.
-			if (!self$supports_rand_pval_for_incidence()) {
-				edi_raise_unsupported_procedure(self, "randomization_test", "randomization_incidence_not_supported",
-					why = "an incidence response has no randomization test on this design",
-					alternative = "Use an exact test (e.g. InferenceIncidExactZhang) or asymptotic inference instead.")
 			}
 			transform_responses = resolve_randomization_pval_transform(transform_responses, private)
 			permutations = normalize_randomization_permutations(permutations, private$n, r)

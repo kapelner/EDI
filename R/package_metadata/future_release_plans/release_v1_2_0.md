@@ -1659,8 +1659,8 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
        at the MLE, computed in C++ (no refits; the jackknife's 107 / 505 multistart refits per object go away).
        - Decided 2026-12-02 (owner): replace the jackknife with a pair-clustered sandwich; see
          [DECISION-v1.2.0-TODO-269a](COMPLETED_DECISIONS.md#DECISION-v1.2.0-TODO-269a).
-       - Owner decision pending: [DECISION-v1.2.0-TODO-269b](PENDING_DECISIONS.md#DECISION-v1.2.0-TODO-269b) (which
-         variant: CR1, CR0, or a CR3-type one-step delete-one-pair jackknife?).
+       - Decided 2026-12-03 (owner): (b) CR3-type one-step delete-one-pair jackknife with the sigma-fixed fallback;
+         see [DECISION-v1.2.0-TODO-269b](COMPLETED_DECISIONS.md#DECISION-v1.2.0-TODO-269b).
        - Steps: (i) C++ kernel returning per-pair score vectors and Hessian blocks for each of the two likelihoods
          (Poisson random-intercept GLMM by Gauss-Hermite quadrature; the KK hurdle Poisson combined likelihood), an
          `EDI_CORE_ONLY` core with a thin Rcpp wrapper; check the summed scores / Hessian against the existing

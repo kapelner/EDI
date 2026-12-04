@@ -3,15 +3,9 @@ library(EDI)
 
 # Two sibling incidence-response guards in the randomization-inference mixins:
 #
-# 1. inference_all_abstract_rand.R's compute_rand_two_sided_pval() stop()s "Randomization tests are
-#    not supported for incidence. Use Zhang method." exactly when supports_rand_pval_for_incidence()
-#    is FALSE -- i.e. an incidence-response instance whose design is NOT Zhang-eligible (not
-#    Bernoulli, no matched-pair structure) and NOT eligible for design-randomization-based incidence
-#    inference (randomization_family() != "rerandomization"). A Zhang-eligible incidence design (e.g.
-#    Bernoulli or matched-pair) instead silently dispatches to the Zhang exact-combined test and
-#    never reaches this stop() -- that escape hatch is already covered elsewhere. The non-eligible
-#    path (e.g. DesignSeqOneByOneUrn, a covariate-adaptive urn design with neither Bernoulli
-#    randomization nor matching) had zero test references for this exact message anywhere.
+# 1. compute_rand_two_sided_pval() used to refuse incidence on designs that are not Bernoulli, matched or
+#    rerandomization (e.g. DesignSeqOneByOneUrn). Since DECISION-v1.0.6-TODO-303 (owner 2026-12-03) it returns
+#    the draw-based p-value at delta = 0 on every design; this file checks the urn case.
 #
 # 2. inference_all_abstract_rand_bootstrap_ci.R's compute_rand_bootstrap_confidence_interval() has a
 #    simpler, unconditional incidence guard (no Zhang escape hatch on this CI-side method) -- ANY
@@ -19,7 +13,7 @@ library(EDI)
 #    randomization confidence intervals are not supported for incidence.", even for an otherwise
 #    Zhang-eligible Bernoulli design. Also had zero test references anywhere.
 
-test_that("compute_rand_two_sided_pval(): a non-Zhang-eligible incidence design (urn) errors with the documented message", {
+test_that("compute_rand_two_sided_pval(): a non-Zhang-eligible incidence design (urn) returns a p-value at delta = 0", {
 	set.seed(1)
 	n <- 20
 	des <- DesignSeqOneByOneUrn$new(n = n, response_type = "incidence", verbose = FALSE)
@@ -27,11 +21,9 @@ test_that("compute_rand_two_sided_pval(): a non-Zhang-eligible incidence design 
 	des$add_all_subject_responses(rbinom(n, 1, 0.5))
 	inf <- InferenceIncidRiskDiff$new(des, verbose = FALSE)
 
-	expect_false(inf$supports_rand_pval_for_incidence())
-	expect_error(
-		inf$compute_rand_two_sided_pval(r = 50, show_progress = FALSE),
-		class = "edi_unsupported_procedure_error"
-	)
+	expect_true(inf$supports_rand_pval_for_incidence())
+	pv <- inf$compute_rand_two_sided_pval(r = 50, show_progress = FALSE)
+	expect_true(is.finite(pv) && pv > 0 && pv <= 1)
 })
 
 test_that("compute_rand_two_sided_pval(): a Zhang-eligible incidence design (Bernoulli) does NOT error and reports supports = TRUE", {
@@ -80,7 +72,7 @@ test_that("compute_rand_bootstrap_confidence_interval(): ANY incidence-response 
 	des3$add_all_subject_responses(rbinom(n, 1, 0.5))
 	expect_error(
 		InferenceIncidRiskDiff$new(des3, verbose = FALSE)$compute_rand_bootstrap_confidence_interval(B = 50, show_progress = FALSE),
-		"not supported for DesignSeqOneByOne designs"
+		"cannot run on a DesignSeqOneByOne"
 	)
 })
 

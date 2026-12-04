@@ -46,8 +46,8 @@ make_contin_kk_quantile_regr_one_lik_legacy_generator = function() {
 				inherit = LegacyKKPassThroughCompoundNoParamBootstrap,
 				components = "QuantileRandomizationCI",
 				public = list(
-					initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
-						super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+					initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+						super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 					}
 				),
 				private = list(
@@ -88,8 +88,8 @@ make_prop_kk_quantile_regr_one_lik_legacy_generator = function() {
 				inherit = LegacyKKPassThroughCompoundNoParamBootstrap,
 				components = "QuantileRandomizationCI",
 				public = list(
-					initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL){
-						super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default)
+					initialize = function(des_obj, model_formula = NULL, verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
+						super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 					}
 				),
 				private = list(

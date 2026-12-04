@@ -50,7 +50,7 @@ InferenceIncidWald = define_inference_class(
 	public = list(
 		# Uses the randomization-CI layer's two-sided p-value contract
 		#   (\code{InferenceRandCI}'s version, not \code{InferenceRand}'s): for
-		#   incidence responses it does not refuse outright; the default p-value
+		#   incidence responses the default p-value
 		#   comes from the randomization draws, and the Zhang exact randomization
 		#   test is used only when \code{type = "Zhang"} is passed explicitly
 		#   (where applicable). This matches this class's pre-migration

@@ -5,7 +5,7 @@ library(EDI)
 # - max_resample_attempts must be a positive integer; exhausted redraws record the replicate as NA; per-call
 #   override in approximate_bootstrap_distribution_beta_hat_T (inference_proportion_gcomp.R:114);
 # - compute_bootstrap_two_sided_pval(na.rm = FALSE): a non-finite replicate gives NA with one
-#   edi_bootstrap_nonfinite_na_warning per object, through this class's screening wrapper (:258);
+#   edi_bootstrap_nonfinite_na_warning per call (DECISION-v1.0.7-TODO-182 (a)), through this class's screening wrapper (:258);
 # - des_obj must have a proportion response (:71);
 # - model_based covariance caps the binomial weight mu(1 - mu) at 0.25 (:93);
 # - _fd strategies use a central-difference gradient (h_j = eps^(1/3)(|beta_j| + 1)); strong_clip
@@ -38,7 +38,7 @@ test_that("max_resample_attempts must be a positive integer; exhausted redraws g
 	expect_true(any(is.finite(b_ok)))
 })
 
-test_that("compute_bootstrap_two_sided_pval with a non-finite replicate returns NA with one nonfinite warning per object", {
+test_that("compute_bootstrap_two_sided_pval with a non-finite replicate returns NA with one nonfinite warning per call", {
 	f <- prop_gcomp_fixture()
 	inf <- InferencePropGCompMeanDiff$new(f$des, model_formula = ~ x)
 	unlockBinding("approximate_bootstrap_distribution_beta_hat_T", inf)
@@ -51,7 +51,7 @@ test_that("compute_bootstrap_two_sided_pval with a non-finite replicate returns 
 	)
 	expect_true(is.na(vals[[1]]))
 	expect_true(is.na(vals[[2]]))
-	expect_identical(sum(classes == "edi_bootstrap_nonfinite_na_warning"), 1L)
+	expect_identical(sum(classes == "edi_bootstrap_nonfinite_na_warning"), 2L)
 	# na.rm = TRUE drops the NaN instead.
 	expect_true(is.finite(suppressWarnings(inf$compute_bootstrap_two_sided_pval(B = 21, na.rm = TRUE, show_progress = FALSE, min_fraction_usable_samples = 0.9))))
 })

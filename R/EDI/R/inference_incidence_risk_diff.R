@@ -61,7 +61,8 @@ InferenceIncidRiskDiff = define_inference_class(
 		#   matches this class's pre-migration old-ladder behavior of not refusing,
 		#   and deliberately differs from the
 		#   \code{InferenceAllSimpleAverageDiff}-family precedent of pinning
-		#   \code{InferenceRand}'s version, which refuses incidence responses.
+		#   \code{InferenceRand}'s version, which refused incidence responses on designs that
+		#   are not Bernoulli, matched or rerandomization until DECISION-v1.0.6-TODO-303 (2026-12-03).
 		compute_rand_two_sided_pval = InferenceRandCI$public_methods$compute_rand_two_sided_pval,
 		#' @description Initialize a risk-difference inference object.
 		#' @param des_obj A completed \code{Design} object with an incidence response.

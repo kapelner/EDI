@@ -43,8 +43,10 @@ test_that("restricted-mean survival inference supports estimates and weighted re
 	estimate <- inf$compute_estimate()
 	expect_equal(estimate, estimate_only)
 	expect_true(is.finite(estimate))
-	expect_error(inf$compute_rand_confidence_interval(), "not supported")
-	expect_error(inf$compute_asymp_two_sided_pval(delta = 1), "TO-DO")
+	expect_error(inf$compute_rand_confidence_interval(), class = "edi_unsupported_procedure_error")
+	# v1.1.0-TODO-291: a nonzero delta is the Wald test of (estimate - delta) / se, not a stub error.
+	pv <- inf$compute_asymp_two_sided_pval(delta = 1)
+	expect_true(is.na(pv) || (pv >= 0 && pv <= 1))
 })
 
 test_that("ordinal KK CLMM leaves select their documented links", {

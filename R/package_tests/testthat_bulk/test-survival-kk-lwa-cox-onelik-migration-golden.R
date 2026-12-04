@@ -138,7 +138,7 @@ test_that("InferenceSurvivalKKLWACoxPHOneLik: compute_rand_two_sided_pval() then
 	# does (`as.numeric(!is.na(private$y))`) instead of reading the defunct
 	# field.
 	expect_error(InferenceSurvivalKKLWACoxPHOneLik$new(survival_kk_lwa_cox_onelik_golden_design())$approximate_rand_bootstrap_distribution_beta_hat_T(B = 9L),
-		"not supported for DesignSeqOneByOne designs")
+		"cannot run on a DesignSeqOneByOneKK14 design", class = "edi_unsupported_procedure_error")
 	des = survival_kk_lwa_cox_onelik_binary_match_design()
 	inf = InferenceSurvivalKKLWACoxPHOneLik$new(des)
 	inf$set_seed(20260817L)

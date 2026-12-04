@@ -175,11 +175,9 @@ test_that("simple mean difference under within-block complete randomization matc
 # p-value P(|T - E| >= |t - E|) is compared to the same quantity estimated
 # from EDI's draws.
 #
-# Note: compute_rand_two_sided_pval() refuses incidence responses on this
-# design ("Randomization tests are not supported for incidence. Use Zhang
-# method." -- InferenceRand$supports_rand_pval_for_incidence(): the Zhang
-# dispatch requires a Bernoulli-capable or matched design, and
-# DesignFixedBlocking is neither), so only the null draws from
+# Note: when this test was written compute_rand_two_sided_pval() refused
+# incidence on DesignFixedBlocking (lifted by DECISION-v1.0.6-TODO-303,
+# 2026-12-03), so the null draws from
 # approximate_randomization_distribution_beta_hat_T() are validated here and
 # the doubled-min p is computed from those draws directly.
 # ---------------------------------------------------------------------------
