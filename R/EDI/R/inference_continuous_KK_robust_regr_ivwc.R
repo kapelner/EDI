@@ -80,18 +80,12 @@ ContinKKRobustRegrIVWCSource = list(
 			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
 			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "continuous")
 				assertFormula(model_formula, null.ok = TRUE)
 				assertChoice(method, c("M", "MM"))
 				if (!is.null(maxit)) assertCount(maxit, positive = TRUE)
 				if (!is.null(acc)) assertNumeric(acc, len = 1, lower = .Machine$double.xmin, upper = 1, any.missing = FALSE)
 				assertFlag(start_with_ols)
 				assertFlag(use_rcpp)
-			}
-			if (should_run_asserts()) {
-				if (!des_obj$is_a_kk_matching_capable()){
-					stop(class(self)[1], " requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14 or subclass).")
-				}
 			}
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			# Lesson 1 (see KKNewcombeRiskDiffIVWCSource): post-migration super$initialize()

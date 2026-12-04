@@ -38,7 +38,6 @@ InferenceIncidGCompAbstract = R6::R6Class("InferenceIncidGCompAbstract",
 			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
 			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "incidence")
 				assertFormula(model_formula, null.ok = TRUE)
 				if (!checkmate::testNumber(prob_clip_eps, lower = 0) || prob_clip_eps >= 0.5) {
 					stop("prob_clip_eps must be in [0, 0.5): at 0.5 every fitted probability is clipped to 0.5.", call. = FALSE)

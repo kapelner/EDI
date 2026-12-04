@@ -140,9 +140,6 @@ InferencePropGCompMeanDiff = define_inference_class(
 			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
 			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "proportion")
-			}
-			if (should_run_asserts()) {
 				assertNumber(prob_clip_eps, lower = 0, upper = 0.5)
 				if (prob_clip_eps >= 0.5) stop("prob_clip_eps must be in [0, 0.5): at 0.5 every fitted probability is clipped to 0.5.", call. = FALSE)
 				assertNumber(prob_clip_strong_eps, lower = 0, upper = 0.5)

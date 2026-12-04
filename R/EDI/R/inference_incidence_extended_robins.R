@@ -109,9 +109,6 @@ InferenceIncidExtendedRobins = define_inference_class(
 				extended_robins_requires_equal_block_sizes = "InferenceIncidExtendedRobins requires a blocking design with equal block sizes."
 			))
 
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "incidence")
-			}
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, estimate_type = estimate_type)
 			if (should_run_asserts()) {
 				assertNoCensoring(private$any_censoring)

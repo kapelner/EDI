@@ -44,7 +44,6 @@ ZeroAugmentedCountLikelihoodSource = list(
 			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
 			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "count")
 				assertFormula(model_formula, null.ok = TRUE)
 				assertFormula(model_formula_zero, null.ok = TRUE)
 				assertFlag(use_rcpp)

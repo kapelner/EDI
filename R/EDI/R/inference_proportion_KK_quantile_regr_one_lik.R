@@ -101,9 +101,6 @@ InferencePropKKQuantileRegrOneLik = define_inference_class(
 		initialize = function(des_obj, model_formula = NULL, tau = 0.5,  verbose = FALSE, estimate_type = "raw"){
 			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
 			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "proportion")
-			}
 			# See InferenceContinKKQuantileRegrOneLik's initialize for why this
 			# calls the free-function helper rather than super$initialize().
 			.init_kk_quantile_regr_one_lik(self, private, super, des_obj, model_formula, tau, qlogis, verbose, estimate_type = estimate_type)

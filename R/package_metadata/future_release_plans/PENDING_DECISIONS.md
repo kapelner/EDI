@@ -25,6 +25,12 @@ Last updated 2026-12-03.
 | [DECISION-v1.3.0-TODO-5j](#DECISION-v1.3.0-TODO-5j) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm no C++ change in v1.3.0 (computability checks use the R-side redraw cache; no per-redraw failure reasons)? |
 | [DECISION-v1.3.0-TODO-5e](#DECISION-v1.3.0-TODO-5e) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm the effect statistics and default `min_effect` values of the p-value checks (plan §2B) |
 | [DECISION-v1.2.0-TODO-269b](#DECISION-v1.2.0-TODO-269b) | [v1.2.0-TODO-269](release_v1_2_0.md) | Which pair-clustered sandwich replaces the jackknife SE floor: CR1, CR0, or a CR3-type one-step delete-one-pair jackknife? |
+| [DECISION-v1.1.0-TODO-299h](#DECISION-v1.1.0-TODO-299h) | [v1.1.0-TODO-299](release_v1_1_0.md) | `edi_result`: a classed numeric with attributes, or a list with `$value`? |
+| [DECISION-v1.1.0-TODO-299g](#DECISION-v1.1.0-TODO-299g) | [v1.1.0-TODO-299](release_v1_1_0.md) | Raise the `B` / `r` defaults and enumerate the randomization distribution exactly when feasible? |
+| [DECISION-v1.1.0-TODO-299f](#DECISION-v1.1.0-TODO-299f) | [v1.1.0-TODO-299](release_v1_1_0.md) | `procedure = "auto"` for likelihood classes: keep Wald (1.0.x behaviour), or switch to the likelihood-ratio test? |
+| [DECISION-v1.1.0-TODO-299e](#DECISION-v1.1.0-TODO-299e) | [v1.1.0-TODO-299](release_v1_1_0.md) | `edi_bootstrap(type = "auto")`: keep each class's 1.0.x default, or BCa where the jackknife exists? |
+| [DECISION-v1.1.0-TODO-299d](#DECISION-v1.1.0-TODO-299d) | [v1.1.0-TODO-299](release_v1_1_0.md) | `edi_asymp(test = "auto")`: `"lik_ratio"`, or the Bartlett-approximate LR at small n? |
+| [DECISION-v1.1.0-TODO-299c](#DECISION-v1.1.0-TODO-299c) | [v1.1.0-TODO-299](release_v1_1_0.md) | `estimate_type = "auto"`: always `"raw"`, or `"firth"` when the fit is separated and the class supports Firth? |
 | [DECISION-v1.1.0-TODO-295](#DECISION-v1.1.0-TODO-295) | [v1.1.0-TODO-295](release_v1_1_0.md#todo-295) | `InferenceAllSimpleMeanDiffPooledVar` undercoverage now documented as inherent: keep the 2 accepted rows (reworded to cite the documentation) and close the TODO? |
 | [DECISION-v1.1.0-TODO-290j](#DECISION-v1.1.0-TODO-290j) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: selection settings inside `advisor_rule()` or top-level? |
 | [DECISION-v1.1.0-TODO-290i](#DECISION-v1.1.0-TODO-290i) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: how many replicates for the power and coverage runs? |
@@ -204,6 +210,79 @@ Last updated 2026-12-03.
 - **Raised:** 2026-12-02 by Claude, while implementing DECISION-v1.2.0-TODO-269a.
 
 ## v1.1.0
+
+<a id="DECISION-v1.1.0-TODO-299h"></a>
+### DECISION-v1.1.0-TODO-299h: `edi_result`: a classed numeric with attributes, or a list with `$value`?
+
+- **TODO:** [v1.1.0-TODO-299](release_v1_1_0.md): **One entry point per quantity** (four verbs with procedure specs and
+  smart defaults). Plan: `../new_feature_plans/v1_1_0/unified_procedure_api.md` Q7.
+- **Context:** §6. Every verb returns its value plus the resolved spec, seed, estimand, estimate type, and `draws()` / `statistic()` / `bias()`.
+- **Options:**
+  - (a) classed numeric with attributes: `ci[2] - ci[1]`, `expect_equal()` and arithmetic keep working; attributes can be dropped by some operations.
+  - (b) list with `$value`: cleaner, nothing lost silently, but every caller writes `$value`.
+- **Recommendation (Claude, 2026-12-04):** (a).
+- **Raised:** 2026-12-04, by Claude, in the plan's open questions; filed the same day.
+
+<a id="DECISION-v1.1.0-TODO-299g"></a>
+### DECISION-v1.1.0-TODO-299g: Raise the `B` / `r` defaults and enumerate the randomization distribution exactly when feasible?
+
+- **TODO:** [v1.1.0-TODO-299](release_v1_1_0.md): **One entry point per quantity** (four verbs with procedure specs and
+  smart defaults). Plan: `../new_feature_plans/v1_1_0/unified_procedure_api.md` Q6.
+- **Context:** §5 and §9. Today `B = 501` (bootstrap), `r = 501` (randomization), 199 (parametric bootstrap). The draft sizes `B` so each tail of the interval holds at least 25 draws (999 at alpha = 0.05; 1999 for BCa / studentized), uses 999 / 1999 draws for randomization p-values / CIs, and enumerates all assignments when there are at most 10,000.
+- **Options:**
+  - (a) yes, as drafted: more accurate tails, about 2-4x slower.
+  - (b) keep 501 / 501 / 199.
+  - (c) (a) for CIs only, keep 501 for p-values.
+- **Recommendation (Claude, 2026-12-04):** (a).
+- **Raised:** 2026-12-04, by Claude, in the plan's open questions; filed the same day.
+
+<a id="DECISION-v1.1.0-TODO-299f"></a>
+### DECISION-v1.1.0-TODO-299f: `procedure = "auto"` for likelihood classes: keep Wald (1.0.x behaviour), or switch to the likelihood-ratio test?
+
+- **TODO:** [v1.1.0-TODO-299](release_v1_1_0.md): **One entry point per quantity** (four verbs with procedure specs and
+  smart defaults). Plan: `../new_feature_plans/v1_1_0/unified_procedure_api.md` Q5.
+- **Context:** §5. The default procedure for `compute_pval()` / `compute_ci()` on GLM / Cox / quantile classes. Wald uses the DECISION-v1.1.0-TODO-294 HC default SE; LR is model-based (no robust analogue) and its CI needs a null refit per endpoint search step.
+- **Options:**
+  - (a) Wald with the HC tier SE (1.0.x behaviour plus TODO-294).
+  - (b) LR: often better small-n calibration under a correct model, slower, not robust to misspecification.
+- **Recommendation (Claude, 2026-12-04):** (a): robust by default, and consistent with the TODO-294 ruling.
+- **Raised:** 2026-12-04, by Claude, in the plan's open questions; filed the same day.
+
+<a id="DECISION-v1.1.0-TODO-299e"></a>
+### DECISION-v1.1.0-TODO-299e: `edi_bootstrap(type = "auto")`: keep each class's 1.0.x default, or BCa where the jackknife exists?
+
+- **TODO:** [v1.1.0-TODO-299](release_v1_1_0.md): **One entry point per quantity** (four verbs with procedure specs and
+  smart defaults). Plan: `../new_feature_plans/v1_1_0/unified_procedure_api.md` Q4.
+- **Context:** §5. Today `type = NULL` resolves per class. BCa is second-order accurate but costs n extra fits for the acceleration and is unavailable where the jackknife is NA (DECISION-v1.1.0-TODO-5d classes).
+- **Options:**
+  - (a) keep each class's 1.0.x resolution: no result changes.
+  - (b) BCa where the jackknife is available, percentile otherwise: better coverage, slower, results change.
+- **Recommendation (Claude, 2026-12-04):** (a) for v1.1.0; (b) only with a calibration comparison.
+- **Raised:** 2026-12-04, by Claude, in the plan's open questions; filed the same day.
+
+<a id="DECISION-v1.1.0-TODO-299d"></a>
+### DECISION-v1.1.0-TODO-299d: `edi_asymp(test = "auto")`: `"lik_ratio"`, or the Bartlett-approximate LR at small n?
+
+- **TODO:** [v1.1.0-TODO-299](release_v1_1_0.md): **One entry point per quantity** (four verbs with procedure specs and
+  smart defaults). Plan: `../new_feature_plans/v1_1_0/unified_procedure_api.md` Q3.
+- **Context:** §5. Only used when a user asks for `edi_asymp()` without naming a test. The draft picks `"lik_ratio"` where registered, else `"score"`. The claim that LR is usually better calibrated than score at small n is not yet checked against the calibration study.
+- **Options:**
+  - (a) `"lik_ratio"` (else score).
+  - (b) `"lik_ratio_bartlett_approx"` below an n threshold where supported, else (a): better two-sided size at small n, about 60-90% of a calibration replicate's cost in the tier-1 study (Nov 8 learning).
+- **Recommendation (Claude, 2026-12-04):** (a), and check the calibration study before ruling.
+- **Raised:** 2026-12-04, by Claude, in the plan's open questions; filed the same day.
+
+<a id="DECISION-v1.1.0-TODO-299c"></a>
+### DECISION-v1.1.0-TODO-299c: `estimate_type = "auto"`: always `"raw"`, or `"firth"` when the fit is separated and the class supports Firth?
+
+- **TODO:** [v1.1.0-TODO-299](release_v1_1_0.md): **One entry point per quantity** (four verbs with procedure specs and
+  smart defaults). Plan: `../new_feature_plans/v1_1_0/unified_procedure_api.md` Q2.
+- **Context:** §5. Every verb takes `estimate_type = "auto"`; the draft resolves it to `"raw"` (today's default). Firth is a v1.1.0 plan (`firth_*`); under separation the raw MLE is infinite and every procedure returns NA.
+- **Options:**
+  - (a) always `"raw"`: predictable; separated fits stay NA with the existing nonestimable reason.
+  - (b) `"firth"` when separation is detected and the class supports Firth: a finite answer by default, but which estimator runs then depends on the data (recorded on the result).
+- **Recommendation (Claude, 2026-12-04):** (a) for now; revisit after Firth ships, since (b) depends on it.
+- **Raised:** 2026-12-04, by Claude, in the plan's open questions; filed the same day.
 
 <a id="DECISION-v1.1.0-TODO-295"></a>
 ### DECISION-v1.1.0-TODO-295: `InferenceAllSimpleMeanDiffPooledVar` undercoverage now documented as inherent: keep the 2 accepted rows (reworded to cite the documentation) and close the TODO?

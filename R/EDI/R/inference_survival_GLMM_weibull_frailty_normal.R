@@ -80,9 +80,6 @@ SurvivalGLMMWeibullFrailtyNormalIVWCSource = list(
 			# pinned NULL below (the merged signature keeps the leaf's public
 			# API shape).
 			self$set_optimization_alg(optimization_alg)
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "survival")
-			}
 			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = NULL, estimate_type = estimate_type)
 			private$init_kk_passthrough(des_obj)
 		},
@@ -406,9 +403,6 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, optimization_alg = NULL, smart_cold_start_default = NULL, estimate_type = "raw"){
 			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
 			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "survival")
-			}
 			private$use_rcpp = use_rcpp
 			self$set_optimization_alg(optimization_alg, allow_irls = FALSE)
 			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)

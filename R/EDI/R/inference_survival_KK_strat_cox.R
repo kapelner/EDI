@@ -60,9 +60,6 @@ SurvivalKKStratCoxIVWCSource = list(
 		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
 			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
 			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "survival")
-			}
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			private$init_kk_passthrough(des_obj)
 		},
@@ -539,9 +536,6 @@ SurvivalKKStratCoxOneLikPartialLikelihoodSource = list(
 		initialize = function(des_obj, model_formula = NULL,  verbose = FALSE, smart_cold_start_default = NULL, estimate_type = "raw"){
 			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
 			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "survival")
-			}
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			# Lesson 1 (see KKNewcombeRiskDiffIVWCSource): post-migration
 			# super$initialize() resolves to the root Inference, not

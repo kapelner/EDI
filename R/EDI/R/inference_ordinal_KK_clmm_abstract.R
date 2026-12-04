@@ -101,9 +101,6 @@ InferenceAbstractKKOrdinalCLMM = define_inference_class(
 		initialize = function(des_obj, model_formula = NULL, use_rcpp = TRUE, verbose = FALSE, harden = TRUE, smart_cold_start_default = NULL, estimate_type = "raw"){
 			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
 			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "ordinal")
-			}
 			if (!use_rcpp && should_run_asserts()) {
 				if (!check_package_installed("ordinal")){
 					stop("Package 'ordinal' is required for ", class(self)[1], ". Please install it.")

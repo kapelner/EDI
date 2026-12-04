@@ -348,24 +348,24 @@ defunct stub that stops with a classed `edi_defunct_procedure_method` error nami
 - **Python package** mirrors the verbs and specs (`inf.compute_ci(procedure=edi.bootstrap(B=1999))`).
 - **Vignettes, README, talk and grant examples** are rewritten to the verbs.
 
-## 11. Open questions for the owner (to file as decisions on approval)
+## 11. Open questions for the owner
 
 - **Q1.** Accept this plan as DECISION-v1.1.0-TODO-5h option (d), revising 5a / 5b? (Its timing is decided: verbs
   and removal both in v1.1.0, DECISION-v1.1.0-TODO-299b.)
-- **Q2.** `estimate_type = "auto"`: always "raw", or "firth" when the fit is separated and the class supports Firth?
-- **Q3.** `edi_asymp(test = "auto")`: "lik_ratio", or the Bartlett-approximate LR at small n?
-- **Q4.** `edi_bootstrap(type = "auto")`: keep each class's 1.0.x default, or BCa where the jackknife exists?
-- **Q5.** `procedure = "auto"` for likelihood classes: keep Wald (1.0.x behaviour) or switch to LR, which calibrates
+- **Q2** ([DECISION-v1.1.0-TODO-299c](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299c)). `estimate_type = "auto"`: always "raw", or "firth" when the fit is separated and the class supports Firth?
+- **Q3** ([DECISION-v1.1.0-TODO-299d](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299d)). `edi_asymp(test = "auto")`: "lik_ratio", or the Bartlett-approximate LR at small n?
+- **Q4** ([DECISION-v1.1.0-TODO-299e](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299e)). `edi_bootstrap(type = "auto")`: keep each class's 1.0.x default, or BCa where the jackknife exists?
+- **Q5** ([DECISION-v1.1.0-TODO-299f](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299f)). `procedure = "auto"` for likelihood classes: keep Wald (1.0.x behaviour) or switch to LR, which calibrates
   better at small n but costs a null refit per CI endpoint search?
-- **Q6.** Raise `B` / `r` defaults and enumerate exactly when feasible (§9)?
-- **Q7.** `edi_result` as a classed numeric with attributes (backward-friendly), or a list with `$value` (cleaner but
+- **Q6** ([DECISION-v1.1.0-TODO-299g](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299g)). Raise `B` / `r` defaults and enumerate exactly when feasible (§9)?
+- **Q7** ([DECISION-v1.1.0-TODO-299h](../../future_release_plans/PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299h)). `edi_result` as a classed numeric with attributes (backward-friendly), or a list with `$value` (cleaner but
   breaks arithmetic)?
 - **Q8.** ~~One-sided p-values everywhere possible, or only randomization?~~ **Decided 2026-12-04 (owner):** every
   family that can support it (§4b); [DECISION-v1.1.0-TODO-299a](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299a).
 
 ## 12. TODOs
 
-- [ ] TODO-1: Owner review of this plan; file Q1–Q7 as decisions (Q8 is decided) with the owner's answers.
+- [ ] TODO-1: Owner review of this plan; rule Q1 (DECISION-v1.1.0-TODO-5h) and Q2–Q7 (DECISION-v1.1.0-TODO-299c…h) with the owner's answers.
 - [ ] TODO-2: The registry's family schema and class-support tables (§4c), the named predicates, `edi_validate_call()`
   and `edi_resolve_spec()`, and the spec constructors validated only from the schema; registry fields
   `default_procedure` and per-family supported values for every class, moved out of today's literal `match.arg()` /

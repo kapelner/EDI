@@ -1063,23 +1063,46 @@ is_inference_r6_generator = function(obj) {
 	FALSE
 }
 
-# Response types a class's own constructor structurally rejects despite
-# otherwise matching infer_inference_response_types()'s name-prefix
-# heuristic below (most concretely the blanket "^InferenceAll classes
-# support all 6 response types" rule, which has no way to know about a
-# specific class's own narrower constructor-level guard). Keyed by class
-# name -> excluded response_type string(s), verified by reading each
-# class's own assertResponseType()/design_compatibility_reason() guard
-# directly, not inferred from its name.
+# Response types a class cannot take despite matching infer_inference_response_types()'s
+# name-prefix heuristic below (most concretely the blanket "^InferenceAll classes support all
+# 6 response types" rule). Keyed by class name -> excluded response_type string(s). This is the
+# single source: Inference$initialize() refuses these through
+# edi_assert_inference_design_registry_compatible(), and discovery never offers them.
 EDI_INFERENCE_RESPONSE_TYPE_EXCLUSIONS = list(
 	# Hodges-Lehmann location-shift estimator degenerates (almost always 0)
-	# on 0/1 incidence data -- inference_all_simple_wilcox.R's initialize()
-	# hard-rejects it via assertResponseType(res_type, c("continuous",
-	# "count", "proportion", "survival", "ordinal")) and its own doc comment
-	# says so explicitly, pointing callers at InferenceAllSimpleAverageDiff
-	# or a clogit estimator instead.
-	InferenceAllSimpleWilcox = "incidence"
+	# on 0/1 incidence data; the class's doc comment points callers at
+	# InferenceAllSimpleAverageDiff or a clogit estimator instead.
+	InferenceAllSimpleWilcox = "incidence",
+	# Same Hodges-Lehmann degeneracy; its design_compatibility_reason() refuses
+	# incidence ("wilcoxon_incidence_response_unsupported").
+	InferenceAllKKWilcoxIVWC = "incidence"
 )
+
+# The construction-time gates Inference$initialize() runs from the registry: the
+# response type must be one of the class's response_types, and a class flagged
+# requires_kk_matching_design needs a KK-matching-capable design
+# (DesignSeqOneByOneKK14 and subclasses, DesignFixedBinaryMatch). A class missing
+# from the registry, or registered with no response types, is not gated.
+edi_assert_inference_design_registry_compatible = function(self, des_obj) {
+	cls = class(self)[1L]
+	metadata = tryCatch(get_inference_class_metadata(cls), error = function(e) NULL)
+	if (is.null(metadata)) return(invisible(NULL))
+	response_types = metadata$response_types %||% character()
+	response_type = des_obj$get_response_type()
+	if (length(response_types) > 0L && !(response_type %in% response_types)) {
+		stop(structure(class = c("edi_inference_design_incompatible", "error", "condition"), list(call = NULL,
+			inference_class = cls, reason = "response_type_not_supported", message = paste0(
+			cls, " does not support response type '", response_type, "' (supports: ",
+			paste(response_types, collapse = ", "), ")."))))
+	}
+	if (isTRUE(metadata$requires_kk_matching_design) && !isTRUE(des_obj$is_a_kk_matching_capable())) {
+		stop(structure(class = c("edi_inference_design_incompatible", "error", "condition"), list(call = NULL,
+			inference_class = cls, reason = "requires_kk_matching_design", message = paste0(
+			cls, " requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14 or subclass) ",
+			"or DesignFixedBinaryMatch."))))
+	}
+	invisible(NULL)
+}
 
 infer_inference_response_types = function(name) {
 	base = if (identical(name, "Inference") || grepl("^InferenceAll", name)) {

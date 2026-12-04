@@ -38,14 +38,6 @@ KKWilcoxIVWCSource = list(
 				))
 			}
 			res_type = des_obj$get_response_type()
-			if (should_run_asserts()) {
-				assertResponseType(res_type, c("continuous", "count", "proportion", "survival", "ordinal"))
-			}
-			if (should_run_asserts()) {
-				if (!des_obj$is_a_kk_matching_capable()){
-					stop(class(self)[1], " requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14 or subclass).")
-				}
-			}
 			super$initialize(
 				des_obj = des_obj,
 				verbose = verbose,

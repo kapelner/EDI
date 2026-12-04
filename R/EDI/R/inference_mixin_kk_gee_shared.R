@@ -270,14 +270,8 @@ InferenceMixinKKGEEShared = list(
 		},
 		init_kk_gee_shared = function(des_obj, use_rcpp = TRUE, model_formula = NULL){
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), private$gee_response_type())
 				assertFormula(model_formula, null.ok = TRUE)
 				assertFlag(use_rcpp)
-			}
-			if (should_run_asserts()) {
-				if (!des_obj$is_a_kk_matching_capable()){
-					stop(class(self)[1], " requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14 or subclass) or DesignFixedBinaryMatch.")
-				}
 			}
 			# Unconditional: ensure_matching_structure_computed() is a no-op by default
 			# (DesignMatching's base implementation) and only DesignFixedBinaryMatch

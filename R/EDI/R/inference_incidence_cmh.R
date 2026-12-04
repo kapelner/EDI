@@ -131,7 +131,6 @@ InferenceIncidCMH = define_inference_class(
 					"Use a blocking design or another incidence inference class.")
 			))
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "incidence")
 				assertCount(se_est_num_vectors, positive = TRUE)
 			}
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, estimate_type = estimate_type)

@@ -245,7 +245,6 @@ NULL
 #' @noRd
 ordinal_cumlink_initialize = function(super, private, des_obj, model_formula, verbose, smart_cold_start_default, estimate_type = "raw") {
 	if (should_run_asserts()) {
-		assertResponseType(des_obj$get_response_type(), "ordinal")
 		assertFormula(model_formula, null.ok = TRUE)
 	}
 	super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)

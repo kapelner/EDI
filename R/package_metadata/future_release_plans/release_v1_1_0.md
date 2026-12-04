@@ -3765,6 +3765,12 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     methods and the stored switches are removed in v1.1.0 (defunct stubs that name the replacement). Revises DECISION-v1.1.0-TODO-5a / -5b if
     adopted; absorbs v1.1.0-TODO-298 parts 2 and 3; the v1.1.0-TODO-5 stateful switch becomes the per-call argument.
   - Owner decision pending: [DECISION-v1.1.0-TODO-5h](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-5h) (public API: keep the default-plus-named-method split, add per-call `testing_type` / `estimate_type` arguments that default to the stored state, or adopt the unified four-verb API of option (d)?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-299c](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299c) (`estimate_type = "auto"`: always `"raw"`, or `"firth"` when the fit is separated and the class supports Firth?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-299d](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299d) (`edi_asymp(test = "auto")`: `"lik_ratio"`, or the Bartlett-approximate LR at small n?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-299e](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299e) (`edi_bootstrap(type = "auto")`: keep each class's 1.0.x default, or BCa where the jackknife exists?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-299f](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299f) (`procedure = "auto"` for likelihood classes: keep Wald (1.0.x behaviour), or switch to the likelihood-ratio test?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-299g](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299g) (raise the `B` / `r` defaults and enumerate the randomization distribution exactly when feasible?).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-299h](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299h) (`edi_result`: a classed numeric with attributes, or a list with `$value`?).
   - Decided 2026-12-04 (owner): remove the old methods and setters in v1.1.0, no deprecation period; see [DECISION-v1.1.0-TODO-299b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299b).
   - Decided 2026-12-04 (owner): one-sided p-values on every family that can support it (signed statistics; Bartlett variants and symmetric types refused); see [DECISION-v1.1.0-TODO-299a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299a).
 

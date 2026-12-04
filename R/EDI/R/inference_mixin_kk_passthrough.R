@@ -241,11 +241,6 @@ InferenceMixinKKPassThrough = list(
 			if (is.null(private$optimization_alg)) {
 				self$set_optimization_alg(NULL, default = "lbfgs")
 			}
-			if (should_run_asserts()) {
-				if (!des_obj$is_a_kk_matching_capable()) {
-					stop(class(self)[1], " requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14) or DesignFixedBinaryMatch.")
-				}
-			}
 			if (private$has_match_structure){
 				# Unconditional: ensure_matching_structure_computed() is a no-op by default
 				# (DesignMatching's base implementation) and only DesignFixedBinaryMatch

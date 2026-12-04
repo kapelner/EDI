@@ -51,9 +51,6 @@ KKLWACoxIVWCPartialLikelihoodSource = list(
 			if (should_run_asserts()) {
 				assertFormula(model_formula, null.ok = TRUE)
 			}
-			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "survival")
-			}
 			super$initialize(des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = NULL, estimate_type = estimate_type)
 			private$init_kk_passthrough(des_obj)
 		},

@@ -49,15 +49,6 @@ SurvivalKKRankRegrIVWCSource = list(
 			# exposed it, so it was always NULL; the merged signature keeps the
 			# leaf's (public API) shape and pins NULL explicitly below.
 			smart_cold_start_default = NULL
-			res_type = des_obj$get_response_type()
-			if (should_run_asserts()) {
-				if (res_type == "incidence"){
-					stop("Rank-based regression is not recommended for incidence data; clogit and compound mean diff is recommended.")
-				}
-			}
-			if (should_run_asserts()) {
-				assertResponseType(res_type, "survival")
-			}
 			super$initialize(des_obj = des_obj, verbose = verbose, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			if (should_run_asserts()) {
 				if (!check_package_installed("aftgee")) {

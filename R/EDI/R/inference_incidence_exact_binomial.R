@@ -11,9 +11,6 @@ ExactBinomialIncidenceSource = list(
 			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
 			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "incidence")
-			}
-			if (should_run_asserts()) {
 				stop_if_design_incompatible(private$design_compatibility_reason, des_obj, list(
 					exact_binomial_requires_matching_design = "Exact binomial incidence inference requires DesignFixedBinaryMatch or KK matching designs."
 				))

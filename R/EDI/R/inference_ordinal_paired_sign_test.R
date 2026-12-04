@@ -116,7 +116,6 @@ InferenceOrdinalPairedSignTest = define_inference_class("InferenceOrdinalPairedS
 			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
 			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "ordinal")
 				stop_if_design_incompatible(private$design_compatibility_reason, des_obj, list(
 					paired_sign_test_requires_matching_design = paste0(
 						class(self)[1], " requires a KK matching-on-the-fly design (DesignSeqOneByOneKK14) or DesignFixedBinaryMatch."

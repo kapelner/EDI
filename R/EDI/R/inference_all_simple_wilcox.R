@@ -177,9 +177,6 @@ SimpleWilcoxSource = list(
 				))
 			}
 			res_type = des_obj$get_response_type()
-			if (should_run_asserts()) {
-				assertResponseType(res_type, c("continuous", "count", "proportion", "survival", "ordinal"))
-			}
 			super$initialize(des_obj = des_obj, verbose = verbose, harden = TRUE, model_formula = model_formula, smart_cold_start_default = smart_cold_start_default, estimate_type = estimate_type)
 			private$max_resample_attempts = max_resample_attempts
 		},

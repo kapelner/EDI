@@ -11,7 +11,6 @@ ExactZhangIncidenceSource = list(
 			# DECISION-v1.1.0-TODO-5a (a'): the estimate types this class can take.
 			checkmate::assert_choice(estimate_type, edi_estimate_type_choices(self))
 			if (should_run_asserts()) {
-				assertResponseType(des_obj$get_response_type(), "incidence")
 				stop_if_design_incompatible(private$design_compatibility_reason, des_obj, list(
 					exact_zhang_requires_bernoulli_or_matching_design = "Zhang incidence inference requires Bernoulli or matching designs."
 				))
