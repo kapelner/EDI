@@ -2,42 +2,42 @@
  "rd-m04a29609": {
   "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "spelling:unknown word `qkaf`: InferenceRand.Rd:#, InferenceRandBootstrap.Rd:#, InferenceRandCustom.Rd:#",
-  "last_seen": "2026-11-28T16:05:00+00:00",
+  "last_seen": "2026-12-05T16:11:05+00:00",
   "text": "unknown word `qkaf`: InferenceRand.Rd:47, InferenceRandBootstrap.Rd:197, InferenceRandCustom.Rd:98",
   "unit": "R/EDI/man/InferenceRand.Rd"
  },
  "rd-m07f150e3": {
   "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "spelling:unknown word `SDs`: DesignFixedOptimal.Rd:#",
-  "last_seen": "2026-11-28T16:05:00+00:00",
+  "last_seen": "2026-12-05T16:11:05+00:00",
   "text": "unknown word `SDs`: DesignFixedOptimal.Rd:443",
   "unit": "R/EDI/man/DesignFixedOptimal.Rd"
  },
  "rd-m1f19b9a4": {
   "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "spelling:unknown word `unflagged`: InferenceCountZeroInflatedPoisson.Rd:#",
-  "last_seen": "2026-11-28T16:05:00+00:00",
+  "last_seen": "2026-12-05T16:11:05+00:00",
   "text": "unknown word `unflagged`: InferenceCountZeroInflatedPoisson.Rd:133",
   "unit": "R/EDI/man/InferenceCountZeroInflatedPoisson.Rd"
  },
  "rd-m843879c9": {
   "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "spelling:unknown word `ri`: InferenceRand.Rd:#, InferenceRandBootstrap.Rd:#, InferenceRandCustom.Rd:#",
-  "last_seen": "2026-11-28T16:05:00+00:00",
+  "last_seen": "2026-12-05T16:11:05+00:00",
   "text": "unknown word `ri`: InferenceRand.Rd:51, InferenceRandBootstrap.Rd:201, InferenceRandCustom.Rd:102",
   "unit": "R/EDI/man/InferenceRand.Rd"
  },
  "rd-m949be8ba": {
   "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "spelling:unknown word `equalise`: DesignFixedBlocking.Rd:#",
-  "last_seen": "2026-11-28T16:05:00+00:00",
+  "last_seen": "2026-12-05T16:11:05+00:00",
   "text": "unknown word `equalise`: DesignFixedBlocking.Rd:40",
   "unit": "R/EDI/man/DesignFixedBlocking.Rd"
  },
  "rd-mc1537df9": {
   "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "spelling:unknown word `exponentiate`: InferenceRandCustom.Rd:#",
-  "last_seen": "2026-11-28T16:05:00+00:00",
+  "last_seen": "2026-12-05T16:11:05+00:00",
   "text": "unknown word `exponentiate`: InferenceRandCustom.Rd:72",
   "unit": "R/EDI/man/InferenceRandCustom.Rd"
  }

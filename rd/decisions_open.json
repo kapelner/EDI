@@ -55,6 +55,20 @@
   "text": "`ContinKKRobustRegrIVWCSource.Rd` (param-mismatch): The `acc` param says that when NULL a 'data-adaptive default is chosen at fit time'. resolve_rlm_control() (inference_continuous_KK_robust_regr_ivwc.R:198-201) uses fixed values: 1e-4 when start_with_ols = TRUE, otherwise 1e-3. They do not depend on the data.\n  - now: \u201cConvergence tolerance for `MASS::rlm`. If `NULL`, a data-adaptive default is chosen at fit time.\u201d\n  - suggested: \u201cConvergence tolerance for `MASS::rlm`. If `NULL`, 1e-4 is used when `start_with_ols = TRUE` and 1e-3 otherwise.\u201d",
   "unit": "R/EDI/man/ContinKKRobustRegrIVWCSource.Rd"
  },
+ "rd-d6021edcd": {
+  "first_seen": "2026-12-05T16:11:05+00:00",
+  "key": "example-weak",
+  "last_seen": "2026-12-05T16:11:05+00:00",
+  "text": "`clear_local_EDI_optimization.Rd` (example-weak): The only example, inside \\donttest, calls clear_local_EDI_optimization() (R/EDI/R/local_machine_tuning_persistence.R:630-633). That call unlinks the user's real saved tuning file and resets the in-session dispatch policies (lines 636-641). Anyone running the examples loses their tuning, and the example doesn't show a saved tuning being removed or the TRUE/FALSE return value. It also has no fast plain part. A better example would print the return value, for example `removed <- clear_local_EDI_optimization(); removed`. It should only run against a temporary config location, if edi_tuning_config_path() can be redirected. I did not propose a replacement block because I couldn't confirm that redirect exists.",
+  "unit": "R/EDI/man/clear_local_EDI_optimization.Rd"
+ },
+ "rd-d659cbf5e": {
+  "first_seen": "2026-12-05T16:11:05+00:00",
+  "key": "unclear",
+  "last_seen": "2026-12-05T16:11:05+00:00",
+  "text": "`fast_log_binomial_regression_cpp.Rd` (unclear): The title says \"Estimate Only\", but the function by default returns the full fit (mu_hat, working_weights, fisher_information, and so on). Only `estimate_only = TRUE` gives the reduced list (R/EDI/R/RcppExports.R:1550, 1588-1603). The title misdescribes the default behaviour. The text comes from C++ comments, so it is not editable here.",
+  "unit": "R/EDI/man/fast_log_binomial_regression_cpp.Rd"
+ },
  "rd-d69343de6": {
   "first_seen": "2026-11-28T16:05:00+00:00",
   "key": "unclear",
@@ -96,6 +110,13 @@
   "last_seen": "2026-11-28T16:05:00+00:00",
   "text": "`DesignSeqOneByOneKK21.Rd` (return-mismatch): get_iteration_weights() is documented as returning a list with one weight vector per assignment call, but the code stores each vector by subject index (`private$iteration_weights[[private$t]] = ...`, design_seq_one_by_one_KK21.R:312). The list is therefore padded with NULL entries for every subject without weights (burn-in and KK14-fallback steps). Its length is the last weighted t, not the number of weighted assignments.",
   "unit": "R/EDI/man/DesignSeqOneByOneKK21.Rd"
+ },
+ "rd-d90c3d7d6": {
+  "first_seen": "2026-12-05T16:11:05+00:00",
+  "key": "unclear",
+  "last_seen": "2026-12-05T16:11:05+00:00",
+  "text": "`fast_stereotype_profile_loglik_cpp.Rd` (unclear): The @param text for maxit and tol says \"see Details\", but the page has no Details section. The explanation that these arguments are unused is in the Description (RcppExports.R:3820-3824). Fix the source comments in the C++ file, since this text is not editable here.",
+  "unit": "R/EDI/man/fast_stereotype_profile_loglik_cpp.Rd"
  },
  "rd-d937e804c": {
   "first_seen": "2026-11-28T16:05:00+00:00",
