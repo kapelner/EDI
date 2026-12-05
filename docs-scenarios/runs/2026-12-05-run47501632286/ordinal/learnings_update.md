@@ -1,0 +1,30 @@
+## Covered
+- KK14 (n = 90) with every KK ordinal class: KKCLMM (logit/probit/cloglog/cauchit), KKGLMM, KKGEE, KKCondAdjCatLogitRegr, PairedSignTest. Cross-checked against clm/clmm (`get_matching_cluster_ids()` as the cluster id), multgee::ordLORgee, survival::clogit on the stacked expansion, and a manual sign test.
+- KK CLMM `compute_rand_two_sided_pval(type = "score")` (fast, ~0.3 s vs 34 s at r = 199), `alternative = "less"`, delta ≠ 0 (clear error), `transform_responses` with score (clear error), and `compute_rand_confidence_interval` (not offered, clear error).
+- KKGLMM `compute_lik_ratio_*`, `compute_score_two_sided_pval`, `compute_gradient_two_sided_pval` (match clm); `use_rcpp = FALSE` on KKGLMM (broken, F4) and on KKCLMM (works).
+- Jackknife (`compute_jackknife_wald_confidence_interval` / `_two_sided_pval` / `compute_jackknife_std_error`) and Bayesian bootstrap on the KK classes.
+- DesignFixedBinaryMatch (n = 90, 45 pairs) with all KK ordinal classes plus percentile bootstrap and randomization p.
+- GComp: delta method vs clm (default, `~1`, `~age`), gap/shifted/ordered-factor codings, bootstrap, Bayesian bootstrap, jackknife, rand p (also with delta = 0.3), and separation.
+- Missing covariates: `missingness_method` = impute / drop_column / error, and `include_is_missing_as_a_new_feature` TRUE/FALSE (`get_X()` shows the `*_is_missing` columns).
+- Coding invariance: PO/GComp estimates change with the numeric coding of the levels (part of known F5).
+
+## Not reached
+- KK21 / KK21stepwise designs, blocking/cluster designs with ordinal outcomes, and InferenceSuite `combined_evidence_weighting`.
+- KK CLMM with a real between-pair variance (simulate a pair random effect so sigma_b is not on the boundary) and compare with clmm. All my data had sigma_b ≈ 0.
+- Separation on the KK classes (KKGEE documents `edi_logistic_separation_warning`; untested).
+- `ordinal_levels`: only on the abstract Design; check whether any concrete design accepts it.
+- PairedSignTest with all pairs tied (documented nonestimable path) and `harden`.
+
+## Workarounds
+- The KK designs reject the nonparametric bootstrap (documented). Use DesignFixedBinaryMatch for bootstrap with matched pairs, or the Bayesian bootstrap/jackknife on KK14.
+- For a KKGLMM LR test, call `compute_lik_ratio_two_sided_pval()` directly; `set_testing_type()` does not reroute the asymp methods (F3).
+- To find which multgee LOR structure KKGEE uses, compare numbers: it matches `LORstr = "uniform"`.
+- Printing an R6 *object* (not the generator) lists public method signatures. This is a handy, allowed way to find method names (e.g. that `compute_jackknife_confidence_interval` does not exist; the name is `compute_jackknife_wald_confidence_interval`).
+
+## Confusing docs
+- ?InferenceOrdinalKKCondAdjCatLogitRegr: says the stratum is the matched pair with common cut intercepts. The numbers match pair × cut strata (F1).
+- ?InferenceOrdinalPairedSignTest: says the nonparametric bootstrap "resamples matched pairs and reservoir subjects". Reservoirs exist only on KK14/KK21, where the bootstrap is not supported ("This method is not supported for DesignSeqOneByOne designs").
+- ?InferenceOrdinalGCompMeanDiff: refers to behaviour "before EDI 1.0.6, v1.0.6-TODO-380" while the installed version is 1.0.5.
+- ?InferenceOrdinalKKGEE: does not say which `LORstr` is used, or what `compute_asymp_two_sided_pval(delta != 0)` does (it errors with "TO-DO", F5).
+- ?Design `$new()`: documents `ordinal_levels`, but concrete designs (DesignFixedBernoulli) reject it, and ?Design is marked internal/abstract.
+- ?InferenceOrdinalKKGLMM: `get_supported_testing_types()` lists lik_ratio etc., but `supports("lik_ratio")` is FALSE.
