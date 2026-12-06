@@ -55,7 +55,6 @@ Last updated 2026-12-06.
 | [DECISION-v1.0.6-TODO-43](#DECISION-v1.0.6-TODO-43) | [v1.0.7-TODO-34](release_v1_0_7.md#todo-34) | Delete the exported dead kernel `compute_coxph_rand_bootstrap_cpp`, or deprecate it first? |
 | [DECISION-v1.0.6-TODO-17](#DECISION-v1.0.6-TODO-17) | [v1.0.7-TODO-14](release_v1_0_7.md#todo-14) | Calibration early stopping of clearly passing null units: settle the five design questions |
 | [DECISION-v1.0.5-TODO-206](#DECISION-v1.0.5-TODO-206) | [v1.0.5-TODO-206](release_v1_0_5.md) | Step 4 path-audit compare fails with 1,872 unallowlisted worsenings, mostly from new designs in the denominators: how to clear it? |
-| [DECISION-v1.0.5-TODO-205](#DECISION-v1.0.5-TODO-205) | [v1.0.5-TODO-205](release_v1_0_5.md) | Write the comprehensive audit baseline from the 50-rep release results (1,534 new findings, 324 of them filed as v1.0.7 TODOs; 747 resolved pruned)? |
 | [DECISION-v1.0.5-TODO-204](#DECISION-v1.0.5-TODO-204) | [v1.0.5-TODO-204](release_v1_0_5.md) | Regeneration: skip a class/method/dataset/design after K = 3 timeouts, counted across the wave, with no row for skipped calls? |
 
 ## v4.0.0
@@ -565,38 +564,6 @@ Last updated 2026-12-06.
      worsenings in v1.0.7. Consequence: step 4 passes by ruling; regressions hidden by the scope change stay
      unexamined until then.
 - **Recommendation (agent):** option 1.
-
-<a id="DECISION-v1.0.5-TODO-205"></a>
-### DECISION-v1.0.5-TODO-205: Write the comprehensive audit baseline from the 50-rep release results (1,534 new findings, 324 of them filed as v1.0.7 TODOs; 747 resolved pruned)?
-
-- **TODO:** [v1.0.5-TODO-205](release_v1_0_5.md): **Results audit of the 50-rep regeneration: 1,534 new findings, 747 resolved.**
-- **Raised:** 2026-12-06, agent, in release-cut step 3d (owner chose "triage + TODOs" the same day).
-- **Context:** step 3d passes when the audit exits 0 or every new finding has a TODO. `audit_comprehensive_results.R
-  --force` on the release results (f4eb9cd2, EDI.so 520e7745, 50 reps, every class to rep 50) reports 3,842 findings:
-  1,534 not in the accepted baseline, and 747 baseline findings that no longer occur. Each cell now has 1,500-3,650
-  rows, so FDR-controlled tests flag small deviations that 5-10 reps could not; 160a0dcc changed every randomization
-  p-value and CI. `--write-baseline` needs the owner's approval (runbook step 3d). The list, with the TODO or this
-  decision against each finding: `R/package_metadata/audits/v1_0_5_release_cut_audit_new_findings.csv`.
-- **Evidence:**
-  - Serious (324), filed: v1.0.7-TODO-182 (custom-statistic randomization CI coverage 0.000 on count / proportion,
-    13), v1.0.7-TODO-183 (ordinal KK CLMM: 29 "object '.staticInstance' not found" errors, 30 CIs down to 0.000),
-    v1.0.7-TODO-184 (type-I error above 0.10, 61, up to 0.453), v1.0.7-TODO-185 (coverage below 0.90, 146),
-    v1.0.7-TODO-186 (bias 35, degenerate CIs 10).
-  - Moderate (1,210), only under this decision: 849 `pval_miscalibration` with type-I error at most 0.10 (median
-    0.045; 101 below 0.03, conservative), 248 `low_coverage` at 0.90 or above (93 of them over-cover, at 0.959 or above),
-    113 `low_power`.
-  - Resolved (747): 395 `low_coverage`, 190 `pval_miscalibration`, 156 `low_power`, 6 `degenerate_ci`.
-- **Options:**
-  1. Write the baseline from the release results (`EDI_COMPREHENSIVE_RESULTS_DIR=$W/results ... --write-baseline`,
-     then copy it into `R/package_tests/` with step 3e). All 3,842 become accepted; the 324 serious ones stay open
-     through their v1.0.7 TODOs. Consequence: step 3d passes and later audits flag only changes from the release
-     state; the moderate findings get no further tracking.
-  2. As 1, but also file TODOs for the moderate `pval_miscalibration` cells with type-I error from 0.07 to 0.10 (99
-     cells). Consequence: more v1.0.7 work tracked; the release is not held up.
-  3. Do not write a baseline for 1.0.5; tag with step 3d failing on the 1,210 moderate findings. Consequence: every
-     later audit run keeps reporting them; the runbook gate stays unmet.
-- **Recommendation (agent):** option 1. The moderate findings are within what 50 reps of finite-sample methods
-  produce, and the serious ones are tracked.
 
 <a id="DECISION-v1.0.5-TODO-204"></a>
 ### DECISION-v1.0.5-TODO-204: Regeneration: skip a class/method/dataset/design after K = 3 timeouts, counted across the wave, with no row for skipped calls?

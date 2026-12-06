@@ -3138,3 +3138,16 @@ Found by the 2026-11-23 sweep of the audit reports and CI runs since 2026-11-21 
     marginal vs conditional) before calling it an estimator defect.
   - `degenerate_ci`: CountKKCondPoissonOneLik (4), CountKKHurdlePoissonOneLik (4), OrdinalPropOddsRegr (2).
   - Rows: `todo = "v1.0.7-TODO-186"` in [`v1_0_5_release_cut_audit_new_findings.csv`](../audits/v1_0_5_release_cut_audit_new_findings.csv).
+
+<a id="todo-187"></a>
+
+- [ ] TODO-187 (added 2026-12-06, agent; owner ruling DECISION-v1.0.5-TODO-205, option 2; found by the step 3d results audit of the v1.0.5 release-cut regeneration at f4eb9cd2, 50 reps): **Moderately anti-conservative tests: type-I error above 0.07 and at most 0.10 at alpha = 0.05 in 99 class x method cells.**
+  - Accepted into the 1.0.5 audit baseline, tracked here. Most cells: SurvivalWeibullRegr (10, up to 0.098),
+    SurvivalKKLWACoxPHOneLik (7), SurvivalLogRank (7), CountZeroInflatedNegBin (6), SurvivalGLMMWeibullFrailtyLoggammaOneLik
+    (6), PropKKGEE (5), SurvivalCoxPHRegr (5), ContinKKGLMM (4), IncidBinomialIdentityRiskDiff (4),
+    PropKKQuantileRegrOneLik (4, up to 0.100); 27 more classes with 1-3 each. By method: Bayesian bootstrap 23,
+    nonparametric bootstrap 14, asymptotic 9, Wald 9, likelihood ratio 9, m-out-of-n / bootstrap-randomization /
+    subsampling 6 each, gradient / jackknife-Wald / score 5 each.
+  - Rows: `todo = "v1.0.7-TODO-187"` in [`v1_0_5_release_cut_audit_new_findings.csv`](../audits/v1_0_5_release_cut_audit_new_findings.csv).
+  - Done when: each cell is confirmed by a targeted rerun (more reps) and then fixed, or documented as a known
+    small-sample property; findings that do not reproduce are dropped from the baseline.

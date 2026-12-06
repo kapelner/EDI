@@ -12,7 +12,7 @@ added. Before reopening or re-arguing a choice, check this file. Order: releases
 TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-11-25.
+Last updated 2026-12-06.
 
 ## Summary
 
@@ -122,6 +122,7 @@ Last updated 2026-11-25.
 | [DECISION-v1.0.6-TODO-12](#DECISION-v1.0.6-TODO-12) | [v1.0.6-TODO-2](release_v1_0_6.md#todo-2) | minimum 95% valid replicates, user-settable | 2026-11-19 |
 | [DECISION-v1.0.6-TODO-4a](#DECISION-v1.0.6-TODO-4a) | [v1.0.6-TODO-1](release_v1_0_6.md#todo-1) | trailing partial permuted block merged into the previous block | 2026-11-19 |
 | [DECISION-v1.0.6-TODO-4b](#DECISION-v1.0.6-TODO-4b) | [v1.0.6-TODO-1](release_v1_0_6.md#todo-1) | FixedBlocking: stratified JKn delete-one within strata (Wolter) | 2026-11-19 |
+| [DECISION-v1.0.5-TODO-205](#DECISION-v1.0.5-TODO-205) | [v1.0.5-TODO-205](release_v1_0_5.md) | option 2: write the baseline from the release results, plus v1.0.7-TODO-187 for the 99 cells with type-I error 0.07-0.10 | 2026-12-06 |
 | [DECISION-v1.0.5-TODO-192](#DECISION-v1.0.5-TODO-192) | [v1.0.5-TODO-192](release_v1_0_5.md) | analysis scripts from `main` (TODO-200); acceptance list from the pinned commit (2026-11-17) | 2026-11-10 |
 | [DECISION-v1.0.5-TODO-174](#DECISION-v1.0.5-TODO-174) | [v1.0.5-TODO-174](release_v1_0_5.md) | (c) leave the shared code alone; unapproved jump guard (67347569) reverted in 42361aa5 | 2026-11-23 |
 | [DECISION-v1.0.5-TODO-189](#DECISION-v1.0.5-TODO-189) | [v1.0.5-TODO-189](release_v1_0_5.md) | accept the score oversize as a documented finite-sample property; bootstrap score p in v1.1.0-TODO-166 | 2026-11-09 |
@@ -1721,6 +1722,50 @@ Last updated 2026-11-25.
   "owner to confirm" in the TODO); the variance form was kept by the owner under v1.0.6-TODO-165 (1), 2026-11-20.
 
 ## v1.0.5
+
+<a id="DECISION-v1.0.5-TODO-205"></a>
+### DECISION-v1.0.5-TODO-205: Write the comprehensive audit baseline from the 50-rep release results (1,534 new findings, 324 of them filed as v1.0.7 TODOs; 747 resolved pruned)?
+
+- **TODO:** [v1.0.5-TODO-205](release_v1_0_5.md): **Results audit of the 50-rep regeneration: 1,534 new findings, 747 resolved.**
+- **Raised:** 2026-12-06, agent, in release-cut step 3d (owner chose "triage + TODOs" the same day).
+- **Context:** step 3d passes when the audit exits 0 or every new finding has a TODO. `audit_comprehensive_results.R
+  --force` on the release results (f4eb9cd2, EDI.so 520e7745, 50 reps, every class to rep 50) reports 3,842 findings:
+  1,534 not in the accepted baseline, and 747 baseline findings that no longer occur. Each cell now has 1,500-3,650
+  rows, so FDR-controlled tests flag small deviations that 5-10 reps could not; 160a0dcc changed every randomization
+  p-value and CI. `--write-baseline` needs the owner's approval (runbook step 3d). The list, with the TODO or this
+  decision against each finding: `R/package_metadata/audits/v1_0_5_release_cut_audit_new_findings.csv`.
+- **Evidence:**
+  - Serious (324), filed: v1.0.7-TODO-182 (custom-statistic randomization CI coverage 0.000 on count / proportion,
+    13), v1.0.7-TODO-183 (ordinal KK CLMM: 29 "object '.staticInstance' not found" errors, 30 CIs down to 0.000),
+    v1.0.7-TODO-184 (type-I error above 0.10, 61, up to 0.453), v1.0.7-TODO-185 (coverage below 0.90, 146),
+    v1.0.7-TODO-186 (bias 35, degenerate CIs 10).
+  - Moderate (1,210), only under this decision: 849 `pval_miscalibration` with type-I error at most 0.10 (median
+    0.045; 101 below 0.03, conservative), 248 `low_coverage` at 0.90 or above (93 of them over-cover, at 0.959 or above),
+    113 `low_power`.
+  - Resolved (747): 395 `low_coverage`, 190 `pval_miscalibration`, 156 `low_power`, 6 `degenerate_ci`.
+- **Options:**
+  1. Write the baseline from the release results (`EDI_COMPREHENSIVE_RESULTS_DIR=$W/results ... --write-baseline`,
+     then copy it into `R/package_tests/` with step 3e). All 3,842 become accepted; the 324 serious ones stay open
+     through their v1.0.7 TODOs. Consequence: step 3d passes and later audits flag only changes from the release
+     state; the moderate findings get no further tracking.
+  2. As 1, but also file TODOs for the moderate `pval_miscalibration` cells with type-I error from 0.07 to 0.10 (99
+     cells). Consequence: more v1.0.7 work tracked; the release is not held up.
+  3. Do not write a baseline for 1.0.5; tag with step 3d failing on the 1,210 moderate findings. Consequence: every
+     later audit run keeps reporting them; the runbook gate stays unmet.
+- **Recommendation (agent):** option 1. The moderate findings are within what 50 reps of finite-sample methods
+  produce, and the serious ones are tracked.
+- **Ruling:** option 2, 2026-12-06, owner: write the baseline from the release results (all 3,842 findings accepted,
+  the 747 resolved ones pruned), and also file the 99 moderate `pval_miscalibration` cells with type-I error above
+  0.07 and at most 0.10 as [v1.0.7-TODO-187](release_v1_0_7.md#todo-187).
+- **Why:** No reason recorded.
+- **Rejected:** option 1 (baseline only, no TODO for the 0.07-0.10 cells); option 3 (no baseline, step 3d left failing).
+- **Revisit if:** a later regeneration at 50 reps shows any of the accepted moderate findings growing past the serious
+  thresholds (type-I error above 0.10, coverage below 0.90).
+- **Applied (agent, 2026-12-06):** the baseline written by `--write-baseline` on the release rows (release clone's
+  `audit_comprehensive_results.R`, `EDI_COMPREHENSIVE_RESULTS_DIR` on the six release CSVs) installed in `$W/results/`
+  and the clone's `R/package_tests/`; it lands on `main` with the step 3e commit. Finding-to-TODO list updated:
+  [`v1_0_5_release_cut_audit_new_findings.csv`](../audits/v1_0_5_release_cut_audit_new_findings.csv) (1,111 rows now
+  under this decision only).
 
 <a id="DECISION-v1.0.5-TODO-192"></a>
 ### DECISION-v1.0.5-TODO-192: Calibration publish job: run the gate scripts from the campaign's pinned commit or from `main`?
