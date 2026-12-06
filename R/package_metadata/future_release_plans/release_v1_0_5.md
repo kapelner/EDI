@@ -15044,6 +15044,11 @@ The four TODOs below were added 2026-10-27 (owner) from the R4B rerun audit (`~/
   - 324 serious findings filed in v1.0.7: [v1.0.7-TODO-182](release_v1_0_7.md#todo-182) (custom-statistic randomization CI covers 0%, 13), [TODO-183](release_v1_0_7.md#todo-183) (ordinal KK CLMM `.staticInstance` errors and 0% CIs, 59), [TODO-184](release_v1_0_7.md#todo-184) (type-I error above 0.10, 61), [TODO-185](release_v1_0_7.md#todo-185) (coverage below 0.90, 146), [TODO-186](release_v1_0_7.md#todo-186) (bias 35, degenerate CIs 10).
   - 1,210 moderate findings: 849 `pval_miscalibration` with type-I error at most 0.10 (median 0.045; 101 conservative, below 0.03), 248 `low_coverage` between 0.90 and 0.95 or above 0.95 (93 over-cover), 113 `low_power`.
   - Owner decision pending: [DECISION-v1.0.5-TODO-205](PENDING_DECISIONS.md#DECISION-v1.0.5-TODO-205) (write the new audit baseline from the release results, accepting the 1,210 moderate findings and the 324 filed ones, and pruning the 747 resolved?).
+- [ ] TODO-206 (added 2026-12-06, agent; found in release-cut step 4 at f4eb9cd2): **Path-audit compare fails: 1,872 unallowlisted worsenings, mostly from the 50-rep run covering more designs than the baseline.** `compare_path_audits.R --new-dir $W/path_audits` prints `RESULT: FAIL`: cells worse 1,732 (unallowlisted: 1,302 `estimability_drop`, 27 `lost_observations`, 4 `support_removed`), improved 623; defaults worse 670 (unallowlisted: 461 `nonestimable_rate_up`, 78 `row_removed`), improved 1,623. `gen.log` has no "could not". The generator itself exits 0. Lists: `$W/path_audits/compare/path_audits_compare_{cells,defaults}.csv` (owner's machine).
+  - Main cause found so far: the regeneration runs every class on every design, so many cells now count designs the baseline never ran. Example: `OrdinalPairedSignTest` "Model-Based > est" went from 1.00 over 357 rows to 0.00 over 3,800 rows; its new rows are 900 `ok` on paired designs and 7,200 not estimable on unpaired ones ("must implement get_standard_error()", "ordinal asymptotic p-value not estimable"). `AllSimpleAverageDiff` bootstrap cells went from n = 4,325 to 20,400. So most drops compare different denominators; real regressions can hide among them.
+  - One real-looking case checked: `AllSimpleAverageDiff` `compute_bootstrap_two_sided_pval` is NA on 23% of continuous rows (1,135 of 4,900, every design and dataset, `edi_bootstrap_bca_boundary_warning`), against 17% in the baseline.
+  - Unallowlisted worsenings by method: nonparametric bootstrap 815, model-based 167, jackknife 145, bootstrap-randomization 84, parametric bootstrap 78, randomization 44; median rate drop 0.29, 10% of cells drop to 0.
+  - Owner decision pending: [DECISION-v1.0.5-TODO-206](PENDING_DECISIONS.md#DECISION-v1.0.5-TODO-206) (how to clear step 4: restrict the compare to designs both runs cover, allowlist by class after review, or accept the new path audits as the baseline?).
 
 ## Standing constraints
 
@@ -15507,7 +15512,12 @@ HEAD `fe6ccc4b`); nothing here was run except the planner dry runs (base R + dat
        has all 50 reps.
      - (d) Exit 1: 1,534 new findings, 747 resolved. Triaged in v1.0.5-TODO-205; the baseline write awaits
        DECISION-v1.0.5-TODO-205.
-     - (e) and step 4 running (`$W/steps_3e_4.sh`, log `$W/steps_3e_4.log`).
+     - (e) Done in the clone (`$W/steps_3e_4.sh`, log `$W/steps_3e_4.log`): rows and attempt summary copied in,
+       `analyze_comprehensive_tests.R` exit 0 (it needed `pacman`, installed from CRAN), NA digest 5,680 rows, prune
+       dry run "no stale error rows". Not yet copied back or committed: held for DECISION-v1.0.5-TODO-205/206.
+     - Step 4: generator exit 0, compare `RESULT: FAIL` (1,872 unallowlisted worsenings); v1.0.5-TODO-206.
+     - Step 5 started 2026-12-06 11:30 EST (`$W/step5.sh`, log `$W/step5.log`); Python extension pre-built at the
+       release commit into `/tmp/edi_py_build_check` (63 functions), venv `~/.venvs/edi-py-bench`.
    - Ticks (after step 8's evidence notes): the G4 rows of every gated TODO (list in step 8).
 4. **Path audits + compare (O, same machine, release build installed; closing runbook step 6a / `release.md`
    "Path audits").** In `$R`, with the new canonical files:

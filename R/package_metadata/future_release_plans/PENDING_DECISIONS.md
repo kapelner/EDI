@@ -54,6 +54,7 @@ Last updated 2026-12-06.
 | [DECISION-v1.0.6-TODO-74](#DECISION-v1.0.6-TODO-74) | [v1.0.7-TODO-37](release_v1_0_7.md#todo-37) | Jackknife on `DesignFixedBlockedCluster`: implement a stratified delete-one-cluster jackknife, fix the advice, or both? |
 | [DECISION-v1.0.6-TODO-43](#DECISION-v1.0.6-TODO-43) | [v1.0.7-TODO-34](release_v1_0_7.md#todo-34) | Delete the exported dead kernel `compute_coxph_rand_bootstrap_cpp`, or deprecate it first? |
 | [DECISION-v1.0.6-TODO-17](#DECISION-v1.0.6-TODO-17) | [v1.0.7-TODO-14](release_v1_0_7.md#todo-14) | Calibration early stopping of clearly passing null units: settle the five design questions |
+| [DECISION-v1.0.5-TODO-206](#DECISION-v1.0.5-TODO-206) | [v1.0.5-TODO-206](release_v1_0_5.md) | Step 4 path-audit compare fails with 1,872 unallowlisted worsenings, mostly from new designs in the denominators: how to clear it? |
 | [DECISION-v1.0.5-TODO-205](#DECISION-v1.0.5-TODO-205) | [v1.0.5-TODO-205](release_v1_0_5.md) | Write the comprehensive audit baseline from the 50-rep release results (1,534 new findings, 324 of them filed as v1.0.7 TODOs; 747 resolved pruned)? |
 | [DECISION-v1.0.5-TODO-204](#DECISION-v1.0.5-TODO-204) | [v1.0.5-TODO-204](release_v1_0_5.md) | Regeneration: skip a class/method/dataset/design after K = 3 timeouts, counted across the wave, with no row for skipped calls? |
 
@@ -539,6 +540,31 @@ Last updated 2026-12-06.
 - **Raised:** 2026-11-11, owner (the entry is an owner exception to the v1.0.6 entry rule).
 
 ## v1.0.5
+
+<a id="DECISION-v1.0.5-TODO-206"></a>
+### DECISION-v1.0.5-TODO-206: Step 4 path-audit compare fails with 1,872 unallowlisted worsenings, mostly from new designs in the denominators: how to clear it?
+
+- **TODO:** [v1.0.5-TODO-206](release_v1_0_5.md): **Path-audit compare fails: 1,872 unallowlisted worsenings, mostly from the 50-rep run covering more designs than the baseline.**
+- **Raised:** 2026-12-06, agent, in release-cut step 4.
+- **Context:** step 4 passes when the compare exits 0 and every worse cell matches
+  `path_audits_regression_allowlist.csv`. The committed `path_audits.html` was built from the old local runs, which ran
+  each class only on some designs. The 50-rep cloud-planner run covers every class x design, so a class that cannot
+  produce a method on some designs (a sign test on unpaired designs) now has those rows in its denominator.
+- **Evidence:** `OrdinalPairedSignTest` "Model-Based > est" 1.00 (n = 357) -> 0.00 (n = 3,800), new rows 900 ok on
+  paired designs and 7,200 not estimable on unpaired ones; `AllSimpleAverageDiff` bootstrap cells n 4,325 -> 20,400.
+  Unallowlisted: 1,302 `estimability_drop` (median drop 0.29; 10% drop to 0), 27 `lost_observations`, 4
+  `support_removed`; defaults 461 `nonestimable_rate_up`, 78 `row_removed`. One real-looking case:
+  `AllSimpleAverageDiff` bootstrap p-value NA on 23% of rows (`edi_bootstrap_bca_boundary_warning`) against 17%.
+- **Options:**
+  1. Rerun the compare on the design x dataset cells both runs cover (a filter option in `compare_path_audits.R`, a
+     harness change on frozen main), then review what is left. Consequence: real regressions separate from the scope
+     change; costs a harness change and a rerun (about 10 min).
+  2. Review the 1,872 by class and add allowlist rows for the scope-driven ones, filing TODOs for the rest.
+     Consequence: no harness change; a long manual review.
+  3. Accept the new path audits as the 1.0.5 baseline (commit them with step 3e) and file one TODO to review the
+     worsenings in v1.0.7. Consequence: step 4 passes by ruling; regressions hidden by the scope change stay
+     unexamined until then.
+- **Recommendation (agent):** option 1.
 
 <a id="DECISION-v1.0.5-TODO-205"></a>
 ### DECISION-v1.0.5-TODO-205: Write the comprehensive audit baseline from the 50-rep release results (1,534 new findings, 324 of them filed as v1.0.7 TODOs; 747 resolved pruned)?
