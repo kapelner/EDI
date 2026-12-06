@@ -100,22 +100,22 @@
    "runs": 2
   },
   "proportion": {
-   "last_attempt_at": "2026-11-21T09:12:47+00:00",
-   "last_attempt_id": "44883784401",
+   "last_attempt_at": "2026-12-06T07:39:33+00:00",
+   "last_attempt_id": "47619556342",
    "last_outcome": "ok",
-   "last_run_at": "2026-11-21T09:12:47+00:00",
-   "last_run_id": "44883784401",
-   "last_run_sha": "8d8c5f7872ce1aa43f7a98b6f645c24fcb2853fd",
-   "runs": 1
+   "last_run_at": "2026-12-06T07:39:33+00:00",
+   "last_run_id": "47619556342",
+   "last_run_sha": "83bc422fb11dbde12198ed1964cae544a5b3cea4",
+   "runs": 2
   },
   "python-kernels": {
-   "last_attempt_at": "2026-12-05T09:52:57+00:00",
-   "last_attempt_id": "47501632286",
-   "last_outcome": "notrun",
-   "last_run_at": "2026-11-18T19:20:07+00:00",
-   "last_run_id": "44358267779",
-   "last_run_sha": "4ce2b7126d362cb26e7c04870c7f64879cb7ac46",
-   "runs": 1
+   "last_attempt_at": "2026-12-06T07:39:33+00:00",
+   "last_attempt_id": "47619556342",
+   "last_outcome": "ok",
+   "last_run_at": "2026-12-06T07:39:33+00:00",
+   "last_run_id": "47619556342",
+   "last_run_sha": "83bc422fb11dbde12198ed1964cae544a5b3cea4",
+   "runs": 2
   },
   "save-load": {
    "last_attempt_at": "2026-12-05T09:52:57+00:00",
