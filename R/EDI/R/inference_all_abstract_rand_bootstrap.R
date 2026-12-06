@@ -603,6 +603,10 @@ InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 		#'   matrix differs from the design's (a \code{model_formula}, or covariates dropped as
 		#'   perfect predictors); a class-specific batch kernel is bypassed when it is
 		#'   \code{TRUE}. See \code{compute_bootstrap_confidence_interval()}.
+		#' @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"}: a one-sided
+		#'   p-value is the single tail of the signed null statistics (percentile, smoothed) or signed pivots
+		#'   (studentized); \code{type = "symmetric-percentile-t"} uses the absolute pivot, has no one-sided
+		#'   tail and is refused.
 		#' @return 	A two-sided p-value.
 		compute_rand_bootstrap_two_sided_pval = function(B = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, rand_bootstrap_draws = NULL, zero_one_logit_clamp = .Machine$double.eps, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"){
 			edi_estimate_type_gate(self, private, "other", "compute_rand_bootstrap_two_sided_pval")

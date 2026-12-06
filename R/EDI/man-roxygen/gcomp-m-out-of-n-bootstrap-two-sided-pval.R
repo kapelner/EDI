@@ -28,3 +28,5 @@
 #'   (default) keeps the design's original imputation in every resample; \code{TRUE} re-runs
 #'   the missing-data step on each resample. See
 #'   \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
+#' @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"}. See
+#'   \code{InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_two_sided_pval}.

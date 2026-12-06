@@ -309,6 +309,12 @@ ZeroAugmentedCountLikelihoodSource = list(
 		#' @param reimpute_missing_vals_each_resample Missing covariate values in the resamples: \code{FALSE}
 		#'   (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
 		#'   resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
+		#' @param alternative \code{"two.sided"} (default), \code{"greater"} (H1: effect > \code{delta}) or
+		#'   \code{"less"}. A one-sided p-value is the single tail of the signed statistic,
+		#'   (1 + count) / (1 + B) for the percentile and studentized types and the BCa-adjusted normal
+		#'   tail for \code{"bca"}; \code{"symmetric"} has none (v1.1.0-TODO-299, plan §4b).
+		#' @param bootstrap_type Optional resampling scheme (\code{NULL}, \code{"within_blocks"} or
+		#'   \code{"resample_blocks"}); see \code{approximate_bootstrap_distribution_beta_hat_T()}.
 		#' @return A numeric scalar nonparametric-bootstrap two-sided p-value in \eqn{[0, 1]}, or \code{NA_real_} when too few bootstrap replicates are finite
 		#'   or when \code{type = "bca"} (unsupported here).
 		compute_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL){
@@ -339,6 +345,10 @@ ZeroAugmentedCountLikelihoodSource = list(
 		#'   \code{"bootstrap_too_few_valid_replicates_fraction"}. \code{0} turns the check off.
 		#' @param weighting_unit_type Weighting unit; see
 		#'   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
+		#' @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"}: a one-sided
+		#'   p-value is the single tail of the signed statistic ((1 + count) / (1 + B) for the percentile
+		#'   and studentized types, the normal tail for \code{"wald"}, the BCa-adjusted normal tail for
+		#'   \code{"bca"}); \code{"symmetric"} has none (v1.1.0-TODO-299, plan §4b).
 		#' @return A numeric scalar Bayesian-bootstrap two-sided p-value in \eqn{[0, 1]}, or \code{NA_real_} when too few bootstrap replicates are finite
 		#'   or when \code{type = "bca"} (unsupported here).
 		compute_bayesian_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"){

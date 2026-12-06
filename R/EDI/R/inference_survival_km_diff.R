@@ -217,6 +217,10 @@ InferenceSurvivalKMDiff = define_inference_class(
 		#' @param min_fraction_usable_samples Minimum fraction of the \code{B} draws that
 		#'   must be finite when \code{na.rm = TRUE}. Default 0.95. See
 		#'   \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.
+		#' @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"}: a one-sided
+		#'   p-value is the single tail of the signed statistic ((1 + count) / (1 + B) for the percentile
+		#'   and studentized types, the normal tail for \code{"wald"}, the BCa-adjusted normal tail for
+		#'   \code{"bca"}); \code{"symmetric"} has none (v1.1.0-TODO-299, plan §4b).
 		#' @return A numeric two-sided p-value, or \code{NA_real_} when too few
 		#'   finite draws remain.
 		compute_bayesian_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"){

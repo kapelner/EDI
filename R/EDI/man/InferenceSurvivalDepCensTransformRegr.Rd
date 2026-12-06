@@ -820,6 +820,10 @@ resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_inte
 \if{html}{\out{<a id="method-InferenceSurvivalDepCensTransformRegr-compute_bootstrap_confidence_interval_basic"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceSurvivalDepCensTransformRegr-compute_bootstrap_confidence_interval_basic}{}}}
 \subsection{\code{InferenceSurvivalDepCensTransformRegr$compute_bootstrap_confidence_interval_basic()}}{
+      \item{\code{bootstrap_type}}{Optional resampling scheme (\code{NULL}, \code{"within_blocks"} or
+\code{"resample_blocks"}); see \code{approximate_bootstrap_distribution_beta_hat_T()}. Not
+available for the nested types (\code{"prepivoted"}, \code{"double-bootstrap"},
+\code{"calibrated"}), whose inner bootstrap always uses the design default.}
   Basic bootstrap confidence interval with numerical validation only.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}

@@ -573,6 +573,10 @@ are missing. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_i
 
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferencePropGCompMeanDiff-compute_bootstrap_confidence_interval"></a>}}
+      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} (H1: effect > \code{delta}) or
+\code{"less"}. A one-sided p-value is the single tail of the signed statistic,
+(1 + count) / (1 + B) for the percentile and studentized types and the BCa-adjusted normal
+tail for \code{"bca"}; \code{"symmetric"} has none (v1.1.0-TODO-299, plan §4b).}
 \if{latex}{\out{\hypertarget{method-InferencePropGCompMeanDiff-compute_bootstrap_confidence_interval}{}}}
 \subsection{\code{InferencePropGCompMeanDiff$compute_bootstrap_confidence_interval()}}{
   Computes a bootstrap confidence interval.

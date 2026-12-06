@@ -11,3 +11,8 @@
 #' @param reimpute_missing_vals_each_resample Missing covariate values in the resamples: \code{FALSE}
 #'   (default) keeps the design's original imputation in every resample, \code{TRUE} re-runs it per
 #'   resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
+#' @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"}. See
+#'   \code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.
+#' @param bootstrap_type Optional resampling scheme (\code{NULL}, \code{"within_blocks"} or
+#'   \code{"resample_blocks"}). See
+#'   \code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.

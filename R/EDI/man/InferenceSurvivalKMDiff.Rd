@@ -506,6 +506,10 @@ must be finite when \code{na.rm = TRUE}. Default 0.95. See
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceSurvivalKMDiff-compute_asymp_confidence_interval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceSurvivalKMDiff-compute_asymp_confidence_interval}{}}}
+      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"}: a one-sided
+p-value is the single tail of the signed statistic ((1 + count) / (1 + B) for the percentile
+and studentized types, the normal tail for \code{"wald"}, the BCa-adjusted normal tail for
+\code{"bca"}); \code{"symmetric"} has none (v1.1.0-TODO-299, plan §4b).}
 \subsection{\code{InferenceSurvivalKMDiff$compute_asymp_confidence_interval()}}{
   Computes a (1 - alpha)-level confidence interval for the difference in Kaplan-Meier
 median survival times (treatment minus control).

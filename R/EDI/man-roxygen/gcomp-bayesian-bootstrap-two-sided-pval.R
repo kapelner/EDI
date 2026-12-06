@@ -9,3 +9,5 @@
 #' @param min_fraction_usable_samples Minimum fraction of the \code{B} replicates that must be
 #'   finite when \code{na.rm = TRUE}. Default 0.95. See
 #'   \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.
+#' @param alternative \code{"two.sided"} (default), \code{"greater"} or \code{"less"}. See
+#'   \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.

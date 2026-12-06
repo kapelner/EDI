@@ -546,6 +546,10 @@ covariates the two are identical. Not available when the inference's covariate
 matrix differs from the design's (a \code{model_formula}, or covariates dropped as
 perfect predictors); a class-specific batch kernel is bypassed when it is
 \code{TRUE}. See \code{compute_bootstrap_confidence_interval()}.}
+      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"}: a one-sided
+p-value is the single tail of the signed null statistics (percentile, smoothed) or signed pivots
+(studentized); \code{type = "symmetric-percentile-t"} uses the absolute pivot, has no one-sided
+tail and is refused.}
     }
     \if{html}{\out{</div>}}
   }

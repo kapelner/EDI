@@ -433,6 +433,9 @@ resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_inte
 }
 
 \if{html}{\out{<hr>}}
+      \item{\code{bootstrap_type}}{Optional resampling scheme (\code{NULL}, \code{"within_blocks"} or
+\code{"resample_blocks"}). See
+\code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.}
 \if{html}{\out{<a id="method-InferenceIncidGCompRiskDiff-compute_bootstrap_two_sided_pval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskDiff-compute_bootstrap_two_sided_pval}{}}}
 \subsection{\code{InferenceIncidGCompRiskDiff$compute_bootstrap_two_sided_pval()}}{
@@ -479,6 +482,11 @@ resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_inte
 
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidGCompRiskDiff-compute_estimate_with_bootstrap_weights"></a>}}
+      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"}. See
+\code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.}
+      \item{\code{bootstrap_type}}{Optional resampling scheme (\code{NULL}, \code{"within_blocks"} or
+\code{"resample_blocks"}). See
+\code{InferenceNonParamBootstrap$compute_bootstrap_two_sided_pval}.}
 \if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskDiff-compute_estimate_with_bootstrap_weights}{}}}
 \subsection{\code{InferenceIncidGCompRiskDiff$compute_estimate_with_bootstrap_weights()}}{
   Recomputes the g-computation standardized effect under
@@ -555,6 +563,8 @@ finite when \code{na.rm = TRUE}. Default 0.95. See
 }
 
 \if{html}{\out{<hr>}}
+\code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.}
+      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"}. See
 \if{html}{\out{<a id="method-InferenceIncidGCompRiskDiff-compute_bayesian_bootstrap_confidence_interval"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskDiff-compute_bayesian_bootstrap_confidence_interval}{}}}
 \subsection{\code{InferenceIncidGCompRiskDiff$compute_bayesian_bootstrap_confidence_interval()}}{
@@ -711,6 +721,8 @@ the missing-data step on each resample. See
 
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidGCompRiskDiff-compute_subsampling_confidence_interval"></a>}}
+      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"}. See
+\code{InferenceNonParamBootstrap$compute_subsampling_two_sided_pval}.}
 \if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskDiff-compute_subsampling_confidence_interval}{}}}
 \subsection{\code{InferenceIncidGCompRiskDiff$compute_subsampling_confidence_interval()}}{
   Computes a PRW subsampling confidence interval for the treatment effect.
@@ -826,6 +838,8 @@ the missing-data step on each resample. See
 
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-InferenceIncidGCompRiskDiff-compute_m_out_of_n_bootstrap_confidence_interval"></a>}}
+      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"}. See
+\code{InferenceNonParamBootstrap$compute_m_out_of_n_bootstrap_two_sided_pval}.}
 \if{latex}{\out{\hypertarget{method-InferenceIncidGCompRiskDiff-compute_m_out_of_n_bootstrap_confidence_interval}{}}}
 \subsection{\code{InferenceIncidGCompRiskDiff$compute_m_out_of_n_bootstrap_confidence_interval()}}{
   Computes an m-out-of-n bootstrap confidence interval for the treatment effect.

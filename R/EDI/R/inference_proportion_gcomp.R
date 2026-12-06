@@ -302,6 +302,10 @@ InferencePropGCompMeanDiff = define_inference_class(
 		#'   \code{FALSE} (default, the design's original imputation in every resample) is available:
 		#'   this class's screened resampler cannot re-impute, so \code{TRUE} is refused when covariates
 		#'   are missing. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
+		#' @param alternative \code{"two.sided"} (default), \code{"greater"} (H1: effect > \code{delta}) or
+		#'   \code{"less"}. A one-sided p-value is the single tail of the signed statistic,
+		#'   (1 + count) / (1 + B) for the percentile and studentized types and the BCa-adjusted normal
+		#'   tail for \code{"bca"}; \code{"symmetric"} has none (v1.1.0-TODO-299, plan §4b).
 		#' @return A numeric scalar bootstrap two-sided p-value in \eqn{[0, 1]} for the null that the mean
 		#'   difference equals \code{delta}, or \code{NA_real_} when too few bootstrap replicates are usable.
 		compute_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = "symmetric", na.rm = FALSE,

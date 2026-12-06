@@ -797,6 +797,12 @@ resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_inte
 \subsection{\code{InferenceCountHurdlePoisson$compute_bayesian_bootstrap_two_sided_pval()}}{
   Bayesian-bootstrap two-sided p-value; see
   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
+      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} (H1: effect > \code{delta}) or
+\code{"less"}. A one-sided p-value is the single tail of the signed statistic,
+(1 + count) / (1 + B) for the percentile and studentized types and the BCa-adjusted normal
+tail for \code{"bca"}; \code{"symmetric"} has none (v1.1.0-TODO-299, plan §4b).}
+      \item{\code{bootstrap_type}}{Optional resampling scheme (\code{NULL}, \code{"within_blocks"} or
+\code{"resample_blocks"}); see \code{approximate_bootstrap_distribution_beta_hat_T()}.}
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceCountHurdlePoisson$compute_bayesian_bootstrap_two_sided_pval(
@@ -842,6 +848,10 @@ be finite when \code{na.rm = TRUE}. Default 0.95; below it the p-value is \code{
 \subsection{\code{InferenceCountHurdlePoisson$clone()}}{
   The objects of this class are cloneable with this method.
   \subsection{Usage}{
+      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"}: a one-sided
+p-value is the single tail of the signed statistic ((1 + count) / (1 + B) for the percentile
+and studentized types, the normal tail for \code{"wald"}, the BCa-adjusted normal tail for
+\code{"bca"}); \code{"symmetric"} has none (v1.1.0-TODO-299, plan §4b).}
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceCountHurdlePoisson$clone(deep = FALSE)}
     \if{html}{\out{</div>}}
