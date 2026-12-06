@@ -38,7 +38,9 @@ pieces = rbindlist(lapply(which(done), function(i) {
 }), fill = TRUE)
 ledger_path = file.path(cdir, "ledger.csv")
 ledger = if (file.exists(ledger_path)) fread(ledger_path) else NULL
-if (!is.null(ledger) && nrow(ledger)) ledger = ledger[wave != (..wave)]
+# data.table's ..prefix works only in j; in i, `wave` is the column, so compare against a copy.
+this_wave = wave
+if (!is.null(ledger) && nrow(ledger)) ledger = ledger[wave != this_wave]
 ledger = rbind(ledger, pieces, fill = TRUE)
 if (!is.null(ledger) && nrow(ledger)) fwrite(ledger, ledger_path)
 
