@@ -12,7 +12,7 @@ added. Before reopening or re-arguing a choice, check this file. Order: releases
 TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-12-04.
+Last updated 2026-12-06.
 
 ## Summary
 
@@ -52,6 +52,9 @@ Last updated 2026-12-04.
 | [DECISION-v1.2.0-TODO-207](#DECISION-v1.2.0-TODO-207) | [v1.2.0-TODO-207](release_v1_2_0.md) | randomization p-values: (b+1)/(B+1) per tail, two-sided doubled and capped at 1 | 2026-11-23 |
 | [DECISION-v1.2.0-TODO-36](#DECISION-v1.2.0-TODO-36) | [v1.2.0-TODO-36](release_v1_2_0.md) | calibration campaigns on free GitHub-hosted runners only | undated |
 | [DECISION-v1.2.0-TODO-31](#DECISION-v1.2.0-TODO-31) | [v1.2.0-TODO-31](release_v1_2_0.md) | D1 (b): also accept Eigen-typed source strings (additive); Eigen-only deferred to v2.0.0-TODO-7b | 2026-10-13 |
+| [DECISION-v1.1.0-TODO-299y](#DECISION-v1.1.0-TODO-299y) | [v1.1.0-TODO-299](release_v1_1_0.md) | Breaking change: Suite / SimulationFramework results in long format, one row per call, named requests replace labels; wide view as accessor (choices 3-6 split to 299aa) | 2026-12-06 |
+| [DECISION-v1.1.0-TODO-299z](#DECISION-v1.1.0-TODO-299z) | [v1.1.0-TODO-299](release_v1_1_0.md) | Estimand as a spec `edi_estimand(name, ...)` now, strings as shorthand; target-selecting parameters in the spec, model-defining ones on the object | 2026-12-06 |
+| [DECISION-v1.1.0-TODO-299s](#DECISION-v1.1.0-TODO-299s) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) accept 53 draws cases as golden exceptions (draws actually used) | 2026-12-06 |
 | [DECISION-v1.1.0-TODO-299q](#DECISION-v1.1.0-TODO-299q) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) add exact type `"Jonckheere_Terpstra"` | 2026-12-04 |
 | [DECISION-v1.1.0-TODO-299p](#DECISION-v1.1.0-TODO-299p) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) refuse one-sided Zhang with Stouffer | 2026-12-04 |
 | [DECISION-v1.1.0-TODO-299o](#DECISION-v1.1.0-TODO-299o) | [v1.1.0-TODO-299](release_v1_1_0.md) | (a) `edi_randomization(on_search_failure = )`, default `"fallback"`; `procedure_used()` names the fallback | 2026-12-04 |
@@ -85,6 +88,7 @@ Last updated 2026-12-04.
 | [DECISION-v1.1.0-TODO-290a](#DECISION-v1.1.0-TODO-290a) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor` size pass: measured size <= alpha within Bonferroni tolerance (exact binomial, corrected over procedures) | 2026-12-01 |
 | [DECISION-v1.1.0-TODO-289b](#DECISION-v1.1.0-TODO-289b) | [v1.1.0-TODO-289](release_v1_1_0.md) | (a) studentized default also for the 26 conditional-coefficient classes, once each has a sandwich SE (KK: once its design clears §2b) | 2026-12-01 |
 | [DECISION-v1.1.0-TODO-289](#DECISION-v1.1.0-TODO-289) | [v1.1.0-TODO-289](release_v1_1_0.md) | (b) studentized randomization statistic is the default in v1.1.0 for in-scope classes; others keep the estimate | 2026-12-01 |
+| [DECISION-v1.1.0-TODO-288c](#DECISION-v1.1.0-TODO-288c) | [v1.1.0-TODO-288](release_v1_1_0.md) | (d): cut the cost first (profile the two costliest classes, land v1.1.0-TODO-302 / 304), re-measure, then tier | 2026-12-06 |
 | [DECISION-v1.1.0-TODO-288b](#DECISION-v1.1.0-TODO-288b) | [v1.1.0-TODO-288](release_v1_1_0.md) | (a): `exact` failures count as bugs only on the design(s) the test is tied to; reported elsewhere | 2026-12-01 |
 | [DECISION-v1.1.0-TODO-288a](#DECISION-v1.1.0-TODO-288a) | [v1.1.0-TODO-288](release_v1_1_0.md) | (a) refined: keep `hetero_arm` as a report-only weak-null cell on studentized-default classes, plain statistic alongside | 2026-12-02 |
 | [DECISION-v1.1.0-TODO-275](#DECISION-v1.1.0-TODO-275) | [v1.1.0-TODO-275](release_v1_1_0.md) | C++ safety lint Phase 2: (b) text name resolution in pre-push | 2026-11-29 |
@@ -149,6 +153,7 @@ Last updated 2026-12-04.
 | [DECISION-v1.0.7-TODO-52](#DECISION-v1.0.7-TODO-52) | [v1.0.7-TODO-52](release_v1_0_7.md#todo-52) | (b): drop linearly dependent columns silently, and say so in the docs | 2026-12-04 |
 | [DECISION-v1.0.7-TODO-23](#DECISION-v1.0.7-TODO-23) | [v1.0.7-TODO-23](release_v1_0_7.md#todo-23) | (a): the calibration study gives `InferenceIncidLogBinomial` log-link incidence data (`CAL_DGP_BY_CLASS`, dgp `incidence_log`); no package change | 2026-11-27 |
 | [DECISION-v1.0.7-TODO-23b](#DECISION-v1.0.7-TODO-23b) | [v1.0.7-TODO-23](release_v1_0_7.md#todo-23) | (a): keep the 0.9 probability cap in the log-link data at n = 50 power50 / power80 | 2026-11-28 |
+| [DECISION-v1.0.7-TODO-12](#DECISION-v1.0.7-TODO-12) | [v1.0.7-TODO-12](release_v1_0_7.md#todo-12) | (b): the required C++ check replays the committed fuzz inputs only; the random 60 s search moves to its own job, never required | 2026-12-06 |
 | [DECISION-v1.0.6-TODO-429](#DECISION-v1.0.6-TODO-429) | [v1.0.7-TODO-179](release_v1_0_7.md#todo-179) | StereotypeLogit asymp_ci / asymp_pval become known failures of the worker-count sweep (reported, not asserted); cause still open | 2026-11-25 |
 | [DECISION-v1.0.6-TODO-427](#DECISION-v1.0.6-TODO-427) | [v1.0.6-TODO-234](release_v1_0_6.md#todo-234) | accept both benchmark slowdowns (OrderedProbit fit, OLS rand p-value) and allowlist the rows | 2026-11-24 |
 | [DECISION-v1.0.6-TODO-410](#DECISION-v1.0.6-TODO-410) | [v1.0.6-TODO-228](release_v1_0_6.md#todo-228) | keep the L-BFGS Newton finish everywhere, accept the 1.3x-3x cost, allowlist the slowed benchmark rows (confirmed after a same-day revision was withdrawn) | 2026-11-23 |
@@ -954,6 +959,115 @@ Last updated 2026-12-04.
 - **Rejected:** (a) the per-call adapter; (c) Eigen-only, deferred to `release_v2_0_0.md → TODO-7b` (a 1.x warning on Rcpp-typed sources pointing at the Eigen form is the deprecation path).
 
 ## v1.1.0
+
+<a id="DECISION-v1.1.0-TODO-299y"></a>
+### DECISION-v1.1.0-TODO-299y: InferenceSuite / SimulationFramework API shape on the verbs: confirm the six provisional choices (result columns, sentinel labels, per-class estimate_type, quantities, seeds, refused families)?
+
+- TODO: [v1.1.0-TODO-299](release_v1_1_0.md) (unified procedure API; plan `../new_feature_plans/v1_1_0/unified_procedure_api.md` §11, §14 Phase 3 agent A; plan TODO-9).
+- Raised 2026-12-06 by Claude (Phase 3 agent A report). Each choice is built provisionally; numbers of deterministic procedures are unchanged.
+
+**New signatures.** `InferenceSuite$run_all_inference(..., procedures = NULL, ..., estimate_type = "auto", estimand = "auto", ...)`
+(`methods =` errors with `edi_defunct_argument` naming the `procedures = list(...)` replacement);
+`SimulationFramework$new(..., inference_procedures = NULL, inference_quantities = c("pval", "ci"), ...)`
+(`inference_types_and_params =` defunct the same way).
+
+**The six choices (each: as built / alternative / recommendation).**
+1. *Suite result columns.* Built: `method` / `type` keep the sentinel label; `ci_method` / `pval_method` renamed
+   `ci_procedure` / `pval_procedure` (the resolved spec as text); new `estimate_type` column. Alternative: drop `method`
+   (breaks the procedure-regime registry, slow-path rules and display). Recommend: as built.
+2. *Sentinel labels as strings.* Built: `procedures` / `inference_procedures` accept labels such as `"wald"`, `"rand"`,
+   meaning that sentinel's per-class spec (so `"wald"` runs a class's own asymptotic test where it has one; an explicit
+   `edi_wald()` fails on e.g. `InferenceIncidNewcombeRiskDiff`). Alternative: specs only. Recommend: as built.
+3. *Per-class `estimate_type` / `estimand`.* Built: one string, or a vector named by class; an unsupported value
+   records the refusal in that class's rows. Recommend: as built.
+4. *Simulation quantities.* Built: `inference_quantities` applies to every procedure (a Wald p-value + CI plus a
+   randomization p-value only needs two runs). Alternative: a per-procedure override. Recommend: as built for v1.1.0;
+   add the override only on demand.
+5. *Seeds.* Built: the Suite gives each task's resampling its own seed (master + hash), so a resampling CI and
+   p-value share draws; the simulation uses each object's seed. Changes resampling numbers only. Recommend: as built.
+6. *Subsampling and m-out-of-n* are refused by the Suite (never Suite procedures in 1.0.x). Recommend: as built.
+
+**Side effect worth knowing.** Six `InferenceSurvivalKMDiff` Suite bootstrap rows (studentized, bootstrap-t, BCa)
+went from "nonest" to "ok": in 1.0.x an earlier resampling call marked the shared object nonestimable; the verbs run
+isolated.
+
+**Recommendation (Claude, agent A):** confirm all six as built.
+
+**Ruling (choices 1 and 2).** 2026-12-06, owner: a breaking change to how InferenceSuite (and SimulationFramework)
+store results, replacing both provisional choices. Choices 3-6 moved to DECISION-v1.1.0-TODO-299aa.
+- *Requests replace labels.* `procedures` is a named list of specs (`list(wald = edi_wald(), rand =
+  edi_randomization(r = 999))`); the names become the `request` column; `procedures = NULL` uses a default named set.
+  The sentinel-label vocabulary (`method` / `type`) goes; a bare string may remain only as shorthand for the class's
+  default procedure of that kind.
+- *Long storage, one row per call* (class x estimand x estimate type x verb x request), columns: `inference_class`,
+  `response_type`, `design_family`, `likelihood_tier`, `estimand`, `estimate_type`, `request`, `verb` (estimate / se /
+  pval / ci), `procedure` (resolved spec text incl. seed), `family`, `alternative`, `delta`, `alpha`, `value`, `lower`,
+  `upper`, `status` (ok / refused / nonest / error / timeout, per call), `reason`, `message`, `warnings`, `secs`,
+  `result` (list column of `edi_result`, dropped on CSV / JSON export), and `regime`, `n_eff`, `weight` on estimate rows.
+- *Wide view is an accessor*, not storage: `get_results(wide = TRUE)` (one row per class x estimand x estimate type x
+  request with estimate, se, pval, pval_status, ci_lower, ci_upper, ci_status) feeds the print table, plots and combined
+  evidence.
+- *SimulationFramework* uses the same columns plus `rep`, `truth`, `covered`.
+- No converter for results saved by earlier EDI versions (owner 2026-12-06: "don't bother with the conversion from
+  previous versions. Not many people are using EDI now"); the repo's own stored files keyed on the old labels are
+  updated or regenerated as part of the change. Readers (display, plots, combined-evidence weights,
+  procedure-regime and slow-path rules, calibration scripts, comprehensive suite registry, bulk Suite tests) move to
+  `request` / `family` / `verb`.
+
+**Why.** Owner: "I think we need a breaking change here given the unified API." Each number becomes traceable to the
+call that produced it; a refusal is a row, not a hole; new verbs, quantities and estimands add rows, not columns.
+
+**Rejected.** Keeping `method` / `type` as sentinel labels with `ci_procedure` / `pval_procedure` (agent A's
+provisional shape); renaming `method` to `requested_procedure` in the wide table; specs-only `procedures` with no
+shorthand was not ruled (bare string shorthand stays allowed).
+
+<a id="DECISION-v1.1.0-TODO-299z"></a>
+### DECISION-v1.1.0-TODO-299z: How do estimands carry parameters (time point, quantile level, subgroup level, ...)?
+
+- TODO: [v1.1.0-TODO-299](release_v1_1_0.md) (unified procedure API; plan `../new_feature_plans/v1_1_0/unified_procedure_api.md` §14, roadmap-audit addition R2).
+- Raised 2026-12-06 by Claude (roadmap audit, question A), ruled the same day.
+
+**Context.** The roadmap adds many estimands that need a parameter to be defined: survival difference at time t,
+RMST horizon, quantile treatment effect at level p, subgroup effect at a level, cumulative incidence for cause k, marginal
+rate ratio at a reference exposure, effect in a target population. The per-call `estimand` was a bare string from a
+literal list.
+
+**Ruling.** Option 4: the per-call `estimand` takes a spec `edi_estimand(name, ...)` on the same schema / validation
+machinery as procedure specs; a bare string is shorthand with all arguments "auto"; the resolved estimand spec enters
+the memo key and `procedure_used()`. Parameters that select a target from one fit are estimand arguments; parameters
+that change the fitted model are constructor arguments in the state key (R5). Phase 4 builds the spec and registers
+today's (argument-free) estimands; parameterised estimands come with the plans that need them. 2026-12-06, owner.
+
+**Why.** No reason recorded (owner chose option 4 after examples).
+
+**Rejected.** (1) parameters on the object only (one object per value; no several targets from one fit); (2) encoding
+parameters in the string (fragile parsing); (3) a separate `estimand_args` argument (two arguments that must agree);
+(5) data-expanded names (discrete levels only); (6) one class per estimand family (class explosion); deferring the
+parameterised form to a later release.
+
+<a id="DECISION-v1.1.0-TODO-299s"></a>
+### DECISION-v1.1.0-TODO-299s: Accept 53 `approximate_*` draws cases (27 randomization, 26 m-out-of-n / subsampling) as golden exceptions now that results carry the draws actually used?
+
+- TODO: [v1.1.0-TODO-299](release_v1_1_0.md) (unified procedure API; plan `../new_feature_plans/v1_1_0/unified_procedure_api.md` §14 Phase 2).
+- Raised 2026-12-04 by Claude (Phase 2 family (c) agent report).
+
+**Context.** Family (c) now returns the draws the p-value actually used (results no longer hold an object reference; ~1.3 KB saved). Every captured draw set reproduces its own p-value exactly (27/27), and every p-value and CI golden case passes. But 27 `approximate_*` draws cases differ from the golden, because the golden drew on a fresh object and these classes' draws depend on fit history (v1.1.0-TODO-301; `lmrob` uses the RNG, others warm starts). Largest: `InferenceContinRobustRegr` 0.07, `InferenceCountNegBin` 0.01; ordinal, Weibull and inflated-beta classes 1e-6 to 6e-3. Seven match a fit-observed-first object exactly. Case list in the family (c) scratchpad (`famc/gate/after/gate_results.csv`).
+
+**Added 2026-12-04 (family (b) report):** 26 more cases of the same kind in `approximate_{m_out_of_n_bootstrap,subsampling}_distribution` on iterative classes: the draws are taken after the p-value method's own fit, whose warm start moves later fits; fitting first on a fresh object reproduces the differences exactly. Sizes: `InferenceOrdinalCauchitRegr` 207% relative, `InferenceOrdinalPropOddsRegr` 21%, `InferenceCountNegBin` 3% (also probit, stratified Cox and similar). Every m-out-of-n and subsampling p-value / CI case passes. Ids: family (b) scratchpad `draws_warmstart_cases.csv`. The sizes make v1.1.0-TODO-301 a real reproducibility bug, not a tolerance issue.
+
+**Options.**
+- (a) Accept the 53 as exceptions under DECISION-v1.1.0-TODO-299n / v1.1.0-TODO-301; the draws are the ones used.
+- (b) Keep recomputing draws lazily on a fresh object (matches the golden, but are not the draws the p-value used, and results keep an object reference until read).
+
+**Recommendation (Claude, family (c) agent):** (a); v1.1.0-TODO-301 fixes the underlying fit-history dependence.
+
+**Ruling.** (a) accept the 53 cases as golden exceptions; results carry the draws the p-value actually used. 2026-12-06, owner.
+
+**Why.** No reason recorded (owner chose the recommendation).
+
+**Rejected.** (b) recompute draws lazily on a fresh object: matches the golden but returns draws the p-value did not use and keeps an object reference in every result.
+
+**Revisit if** v1.1.0-TODO-301 (fit-history dependence) is fixed: re-capture these 53 cases and drop them from `accepted_golden_exceptions.csv`.
 
 <a id="DECISION-v1.1.0-TODO-299q"></a>
 ### DECISION-v1.1.0-TODO-299q: Jonckheere-Terpstra exact test: give it an exact type so the verbs can reach it, or let it go when the old methods are removed?
@@ -1788,6 +1902,42 @@ The old methods are removed in v1.1.0 anyway (DECISION-v1.1.0-TODO-299b).
 - **Revisit if:** the weak-null size or run-time evidence (plan tests 3 and 5, the stress study's weak-null cell)
   shows a class where the studentized default is anti-conservative at small n or much slower; then that class
   reverts to `"estimate"`, not the whole rule.
+
+<a id="DECISION-v1.1.0-TODO-288c"></a>
+### DECISION-v1.1.0-TODO-288c: Calibration stress campaign: 10,000 reps everywhere is ~450,000 core-hours; how to tier the replicates?
+
+- TODO: [v1.1.0-TODO-288](release_v1_1_0.md) (Calibration stress study: small n, rare events, odd errors and odd
+  covariates, under the sharp null). Plan: `../new_feature_plans/v1_1_0/calibration_stress_study.md`.
+- Raised 2026-12-04 by Claude, from the Step 1 pilot.
+- Context: the plan asks for 10,000 replicates per cell. The Step 1 pilot (546 units: 18 scenarios x response types x
+  6 designs plus prob_T 0.1 / 0.2 variants, n = 10 and 30, 3 reps, 2026-12-03/04, `stress_step1_measure.R`) measured
+  ~26,200 s per replicate over all units, without the four hurdle / zero-inflated count classes and without killed
+  fits. Scaled to 31 designs and n = 10, 15, 20, 30: ~450,000 core-hours at 10,000 reps (~14,000 h on 16 two-core
+  runners). Even the plan's 200-rep Step 1 is ~1,450 core-hours on the pilot units (~45 h on 16 two-core runners).
+- Evidence (pilot summary): cost shares `InferenceCountKKCondPoissonOneLik` 14%, `InferenceAllSimpleMeanDiffPooledVar`
+  14% (unexpected for a pooled-variance mean difference; not yet profiled), ordinal KK CLMM family 22%,
+  `InferenceOrdinalOrderedProbitRegr` 7%, `InferenceOrdinalKKGEE` 6%. Excluded: `InferenceCountHurdleNegBin` (up to
+  ~3,900 s per replicate at n = 10), `InferenceCountHurdlePoisson`, `InferenceCountZeroInflatedNegBin` /
+  `ZeroInflatedPoisson`. Hangs and minute-long rand calls: v1.1.0-TODO-302, v1.1.0-TODO-304. Rand size pooled over
+  sharp-null cells 0.040 (26,148 p-values); the 32 flagged cells are all 2/3 rejections, at or below chance.
+- Options:
+  - (a) 10,000 reps everywhere, as planned: ~450,000 core-hours; not runnable on the current CI budget.
+  - (b) Tier by regime: 10,000 reps for the finite-sample cells (rand, rand_score, exact on its own design), where a
+    confirmed failure is a bug; 1,000 for the asymptotic cells, which only set documented small-n thresholds and need
+    less precision. Cost depends on the share of time in rand vs the asymptotic procedures (to measure per class).
+  - (c) As (b), plus a core class set at 10,000 (one or two classes per response type, chosen for users) and every
+    other class at 1,000 for rand too, escalating a cell to 10,000 only when its 1,000-rep interval excludes 0.05
+    or touches it (sequential: cheap cells stop early).
+  - (d) Fix the cost first (profile `InferenceAllSimpleMeanDiffPooledVar` and `InferenceCountKKCondPoissonOneLik`; land
+    v1.1.0-TODO-302 / v1.1.0-TODO-304), re-measure, then pick among (a)-(c).
+- Recommendation (Claude): (d) then (c). The sequential rule in (c) keeps the plan's power where it matters (a cell
+  whose interval nears 0.05 gets 10,000 reps) at a fraction of the cost; (d) is cheap and may remove a third of it.
+  Until then, the hanging and slow classes stay out of the campaign.
+- **Ruling:** (d), 2026-12-06, owner. Cut the cost first: profile `InferenceAllSimpleMeanDiffPooledVar` and
+  `InferenceCountKKCondPoissonOneLik`, land v1.1.0-TODO-302 / v1.1.0-TODO-304, re-measure, then choose the tiering.
+- **Why:** No reason recorded.
+- **Rejected (for now):** (a), (b), (c); the tiering choice among them comes back as a new decision after the re-measure.
+- **Revisit if:** the re-measured cost still rules out every tiering; then the scenario or design grid shrinks instead.
 
 <a id="DECISION-v1.1.0-TODO-288b"></a>
 ### DECISION-v1.1.0-TODO-288b: Calibration stress study: hold model-based `exact` tests to size <= alpha on every design, or only on the designs their exactness assumes?
@@ -3514,6 +3664,26 @@ The old methods are removed in v1.1.0 anyway (DECISION-v1.1.0-TODO-299b).
 - **Why:** No reason recorded.
 - **Rejected:** (b) shrink the n = 50 effects for this dgp; (c) drop the n = 50 power50 / power80 cells.
 - **Revisit if:** a campaign flags the class's n = 50 power50 / power80 cells for coverage against the capped truths.
+
+<a id="DECISION-v1.0.7-TODO-12"></a>
+### DECISION-v1.0.7-TODO-12: When the C++ suite's CI job becomes a required check, may its fuzz step search for new crashes, or only replay the committed inputs?
+
+- **TODO:** [v1.0.7-TODO-12](release_v1_0_7.md#todo-12), native C++ test suite (plan `native_cpp_test_suite.md` TODO-6:
+  promote `.github/workflows/cpp-tests.yml` to a required check after a green streak).
+- **Context:** the `sanitize` job ran each libFuzzer harness for 60 s after replaying the committed corpus. The search
+  is random (each run tries different inputs), so a required check could fail on a PR that did not cause the bug it
+  finds, e.g. a docs-only PR. The replay is deterministic.
+- **Options:**
+  (a) Keep the 60 s search in the required job.
+  (b) Required job replays the committed seeds and past crashes only (each input run once); the search runs in a
+  separate `fuzz-search` job that is never required. Nightly's 25 min per harness search is unchanged.
+  (c) Search with a fixed `-seed`: repeatable, but tries the same inputs every run and stops finding new ones.
+- **Recommendation at the time (agent):** (b).
+- **Raised:** 2026-12-06, by the agent, in conversation.
+- **Ruling:** 2026-12-06, owner: (b). Done the same day: `sanitize` replays, new `fuzz-search` job searches.
+- **Why:** "Let the required check run the replay".
+- **Rejected:** (a) random failures block unrelated PRs; (c) a fixed seed stops finding new crashes.
+- **Revisit if:** the replay's corpus grows large enough to slow the job noticeably.
 
 ## v1.0.6
 

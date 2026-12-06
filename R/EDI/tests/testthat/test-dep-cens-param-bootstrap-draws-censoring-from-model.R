@@ -34,7 +34,7 @@ dep_cens_capture_draws = function(n = 200L, beta = 0.5, B = 15L, seed = 1L){
 		unlink(capture_dir, recursive = TRUE)
 	}, add = TRUE)
 	set.seed(seed + 1000L)
-	suppressWarnings(inf$compute_param_bootstrap_estimate(B = B))
+	suppressWarnings(inf$compute_estimate(estimate_type = "param_bootstrap", procedure = edi_param_bootstrap(statistic = "estimate", B = B)))
 	draws = lapply(list.files(capture_dir, full.names = TRUE), readRDS)
 	list(y = y, dead = dead, draws = draws)
 }

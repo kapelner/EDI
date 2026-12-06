@@ -67,7 +67,7 @@ test_that("the rand-bootstrap slow path matches the reusable worker on interval-
 			inf = suppressWarnings(get(cls)$new(des, verbose = FALSE, model_formula = ~ x1 + x2))
 			inf$.__enclos_env__$private$reusable_bootstrap_worker_enabled = worker
 			set.seed(4)
-			suppressWarnings(inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = 8, show_progress = FALSE))
+			suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_rand_bootstrap(B = 8), control = edi_control(show_progress = FALSE))))
 		})
 		expect_true(all(is.finite(draws[[2]])), info = cls)
 		expect_equal(draws[[2]], draws[[1]], tolerance = 1e-6, info = cls)
@@ -86,7 +86,7 @@ test_that("no private field of a subset copy keeps the parent's rows", {
 	for (case in cases) {
 		inf = suppressWarnings(get(case$cls)$new(case$des, verbose = FALSE, model_formula = ~ x1 + x2))
 		suppressWarnings(inf$compute_estimate())
-		suppressWarnings(try(inf$compute_asymp_confidence_interval(), silent = TRUE))
+		suppressWarnings(try(inf$compute_ci(procedure = "auto"), silent = TRUE))
 		p = inf$.__enclos_env__$private
 		# As inside the public bootstrap: the copy then uses the resampling warm-start
 		# policy instead of starting from the parent's full-data fit.

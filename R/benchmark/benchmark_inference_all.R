@@ -325,10 +325,10 @@ for (response_type in names(categorized_classes)) {
         inf_obj_screen = tryCatch(inf_class$new(current_des_obj, verbose = FALSE), error = function(e) NULL)
         screen_times = list(
             boot = if (!is.null(inf_obj_screen))
-                bm_safe("boot", quote(inf_obj_screen$compute_bootstrap_two_sided_pval(B = r, na.rm = TRUE)))
+                bm_safe("boot", quote(inf_obj_screen$compute_pval(procedure = edi_bootstrap(B = r), control = edi_control(na.rm = TRUE))))
                 else NA,
             rand = if (!is.null(inf_obj_screen) && !is_heavy_model)
-                bm_safe("rand", quote(inf_obj_screen$compute_rand_two_sided_pval(r = r, show_progress = FALSE)))
+                bm_safe("rand", quote(inf_obj_screen$compute_pval(procedure = edi_randomization(r = r), control = edi_control(show_progress = FALSE))))
                 else NA
         )
         n_inf = sum(sapply(screen_times, function(x) !is.na(x) && is.finite(x)))
@@ -360,7 +360,7 @@ for (response_type in names(categorized_classes)) {
                 boot_time = if (!is.null(inf_obj) && benchmark_dispatch_skip(inf_class_name, response_type, "bootstrap", num_cores)) {
                     skip_benchmark_step("boot", inf_class_name, response_type, "bootstrap", num_cores)
                 } else if (!is.null(inf_obj)) {
-                    bm_safe("boot", quote(inf_obj$compute_bootstrap_two_sided_pval(B = r, na.rm = TRUE)),
+                    bm_safe("boot", quote(inf_obj$compute_pval(procedure = edi_bootstrap(B = r), control = edi_control(na.rm = TRUE))),
                             num_cores_to_restore = num_cores, force_mirai_to_restore = force_mirai)
                 } else NA
 
@@ -375,7 +375,7 @@ for (response_type in names(categorized_classes)) {
                                benchmark_dispatch_skip(inf_class_name, response_type, "rand_ci", num_cores)) {
                     skip_benchmark_step("ci", inf_class_name, response_type, "rand_ci", num_cores)
                 } else if (!is.null(inf_obj) && !is_heavy_model) {
-                    bm_safe("ci", quote(inf_obj$compute_rand_confidence_interval(r = r, pval_epsilon = pval_epsilon, show_progress = FALSE)),
+                    bm_safe("ci", quote(inf_obj$compute_ci(procedure = edi_randomization(r = r, pval_epsilon = pval_epsilon), control = edi_control(show_progress = FALSE))),
                             num_cores_to_restore = num_cores, force_mirai_to_restore = force_mirai)
                 } else NA
 
@@ -391,7 +391,7 @@ for (response_type in names(categorized_classes)) {
                     skip_benchmark_step("custom_ci", inf_class_name, response_type, "rand_ci", num_cores)
                 } else if (!is.null(inf_obj) && !is_heavy_model) {
                     tryCatch(inf_obj$set_custom_randomization_statistic_function(custom_rand_stat), error = function(e) NULL)
-                    bm_safe("custom_ci", quote(inf_obj$compute_rand_confidence_interval(r = r, pval_epsilon = pval_epsilon, show_progress = FALSE)),
+                    bm_safe("custom_ci", quote(inf_obj$compute_ci(procedure = edi_randomization(r = r, pval_epsilon = pval_epsilon), control = edi_control(show_progress = FALSE))),
                             num_cores_to_restore = num_cores, force_mirai_to_restore = force_mirai)
                 } else NA
 
@@ -406,7 +406,7 @@ for (response_type in names(categorized_classes)) {
                                  benchmark_dispatch_skip(inf_class_name, response_type, "rand_pval", num_cores)) {
                     skip_benchmark_step("rand", inf_class_name, response_type, "rand_pval", num_cores)
                 } else if (!is.null(inf_obj) && !is_heavy_model) {
-                    bm_safe("rand", quote(inf_obj$compute_rand_two_sided_pval(r = r, show_progress = FALSE)),
+                    bm_safe("rand", quote(inf_obj$compute_pval(procedure = edi_randomization(r = r), control = edi_control(show_progress = FALSE))),
                             num_cores_to_restore = num_cores, force_mirai_to_restore = force_mirai)
                 } else NA
 
@@ -415,7 +415,7 @@ for (response_type in names(categorized_classes)) {
                                           benchmark_dispatch_skip(inf_class_name, response_type, "rand_ci", num_cores)) {
                     skip_benchmark_step("ci_after_rand", inf_class_name, response_type, "rand_ci", num_cores)
                 } else if (!is.null(inf_obj) && !is_heavy_model) {
-                    bm_safe("ci_after_rand", quote(inf_obj$compute_rand_confidence_interval(r = r, pval_epsilon = pval_epsilon, show_progress = FALSE)),
+                    bm_safe("ci_after_rand", quote(inf_obj$compute_ci(procedure = edi_randomization(r = r, pval_epsilon = pval_epsilon), control = edi_control(show_progress = FALSE))),
                             num_cores_to_restore = num_cores, force_mirai_to_restore = force_mirai)
                 } else NA
 
@@ -449,14 +449,14 @@ for (response_type in names(categorized_classes)) {
                             asymp_breakdown$elapsed
                         }
                     } else {
-                        bm_safe("asymp_pval", quote(inf_obj$compute_asymp_two_sided_pval()),
+                        bm_safe("asymp_pval", quote(inf_obj$compute_pval(procedure = (if (isTRUE(EDI:::edi_unified_class_support(inf_obj)$asymp_native)) edi_asymp(test = "native") else edi_wald()))),
                                 num_cores_to_restore = num_cores, force_mirai_to_restore = force_mirai)
                     }
                 } else NA
                 asymp_des_obj = prepare_cold_des_obj(response_type, current_design_class, asymp_seed_key)
                 inf_obj = tryCatch(inf_class$new(asymp_des_obj, verbose = FALSE), error = function(e) NULL)
                 asymp_ci_time = if (!is.null(inf_obj)) {
-                    bm_safe("asymp_ci", quote(inf_obj$compute_asymp_confidence_interval()),
+                    bm_safe("asymp_ci", quote(inf_obj$compute_ci(procedure = (if (isTRUE(EDI:::edi_unified_class_support(inf_obj)$asymp_native)) edi_asymp(test = "native") else edi_wald()))),
                             num_cores_to_restore = num_cores, force_mirai_to_restore = force_mirai)
                 } else NA
 

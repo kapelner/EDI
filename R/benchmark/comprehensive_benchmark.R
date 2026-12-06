@@ -176,23 +176,23 @@ for (rt in response_types) {
 		# Benchmark estimate computation
 		est <- inf_obj$compute_estimate()
 
-		bootstrap_ci_res <- safe_run_metric(function() inf_obj$compute_bootstrap_confidence_interval())
+		bootstrap_ci_res <- safe_run_metric(function() inf_obj$compute_ci(procedure = edi_bootstrap()))
 		bootstrap_ci_bounds <- extract_ci_bounds(bootstrap_ci_res$value)
-		bootstrap_pval_res <- safe_run_metric(function() inf_obj$compute_bootstrap_two_sided_pval())
+		bootstrap_pval_res <- safe_run_metric(function() inf_obj$compute_pval(procedure = edi_bootstrap()))
 
-		rand_pval_res <- safe_run_metric(function() inf_obj$compute_rand_two_sided_pval())
-		rand_ci_res <- safe_run_metric(function() inf_obj$compute_rand_confidence_interval())
+		rand_pval_res <- safe_run_metric(function() inf_obj$compute_pval(procedure = edi_randomization()))
+		rand_ci_res <- safe_run_metric(function() inf_obj$compute_ci(procedure = edi_randomization()))
 		rand_ci_bounds <- extract_ci_bounds(rand_ci_res$value)
 
-		if ("compute_asymp_confidence_interval" %in% names(inf_obj)) {
-			mle_ci_res <- safe_run_metric(function() inf_obj$compute_asymp_confidence_interval())
+		if (TRUE) {
+			mle_ci_res <- safe_run_metric(function() inf_obj$compute_ci(procedure = (if (isTRUE(EDI:::edi_unified_class_support(inf_obj)$asymp_native)) edi_asymp(test = "native") else edi_wald())))
 		} else {
 			mle_ci_res <- list(value = NA, error = NA_character_)
 		}
 		mle_ci_bounds <- extract_ci_bounds(mle_ci_res$value)
 
-		if ("compute_asymp_two_sided_pval" %in% names(inf_obj)) {
-			mle_pval_res <- safe_run_metric(function() inf_obj$compute_asymp_two_sided_pval())
+		if (TRUE) {
+			mle_pval_res <- safe_run_metric(function() inf_obj$compute_pval(procedure = (if (isTRUE(EDI:::edi_unified_class_support(inf_obj)$asymp_native)) edi_asymp(test = "native") else edi_wald())))
 		} else {
 			mle_pval_res <- list(value = NA, error = NA_character_)
 		}

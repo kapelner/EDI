@@ -77,12 +77,12 @@ test_that("marking: an unsupported block size records a jackknife-only failure a
 	b <- fx_block()
 	expect_false(b$p$mark_jackknife_nonestimable_if_block_unsupported("auto"))
 	expect_false(b$inf$is_nonestimable("any"))
-	se0 <- b$inf$compute_asymp_confidence_interval()
+	se0 <- edi_result_strip(b$inf$compute_ci(procedure = edi_wald()))
 	expect_true(b$p$mark_jackknife_nonestimable_if_block_unsupported("observation"))
 	expect_false(b$inf$is_nonestimable("any"))
 	expect_null(b$inf$get_nonestimable_reason())
 	expect_identical(b$p$cached_values$procedure_failure_reason$jackknife, "jackknife_block_size_gt_one_not_supported")
-	expect_identical(b$inf$compute_asymp_confidence_interval(), se0)
+	expect_identical(edi_result_strip(b$inf$compute_ci(procedure = edi_wald())), se0)
 })
 
 test_that("cluster jackknife ids are the design's cluster labels for cluster designs and NULL otherwise", {

@@ -55,8 +55,8 @@
 #'   new(seq_des, verbose = FALSE)
 #' infer
 #' infer$compute_estimate()
-#' infer$compute_asymp_two_sided_pval()
-#' infer$compute_exact_two_sided_pval_for_treatment_effect()
+#' infer$compute_pval()
+#' infer$compute_pval(procedure = edi_exact())
 #'
 InferenceOrdinalJonckheereTerpstraTest = define_inference_class(
 	classname = "InferenceOrdinalJonckheereTerpstraTest",

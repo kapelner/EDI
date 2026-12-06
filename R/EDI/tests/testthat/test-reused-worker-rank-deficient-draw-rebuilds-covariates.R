@@ -121,7 +121,7 @@ test_that("InferenceSurvivalStratCoxPHRegr leave-one-block-out jackknife is fini
 	inf$num_cores = 1L
 	# v1.0.6-TODO-1 (5bdb9dfb): the automatic unit on DesignFixedBlocking is now one subject within
 	# its stratum, so leave-one-block-out is asked for explicitly.
-	jack = inf$approximate_jackknife_distribution_beta_hat_T(unit = "block")
+	jack = resampled_draws(inf$compute_se(procedure = edi_jackknife(unit = "block")))
 	expect_length(jack, 3L)
 	expect_true(all(is.finite(jack)))
 })

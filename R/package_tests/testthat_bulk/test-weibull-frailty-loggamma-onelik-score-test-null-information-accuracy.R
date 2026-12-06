@@ -61,7 +61,7 @@ clayton_negloglik_r <- function(spec, par) {
 test_that("score-test ingredients at the null fit are numerically accurate (TODO-189 suspects ruled out)", {
 	skip_if_not_installed("numDeriv")
 	inf <- clayton_score_fixture()
-	p_class <- inf$compute_score_two_sided_pval(delta = 0)
+	p_class <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score")))
 	expect_true(is.finite(p_class))
 
 	spec <- inf$.__enclos_env__$private$get_likelihood_test_spec()

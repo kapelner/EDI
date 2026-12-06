@@ -71,8 +71,8 @@ test_that("a non-converged covariate fit drops covariates until it converges and
 	expect_identical(r$warnings[[1L]]$reason, "full_fit_unusable")
 	expect_match(conditionMessage(r$warnings[[1L]]), "x3, x4")
 	# every later public call says so again, once per call
-	for (call in list(function() inf$compute_estimate(), function() inf$compute_asymp_confidence_interval(),
-			function() inf$compute_asymp_two_sided_pval())) {
+	for (call in list(function() inf$compute_estimate(), function() edi_result_strip(inf$compute_ci(procedure = edi_wald())),
+			function() edi_result_strip(inf$compute_pval(procedure = edi_wald())))) {
 		expect_length(rp_drop_warnings(call())$warnings, 1L)
 	}
 	# the randomization statistic and the bootstrap workers use the same reduced design
@@ -83,7 +83,7 @@ test_that("a non-converged covariate fit drops covariates until it converges and
 	expect_equal(suppressWarnings(worker$compute_estimate()), r$value, tolerance = 1e-6)
 	inf$num_cores = 1L
 	inf$set_seed(1)
-	rp = rp_drop_warnings(inf$compute_rand_two_sided_pval(r = 49, show_progress = FALSE))
+	rp = rp_drop_warnings(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 49), control = edi_control(show_progress = FALSE))))
 	expect_true(is.finite(rp$value))
 	expect_length(rp$warnings, 1L)
 })

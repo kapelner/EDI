@@ -87,7 +87,7 @@ test_that("InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik migration produces 
 	for (label in names(inference_migration_method_calls)) {
 		spec = inference_migration_method_calls[[label]]
 		# The randomization p-value requires at least 10 usable draws.
-		if (label == "rand_pval") spec$args$r = 19L
+		if (label == "randomization_pval") spec$args$r = 19L
 		legacy$set_seed(20260817L)
 		legacy_result = inference_migration_with_seed(20260817L,
 			inference_migration_call_optional_method(legacy, spec$method, spec$args))
@@ -100,7 +100,7 @@ test_that("InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik migration produces 
 		}
 		expect_identical(legacy_result$status, migrated_result$status, info = label)
 		if (identical(legacy_result$status, "ok")) {
-			if (label == "rand_pval") expect_true(is.finite(migrated_result$value))
+			if (label == "randomization_pval") expect_true(is.finite(migrated_result$value))
 			expect_equal(migrated_result$value, legacy_result$value, tolerance = 1e-6, info = label)
 		}
 	}

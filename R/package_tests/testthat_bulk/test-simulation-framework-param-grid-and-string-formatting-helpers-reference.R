@@ -22,7 +22,7 @@ sim_fixture <- function() {
 	SimulationFramework$new(
 		response_type = "continuous", design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_types_and_params = list(asymp_ci = list(), asymp_pval = list(delta = 0)),
+		inference_procedures = list(wald = edi_wald()), inference_quantities = c("pval", "ci"),
 		n = 20L, p = 1L, Nrep_W = 1L, Nrep_Y_w = 1L, betaT = 0,
 		results_filename = tempfile(fileext = ".csv"), continue_from_last_result_row = FALSE,
 		verbose = FALSE, turn_off_asserts_for_speed = FALSE)
@@ -36,10 +36,11 @@ test_that(".params_to_str() serializes a named list as 'k=v, ...', quoting strin
 	expect_identical(priv$.params_to_str(list(delta = 0.5)), "delta=0.5")
 })
 
-test_that(".params_for_inference_type_to_str() wraps the type label around its params only when non-empty", {
+test_that(".params_for_inference_type_to_str() shows a procedure key's requested spec, and is empty for an unknown key", {
+	# v1.1.0-TODO-299: the requested spec replaced the 1.0.x per-type argument string.
 	priv <- sim_fixture()$.__enclos_env__$private
-	expect_identical(priv$.params_for_inference_type_to_str("asymp_pval"), "asymp_pval(delta=0)")
-	expect_identical(priv$.params_for_inference_type_to_str("asymp_ci"), "")
+	expect_identical(priv$.params_for_inference_type_to_str("wald_pval"), paste0("wald_pval: ", format(edi_wald())))
+	expect_identical(priv$.params_for_inference_type_to_str("bootstrap_ci"), "")
 })
 
 test_that(".format_values() formats a scalar bare and a vector as 'c(...)'", {

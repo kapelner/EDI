@@ -64,12 +64,12 @@ test_that("KK robust one-lik BRT null distribution is non-degenerate on FixedBin
 		for (f in list(~ 1, ~ .)) {
 			inf = InferenceContinKKRobustRegrOneLik$new(des, model_formula = f, verbose = FALSE)
 			set.seed(seed + 100L)
-			t0 = inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = B, delta = 0, show_progress = FALSE)
+			t0 = resampled_draws(inf$compute_pval(delta = 0, procedure = edi_rand_bootstrap(B = B), control = edi_control(show_progress = FALSE)))
 			expect_gt(sum(is.finite(t0)), B / 2)
 			expect_lt(sum(t0 == 0, na.rm = TRUE), 3L)
 			expect_gt(stats::sd(t0, na.rm = TRUE), 0)
 			set.seed(seed + 100L)
-			pvals = c(pvals, inf$compute_rand_bootstrap_two_sided_pval(B = B, type = "percentile", show_progress = FALSE))
+			pvals = c(pvals, inf$compute_pval(procedure = edi_rand_bootstrap(B = B, type = "percentile"), control = edi_control(show_progress = FALSE)))
 		}
 	}
 	expect_true(all(is.finite(pvals)))
@@ -283,7 +283,7 @@ test_that("a failed replay re-solve makes that draw a recorded failure, not a cr
 	t0 = with_mocked_bindings(
 		balanced_clustering = function(...) stop("solver failed"),
 		.package = "anticlust",
-		code = inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = 5L, delta = 0, show_progress = FALSE)
+		code = resampled_draws(inf$compute_pval(delta = 0, procedure = edi_rand_bootstrap(B = 5L), control = edi_control(show_progress = FALSE)))
 	)
 	expect_true(all(is.na(t0)))
 })

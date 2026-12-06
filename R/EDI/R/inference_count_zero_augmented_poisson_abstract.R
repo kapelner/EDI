@@ -311,17 +311,19 @@ ZeroAugmentedCountLikelihoodSource = list(
 		#'   resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_interval}.
 		#' @return A numeric scalar nonparametric-bootstrap two-sided p-value in \eqn{[0, 1]}, or \code{NA_real_} when too few bootstrap replicates are finite
 		#'   or when \code{type = "bca"} (unsupported here).
-		compute_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE){
+		compute_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL){
 			edi_estimate_type_gate(self, private, "other", "compute_bootstrap_two_sided_pval")
 			if (za_unsupported_bootstrap_type(self, type)) return(NA_real_)
 			private$nonparam_boot_compute_bootstrap_two_sided_pval(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, min_fraction_usable_samples = min_fraction_usable_samples,
-				reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample)))
+				reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample)),
+				alternative = alternative, bootstrap_type = bootstrap_type)
 		},
-		compute_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE){
+		compute_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL){
 			edi_estimate_type_gate(self, private, "other", "compute_bootstrap_confidence_interval")
 			if (za_unsupported_bootstrap_type(self, type)) return(za_unavailable_interval(alpha))
 			private$nonparam_boot_compute_bootstrap_confidence_interval(alpha = alpha, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples,
-				reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample)))
+				reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample)),
+				bootstrap_type = bootstrap_type)
 		},
 		#' @description Bayesian-bootstrap two-sided p-value; see
 		#'   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
@@ -339,10 +341,10 @@ ZeroAugmentedCountLikelihoodSource = list(
 		#'   \code{\link[EDI:InferenceBayesianBootstrap]{InferenceBayesianBootstrap}}.
 		#' @return A numeric scalar Bayesian-bootstrap two-sided p-value in \eqn{[0, 1]}, or \code{NA_real_} when too few bootstrap replicates are finite
 		#'   or when \code{type = "bca"} (unsupported here).
-		compute_bayesian_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95){
+		compute_bayesian_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"){
 			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_two_sided_pval")
 			if (za_unsupported_bootstrap_type(self, type)) return(NA_real_)
-			private$bayesian_boot_compute_bayesian_bootstrap_two_sided_pval(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type, min_fraction_usable_samples = min_fraction_usable_samples)
+			private$bayesian_boot_compute_bayesian_bootstrap_two_sided_pval(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type, min_fraction_usable_samples = min_fraction_usable_samples, alternative = alternative)
 		},
 		compute_bayesian_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL){
 			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_confidence_interval")

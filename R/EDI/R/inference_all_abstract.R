@@ -511,6 +511,10 @@ Inference = R6::R6Class("Inference",
 			i$.__enclos_env__$private$unified_memo = NULL
 			i$.__enclos_env__$private$unified_pool = NULL
 			i$.__enclos_env__$private$unified_call_cache = NULL
+			# v1.1.0-TODO-299 TODO-6: the other contexts' parked caches stay with the original; a
+			# duplicate keeps the estimate context in effect (a worker built during a verb call
+			# computes under that call's estimate type and estimand).
+			i$.__enclos_env__$private$estimate_context_store = NULL
 			i$.__enclos_env__$private$cached_values$t0s_rand_permutation_signature = private$cached_values$t0s_rand_permutation_signature
 			i$.__enclos_env__$private$cached_values$likelihood_test_eval_cache = list()
 			if (!is.null(private$active_resampling_operation)) {
@@ -747,10 +751,10 @@ Inference = R6::R6Class("Inference",
 		#' @return Invisibly returns \code{self}.
 		set_estimate_type = function(estimate_type = "raw"){
 			estimate_type = edi_validate_estimate_type(self, private, estimate_type)
-			if (!identical(estimate_type, private$estimate_type)) {
-				edi_invalidate_estimate_type_caches(private)
-				private$estimate_type = estimate_type
-			}
+			# v1.1.0-TODO-299 (TODO-6): a thin wrapper over the per-call estimate context
+			# (unified_api_family_estimate.R): the result caches move to the new type's partition
+			# instead of being dropped, and are only read back under the type they were built in.
+			edi_estimate_context_set_stored(private, estimate_type = estimate_type)
 			invisible(self)
 		},
 		#' @description The current point-estimate type (see
@@ -758,7 +762,7 @@ Inference = R6::R6Class("Inference",
 		#'   construction or with \code{$set_estimate_type()}.
 		#' @return A character scalar.
 		get_estimate_type = function(){
-			private$estimate_type %||% "raw"
+			edi_effective_estimate_type(private)
 		},
 		#' @description Return the model formula used for covariate adjustment.
 		#' @return A formula object or \code{NULL}.
@@ -959,29 +963,9 @@ Inference = R6::R6Class("Inference",
 		# exactly self$compute_estimate(...). A non-raw value is cached per type
 		# (the cache is dropped when the type changes).
 		compute_current_typed_estimate = function(...){
-			type = private$estimate_type %||% "raw"
-			if (identical(type, "raw") || isTRUE(private$estimate_type_force_raw)) {
-				return(self$compute_estimate(...))
-			}
-			cache = private$cached_values$typed_estimate
-			if (!is.null(cache) && !is.null(cache[[type]])) return(cache[[type]])
-			info = private$estimate_type_vocabulary()[[type]]
-			method = info$method
-			# Support that depends on this object, not on the class (the registry part was
-			# checked by set_estimate_type()).
-			if (is.function(info$available) && !isTRUE(info$available(self, private))) {
-				stop(edi_estimate_type_condition(self, "edi_estimate_type_not_supported",
-					sprintf("%s cannot compute estimate_type = \"%s\" for this object: %s",
-						class(self)[1L], type, info$unavailable_reason %||% "not available."), type))
-			}
-			# The named method builds the correction from the raw estimate, so it
-			# (and every clone it makes) runs with compute_estimate() raw.
-			prev = private$estimate_type_force_raw
-			private$estimate_type_force_raw = TRUE
-			val = tryCatch(self[[method]](), finally = private$estimate_type_force_raw <- prev)
-			if (is.null(private$cached_values$typed_estimate)) private$cached_values$typed_estimate = list()
-			private$cached_values$typed_estimate[[type]] = val
-			val
+			# v1.1.0-TODO-299 (TODO-6): the effective type (a running verb call's, else the
+			# stored switch); the typed value is cached in the context's partition.
+			edi_typed_estimate(self, private, edi_effective_estimate_type(private), ...)
 		},
 		seed = NULL,
 		# v1.1.0-TODO-299 Phase 1 (unified_api_verbs.R): the class's own compute_estimate()
@@ -995,6 +979,12 @@ Inference = R6::R6Class("Inference",
 		unified_call_cache = NULL,
 		unified_static_caps = NULL,
 		unified_lazy_installed = FALSE,
+		# Draw-capture env set by edi_unified_bootstrap_dispatch_captured() while a bootstrap verb runs.
+		# Declared so a user R6 subclass (locked private env) can bind it.
+		unified_draws_capture = NULL,
+		# Per-estimate-context cache store (unified_api_family_estimate.R); declared for the same reason.
+		estimate_context_store = NULL,
+		estimate_context = NULL,
 		# v1.1.0-TODO-299: extra key material for the unified verbs' memo and work-object pool. A
 		# subclass whose own private state changes results (e.g. a tuning constant it lets users set)
 		# overrides this to return that state, or its users must call clear_cache() after changing it;
@@ -2320,7 +2310,9 @@ edi_drop_perfect_predictor_cols = function(private, M){
 # Estimate types (DECISION-v1.1.0-TODO-5a (a'), -5b (b); v1.1.0-TODO-5,
 # expanded_estimate_report.md TODO-2). Plain functions rather than private
 # methods so the component contracts are unchanged; the state lives in the
-# root's private$estimate_type / private$estimate_type_force_raw, the
+# root's private$estimate_type / private$estimate_type_force_raw (read through
+# edi_effective_estimate_type(), which a verb call's estimate context overrides:
+# unified_api_family_estimate.R, v1.1.0-TODO-299 TODO-6), the
 # vocabulary in private$estimate_type_vocabulary() and the single typed-estimate
 # helper in private$compute_current_typed_estimate().
 # ---------------------------------------------------------------------------
@@ -2381,32 +2373,13 @@ edi_validate_estimate_type = function(self, private, estimate_type) {
 	estimate_type
 }
 
-# Drops every cached value that depends on the estimate type when the type
-# changes: the resampling distributions, the affine randomization cache, the
-# reused workers (clones that carry the old type) and the typed estimate.
-# Raw fits and the jackknife summary (built from the raw estimate) are kept.
-#' @keywords internal
-#' @noRd
-edi_invalidate_estimate_type_caches = function(private) {
-	cv = private$cached_values
-	if (!length(cv)) return(invisible(NULL))
-	drop = c(vapply(EDI_RESAMPLING_DRAW_CONTRACTS, function(x) x$cache_name, character(1)),
-		"jack_distr_cache", "bayes_jack_distr_cache", "t0s_rand", "t0s_rand_slopes",
-		"t0s_rand_permutation_signature", "reusable_rand_worker", "reusable_bootstrap_worker",
-		"typed_estimate")
-	for (nm in intersect(drop, names(cv))) cv[nm] = list(NULL)
-	cv$rand_distr_cache = list()
-	private$cached_values = cv
-	invisible(NULL)
-}
-
 # TRUE when compute_estimate() and the resampling hooks must use a corrected
 # estimate: the type is not "raw" and no corrected estimate is being built from
 # the raw one at the moment.
 #' @keywords internal
 #' @noRd
 edi_estimate_type_is_active = function(private) {
-	!identical(private$estimate_type %||% "raw", "raw") && !isTRUE(private$estimate_type_force_raw)
+	!identical(edi_effective_estimate_type(private), "raw") && !isTRUE(private$estimate_type_force_raw)
 }
 
 # Appends the estimate type to a resampling cache key under a non-raw type
@@ -2415,7 +2388,7 @@ edi_estimate_type_is_active = function(private) {
 #' @noRd
 edi_estimate_type_cache_key = function(private, cache_key) {
 	if (!edi_estimate_type_is_active(private)) return(cache_key)
-	paste0(cache_key, "::estimate_type=", private$estimate_type)
+	paste0(cache_key, "::estimate_type=", edi_effective_estimate_type(private))
 }
 
 # The procedure gate, the first statement of every public inference procedure
@@ -2429,7 +2402,7 @@ edi_estimate_type_cache_key = function(private, cache_key) {
 #' @noRd
 edi_estimate_type_gate = function(self, private, family, procedure) {
 	if (!edi_estimate_type_is_active(private)) return(invisible(NULL))
-	type = private$estimate_type
+	type = edi_effective_estimate_type(private)
 	info = private$estimate_type_vocabulary()[[type]] %||% list()
 	cls = class(self)[1L]
 	parent = "edi_estimate_type_procedure_unsupported"
@@ -2503,8 +2476,8 @@ edi_estimate_type_bootstrap_type_gate = function(self, private, type, procedure)
 		sprintf(paste0("%s: %s(type = \"%s\") needs replicate standard errors, a jackknife or a second-level ",
 			"bootstrap of the raw estimate, so it is refused under estimate_type = \"%s\"; use type = ",
 			"\"percentile\" or \"basic\" (\"symmetric\" for the p-value)."),
-			class(self)[1L], procedure, type, private$estimate_type),
-		private$estimate_type, procedure = procedure))
+			class(self)[1L], procedure, type, edi_effective_estimate_type(private)),
+		edi_effective_estimate_type(private), procedure = procedure))
 }
 
 # A reusable worker's statistic under a non-raw type: the worker's estimate for
@@ -2512,10 +2485,7 @@ edi_estimate_type_bootstrap_type_gate = function(self, private, type, procedure)
 #' @keywords internal
 #' @noRd
 edi_worker_estimate_for_type = function(worker) {
-	wp = worker$.__enclos_env__$private
-	theta = as.numeric(wp$compute_current_typed_estimate(estimate_only = TRUE))[1L]
-	if (is.function(worker$is_nonestimable) && isTRUE(worker$is_nonestimable("estimate"))) return(NA_real_)
-	theta
+	edi_worker_typed_estimate(worker, edi_effective_estimate_type(worker$.__enclos_env__$private))
 }
 
 # Wraps a resampling estimator hook: the hook itself under "raw" (unchanged
@@ -2523,8 +2493,9 @@ edi_worker_estimate_for_type = function(worker) {
 #' @keywords internal
 #' @noRd
 edi_estimate_type_worker_hook = function(private, hook) {
-	if (!edi_estimate_type_is_active(private)) return(hook)
-	function(worker_state, ...) edi_worker_estimate_for_type(worker_state$worker)
+	# v1.1.0-TODO-299 (TODO-6): the call's type is resolved here and passed to the worker as an
+	# argument (unified_api_family_estimate.R), not read from the worker's state.
+	edi_typed_worker_hook(private, hook)
 }
 
 # The randomization statistic of an object (the observed one or a worker's):

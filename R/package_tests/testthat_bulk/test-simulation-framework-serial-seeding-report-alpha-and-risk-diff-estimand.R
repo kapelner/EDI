@@ -15,7 +15,7 @@ make_seeded_sim = function(nrep, cores, file, cont = FALSE){
 		# started mirai daemons runs num_cores = 2 on mirai).
 		design_classes_and_params = list(DesignFixediBCRD = list()),
 		inference_classes_and_params = list(InferenceContinOLS = list()),
-		inference_types_and_params = list(asymp_ci = list(), asymp_pval = list()),
+		inference_procedures = "wald", inference_quantities = c("pval", "ci"),
 		n = 20, p = 2, Nrep_W = nrep, betaT = 1, num_cores = cores, seed = 42L,
 		results_filename = file, continue_from_last_result_row = cont, verbose = FALSE
 	)
@@ -54,7 +54,7 @@ test_that("an alpha override changes power / size but not the coverage test, and
 		response_type = "incidence",
 		design_classes_and_params = list(DesignFixediBCRD = list()),
 		inference_classes_and_params = list(InferenceIncidGCompRiskDiff = list(), InferenceIncidNewcombeRiskDiff = list()),
-		inference_types_and_params = list(asymp_ci = list(), asymp_pval = list()),
+		inference_procedures = "wald", inference_quantities = c("pval", "ci"),
 		n = 200, p = 2, Nrep_W = 10L, betaT = 1, seed = 7L,
 		results_filename = tempfile(fileext = ".csv"), continue_from_last_result_row = FALSE, verbose = FALSE
 	)

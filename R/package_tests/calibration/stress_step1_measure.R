@@ -87,8 +87,16 @@ run_unit <- function(u) {
 		rows <- lapply(seq_len(nrow(grid)), function(i) { r <- grid$r[i]; cls <- grid$cls[i]
 			cat(sprintf("%s rep %d %s\n", format(Sys.time(), "%H:%M:%S"), r, cls), file = hb, append = TRUE)
 			tryCatch({
-				job <- parallel::mcparallel(suppressWarnings(suppressMessages(
-					cal_stress_run_rep(u$scenario, u$response_type, u$design, u$n, r, cls))), silent = TRUE)
+				# cpu_secs: the child's own CPU time (user + system) for the whole class on this replicate. Unlike the
+				# per-task wall-clock fit_secs, it does not count time the machine spent suspended or on other jobs.
+				job <- parallel::mcparallel({
+					c0 <- proc.time()
+					out <- suppressWarnings(suppressMessages(
+						cal_stress_run_rep(u$scenario, u$response_type, u$design, u$n, r, cls)))
+					c1 <- proc.time() - c0
+					if (!is.null(out)) out$cpu_secs <- round(sum(c1[c("user.self", "sys.self")], na.rm = TRUE), 3)
+					out
+				}, silent = TRUE)
 				got <- parallel::mccollect(job, wait = FALSE, timeout = fit_timeout)
 				if (is.null(got)) {
 					tools::pskill(job$pid, tools::SIGKILL); invisible(parallel::mccollect(job, wait = TRUE, timeout = 5))
@@ -96,7 +104,7 @@ run_unit <- function(u) {
 					entry <- cal_plan_entry(u$design)
 					data.frame(inference_class = cls, method = NA_character_, formula = NA_character_, estimate = NA_real_,
 						ci_a = NA_real_, ci_b = NA_real_, pval = NA_real_, null_value = NA_real_, p_at_ci_a = NA_real_,
-						p_at_ci_b = NA_real_, fit_secs = fit_timeout, status = "timeout",
+						p_at_ci_b = NA_real_, fit_secs = fit_timeout, cpu_secs = NA_real_, status = "timeout",
 						message = sprintf("fit exceeded %g s and was killed", fit_timeout), scenario = u$scenario,
 						response_type = u$response_type, design = entry$design, prob_T = entry$prob_T,
 						n = cal_study_effective_n(u$design, u$n), rep = r, stringsAsFactors = FALSE)
@@ -108,7 +116,7 @@ run_unit <- function(u) {
 			},
 			error = function(e) data.frame(inference_class = cls, method = NA_character_, formula = NA_character_,
 				estimate = NA_real_, ci_a = NA_real_, ci_b = NA_real_, pval = NA_real_, null_value = NA_real_, p_at_ci_a = NA_real_,
-				p_at_ci_b = NA_real_, fit_secs = NA_real_, status = "harness_error", message = cal_clean_msg(conditionMessage(e)),
+				p_at_ci_b = NA_real_, fit_secs = NA_real_, cpu_secs = NA_real_, status = "harness_error", message = cal_clean_msg(conditionMessage(e)),
 				scenario = u$scenario, response_type = u$response_type, design = cal_plan_entry(u$design)$design,
 				prob_T = cal_plan_entry(u$design)$prob_T, n = u$n, rep = r, stringsAsFactors = FALSE)) })
 		tab <- do.call(rbind, Filter(Negate(is.null), rows))

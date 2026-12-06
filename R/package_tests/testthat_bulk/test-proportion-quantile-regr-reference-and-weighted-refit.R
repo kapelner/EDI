@@ -32,8 +32,8 @@ test_that("compute_estimate/SE/CI/p-value match an independent quantreg::rq fit 
 	inf <- InferencePropQuantileRegr$new(f$des, model_formula = ~x1, tau = 0.5, verbose = FALSE)
 
 	est <- inf$compute_estimate()
-	ci <- inf$compute_asymp_confidence_interval(alpha = 0.1)
-	pval <- inf$compute_asymp_two_sided_pval()
+	ci <- inf$compute_ci(alpha = 0.1, procedure = edi_wald())
+	pval <- edi_result_strip(inf$compute_pval(procedure = edi_wald()))
 
 	y <- f$y; w <- f$w; x1 <- f$x1
 	y_logit <- log(y / (1 - y))
@@ -114,8 +114,8 @@ test_that("too few residual degrees of freedom is reported as a clean NA, not an
 	des$add_all_subject_responses(c(0.2, 0.5, 0.8))
 	inf <- InferencePropQuantileRegr$new(des, model_formula = ~x1, tau = 0.5, verbose = FALSE)
 	expect_true(is.na(inf$compute_estimate()))
-	expect_true(all(is.na(inf$compute_asymp_confidence_interval())))
-	expect_true(is.na(inf$compute_asymp_two_sided_pval()))
+	expect_true(all(is.na(inf$compute_ci(procedure = edi_wald()))))
+	expect_true(is.na(inf$compute_pval(procedure = edi_wald())))
 })
 
 test_that("tau must lie strictly inside (0, 1)", {
@@ -140,8 +140,8 @@ test_that("a failing quantreg fit gives NA_real_ estimate, NA asymptotic CI and 
 		code = {
 			inf <- InferencePropQuantileRegr$new(f$des, tau = 0.5, verbose = FALSE)
 			est <- inf$compute_estimate()
-			ci <- inf$compute_asymp_confidence_interval()
-			pval <- inf$compute_asymp_two_sided_pval()
+			ci <- inf$compute_ci(procedure = edi_wald())
+			pval <- inf$compute_pval(procedure = edi_wald())
 			inf_eo <- InferencePropQuantileRegr$new(f$des, tau = 0.5, verbose = FALSE)
 			est_eo <- inf_eo$compute_estimate(estimate_only = TRUE)
 		}

@@ -56,10 +56,10 @@ rr_fake_timeout = function() structure(
 )
 
 rr_calls = list(
-	sub_ci = function(inf) inf$compute_subsampling_confidence_interval(B = 20, show_progress = FALSE),
-	sub_pv = function(inf) inf$compute_subsampling_two_sided_pval(B = 20, show_progress = FALSE),
-	mn_ci = function(inf) inf$compute_m_out_of_n_bootstrap_confidence_interval(B = 20, show_progress = FALSE),
-	mn_pv = function(inf) inf$compute_m_out_of_n_bootstrap_two_sided_pval(B = 20, show_progress = FALSE)
+	sub_ci = function(inf) edi_result_strip(inf$compute_ci(procedure = edi_subsampling(B = 20), control = edi_control(show_progress = FALSE))),
+	sub_pv = function(inf) edi_result_strip(inf$compute_pval(procedure = edi_subsampling(B = 20), control = edi_control(show_progress = FALSE))),
+	mn_ci = function(inf) edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(m = "auto", B = 20), control = edi_control(show_progress = FALSE))),
+	mn_pv = function(inf) edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(m = "auto", B = 20), control = edi_control(show_progress = FALSE)))
 )
 
 test_that("a control condition raised by the original RR estimate is re-thrown on every log-scale resampling path", {

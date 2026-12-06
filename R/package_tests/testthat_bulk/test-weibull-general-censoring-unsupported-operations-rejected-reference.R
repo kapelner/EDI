@@ -75,7 +75,7 @@ test_that("general censoring rejects compute_bayesian_bootstrap_two_sided_pval()
 	des <- ic_fx()
 	inf <- InferenceSurvivalWeibullRegr$new(des, verbose = FALSE)
 	expect_error(
-		inf$compute_bayesian_bootstrap_two_sided_pval(delta = 0, B = 10, show_progress = FALSE),
+		inf$compute_pval(delta = 0, procedure = edi_bootstrap(weights = "bayesian", B = 10), control = edi_control(show_progress = FALSE)),
 		"Bayesian bootstrap is not yet supported for left-/interval-censored survival data"
 	)
 })
@@ -84,7 +84,7 @@ test_that("general censoring rejects compute_lik_ratio_bartlett_approx_two_sided
 	des <- ic_fx()
 	inf <- InferenceSurvivalWeibullRegr$new(des, verbose = FALSE)
 	expect_error(
-		inf$compute_lik_ratio_bartlett_approx_two_sided_pval(delta = 0, B = 10),
+		inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett_approx", B = 10)),
 		"Parametric-bootstrap likelihood-ratio calibration \\(Bartlett correction\\) is not yet supported for left-/interval-censored"
 	)
 })
@@ -93,11 +93,11 @@ test_that("general censoring rejects parametric-bootstrap LR p-values and confid
 	des <- ic_fx(seed = 5L, n = 18L)
 	inf <- InferenceSurvivalWeibullRegr$new(des, verbose = FALSE)
 	expect_error(
-		inf$compute_lik_ratio_bootstrap_two_sided_pval(B = 1L, min_number_usable_samples = 1L),
+		inf$compute_pval(procedure = edi_param_bootstrap(B = 1L), control = edi_control(min_number_usable_samples = 1L)),
 		"Parametric-bootstrap LR calibration is not yet supported for left-/interval-censored survival data"
 	)
 	expect_error(
-		inf$compute_lik_ratio_bootstrap_confidence_interval(B = 1L, min_number_usable_samples = 1L, max_root_iterations = 0L),
+		inf$compute_ci(procedure = edi_param_bootstrap(B = 1L), control = edi_control(min_number_usable_samples = 1L, numerics = edi_numerics(max_root_iterations = 0L))),
 		"Parametric-bootstrap LR calibration is not yet supported for left-/interval-censored survival data"
 	)
 })
@@ -107,9 +107,9 @@ test_that("general censoring rejects parametric-bootstrap LR p-values and confid
 test_that("general censoring runs compute_rand_two_sided_pval() at a nonzero delta as well as at delta = 0", {
 	des <- ic_fx()
 	inf <- InferenceSurvivalWeibullRegr$new(des, verbose = FALSE)
-	expect_true(is.finite(inf$compute_rand_two_sided_pval(delta = 0.3, r = 15, show_progress = FALSE)))
+	expect_true(is.finite(inf$compute_pval(delta = 0.3, procedure = edi_randomization(r = 15), control = edi_control(show_progress = FALSE))))
 	inf2 <- InferenceSurvivalWeibullRegr$new(des, verbose = FALSE)
-	pv0 <- inf2$compute_rand_two_sided_pval(delta = 0, r = 15, show_progress = FALSE)
+	pv0 <- inf2$compute_pval(delta = 0, procedure = edi_randomization(r = 15), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(pv0))
 })
 
@@ -133,17 +133,17 @@ test_that("left/interval-censoring randomization at a nonzero delta runs with as
 		inf <- generator$new(des, verbose = FALSE)
 		inf$num_cores <- 1L
 		inf$set_seed(1L)
-		pv <- inf$compute_rand_two_sided_pval(delta = 0.3, r = 15L, show_progress = FALSE)
+		pv <- inf$compute_pval(delta = 0.3, procedure = edi_randomization(r = 15L), control = edi_control(show_progress = FALSE))
 		expect_true(is.finite(pv) && pv >= 0 && pv <= 1, info = method_name)
 	}
 	weibull <- InferenceSurvivalWeibullRegr$new(des, verbose = FALSE)
 	weibull$num_cores <- 1L
 	weibull$set_seed(1L)
-	ci <- suppressMessages(weibull$compute_rand_confidence_interval(r = 15L, show_progress = FALSE))
+	ci <- suppressMessages(weibull$compute_ci(procedure = edi_randomization(r = 15L), control = edi_control(show_progress = FALSE)))
 	expect_length(ci, 2L)
 	expect_true(all(is.finite(ci)) && ci[1L] < ci[2L])
 	right_censored <- InferenceSurvivalLogRank$new(rc_fx(seed = 12L, n = 18L), verbose = FALSE)
-	expect_true(is.finite(right_censored$compute_rand_two_sided_pval(delta = 0.3, r = 15L, show_progress = FALSE)))
+	expect_true(is.finite(right_censored$compute_pval(delta = 0.3, procedure = edi_randomization(r = 15L), control = edi_control(show_progress = FALSE))))
 })
 
 test_that("none of the four guards fire on an ordinary right-censored design", {
@@ -157,13 +157,13 @@ test_that("none of the four guards fire on an ordinary right-censored design", {
 	expect_true(is.finite(inf1$compute_estimate_with_bootstrap_weights(wt)))
 
 	inf2 <- InferenceSurvivalWeibullRegr$new(des, verbose = FALSE)
-	expect_true(is.finite(inf2$compute_bayesian_bootstrap_two_sided_pval(delta = 0, B = 15, show_progress = FALSE)))
+	expect_true(is.finite(inf2$compute_pval(delta = 0, procedure = edi_bootstrap(weights = "bayesian", B = 15), control = edi_control(show_progress = FALSE))))
 
 	inf3 <- InferenceSurvivalWeibullRegr$new(des, verbose = FALSE)
-	expect_true(is.finite(inf3$compute_lik_ratio_bartlett_approx_two_sided_pval(delta = 0, B = 15)))
+	expect_true(is.finite(inf3$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett_approx", B = 15))))
 
 	inf4 <- InferenceSurvivalWeibullRegr$new(des, verbose = FALSE)
-	expect_true(is.finite(inf4$compute_rand_two_sided_pval(delta = 0.3, r = 15, show_progress = FALSE)))
+	expect_true(is.finite(inf4$compute_pval(delta = 0.3, procedure = edi_randomization(r = 15), control = edi_control(show_progress = FALSE))))
 	inf5 <- InferenceSurvivalWeibullRegr$new(des, verbose = FALSE)
-	expect_true(is.finite(inf5$compute_lik_ratio_bootstrap_two_sided_pval(B = 5L, show_progress = FALSE)))
+	expect_true(is.finite(inf5$compute_pval(procedure = edi_param_bootstrap(B = 5L), control = edi_control(show_progress = FALSE))))
 })

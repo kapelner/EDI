@@ -100,26 +100,26 @@ test_that("zero / constant covariate columns: Wald, randomization, bootstrap, ja
 		for (cls in kk_classes) {
 			inf = get(cls)$new(des, verbose = FALSE)
 			tag = paste(cls, "match", cc)
-			.zc_expect_finite(function() inf$compute_asymp_two_sided_pval(), paste(tag, "wald p"))
-			.zc_expect_finite(function() inf$compute_asymp_confidence_interval(), paste(tag, "wald ci"))
-			.zc_expect_finite(function() inf$compute_rand_two_sided_pval(r = 21, show_progress = FALSE), paste(tag, "rand p"))
-			.zc_expect_finite(function() inf$compute_jackknife_wald_two_sided_pval(), paste(tag, "jackknife p"))
-			.zc_expect_no_error(function() inf$compute_bootstrap_two_sided_pval(B = 101, show_progress = FALSE), paste(tag, "boot p"))
-			.zc_expect_no_error(function() inf$compute_bootstrap_confidence_interval(B = 101, show_progress = FALSE), paste(tag, "boot ci"))
+			.zc_expect_finite(function() edi_result_strip(inf$compute_pval(procedure = edi_wald())), paste(tag, "wald p"))
+			.zc_expect_finite(function() edi_result_strip(inf$compute_ci(procedure = edi_wald())), paste(tag, "wald ci"))
+			.zc_expect_finite(function() edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 21), control = edi_control(show_progress = FALSE))), paste(tag, "rand p"))
+			.zc_expect_finite(function() edi_result_strip(inf$compute_pval(procedure = edi_wald(se = edi_jackknife()))), paste(tag, "jackknife p"))
+			.zc_expect_no_error(function() edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = 101), control = edi_control(show_progress = FALSE))), paste(tag, "boot p"))
+			.zc_expect_no_error(function() edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(B = 101), control = edi_control(show_progress = FALSE))), paste(tag, "boot ci"))
 		}
 		# KK14 sequential matching: Wald + jackknife (bootstrap/randomization are unsupported on DesignSeqOneByOne)
 		des14 = .zc_design("seq_kk14", cc)
 		expect_identical(dim(des14$get_X()), c(40L, 0L))
 		for (cls in kk_classes) {
 			inf = get(cls)$new(des14, verbose = FALSE)
-			.zc_expect_finite(function() inf$compute_asymp_two_sided_pval(), paste(cls, "kk14 wald p", cc))
-			.zc_expect_finite(function() inf$compute_asymp_confidence_interval(), paste(cls, "kk14 wald ci", cc))
+			.zc_expect_finite(function() edi_result_strip(inf$compute_pval(procedure = edi_wald())), paste(cls, "kk14 wald p", cc))
+			.zc_expect_finite(function() edi_result_strip(inf$compute_ci(procedure = edi_wald())), paste(cls, "kk14 wald ci", cc))
 		}
 		# Bernoulli (non-matching) design with the non-KK classes
 		desb = .zc_design("bern", cc)
 		for (cls in c("InferenceSurvivalCoxPHRegr", "InferenceSurvivalWeibullRegr", "InferenceSurvivalLogRank")) {
 			inf = get(cls)$new(desb, verbose = FALSE)
-			.zc_expect_finite(function() inf$compute_asymp_two_sided_pval(), paste(cls, "bern wald p", cc))
+			.zc_expect_finite(function() edi_result_strip(inf$compute_pval(procedure = edi_wald())), paste(cls, "bern wald p", cc))
 		}
 	}
 })
@@ -138,7 +138,7 @@ test_that("frailty classes: Wald with zero covariates on a sequential KK14 desig
 	skip_on_cran()
 	des14 = .zc_design("seq_kk14", FALSE)
 	inf = InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$new(des14, verbose = FALSE)
-	.zc_expect_finite(function() inf$compute_asymp_two_sided_pval(), "frailty normal kk14 wald p")
+	.zc_expect_finite(function() edi_result_strip(inf$compute_pval(procedure = edi_wald())), "frailty normal kk14 wald p")
 })
 
 # ---- TODO-111 (fifth pass): every KK / frailty survival class x matching design x {zero, constant} column ----

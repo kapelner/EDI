@@ -16,6 +16,8 @@ run_likelihood_method_smoke_suite <- function(response_type_filter = NA_characte
 
 	call_all_methods <- function(inf, label){
 		is_unsupported_method_error <- function(err){
+			# v1.1.0-TODO-299: the verbs refuse an unsupported procedure with the classed edi_unsupported_procedure
+			if (inherits(err, "edi_unsupported_procedure")) return(TRUE)
 			msg = conditionMessage(err)
 			grepl("does not expose a likelihood-test specification", msg, fixed = TRUE) ||
 				grepl("does not support score p-values", msg, fixed = TRUE) ||
@@ -39,36 +41,16 @@ run_likelihood_method_smoke_suite <- function(response_type_filter = NA_characte
 			)
 		}
 
-		pval_methods <- c(
-			"compute_wald_two_sided_pval",
-			"compute_score_two_sided_pval",
-			"compute_gradient_two_sided_pval",
-			"compute_lik_ratio_two_sided_pval"
-		)
-		ci_methods <- c(
-			"compute_wald_confidence_interval",
-			"compute_score_confidence_interval",
-			"compute_gradient_confidence_interval",
-			"compute_lik_ratio_confidence_interval"
-		)
+		# v1.1.0-TODO-299: one verb call per procedure spec (was one old method per test)
+		procedures <- list(wald = edi_wald(), score = edi_asymp(test = "score"), gradient = edi_asymp(test = "gradient"),
+			lik_ratio = edi_asymp(test = "lik_ratio"))
+		pval_methods <- names(procedures)
+		ci_methods <- names(procedures)
 
 		for (method_name in pval_methods){
-			method_fn = inf[[method_name]]
-			if (!is.function(method_fn)) {
-				# Classes composing no likelihood-tier component at all (e.g.
-				# RobustSandwich-only estimators, which have no likelihood to form
-				# score/gradient/LR tests from) legitimately never get these methods
-				# spliced in -- not even as a throwing stub -- unlike classes that
-				# compose a likelihood component but decline a specific test type
-				# (those DO get a stub that throws "does not support ...", caught
-				# by is_unsupported_method_error() below). Both cases mean the same
-				# thing to this smoke suite: skip.
-				cat(sprintf("  [%s] skipping %s: method not exposed by this class\n", label, method_name))
-				next
-			}
 			cat(sprintf("  [%s] calling %s ...\n", label, method_name))
 			val = tryCatch(
-				method_fn(delta = 0),
+				inf$compute_pval(delta = 0, procedure = procedures[[method_name]]),
 				error = function(e) {
 					if (is_unsupported_method_error(e)) {
 						cat(sprintf("  [%s] skipping %s: %s\n", label, method_name, conditionMessage(e)))
@@ -91,15 +73,9 @@ run_likelihood_method_smoke_suite <- function(response_type_filter = NA_characte
 		}
 
 		for (method_name in ci_methods){
-			method_fn = inf[[method_name]]
-			if (!is.function(method_fn)) {
-				# See the identical pval_methods loop's comment above.
-				cat(sprintf("  [%s] skipping %s: method not exposed by this class\n", label, method_name))
-				next
-			}
 			cat(sprintf("  [%s] calling %s ...\n", label, method_name))
 			val = tryCatch(
-				method_fn(alpha = 0.2),
+				inf$compute_ci(alpha = 0.2, procedure = procedures[[method_name]]),
 				error = function(e) {
 					if (is_unsupported_method_error(e)) {
 						cat(sprintf("  [%s] skipping %s: %s\n", label, method_name, conditionMessage(e)))
@@ -133,7 +109,7 @@ run_likelihood_method_smoke_suite <- function(response_type_filter = NA_characte
 			}, error = function(e) TRUE))
 		if (supports_param_boot){
 			param_boot_pval = tryCatch(
-				inf$compute_lik_ratio_bootstrap_two_sided_pval(delta = 0, B = 5L, show_progress = FALSE),
+				inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(B = 5L), control = edi_control(show_progress = FALSE)),
 				error = function(e) {
 					if (is_unsupported_method_error(e)) {
 						cat(sprintf("  [%s] skipping compute_lik_ratio_bootstrap_two_sided_pval: %s\n", label, conditionMessage(e)))
@@ -157,7 +133,7 @@ run_likelihood_method_smoke_suite <- function(response_type_filter = NA_characte
 
 			if (supports_param_boot_ci){
 				param_boot_ci = tryCatch(
-					inf$compute_lik_ratio_bootstrap_confidence_interval(alpha = 0.2, B = 9L, show_progress = FALSE),
+					inf$compute_ci(alpha = 0.2, procedure = edi_param_bootstrap(B = 9L), control = edi_control(show_progress = FALSE)),
 					error = function(e) {
 						if (is_unsupported_method_error(e)) {
 							cat(sprintf("  [%s] skipping compute_lik_ratio_bootstrap_confidence_interval: %s\n", label, conditionMessage(e)))

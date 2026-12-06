@@ -39,12 +39,12 @@ test_that("on ObservationalDesign supports() is FALSE for the randomization fami
 		expect_false(cap %in% inf$capabilities(), info = cap)
 		expect_false(cap %in% EDI:::get_effective_capabilities("InferenceAllSimpleMeanDiffPooledVar", des), info = cap)
 	}
-	expect_error(inf$compute_rand_two_sided_pval(r = 21), "not available for this design")
-	expect_error(inf$compute_rand_confidence_interval(r = 21), "not available for this design")
-	expect_error(inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = 21), "not available for this design")
+	expect_error(inf$compute_pval(procedure = edi_randomization(r = 21)), "not available for this design")
+	expect_error(inf$compute_ci(procedure = edi_randomization(r = 21)), "not available for this design")
+	expect_error(resampled_draws(inf$compute_pval(procedure = edi_rand_bootstrap(B = 21))), "not available for this design")
 	# The plain bootstrap does not redraw w: still offered, and it runs.
 	expect_true(unname(inf$supports("nonparametric_bootstrap")))
-	expect_length(inf$approximate_bootstrap_distribution_beta_hat_T(B = 11, show_progress = FALSE), 11L)
+	expect_length(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 11), control = edi_control(show_progress = FALSE))), 11L)
 	# The class-only (design-free) answer is unchanged.
 	expect_true(all(supports_refusal_rand_caps %in% EDI:::get_effective_capabilities("InferenceAllSimpleMeanDiffPooledVar")))
 })
@@ -56,8 +56,8 @@ test_that("on a randomized design the same capabilities stay TRUE and run", {
 	for (cap in c(supports_refusal_rand_caps, "nonparametric_bootstrap")) {
 		expect_true(unname(inf$supports(cap)), info = cap)
 	}
-	expect_true(is.finite(inf$compute_rand_two_sided_pval(r = 51, show_progress = FALSE)))
-	expect_true(is.finite(inf$compute_rand_bootstrap_two_sided_pval(B = 51L, show_progress = FALSE)))
+	expect_true(is.finite(inf$compute_pval(procedure = edi_randomization(r = 51), control = edi_control(show_progress = FALSE))))
+	expect_true(is.finite(inf$compute_pval(procedure = edi_rand_bootstrap(B = 51L), control = edi_control(show_progress = FALSE))))
 })
 
 test_that("InferenceIncidCMH is incompatible with a non-blocking ObservationalDesign instead of failing in draw_ws_raw()", {
@@ -78,7 +78,7 @@ test_that("InferenceIncidCMH is incompatible with a non-blocking ObservationalDe
 	expect_true(is.na(reason_fn(fixed)))
 	expect_true("InferenceIncidCMH" %in% fixed$applicable_inference_class_names())
 	inf = InferenceIncidCMH$new(fixed, se_est_num_vectors = 200L)
-	expect_true(is.finite(inf$compute_asymp_two_sided_pval()))
+	expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
 })
 
 test_that("the bootstrap refusal on KK sequential designs names the method, the design class and the Bernoulli exception", {
@@ -89,12 +89,12 @@ test_that("the bootstrap refusal on KK sequential designs names the method, the 
 			inf$num_cores = 1L
 			expect_false(unname(inf$supports("nonparametric_bootstrap")), info = name)
 			expect_false(unname(inf$supports("randomization_bootstrap")), info = name)
-			err = tryCatch(inf$compute_bootstrap_confidence_interval(B = 51, show_progress = FALSE),
+			err = tryCatch(inf$compute_ci(procedure = edi_bootstrap(B = 51), control = edi_control(show_progress = FALSE)),
 				error = function(e) conditionMessage(e))
 			expect_match(err, "compute_bootstrap_confidence_interval()", fixed = TRUE, info = name)
 			expect_match(err, name, fixed = TRUE, info = name)
 			expect_match(err, "DesignSeqOneByOneBernoulli", fixed = TRUE, info = name)
-			expect_error(inf$compute_bootstrap_two_sided_pval(B = 51, show_progress = FALSE),
+			expect_error(inf$compute_pval(procedure = edi_bootstrap(B = 51), control = edi_control(show_progress = FALSE)),
 				"compute_bootstrap_two_sided_pval\\(\\) cannot run on a ")
 		}
 	}
@@ -102,7 +102,7 @@ test_that("the bootstrap refusal on KK sequential designs names the method, the 
 	inf = InferenceContinOLS$new(des, verbose = FALSE)
 	inf$num_cores = 1L
 	expect_true(unname(inf$supports("nonparametric_bootstrap")))
-	expect_length(inf$compute_bootstrap_confidence_interval(B = 51, type = "percentile", show_progress = FALSE), 2L)
+	expect_length(inf$compute_ci(procedure = edi_bootstrap(B = 51, type = "percentile"), control = edi_control(show_progress = FALSE)), 2L)
 })
 
 test_that("the small-sample method table notes where the bootstrap rows do not apply", {

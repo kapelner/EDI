@@ -36,11 +36,11 @@ test_that("StratCoxPHOneLik honors score/lik_ratio and matches coxph (beta_T the
 		inf = InferenceSurvivalKKStratCoxPHOneLik$new(s$des, verbose = FALSE)
 		expect_equal(inf$compute_estimate(), unname(coef(cx)["w"]), tolerance = 1e-5)
 		inf$set_testing_type("wald")
-		p_wald = inf$compute_asymp_two_sided_pval(0)
+		p_wald = edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald()))
 		inf$set_testing_type("score")
-		p_score = inf$compute_asymp_two_sided_pval(0)
+		p_score = edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score")))
 		inf$set_testing_type("lik_ratio")
-		p_lr = inf$compute_asymp_two_sided_pval(0)
+		p_lr = edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio")))
 		expect_true(all(is.finite(c(p_wald, p_score, p_lr))))
 		expect_gt(abs(p_score - p_wald), 1e-4)
 		expect_gt(abs(p_lr - p_wald), 1e-4)
@@ -56,13 +56,13 @@ test_that("StratCoxPHOneLik honors score/lik_ratio and matches coxph (beta_T the
 		d0 = 0.3
 		f0 = if (with_cov) Surv(y, rep(1, length(y))) ~ x1 + strata(m) + offset(d0 * w) else Surv(y, rep(1, length(y))) ~ strata(m) + offset(d0 * w)
 		cxd = coxph(f0, data = s$d, ties = "breslow")
-		expect_equal(inf$compute_asymp_two_sided_pval(d0),
+		expect_equal(edi_result_strip(inf$compute_pval(delta = d0, procedure = edi_asymp(test = "lik_ratio"))),
 			pchisq(2 * (cx$loglik[2] - tail(cxd$loglik, 1L)), 1, lower.tail = FALSE), tolerance = 1e-4)
-		ci = inf$compute_asymp_confidence_interval()
+		ci = inf$compute_ci(procedure = edi_asymp(test = "lik_ratio"))
 		expect_true(all(is.finite(ci)))
 		expect_lt(ci[[1L]], inf$compute_estimate()); expect_gt(ci[[2L]], inf$compute_estimate())
 		inf$set_testing_type("wald")
-		expect_equal(inf$compute_asymp_two_sided_pval(0), p_wald)
+		expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald())), p_wald)
 	}
 })
 
@@ -87,8 +87,8 @@ test_that("CondPoissonOneLik pairs-only fallback has a real likelihood spec matc
 		expect_equal(inf$.__enclos_env__$private$compute_lik_ratio_two_sided_pval_generic(delta = 0), an_lr[2, "Pr(>Chi)"], tolerance = 1e-5)
 		# the returned (conservative) value is max(model, design Wald) and is finite
 		inf$set_testing_type("score")
-		p_cons = expect_no_warning(inf$compute_asymp_two_sided_pval(0))
-		p_w = inf$compute_wald_two_sided_pval(0)
+		p_cons = expect_no_warning(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score"))))
+		p_w = inf$compute_pval(delta = 0, procedure = edi_wald())
 		expect_equal(p_cons, max(inf$.__enclos_env__$private$compute_score_two_sided_pval_generic(delta = 0), p_w), tolerance = 1e-8)
 	}
 })

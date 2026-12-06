@@ -26,7 +26,7 @@ incid_mdiff_cpp = "double incid_md(const Rcpp::NumericVector& y, const Rcpp::Num
 
 incid_pval = function(o, delta) {
 	set.seed(1)
-	suppressMessages(suppressWarnings(o$compute_rand_two_sided_pval(r = 199, delta = delta, show_progress = FALSE)))
+	suppressMessages(suppressWarnings(edi_result_strip(o$compute_pval(delta = delta, procedure = edi_randomization(r = 199), control = edi_control(show_progress = FALSE)))))
 }
 
 test_that("R-function custom statistic on incidence: delta = 0 runs, nonzero delta errors", {

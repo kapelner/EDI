@@ -34,8 +34,8 @@ test_that("partial odds MASS fallback recovers a common empirical cumulative-log
   fixture <- partial_odds_fallback_fixture()
   inf <- fixture$inf
   expect_equal(inf$compute_estimate(), log(3), tolerance = 1e-4)
-  expect_equal(inf$compute_asymp_two_sided_pval(delta = log(3)), 1, tolerance = 1e-4)
-  ci <- inf$compute_asymp_confidence_interval(alpha = 0.2)
+  expect_equal(edi_result_strip(inf$compute_pval(delta = log(3), procedure = edi_wald())), 1, tolerance = 1e-4)
+  ci <- inf$compute_ci(alpha = 0.2, procedure = edi_wald())
   expect_true(all(is.finite(ci)))
   expect_lt(ci[1L], log(3))
   expect_gt(ci[2L], log(3))
@@ -46,7 +46,7 @@ test_that("partial odds records unavailable fits when every backend fails", {
   expect_true(is.na(fixture$inf$compute_estimate()))
   expect_true(fixture$inf$is_nonestimable("estimate"))
   expect_identical(fixture$inf$get_nonestimable_reason(), "ppor_fit_unavailable")
-  expect_true(all(is.na(fixture$inf$compute_asymp_confidence_interval())))
+  expect_true(all(is.na(fixture$inf$compute_ci(procedure = edi_wald()))))
 })
 
 test_that("partial odds retains a point estimate when every standard error is unavailable", {
@@ -54,8 +54,8 @@ test_that("partial odds retains a point estimate when every standard error is un
   expect_equal(fixture$inf$compute_estimate(), log(3))
   expect_false(fixture$inf$is_nonestimable("estimate"))
   expect_identical(fixture$inf$get_nonestimable_reason(), "ppor_standard_error_unavailable")
-  expect_true(all(is.na(fixture$inf$compute_asymp_confidence_interval())))
-  expect_true(is.na(fixture$inf$compute_asymp_two_sided_pval()))
+  expect_true(all(is.na(fixture$inf$compute_ci(procedure = edi_wald()))))
+  expect_true(is.na(fixture$inf$compute_pval(procedure = edi_wald())))
 })
 
 test_that("weighted partial odds MASS fallback preserves a common armwise odds shift", {
@@ -106,7 +106,7 @@ test_that("with VGAM unavailable, a non-parallel fit silently falls through to o
   dat <- data.frame(y = ordered(f$y), treatment = f$trt, x1 = f$x1)
   ref <- suppressWarnings(ordinal::clm(y ~ treatment, nominal = ~ x1, data = dat, link = "logit"))
   expect_equal(est, unname(coef(ref)[["treatment"]]), tolerance = 1e-4)
-  expect_true(is.finite(f$inf$compute_asymp_two_sided_pval()))
+  expect_true(is.finite(f$inf$compute_pval(procedure = edi_wald())))
 })
 
 test_that("with VGAM and ordinal both unavailable, a parallel fit silently falls through to MASS::polr", {

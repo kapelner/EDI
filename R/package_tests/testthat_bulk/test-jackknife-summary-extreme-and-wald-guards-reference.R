@@ -94,7 +94,7 @@ test_that("compute_jackknife_wald_two_sided_pval/CI cache 'jackknife_estimate_un
 			observation = list(estimate = NA_real_, bias = NA_real_, std_error = NA_real_, distribution = c(1, 2, 3))
 		)
 
-		pval <- f$inf$compute_jackknife_wald_two_sided_pval(delta = 0, unit = "observation")
+		pval <- f$inf$compute_pval(delta = 0, procedure = edi_wald(se = edi_jackknife(unit = "observation")))
 		expect_true(is.na(pval))
 		if (harden) {
 			expect_identical(f$priv$cached_values$procedure_failure_reason$jackknife, "jackknife_estimate_unavailable")
@@ -112,7 +112,7 @@ test_that("compute_jackknife_wald_two_sided_pval/CI cache 'jackknife_standard_er
 			observation = list(estimate = 0.5, bias = 0, std_error = NA_real_, distribution = c(1, 2, 3))
 		)
 
-		ci <- f$inf$compute_jackknife_wald_confidence_interval(unit = "observation")
+		ci <- f$inf$compute_ci(procedure = edi_wald(se = edi_jackknife(unit = "observation")))
 		expect_true(all(is.na(ci)))
 		if (harden) {
 			expect_identical(f$priv$cached_values$procedure_failure_reason$jackknife, "jackknife_standard_error_unavailable")
@@ -129,12 +129,12 @@ test_that("jackknife Wald p-values and intervals center on the bias-corrected ja
 	)
 
 	expect_equal(
-		f$inf$compute_jackknife_wald_two_sided_pval(delta = 0, unit = "observation"),
+		edi_result_strip(f$inf$compute_pval(delta = 0, procedure = edi_wald(se = edi_jackknife(unit = "observation")))),
 		2 * pnorm(-2.5),
 		tolerance = 1e-12
 	)
 	expect_equal(
-		unname(f$inf$compute_jackknife_wald_confidence_interval(alpha = 0.05, unit = "observation")),
+		unname(edi_result_strip(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald(se = edi_jackknife(unit = "observation"))))),
 		0.25 + c(-1, 1) * qnorm(0.975) * 0.1,
 		tolerance = 1e-12
 	)

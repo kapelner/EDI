@@ -111,6 +111,6 @@ test_that("InferenceCountHurdleNegBin keeps the covariate fit and the hurdle sep
 	ztp_nll = function(b) { eta = drop(Xp %*% b); l = exp(eta); -sum(yp * eta - l - log1p(-exp(-l))) }
 	o = stats::optim(c(log(mean(yp)), 0, 0), ztp_nll, method = "BFGS", hessian = TRUE, control = list(reltol = 1e-14))
 	model_se = sqrt(solve(o$hessian)[2L, 2L])
-	expect_equal(unname(suppressWarnings(inf$compute_asymp_confidence_interval())),
+	expect_equal(unname(suppressWarnings(edi_result_strip(inf$compute_ci(procedure = edi_wald())))),
 		unname(est + c(-1, 1) * stats::qnorm(0.975) * model_se), tolerance = 1e-3)
 })

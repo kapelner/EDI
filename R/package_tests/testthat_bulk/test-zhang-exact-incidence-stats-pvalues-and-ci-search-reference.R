@@ -110,7 +110,7 @@ test_that("bisection expands a too-narrow exact-CI bracket and reports an unboun
 
 test_that("the exact CI puts the combined p-value at alpha (within the tolerance) at each end and brackets the estimate", {
 	f <- kk_fx()
-	ci <- f$inf$compute_exact_confidence_interval(0.1)
+	ci <- f$inf$compute_ci(alpha = 0.1, procedure = edi_exact())
 	est <- f$inf$compute_estimate()
 	expect_lt(ci[[1]], est); expect_gt(ci[[2]], est)
 	expect_length(ci, 2L)

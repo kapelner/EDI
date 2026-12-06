@@ -162,9 +162,13 @@ class Rule(NamedTuple):
     """One argument rule. ``kind`` picks the helper:
 
     numeric | matrix | binary | integerish | count | choice.
-    ``r_contract`` = (class, method, arg) of the R checkmate row in
-    R/package_tests/checkmate_argument_contracts.csv that states the same rule
-    (compared by python/tests/test_input_checks.py), or None if R has none.
+    ``r_contract`` = (class, where, arg): the R argument that states the same
+    rule, or None if R has none. ``where`` is the R6 public method or, for the
+    unified procedure API (v1.1.0-TODO-299), the verb (``compute_ci``,
+    ``compute_pval``, ...) or the spec constructor (``edi_randomization``, ...)
+    that takes ``arg``; ``class`` is the inference class that feeds the kernel.
+    python/tests/test_input_checks.py compares the rule with the R checkmate /
+    family-schema contract rows (R/package_tests/).
     """
     arg: str
     kind: str
@@ -334,22 +338,22 @@ KERNELS: Mapping[str, KernelSpec] = {
         (_pos("x_t"), _pos("n_t"), _pos("x_c"), _pos("n_c"),
          _num("p_t_obs", n=1, lower=0.0, upper=1.0), _num("p_c_obs", n=1, lower=0.0, upper=1.0),
          _num("alpha", n=1, r_contract=("InferenceIncidMiettinenNurminenRiskDiff",
-                                        "compute_asymp_confidence_interval", "alpha"), **P_TAIL),
+                                        "compute_ci", "alpha"), **P_TAIL),
          _num("pval_epsilon", n=1, r_contract=("InferenceIncidMiettinenNurminenRiskDiff",
-                                               "compute_rand_confidence_interval", "pval_epsilon"), **P_TAIL)),
+                                               "edi_randomization", "pval_epsilon"), **P_TAIL)),
         (), "mn_ci_cpp"),
     "mn_pvalue": KernelSpec(
         ("x_t", "n_t", "x_c", "n_c", "delta", "p_t_obs", "p_c_obs"),
         (_pos("x_t"), _pos("n_t"), _pos("x_c"), _pos("n_c"),
          _num("delta", n=1, r_contract=("InferenceIncidMiettinenNurminenRiskDiff",
-                                        "compute_asymp_two_sided_pval", "delta")),
+                                        "compute_pval", "delta")),
          _num("p_t_obs", n=1, lower=0.0, upper=1.0), _num("p_c_obs", n=1, lower=0.0, upper=1.0)),
         (), "mn_pvalue_cpp"),
     "newcombe_independent_ci": KernelSpec(
         ("x1", "n1", "x2", "n2", "alpha"),
         (_pos("x1"), _pos("n1"), _pos("x2"), _pos("n2"),
          _num("alpha", n=1, r_contract=("InferenceIncidNewcombeRiskDiff",
-                                        "compute_asymp_confidence_interval", "alpha"), **P_TAIL)),
+                                        "compute_ci", "alpha"), **P_TAIL)),
         (), "newcombe_independent_ci_cpp"),
     # ---- survival
     "fast_coxph_regression": KernelSpec(

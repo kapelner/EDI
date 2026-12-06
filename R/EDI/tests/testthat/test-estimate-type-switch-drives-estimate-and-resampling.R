@@ -292,8 +292,10 @@ test_that("run_all_inference rows follow the type: corrected estimate, no raw SE
 	des <- et_design()
 	raw <- et_new(InferenceContinOLS, des)
 	for (m in c("wald", "bootstrap")) {
-		row <- EDI:::run_all_inference_one_class("InferenceContinOLS", des, params = list(estimate_type = "jackknife_bc"),
-			alpha = 0.05, design_family = "DesignSeqOneByOneBernoulli", response_type = "continuous", method = m)
+		# v1.1.0-TODO-299: the type is run_all_inference()'s per-call estimate_type, not a constructor param.
+		row <- EDI:::run_all_inference_one_class("InferenceContinOLS", des, params = list(),
+			alpha = 0.05, design_family = "DesignSeqOneByOneBernoulli", response_type = "continuous", method = m,
+			estimate_type = "jackknife_bc")
 		expect_identical(row$estimate, raw$compute_jackknife_estimate(), info = m)
 		expect_true(is.na(row$se), info = m)
 		expect_true(is.na(row$ci_a) && is.na(row$pval), info = m)

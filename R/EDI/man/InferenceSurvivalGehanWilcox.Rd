@@ -116,7 +116,7 @@ seq_des$add_all_subject_responses(
 )
 
 seq_des_inf = InferenceSurvivalGehanWilcox$new(seq_des)
-seq_des_inf$compute_asymp_confidence_interval()
+seq_des_inf$compute_ci()
 
 ## ------------------------------------------------
 ## Method `InferenceSurvivalGehanWilcox$compute_asymp_two_sided_pval()`
@@ -136,7 +136,7 @@ seq_des$add_all_subject_responses(
 )
 
 seq_des_inf = InferenceSurvivalGehanWilcox$new(seq_des)
-seq_des_inf$compute_asymp_two_sided_pval()
+seq_des_inf$compute_pval()
 }
 \references{
 Gehan, E. A. (1965). "A generalized Wilcoxon test for
@@ -447,7 +447,7 @@ seq_des$add_all_subject_responses(
 )
 
 seq_des_inf = InferenceSurvivalGehanWilcox$new(seq_des)
-seq_des_inf$compute_asymp_confidence_interval()
+seq_des_inf$compute_ci()
 }
     \if{html}{\out{</div>}}
   }
@@ -498,7 +498,7 @@ seq_des$add_all_subject_responses(
 )
 
 seq_des_inf = InferenceSurvivalGehanWilcox$new(seq_des)
-seq_des_inf$compute_asymp_two_sided_pval()
+seq_des_inf$compute_pval()
 }
     \if{html}{\out{</div>}}
   }

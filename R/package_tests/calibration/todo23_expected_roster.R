@@ -33,21 +33,21 @@ if (!exists("read_csv_fast", mode = "function")) local({
 })
 
 TODO23_OPERATIONS <- c(
-	"compute_wald_confidence_interval",
-	"compute_asymp_confidence_interval",
-	"compute_subsampling_confidence_interval",
-	"compute_bayesian_bootstrap_confidence_interval_bca",
-	"compute_bayesian_bootstrap_confidence_interval_wald",
-	"compute_bayesian_bootstrap_confidence_interval",
-	"compute_bayesian_bootstrap_confidence_interval_basic",
-	"compute_bootstrap_confidence_interval",
-	"compute_bootstrap_confidence_interval_bca",
-	"compute_bootstrap_confidence_interval_basic",
-	"compute_m_out_of_n_bootstrap_confidence_interval",
-	"compute_bootstrap_confidence_interval_studentized",
-	"compute_jackknife_wald_confidence_interval",
-	"compute_bayesian_bootstrap_confidence_interval_studentized"
-	# The four compute_rand_bootstrap_confidence_interval* operations were dropped
+	"compute_ci:wald",
+	"compute_ci:asymp_default",
+	"compute_ci:subsampling",
+	"compute_ci:bootstrap:weights=bayesian,type=bca",
+	"compute_ci:bootstrap:weights=bayesian,type=wald",
+	"compute_ci:bootstrap:weights=bayesian",
+	"compute_ci:bootstrap:weights=bayesian,type=basic",
+	"compute_ci:bootstrap",
+	"compute_ci:bootstrap:type=bca",
+	"compute_ci:bootstrap:type=basic",
+	"compute_ci:bootstrap:m_out_of_n",
+	"compute_ci:bootstrap:type=studentized",
+	"compute_ci:wald:se=jackknife",
+	"compute_ci:bootstrap:weights=bayesian,type=studentized"
+	# The four compute_ci:rand_bootstrap* operations were dropped
 	# 2026-10-25 (G4-C R4A): RMST now refuses them (log-time-ratio scale, not the
 	# RMST difference), so they are no longer CI operations of this class.
 )
@@ -147,17 +147,17 @@ todo23_expected_roster <- function(repo, operations = TODO23_OPERATIONS, nrep = 
 # A result row for one of these keys is reported by the reconciliation as
 # result_extra.
 TODO23_NONPARAMETRIC_BOOTSTRAP_OPERATIONS <- c(
-	"compute_subsampling_confidence_interval",
-	"compute_bootstrap_confidence_interval",
-	"compute_bootstrap_confidence_interval_bca",
-	"compute_bootstrap_confidence_interval_basic",
-	"compute_m_out_of_n_bootstrap_confidence_interval",
-	"compute_bootstrap_confidence_interval_studentized"
+	"compute_ci:subsampling",
+	"compute_ci:bootstrap",
+	"compute_ci:bootstrap:type=bca",
+	"compute_ci:bootstrap:type=basic",
+	"compute_ci:bootstrap:m_out_of_n",
+	"compute_ci:bootstrap:type=studentized"
 )
 TODO23_NO_NONPARAMETRIC_BOOTSTRAP_DESIGNS <- c("KK21stepwise", "SPBR")
 TODO23_SMALL_SUBSAMPLE_OPERATIONS <- c(
-	"compute_m_out_of_n_bootstrap_confidence_interval",
-	"compute_subsampling_confidence_interval"
+	"compute_ci:bootstrap:m_out_of_n",
+	"compute_ci:subsampling"
 )
 TODO23_TOO_FEW_PAIRS_DATASETS <- "cars"
 TODO23_MATCHED_PAIR_DESIGNS <- c("FixedBinaryMatch", "FixedMatchingGreedy")

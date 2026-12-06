@@ -9,7 +9,7 @@ library(EDI)
 # of the model and jackknife SEs.
 
 sse_wald_se = function(inf, alpha = 0.05) {
-	ci = inf$compute_asymp_confidence_interval(alpha)
+	ci = inf$compute_ci(alpha = alpha, procedure = edi_wald())
 	unname((ci[2L] - ci[1L]) / (2 * stats::qnorm(1 - alpha / 2)))
 }
 
@@ -37,7 +37,7 @@ test_that("zero-augmented count classes: get_summary treatment SE equals the Wal
 			inf = get(cl)$new(des, model_formula = ~ x1 + x2)
 			if (order == "estimate_only_first") inf$compute_estimate(estimate_only = TRUE)
 			if (order == "estimate_first") inf$compute_estimate()
-			if (order == "ci_first") inf$compute_asymp_confidence_interval()
+			if (order == "ci_first") inf$compute_ci(procedure = edi_wald())
 			capture.output(tab <- inf$get_summary())
 			se_summary = sse_treatment_se(tab)
 			se_wald = sse_wald_se(inf)

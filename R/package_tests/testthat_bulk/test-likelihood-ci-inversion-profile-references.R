@@ -58,8 +58,7 @@ test_that("likelihood-ratio inversion equals the profile-likelihood interval", {
 	ps <- profile_stats(f)
 	for (alpha in c(0.05, 0.1)) {
 		ref <- roots(ps$lr, ps$bhat, ps$se, qchisq(1 - alpha, 1))
-		f$inf$set_testing_type("lik_ratio")
-		ci <- f$inf$compute_asymp_confidence_interval(alpha = alpha)
+		ci <- edi_result_strip(f$inf$compute_ci(alpha = alpha, procedure = edi_asymp(test = "lik_ratio")))
 		expect_equal(as.numeric(ci), ref, tolerance = 1e-3, info = as.character(alpha))
 		expect_equal(names(ci), paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%"))
 	}
@@ -69,8 +68,7 @@ test_that("score inversion equals the interval where the classical score statist
 	f <- logit_ci_fixture()
 	ps <- profile_stats(f)
 	ref <- roots(ps$score, ps$bhat, ps$se, qchisq(0.95, 1))
-	f$inf$set_testing_type("score")
-	ci <- f$inf$compute_asymp_confidence_interval(alpha = 0.05)
+	ci <- edi_result_strip(f$inf$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "score")))
 	expect_equal(as.numeric(ci), ref, tolerance = 2e-3)
 })
 
@@ -78,18 +76,15 @@ test_that("gradient inversion equals the interval where score * (bhat - delta) h
 	f <- logit_ci_fixture()
 	ps <- profile_stats(f)
 	ref <- roots(ps$gradient, ps$bhat, ps$se, qchisq(0.95, 1))
-	f$inf$set_testing_type("gradient")
-	ci <- f$inf$compute_asymp_confidence_interval(alpha = 0.05)
+	ci <- edi_result_strip(f$inf$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "gradient")))
 	expect_equal(as.numeric(ci), ref, tolerance = 2e-3)
 })
 
 test_that("all inverted intervals bracket the estimate, differ from Wald, and the test p-value at an endpoint equals alpha", {
 	f <- logit_ci_fixture()
 	ps <- profile_stats(f)
-	f$inf$set_testing_type("wald")
-	wald <- as.numeric(f$inf$compute_asymp_confidence_interval(alpha = 0.05))
-	f$inf$set_testing_type("lik_ratio")
-	ci <- as.numeric(f$inf$compute_asymp_confidence_interval(alpha = 0.05))
+	wald <- as.numeric(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
+	ci <- as.numeric(f$inf$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "lik_ratio")))
 	expect_lt(ci[1], ps$bhat); expect_gt(ci[2], ps$bhat)
 	expect_false(isTRUE(all.equal(ci, wald, tolerance = 1e-6)))
 	for (e in ci) expect_equal(pchisq(ps$lr(e), 1, lower.tail = FALSE), 0.05, tolerance = 1e-3)
@@ -97,7 +92,6 @@ test_that("all inverted intervals bracket the estimate, differ from Wald, and th
 
 test_that("an unavailable test at the estimate caches a nonestimable SE and returns NA", {
 	f <- logit_ci_fixture()
-	f$inf$set_testing_type("score")
 	unlockBinding("get_memoized_likelihood_test_pval", f$priv)
 	f$priv$get_memoized_likelihood_test_pval <- function(...) NA_real_
 	ci <- f$priv$invert_test_pval_confidence_interval(0.05, "score")

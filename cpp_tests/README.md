@@ -21,9 +21,15 @@ hard to reach through R: optimizer edge cases, tiny hand-checkable risk sets, sa
 
 The kernel source list is shared with the Python build: `python/cmake/edi_core_sources.cmake`.
 
-CI: `.github/workflows/cpp-tests.yml` runs the suite (gcc with the full core, and clang under ASan/UBSan plus 60 s of
-each fuzz harness) on PRs and pushes to main that touch `R/EDI/src/`, `cpp_tests/` or `python/cmake/`. The long
-nightly fuzz is in `.github/workflows/nightly.yml`.
+CI: `.github/workflows/cpp-tests.yml` runs on PRs and pushes to main that touch `R/EDI/src/`, `cpp_tests/` or
+`python/cmake/`, in three jobs:
+
+- `build`: gcc with the full core.
+- `sanitize`: clang under ASan/UBSan, plus a replay of every committed input in `fuzz/corpus/`, each run once. It is
+  deterministic, so it can be a required check.
+- `fuzz-search`: 60 s of new search per harness. It is random, so it is never a required check.
+
+The long nightly fuzz is in `.github/workflows/nightly.yml`.
 
 ## Build and run
 

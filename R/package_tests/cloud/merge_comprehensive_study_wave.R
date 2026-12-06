@@ -64,13 +64,16 @@ other = which(done & grepl("-other$", call_ids))
 disc = rbindlist(lapply(other, function(i) {
 	r = read_call_rows(call_dirs[i])
 	if (is.null(r) || !nrow(r)) return(NULL)
+	# Older workers appended terminal outcomes again on every relaunch.
+	# Use the last row per id, just as the final study tables do.
+	if ("id" %in% names(r)) r = r[is.na(id) | !nzchar(id) | !duplicated(id, fromLast = TRUE)]
 	r[, .(sec_per_rep = round(sum(as.numeric(duration_time_sec), na.rm = TRUE), 1), reps_seen = 1L),
 		by = .(response_type, dataset, design = sub("@prob_T=.*$", "", design), class = sub(" .*$", "", inference_class), beta_T = as.numeric(beta_T))]
 }), fill = TRUE)
 if (nrow(disc)) {
 	disc_path = file.path(cdir, "discovered.csv")
 	old = if (file.exists(disc_path)) fread(disc_path) else NULL
-	disc = unique(rbind(old, disc, fill = TRUE), by = c("response_type", "dataset", "design", "class", "beta_T"))
+	disc = unique(rbind(disc, old, fill = TRUE), by = c("response_type", "dataset", "design", "class", "beta_T"))
 	fwrite(disc, disc_path)
 	cat(sprintf("::notice title=Comprehensive study::%d class piece(s) not in the cost table were found by catch-all calls and will be scheduled\n", nrow(disc)))
 }

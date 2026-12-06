@@ -4110,6 +4110,69 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// kk_glmm_cluster_scores_cpp
+List kk_glmm_cluster_scores_cpp(const Eigen::Map<Eigen::MatrixXd> X, const Eigen::Map<Eigen::VectorXd> y, const IntegerVector re_group, const IntegerVector unit, const Eigen::Map<Eigen::VectorXd> par, int n_gh, int family, int n_units, const Eigen::Map<Eigen::MatrixXd> X_fe, const Eigen::Map<Eigen::VectorXd> y_fe, const IntegerVector unit_fe);
+RcppExport SEXP _EDI_kk_glmm_cluster_scores_cpp(SEXP XSEXP, SEXP ySEXP, SEXP re_groupSEXP, SEXP unitSEXP, SEXP parSEXP, SEXP n_ghSEXP, SEXP familySEXP, SEXP n_unitsSEXP, SEXP X_feSEXP, SEXP y_feSEXP, SEXP unit_feSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const IntegerVector >::type re_group(re_groupSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector >::type unit(unitSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type par(parSEXP);
+    Rcpp::traits::input_parameter< int >::type n_gh(n_ghSEXP);
+    Rcpp::traits::input_parameter< int >::type family(familySEXP);
+    Rcpp::traits::input_parameter< int >::type n_units(n_unitsSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type X_fe(X_feSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type y_fe(y_feSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector >::type unit_fe(unit_feSEXP);
+    rcpp_result_gen = Rcpp::wrap(kk_glmm_cluster_scores_cpp(X, y, re_group, unit, par, n_gh, family, n_units, X_fe, y_fe, unit_fe));
+    return rcpp_result_gen;
+END_RCPP
+}
+// kk_glmm_cluster_cr3_se_cpp
+List kk_glmm_cluster_cr3_se_cpp(const Eigen::Map<Eigen::MatrixXd> X, const Eigen::Map<Eigen::VectorXd> y, const IntegerVector re_group, const IntegerVector unit, const Eigen::Map<Eigen::VectorXd> par, int j, int n_gh, int family, int n_units, const Eigen::Map<Eigen::MatrixXd> X_fe, const Eigen::Map<Eigen::VectorXd> y_fe, const IntegerVector unit_fe, int min_units);
+RcppExport SEXP _EDI_kk_glmm_cluster_cr3_se_cpp(SEXP XSEXP, SEXP ySEXP, SEXP re_groupSEXP, SEXP unitSEXP, SEXP parSEXP, SEXP jSEXP, SEXP n_ghSEXP, SEXP familySEXP, SEXP n_unitsSEXP, SEXP X_feSEXP, SEXP y_feSEXP, SEXP unit_feSEXP, SEXP min_unitsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const IntegerVector >::type re_group(re_groupSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector >::type unit(unitSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type par(parSEXP);
+    Rcpp::traits::input_parameter< int >::type j(jSEXP);
+    Rcpp::traits::input_parameter< int >::type n_gh(n_ghSEXP);
+    Rcpp::traits::input_parameter< int >::type family(familySEXP);
+    Rcpp::traits::input_parameter< int >::type n_units(n_unitsSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type X_fe(X_feSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type y_fe(y_feSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector >::type unit_fe(unit_feSEXP);
+    Rcpp::traits::input_parameter< int >::type min_units(min_unitsSEXP);
+    rcpp_result_gen = Rcpp::wrap(kk_glmm_cluster_cr3_se_cpp(X, y, re_group, unit, par, j, n_gh, family, n_units, X_fe, y_fe, unit_fe, min_units));
+    return rcpp_result_gen;
+END_RCPP
+}
+// kk_glm_cluster_cr3_se_cpp
+List kk_glm_cluster_cr3_se_cpp(const Eigen::Map<Eigen::MatrixXd> Z, const Eigen::Map<Eigen::VectorXd> y, const Eigen::Map<Eigen::VectorXd> size, const LogicalVector binomial, const IntegerVector unit, const Eigen::Map<Eigen::VectorXd> beta, int j, int n_units, int min_units);
+RcppExport SEXP _EDI_kk_glm_cluster_cr3_se_cpp(SEXP ZSEXP, SEXP ySEXP, SEXP sizeSEXP, SEXP binomialSEXP, SEXP unitSEXP, SEXP betaSEXP, SEXP jSEXP, SEXP n_unitsSEXP, SEXP min_unitsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type Z(ZSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type size(sizeSEXP);
+    Rcpp::traits::input_parameter< const LogicalVector >::type binomial(binomialSEXP);
+    Rcpp::traits::input_parameter< const IntegerVector >::type unit(unitSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type beta(betaSEXP);
+    Rcpp::traits::input_parameter< int >::type j(jSEXP);
+    Rcpp::traits::input_parameter< int >::type n_units(n_unitsSEXP);
+    Rcpp::traits::input_parameter< int >::type min_units(min_unitsSEXP);
+    rcpp_result_gen = Rcpp::wrap(kk_glm_cluster_cr3_se_cpp(Z, y, size, binomial, unit, beta, j, n_units, min_units));
+    return rcpp_result_gen;
+END_RCPP
+}
 // compute_matching_compound_distr_parallel_cpp
 NumericVector compute_matching_compound_distr_parallel_cpp(SEXP y, const Eigen::Map<Eigen::MatrixXi>& w_mat, const Eigen::Map<Eigen::MatrixXi>& m_mat, int num_cores);
 RcppExport SEXP _EDI_compute_matching_compound_distr_parallel_cpp(SEXP ySEXP, SEXP w_matSEXP, SEXP m_matSEXP, SEXP num_coresSEXP) {
@@ -5566,6 +5629,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_compute_matching_reservoir_stats_cpp", (DL_FUNC) &_EDI_compute_matching_reservoir_stats_cpp, 3},
     {"_EDI_compute_matching_grouping_cpp", (DL_FUNC) &_EDI_compute_matching_grouping_cpp, 1},
     {"_EDI_compute_cluster_ids_cpp", (DL_FUNC) &_EDI_compute_cluster_ids_cpp, 1},
+    {"_EDI_kk_glmm_cluster_scores_cpp", (DL_FUNC) &_EDI_kk_glmm_cluster_scores_cpp, 11},
+    {"_EDI_kk_glmm_cluster_cr3_se_cpp", (DL_FUNC) &_EDI_kk_glmm_cluster_cr3_se_cpp, 13},
+    {"_EDI_kk_glm_cluster_cr3_se_cpp", (DL_FUNC) &_EDI_kk_glm_cluster_cr3_se_cpp, 9},
     {"_EDI_compute_matching_compound_distr_parallel_cpp", (DL_FUNC) &_EDI_compute_matching_compound_distr_parallel_cpp, 4},
     {"_EDI_compute_matching_compound_bootstrap_parallel_cpp", (DL_FUNC) &_EDI_compute_matching_compound_bootstrap_parallel_cpp, 4},
     {"_EDI_compute_matching_lin_match_data_cpp", (DL_FUNC) &_EDI_compute_matching_lin_match_data_cpp, 4},

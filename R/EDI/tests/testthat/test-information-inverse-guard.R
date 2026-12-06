@@ -173,7 +173,7 @@ test_that("Negative Binomial maps a guarded singular covariance to typed SE non-
 	private$negbin_w_cache <- private$w
 	private$negbin_X_cov_cache <- X_data
 
-	ci <- inf$compute_asymp_confidence_interval()
+	ci <- inf$compute_ci(procedure = edi_wald())
 	expect_true(all(is.na(ci)))
 	expect_true(isTRUE(private$cached_values$nonestimable))
 	expect_identical(private$cached_values$nonestimable_reason, "model_standard_error_unavailable")

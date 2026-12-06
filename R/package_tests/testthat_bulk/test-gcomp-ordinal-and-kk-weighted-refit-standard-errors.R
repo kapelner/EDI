@@ -104,7 +104,7 @@ test_that("the studentized Bayesian bootstrap interval is finite", {
 	for (cs in gcomp_weighted_se_cases) {
 		inf = get(cs$cls)$new(cs$make(), verbose = FALSE)
 		inf$set_seed(3)
-		ci = inf$compute_bayesian_bootstrap_confidence_interval(B = 51, type = "studentized", show_progress = FALSE)
+		ci = inf$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 51, type = "studentized"), control = edi_control(show_progress = FALSE))
 		expect_true(all(is.finite(ci)), info = cs$cls)
 		expect_lt(ci[1L], ci[2L])
 	}

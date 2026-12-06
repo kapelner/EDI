@@ -45,15 +45,15 @@ test_that("compute_bootstrap_two_sided_pval with a non-finite replicate returns 
 	inf$approximate_bootstrap_distribution_beta_hat_T <- function(...) c(seq(-0.1, 0.1, length.out = 20), NaN)
 	classes <- character()
 	vals <- withCallingHandlers(
-		list(inf$compute_bootstrap_two_sided_pval(B = 21, show_progress = FALSE),
-			inf$compute_bootstrap_two_sided_pval(B = 21, show_progress = FALSE)),
+		list(inf$compute_pval(procedure = edi_bootstrap(B = 21), control = edi_control(show_progress = FALSE)),
+			inf$compute_pval(procedure = edi_bootstrap(B = 21), control = edi_control(show_progress = FALSE))),
 		warning = function(w) { classes <<- c(classes, class(w)[1L]); invokeRestart("muffleWarning") }
 	)
 	expect_true(is.na(vals[[1]]))
 	expect_true(is.na(vals[[2]]))
 	expect_identical(sum(classes == "edi_bootstrap_nonfinite_na_warning"), 2L)
 	# na.rm = TRUE drops the NaN instead.
-	expect_true(is.finite(suppressWarnings(inf$compute_bootstrap_two_sided_pval(B = 21, na.rm = TRUE, show_progress = FALSE, min_fraction_usable_samples = 0.9))))
+	expect_true(is.finite(suppressWarnings(inf$compute_pval(procedure = edi_bootstrap(B = 21), control = edi_control(na.rm = TRUE, show_progress = FALSE, min_fraction_usable_samples = 0.9)))))
 })
 
 test_that("des_obj must have a proportion response", {

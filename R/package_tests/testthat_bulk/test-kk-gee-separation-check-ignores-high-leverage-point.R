@@ -69,8 +69,8 @@ test_that("a high-leverage subject with fitted probability ~1 does not blank the
 		expect_false(priv$gee_fit_data_separated(mod))
 		res = separation_warning_count(list(
 			est = inf$compute_estimate(),
-			p = inf$compute_asymp_two_sided_pval(),
-			ci = inf$compute_asymp_confidence_interval()
+			p = edi_result_strip(inf$compute_pval(procedure = edi_wald())),
+			ci = edi_result_strip(inf$compute_ci(procedure = edi_wald()))
 		))
 		expect_identical(res$n, 0L)
 		expect_lt(abs(res$value$est), 5)
@@ -86,8 +86,8 @@ test_that("a separated KK GEE fit still warns once and returns NA Wald results",
 		if (!use_rcpp && !requireNamespace("geepack", quietly = TRUE)) next
 		inf = EDI::InferenceIncidKKGEE$new(des, use_rcpp = use_rcpp)
 		res = separation_warning_count(list(
-			p = inf$compute_asymp_two_sided_pval(),
-			ci = inf$compute_asymp_confidence_interval(),
+			p = edi_result_strip(inf$compute_pval(procedure = edi_wald())),
+			ci = edi_result_strip(inf$compute_ci(procedure = edi_wald())),
 			est = inf$compute_estimate()
 		))
 		expect_identical(res$n, 1L)

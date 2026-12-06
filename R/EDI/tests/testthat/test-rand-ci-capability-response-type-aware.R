@@ -104,7 +104,7 @@ test_that("des_obj-aware and live capability lookups agree with the refusal the 
 		expect_identical(unname(inf$supports("randomization_ci")), !p$refused, info = paste("live", p$class, rt))
 		if (p$refused) {
 			# the dropped capability is a real refusal, not a lost working CI
-			out = tryCatch(suppressWarnings(inf$compute_rand_confidence_interval(r = 21, show_progress = FALSE)),
+			out = tryCatch(suppressWarnings(edi_result_strip(inf$compute_ci(procedure = edi_randomization(r = 21), control = edi_control(show_progress = FALSE)))),
 				error = function(e) "refused")
 			expect_true(identical(out, "refused") || all(is.na(out)), info = paste("refusal", p$class, rt))
 		}
@@ -118,7 +118,7 @@ test_that("exact 0/1 proportions: data-dependent refusal leaves randomization_ci
 	y = pmin(0.95, pmax(0.05, runif(n))); y[1:2] = 0; y[3] = 1
 	inf = get("InferencePropFractionalLogit", envir = asNamespace("EDI"))$new(make_cap_design("proportion", y, n), verbose = FALSE)
 	expect_true(unname(inf$supports("randomization_ci")))
-	err = tryCatch(inf$compute_rand_confidence_interval(r = 21, show_progress = FALSE), error = function(e) e)
+	err = tryCatch(edi_result_strip(inf$compute_ci(procedure = edi_randomization(r = 21), control = edi_control(show_progress = FALSE))), error = function(e) e)
 	expect_s3_class(err, "edi_rand_ci_exact_zero_one_refused")
 })
 

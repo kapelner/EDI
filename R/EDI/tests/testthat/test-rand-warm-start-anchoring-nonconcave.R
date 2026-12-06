@@ -38,8 +38,8 @@ test_that("nonconcave randomization distribution does not depend on permutation 
 	perms_rev = perms
 	perms_rev$w_mat = perms$w_mat[, r:1L, drop = FALSE]
 	if (!is.null(perms$m_mat)) perms_rev$m_mat = perms$m_mat[, r:1L, drop = FALSE]
-	fwd = inf$approximate_randomization_distribution_beta_hat_T(r = r, permutations = perms, show_progress = FALSE)
-	bwd = inf$approximate_randomization_distribution_beta_hat_T(r = r, permutations = perms_rev, show_progress = FALSE)
+	fwd = resampled_draws(inf$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE)))
+	bwd = resampled_draws(inf$compute_pval(procedure = edi_randomization(r = r, permutations = perms_rev), control = edi_control(show_progress = FALSE)))
 	expect_identical(fwd, rev(bwd))
 })
 
@@ -61,7 +61,7 @@ test_that("matched conditional-logit randomization draws refit the current assig
 	perms = inf$.__enclos_env__$private$generate_permutations(r)
 	perms$w_mat[, 1L] = w
 	perms$w_mat[, 2L] = 1L - w
-	draws = inf$approximate_randomization_distribution_beta_hat_T(r = r, permutations = perms, show_progress = FALSE)
+	draws = resampled_draws(inf$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE)))
 
 	fresh = vapply(seq_len(r), function(i) {
 		d = des$duplicate()

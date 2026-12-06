@@ -31,7 +31,7 @@ test_that("compute_estimate/asymp CI/pval match an independent modified-Poisson 
 
 	# Trigger the full (non-estimate-only) fit to populate the design/cluster
 	# structure the class actually used.
-	inf$compute_asymp_confidence_interval()
+	inf$compute_ci(procedure = edi_wald())
 
 	X <- as.matrix(priv$build_design_matrix())
 	y <- as.numeric(priv$y)
@@ -61,12 +61,12 @@ test_that("compute_estimate/asymp CI/pval match an independent modified-Poisson 
 	# the public methods reproduce the from-scratch z-formula exactly (not
 	# re-deriving the SE, which is already checked above).
 	alpha <- 0.05
-	ci <- inf$compute_asymp_confidence_interval(alpha)
+	ci <- inf$compute_ci(alpha = alpha, procedure = edi_wald())
 	df <- priv$cached_values$df
 	crit <- qt(1 - alpha / 2, df)
 	expect_equal(as.numeric(ci), priv$cached_values$beta_hat_T + c(-1, 1) * crit * priv$cached_values$s_beta_hat_T, tolerance = 1e-8)
 
-	pval <- inf$compute_asymp_two_sided_pval(delta = 0)
+	pval <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald()))
 	t_stat <- priv$cached_values$beta_hat_T / priv$cached_values$s_beta_hat_T
 	expect_equal(pval, 2 * pt(-abs(t_stat), df), tolerance = 1e-8)
 
@@ -95,7 +95,7 @@ test_that("robust-SE fitting leaves fixed-input estimates and jackknife replicat
 	robust <- InferenceIncidKKModifiedPoisson$new(des, model_formula = ~ x1 + x2, verbose = FALSE)
 
 	plain_est <- as.numeric(plain$compute_estimate(estimate_only = TRUE))[1L]
-	robust$compute_asymp_confidence_interval()
+	robust$compute_ci(procedure = edi_wald())
 	robust_priv <- robust$.__enclos_env__$private
 	robust_est <- as.numeric(robust_priv$cached_values$beta_hat_T)[1L]
 	expect_equal(robust_est, plain_est, tolerance = 1e-5)
@@ -104,19 +104,19 @@ test_that("robust-SE fitting leaves fixed-input estimates and jackknife replicat
 	# estimate and every fixed leave-one-out/matched-set replicate.
 	# Compare an untouched object with one that has already populated its
 	# robust-variance fit cache: no RNG or comprehensive-run dispatch is involved.
-	plain_jack <- plain$approximate_jackknife_distribution_beta_hat_T(unit = "auto")
-	robust_jack <- robust$approximate_jackknife_distribution_beta_hat_T(unit = "auto")
+	plain_jack <- resampled_draws(plain$compute_se(procedure = edi_jackknife(unit = "auto")))
+	robust_jack <- resampled_draws(robust$compute_se(procedure = edi_jackknife(unit = "auto")))
 	expect_gt(length(plain_jack), 1L)
 	expect_true(all(is.finite(plain_jack)))
 	expect_equal(robust_jack, plain_jack, tolerance = 1e-5)
-	expect_equal(robust$compute_jackknife_estimate(unit = "auto"), plain$compute_jackknife_estimate(unit = "auto"), tolerance = 1e-5)
+	expect_equal(edi_result_strip(robust$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife(unit = "auto"))), edi_result_strip(plain$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife(unit = "auto"))), tolerance = 1e-5)
 })
 
 test_that("get_degrees_of_freedom() reports n - ncol(X) after a full fit", {
 	des <- make_kk_modpois_fixture(seed = 20260921L)
 	inf <- InferenceIncidKKModifiedPoisson$new(des, model_formula = ~ x1 + x2, verbose = FALSE)
 	priv <- inf$.__enclos_env__$private
-	inf$compute_asymp_confidence_interval()
+	inf$compute_ci(procedure = edi_wald())
 	X <- as.matrix(priv$build_design_matrix())
 	expect_equal(priv$get_degrees_of_freedom(), nrow(X) - ncol(X))
 })

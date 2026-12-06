@@ -8,15 +8,14 @@ test_all_asymp_paths <- function(inf, label = "") {
 	for (tt in c("wald", "score", "gradient", "lik_ratio")) {
 		if (tt %in% supported) {
 			test_that(sprintf("%s: %s paths work", label, tt), {
-				inf$set_testing_type(tt)
 				
 				# Test p-value
-				pval <- inf$compute_asymp_two_sided_pval(delta = 0)
+				pval <- inf$compute_pval(delta = 0, procedure = tt)
 				expect_true(is.numeric(pval))
 				expect_true(is.na(pval) || (pval >= 0 && pval <= 1))
 
 				# Test CI
-				ci <- inf$compute_asymp_confidence_interval(alpha = 0.05)
+				ci <- inf$compute_ci(alpha = 0.05, procedure = tt)
 				expect_true(is.numeric(ci))
 				expect_length(ci, 2)
 				expect_true(!all(is.finite(ci)) || (ci[1] <= ci[2]))
@@ -117,9 +116,9 @@ test_that("Jonckheere-Terpstra asymptotic p-value matches clinfun normal approxi
 	des$add_all_subject_responses(y)
 
 	inf <- InferenceOrdinalJonckheereTerpstraTest$new(des, verbose = FALSE)
-	p_pkg <- inf$compute_asymp_two_sided_pval(delta = 0)
+	p_pkg <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald()))
 	p_ref <- suppressWarnings(clinfun::jonckheere.test(y, des$get_w(), alternative = "two.sided")$p.value)
-	ci <- inf$compute_asymp_confidence_interval(alpha = 0.05)
+	ci <- inf$compute_ci(alpha = 0.05, procedure = edi_wald())
 
 	expect_true(is.finite(p_pkg))
 	expect_equal(p_pkg, p_ref, tolerance = 1e-12)
@@ -193,7 +192,7 @@ test_that("KK Bai-adjusted inference only advertises Wald support", {
 
 	inf <- InferenceBaiAdjustedTKK21$new(des, verbose = FALSE)
 	expect_identical(inf$get_supported_testing_types(), "wald")
-	expect_true(is.finite(inf$compute_asymp_two_sided_pval()))
+	expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
 	expect_error(
 		inf$set_testing_type("score"),
 		"does not support testing_type"
@@ -265,9 +264,9 @@ test_that("KK CondLogit OneLik gradient p-value matches a hand-computed gradient
 	inf <- InferenceIncidKKCondLogitOneLik$new(des, verbose = FALSE)
 	expect_true("gradient" %in% inf$get_supported_testing_types())
 	est <- inf$compute_estimate()
-	p_wald <- inf$compute_asymp_two_sided_pval()
+	p_wald <- edi_result_strip(inf$compute_pval(procedure = edi_wald()))
 	inf$set_testing_type("gradient")
-	p_grad <- inf$compute_asymp_two_sided_pval()
+	p_grad <- edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = "gradient")))
 	expect_true(is.finite(p_grad))
 	expect_false(isTRUE(all.equal(p_grad, p_wald)))
 

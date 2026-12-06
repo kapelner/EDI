@@ -33,14 +33,14 @@ mk_discordant_only <- function(n_treat_wins, n_control_wins, n_concordant = 0L) 
 
 test_that("all-concordant matched pairs (zero discordant pairs): the public CI/pval methods error with the documented message", {
 	inf <- mk_discordant_only(0L, 0L, 4L)
-	expect_error(inf$compute_exact_confidence_interval(), "Exact binomial incidence inference requires at least one discordant matched pair\\.")
-	expect_error(inf$compute_exact_two_sided_pval_for_treatment_effect(), "Exact binomial incidence inference requires at least one discordant matched pair\\.")
+	expect_error(inf$compute_ci(procedure = edi_exact()), "Exact binomial incidence inference requires at least one discordant matched pair\\.")
+	expect_error(inf$compute_pval(procedure = edi_exact()), "Exact binomial incidence inference requires at least one discordant matched pair\\.")
 })
 
 test_that("some discordant pairs present: the public CI/pval methods succeed", {
 	inf <- mk_discordant_only(3L, 1L, 0L)
-	expect_no_error(inf$compute_exact_confidence_interval())
-	expect_no_error(inf$compute_exact_two_sided_pval_for_treatment_effect())
+	expect_no_error(inf$compute_ci(procedure = edi_exact()))
+	expect_no_error(inf$compute_pval(procedure = edi_exact()))
 })
 
 test_that("zero matched pairs (nothing has matched yet on a KK design): the public CI/pval methods error with the documented message", {
@@ -51,6 +51,6 @@ test_that("zero matched pairs (nothing has matched yet on a KK design): the publ
 	expect_true(all(as.integer(des$.__enclos_env__$private$m) == 0L))
 
 	inf <- InferenceIncidExactBinomial$new(des, verbose = FALSE)
-	expect_error(inf$compute_exact_confidence_interval(), "Exact binomial incidence inference requires at least one matched pair\\.")
-	expect_error(inf$compute_exact_two_sided_pval_for_treatment_effect(), "Exact binomial incidence inference requires at least one matched pair\\.")
+	expect_error(inf$compute_ci(procedure = edi_exact()), "Exact binomial incidence inference requires at least one matched pair\\.")
+	expect_error(inf$compute_pval(procedure = edi_exact()), "Exact binomial incidence inference requires at least one matched pair\\.")
 })

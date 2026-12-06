@@ -24,7 +24,7 @@ affine_fixture = function(r = 200L, seed = 1L) {
 # Populate the affine cache with one ordinary call, then overwrite the cached
 # draws with a stub that has only `n_finite` finite entries.
 stub_cache = function(fx, n_finite) {
-	pv = fx$inf$compute_rand_two_sided_pval(r = fx$r, permutations = fx$perms, show_progress = FALSE)
+	pv = fx$inf$compute_pval(procedure = edi_randomization(r = fx$r, permutations = fx$perms), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(pv))
 	cv = fx$priv$cached_values
 	expect_length(cv$t0s_rand, fx$r)
@@ -43,12 +43,10 @@ test_that("affine-reuse path returns NA below max(10, floor(r/10)) finite draws"
 	expect_true(isTRUE(fx$priv$supports_additive_delta_shift("none")))
 	# The NA is announced with an edi_procedure_na_warning (v1.0.6-TODO-90);
 	# assert it by class (v1.0.6-TODO-145).
-	expect_warning(pv <- fx$inf$compute_rand_two_sided_pval(r = fx$r, permutations = fx$perms,
-		delta = 0.5, show_progress = FALSE), class = "edi_procedure_na_warning")
+	expect_warning(pv <- fx$inf$compute_pval(delta = 0.5, procedure = edi_randomization(r = fx$r, permutations = fx$perms), control = edi_control(show_progress = FALSE)), class = "edi_procedure_na_warning")
 	expect_true(is.na(pv))
 	for (alt in c("greater", "less")) {
-		expect_warning(pv <- fx$inf$compute_rand_two_sided_pval(r = fx$r, permutations = fx$perms,
-			delta = 0.5, show_progress = FALSE, alternative = alt), class = "edi_procedure_na_warning")
+		expect_warning(pv <- fx$inf$compute_pval(delta = 0.5, alternative = alt, procedure = edi_randomization(r = fx$r, permutations = fx$perms), control = edi_control(show_progress = FALSE)), class = "edi_procedure_na_warning")
 		expect_true(is.na(pv))
 	}
 })
@@ -61,8 +59,7 @@ test_that("affine-reuse path agrees with the uncached helper at and above the mi
 		t = fx$priv$compute_treatment_estimate_during_randomization_inference()
 		shifted = t0s + delta * fx$priv$cached_values$t0s_rand_slopes
 		for (alt in c("two.sided", "greater", "less")) {
-			got = fx$inf$compute_rand_two_sided_pval(r = fx$r, permutations = fx$perms,
-				delta = delta, show_progress = FALSE, alternative = alt)
+			got = edi_result_strip(fx$inf$compute_pval(delta = delta, alternative = alt, procedure = edi_randomization(r = fx$r, permutations = fx$perms), control = edi_control(show_progress = FALSE)))
 			finite = is.finite(shifted)
 			tails = rand_tail_counts(shifted, t)
 			want = rand_pval_from_tail_counts(tails[["ge"]], tails[["le"]], sum(finite), alt)
@@ -77,8 +74,7 @@ test_that("affine-reuse NA records the same failure reason as the uncached path 
 	fx = affine_fixture(r = 200L)
 	stub_cache(fx, n_finite = 15L)
 	fx$priv$harden = TRUE
-	expect_warning(pv <- fx$inf$compute_rand_two_sided_pval(r = fx$r, permutations = fx$perms,
-		delta = 0.5, show_progress = FALSE), class = "edi_procedure_na_warning")
+	expect_warning(pv <- fx$inf$compute_pval(delta = 0.5, procedure = edi_randomization(r = fx$r, permutations = fx$perms), control = edi_control(show_progress = FALSE)), class = "edi_procedure_na_warning")
 	expect_true(is.na(pv))
 	cv = fx$priv$cached_values
 	reasons = unlist(c(cv$procedure_failure_reason,

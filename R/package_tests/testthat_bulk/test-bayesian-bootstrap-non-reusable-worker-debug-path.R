@@ -137,9 +137,7 @@ test_that("non-reusable Bayesian-bootstrap debug bypasses outer par_lapply but o
 		ordinary_callback_captures_full_draws <<- exists("draws", envir = callback_env, inherits = FALSE)
 		lapply(X, FUN)
 	}
-	ordinary_values = inf_ordinary$approximate_bayesian_bootstrap_distribution_beta_hat_T(
-		B = 8L, show_progress = FALSE, debug = FALSE
-	)
+	ordinary_values = resampled_draws(inf_ordinary$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 8L), control = edi_control(show_progress = FALSE)))
 	expect_gt(ordinary_dispatches, 0L)
 	expect_identical(ordinary_policy_core_requests, 2L)
 	expect_length(ordinary_deadline_labels[ordinary_deadline_labels == "Bayesian bootstrap warmup"], 0L)

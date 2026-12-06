@@ -81,13 +81,13 @@ test_that("Poisson and negative-binomial public fits match established R impleme
   pois <- InferenceCountPoisson$new(des, model_formula = ~ x)
   expect_equal(pois$compute_estimate(estimate_only = TRUE),
                unname(coef(glm(y ~ w + x, data = dat, family = poisson()))["w"]), tolerance = 1e-5)
-  expect_true(is.finite(pois$compute_asymp_two_sided_pval()))
+  expect_true(is.finite(pois$compute_pval(procedure = edi_wald())))
 
   skip_if_not_installed("MASS")
   nb <- InferenceCountNegBin$new(des, model_formula = ~ x)
   expect_equal(nb$compute_estimate(estimate_only = TRUE),
                unname(coef(MASS::glm.nb(y ~ w + x, data = dat))["w"]), tolerance = 2e-3)
-  expect_true(is.finite(nb$compute_asymp_two_sided_pval()))
+  expect_true(is.finite(nb$compute_pval(procedure = edi_wald())))
 })
 
 test_that("quasi and robust Poisson estimate-only caching remains stable", {
@@ -99,8 +99,8 @@ test_that("quasi and robust Poisson estimate-only caching remains stable", {
     expect_true(is.finite(first))
     expect_equal(second, first)
     expect_null(names(first))
-    expect_null(names(inf$compute_asymp_two_sided_pval()))
-    expect_named(inf$compute_asymp_confidence_interval(), c("2.5%", "97.5%"))
+    expect_null(names(inf$compute_pval(procedure = edi_wald())))
+    expect_named(inf$compute_ci(procedure = edi_wald()), c("2.5%", "97.5%"))
     expect_identical(inf$get_supported_testing_types(), "wald")
   }
 })

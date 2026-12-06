@@ -11,11 +11,11 @@ test_that("run_all_inference: print()/summary() S3 methods dispatch correctly", 
 	des$add_all_subject_responses(1 + 0.5 * w + rnorm(n))
 	suite = InferenceSuite$new(des)
 	capture.output({
-		# methods = "wald" pins this to exactly one row: `methods = NULL`
+		# procedures = list(edi_wald()) pins this to exactly one row: `procedures = NULL`
 		# (default) fans out to one row per applicable method sentinel per
 		# class, which is beside the point for a print()/summary() dispatch
 		# check.
-		res <- suite$run_all_inference(screen = TRUE, plots = FALSE, classes = "InferenceContinOLS", methods = "wald")
+		res <- suite$run_all_inference(screen = TRUE, plots = FALSE, classes = "InferenceContinOLS", procedures = list(edi_wald()))
 	})
 
 	printed = capture.output(print(res))

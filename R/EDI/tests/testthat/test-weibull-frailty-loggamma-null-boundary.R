@@ -43,8 +43,7 @@ make_t121c = function(formula = ~ x1, kk14 = FALSE, n = 40L, seed = 2L, gsd = 0.
 }
 
 pv4 = function(inf) vapply(c("wald", "score", "lik_ratio", "gradient"), function(tt) {
-	inf$set_testing_type(tt)
-	suppressWarnings(inf$compute_asymp_two_sided_pval(0))
+	suppressWarnings(edi_result_strip(inf$compute_pval(delta = 0, procedure = tt)))
 }, numeric(1))
 
 lr_stat = function(inf) {

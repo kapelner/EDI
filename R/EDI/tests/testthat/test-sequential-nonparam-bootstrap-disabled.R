@@ -47,9 +47,9 @@ test_that("concrete sequential Bernoulli retains iid row bootstrap", {
 	inf$num_cores = 1L
 	expect_true(unname(inf$supports("nonparametric_bootstrap")))
 	expect_true("nonparametric_bootstrap" %in% inf$capabilities())
-	expect_length(inf$approximate_bootstrap_distribution_beta_hat_T(B = 5L, show_progress = FALSE), 5L)
+	expect_length(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 5L), control = edi_control(show_progress = FALSE))), 5L)
 	expect_true(unname(inf$supports("randomization_bootstrap")))
-	expect_true(is.finite(inf$compute_rand_bootstrap_two_sided_pval(B = 51L, show_progress = FALSE)))
+	expect_true(is.finite(inf$compute_pval(procedure = edi_rand_bootstrap(B = 51L), control = edi_control(show_progress = FALSE))))
 	expect_true("bootstrap" %in% EDI:::run_all_inference_class_applicable_methods(
 		"InferenceContinOLS", "bootstrap", des
 	))
@@ -68,14 +68,14 @@ test_that("sequential restrictions survive aliases, lazy loading, and clones", {
 	# Since 2026-11-14 (owner ruling: the bootstrap is unproven on KK and other
 	# adaptive sequential designs) the randomization bootstrap is excluded too.
 	expect_error(inf$get_supported_rand_bootstrap_pval_types(), "This method is not supported")
-	expect_error(inf$compute_rand_bootstrap_two_sided_pval(B = 5L, show_progress = FALSE), "This method is not supported")
+	expect_error(inf$compute_pval(procedure = edi_rand_bootstrap(B = 5L), control = edi_control(show_progress = FALSE)), "This method is not supported")
 	for (copy in list(inf, inf$clone(deep = TRUE), inf$duplicate(make_fork_cluster = FALSE))) {
 		expect_false(unname(copy$supports("nonparametric_bootstrap")))
 		expect_false(unname(copy$supports("randomization_bootstrap")))
 		expect_false(unname(copy$supports("randomization_bootstrap_ci")))
-		expect_error(copy$approximate_rand_bootstrap_distribution_beta_hat_T(), "This method is not supported")
-		expect_error(copy$compute_rand_bootstrap_confidence_interval(), "This method is not supported")
-		expect_error(copy$approximate_bootstrap_distribution_beta_hat_T(), "This method is not supported")
+		expect_error(resampled_draws(copy$compute_pval(procedure = edi_rand_bootstrap())), "This method is not supported")
+		expect_error(copy$compute_ci(procedure = edi_rand_bootstrap()), "This method is not supported")
+		expect_error(resampled_draws(copy$compute_se(procedure = edi_bootstrap())), "This method is not supported")
 		expect_true(bindingIsLocked("compute_bootstrap_confidence_interval", copy))
 	}
 })
@@ -95,7 +95,7 @@ test_that("fixed-design support and class metadata are not contaminated by seque
 	inf = InferenceContinOLS$new(des)
 	inf$num_cores = 1L
 	expect_true(unname(inf$supports("nonparametric_bootstrap")))
-	expect_length(inf$approximate_bootstrap_distribution_beta_hat_T(B = 5L, show_progress = FALSE), 5L)
+	expect_length(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 5L), control = edi_control(show_progress = FALSE))), 5L)
 	expect_true("bootstrap" %in% EDI:::run_all_inference_class_applicable_methods("InferenceContinOLS", "bootstrap", des))
 })
 
@@ -107,5 +107,5 @@ test_that("unregistered subclasses inherit the sequential restriction", {
 	des$add_all_subject_responses(cos(1:12))
 	inf = InferenceContinOLS$new(des)
 	expect_false(unname(inf$supports("nonparametric_bootstrap")))
-	expect_error(inf$compute_bootstrap_two_sided_pval(), "This method is not supported")
+	expect_error(inf$compute_pval(procedure = edi_bootstrap()), "This method is not supported")
 })

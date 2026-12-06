@@ -63,10 +63,10 @@ bench_pair = function(cls_old, cls_new, des, diagnostics = FALSE) {
   pct_disc = percent_discordant(des)
 
   old = cls_old$new(des, verbose = FALSE)
-  t_old = system.time(ci_old <- old$compute_asymp_confidence_interval())[["elapsed"]]
+  t_old = system.time(ci_old <- old$compute_ci(procedure = (if (isTRUE(EDI:::edi_unified_class_support(old)$asymp_native)) edi_asymp(test = "native") else edi_wald())))[["elapsed"]]
 
   new = cls_new$new(des, verbose = FALSE)
-  t_new = system.time(ci_new <- new$compute_asymp_confidence_interval())[["elapsed"]]
+  t_new = system.time(ci_new <- new$compute_ci(procedure = (if (isTRUE(EDI:::edi_unified_class_support(new)$asymp_native)) edi_asymp(test = "native") else edi_wald())))[["elapsed"]]
   diag_df = NULL
   if (isTRUE(diagnostics)) {
     diag_time = system.time(

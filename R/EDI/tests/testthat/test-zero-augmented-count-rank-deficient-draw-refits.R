@@ -80,6 +80,6 @@ for (cls in zero_augmented_rank_deficient_classes) local({
 
 	test_that(paste0(cls, ": the public jackknife refuses with the registry's classed error"), {
 		inf = suppressWarnings(get(cls)$new(zero_augmented_strata_design(), verbose = FALSE))
-		expect_error(inf$compute_jackknife_std_error(unit = "block"), class = "edi_unsupported_procedure_error")
+		expect_error(inf$compute_se(procedure = edi_jackknife(unit = "block")), class = "edi_unsupported_procedure_error")
 	})
 })

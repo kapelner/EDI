@@ -26,9 +26,8 @@ test_that("probit: on a converged fit score, gradient and LR p-values are finite
 	g1 <- glm(y ~ w + x1 + x2, family = binomial("probit"), data = dat)
 	g0 <- glm(y ~ x1 + x2, family = binomial("probit"), data = dat)
 	lrt <- anova(g0, g1, test = "LRT")[2, "Pr(>Chi)"]
-	expect_equal(inf$compute_lik_ratio_two_sided_pval(), lrt, tolerance = 1e-5)
+	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = "lik_ratio"))), lrt, tolerance = 1e-5)
 	# and set_testing_type("lik_ratio") dispatches the asymptotic p-value to it
 	inf2 <- InferenceIncidProbitRegr$new(des, verbose = FALSE)
-	inf2$set_testing_type("lik_ratio")
-	expect_equal(inf2$compute_asymp_two_sided_pval(), lrt, tolerance = 1e-5)
+	expect_equal(edi_result_strip(inf2$compute_pval(procedure = edi_asymp(test = "lik_ratio"))), lrt, tolerance = 1e-5)
 })

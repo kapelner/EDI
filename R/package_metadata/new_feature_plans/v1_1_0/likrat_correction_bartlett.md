@@ -7,6 +7,15 @@
 > become defunct stubs (DECISION-v1.1.0-TODO-299b). One-sided p-values are refused for every Bartlett variant
 > (DECISION-v1.1.0-TODO-299a). The "public wrappers" in the design section below describe what shipped; TODO-2's
 > extension adds registry entries + private hooks only, no public methods.
+>
+> **Model-based variance only (2026-12-04, owner):** no robust (sandwich) version of a Bartlett-corrected LR exists in
+> the literature: the Bartlett factor is defined for the model-based LR, both EDI routes to it (analytic cumulants,
+> parametric bootstrap from the fitted model) assume the model is right, and an analytic factor for the robust
+> (Kent 1982) LR under misspecification is not available. So, under DECISION-v1.1.0-TODO-294d's "robust by default
+> wherever computable", all three Bartlett variants stay model-based: `edi_asymp(variance = "auto")` resolves to
+> `"model"` on them for every class, an explicit `variance = "robust"` is refused (`edi_unsupported_procedure`,
+> reason `bartlett_model_based_only`), and their documentation says so and points users who suspect
+> misspecification (e.g. any `~1` fit) to the robust LR, robust score or robust Wald (TODO-8).
 
 > **Depends on:** approx shipped. Exact rollout: gated decision; shares the GLM cumulant helper with `score_correction_cordeiro_ferrari.md`/`gradient_correction_lemonte.md` — order the three together. (Global ordering: see `_master.md`.)
 
@@ -446,3 +455,10 @@ Added 2026-08-14, derived from this report's own recommendation sections
 - [ ] TODO-1: Make a decision about whether to extend **exact** (analytic) Bartlett beyond `InferenceContinKKOLSOneLik` — ask the user. The approx path is done package-wide; the report's Phase-2 exact targets (logit, probit, Poisson, modified-Poisson, log-binomial, identity-binomial) each need a Cordeiro-style derivation, and the sibling score/gradient correction plans (`score_correction_cordeiro_ferrari.md`, `gradient_correction_lemonte.md`) would share the cumulant machinery — decide the ordering across all three together.
 - [ ] TODO-2: If extended (each newly supported class gains `"lik_ratio_bartlett_exact"` in its registry list of
   `edi_asymp()` test values plus its private exact-factor hook; no new public methods): follow the report's Phase 2 tier first, Phase 3 (ordinal, Cox, negative binomial, Weibull) only after, and reuse/extract a shared GLM cumulant helper with the score/gradient plans rather than deriving three times.
+- [ ] TODO-8 (added 2026-12-04, owner): Model-based only, documented and enforced. Registry: the three Bartlett
+  variants support `variance = "model"` only (`"auto"` resolves to it; `"robust"` refused with reason
+  `bartlett_model_based_only`), checked by `edi_validate_call()` from the registry like every other value
+  (`unified_procedure_api.md` §4c). Docs: the `edi_asymp()` spec page and each class page with a Bartlett test say the
+  Bartlett LR uses the model-based variance only, valid only if the model is correctly specified, and name the robust
+  alternatives (robust LR / score, robust Wald). Test: `variance = "robust"` on each Bartlett value is refused with
+  that reason on one class per family; `procedure_used()` reports `variance = "model"`.

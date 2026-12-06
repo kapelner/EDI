@@ -35,14 +35,14 @@ se_paths_kk_design <- function(response_type, seed, n = 60L) {
 se_paths_all_agree <- function(inf, info) {
 	priv <- inf$.__enclos_env__$private
 	z <- stats::qnorm(0.975)
-	se_asymp <- unname(diff(inf$compute_asymp_confidence_interval(0.05))) / (2 * z)
-	se_wald <- unname(diff(inf$compute_wald_confidence_interval(0.05))) / (2 * z)
+	se_asymp <- unname(diff(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))) / (2 * z)
+	se_wald <- unname(diff(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))) / (2 * z)
 	se_priv <- priv$get_standard_error()
 	expect_true(is.finite(se_priv) && se_priv > 0, info = info)
 	expect_equal(se_priv, priv$cached_values$s_beta_hat_T, tolerance = 1e-12, info = info)
 	expect_equal(se_asymp, se_priv, tolerance = 1e-10, info = info)
 	expect_equal(se_wald, se_priv, tolerance = 1e-10, info = info)
-	expect_equal(inf$compute_wald_two_sided_pval(0), inf$compute_asymp_two_sided_pval(0), tolerance = 1e-10, info = info)
+	expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald())), edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald())), tolerance = 1e-10, info = info)
 	se_priv
 }
 

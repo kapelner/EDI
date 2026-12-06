@@ -39,7 +39,7 @@ test_that("InferenceIncidCMH: realized-imbalance warning fires once at SE time, 
 	inf = NULL
 	expect_no_warning(inf <- InferenceIncidCMH$new(des, se_est_num_vectors = 200L))
 	expect_no_warning(inf$compute_estimate())
-	expect_warning(inf$compute_asymp_confidence_interval(), "not exactly balanced")
+	expect_warning(inf$compute_ci(procedure = edi_wald()), "not exactly balanced")
 	# already warned: subsequent SE-dependent calls are silent
-	expect_no_warning(inf$compute_asymp_two_sided_pval())
+	expect_no_warning(inf$compute_pval(procedure = edi_wald()))
 })

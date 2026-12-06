@@ -29,7 +29,7 @@ todo129_boot = function(cl, des, B = 31L, seed = 4L) {
 	inf = get(cl)$new(des, verbose = FALSE)
 	inf$set_seed(seed)
 	inf$num_cores = 1L
-	inf$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE)
+	resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = B), control = edi_control(show_progress = FALSE)))
 }
 
 test_that("seeded KK matched-pair bootstrap is reproducible and leaves the caller's RNG alone", {
@@ -74,18 +74,18 @@ test_that("BCa at B = 101 can be NA on the documented boundary guard; percentile
 	inf$num_cores = 1L
 	n_warn = 0L
 	ci = withCallingHandlers(
-		inf$compute_bootstrap_confidence_interval(B = 101L, type = "bca", show_progress = FALSE),
+		inf$compute_ci(procedure = edi_bootstrap(B = 101L, type = "bca"), control = edi_control(show_progress = FALSE)),
 		edi_bootstrap_bca_boundary_warning = function(w) { n_warn <<- n_warn + 1L; invokeRestart("muffleWarning") })
 	expect_true(all(is.na(ci)))
 	expect_identical(n_warn, 1L)
 	expect_identical(inf$.__enclos_env__$private$cached_values$procedure_failure_reason$bootstrap,
 		"bootstrap_bca_adjustment_on_boundary")
-	expect_true(all(is.finite(inf$approximate_bootstrap_distribution_beta_hat_T(B = 101L, show_progress = FALSE))))
+	expect_true(all(is.finite(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 101L), control = edi_control(show_progress = FALSE))))))
 	for (spec in list(list(type = "percentile", B = 101L), list(type = "bca", B = 501L))) {
 		inf2 = get(cl)$new(des, verbose = FALSE)
 		inf2$set_seed(1L)
 		inf2$num_cores = 1L
-		ci2 = inf2$compute_bootstrap_confidence_interval(B = spec$B, type = spec$type, show_progress = FALSE)
+		ci2 = inf2$compute_ci(procedure = edi_bootstrap(B = spec$B, type = spec$type), control = edi_control(show_progress = FALSE))
 		expect_true(all(is.finite(ci2)), info = paste(spec$type, spec$B))
 		expect_lt(ci2[1], ci2[2])
 	}

@@ -19,7 +19,7 @@ inference_classes = inference_classes[is_r6]
 base_classes = c(
   "Inference", "InferenceAsymp", "InferenceBoot", "InferenceRand",
   "InferenceRandCI", "InferenceExact", "InferenceKKPassThrough",
-  "InferenceKKPassThroughCompound", "InferenceMLEorKMforGLMs",
+  "InferenceMLEorKMforGLMs",
   "InferenceSuite"
 )
 # Also skip classes with "Abstract" in name

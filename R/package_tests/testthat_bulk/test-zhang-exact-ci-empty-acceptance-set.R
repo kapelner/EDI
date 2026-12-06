@@ -38,7 +38,7 @@ max_combined_pval <- function(inf, grid = seq(-6, 6, by = 1e-3)) {
 test_that("the fixtures rebuild the comprehensive cases' exact tables and p-value at 0", {
 	st <- EDI:::zhang_get_exact_stats(rep6_fx())
 	expect_identical(unlist(st), c(m = 66L, nRT = 6L, nRC = 10L, d_plus = 13L, d_minus = 7L, n11 = 0L, n10 = 6L, n01 = 9L, n00 = 1L))
-	expect_equal(rep6_fx()$compute_exact_two_sided_pval_for_treatment_effect(), 0.002157219, tolerance = 1e-6)
+	expect_equal(edi_result_strip(rep6_fx()$compute_pval(procedure = edi_exact())), 0.002157219, tolerance = 1e-6)
 	st <- EDI:::zhang_get_exact_stats(rep14_fx())
 	expect_identical(unlist(st), c(m = 67L, nRT = 8L, nRC = 6L, d_plus = 9L, d_minus = 13L, n11 = 6L, n10 = 2L, n01 = 0L, n00 = 6L))
 })
@@ -53,7 +53,7 @@ test_that("the combined p-value never reaches alpha = 0.05 on either case (empty
 test_that("an empty confidence set gives NA bounds, a recorded reason and an edi_procedure_na_warning", {
 	for (fx in list(rep6_fx, rep14_fx)) {
 		inf <- fx()
-		expect_warning(ci <- inf$compute_exact_confidence_interval(), class = "edi_procedure_na_warning")
+		expect_warning(ci <- inf$compute_ci(procedure = edi_exact()), class = "edi_procedure_na_warning")
 		expect_length(ci, 2L)
 		expect_true(all(is.na(ci)))
 		expect_identical(
@@ -62,14 +62,14 @@ test_that("an empty confidence set gives NA bounds, a recorded reason and an edi
 		)
 		# The estimate and the p-value are unaffected.
 		expect_true(is.finite(inf$compute_estimate()))
-		expect_true(is.finite(inf$compute_exact_two_sided_pval_for_treatment_effect()))
+		expect_true(is.finite(inf$compute_pval(procedure = edi_exact())))
 	}
 })
 
 test_that("at a level the test does accept, the same case gives a real interval and the stale reason is cleared", {
 	inf <- rep14_fx()
-	expect_warning(inf$compute_exact_confidence_interval(0.05), class = "edi_procedure_na_warning")
-	expect_no_warning(ci <- inf$compute_exact_confidence_interval(0.01))
+	expect_warning(inf$compute_ci(alpha = 0.05, procedure = edi_exact()), class = "edi_procedure_na_warning")
+	expect_no_warning(ci <- inf$compute_ci(alpha = 0.01, procedure = edi_exact()))
 	expect_true(all(is.finite(ci)))
 	expect_gt(ci[2] - ci[1], 0.1)
 	p_fn <- function(d) EDI:::zhang_pval_exact_combined(inf, d, "Fisher")
@@ -83,7 +83,7 @@ test_that("a narrow acceptance set that optimize() misses is found by the grid s
 	# Before the fix this case (Fisher, alpha = 0.1) gave [-0.2033252, -0.2033242], a point the test
 	# rejects; the accepted set is about [0.319, 0.358].
 	inf <- zhang_table_fx(24L, 1L, 5L, 16L, 2L, 13L, 8L)
-	expect_no_warning(ci <- inf$compute_exact_confidence_interval(0.1))
+	expect_no_warning(ci <- inf$compute_ci(alpha = 0.1, procedure = edi_exact()))
 	expect_equal(as.numeric(ci), c(0.3180, 0.3584), tolerance = 1e-3)
 	expect_gt(EDI:::zhang_pval_exact_combined(inf, mean(ci), "Fisher"), 0.1)
 })

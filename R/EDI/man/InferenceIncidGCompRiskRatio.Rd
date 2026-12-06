@@ -434,7 +434,8 @@ resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_inte
   na.rm = TRUE,
   show_progress = TRUE,
   min_number_usable_samples = 5L,
-  reimpute_missing_vals_each_resample = FALSE
+  reimpute_missing_vals_each_resample = FALSE,
+  bootstrap_type = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -475,7 +476,9 @@ resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_inte
   show_progress = TRUE,
   min_number_usable_samples = 5L,
   min_fraction_usable_samples = 0.95,
-  reimpute_missing_vals_each_resample = FALSE
+  reimpute_missing_vals_each_resample = FALSE,
+  alternative = "two.sided",
+  bootstrap_type = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -518,7 +521,8 @@ resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_inte
   show_progress = TRUE,
   min_number_usable_samples = 5L,
   weighting_unit_type = NULL,
-  min_fraction_usable_samples = 0.95
+  min_fraction_usable_samples = 0.95,
+  alternative = "two.sided"
 )}
     \if{html}{\out{</div>}}
   }
@@ -662,7 +666,8 @@ finite when \code{na.rm = TRUE}. Default 0.95. See
   min_number_usable_samples = 5L,
   subsampling_type = NULL,
   min_fraction_usable_samples = 0.8,
-  reimpute_missing_vals_each_resample = FALSE
+  reimpute_missing_vals_each_resample = FALSE,
+  alternative = "two.sided"
 )}
     \if{html}{\out{</div>}}
   }
@@ -776,7 +781,8 @@ the missing-data step on each resample. See
   min_number_usable_samples = 5L,
   bootstrap_type = NULL,
   min_fraction_usable_samples = 0.8,
-  reimpute_missing_vals_each_resample = FALSE
+  reimpute_missing_vals_each_resample = FALSE,
+  alternative = "two.sided"
 )}
     \if{html}{\out{</div>}}
   }

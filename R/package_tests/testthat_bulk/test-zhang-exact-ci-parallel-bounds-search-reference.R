@@ -31,11 +31,11 @@ kk_fx <- function(seed = 6L, np = 15L, ns = 14L) {
 
 test_that("the num_cores > 1 parallel exact-CI bisection search matches the serial (num_cores = 1) result exactly, on the same design", {
 	inf_serial <- kk_fx()
-	ci_serial <- inf_serial$compute_exact_confidence_interval(0.1)
+	ci_serial <- inf_serial$compute_ci(alpha = 0.1, procedure = edi_exact())
 
 	inf_parallel <- kk_fx()
 	inf_parallel$num_cores <- 2L
-	ci_parallel <- inf_parallel$compute_exact_confidence_interval(0.1)
+	ci_parallel <- inf_parallel$compute_ci(alpha = 0.1, procedure = edi_exact())
 
 	expect_equal(as.numeric(ci_parallel), as.numeric(ci_serial), tolerance = 1e-8)
 	expect_length(ci_parallel, 2L)
@@ -55,11 +55,11 @@ test_that("the parallel path also agrees on a Bernoulli (no matched-pair) design
 	des$add_all_subject_responses(y)
 
 	inf_serial <- InferenceIncidExactZhang$new(des$clone(deep = TRUE), verbose = FALSE)
-	ci_serial <- inf_serial$compute_exact_confidence_interval(0.05)
+	ci_serial <- inf_serial$compute_ci(alpha = 0.05, procedure = edi_exact())
 
 	inf_parallel <- InferenceIncidExactZhang$new(des$clone(deep = TRUE), verbose = FALSE)
 	inf_parallel$num_cores <- 2L
-	ci_parallel <- inf_parallel$compute_exact_confidence_interval(0.05)
+	ci_parallel <- inf_parallel$compute_ci(alpha = 0.05, procedure = edi_exact())
 
 	expect_equal(as.numeric(ci_parallel), as.numeric(ci_serial), tolerance = 1e-8)
 })

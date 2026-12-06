@@ -13,7 +13,7 @@ ruling, the reasons and the date added; the TODO's pointer line becomes `  - Dec
 newest first, and within a release, TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-12-04.
+Last updated 2026-12-06.
 
 ## Summary
 
@@ -24,6 +24,14 @@ Last updated 2026-12-04.
 | [DECISION-v4.0.0-TODO-5a](#DECISION-v4.0.0-TODO-5a) | [v4.0.0-TODO-5](release_v4_0_0.md) | GPU backends: implement at all? |
 | [DECISION-v1.3.0-TODO-5j](#DECISION-v1.3.0-TODO-5j) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm no C++ change in v1.3.0 (computability checks use the R-side redraw cache; no per-redraw failure reasons)? |
 | [DECISION-v1.3.0-TODO-5e](#DECISION-v1.3.0-TODO-5e) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm the effect statistics and default `min_effect` values of the p-value checks (plan §2B) |
+| [DECISION-v1.1.0-TODO-302](#DECISION-v1.1.0-TODO-302) | [v1.1.0-TODO-302](release_v1_1_0.md) | KK GEE: geepack fallback hangs on near-separated randomization draws; how to stop it reaching geepack? |
+| [DECISION-v1.1.0-TODO-299aa](#DECISION-v1.1.0-TODO-299aa) | [v1.1.0-TODO-299](release_v1_1_0.md) | InferenceSuite / SimulationFramework: confirm the remaining provisional choices (per-class estimate_type / estimand, one quantities setting, per-task seeds, subsampling / m-out-of-n refused)? |
+| [DECISION-v1.1.0-TODO-299x](#DECISION-v1.1.0-TODO-299x) | [v1.1.0-TODO-299](release_v1_1_0.md) | RMST / KM difference on interval-censored data (no analytic SE): should "auto" fall back to the bootstrap (as built) or to the jackknife (plan §5 generic rule)? |
+| [DECISION-v1.1.0-TODO-299w](#DECISION-v1.1.0-TODO-299w) | [v1.1.0-TODO-299](release_v1_1_0.md) | Public-argument-combination / checkmate-contract harness after the old methods go: rebuild its contracts from the spec schema, or restrict it to non-inference methods? |
+| [DECISION-v1.1.0-TODO-299v](#DECISION-v1.1.0-TODO-299v) | [v1.1.0-TODO-299](release_v1_1_0.md) | `InferencePropGCompMeanDiff`: add block resampling (`edi_bootstrap(resample = ...)`) to its screened bootstrap sampler, or keep refusing `resample`? |
+| [DECISION-v1.1.0-TODO-299u](#DECISION-v1.1.0-TODO-299u) | [v1.1.0-TODO-299](release_v1_1_0.md) | One-sided p-values on `InferenceCountPoisson` (larger of the model p-value and the design jackknife-Wald p-value): refuse, halve, or combine one-sided tails? |
+| [DECISION-v1.1.0-TODO-299t](#DECISION-v1.1.0-TODO-299t) | [v1.1.0-TODO-299](release_v1_1_0.md) | Randomization CIs: accept only the auto `shift`, or let a CI use another shift? |
+| [DECISION-v1.1.0-TODO-299r](#DECISION-v1.1.0-TODO-299r) | [v1.1.0-TODO-299](release_v1_1_0.md) | Randomization CI fallback returns a Wald interval at level 1 − 2α: fix the level, or document it? |
 | [DECISION-v1.1.0-TODO-290j](#DECISION-v1.1.0-TODO-290j) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: selection settings inside `advisor_rule()` or top-level? |
 | [DECISION-v1.1.0-TODO-290i](#DECISION-v1.1.0-TODO-290i) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: how many replicates for the power and coverage runs? |
 | [DECISION-v1.1.0-TODO-290h](#DECISION-v1.1.0-TODO-290h) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: in what form does the user give the target effect(s)? |
@@ -145,6 +153,167 @@ Last updated 2026-12-04.
 - **Raised:** 2026-11-29 by Claude while writing up DECISION-v1.3.0-TODO-5c.
 
 ## v1.1.0
+
+<a id="DECISION-v1.1.0-TODO-302"></a>
+### DECISION-v1.1.0-TODO-302: KK GEE: geepack fallback hangs on near-separated randomization draws; how to stop it reaching geepack?
+
+- TODO: [v1.1.0-TODO-302](release_v1_1_0.md) (KK GEE classes hang on sparse matched data).
+- Raised 2026-12-06 by Claude, while fixing the TODO.
+- Context: every KK GEE fit tries EDI's C++ GEE first; when it does not converge, `fit_gee_on_data()` /
+  `fit_weighted_gee_on_data()` (`R/EDI/R/inference_mixin_kk_gee_shared.R`) fall back to `geepack::geeglm`.
+  geepack 1.3.13 can loop forever inside its compiled solver: on the captured data its iterations run away
+  (intercept -6.9 at iteration 6, -65.5 at 10) and from about iteration 11 it never returns, with `maxit = 25` too
+  (only `maxit <= 10` returns). R cannot interrupt it, so the whole R process hangs.
+  - Fixed already (no decision needed): a response with one value (incidence with no events, the stress cell
+    rare_events_02 / KK14 / n = 30) now skips geepack and returns NA; those calls used to hang, so no earlier result
+    changes. Test: `test-kk-gee-constant-response-skips-geepack.R`.
+  - Open: `InferenceCountPoissonKKGEE`, overdispersed / KK14 / n = 30 / rep 2 (seed 390024289), hangs inside a
+    randomization draw: under one permuted assignment the control arm has 1 nonzero count of 13 (sum 2) against 52
+    in the treated arm; with 5 covariates, the C++ fit stops unconverged at moderate coefficients (intercept -1.06,
+    not diverging), then geepack hangs. So "skip when the C++ fit diverged" would not catch it.
+- Options:
+  - (a) Skip the geepack fallback inside resampling refits (randomization, bootstrap, jackknife draws); a draw whose
+    C++ fit fails is a degenerate draw (NA, counted by the existing degenerate-draw machinery). Keep the fallback
+    for the fit on the observed data. Changes a p-value only where some draws used to be rescued by geepack.
+  - (b) Call geepack with `control = geese.control(maxit = 10)`. Returns on this case, but nothing proves the hang
+    cannot start earlier on other data, and it changes any fit that needed 11-25 iterations.
+  - (c) Drop the geepack fallback everywhere (C++ only). Simplest and hang-proof; changes every result where the
+    C++ fit fails and geepack used to succeed, observed fit included.
+  - (d) Keep the fallback, but run it in a forked child with a time limit (as the stress runner does). Hang-proof
+    on Linux / macOS; no fork on Windows; adds process overhead to every fallback call.
+- Evidence still to collect before ruling (cheap): how often geepack rescues a fit after the C++ fit fails, on the
+  observed data and in draws (count over the stress pilot's KK GEE cells); if almost never, (a) or (c) change
+  essentially nothing.
+- Recommendation (Claude): (a), after measuring the rescue rate. Hangs seen so far are all in draws or on
+  degenerate data; (a) bounds every draw, needs no platform-specific code, and leaves the observed-data fit as it is.
+  Report the hang upstream to geepack either way.
+
+<a id="DECISION-v1.1.0-TODO-299aa"></a>
+### DECISION-v1.1.0-TODO-299aa: InferenceSuite / SimulationFramework: confirm the remaining provisional choices (per-class estimate_type / estimand, one quantities setting, per-task seeds, subsampling / m-out-of-n refused)?
+
+- TODO: [v1.1.0-TODO-299](release_v1_1_0.md) (unified procedure API; plan `../new_feature_plans/v1_1_0/unified_procedure_api.md` §14 Phase 3 agent A; plan TODO-9).
+- Raised 2026-12-06 by Claude (Phase 3 agent A report); split from DECISION-v1.1.0-TODO-299y when the owner ruled its
+  choices 1 and 2 (results storage) on 2026-12-06.
+
+**The four choices (each built provisionally; recommendation: confirm as built).**
+1. *Per-class `estimate_type` / `estimand`.* One value, or a vector named by class; an unsupported value records a
+   refusal for that class.
+2. *Simulation quantities.* One `inference_quantities` setting for every procedure (a mixed set needs two runs).
+   Alternative: a per-procedure override.
+3. *Seeds.* The Suite gives each task's resampling its own seed (master + hash), so a resampling CI and p-value share
+   draws; the simulation uses each object's seed. Changes resampling numbers only.
+4. *Subsampling and m-out-of-n* stay refused by the Suite (never Suite procedures in 1.0.x).
+
+**Recommendation (Claude, agent A):** confirm all four as built.
+
+<a id="DECISION-v1.1.0-TODO-299x"></a>
+### DECISION-v1.1.0-TODO-299x: RMST / KM difference on interval-censored data (no analytic SE): should "auto" fall back to the bootstrap (as built) or to the jackknife (plan §5 generic rule)?
+
+- TODO: [v1.1.0-TODO-299](release_v1_1_0.md) (unified procedure API; plan `../new_feature_plans/v1_1_0/unified_procedure_api.md` §5, §14 Phase 3).
+- Raised 2026-12-06 by Claude (Phase 3 follow-up agent F; coordinator brief asked for the bootstrap).
+
+**Context.** On left- or interval-censored data `InferenceSurvivalRestrictedMeanDiff` and `InferenceSurvivalKMDiff`
+have no analytic SE; their 1.0.x `compute_asymp_confidence_interval()` / `compute_asymp_two_sided_pval()` silently
+returned the nonparametric bootstrap interval / p-value. Phase 3 made "auto" on these data resolve to `edi_bootstrap()`
+(RMST: BCa, KMDiff: percentile, B = 501; `procedure_used()` says bootstrap) for `compute_ci`, `compute_pval` and
+`compute_se`, which reproduces the 1.0.x CI and p-value exactly with the same seed; an explicit `edi_wald()` (or
+`edi_asymp(test = "native")`) is refused with `edi_unsupported_procedure` naming `edi_bootstrap()` and
+`edi_wald(se = edi_jackknife())`. Right-censored data are unchanged. Plan §5 says an SE "auto" without a Wald SE falls
+back to `edi_jackknife()`; 1.0.x gave no SE here, so there is no old number to match for `compute_se`.
+
+**Options.**
+- (a) Keep the bootstrap for all three verbs on these data (as built): one procedure for se / ci / pval, the class's
+  documented variance strategy (interval_censored_survival_response.md TODO-8); CI and p-value match 1.0.x.
+- (b) Bootstrap for ci / pval (1.0.x numbers), jackknife for `compute_se` (plan §5 rule). The KMDiff median's jackknife
+  SE can be NA.
+- (c) Jackknife-Wald for all three: follows §5 literally, but changes the 1.0.x CI and p-value.
+
+**Recommendation (Claude, agent F):** (a).
+
+<a id="DECISION-v1.1.0-TODO-299w"></a>
+### DECISION-v1.1.0-TODO-299w: Public-argument-combination / checkmate-contract harness after the old methods go: rebuild its contracts from the spec schema, or restrict it to non-inference methods?
+
+- TODO: [v1.1.0-TODO-299](release_v1_1_0.md) (unified procedure API; plan `../new_feature_plans/v1_1_0/unified_procedure_api.md` §14 Phase 3 / 4).
+- Raised 2026-12-06 by Claude (Phase 3 agent B report).
+
+**Context.** The harness in `R/package_tests/` (`public_argument_contract_registry.R`, `public_argument_combination_fixtures.R`,
+`extract_checkmate_argument_contracts.R`, `generate_public_argument_combinations.R`, their smoke tests and CSVs) keys on
+public methods and harvests each argument's domain from the method's checkmate asserts. The verbs validate through the
+registry (`edi_validate_call()`, `EDI_UNIFIED_FAMILY_SCHEMA`), not checkmate, so once Phase 4 removes the old methods
+the harness has almost nothing inference-related to harvest and `validate_registry()` fails (fewer than 5
+high-priority methods). Phase 3 left its inventory keys on the old names on purpose; its data-shape cases already use
+the verbs.
+
+**Options.**
+- (a) Rebuild its argument contracts from `EDI_UNIFIED_FAMILY_SCHEMA`: spec arguments (and verb arguments) become the
+  domains, so argument-combination coverage carries over to the new API. More work (a schema-to-contract adapter, new
+  fixtures, regenerated CSVs).
+- (b) Restrict it to non-inference public methods (designs, etc.) and rely on the comprehensive harness and the
+  data-shape matrix for the verbs. Cheaper; loses per-argument combination coverage of the specs.
+
+**Recommendation (Claude, agent B):** (a); the registry schema already has every domain, so the adapter is small
+compared with what the old checkmate harvest did.
+
+<a id="DECISION-v1.1.0-TODO-299v"></a>
+### DECISION-v1.1.0-TODO-299v: `InferencePropGCompMeanDiff`: add block resampling (`edi_bootstrap(resample = ...)`) to its screened bootstrap sampler, or keep refusing `resample`?
+
+- TODO: [v1.1.0-TODO-299](release_v1_1_0.md) (unified procedure API; plan `../new_feature_plans/v1_1_0/unified_procedure_api.md` §14 Phase 3, family (b) item C).
+- Raised 2026-12-06 by Claude (Phase 3 class-override passthrough agent report).
+
+**Context.** Phase 3 threaded `alternative` and `bootstrap_type` (spec `resample`) through the bootstrap overrides of
+12 classes. `InferencePropGCompMeanDiff` now takes `alternative`, but its bootstrap uses its own screened sampler,
+which resamples subjects only, so `edi_bootstrap(resample = "resample_blocks")` (and the other block schemes) stays
+refused with a classed error for this class. Every other class with a bootstrap now supports the `resample` choices
+its design allows. The 1.0.x method never supported block resampling either, so nothing regresses.
+
+**Options.**
+- (a) Keep refusing `resample` for this class in v1.1.0 (no change; the refusal names the class and the supported value).
+- (b) Add block resampling to the screened sampler (new sampler work and its calibration check; a new TODO).
+
+**Recommendation (Claude):** (a) for v1.1.0; open a TODO only if block designs with proportion g-computation come up.
+
+<a id="DECISION-v1.1.0-TODO-299u"></a>
+### DECISION-v1.1.0-TODO-299u: One-sided p-values on `InferenceCountPoisson` (larger of the model p-value and the design jackknife-Wald p-value): refuse, halve, or combine one-sided tails?
+
+- TODO: [v1.1.0-TODO-299](release_v1_1_0.md) (unified procedure API; plan `../new_feature_plans/v1_1_0/unified_procedure_api.md` §4b).
+- Raised 2026-12-04 by Claude (Phase 2 family (a) agent report).
+
+**Context.** `InferenceCountPoisson` reports the larger of its model-based and design-based (jackknife-Wald) p-values. A one-sided version has no single signed statistic. Family (a) refuses it today with `one_sided_not_supported`.
+
+**Options.**
+- (a) Refuse (current).
+- (b) Halve the combined two-sided p-value using the model estimate's sign: exact when the two estimates agree in sign, slightly anti-conservative when they disagree (only near p ≈ 0.5).
+- (c) Take the larger of the two one-sided p-values, each with its own estimate's sign (needs work in the class file).
+
+**Recommendation (Claude, family (a) agent):** (a) for v1.1.0, (c) later.
+
+<a id="DECISION-v1.1.0-TODO-299t"></a>
+### DECISION-v1.1.0-TODO-299t: Randomization CIs: accept only the auto `shift`, or let a CI use another shift?
+
+- TODO: [v1.1.0-TODO-299](release_v1_1_0.md) (unified procedure API; plan `../new_feature_plans/v1_1_0/unified_procedure_api.md` §14 Phase 2).
+- Raised 2026-12-04 by Claude (Phase 2 family (c) agent report).
+
+**Context.** Both randomization CI paths fix the shift per response type, so the interval is on the estimand's scale (v1.0.7-TODO-119 estimand-scale checks). A CI under a different shift (e.g. additive on a count response) would report bounds on another scale than `compute_estimate()`. P-values accept every legal shift.
+
+**Options.**
+- (a) CIs accept only `shift = "auto"`; other values refused with `edi_unsupported_procedure` (implemented).
+- (b) Allow any shift on CIs, with the result stating the scale of its bounds.
+
+**Recommendation (Claude, family (c) agent):** (a).
+
+<a id="DECISION-v1.1.0-TODO-299r"></a>
+### DECISION-v1.1.0-TODO-299r: Randomization CI fallback returns a Wald interval at level 1 − 2α: fix the level, or document it?
+
+- TODO: [v1.1.0-TODO-299](release_v1_1_0.md) (unified procedure API; plan `../new_feature_plans/v1_1_0/unified_procedure_api.md` §14 Phase 2).
+- Raised 2026-12-04 by Claude (Phase 2 family (c) agent report).
+
+**Context.** Confirmed 1.0.x bug found by family (c): when the randomization CI search fails and `on_search_failure = "fallback"` (the default, DECISION-v1.1.0-TODO-299o), the returned interval is the search's seed interval, computed with `alpha * 2`. A "95%" call therefore returns a 90% Wald interval. The result's diagnostic note now states the true level.
+
+**Options.**
+- (a) Compute the fallback interval at `alpha` (values change only where the fallback fires; NEWS entry).
+- (b) Keep it and document it.
+
+**Recommendation (Claude, family (c) agent):** (a).
 
 <a id="DECISION-v1.1.0-TODO-290j"></a>
 ### DECISION-v1.1.0-TODO-290j: `InferenceAdvisor`: selection settings inside `advisor_rule()` or as top-level constructor arguments?

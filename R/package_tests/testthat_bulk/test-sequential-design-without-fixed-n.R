@@ -78,7 +78,7 @@ test_that("an n = NULL sequential design is analyzable once every enrolled subje
 		InferenceAllSimpleAverageDiff$new(des_open)$compute_estimate(),
 		InferenceAllSimpleAverageDiff$new(des_fixed)$compute_estimate()
 	)
-	expect_true(is.finite(InferenceContinOLS$new(des_open)$compute_asymp_two_sided_pval()))
+	expect_true(is.finite(InferenceContinOLS$new(des_open)$compute_pval(procedure = edi_wald())))
 })
 
 test_that("a Bernoulli design with n = NULL bootstraps", {
@@ -89,7 +89,7 @@ test_that("a Bernoulli design with n = NULL bootstraps", {
 	des = DesignSeqOneByOneBernoulli$new(response_type = "continuous", verbose = FALSE)
 	enroll_seq(des, data.frame(x1 = rnorm(n)))
 	for (i in seq_len(n)) des$add_one_subject_response(i, rnorm(1))
-	ci = InferenceAllSimpleAverageDiff$new(des)$compute_bootstrap_confidence_interval(B = 101, type = "percentile")
+	ci = InferenceAllSimpleAverageDiff$new(des)$compute_ci(procedure = edi_bootstrap(B = 101, type = "percentile"))
 	expect_true(all(is.finite(ci)))
 })
 

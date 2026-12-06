@@ -23,7 +23,7 @@ stub_priv <- function(p, name, fn) { unlockBinding(name, p); assign(name, fn, en
 
 test_that("fast path returns the bootstrap distribution with NA SEs, dropping non-finite draws when na.rm", {
 	f <- np_fx()
-	set.seed(5); ref <- f$inf$approximate_bootstrap_distribution_beta_hat_T(B = 30L, show_progress = FALSE)
+	set.seed(5); ref <- resampled_draws(f$inf$compute_se(procedure = edi_bootstrap(B = 30L), control = edi_control(show_progress = FALSE)))
 	set.seed(5); out <- f$p$approximate_bootstrap_statistics_beta_hat_T(B = 30L, show_progress = FALSE)
 	expect_equal(names(out), c("theta", "se"))
 	expect_equal(out$theta, ref[is.finite(ref)])

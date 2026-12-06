@@ -32,5 +32,5 @@ test_that("InferenceIncidModifiedPoisson exposes Wald only: score, lik_ratio and
 		expect_error(inf$set_testing_type(tt), "does not support testing_type", info = tt)
 	}
 	expect_no_error(inf$set_testing_type("wald"))
-	expect_true(is.finite(inf$compute_asymp_two_sided_pval()))
+	expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
 })

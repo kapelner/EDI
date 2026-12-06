@@ -16,16 +16,16 @@ make_incidence_bernoulli_design = function(){
 
 test_that("type = 'Zhang' gives the same p-value with assertions on and off", {
 	inf = InferenceIncidLogRegr$new(make_incidence_bernoulli_design(), verbose = FALSE)
-	p_on = inf$compute_rand_two_sided_pval(r = 99, type = "Zhang", show_progress = FALSE)
+	p_on = edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 99, type = "Zhang"), control = edi_control(show_progress = FALSE)))
 	toggle_asserts(FALSE)
 	on.exit(toggle_asserts(TRUE), add = TRUE)
-	p_off = inf$compute_rand_two_sided_pval(r = 99, type = "Zhang", show_progress = FALSE)
+	p_off = edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 99, type = "Zhang"), control = edi_control(show_progress = FALSE)))
 	toggle_asserts(TRUE)
 	expect_true(is.finite(p_on))
 	expect_identical(p_off, p_on)
 	# and the Zhang p-value is not the draw-based one
 	set.seed(1)
-	p_draws = inf$compute_rand_two_sided_pval(r = 99, show_progress = FALSE)
+	p_draws = edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 99), control = edi_control(show_progress = FALSE)))
 	expect_false(isTRUE(all.equal(p_draws, p_on)))
 })
 
@@ -39,6 +39,6 @@ test_that("a type a non-incidence class cannot use is refused with assertions of
 	inf = InferenceContinOLS$new(des, verbose = FALSE)
 	toggle_asserts(FALSE)
 	on.exit(toggle_asserts(TRUE), add = TRUE)
-	expect_error(inf$compute_rand_two_sided_pval(r = 49, type = "Zhang", show_progress = FALSE),
+	expect_error(inf$compute_pval(procedure = edi_randomization(r = 49, type = "Zhang"), control = edi_control(show_progress = FALSE)),
 		"only supported for incidence")
 })

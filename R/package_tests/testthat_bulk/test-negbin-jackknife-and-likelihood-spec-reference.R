@@ -30,9 +30,9 @@ test_that("every jackknife method refuses with the registry's classed error", {
 	# edi_unsupported_procedure_error (it used to warn and return NA). The nonestimable flag is not set.
 	f <- nb_fixture()
 	expect_false(f$inf$supports("jackknife"))
-	for (call in list(function() f$inf$compute_jackknife_estimate(), function() f$inf$compute_jackknife_bias_estimate(),
-			function() f$inf$compute_jackknife_std_error(), function() f$inf$compute_jackknife_wald_two_sided_pval(delta = 0.1),
-			function() f$inf$compute_jackknife_wald_confidence_interval(alpha = 0.1))) {
+	for (call in list(function() edi_result_strip(f$inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())), function() estimated_bias(f$inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())),
+			function() edi_result_strip(f$inf$compute_se(procedure = edi_jackknife())), function() edi_result_strip(f$inf$compute_pval(delta = 0.1, procedure = edi_wald(se = edi_jackknife()))),
+			function() edi_result_strip(f$inf$compute_ci(alpha = 0.1, procedure = edi_wald(se = edi_jackknife()))))) {
 		err <- tryCatch(call(), error = function(e) e)
 		expect_s3_class(err, "edi_unsupported_procedure_error")
 		expect_identical(err$reason, "negbin_jackknife_not_supported")

@@ -273,9 +273,7 @@ test_that("the public Bayesian bootstrap distribution refits the weighted likeli
 	# cache; this call exercises the ordinary public distribution driver.
 	inf_standard <- K("InferenceIncidKKCondLogitGLMMOneLik")$new(f$des, verbose = FALSE)
 	inf_standard$.__enclos_env__$private$seed <- seed
-	actual_standard <- inf_standard$approximate_bayesian_bootstrap_distribution_beta_hat_T(
-		B = 2L, show_progress = FALSE, debug = FALSE
-	)
+	actual_standard <- resampled_draws(inf_standard$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 2L), control = edi_control(show_progress = FALSE)))
 	expect_equal(length(actual_standard), 2L)
 	expect_true(all(is.finite(actual_standard)))
 	expect_equal(actual_standard, expected, tolerance = 1e-6)

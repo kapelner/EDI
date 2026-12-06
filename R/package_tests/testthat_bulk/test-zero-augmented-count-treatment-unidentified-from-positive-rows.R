@@ -44,8 +44,7 @@ test_that("a single positive count makes every zero-augmented class non-estimabl
 		expect_true(is.na(suppressWarnings(inf$compute_estimate())), info = cls)
 		set.seed(5)
 		perms = inf$.__enclos_env__$private$generate_permutations(20)
-		distr = suppressWarnings(inf$approximate_randomization_distribution_beta_hat_T(
-			r = 20, permutations = perms, show_progress = FALSE))
+		distr = suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 20, permutations = perms), control = edi_control(show_progress = FALSE))))
 		expect_true(all(is.na(distr)), info = cls)
 	}
 })
@@ -61,10 +60,8 @@ test_that("hurdle Poisson randomization replicates respond to the permuted assig
 	expect_true(is.finite(est))
 	set.seed(3)
 	perms = inf$.__enclos_env__$private$generate_permutations(30)
-	worker = suppressWarnings(inf$approximate_randomization_distribution_beta_hat_T(
-		r = 30, permutations = perms, show_progress = FALSE))
-	fresh = suppressWarnings(InferenceCountHurdlePoisson$new(des, verbose = FALSE)$approximate_randomization_distribution_beta_hat_T(
-		r = 30, permutations = perms, show_progress = FALSE))
+	worker = suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 30, permutations = perms), control = edi_control(show_progress = FALSE))))
+	fresh = suppressWarnings(resampled_draws(InferenceCountHurdlePoisson$new(des, verbose = FALSE)$compute_pval(procedure = edi_randomization(r = 30, permutations = perms), control = edi_control(show_progress = FALSE))))
 	# independent reference: a brand-new object fit on each permuted assignment
 	slow = vapply(seq_len(30), function(b) {
 		des_b = DesignFixediBCRD$new(n = n, response_type = "count")

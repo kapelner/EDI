@@ -200,11 +200,11 @@ test_that("every testing type get_supported_testing_types() lists runs or refuse
 						unlockBinding("compute_lik_ratio_bartlett_approx_confidence_interval_impl", priv)
 						priv$compute_lik_ratio_bartlett_approx_confidence_interval_impl = function(alpha, B = 99) c(-1, 1)
 					}
-					ci_res = tt_sweep_capture(inf$compute_asymp_confidence_interval(0.05))
+					ci_res = tt_sweep_capture(edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = tt)))
 					ci_problem = tt_sweep_judge(ci_res, inf, "ci")
 					if (!is.null(ci_problem)) problems = c(problems, paste0(label, " CI: ", ci_problem))
 				} else {
-					ci_problem = tt_sweep_judge(tt_sweep_capture(inf$compute_asymp_confidence_interval(0.05)), inf, "ci")
+					ci_problem = tt_sweep_judge(tt_sweep_capture(edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = tt))), inf, "ci")
 					if (!is.null(ci_problem)) problems = c(problems, paste0(label, " CI: ", ci_problem))
 				}
 			}
@@ -231,21 +231,20 @@ test_that("unsupported exact Bartlett methods refuse with the real reason (Infer
 	# be an edi_bartlett_unsupported_warning and NA.
 	des = tt_sweep_design("bernoulli", "incidence")
 	inf = InferenceIncidLogRegr$new(des, verbose = FALSE)
-	e = tryCatch(inf$compute_lik_ratio_bartlett_exact_two_sided_pval(), error = function(e) e)
+	e = tryCatch(edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = "lik_ratio_bartlett_exact"))), error = function(e) e)
 	expect_s3_class(e, "edi_unsupported_procedure_error")
 	expect_s3_class(e, "edi_bartlett_unsupported")
 	expect_match(conditionMessage(e), "no exact (closed-form) Bartlett correction factor", fixed = TRUE)
 	expect_match(conditionMessage(e), "lik_ratio_bartlett_approx", fixed = TRUE)
 	expect_false(grepl("no error message was recorded", conditionMessage(e), fixed = TRUE))
-	expect_error(inf$compute_lik_ratio_bartlett_exact_confidence_interval(), class = "edi_bartlett_unsupported")
+	expect_error(inf$compute_ci(procedure = edi_asymp(test = "lik_ratio_bartlett_exact")), class = "edi_bartlett_unsupported")
 })
 
 test_that("InferenceCountKKGLMM runs lik_ratio_bartlett_approx through compute_asymp_*", {
 	des = tt_sweep_design("kk", "count")
 	inf = InferenceCountKKGLMM$new(des, verbose = FALSE)
 	expect_true("lik_ratio_bartlett_approx" %in% inf$get_supported_testing_types())
-	inf$set_testing_type("lik_ratio_bartlett_approx")
-	p = suppressWarnings(inf$compute_asymp_two_sided_pval(0))
+	p = suppressWarnings(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett_approx")))
 	expect_true(is.numeric(p) && length(p) == 1L)
 	expect_true(is.na(p) || (p >= 0 && p <= 1))
 })

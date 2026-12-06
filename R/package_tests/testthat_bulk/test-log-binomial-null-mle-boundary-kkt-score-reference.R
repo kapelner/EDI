@@ -39,12 +39,12 @@ test_that("rep 4 `~.`: the null MLE at delta = 0 is a KKT boundary fit and the s
 	expect_true(all(is.finite(spec$score(f))))
 	expect_true(all(is.finite(spec$information(f))))
 	# was NA (finite-difference score / Hessian crossed the barrier)
-	expect_no_warning(p <- quiet(o$compute_score_two_sided_pval(0)), class = "edi_lik_test_unavailable_warning")
+	expect_no_warning(p <- quiet(edi_result_strip(o$compute_pval(delta = 0, procedure = edi_asymp(test = "score")))), class = "edi_lik_test_unavailable_warning")
 	expect_equal(p, 0.83246, tolerance = 1e-4)  # 0.83250 after a CI call (warm-start history, < 5e-5)
 	# 1e-5, not 1e-7: the fits stop at the kernel's convergence tolerance, and since
 	# v1.0.7-TODO-47 (2026-11-18) a different start path moved these by ~2e-6.
-	expect_equal(o$compute_lik_ratio_two_sided_pval(0), 0.8243701533, tolerance = 1e-5)
-	expect_equal(o$compute_gradient_two_sided_pval(0), 0.8201867737, tolerance = 1e-5)
+	expect_equal(edi_result_strip(o$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio"))), 0.8243701533, tolerance = 1e-5)
+	expect_equal(edi_result_strip(o$compute_pval(delta = 0, procedure = edi_asymp(test = "gradient"))), 0.8201867737, tolerance = 1e-5)
 	expect_false(o$is_nonestimable())
 })
 
@@ -59,7 +59,7 @@ test_that("rep 11 `~.`, delta = 0.4 (a treated row binds): the score is the prof
 	h <- 1e-3
 	slope <- (lp(0.4 + h) - lp(0.4 - h)) / (2 * h)
 	expect_equal(g[[j]], slope, tolerance = 1e-3)  # raw tested score component is -7.12 here
-	expect_equal(quiet(o$compute_score_two_sided_pval(0.4)), 0.04717879779, tolerance = 1e-6)
+	expect_equal(quiet(edi_result_strip(o$compute_pval(delta = 0.4, procedure = edi_asymp(test = "score")))), 0.04717879779, tolerance = 1e-6)
 })
 
 test_that("reps 2 / 4 `~.`: score, gradient and LR CIs invert at genuine roots (no Wald fallback)", {
@@ -72,9 +72,9 @@ test_that("reps 2 / 4 `~.`: score, gradient and LR CIs invert at genuine roots (
 	for (cs in cases) {
 		o <- new_logbin(cs$r)
 		ci <- expect_no_warning(quiet(switch(cs$method,
-			score = o$compute_score_confidence_interval(),
-			gradient = o$compute_gradient_confidence_interval(),
-			lik_ratio = o$compute_lik_ratio_confidence_interval())), class = "edi_lik_ci_wald_fallback")
+			score = edi_result_strip(o$compute_ci(procedure = edi_asymp(test = "score"))),
+			gradient = edi_result_strip(o$compute_ci(procedure = edi_asymp(test = "gradient"))),
+			lik_ratio = edi_result_strip(o$compute_ci(procedure = edi_asymp(test = "lik_ratio"))))), class = "edi_lik_ci_wald_fallback")
 		expect_equal(unname(ci), cs$ci, tolerance = 1e-5)
 		o2 <- new_logbin(cs$r)
 		pfun <- switch(cs$method,
@@ -98,10 +98,10 @@ test_that("interior control (rep 1 `~.`, no row near the bound): values unchange
 	# 1e-7, not 1e-9: Linux CI's BLAS/compiler moves these by ~2e-9 (bulk run
 	# 42638595069); a real change to the interior path moves them far more.
 	expect_equal(o$compute_estimate(), -0.004658453139, tolerance = 1e-7)
-	expect_equal(o$compute_score_two_sided_pval(0), 0.975450830601, tolerance = 1e-7)
+	expect_equal(edi_result_strip(o$compute_pval(delta = 0, procedure = edi_asymp(test = "score"))), 0.975450830601, tolerance = 1e-7)
 	# 1e-6: moved by 1.3e-7 with the v1.0.7-TODO-47 start change (2026-11-18).
-	expect_equal(o$compute_gradient_two_sided_pval(0), 0.975452687456, tolerance = 1e-6)
+	expect_equal(edi_result_strip(o$compute_pval(delta = 0, procedure = edi_asymp(test = "gradient"))), 0.975452687456, tolerance = 1e-6)
 	# 1e-6: the lower end moved by 1.4e-7 (root-finding tolerance) when v1.0.6-TODO-161 (2) made the
 	# CI-inversion seed the Wald SE (expected information) instead of the observed-information SE (2026-11-20).
-	expect_equal(unname(o$compute_score_confidence_interval()), c(-0.2957914445, 0.2845605486), tolerance = 1e-6)
+	expect_equal(unname(edi_result_strip(o$compute_ci(procedure = edi_asymp(test = "score")))), c(-0.2957914445, 0.2845605486), tolerance = 1e-6)
 })

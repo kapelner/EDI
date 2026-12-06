@@ -185,7 +185,7 @@ test_that("InferenceRand: supports_rand_pval_for_incidence() matches real throw 
 
 	inf = InferenceIncidGCompRiskRatio$new(des)
 	expect_true(inf$supports_rand_pval_for_incidence())
-	p = inf$compute_rand_two_sided_pval(r = 51)
+	p = inf$compute_pval(procedure = edi_randomization(r = 51))
 	expect_true(is.finite(p) && p >= 0 && p <= 1)
 })
 

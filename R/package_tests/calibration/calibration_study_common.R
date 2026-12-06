@@ -446,7 +446,7 @@ cal_study_classes <- function(response_type, design_label, n_nominal, restrict =
 # v1.0.7-TODO-219: class x procedure x formula tasks the study does not plan or run, because the class itself says the
 # result is always NA. Two sources, both read from the class rather than from the campaign's results:
 #   (a) testing types the instance refuses: a likelihood-test procedure (CAL_STUDY_TESTING_TYPE_PROCEDURES) the class's
-#       own get_supported_testing_types() does not list (e.g. InferencePropFractionalLogit is Wald-only, yet the suite's
+#       registry entry does not list (cal_study_supported_tests()) (e.g. InferencePropFractionalLogit is Wald-only, yet the suite's
 #       class-level capabilities still build its score / lik_ratio / gradient tasks, which then returned a p-value of NA
 #       and a Wald interval labelled with the refused procedure). The instance is built on the replicate's design with the
 #       task's formula, without fitting.
@@ -460,11 +460,19 @@ CAL_STUDY_UNSUPPORTED_TASKS <- list(
 	# stereotype_treatment_only_fit_not_identified)" (owner ruling 2026-11-08). The study's ordinal response has 4 levels.
 	list(inf_class = "InferenceOrdinalStereotypeLogitRegr", formula = "~1", procedures = NULL,
 		reason = "stereotype_treatment_only_fit_not_identified"),
-	# ?InferenceSurvivalDepCensTransformRegr, compute_rand_two_sided_pval(): "randomization inference is not supported for
+	# ?InferenceSurvivalDepCensTransformRegr, randomization p-value (compute_pval(procedure = edi_randomization())): "randomization inference is not supported for
 	# this model", NA with an edi_unsupported_procedure warning (dep_cens_transform_randomization_not_supported).
 	list(inf_class = "InferenceSurvivalDepCensTransformRegr", formula = NULL, procedures = "rand",
 		reason = "dep_cens_transform_randomization_not_supported")
 )
+
+# The likelihood tests (edi_asymp(test = ) values) this instance supports, from the class registry (v1.1.0-TODO-299:
+# replaces the 1.0.x per-instance testing-type query). NULL when the installed EDI has no registry entry.
+cal_study_supported_tests <- function(inf) {
+	support <- EDI:::edi_unified_class_support(inf)
+	if (is.null(support)) return(NULL)
+	as.character(EDI:::edi_unified_supported_values(inf, support, edi_asymp(), "test", "pval"))
+}
 
 # Why `task` is never estimable for its class, or NA when it may be. `testing_types` caches the instance query per
 # (class, formula) within one call of cal_study_task_list(); `registry` is injectable for tests.
@@ -482,7 +490,7 @@ cal_study_task_unsupported_reason <- function(task, des, testing_types = new.env
 		params <- if (is.null(task$model_formula)) list() else list(model_formula = task$model_formula)
 		types <- tryCatch(suppressWarnings(suppressMessages({
 			inf <- do.call(get(task$cls_name, envir = asNamespace("EDI"))$new, c(list(des_obj = des), params))
-			if (is.function(inf$get_supported_testing_types)) as.character(inf$get_supported_testing_types()) else NULL
+			cal_study_supported_tests(inf)
 		})), error = function(e) NULL)
 		# NULL (no query, or the class cannot be built here): keep the task; the runner then records what happens.
 		assign(key, types, envir = testing_types)

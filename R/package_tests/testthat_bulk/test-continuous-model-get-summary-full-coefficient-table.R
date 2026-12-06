@@ -67,7 +67,7 @@ test_that("InferenceContinRobustRegr get_summary() shows every coefficient and m
 	for (cs in cases) {
 		info = paste("use_rcpp", cs$use_rcpp, "method", cs$method)
 		inf = InferenceContinRobustRegr$new(des, use_rcpp = cs$use_rcpp, method = cs$method)
-		inf$compute_asymp_two_sided_pval()
+		inf$compute_pval(procedure = edi_wald())
 		tab = quiet_summary(inf)
 		expect_identical(rownames(tab), c("(Intercept)", "treatment", "x1", "x2"), info = info)
 		ref = summary(MASS::rlm(x = Xm, y = dat$y, method = cs$method))$coefficients
@@ -81,7 +81,7 @@ test_that("InferenceContinQuantileRegr get_summary() shows a standard error for 
 	skip_if_not_installed("quantreg")
 	des = summary_full_table_design()
 	inf = InferenceContinQuantileRegr$new(des)
-	inf$compute_asymp_two_sided_pval()
+	inf$compute_pval(procedure = edi_wald())
 	tab = quiet_summary(inf)
 	expect_identical(rownames(tab), c("(Intercept)", "treatment", "x1", "x2"))
 	expect_true(all(is.finite(tab[, 2]) & tab[, 2] > 0))

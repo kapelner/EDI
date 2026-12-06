@@ -65,7 +65,6 @@ test_that("hurdle and zero-inflated Poisson estimands switch without stale cache
     inf$set_estimand("marginal_mean_diff")
     marginal <- inf$compute_estimate(estimate_only = TRUE)
     expect_true(is.finite(marginal))
-    inf$set_estimand("conditional")
     expect_equal(inf$compute_estimate(estimate_only = TRUE), conditional, tolerance = 1e-10)
     expect_error(inf$set_estimand("unsupported"), "supported|estimand")
   }

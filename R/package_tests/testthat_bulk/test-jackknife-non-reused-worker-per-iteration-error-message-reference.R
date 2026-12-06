@@ -33,7 +33,7 @@ test_that("the non-reused-worker jackknife path emits a per-iteration error mess
 
 	msgs <- character(0)
 	res <- withCallingHandlers(
-		inf$compute_jackknife_estimate(unit = "auto"),
+		inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife(unit = "auto")),
 		message = function(m) {
 			msgs[[length(msgs) + 1]] <<- conditionMessage(m)
 			invokeRestart("muffleMessage")

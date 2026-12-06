@@ -39,8 +39,7 @@ data_shape_failing_outcomes = c("silent_na", "recorded_na", "unclear_error", "no
 # (calibration-acceptance rule); delete it when the TODO closes.
 data_shape_known_issues = function() {
 	rows = list(
-		list(todo = "v1.0.7-TODO-37", fixture_id = "^data_shape__fixed_blocked_cluster__", target = "::compute_jackknife_wald_confidence_interval$"),
-		list(todo = "v1.0.6-TODO-43", target = "^InferenceRandCustom::", argument_signature = "na\\.rm=FALSE", receiver_args = "sometimes_na")
+		list(todo = "v1.0.7-TODO-37", fixture_id = "^data_shape__fixed_blocked_cluster__", target = "::compute_ci$", argument_signature = "edi_jackknife\\(")
 	)
 	rows
 }

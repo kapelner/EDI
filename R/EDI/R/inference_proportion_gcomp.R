@@ -307,7 +307,7 @@ InferencePropGCompMeanDiff = define_inference_class(
 		compute_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = "symmetric", na.rm = FALSE,
 			boundary_tol = 0.02, max_boundary_mass = 0.95, sep_tol = 0.02, min_group_n = 5L,
 			show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95,
-			reimpute_missing_vals_each_resample = FALSE){
+			reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"){
 			edi_assert_bootstrap_reimpute_not_requested(private, reimpute_missing_vals_each_resample,
 				missing(reimpute_missing_vals_each_resample), "InferencePropGCompMeanDiff")
 			if (should_run_asserts()) {
@@ -321,8 +321,11 @@ InferencePropGCompMeanDiff = define_inference_class(
 				min_group_n = as.integer(min_group_n)
 			)
 			on.exit({private$bootstrap_screening_control = old_bootstrap_screening}, add = TRUE)
+			# v1.1.0-TODO-299: no `bootstrap_type` here: this class's screened resampler
+			# (approximate_bootstrap_distribution_beta_hat_T()) resamples subjects only.
 			private$compute_bootstrap_two_sided_pval_generic(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, min_fraction_usable_samples = min_fraction_usable_samples,
-				reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample)))
+				reimpute_missing_vals_each_resample = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample)),
+				alternative = alternative)
 		},
 		#' @description Computes a bootstrap confidence interval.
 		#' @param alpha The confidence level 1 - \code{alpha}.

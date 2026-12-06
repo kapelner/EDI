@@ -368,26 +368,7 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 			# TODO-119: refuse when the shift scale is not the estimand's scale.
 			scale_mismatch = inference_randomization_ci_scale_mismatch(class(self), resp_type, is_glm)
 			if (!is.null(scale_mismatch)) {
-				# v1.0.6-TODO-45: name only what this class can still run. A class with no
-				# randomization bootstrap (e.g. InferenceRandCustom) keeps only the p-value.
-				still_available = if (is.function(self$compute_rand_bootstrap_confidence_interval)) {
-					"The randomization p-value and the randomization-bootstrap CI remain available."
-				} else {
-					"The randomization p-value at delta = 0 (compute_rand_two_sided_pval()) remains available."
-				}
-				built_in_help = ""
-				if (inherits(self, "InferenceRandCustom")) {
-					built_in_help = switch(resp_type,
-						count = " For a built-in count model, see ?InferenceCountPoisson.",
-						proportion = " For a built-in proportion model, see ?InferencePropFractionalLogit.",
-						""
-					)
-				}
-				stop(
-					"Randomization confidence intervals are not supported for ", class(self)[1L],
-					" with ", resp_type, " responses: ", scale_mismatch, ". ", still_available, built_in_help,
-					call. = FALSE
-				)
+				inference_stop_rand_ci_scale_mismatch(self, resp_type, scale_mismatch)
 			}
 			# TODO-119 / G6: exact 0/1 proportions cannot be shifted on the logit scale.
 			if (inference_randomization_ci_exact_zero_one_refusal(resp_type, is_glm, private$y)) {
@@ -952,3 +933,20 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 		}
 	)
 )
+inference_stop_rand_ci_scale_mismatch = function(inf, response_type, reason) {
+	available = if (is.function(inf$compute_rand_bootstrap_confidence_interval)) {
+		"The randomization p-value and the randomization-bootstrap CI remain available."
+	} else {
+		"The randomization p-value at delta = 0 (compute_pval(procedure = edi_randomization())) remains available."
+	}
+	built_in_help = if (inherits(inf, "InferenceRandCustom")) {
+		switch(response_type,
+			count = " For a built-in count model, see ?InferenceCountPoisson.",
+			proportion = " For a built-in proportion model, see ?InferencePropFractionalLogit.",
+			"")
+	} else ""
+	edi_raise_unsupported_procedure_message(inf, "randomization_ci", "randomization_ci_not_supported", paste0(
+		"Randomization confidence intervals are not supported for ", class(inf)[1L],
+		" with ", response_type, " responses: ", reason, ". ", available, built_in_help
+	))
+}

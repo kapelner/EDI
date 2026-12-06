@@ -86,9 +86,9 @@ test_that("the hook writes no 'params' warm start, so a later SE fit equals a fr
 	f <- stereotype_fixture(seed = 7L)
 	f$priv$compute_treatment_estimate_during_randomization_inference()
 	expect_null(f$priv$get_fit_warm_start("params"))
-	after <- suppressWarnings(f$inf$compute_asymp_confidence_interval())
+	after <- suppressWarnings(edi_result_strip(f$inf$compute_ci(procedure = edi_wald())))
 	g <- stereotype_fixture(seed = 7L)
-	expect_identical(after, suppressWarnings(g$inf$compute_asymp_confidence_interval()))
+	expect_identical(after, suppressWarnings(edi_result_strip(g$inf$compute_ci(procedure = edi_wald()))))
 })
 
 test_that("a fitter failure (res NULL) returns NA", {

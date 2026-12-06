@@ -48,15 +48,15 @@ test_that("bootstrap and Bayesian-bootstrap intervals never consult the jackknif
 	unlockBinding("design_jackknife_ci", f$p)
 	f$p$design_jackknife_ci <- function(alpha = 0.05) { jk_calls <<- jk_calls + 1L; c(-50, 50) }
 	f$inf$set_seed(1)
-	ci_b <- f$inf$compute_bootstrap_confidence_interval(B = 25, show_progress = FALSE)
+	ci_b <- f$inf$compute_ci(procedure = edi_bootstrap(B = 25), control = edi_control(show_progress = FALSE))
 	f$inf$set_seed(1)
-	ci_bb <- f$inf$compute_bayesian_bootstrap_confidence_interval(B = 25, show_progress = FALSE)
+	ci_bb <- f$inf$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 25), control = edi_control(show_progress = FALSE))
 	expect_identical(jk_calls, 0L)
 	expect_true(all(is.finite(ci_b)) && all(is.finite(ci_bb)))
 	expect_lt(diff(as.numeric(ci_b)), 10)
 	expect_lt(diff(as.numeric(ci_bb)), 10)
 	# the stub is live: the design-conservative Wald interval does pick it up
-	expect_equal(unname(f$inf$compute_wald_confidence_interval()), c(-50, 50))
+	expect_equal(unname(edi_result_strip(f$inf$compute_ci(procedure = edi_wald()))), c(-50, 50))
 	expect_gt(jk_calls, 0L)
 })
 
@@ -75,7 +75,7 @@ test_that("under a marginal estimand the weighted refit still returns the condit
 	f <- pois_fx()
 	install_bb(f$p)
 	f$inf$set_estimand("marginal_mean_diff")
-	marg <- f$inf$compute_estimate()
+	marg <- f$inf$compute_estimate(estimand = "marginal_mean_diff")
 	set.seed(3); wt <- rexp(f$n)
 	est <- f$inf$compute_estimate_with_bootstrap_weights(wt)
 	expect_equal(est, unname(coef(suppressWarnings(glm(f$y ~ f$w + f$x, family = poisson, weights = wt)))[2]), tolerance = 1e-6)
@@ -102,13 +102,12 @@ test_that("a weighted fit with a non-finite treatment coefficient returns NA and
 
 test_that("switching estimand reuses the cached fit and leaves the conditional estimate and SE unchanged", {
 	f <- pois_fx()
-	b0 <- f$inf$compute_estimate(); se0 <- f$p$get_standard_error()
+	b0 <- edi_result_strip(f$inf$compute_estimate(estimand = "marginal_mean_diff")); se0 <- f$p$get_standard_error()
 	mod0 <- f$p$cached_mod
-	f$inf$set_estimand("marginal_mean_diff"); invisible(f$inf$compute_estimate()); invisible(f$p$get_standard_error())
+	invisible(f$inf$compute_estimate(estimand = "marginal_mean_diff")); invisible(f$p$get_standard_error())
 	expect_identical(f$p$cached_mod, mod0)
-	f$inf$set_estimand("marginal_ratio"); invisible(f$inf$compute_estimate())
+	invisible(f$inf$compute_estimate(estimand = "marginal_ratio"))
 	expect_identical(f$p$cached_mod, mod0)
-	f$inf$set_estimand("conditional")
 	expect_identical(f$inf$compute_estimate(), b0)
 	expect_identical(f$p$get_standard_error(), se0)
 	expect_identical(f$p$cached_mod, mod0)

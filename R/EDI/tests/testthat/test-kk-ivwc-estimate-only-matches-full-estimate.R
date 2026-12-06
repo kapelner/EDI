@@ -40,8 +40,8 @@ quiet_ivwc = function(expr) suppressWarnings(suppressMessages(expr))
 expect_estimate_only_matches_full = function(generator, des){
 	full_first = generator$new(des, verbose = FALSE)
 	est_full = quiet_ivwc(full_first$compute_estimate())
-	ci_full = quiet_ivwc(full_first$compute_asymp_confidence_interval())
-	pval_full = quiet_ivwc(full_first$compute_asymp_two_sided_pval())
+	ci_full = quiet_ivwc(edi_result_strip(full_first$compute_ci(procedure = edi_wald())))
+	pval_full = quiet_ivwc(edi_result_strip(full_first$compute_pval(procedure = edi_wald())))
 	expect_true(is.finite(est_full))
 	expect_true(all(is.finite(ci_full)))
 	expect_identical(quiet_ivwc(full_first$compute_estimate(estimate_only = TRUE)), est_full)
@@ -49,8 +49,8 @@ expect_estimate_only_matches_full = function(generator, des){
 	eo_first = generator$new(des, verbose = FALSE)
 	expect_equal(quiet_ivwc(eo_first$compute_estimate(estimate_only = TRUE)), est_full, tolerance = 1e-12)
 	expect_equal(quiet_ivwc(eo_first$compute_estimate()), est_full, tolerance = 1e-12)
-	expect_equal(quiet_ivwc(eo_first$compute_asymp_confidence_interval()), ci_full, tolerance = 1e-12)
-	expect_equal(quiet_ivwc(eo_first$compute_asymp_two_sided_pval()), pval_full, tolerance = 1e-12)
+	expect_equal(quiet_ivwc(edi_result_strip(eo_first$compute_ci(procedure = edi_wald()))), ci_full, tolerance = 1e-12)
+	expect_equal(quiet_ivwc(edi_result_strip(eo_first$compute_pval(procedure = edi_wald()))), pval_full, tolerance = 1e-12)
 	est_full
 }
 
@@ -89,7 +89,7 @@ test_that("KK StratCox IVWC: jackknife replicates centre on the reported estimat
 	inf = InferenceSurvivalKKStratCoxPHIVWC$new(kk_ivwc_eo_rare_strat_cox_design(), verbose = FALSE)
 	inf$num_cores = 1L
 	est = quiet_ivwc(inf$compute_estimate())
-	jack = quiet_ivwc(inf$approximate_jackknife_distribution_beta_hat_T())
+	jack = quiet_ivwc(resampled_draws(inf$compute_se(procedure = edi_jackknife())))
 	expect_true(all(is.finite(jack)))
 	# Leave-one-out replicates of the IVW estimator stay near it (the old
 	# sample-size-weighted replicates averaged -4.40 against an estimate of -0.757).

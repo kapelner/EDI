@@ -22,15 +22,15 @@ logbin_rand_pval <- function(des, use_worker) {
 	inf$num_cores <- 1L
 	inf$.__enclos_env__$private$reusable_bootstrap_worker_enabled <- use_worker
 	set.seed(11L)
-	suppressWarnings(inf$compute_rand_two_sided_pval(r = 201, show_progress = FALSE))
+	suppressWarnings(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 201), control = edi_control(show_progress = FALSE))))
 }
 
 test_that("two seeded rand p-values on one object are identical and leave the estimate unchanged", {
 	inf <- InferenceIncidLogBinomial$new(logbin_rand_fixture(1L), verbose = FALSE)
 	inf$num_cores <- 1L
 	est <- suppressWarnings(inf$compute_estimate())
-	set.seed(11L); pv1 <- suppressWarnings(inf$compute_rand_two_sided_pval(r = 201, show_progress = FALSE))
-	set.seed(11L); pv2 <- suppressWarnings(inf$compute_rand_two_sided_pval(r = 201, show_progress = FALSE))
+	set.seed(11L); pv1 <- suppressWarnings(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 201), control = edi_control(show_progress = FALSE))))
+	set.seed(11L); pv2 <- suppressWarnings(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 201), control = edi_control(show_progress = FALSE))))
 	expect_identical(pv1, pv2)
 	expect_true(is.finite(pv1) && pv1 > 0 && pv1 < 1)
 	expect_identical(suppressWarnings(inf$compute_estimate()), est)

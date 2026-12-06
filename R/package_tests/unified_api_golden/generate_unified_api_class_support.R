@@ -12,8 +12,9 @@
 #     assertChoice() lists), get_supported_testing_types(), get_supported_information_preferences(),
 #     get_supported_estimate_types(), get_supported_estimands(), the exact type
 #     (private$default_exact_type, the single value of each class's resolve_exact_type() assertChoice()),
-#     the jackknife units (normalize_jackknife_unit()'s literal list) and the fixed m-out-of-n /
-#     subsampling types (assertChoice(type, c("centered")) / c("basic") in inference_ext_*.R);
+#     the jackknife units (normalize_jackknife_unit()'s literal list), the m-out-of-n / subsampling
+#     types (EDI_BOOTSTRAP_FAMILY_VOCABULARY, Phase 2), and the likelihood-test variances and their
+#     default (Phase 2, family (a));
 #   * the formals defaults of every old public procedure method (B, r, type, pval_epsilon, ...): the
 #     values "auto" resolves to (type = NULL is recorded as NULL and resolved at call time by the same
 #     private resolver the old method uses, e.g. get_bootstrap_type());
@@ -62,16 +63,15 @@ read_literal_choice = function(file, pattern) {
 	vals = regmatches(hit, gregexpr("\"[^\"]+\"", hit))
 	unique(gsub("\"", "", unlist(vals)))
 }
-JACKKNIFE_UNITS = local({
-	lines = readLines(file.path(src_dir, "inference_all_abstract_resampling_core.R"))
-	i = grep("valid = c\\(\"auto\"", lines)[1L]
-	hit = paste(lines[i:(i + 1L)], collapse = " ")
-	setdiff(gsub("\"", "", unlist(regmatches(hit, gregexpr("\"[^\"]+\"", hit)))), "auto")
-})
-MOFN_PVAL_TYPES = read_literal_choice("inference_ext_m_out_of_n_bootstrap.R", "assertChoice\\(type, c\\(\"centered")
-MOFN_CI_TYPES = read_literal_choice("inference_ext_m_out_of_n_bootstrap.R", "assertChoice\\(type, c\\(\"basic")
-SUBS_PVAL_TYPES = read_literal_choice("inference_ext_prw_subsampling.R", "assertChoice\\(type, c\\(\"centered")
-SUBS_CI_TYPES = read_literal_choice("inference_ext_prw_subsampling.R", "assertChoice\\(type, c\\(\"basic")
+# Phase 2 (family (d) / (e)): normalize_jackknife_unit() validates against EDI_JACKKNIFE_UNITS now (its old
+# literal list is gone; reading the literals would give no units).
+JACKKNIFE_UNITS = EDI_JACKKNIFE_UNITS
+# v1.1.0-TODO-299 Phase 2 (b): the m-out-of-n / subsampling types live in the family vocabulary (the old
+# methods' literal assertChoice() lists are gone; they read the same values).
+MOFN_PVAL_TYPES = EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$m_out_of_n$pval
+MOFN_CI_TYPES = EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$m_out_of_n$ci
+SUBS_PVAL_TYPES = EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$subsampling$pval
+SUBS_CI_TYPES = EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$subsampling$ci
 
 real_method = function(inf, m) {
 	f = inf[[m]]
@@ -174,6 +174,12 @@ for (i in seq_len(nrow(fixtures))) {
 		e[[nm]] = union(e[[nm]], vals)
 	}
 	e$exact_types = union(e$exact_types, safe(priv$default_exact_type))
+	# Phase 2 (a): the likelihood-test variances the class supports and the one variance = "auto"
+	# resolves to (DECISION-v1.1.0-TODO-174), read by the same functions the family uses live.
+	if (is.function(inf$set_likelihood_test_variance)) {
+		e$likelihood_test_variances = union(e$likelihood_test_variances, safe(edi_unified_lik_variance_support(inf, list())))
+		e$likelihood_test_variance_default = e$likelihood_test_variance_default %||% safe(edi_unified_lik_variance_default(inf, list()))
+	}
 	rp = real_method(inf, "compute_rand_two_sided_pval")
 	e$rand_pval_has_type = isTRUE(e$rand_pval_has_type) || (is.function(rp) && "type" %in% names(formals(rp)))
 	e$rand_pval_has_alternative = isTRUE(e$rand_pval_has_alternative) || (is.function(rp) && "alternative" %in% names(formals(rp)))

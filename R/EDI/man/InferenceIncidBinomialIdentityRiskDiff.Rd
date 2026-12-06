@@ -170,7 +170,7 @@ x1 = seq_des$get_X()[, 1]
 seq_des$add_all_subject_responses(rbinom(100, 1, 0.3 + 0.2 * w + 0.1 * x1))
 inf = InferenceIncidBinomialIdentityRiskDiff$new(seq_des)
 inf$compute_estimate()   # true risk difference 0.2
-inf$compute_asymp_confidence_interval()
+inf$compute_ci()
 }
 }
 \references{

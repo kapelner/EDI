@@ -46,8 +46,8 @@ test_that("zero treated events make modified Poisson and KK conditional-logit Wa
 			warnings = character()
 			withCallingHandlers({
 				expect_true(is.finite(inf$compute_estimate()))
-				expect_true(all(is.na(inf$compute_asymp_confidence_interval())))
-				expect_true(is.na(inf$compute_asymp_two_sided_pval()))
+				expect_true(all(is.na(inf$compute_ci(procedure = edi_wald()))))
+				expect_true(is.na(inf$compute_pval(procedure = edi_wald())))
 			}, warning = function(w) {
 				warnings <<- c(warnings, class(w)[1L])
 				invokeRestart("muffleWarning")

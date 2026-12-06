@@ -17,7 +17,7 @@ test_that("InferenceContinKKOLSIVWC returns a Wald p-value at a nonzero delta", 
 	w <- des$get_w()
 	des$add_all_subject_responses(rnorm(n) + 0.5 * w)
 	inf <- InferenceContinKKOLSIVWC$new(des, verbose = FALSE)
-	expect_true(pval_ok(inf$compute_asymp_two_sided_pval(delta = 0.5)))
+	expect_true(pval_ok(edi_result_strip(inf$compute_pval(delta = 0.5, procedure = edi_wald()))))
 })
 
 test_that("InferenceOrdinalKKCLMM returns a Wald p-value at a nonzero delta", {
@@ -28,7 +28,7 @@ test_that("InferenceOrdinalKKCLMM returns a Wald p-value at a nonzero delta", {
 	y <- factor(sample(c("a", "b", "c"), n, replace = TRUE), levels = c("a", "b", "c"), ordered = TRUE)
 	des$add_all_subject_responses(y)
 	inf <- InferenceOrdinalKKCLMM$new(des, verbose = FALSE)
-	expect_true(pval_ok(inf$compute_asymp_two_sided_pval(delta = 0.5)))
+	expect_true(pval_ok(edi_result_strip(inf$compute_pval(delta = 0.5, procedure = edi_wald()))))
 })
 
 test_that("InferenceIncidKKGEE returns a Wald p-value at a nonzero delta on compute_asymp_two_sided_pval()", {
@@ -39,7 +39,7 @@ test_that("InferenceIncidKKGEE returns a Wald p-value at a nonzero delta on comp
 	w <- des$get_w()
 	des$add_all_subject_responses(rbinom(n, 1, plogis(0.3 * w)))
 	inf <- InferenceIncidKKGEE$new(des, verbose = FALSE)
-	expect_true(pval_ok(inf$compute_asymp_two_sided_pval(delta = 0.5)))
+	expect_true(pval_ok(edi_result_strip(inf$compute_pval(delta = 0.5, procedure = edi_wald()))))
 })
 
 test_that("delta = 0 (the default) still runs", {
@@ -50,5 +50,5 @@ test_that("delta = 0 (the default) still runs", {
 	w <- des$get_w()
 	des$add_all_subject_responses(rnorm(n) + 0.5 * w)
 	inf <- InferenceContinKKOLSIVWC$new(des, verbose = FALSE)
-	expect_no_error(inf$compute_asymp_two_sided_pval(delta = 0))
+	expect_no_error(inf$compute_pval(delta = 0, procedure = edi_wald()))
 })

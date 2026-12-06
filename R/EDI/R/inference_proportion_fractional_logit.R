@@ -335,6 +335,13 @@ InferencePropFractionalLogit = define_inference_class(
 					}
 				)
 			}
+			# A bounded point estimate is usable even when the variance was rejected.
+			if (isFALSE(attempt$fit_accepted) && !is.null(attempt$fit) &&
+					(length(attempt$fit$b) < 2L || !is.finite(attempt$fit$b[2L]) ||
+						max(abs(attempt$fit$b), na.rm = TRUE) > 100)) {
+				private$cached_values$generate_mod_nonestimable_reason = "fractional_logit_coefficients_unusable"
+				attempt["fit"] = list(NULL)
+			}
 			if (!is.null(attempt$fit)){
 				private$best_X_colnames = setdiff(colnames(attempt$X), c("(Intercept)", "treatment"))
 				# Quasi-binomial dispersion correction (Papke & Wooldridge

@@ -112,7 +112,7 @@ test_that("unit bootstrap weights reproduce the unweighted rlm-backend estimate"
 test_that("asymptotic CI/p-value use the documented Wald normal-theory contract with n-p df", {
 	f <- make_robust_regr_fixture()
 	inf <- InferenceContinRobustRegr$new(f$des, method = "MM", use_rcpp = FALSE)
-	ci <- inf$compute_asymp_confidence_interval(alpha = 0.05)
+	ci <- edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
 	ref <- suppressWarnings(MASS::rlm(x = f$X, y = f$y, method = "MM"))
 	st <- summary(ref)
 	est <- unname(coef(ref)[2])
@@ -121,7 +121,7 @@ test_that("asymptotic CI/p-value use the documented Wald normal-theory contract 
 	tcrit <- qt(0.975, df)
 	expect_equal(unname(ci), c(est - tcrit * se, est + tcrit * se), tolerance = 1e-4)
 
-	pval <- inf$compute_asymp_two_sided_pval(delta = 0)
+	pval <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald()))
 	tstat <- (est - 0) / se
 	expect_equal(pval, 2 * pt(-abs(tstat), df), tolerance = 1e-4)
 })

@@ -52,8 +52,7 @@ tie_fixture = function(y, w_obs, levels, order = seq_along(y)) {
 
 edi_rand_pvals = function(fx) {
 	vapply(c("two.sided", "greater", "less"), function(alt)
-		fx$inf$compute_rand_two_sided_pval(r = fx$B, permutations = fx$perms,
-			show_progress = FALSE, alternative = alt), numeric(1))
+		edi_result_strip(fx$inf$compute_pval(alternative = alt, procedure = edi_randomization(r = fx$B, permutations = fx$perms), control = edi_control(show_progress = FALSE))), numeric(1))
 }
 
 # Treated levels {1,2,3,1,2,3}, control {3,2,1,3,2,1}: the observed Ridit
@@ -109,7 +108,7 @@ test_that("enumerated OLS p-values remain accurate with near-collinear randomize
 	expect_gt(max(abs(ref)) / median(abs(ref)), 1e3)
 	observed = ref[100L]
 	expected = min(1, 2 * min(sum(ref >= observed), sum(ref <= observed)) / ncol(W))
-	expect_equal(inf$compute_rand_two_sided_pval(r = ncol(W), permutations = W, show_progress = FALSE), expected)
+	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = ncol(W), permutations = W), control = edi_control(show_progress = FALSE))), expected)
 })
 
 test_that("enumerated randomization p-values with exact ties match the exact answer", {
@@ -126,8 +125,7 @@ test_that("enumerated randomization p-values with exact ties match the exact ans
 	# The three-level fixture really does put exact ties on both sides of t.
 	fx = cases$three_level
 	t = fx$inf$compute_estimate()
-	t0s = fx$inf$approximate_randomization_distribution_beta_hat_T(r = fx$B,
-		permutations = fx$perms, show_progress = FALSE)
+	t0s = resampled_draws(fx$inf$compute_pval(procedure = edi_randomization(r = fx$B, permutations = fx$perms), control = edi_control(show_progress = FALSE)))
 	near = t0s[abs(t0s - t) < 1e-12]
 	expect_length(near, fx$n_ties)
 	expect_true(any(near != t))

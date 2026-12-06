@@ -41,12 +41,12 @@ test_that("RR jackknife-Wald pval/CI match an independently derived log-scale ja
 	expected_pval <- 2 * pnorm(-abs(log(est) / se_log))
 	expected_ci <- exp(log(est) + c(-1, 1) * z * se_log)
 
-	expect_equal(inf$compute_jackknife_wald_two_sided_pval(), expected_pval, tolerance = 1e-8)
-	expect_equal(unname(inf$compute_jackknife_wald_confidence_interval()), expected_ci, tolerance = 1e-8)
+	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald(se = edi_jackknife()))), expected_pval, tolerance = 1e-8)
+	expect_equal(unname(edi_result_strip(inf$compute_ci(procedure = edi_wald(se = edi_jackknife())))), expected_ci, tolerance = 1e-8)
 
 	# A negative or zero null is invalid on the ratio scale and leaves the result non-estimable.
-	expect_true(is.na(inf$compute_jackknife_wald_two_sided_pval(delta = -1)))
-	expect_true(is.na(inf$compute_jackknife_wald_two_sided_pval(delta = 0)))
+	expect_true(is.na(inf$compute_pval(delta = -1, procedure = edi_wald(se = edi_jackknife()))))
+	expect_true(is.na(inf$compute_pval(delta = 0, procedure = edi_wald(se = edi_jackknife()))))
 })
 
 test_that("KK risk-ratio p-values reject a missing null value", {
@@ -63,18 +63,18 @@ test_that("RR basic-bootstrap and Bayesian-bootstrap CIs reproduce the log-scale
 
 	withr::local_seed(777)
 	inf_boot <- kk_gcomp_rr_fixture(InferenceIncidKKGCompRiskRatio, fixture_seed)
-	boot <- as.numeric(inf_boot$approximate_bootstrap_distribution_beta_hat_T(B = 15, show_progress = FALSE))
+	boot <- as.numeric(resampled_draws(inf_boot$compute_se(procedure = edi_bootstrap(B = 15), control = edi_control(show_progress = FALSE))))
 	q <- stats::quantile(log(boot), probs = c(0.975, 0.025), names = FALSE, type = 8)
 	expected_basic_ci <- exp(2 * log(est) - q)
 
 	withr::local_seed(777)
 	inf_actual <- kk_gcomp_rr_fixture(InferenceIncidKKGCompRiskRatio, fixture_seed)
-	actual_ci <- inf_actual$compute_bootstrap_confidence_interval(alpha = 0.05, B = 15, type = "basic", show_progress = FALSE)
+	actual_ci <- edi_result_strip(inf_actual$compute_ci(alpha = 0.05, procedure = edi_bootstrap(B = 15, type = "basic"), control = edi_control(show_progress = FALSE)))
 	expect_equal(unname(actual_ci), expected_basic_ci, tolerance = 1e-8)
 
 	withr::local_seed(555)
 	inf_bboot <- kk_gcomp_rr_fixture(InferenceIncidKKGCompRiskRatio, fixture_seed)
-	bboot <- as.numeric(inf_bboot$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 15, show_progress = FALSE))
+	bboot <- as.numeric(resampled_draws(inf_bboot$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 15), control = edi_control(show_progress = FALSE))))
 	log_bboot <- log(bboot)
 	z <- qnorm(0.975)
 
@@ -82,43 +82,43 @@ test_that("RR basic-bootstrap and Bayesian-bootstrap CIs reproduce the log-scale
 	expected_wald_ci <- exp(log(est) + c(-1, 1) * z * se_log_b)
 	withr::local_seed(555)
 	inf_wald <- kk_gcomp_rr_fixture(InferenceIncidKKGCompRiskRatio, fixture_seed)
-	actual_wald_ci <- inf_wald$compute_bayesian_bootstrap_confidence_interval(alpha = 0.05, B = 15, type = "wald", show_progress = FALSE)
+	actual_wald_ci <- edi_result_strip(inf_wald$compute_ci(alpha = 0.05, procedure = edi_bootstrap(weights = "bayesian", B = 15, type = "wald"), control = edi_control(show_progress = FALSE)))
 	expect_equal(unname(actual_wald_ci), expected_wald_ci, tolerance = 1e-8)
 
 	qb <- stats::quantile(log_bboot, probs = c(0.975, 0.025), names = FALSE, type = 8)
 	expected_basic_bb_ci <- exp(2 * log(est) - qb)
 	withr::local_seed(555)
 	inf_basic <- kk_gcomp_rr_fixture(InferenceIncidKKGCompRiskRatio, fixture_seed)
-	actual_basic_bb_ci <- inf_basic$compute_bayesian_bootstrap_confidence_interval(alpha = 0.05, B = 15, type = "basic", show_progress = FALSE)
+	actual_basic_bb_ci <- edi_result_strip(inf_basic$compute_ci(alpha = 0.05, procedure = edi_bootstrap(weights = "bayesian", B = 15, type = "basic"), control = edi_control(show_progress = FALSE)))
 	expect_equal(unname(actual_basic_bb_ci), expected_basic_bb_ci, tolerance = 1e-8)
 })
 
 test_that("RR subsampling and m-out-of-n bootstrap dispatch run and validate their null like the jackknife path", {
 	inf <- kk_gcomp_rr_fixture(InferenceIncidKKGCompRiskRatio, 909)
-	sub_pval <- inf$compute_subsampling_two_sided_pval(B = 15, show_progress = FALSE)
-	sub_ci <- inf$compute_subsampling_confidence_interval(B = 15, show_progress = FALSE)
+	sub_pval <- inf$compute_pval(procedure = edi_subsampling(B = 15), control = edi_control(show_progress = FALSE))
+	sub_ci <- inf$compute_ci(procedure = edi_subsampling(B = 15), control = edi_control(show_progress = FALSE))
 	expect_true(is.na(sub_pval) || (sub_pval >= 0 && sub_pval <= 1))
 	expect_length(sub_ci, 2L)
 
-	mn_pval <- inf$compute_m_out_of_n_bootstrap_two_sided_pval(B = 15, show_progress = FALSE)
-	mn_ci <- inf$compute_m_out_of_n_bootstrap_confidence_interval(B = 15, show_progress = FALSE)
+	mn_pval <- inf$compute_pval(procedure = edi_bootstrap(m = "auto", B = 15), control = edi_control(show_progress = FALSE))
+	mn_ci <- inf$compute_ci(procedure = edi_bootstrap(m = "auto", B = 15), control = edi_control(show_progress = FALSE))
 	expect_true(is.na(mn_pval) || (mn_pval >= 0 && mn_pval <= 1))
 	expect_length(mn_ci, 2L)
 
 	# Delta must be strictly positive on the ratio scale for both resampling families.
-	expect_true(is.na(inf$compute_subsampling_two_sided_pval(delta = 0, B = 15, show_progress = FALSE)))
-	expect_true(is.na(inf$compute_subsampling_two_sided_pval(delta = -1, B = 15, show_progress = FALSE)))
-	expect_true(is.na(inf$compute_m_out_of_n_bootstrap_two_sided_pval(delta = 0, B = 15, show_progress = FALSE)))
+	expect_true(is.na(inf$compute_pval(delta = 0, procedure = edi_subsampling(B = 15), control = edi_control(show_progress = FALSE))))
+	expect_true(is.na(inf$compute_pval(delta = -1, procedure = edi_subsampling(B = 15), control = edi_control(show_progress = FALSE))))
+	expect_true(is.na(inf$compute_pval(delta = 0, procedure = edi_bootstrap(m = "auto", B = 15), control = edi_control(show_progress = FALSE))))
 })
 
 test_that("RD sibling ignores the RR-only overrides and uses the shared base-class jackknife/resampling path", {
 	inf <- kk_gcomp_rr_fixture(InferenceIncidKKGCompRiskDiff, 2026)
-	ci <- inf$compute_jackknife_wald_confidence_interval()
+	ci <- inf$compute_ci(procedure = edi_wald(se = edi_jackknife()))
 	expect_length(ci, 2L)
 	expect_true(all(is.finite(ci)))
 	# RD accepts a delta of zero (invalid for RR), confirming it never reaches the RR-only guard.
-	expect_true(is.finite(inf$compute_jackknife_wald_two_sided_pval(delta = 0)))
+	expect_true(is.finite(inf$compute_pval(delta = 0, procedure = edi_wald(se = edi_jackknife()))))
 
-	sub_ci <- inf$compute_subsampling_confidence_interval(B = 15, show_progress = FALSE)
+	sub_ci <- inf$compute_ci(procedure = edi_subsampling(B = 15), control = edi_control(show_progress = FALSE))
 	expect_length(sub_ci, 2L)
 })

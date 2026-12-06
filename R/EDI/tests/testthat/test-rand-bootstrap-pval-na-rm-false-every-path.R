@@ -78,23 +78,23 @@ with_smc_stub = function(pool){
 test_that("percentile and smoothed: na.rm = FALSE is NA with one nonfinite warning; na.rm = TRUE unchanged", {
 	for (type in c("percentile", "smoothed")) {
 		inf = with_percentile_stub(1L)
-		res = collect_warnings(inf$compute_rand_bootstrap_two_sided_pval(B = B, na.rm = FALSE, type = type, show_progress = FALSE))
+		res = collect_warnings(edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = B, type = type), control = edi_control(na.rm = FALSE, show_progress = FALSE))))
 		expect_true(is.na(res$value))
 		expect_length(res$nonfinite, 1L)
 		expect_identical(res$nonfinite[[1L]]$n_nonfinite, 1L)
 		expect_identical(res$nonfinite[[1L]]$n_total, B)
 		# DECISION-v1.0.7-TODO-182 (a): a repeated call warns again, once
-		res2 = collect_warnings(inf$compute_rand_bootstrap_two_sided_pval(B = B, na.rm = FALSE, type = type, show_progress = FALSE))
+		res2 = collect_warnings(edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = B, type = type), control = edi_control(na.rm = FALSE, show_progress = FALSE))))
 		expect_true(is.na(res2$value))
 		expect_length(res2$nonfinite, 1L)
 		# na.rm = TRUE drops the one NA draw (99% valid >= 95%)
-		expect_true(is.finite(inf$compute_rand_bootstrap_two_sided_pval(B = B, type = type, show_progress = FALSE)))
+		expect_true(is.finite(inf$compute_pval(procedure = edi_rand_bootstrap(B = B, type = type), control = edi_control(show_progress = FALSE))))
 		# all finite: na.rm makes no difference
 		inf = with_percentile_stub(0L)
-		res = collect_warnings(inf$compute_rand_bootstrap_two_sided_pval(B = B, na.rm = FALSE, type = type, show_progress = FALSE))
+		res = collect_warnings(edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = B, type = type), control = edi_control(na.rm = FALSE, show_progress = FALSE))))
 		expect_length(res$all, 0L)
 		if (type == "percentile") {
-			expect_identical(res$value, inf$compute_rand_bootstrap_two_sided_pval(B = B, na.rm = TRUE, type = type, show_progress = FALSE))
+			expect_identical(res$value, edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = B, type = type), control = edi_control(na.rm = TRUE, show_progress = FALSE))))
 		}
 	}
 })
@@ -102,37 +102,37 @@ test_that("percentile and smoothed: na.rm = FALSE is NA with one nonfinite warni
 test_that("studentized: a draw with a missing SE makes na.rm = FALSE NA; na.rm = TRUE still drops it", {
 	for (type in c("studentized", "symmetric-percentile-t")) {
 		inf = with_studentized_stub(2L)
-		res = collect_warnings(inf$compute_rand_bootstrap_two_sided_pval(B = B, na.rm = FALSE, type = type, show_progress = FALSE))
+		res = collect_warnings(edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = B, type = type), control = edi_control(na.rm = FALSE, show_progress = FALSE))))
 		expect_true(is.na(res$value))
 		expect_length(res$nonfinite, 1L)
 		expect_identical(res$nonfinite[[1L]]$n_nonfinite, 2L)
-		p_true = inf$compute_rand_bootstrap_two_sided_pval(B = B, na.rm = TRUE, type = type, show_progress = FALSE)
+		p_true = inf$compute_pval(procedure = edi_rand_bootstrap(B = B, type = type), control = edi_control(na.rm = TRUE, show_progress = FALSE))
 		expect_true(is.finite(p_true))
 		inf = with_studentized_stub(0L)
-		res = collect_warnings(inf$compute_rand_bootstrap_two_sided_pval(B = B, na.rm = FALSE, type = type, show_progress = FALSE))
+		res = collect_warnings(edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = B, type = type), control = edi_control(na.rm = FALSE, show_progress = FALSE))))
 		expect_length(res$all, 0L)
-		expect_identical(res$value, inf$compute_rand_bootstrap_two_sided_pval(B = B, na.rm = TRUE, type = type, show_progress = FALSE))
+		expect_identical(res$value, edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = B, type = type), control = edi_control(na.rm = TRUE, show_progress = FALSE))))
 	}
 })
 
 test_that("sequential MC: na.rm = FALSE is NA once an evaluated prefix holds a non-finite draw", {
 	pool = null_stats(0L); pool[30] = NA_real_   # in the second batch of 25
 	inf = with_smc_stub(pool)
-	res = collect_warnings(inf$compute_rand_bootstrap_two_sided_pval(B = B, na.rm = FALSE, show_progress = FALSE))
+	res = collect_warnings(edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = B), control = edi_control(na.rm = FALSE, show_progress = FALSE))))
 	expect_true(is.na(res$value))
 	expect_null(attributes(res$value))
 	expect_length(res$nonfinite, 1L)
 	expect_identical(res$nonfinite[[1L]]$n_total, 50L)   # the prefix evaluated when it stopped
 	# na.rm = TRUE drops it
 	inf = with_smc_stub(pool)
-	expect_true(is.finite(inf$compute_rand_bootstrap_two_sided_pval(B = B, na.rm = TRUE, show_progress = FALSE)))
+	expect_true(is.finite(inf$compute_pval(procedure = edi_rand_bootstrap(B = B), control = edi_control(na.rm = TRUE, show_progress = FALSE))))
 })
 
 test_that("silent inside an outer resampling operation, still NA", {
 	inf = with_percentile_stub(1L)
 	priv = inf$.__enclos_env__$private
 	priv$active_resampling_operation = "non_param_boot"
-	res = collect_warnings(inf$compute_rand_bootstrap_two_sided_pval(B = B, na.rm = FALSE, show_progress = FALSE))
+	res = collect_warnings(edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = B), control = edi_control(na.rm = FALSE, show_progress = FALSE))))
 	priv$active_resampling_operation = NULL
 	expect_true(is.na(res$value))
 	expect_length(res$all, 0L)

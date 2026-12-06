@@ -32,25 +32,25 @@ fake_timeout <- function() structure(
 test_that("an expired deadline aborts subsampling CI and p-value setup, as it does for m-out-of-n", {
 	inf <- timeout_fixture()
 	withr::local_options(list(EDI.ci_timeout_deadline = proc.time()[["elapsed"]] - 100))
-	expect_error(inf$compute_subsampling_confidence_interval(B = 20, show_progress = FALSE),
+	expect_error(inf$compute_ci(procedure = edi_subsampling(B = 20), control = edi_control(show_progress = FALSE)),
 		"subsampling CI setup reached elapsed time limit", fixed = TRUE)
-	expect_error(inf$compute_subsampling_two_sided_pval(B = 20, show_progress = FALSE),
+	expect_error(inf$compute_pval(procedure = edi_subsampling(B = 20), control = edi_control(show_progress = FALSE)),
 		"subsampling p-value setup reached elapsed time limit", fixed = TRUE)
-	expect_error(inf$compute_m_out_of_n_bootstrap_confidence_interval(B = 20, show_progress = FALSE),
+	expect_error(inf$compute_ci(procedure = edi_bootstrap(m = "auto", B = 20), control = edi_control(show_progress = FALSE)),
 		"m-out-of-n bootstrap CI setup reached elapsed time limit", fixed = TRUE)
-	expect_error(inf$compute_m_out_of_n_bootstrap_two_sided_pval(B = 20, show_progress = FALSE),
+	expect_error(inf$compute_pval(procedure = edi_bootstrap(m = "auto", B = 20), control = edi_control(show_progress = FALSE)),
 		"m-out-of-n bootstrap p-value setup reached elapsed time limit", fixed = TRUE)
-	expect_error(inf$approximate_subsampling_distribution_beta_hat_T(B = 20, show_progress = FALSE),
+	expect_error(resampled_draws(inf$compute_pval(procedure = edi_subsampling(B = 20), control = edi_control(show_progress = FALSE))),
 		"subsampling distribution setup reached elapsed time limit", fixed = TRUE)
 })
 
 test_that("a control condition raised while computing the original estimate is re-thrown on both subsampling paths", {
 	for (cond in list(fake_timeout(), simpleError("Estimate reached elapsed time limit"))) {
 		inf <- stub_estimate_error(timeout_fixture(), cond)
-		expect_error(inf$compute_subsampling_confidence_interval(B = 20, show_progress = FALSE), conditionMessage(cond), fixed = TRUE)
-		expect_error(inf$compute_subsampling_two_sided_pval(B = 20, show_progress = FALSE), conditionMessage(cond), fixed = TRUE)
-		expect_error(inf$compute_m_out_of_n_bootstrap_confidence_interval(B = 20, show_progress = FALSE), conditionMessage(cond), fixed = TRUE)
-		expect_error(inf$compute_m_out_of_n_bootstrap_two_sided_pval(B = 20, show_progress = FALSE), conditionMessage(cond), fixed = TRUE)
+		expect_error(inf$compute_ci(procedure = edi_subsampling(B = 20), control = edi_control(show_progress = FALSE)), conditionMessage(cond), fixed = TRUE)
+		expect_error(inf$compute_pval(procedure = edi_subsampling(B = 20), control = edi_control(show_progress = FALSE)), conditionMessage(cond), fixed = TRUE)
+		expect_error(inf$compute_ci(procedure = edi_bootstrap(m = "auto", B = 20), control = edi_control(show_progress = FALSE)), conditionMessage(cond), fixed = TRUE)
+		expect_error(inf$compute_pval(procedure = edi_bootstrap(m = "auto", B = 20), control = edi_control(show_progress = FALSE)), conditionMessage(cond), fixed = TRUE)
 		expect_error(inf$approximate_subsampling_distribution_beta_hat_T(B = 20, b = 15, debug = TRUE, show_progress = FALSE),
 			conditionMessage(cond), fixed = TRUE)
 		expect_error(inf$.__enclos_env__$private$evaluate_subsampling_size(b = 15L, B = 20, alpha = 0.05),
@@ -84,9 +84,9 @@ test_that("the shared setup reproduces the pivot-based CI and p-value on ordinar
 	for (family in c("subsampling", "m_out_of_n")) {
 		size <- 20L
 		draws <- if (family == "subsampling") {
-			inf$approximate_subsampling_distribution_beta_hat_T(B = 40, b = size, show_progress = FALSE)
+			resampled_draws(inf$compute_pval(procedure = edi_subsampling(B = 40, b = size), control = edi_control(show_progress = FALSE)))
 		} else {
-			inf$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T(B = 40, m = size, show_progress = FALSE)
+			resampled_draws(inf$compute_pval(procedure = edi_bootstrap(m = size, B = 40), control = edi_control(show_progress = FALSE)))
 		}
 		est <- inf$compute_estimate()
 		fpc <- if (family == "subsampling") 1 / sqrt(1 - size / 60) else 1
@@ -100,15 +100,15 @@ test_that("the shared setup reproduces the pivot-based CI and p-value on ordinar
 		expect_true(is.null(setup$value), info = family)
 		expect_equal(setup$pivot$centered_scaled, cs, tolerance = 1e-12, info = family)
 		ci <- if (family == "subsampling") {
-			inf$compute_subsampling_confidence_interval(B = 40, b = size, show_progress = FALSE)
+			inf$compute_ci(procedure = edi_subsampling(B = 40, b = size), control = edi_control(show_progress = FALSE))
 		} else {
-			inf$compute_m_out_of_n_bootstrap_confidence_interval(B = 40, m = size, show_progress = FALSE)
+			inf$compute_ci(procedure = edi_bootstrap(m = size, B = 40), control = edi_control(show_progress = FALSE))
 		}
 		expect_equal(as.numeric(ci), ref_ci, tolerance = 1e-10, info = family)
 		pv <- if (family == "subsampling") {
-			inf$compute_subsampling_two_sided_pval(B = 40, b = size, show_progress = FALSE)
+			edi_result_strip(inf$compute_pval(procedure = edi_subsampling(B = 40, b = size), control = edi_control(show_progress = FALSE)))
 		} else {
-			inf$compute_m_out_of_n_bootstrap_two_sided_pval(B = 40, m = size, show_progress = FALSE)
+			edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(m = size, B = 40), control = edi_control(show_progress = FALSE)))
 		}
 		expect_equal(pv, ref_pv, tolerance = 1e-12, info = family)
 	}

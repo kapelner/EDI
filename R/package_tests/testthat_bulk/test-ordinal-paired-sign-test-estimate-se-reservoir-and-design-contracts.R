@@ -44,7 +44,7 @@ test_that("on a real KK fixture the estimate and Wald CI half-width follow the s
 	p_hat <- pos / n_eff
 	expect_equal(est, p_hat - 0.5)
 	alpha <- 0.1
-	ci <- f$inf$compute_asymp_confidence_interval(alpha = alpha)
+	ci <- edi_result_strip(f$inf$compute_ci(alpha = alpha, procedure = edi_wald()))
 	half <- qnorm(1 - alpha / 2) * sqrt(p_hat * (1 - p_hat) / n_eff)
 	expect_equal(unname(ci), est + c(-1, 1) * half, tolerance = 1e-12)
 	expect_equal(unname(diff(ci)) / 2, half, tolerance = 1e-12)
@@ -62,7 +62,7 @@ test_that("reservoir (unmatched) subjects do not affect the estimate or SE", {
 	inf2 <- InferenceOrdinalPairedSignTest$new(des2, verbose = FALSE)
 	expect_identical(inf2$.__enclos_env__$private$m, m)
 	expect_equal(inf2$compute_estimate(), f1$inf$compute_estimate())
-	expect_equal(inf2$compute_asymp_confidence_interval(), f1$inf$compute_asymp_confidence_interval())
+	expect_equal(edi_result_strip(inf2$compute_ci(procedure = edi_wald())), edi_result_strip(f1$inf$compute_ci(procedure = edi_wald())))
 })
 
 test_that("supports_likelihood_tests() is FALSE and only Wald inference is exposed", {
@@ -80,7 +80,7 @@ test_that("supports_likelihood_tests() is FALSE and only Wald inference is expos
 test_that("compute_rand_two_sided_pval returns a valid p-value on a KK design", {
 	f <- sign_kk_fixture()
 	set.seed(11)
-	pval <- f$inf$compute_rand_two_sided_pval(r = 49, show_progress = FALSE)
+	pval <- f$inf$compute_pval(procedure = edi_randomization(r = 49), control = edi_control(show_progress = FALSE))
 	expect_length(pval, 1L)
 	expect_true(is.finite(pval) && pval >= 0 && pval <= 1)
 })

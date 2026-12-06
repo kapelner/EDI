@@ -616,7 +616,7 @@ InferenceIncidKKGCompRiskRatio = define_inference_class(
 		},
 		get_estimand_type = function() "RR",
 		# v1.0.6-TODO-116 (a): adds the log(RR) symmetric studentized interval.
-		bayesian_bootstrap_ci_types = c("percentile", "basic", "wald", "studentized", "bootstrap-t", "bca", "symmetric-percentile-t")
+		bayesian_bootstrap_ci_types = gcomp_rr_bayesian_bootstrap_ci_types
 	),
 	overrides = list(
 		public = c(

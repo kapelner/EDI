@@ -36,7 +36,7 @@ test_that("'bootstrap_too_few_finite_estimates' fires when the percentile-path d
 	unlockBinding("approximate_bootstrap_distribution_beta_hat_T", f$inf)
 	f$inf$approximate_bootstrap_distribution_beta_hat_T <- function(...) c(0.1, 0.2, NA_real_, NA_real_, NA_real_)
 
-	pval <- f$inf$compute_bootstrap_two_sided_pval(type = "percentile", na.rm = TRUE, min_number_usable_samples = 5L, show_progress = FALSE)
+	pval <- f$inf$compute_pval(procedure = edi_bootstrap(type = "percentile"), control = edi_control(na.rm = TRUE, min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_false(f$inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
 	expect_identical(unname(unlist(f$inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "bootstrap_too_few_finite_estimates")
@@ -49,7 +49,7 @@ test_that("'bootstrap_too_few_finite_standard_errors' fires when the studentized
 		list(theta = c(0.1, 0.2, NA_real_, NA_real_, NA_real_), se = c(0.3, 0.3, NA_real_, NA_real_, NA_real_))
 	}
 
-	pval <- f$inf$compute_bootstrap_two_sided_pval(type = "studentized", na.rm = TRUE, min_number_usable_samples = 5L, show_progress = FALSE)
+	pval <- f$inf$compute_pval(procedure = edi_bootstrap(type = "studentized"), control = edi_control(na.rm = TRUE, min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_false(f$inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
 	expect_identical(unname(unlist(f$inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "bootstrap_too_few_finite_standard_errors")
@@ -60,7 +60,7 @@ test_that("'bootstrap_extreme_finite_estimates' fires when the bootstrap distrib
 	unlockBinding("approximate_bootstrap_distribution_beta_hat_T", f$inf)
 	f$inf$approximate_bootstrap_distribution_beta_hat_T <- function(...) c(2e6, -2e6, 2e6, -2e6, 2e6, -2e6)
 
-	pval <- f$inf$compute_bootstrap_two_sided_pval(type = "percentile", min_number_usable_samples = 5L, show_progress = FALSE)
+	pval <- f$inf$compute_pval(procedure = edi_bootstrap(type = "percentile"), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_false(f$inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
 	expect_identical(unname(unlist(f$inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "bootstrap_extreme_finite_estimates")
@@ -76,7 +76,7 @@ test_that("'bootstrap_original_standard_error_unavailable' fires when infer_orig
 	unlockBinding("infer_original_se", f$priv)
 	f$priv$infer_original_se <- function(...) NA_real_
 
-	pval <- f$inf$compute_bootstrap_two_sided_pval(type = "studentized", min_number_usable_samples = 5L, show_progress = FALSE)
+	pval <- f$inf$compute_pval(procedure = edi_bootstrap(type = "studentized"), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_identical(f$inf$get_nonestimable_reason(), "bootstrap_original_standard_error_unavailable")
 })
@@ -88,7 +88,7 @@ test_that("'bootstrap_pvalue_unavailable' fires when the bca path's pval_bca() i
 	unlockBinding("pval_bca", f$priv)
 	f$priv$pval_bca <- function(...) stop("forced failure")
 
-	pval <- f$inf$compute_bootstrap_two_sided_pval(type = "bca", min_number_usable_samples = 5L, show_progress = FALSE)
+	pval <- f$inf$compute_pval(procedure = edi_bootstrap(type = "bca"), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_false(f$inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
 	expect_identical(unname(unlist(f$inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "bootstrap_pvalue_unavailable")

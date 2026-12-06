@@ -45,7 +45,7 @@ nonfinite_prefix_fixture = function(r = 200L, n_bad = 50L, effect = 0.3) {
 rand_pval = function(fx, mc_control = NULL) {
 	o = InferenceRandCustom$new(fx$d, custom_randomization_statistic_function = fx$stat, verbose = FALSE)
 	o$.__enclos_env__$private$randomization_mc_control = mc_control
-	o$compute_rand_two_sided_pval(r = fx$r, permutations = fx$perms, show_progress = FALSE)
+	edi_result_strip(o$compute_pval(procedure = edi_randomization(r = fx$r, permutations = fx$perms), control = edi_control(show_progress = FALSE)))
 }
 
 test_that("randomization sequential MC continues past an all-NA first batch", {

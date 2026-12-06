@@ -36,12 +36,12 @@ test_that("RD jackknife-Wald pval/CI match an independently derived linear-scale
 	expected_pval <- 2 * pnorm(-abs(jack_est / se_j))
 	expected_ci <- jack_est + c(-1, 1) * z * se_j
 
-	expect_equal(inf$compute_jackknife_wald_two_sided_pval(), expected_pval, tolerance = 1e-8)
-	expect_equal(unname(inf$compute_jackknife_wald_confidence_interval()), expected_ci, tolerance = 1e-8)
+	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald(se = edi_jackknife()))), expected_pval, tolerance = 1e-8)
+	expect_equal(unname(edi_result_strip(inf$compute_ci(procedure = edi_wald(se = edi_jackknife())))), expected_ci, tolerance = 1e-8)
 
 	# Unlike RR (which rejects delta <= 0 on the ratio scale), RD accepts a
 	# delta of exactly 0, confirming it never reaches an RR-only guard.
-	expect_true(is.finite(inf$compute_jackknife_wald_two_sided_pval(delta = 0)))
+	expect_true(is.finite(inf$compute_pval(delta = 0, procedure = edi_wald(se = edi_jackknife()))))
 })
 
 test_that("RD basic-bootstrap CI reproduces the linear-scale reflection formula", {
@@ -51,31 +51,31 @@ test_that("RD basic-bootstrap CI reproduces the linear-scale reflection formula"
 
 	withr::local_seed(777)
 	inf_boot <- kk_gcomp_rd_fixture(fixture_seed)
-	boot <- as.numeric(inf_boot$approximate_bootstrap_distribution_beta_hat_T(B = 15, show_progress = FALSE))
+	boot <- as.numeric(resampled_draws(inf_boot$compute_se(procedure = edi_bootstrap(B = 15), control = edi_control(show_progress = FALSE))))
 	q <- stats::quantile(boot, probs = c(0.975, 0.025), names = FALSE, type = 8)
 	expected_basic_ci <- 2 * est - q
 
 	withr::local_seed(777)
 	inf_actual <- kk_gcomp_rd_fixture(fixture_seed)
-	actual_ci <- inf_actual$compute_bootstrap_confidence_interval(alpha = 0.05, B = 15, type = "basic", show_progress = FALSE)
+	actual_ci <- edi_result_strip(inf_actual$compute_ci(alpha = 0.05, procedure = edi_bootstrap(B = 15, type = "basic"), control = edi_control(show_progress = FALSE)))
 	expect_equal(unname(actual_ci), expected_basic_ci, tolerance = 1e-8)
 })
 
 test_that("RD subsampling and m-out-of-n bootstrap dispatch run and produce valid intervals", {
 	inf <- kk_gcomp_rd_fixture(909)
-	sub_pval <- inf$compute_subsampling_two_sided_pval(B = 15, show_progress = FALSE)
-	sub_ci <- inf$compute_subsampling_confidence_interval(B = 15, show_progress = FALSE)
+	sub_pval <- inf$compute_pval(procedure = edi_subsampling(B = 15), control = edi_control(show_progress = FALSE))
+	sub_ci <- inf$compute_ci(procedure = edi_subsampling(B = 15), control = edi_control(show_progress = FALSE))
 	expect_true(is.na(sub_pval) || (sub_pval >= 0 && sub_pval <= 1))
 	expect_length(sub_ci, 2L)
 
-	mn_pval <- inf$compute_m_out_of_n_bootstrap_two_sided_pval(B = 15, show_progress = FALSE)
-	mn_ci <- inf$compute_m_out_of_n_bootstrap_confidence_interval(B = 15, show_progress = FALSE)
+	mn_pval <- inf$compute_pval(procedure = edi_bootstrap(m = "auto", B = 15), control = edi_control(show_progress = FALSE))
+	mn_ci <- inf$compute_ci(procedure = edi_bootstrap(m = "auto", B = 15), control = edi_control(show_progress = FALSE))
 	expect_true(is.na(mn_pval) || (mn_pval >= 0 && mn_pval <= 1))
 	expect_length(mn_ci, 2L)
 
 	# RD accepts delta = 0, unlike RR's strictly-positive-ratio requirement.
-	expect_true(is.finite(inf$compute_subsampling_two_sided_pval(delta = 0, B = 15, show_progress = FALSE)))
-	expect_true(is.finite(inf$compute_m_out_of_n_bootstrap_two_sided_pval(delta = 0, B = 15, show_progress = FALSE)))
+	expect_true(is.finite(inf$compute_pval(delta = 0, procedure = edi_subsampling(B = 15), control = edi_control(show_progress = FALSE))))
+	expect_true(is.finite(inf$compute_pval(delta = 0, procedure = edi_bootstrap(m = "auto", B = 15), control = edi_control(show_progress = FALSE))))
 })
 
 # docs-claims audit, finding docs-claims-dcb561000: the jackknife deletes one cluster (matched pair or

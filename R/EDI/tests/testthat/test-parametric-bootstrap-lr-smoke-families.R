@@ -129,13 +129,7 @@ assert_param_bootstrap_lr_smoke <- function(inf, B = 9L, min_success = 3L, seed 
 
 	inf$set_seed(seed)
 	inf$num_cores <- 1L
-	p_boot <- inf$compute_lik_ratio_bootstrap_two_sided_pval(
-		delta = 0,
-		B = B,
-		show_progress = FALSE,
-		min_number_usable_samples = min_success,
-		max_attempts_per_replicate = 2L
-	)
+	p_boot <- inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(B = B, max_attempts_per_replicate = 2L), control = edi_control(show_progress = FALSE, min_number_usable_samples = min_success))
 	diag <- inf$get_last_param_bootstrap_diagnostics()
 
 	expect_true(is.finite(p_boot))

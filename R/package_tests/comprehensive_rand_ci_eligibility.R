@@ -10,14 +10,14 @@ comprehensive_should_run_test_family <- function(test_family, filter = NA_charac
 # `randomization_ci` capability removed) for classes whose estimand is on a
 # different scale than the sharp-null shift. Read the roster from the package
 # registry rather than hard-coding it, so a harness candidate lattice can never
-# emit or expect `compute_rand_confidence_interval` rows for those classes.
+# emit or expect `compute_ci:randomization` rows for those classes.
 # Randomization p-values and randomization-bootstrap CIs are unaffected.
 comprehensive_rand_ci_refused_for_scale_mismatch <- function(class_name) {
 	if (!requireNamespace("EDI", quietly = TRUE)) stop("EDI must be loaded", call. = FALSE)
 	class_name %in% EDI:::EDI_RAND_CI_SHIFT_SCALE_MISMATCH_CLASSES
 }
 
-# TODO-119 / G6 (2026-10-22): compute_rand_confidence_interval() also refuses
+# TODO-119 / G6 (2026-10-22): compute_ci:randomization also refuses
 # (classed error `edi_rand_ci_exact_zero_one_refused`) when a model-scale
 # (logit-shift) proportion class sees an exact 0 or 1 response. Unlike the
 # scale-mismatch refusal this is data-dependent, so it cannot be a capability
@@ -25,7 +25,7 @@ comprehensive_rand_ci_refused_for_scale_mismatch <- function(class_name) {
 # response instead of hard-coding a class/dataset list. Callers pass
 # `is_model_scale` = EDI:::inference_uses_model_scale_randomization_transform(obj)
 # and the response the inference object holds. Both the generic
-# InferenceRandCI$compute_rand_confidence_interval() and the Zhang-combined
+# InferenceRandCI$compute_ci:randomization and the Zhang-combined
 # InferenceExtQuantileRandCI (InferencePropKKQuantileRegrIVWC) refuse (owner
 # decision 2026-10-22), so the harness no longer passes `uses_generic_rand_ci`;
 # the argument stays for callers that need to exclude a non-refusing override.
@@ -72,23 +72,23 @@ comprehensive_rand_ci_attempted_functions <- function(
 		!isTRUE(skip_ci_rand) &&
 		!isTRUE(skip_rand_ci_slow) && isTRUE(test_compute_confidence_interval_rand) &&
 		ci_response) {
-		functions = c(functions, "compute_rand_confidence_interval")
+		functions = c(functions, "compute_ci:randomization")
 	}
 	if (isTRUE(supports_randomization_bootstrap) &&
 		comprehensive_should_run_test_family("rand_bootstrap", test_family_filter) &&
 		!isTRUE(skip_slow) && !isTRUE(skip_brt_ci) && !isTRUE(skip_rand) &&
 		!isTRUE(skip_ci_rand) && isTRUE(test_compute_confidence_interval_rand) &&
 		ci_response) {
-		functions = c(functions, "compute_rand_bootstrap_confidence_interval")
+		functions = c(functions, "compute_ci:rand_bootstrap")
 		if (!isTRUE(skip_brt_ci_typed_slow)) {
 			functions = c(
 				functions,
-				"compute_rand_bootstrap_confidence_interval_studentized",
-				"compute_rand_bootstrap_confidence_interval_symmetric-percentile-t"
+				"compute_ci:rand_bootstrap:type=studentized",
+				"compute_ci:rand_bootstrap:type=symmetric-percentile-t"
 			)
 		}
 		if (!isTRUE(skip_brt_ci_smoothed_slow)) {
-			functions = c(functions, "compute_rand_bootstrap_confidence_interval_smoothed")
+			functions = c(functions, "compute_ci:rand_bootstrap:type=smoothed")
 		}
 	}
 	functions

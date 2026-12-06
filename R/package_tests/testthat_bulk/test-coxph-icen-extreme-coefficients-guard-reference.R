@@ -83,11 +83,11 @@ for (coef_x in c(45, NaN)) test_that(sprintf("a diverged nuisance coefficient (%
 	expect_warning(est <- f$inf$compute_estimate(), class = "edi_coxph_nuisance_diverged_warning")
 	expect_equal(est, 0.7)
 	expect_identical(f$inf$get_nonestimable_reason(), "coxph_icenreg_nuisance_diverged")
-	w <- tryCatch(f$inf$compute_asymp_confidence_interval(), edi_coxph_nuisance_diverged_warning = function(w) w)
+	w <- tryCatch(edi_result_strip(f$inf$compute_ci(procedure = edi_wald())), edi_coxph_nuisance_diverged_warning = function(w) w)
 	expect_identical(w$se_reason, "coxph_icenreg_nuisance_diverged")
-	ci <- suppressWarnings(f$inf$compute_asymp_confidence_interval())
+	ci <- suppressWarnings(f$inf$compute_ci(procedure = edi_wald()))
 	expect_true(all(is.na(ci)))
-	expect_true(is.na(suppressWarnings(f$inf$compute_asymp_two_sided_pval())))
+	expect_true(is.na(suppressWarnings(f$inf$compute_pval(procedure = edi_wald()))))
 })
 
 test_that("a well-behaved two-coefficient icenReg fit keeps icenReg's SE and does not warn", {
@@ -95,7 +95,7 @@ test_that("a well-behaved two-coefficient icenReg fit keeps icenReg's SE and doe
 	f$priv$harden <- FALSE
 	local_mocked_bindings(ic_sp = function(...) fake_fit_two(0.7, 1.2), .package = "icenReg")
 	expect_no_warning(est <- f$inf$compute_estimate())
-	ci <- f$inf$compute_asymp_confidence_interval()
+	ci <- f$inf$compute_ci(procedure = edi_wald())
 	expect_true(all(is.finite(ci)))
 	expect_equal(mean(ci), 0.7, tolerance = 1e-8)
 })

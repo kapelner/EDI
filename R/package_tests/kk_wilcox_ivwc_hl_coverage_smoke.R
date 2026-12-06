@@ -7,6 +7,8 @@
 # exact outcome model are therefore NOT identical to the 2026-10-14 run (281/300 = 93.7%).
 # Before the F7 fix coverage was 80.7%. Run: Rscript R/package_tests/kk_wilcox_ivwc_hl_coverage_smoke.R
 suppressMessages(library(EDI))
+# v1.1.0-TODO-299: the class's default asymptotic test (1.0.x compute_asymp_*()).
+asymp_spec = function(inf) if (isTRUE(EDI:::edi_unified_class_support(inf)$asymp_native)) edi_asymp(test = "native") else edi_wald()
 set.seed(20261022L)
 n = 80L; reps = 300L; effect = 1
 t0 = Sys.time()
@@ -20,7 +22,7 @@ res = vapply(seq_len(reps), function(r) {
 	}
 	obj = InferenceAllKKWilcoxIVWC$new(des)
 	est = suppressWarnings(obj$compute_estimate())
-	ci = suppressWarnings(obj$compute_asymp_confidence_interval())
+	ci = suppressWarnings(obj$compute_ci(procedure = asymp_spec(obj)))
 	c(est = est, lo = ci[[1]], hi = ci[[2]])
 }, numeric(3))
 ok = is.finite(res["lo", ]) & is.finite(res["hi", ])

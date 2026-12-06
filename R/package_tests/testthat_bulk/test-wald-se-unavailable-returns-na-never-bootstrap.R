@@ -116,7 +116,7 @@ for (cn in names(wna_cases)) {
 	test_that(paste0(cn, ": testing_type = \"wald\" with the SE unavailable is NA with a reason and a warning, never the bootstrap"), {
 		inf = wna_build(cn)
 		if (is.function(inf$get_testing_type)) expect_identical(inf$get_testing_type(), "wald")
-		expect_warning(ci <- inf$compute_asymp_confidence_interval(alpha = 0.1), class = "edi_wald_unavailable_warning")
+		expect_warning(ci <- inf$compute_ci(alpha = 0.1, procedure = "auto"), class = "edi_wald_unavailable_warning")
 		expect_true(is.numeric(ci) && length(ci) == 2L && all(is.na(ci)))
 		expect_identical(names(ci), c("5%", "95%"))
 		reason = inf$.__enclos_env__$private$cached_values$procedure_failure_reason$wald
@@ -124,15 +124,15 @@ for (cn in names(wna_cases)) {
 		# one warning per fit; the p-value is NA and the reason stays recorded
 		# InferenceSurvivalGehanWilcox's asymptotic p-value is its rank test, not a Wald test.
 		if (!identical(cn, "InferenceSurvivalGehanWilcox")) {
-			p = withCallingHandlers(inf$compute_asymp_two_sided_pval(delta = 0),
+			p = withCallingHandlers(inf$compute_pval(delta = 0, procedure = "auto"),
 				edi_wald_unavailable_warning = function(w) invokeRestart("muffleWarning"))
 			expect_true(is.numeric(p) && length(p) == 1L && is.na(p))
 		}
 		# The classes whose compute_wald_* aliases had their own copy of the fallback;
 		# on the survival classes compute_wald_* is the generic Wald component.
 		if (cn %in% c("InferenceCountKKHurdlePoissonOneLik", "InferenceOrdinalGCompMeanDiff")) {
-			expect_true(all(is.na(suppressWarnings(inf$compute_wald_confidence_interval(alpha = 0.1)))))
-			expect_true(is.na(suppressWarnings(inf$compute_wald_two_sided_pval(delta = 0))))
+			expect_true(all(is.na(suppressWarnings(inf$compute_ci(alpha = 0.1, procedure = edi_wald())))))
+			expect_true(is.na(suppressWarnings(inf$compute_pval(delta = 0, procedure = edi_wald()))))
 		}
 	})
 }
@@ -163,7 +163,7 @@ rna_cases = list(
 			inf$.__enclos_env__$private$cached_values$logrank_var = NA_real_
 			inf
 		},
-		pval = function(inf) inf$compute_asymp_log_rank_two_sided_pval_for_treatment_effect(delta = 0)
+		pval = function(inf) edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "log_rank")))
 	),
 	"InferenceSurvivalLogRank (interval-censored, ictest p-value unavailable)" = list(
 		interval = TRUE,
@@ -173,7 +173,7 @@ rna_cases = list(
 			inf$.__enclos_env__$private$cached_values$icen_pval = NA_real_
 			inf
 		},
-		pval = function(inf) inf$compute_asymp_log_rank_two_sided_pval_for_treatment_effect(delta = 0)
+		pval = function(inf) edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "log_rank")))
 	),
 	"InferenceSurvivalGehanWilcox (interval-censored, ictest p-value unavailable)" = list(
 		interval = TRUE,
@@ -183,7 +183,7 @@ rna_cases = list(
 			inf$.__enclos_env__$private$cached_values$icen_pval = NA_real_
 			inf
 		},
-		pval = function(inf) inf$compute_asymp_two_sided_pval(delta = 0)
+		pval = function(inf) edi_result_strip(inf$compute_pval(delta = 0, procedure = "auto"))
 	)
 )
 
@@ -210,8 +210,8 @@ test_that("the bootstrap p-value stays reachable through its own method on the l
 	inf = InferenceSurvivalLogRank$new(wna_design("survival"), verbose = FALSE)
 	inf$compute_estimate(estimate_only = FALSE)
 	inf$.__enclos_env__$private$cached_values$logrank_var = NA_real_
-	expect_warning(inf$compute_asymp_log_rank_two_sided_pval_for_treatment_effect(), class = "edi_rank_test_unavailable_warning")
+	expect_warning(inf$compute_pval(procedure = edi_asymp(test = "log_rank")), class = "edi_rank_test_unavailable_warning")
 	set.seed(1)
-	p = suppressWarnings(inf$compute_bootstrap_two_sided_pval(B = 101, type = "percentile", show_progress = FALSE))
+	p = suppressWarnings(inf$compute_pval(procedure = edi_bootstrap(B = 101, type = "percentile"), control = edi_control(show_progress = FALSE)))
 	expect_true(is.numeric(p) && length(p) == 1L && is.finite(p) && p >= 0 && p <= 1)
 })

@@ -1,6 +1,6 @@
 # GENERATED FILE: do not edit by hand. v1.1.0-TODO-299 Phase 1 (unified_procedure_api.md §4c, TODO-2).
 # Regenerate with R/package_tests/unified_api_golden/generate_unified_api_class_support.R.
-# Generated 2026-12-04 07:34 EST from the working tree (git HEAD 1544ea8d), 103 classes.
+# Generated 2026-12-05 20:53 EST from the working tree (git HEAD 4afef59c), 103 classes.
 # The class-support table: per class, the capabilities and the subsets of the family schema's
 # choice values the class supports today (harvested from the old methods' literal lists), the
 # formals defaults that "auto" resolves to (1.0.x defaults), and default_procedure.
@@ -13,17 +13,18 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
     capabilities = c("bayesian_bootstrap", "jackknife", "kk_compound", "kk_passthrough", "randomization_ci", 
     "randomization_test", "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
         conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, 
-    jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"
+    jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"
     ), method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
         delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
         delta = 0), compute_bootstrap_confidence_interval = list(), compute_bootstrap_two_sided_pval = list(), 
         compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, 
             show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(
             delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
-        compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
-        compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
-            alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+        compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
+        compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
+        compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
+            r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
         compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, permutations = NULL, 
             alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), compute_rand_bootstrap_two_sided_pval = list(), 
         compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
@@ -73,37 +74,39 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
     "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_ci", 
     "randomization_test", "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
         conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, 
-    jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"
+    jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"
     ), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
         alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
         alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
         alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-        reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(delta = 0, 
-        B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, 
-        reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-        alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-        weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, 
-        type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, 
-        min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-        alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-        bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+        reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+        delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+        min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+        bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, 
+        type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
+        compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
+            show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+            alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
+            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
         compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
             show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-            min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-            alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-        compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, 
-            min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, 
-            reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(B = 251, 
-            alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+        compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
+            show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
+            min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+            delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+            subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+            alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+            subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
         compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
             type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
             na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, alternative = "two.sided"), 
         compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
             show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
         compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-            bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
-        compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+            alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
         compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
         compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
             alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, unit = "auto"), 
@@ -131,43 +134,45 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
     "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_ci", 
     "randomization_test", "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
         conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, 
-    jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"
+    jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"
     ), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
         alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
         alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
         alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-        reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(delta = 0, 
-        B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, 
-        reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-        alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-        weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, 
-        type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, 
-        min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-        alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-        bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+        reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+        delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+        min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+        bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, 
+        type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
+        compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
+            show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+            alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
+            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
         compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
             show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-            min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-            alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-        compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, 
-            min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, 
-            reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(B = 251, 
-            alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+        compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
+            show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
+            min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+            delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+            subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+            alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+            subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
         compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
             type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
             na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
             alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
             type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
             B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-        compute_exact_two_sided_pval_for_treatment_effect = list(), compute_jackknife_std_error = list(
-            unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), compute_jackknife_bias_estimate = list(
-            unit = "auto"), compute_jackknife_wald_confidence_interval = list(alpha = 0.05, unit = "auto"), 
-        compute_jackknife_wald_two_sided_pval = list(delta = 0, unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(
-            B = 501, show_progress = TRUE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), 
-        approximate_bayesian_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
-            weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+        compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+        compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
+        compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+            alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, unit = "auto"), 
+        approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, bootstrap_type = NULL, 
+            reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
+            B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
             B = 501, m = NULL, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
         approximate_subsampling_distribution_beta_hat_T = list(B = 501, b = NULL, show_progress = TRUE, 
             subsampling_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
@@ -190,35 +195,37 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
     method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
         delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
         delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-        na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-        compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, 
-            min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
+        na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, 
+        bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, 
+        na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, 
+        reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL), 
         compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, type = "basic", 
             show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
             min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_m_out_of_n_bootstrap_two_sided_pval = list(
             delta = 0, B = 501, m = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
-            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-        compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
-            show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-            min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
-            delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+            alternative = "two.sided"), compute_subsampling_confidence_interval = list(alpha = 0.05, 
+            B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
             subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-        compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", 
-            show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-            alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+        compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, 
+            min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, 
+            reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), compute_subsampling_sensitivity = list(
+            B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
+            reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(alpha = 0.05, 
+            r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
         compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, permutations = NULL, 
             alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, 
             B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
             reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
             B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-        compute_exact_two_sided_pval_for_treatment_effect = list(), compute_jackknife_std_error = list(
-            unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), compute_jackknife_bias_estimate = list(
-            unit = "auto"), compute_jackknife_wald_confidence_interval = list(alpha = 0.05, unit = "auto"), 
-        compute_jackknife_wald_two_sided_pval = list(delta = 0, unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(
-            B = 501, show_progress = TRUE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), 
-        approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(B = 501, m = NULL, show_progress = TRUE, 
-            bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+        compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+        compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
+        compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+            alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, unit = "auto"), 
+        approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, bootstrap_type = NULL, 
+            reimpute_missing_vals_each_resample = FALSE), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
+            B = 501, m = NULL, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
         approximate_subsampling_distribution_beta_hat_T = list(B = 501, b = NULL, show_progress = TRUE, 
             subsampling_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
         approximate_rand_bootstrap_distribution_beta_hat_T = list(B = 501, delta = 0, show_progress = TRUE, 
@@ -236,7 +243,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         capabilities = c("jackknife", "kk_compound", "kk_passthrough", "randomization_ci", "randomization_test", 
         "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"), 
-        has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", 
+        has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", 
         "permuted_block", "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
@@ -244,10 +251,11 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
                 alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
                 weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
                 B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
-            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
-            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
+            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
+            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
+                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -270,7 +278,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         capabilities = c("jackknife", "kk_compound", "kk_passthrough", "randomization_ci", "randomization_test", 
         "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"), 
-        has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", 
+        has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", 
         "permuted_block", "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
@@ -278,10 +286,11 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
                 alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
                 weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
                 B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
-            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
-            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
+            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
+            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
+                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -305,15 +314,16 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "parametric_likelihood_bootstrap", "randomization_ci", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "param_bootstrap", "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", 
-        "observed"), jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", "permuted_block", 
-        "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), 
-            compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), 
-            compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
-            compute_bootstrap_two_sided_pval = list(), compute_bayesian_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
-                B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
+        "observed"), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
+        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
+            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
+            delta = 0), compute_bootstrap_confidence_interval = list(), compute_bootstrap_two_sided_pval = list(), 
+            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
+            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
             compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
                 alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
@@ -349,7 +359,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "jackknife", "kk_compound", "kk_passthrough", "randomization_ci", "randomization_test", "wald"
         ), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"), 
-        has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", 
+        has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", 
         "permuted_block", "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
@@ -357,10 +367,11 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
                 alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
                 weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
                 B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
-            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
-            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
+            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
+            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
+                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -385,14 +396,15 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_test", "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "param_bootstrap", 
         "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", "observed"), jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(
-            compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
-                delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
-                delta = 0), compute_bootstrap_confidence_interval = list(), compute_bootstrap_two_sided_pval = list(), 
-            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
-            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), likelihood_test_variance_default = "model", 
+        likelihood_test_variances = "model", method_defaults = list(compute_wald_confidence_interval = list(
+            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
+            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
+            compute_bootstrap_two_sided_pval = list(), compute_bayesian_bootstrap_confidence_interval = list(
+                alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+                weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
+                B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
             compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
             compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
             compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
@@ -436,17 +448,18 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
             compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
                 na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
             compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
-            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
-            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
-            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
-                r = 501, pval_epsilon = 1e-06, show_progress = TRUE, ci_search_control = NULL), compute_rand_two_sided_pval = list(
-                r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
-            compute_rand_bootstrap_confidence_interval = list(), compute_rand_bootstrap_two_sided_pval = list(), 
-            compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
-            approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, bootstrap_type = NULL, 
-                reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
-                B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(), 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
+            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
+            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
+                alpha = 0.05, r = 501, pval_epsilon = 1e-06, show_progress = TRUE, ci_search_control = NULL), 
+            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
+            compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
+            compute_exact_two_sided_pval_for_treatment_effect = list(), approximate_bootstrap_distribution_beta_hat_T = list(
+                B = 501, show_progress = TRUE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), 
+            approximate_bayesian_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
+                weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(), 
             approximate_subsampling_distribution_beta_hat_T = list(), approximate_rand_bootstrap_distribution_beta_hat_T = list(), 
             approximate_randomization_distribution_beta_hat_T = list(r = 501, delta = 0, show_progress = TRUE, 
                 permutations = NULL)), no_effect_by_estimand = list(conditional = 0), rand_ci_types = "standard", 
@@ -464,11 +477,11 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
             compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
                 na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
             compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
-            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
-            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
-            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
-                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
+            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
+            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
+                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -487,7 +500,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         capabilities = c("jackknife", "kk_compound", "kk_passthrough", "randomization_ci", "randomization_test", 
         "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"), 
-        has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", 
+        has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", 
         "permuted_block", "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
@@ -495,10 +508,11 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
                 alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
                 weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
                 B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
-            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
-            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
+            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
+            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
+                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -521,7 +535,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         capabilities = c("bayesian_bootstrap", "jackknife", "kk_compound", "kk_passthrough", "randomization_ci", 
         "randomization_test", "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"), 
-        has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", 
+        has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", 
         "permuted_block", "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
@@ -529,10 +543,11 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
                 alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
                 weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
                 B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
-            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
-            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
+            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
+            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
+                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -559,51 +574,53 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
     "randomization_ci", "randomization_test", "wald"), default_procedure = "wald", default_se_procedure = "wald", 
         delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", estimate_types = c("raw", 
         "param_bootstrap", "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", "observed"
-        ), jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", "permuted_block", 
-        "observation_within_block"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
-        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
-            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
-            delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
-            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
+        ), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
+        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
+            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
+            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
+            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
+            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
             compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
                 type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
                 scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -631,51 +648,53 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_bootstrap_ci", "randomization_ci", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "param_bootstrap", "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", 
-        "observed"), jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", "permuted_block", 
-        "observation_within_block"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
-        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
-            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
-            delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
-            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
+        "observed"), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
+        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
+            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
+            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
+            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
+            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
             compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
                 type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
                 scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -705,37 +724,38 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
             delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
             delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
+            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, 
+            bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, 
+            na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, 
+            reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL), 
             compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
                 na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
             compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
-            compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
-                type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
-                scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, 
+                B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
+                bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), approximate_bootstrap_distribution_beta_hat_T = list(
-                B = 501, show_progress = TRUE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), 
-            approximate_bayesian_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
-                weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, bootstrap_type = NULL, 
+                reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
+                B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
                 B = 501, m = NULL, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
             approximate_subsampling_distribution_beta_hat_T = list(B = 501, b = NULL, show_progress = TRUE, 
                 subsampling_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
@@ -757,45 +777,46 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_ci", "randomization_test", 
         "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"), 
-        has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", 
+        has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", 
         "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
         method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
             delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
             delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
+            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, 
+            bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, 
+            na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, 
+            reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL), 
             compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
                 na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
             compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
-            compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
-                type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
-                scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, 
+                B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
+                bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_jackknife_std_error = list(
-                unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), compute_jackknife_bias_estimate = list(
-                unit = "auto"), compute_jackknife_wald_confidence_interval = list(alpha = 0.05, unit = "auto"), 
-            compute_jackknife_wald_two_sided_pval = list(delta = 0, unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(
-                B = 501, show_progress = TRUE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), 
-            approximate_bayesian_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
-                weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
+            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
+                unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
+                bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
+                B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
                 B = 501, m = NULL, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
             approximate_subsampling_distribution_beta_hat_T = list(B = 501, b = NULL, show_progress = TRUE, 
                 subsampling_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
@@ -818,50 +839,52 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_bootstrap_ci", "randomization_ci", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "param_bootstrap"), has_log_rank_test = FALSE, information = c("auto", 
-        "observed"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list(
-            compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
-                delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
-                delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
-            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
+        "observed"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
+            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
+            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
+            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
+            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
             compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
                 type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
                 scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -891,50 +914,52 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
             conditional = TRUE, marginal_mean_diff = TRUE, marginal_ratio = TRUE), estimands = c("conditional", 
         "marginal_mean_diff", "marginal_ratio"), estimate_types = c("raw", "param_bootstrap"), has_log_rank_test = FALSE, 
         information = c("auto", "observed"), information_by_estimand = list(marginal_mean_diff = c("auto", 
-        "observed"), marginal_ratio = c("auto", "observed")), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
+        "observed"), marginal_ratio = c("auto", "observed")), likelihood_test_variance_default = "robust", 
+        likelihood_test_variances = c("model", "robust"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
         method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
             delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
             delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
+            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, 
+            bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, 
+            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, 
+            reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL), 
             compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
                 na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
             compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = TRUE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
-            compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
-                type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
-                scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, 
+                B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
+                bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -961,14 +986,15 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "param_bootstrap", 
         "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", "observed"), jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(
-            compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
-                delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
-                delta = 0), compute_bootstrap_confidence_interval = list(), compute_bootstrap_two_sided_pval = list(), 
-            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
-            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), likelihood_test_variance_default = "model", 
+        likelihood_test_variances = "model", method_defaults = list(compute_wald_confidence_interval = list(
+            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
+            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
+            compute_bootstrap_two_sided_pval = list(), compute_bayesian_bootstrap_confidence_interval = list(
+                alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+                weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
+                B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
             compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
             compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
             compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
@@ -1007,15 +1033,16 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
     "randomization_ci", "randomization_test", "wald"), default_procedure = "wald", default_se_procedure = "wald", 
         delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", estimate_types = c("raw", 
         "param_bootstrap", "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", "observed"
-        ), jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", "permuted_block", 
-        "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), 
-            compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), 
-            compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
-            compute_bootstrap_two_sided_pval = list(), compute_bayesian_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
-                B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
+        ), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
+        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
+            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
+            delta = 0), compute_bootstrap_confidence_interval = list(), compute_bootstrap_two_sided_pval = list(), 
+            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
+            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
             compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
                 alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
@@ -1051,18 +1078,18 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "jackknife", "kk_passthrough", "randomization_ci", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(
             compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
                 delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
                 delta = 0), compute_bootstrap_confidence_interval = list(), compute_bootstrap_two_sided_pval = list(), 
             compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
                 na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
             compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
-            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
-            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
-            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
-                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
+            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
+            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
+                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -1087,14 +1114,15 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "param_bootstrap", 
         "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", "observed"), jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(
-            compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
-                delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
-                delta = 0), compute_bootstrap_confidence_interval = list(), compute_bootstrap_two_sided_pval = list(), 
-            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
-            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), likelihood_test_variance_default = "model", 
+        likelihood_test_variances = "model", method_defaults = list(compute_wald_confidence_interval = list(
+            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
+            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
+            compute_bootstrap_two_sided_pval = list(), compute_bayesian_bootstrap_confidence_interval = list(
+                alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+                weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
+                B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
             compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
             compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
             compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
@@ -1136,50 +1164,52 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
     "randomization_bootstrap_ci", "randomization_ci", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "param_bootstrap"), has_log_rank_test = FALSE, information = c("auto", 
-        "observed"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list(
-            compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
-                delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
-                delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
-            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
+        "observed"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
+            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
+            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
+            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
+            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
             compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
                 type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
                 scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -1210,51 +1240,53 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "marginal_mean_diff", "marginal_ratio"), estimate_types = c("raw", "param_bootstrap", "jackknife_bc"
         ), has_log_rank_test = FALSE, information = c("auto", "fisher", "observed"), information_by_estimand = list(
             marginal_mean_diff = c("auto", "fisher", "observed"), marginal_ratio = c("auto", "fisher", 
-            "observed")), jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", 
-        "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
-        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
-            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
-            delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
-            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
+            "observed")), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", 
+        "permuted_block", "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
+            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
+            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
+            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
+            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
             compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
                 type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
                 scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -1279,7 +1311,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "bca"), bootstrap_ci_type_methods = character(0), capabilities = c("bayesian_bootstrap", "jackknife", 
         "kk_gee", "randomization_ci", "randomization_test", "wald"), default_procedure = "wald", default_se_procedure = "wald", 
         delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", estimate_types = c("raw", 
-        "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", 
+        "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", 
         "pair", "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(
             compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
                 delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
@@ -1287,11 +1319,11 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
             compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
                 na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
             compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
-            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
-            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
-            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
-                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
+            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
+            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
+                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -1317,45 +1349,46 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_test", "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE, marginal_mean_diff = TRUE, marginal_ratio = TRUE), estimands = c("conditional", 
         "marginal_mean_diff", "marginal_ratio"), estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, 
-        jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", "permuted_block", 
+        jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
         "observation_within_block"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
         method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
             delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
             delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
+            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, 
+            bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, 
+            na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, 
+            reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL), 
             compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
                 na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
             compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
-            compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
-                type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
-                scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, 
+                B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
+                bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_jackknife_std_error = list(
-                unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), compute_jackknife_bias_estimate = list(
-                unit = "auto"), compute_jackknife_wald_confidence_interval = list(alpha = 0.05, unit = "auto"), 
-            compute_jackknife_wald_two_sided_pval = list(delta = 0, unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(
-                B = 501, show_progress = TRUE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), 
-            approximate_bayesian_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
-                weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
+            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
+                unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
+                bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
+                B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
                 B = 501, m = NULL, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
             approximate_subsampling_distribution_beta_hat_T = list(B = 501, b = NULL, show_progress = TRUE, 
                 subsampling_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
@@ -1378,45 +1411,47 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "jackknife", "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
         "randomization_test", "robust_sandwich", "wald"), default_procedure = "wald", default_se_procedure = "wald", 
         delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", estimate_types = c("raw", 
-        "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", 
+        "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", 
         "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
         m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
             alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
             weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
             B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
+                type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
+                scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_jackknife_std_error = list(
-                unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), compute_jackknife_bias_estimate = list(
-                unit = "auto"), compute_jackknife_wald_confidence_interval = list(alpha = 0.05, unit = "auto"), 
-            compute_jackknife_wald_two_sided_pval = list(delta = 0, unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(
-                B = 501, show_progress = TRUE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), 
-            approximate_bayesian_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
-                weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
+            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
+                unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
+                bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
+                B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
                 B = 501, m = NULL, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
             approximate_subsampling_distribution_beta_hat_T = list(B = 501, b = NULL, show_progress = TRUE, 
                 subsampling_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
@@ -1439,50 +1474,52 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_bootstrap_ci", "randomization_ci", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "param_bootstrap"), has_log_rank_test = FALSE, information = c("auto", 
-        "observed"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list(
-            compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
-                delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
-                delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
-            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = TRUE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
+        "observed"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
+            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
+            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
+            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
             compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
                 type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
                 scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -1512,50 +1549,52 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
             conditional = TRUE, marginal_mean_diff = TRUE, marginal_ratio = TRUE), estimands = c("conditional", 
         "marginal_mean_diff", "marginal_ratio"), estimate_types = c("raw", "param_bootstrap"), has_log_rank_test = FALSE, 
         information = c("auto", "observed"), information_by_estimand = list(marginal_mean_diff = c("auto", 
-        "observed"), marginal_ratio = c("auto", "observed")), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
+        "observed"), marginal_ratio = c("auto", "observed")), likelihood_test_variance_default = "model", 
+        likelihood_test_variances = c("model", "robust"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
         method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
             delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
             delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
+            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, 
+            bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, 
+            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, 
+            reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL), 
             compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
                 na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
             compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = TRUE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
-            compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
-                type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
-                scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, 
+                B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
+                bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -1586,50 +1625,52 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
             conditional = TRUE, marginal_mean_diff = TRUE), estimands = c("conditional", "marginal_mean_diff"
         ), estimate_types = c("raw", "param_bootstrap", "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", 
         "observed"), information_by_estimand = list(marginal_mean_diff = c("auto", "observed")), jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
-        m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
-            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
-            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), likelihood_test_variance_default = "model", 
+        likelihood_test_variances = "model", m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
+        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
+            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
+            delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, 
+            bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, 
+            na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, 
+            reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL), 
+            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
+            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, 
+                B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
+                bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -1656,45 +1697,46 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_test", 
         "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"), 
-        has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", 
+        has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", 
         "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
         method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
             delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
             delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
+            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, 
+            bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, 
+            na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, 
+            reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL), 
             compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
                 na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
             compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
-            compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
-                type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
-                scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, 
+                B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
+                bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_jackknife_std_error = list(
-                unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), compute_jackknife_bias_estimate = list(
-                unit = "auto"), compute_jackknife_wald_confidence_interval = list(alpha = 0.05, unit = "auto"), 
-            compute_jackknife_wald_two_sided_pval = list(delta = 0, unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(
-                B = 501, show_progress = TRUE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), 
-            approximate_bayesian_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
-                weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
+            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
+                unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
+                bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
+                B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
                 B = 501, m = NULL, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
             approximate_subsampling_distribution_beta_hat_T = list(B = 501, b = NULL, show_progress = TRUE, 
                 subsampling_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
@@ -1743,45 +1785,46 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_test", 
         "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"), 
-        has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", 
+        has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", 
         "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
         method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
             delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
             delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
+            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, 
+            bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, 
+            na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, 
+            reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL), 
             compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
                 na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
             compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
-            compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
-                type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
-                scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, 
+                B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
+                bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_jackknife_std_error = list(
-                unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), compute_jackknife_bias_estimate = list(
-                unit = "auto"), compute_jackknife_wald_confidence_interval = list(alpha = 0.05, unit = "auto"), 
-            compute_jackknife_wald_two_sided_pval = list(delta = 0, unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(
-                B = 501, show_progress = TRUE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), 
-            approximate_bayesian_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
-                weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
+            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
+                unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
+                bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
+                B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
                 B = 501, m = NULL, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
             approximate_subsampling_distribution_beta_hat_T = list(B = 501, b = NULL, show_progress = TRUE, 
                 subsampling_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
@@ -1803,29 +1846,30 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_test", 
         "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"), 
-        has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", 
+        has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", 
         "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
         method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
             delta = NULL), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
             delta = NULL), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = NULL, B = 501, type = "symmetric", na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, 
-                reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = NULL, 
-                B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
+            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, 
+            bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(delta = NULL, B = 501, type = "symmetric", 
+            na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, 
+            reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL), 
+            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
+            compute_bayesian_bootstrap_two_sided_pval = list(delta = NULL, B = 501, type = NULL, na.rm = FALSE, 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, 
+                B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
                 bootstrap_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = NULL, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, min_fraction_usable_samples = 0.8, 
-                reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
+                reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), compute_subsampling_confidence_interval = list(
                 alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
                 subsampling_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_subsampling_two_sided_pval = list(delta = NULL, B = 501, b = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, min_fraction_usable_samples = 0.8, 
-                reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
+                reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), compute_subsampling_sensitivity = list(
                 B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
                 reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
                 alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
@@ -1834,14 +1878,14 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
                 alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
                 type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
                 B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_jackknife_std_error = list(
-                unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), compute_jackknife_bias_estimate = list(
-                unit = "auto"), compute_jackknife_wald_confidence_interval = list(alpha = 0.05, unit = "auto"), 
-            compute_jackknife_wald_two_sided_pval = list(delta = NULL, unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(
-                B = 501, show_progress = TRUE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), 
-            approximate_bayesian_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
-                weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
+                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
+            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = NULL, 
+                unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
+                bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
+                B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
                 B = 501, m = NULL, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
             approximate_subsampling_distribution_beta_hat_T = list(B = 501, b = NULL, show_progress = TRUE, 
                 subsampling_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
@@ -1862,29 +1906,31 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_test", 
         "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = FALSE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"
-        ), has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", "pair", 
+        ), has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", "pair", 
         "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
         m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = NULL), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = NULL), compute_bootstrap_confidence_interval = list(
             alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(delta = NULL, 
-            B = 501, type = "symmetric", na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = NULL, B = 501, type = "symmetric", na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
             weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = NULL, 
             B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            bootstrap_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = NULL, B = 501, m = NULL, type = "centered", 
-                show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, min_fraction_usable_samples = 0.8, 
-                reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
+                type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_m_out_of_n_bootstrap_two_sided_pval = list(
+                delta = NULL, B = 501, m = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                bootstrap_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_confidence_interval = list(alpha = 0.05, 
+                B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
                 subsampling_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_subsampling_two_sided_pval = list(delta = NULL, B = 501, b = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, min_fraction_usable_samples = 0.8, 
-                reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
+                reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), compute_subsampling_sensitivity = list(
                 B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
                 reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
                 alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
@@ -1893,14 +1939,14 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
                 alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
                 type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
                 B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_jackknife_std_error = list(
-                unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), compute_jackknife_bias_estimate = list(
-                unit = "auto"), compute_jackknife_wald_confidence_interval = list(alpha = 0.05, unit = "auto"), 
-            compute_jackknife_wald_two_sided_pval = list(delta = NULL, unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(
-                B = 501, show_progress = TRUE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), 
-            approximate_bayesian_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
-                weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
+                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
+            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = NULL, 
+                unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
+                bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
+                B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
                 B = 501, m = NULL, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
             approximate_subsampling_distribution_beta_hat_T = list(B = 501, b = NULL, show_progress = TRUE, 
                 subsampling_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
@@ -1919,15 +1965,16 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "kk_passthrough", "likelihood_tests", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", 
-        "observed"), jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", "permuted_block", 
-        "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), 
-            compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), 
-            compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
-            compute_bootstrap_two_sided_pval = list(), compute_bayesian_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
-                B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
+        "observed"), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
+        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
+            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
+            delta = 0), compute_bootstrap_confidence_interval = list(), compute_bootstrap_two_sided_pval = list(), 
+            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
+            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
             compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
                 alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
@@ -1964,15 +2011,16 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "jackknife", "kk_passthrough", "likelihood_tests", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", 
-        "observed"), jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", "permuted_block", 
-        "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), 
-            compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), 
-            compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
-            compute_bootstrap_two_sided_pval = list(), compute_bayesian_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
-                B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
+        "observed"), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
+        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
+            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
+            delta = 0), compute_bootstrap_confidence_interval = list(), compute_bootstrap_two_sided_pval = list(), 
+            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
+            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
             compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
                 alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
@@ -2009,18 +2057,18 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "jackknife", "kk_compound", "kk_passthrough", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(
             compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
                 delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
                 delta = 0), compute_bootstrap_confidence_interval = list(), compute_bootstrap_two_sided_pval = list(), 
             compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
                 na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
             compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
-            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
-            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
-            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
-                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
+            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
+            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
+                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -2044,15 +2092,16 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "likelihood_tests", "parametric_likelihood_bootstrap", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "param_bootstrap", "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", 
-        "observed"), jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", "permuted_block", 
-        "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), 
-            compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), 
-            compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
-            compute_bootstrap_two_sided_pval = list(), compute_bayesian_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
-                B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
+        "observed"), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
+        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
+            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
+            delta = 0), compute_bootstrap_confidence_interval = list(), compute_bootstrap_two_sided_pval = list(), 
+            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
+            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
             compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
                 alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
@@ -2088,29 +2137,31 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "bootstrap-t", "bca"), bootstrap_ci_type_methods = character(0), capabilities = c("bayesian_bootstrap", 
         "jackknife", "kk_passthrough", "randomization_test", "wald"), default_procedure = "wald", default_se_procedure = "wald", 
         delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", estimate_types = c("raw", 
-        "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", 
+        "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", 
         "pair", "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(
             compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
                 delta = NULL), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
                 delta = NULL), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = NULL, B = 501, type = "symmetric", na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, 
-                reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, 
+                bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(delta = NULL, B = 501, 
+                type = "symmetric", na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+                bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+                B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
                 weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = NULL, 
                 B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                bootstrap_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = NULL, B = 501, m = NULL, type = "centered", 
-                show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, min_fraction_usable_samples = 0.8, 
-                reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
+                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
+                type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_m_out_of_n_bootstrap_two_sided_pval = list(
+                delta = NULL, B = 501, m = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                bootstrap_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_confidence_interval = list(alpha = 0.05, 
+                B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
                 subsampling_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_subsampling_two_sided_pval = list(delta = NULL, B = 501, b = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, min_fraction_usable_samples = 0.8, 
-                reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(), 
+                reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), compute_subsampling_sensitivity = list(), 
             compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
                 type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
                 na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, alternative = "two.sided"), 
@@ -2134,28 +2185,30 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         capabilities = c("bayesian_bootstrap", "jackknife", "kk_passthrough", "randomization_test", "wald"
         ), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = FALSE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"
-        ), has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", "pair", 
+        ), has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", "pair", 
         "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = NULL), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = NULL), compute_bootstrap_confidence_interval = list(
             alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(delta = NULL, 
-            B = 501, type = "symmetric", na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = NULL, B = 501, type = "symmetric", na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
             weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = NULL, 
             B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            bootstrap_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = NULL, B = 501, m = NULL, type = "centered", 
-                show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, min_fraction_usable_samples = 0.8, 
-                reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
+                type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_m_out_of_n_bootstrap_two_sided_pval = list(
+                delta = NULL, B = 501, m = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                bootstrap_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_confidence_interval = list(alpha = 0.05, 
+                B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
                 subsampling_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_subsampling_two_sided_pval = list(delta = NULL, B = 501, b = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, min_fraction_usable_samples = 0.8, 
-                reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(), 
+                reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), compute_subsampling_sensitivity = list(), 
             compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
                 type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
                 na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, alternative = "two.sided"), 
@@ -2179,7 +2232,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         capabilities = c("bayesian_bootstrap", "jackknife", "kk_gee", "randomization_test", "wald"), 
         default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), 
         estimands = "conditional", estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, 
-        jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", "permuted_block", 
+        jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
         "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), 
             compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), 
             compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
@@ -2187,10 +2240,11 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
                 alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
                 weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
                 B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
-            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
-            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
+            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
+            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
+                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -2212,7 +2266,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         capabilities = c("bayesian_bootstrap", "jackknife", "kk_passthrough", "randomization_test", "wald"
         ), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"), 
-        has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", 
+        has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", 
         "permuted_block", "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
@@ -2220,10 +2274,11 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
                 alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
                 weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
                 B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
-            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
-            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
+            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
+            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
+                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -2246,7 +2301,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         capabilities = c("bayesian_bootstrap", "jackknife", "kk_compound", "kk_passthrough", "randomization_test", 
         "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"), 
-        has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", 
+        has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", 
         "permuted_block", "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
@@ -2254,10 +2309,11 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
                 alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
                 weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
                 B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
-            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
-            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
+            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
+            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
+                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -2285,50 +2341,52 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "param_bootstrap", 
         "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", "observed"), jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
-        m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
-            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
-            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), likelihood_test_variance_default = "model", 
+        likelihood_test_variances = "model", m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
+        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
+            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
+            delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, 
+            bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, 
+            na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, 
+            reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL), 
+            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
+            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, 
+                B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
+                bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -2358,51 +2416,53 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "marginal_mean_diff", "marginal_ratio"), estimate_types = c("raw", "param_bootstrap", "jackknife_bc"
         ), has_log_rank_test = FALSE, information = c("auto", "fisher", "observed"), information_by_estimand = list(
             marginal_mean_diff = c("auto", "fisher", "observed"), marginal_ratio = c("auto", "fisher", 
-            "observed")), jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", 
-        "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
-        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
-            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
-            delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
-            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
+            "observed")), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", 
+        "permuted_block", "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
+            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
+            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
+            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
+            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
             compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
                 type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
                 scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -2430,44 +2490,46 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_test", "wald"), default_procedure = "asymp:native", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
         m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05, pval_epsilon = 1e-07), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
             alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
             weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
             B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
+                type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
+                scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_jackknife_std_error = list(
-                unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), compute_jackknife_bias_estimate = list(
-                unit = "auto"), compute_jackknife_wald_confidence_interval = list(alpha = 0.05, unit = "auto"), 
-            compute_jackknife_wald_two_sided_pval = list(delta = 0, unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(
-                B = 501, show_progress = TRUE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), 
-            approximate_bayesian_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
-                weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
+            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
+                unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
+                bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
+                B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
                 B = 501, m = NULL, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
             approximate_subsampling_distribution_beta_hat_T = list(B = 501, b = NULL, show_progress = TRUE, 
                 subsampling_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
@@ -2489,50 +2551,52 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_test", "standard_model_cache", "wald"), default_procedure = "wald", default_se_procedure = "wald", 
         delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", estimate_types = c("raw", 
         "jackknife_bc"), has_log_rank_test = FALSE, information = "auto", jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
-        m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
-            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
-            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), likelihood_test_variance_default = "model", 
+        likelihood_test_variances = "model", m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
+        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
+            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
+            delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, 
+            bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, 
+            na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, 
+            reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL), 
+            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
+            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, 
+                B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
+                bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -2558,44 +2622,46 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_test", "wald"), default_procedure = "asymp:native", 
         default_se_procedure = "jackknife", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
         m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
             alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
             weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
             B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
+                type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
+                scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_jackknife_std_error = list(
-                unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), compute_jackknife_bias_estimate = list(
-                unit = "auto"), compute_jackknife_wald_confidence_interval = list(alpha = 0.05, unit = "auto"), 
-            compute_jackknife_wald_two_sided_pval = list(delta = 0, unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(
-                B = 501, show_progress = TRUE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), 
-            approximate_bayesian_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
-                weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
+            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
+                unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
+                bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
+                B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
                 B = 501, m = NULL, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
             approximate_subsampling_distribution_beta_hat_T = list(B = 501, b = NULL, show_progress = TRUE, 
                 subsampling_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
@@ -2618,51 +2684,53 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_bootstrap_ci", "randomization_test", "standard_model_cache", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "param_bootstrap", "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", 
-        "fisher", "observed"), jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", 
-        "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
-        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
-            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
-            delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
-            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
+        "fisher", "observed"), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", 
+        "permuted_block", "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
+            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
+            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
+            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
+            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
             compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
                 type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
                 scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -2689,44 +2757,46 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
         m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
             alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
             weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
             B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
+                type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
+                scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_jackknife_std_error = list(
-                unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), compute_jackknife_bias_estimate = list(
-                unit = "auto"), compute_jackknife_wald_confidence_interval = list(alpha = 0.05, unit = "auto"), 
-            compute_jackknife_wald_two_sided_pval = list(delta = 0, unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(
-                B = 501, show_progress = TRUE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), 
-            approximate_bayesian_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
-                weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
+            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
+                unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
+                bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
+                B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
                 B = 501, m = NULL, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
             approximate_subsampling_distribution_beta_hat_T = list(B = 501, b = NULL, show_progress = TRUE, 
                 subsampling_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
@@ -2748,44 +2818,46 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
         m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
             alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
             weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
             B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
+                type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
+                scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_jackknife_std_error = list(
-                unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), compute_jackknife_bias_estimate = list(
-                unit = "auto"), compute_jackknife_wald_confidence_interval = list(alpha = 0.05, unit = "auto"), 
-            compute_jackknife_wald_two_sided_pval = list(delta = 0, unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(
-                B = 501, show_progress = TRUE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), 
-            approximate_bayesian_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
-                weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
+            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
+                unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
+                bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
+                B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
                 B = 501, m = NULL, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
             approximate_subsampling_distribution_beta_hat_T = list(B = 501, b = NULL, show_progress = TRUE, 
                 subsampling_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
@@ -2808,51 +2880,53 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_bootstrap", "randomization_test", "standard_model_cache", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "param_bootstrap", "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", 
-        "observed"), jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", "permuted_block", 
-        "observation_within_block"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
-        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
-            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
-            delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
-            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
+        "observed"), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
+        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
+            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
+            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
+            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
+            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
             compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
                 type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
                 scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -2879,51 +2953,53 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_test", "standard_model_cache", "wald"), default_procedure = "wald", default_se_procedure = "wald", 
         delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", estimate_types = c("raw", 
         "param_bootstrap", "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", "fisher", 
-        "observed"), jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", "permuted_block", 
-        "observation_within_block"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
-        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
-            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
-            delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
-            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
+        "observed"), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
+        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
+            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
+            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
+            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
+            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
             compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
                 type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
                 scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -2950,51 +3026,53 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_test", "standard_model_cache", "wald"), default_procedure = "wald", default_se_procedure = "wald", 
         delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", estimate_types = c("raw", 
         "param_bootstrap", "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", "fisher", 
-        "observed"), jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", "permuted_block", 
-        "observation_within_block"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
-        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
-            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
-            delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
-            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
+        "observed"), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
+        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
+            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
+            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
+            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
+            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
             compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
                 type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
                 scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -3021,51 +3099,53 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_test", "standard_model_cache", "wald"), default_procedure = "wald", default_se_procedure = "wald", 
         delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", estimate_types = c("raw", 
         "param_bootstrap", "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", "observed"
-        ), jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", "permuted_block", 
-        "observation_within_block"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
-        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
-            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
-            delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
-            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
+        ), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
+        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
+            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
+            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
+            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
+            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
             compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
                 type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
                 scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -3091,44 +3171,46 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
         m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
             alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
             weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
             B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
+                type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
+                scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_jackknife_std_error = list(
-                unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), compute_jackknife_bias_estimate = list(
-                unit = "auto"), compute_jackknife_wald_confidence_interval = list(alpha = 0.05, unit = "auto"), 
-            compute_jackknife_wald_two_sided_pval = list(delta = 0, unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(
-                B = 501, show_progress = TRUE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), 
-            approximate_bayesian_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
-                weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
+            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
+                unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
+                bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
+                B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
                 B = 501, m = NULL, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
             approximate_subsampling_distribution_beta_hat_T = list(B = 501, b = NULL, show_progress = TRUE, 
                 subsampling_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
@@ -3146,48 +3228,50 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "bca"), bootstrap_ci_type_methods = character(0), bootstrap_ci_types = c("percentile", "basic", 
         "studentized", "bootstrap-t", "symmetric-percentile-t", "bca", "prepivoted", "double-bootstrap", 
         "calibrated", "smoothed"), bootstrap_pval_types = c("percentile", "symmetric", "studentized", 
-        "bootstrap-t", "bca"), capabilities = c("bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", 
+        "bootstrap-t", "bca"), capabilities = c("bayesian_bootstrap", "exact_test", "jackknife", "nonparametric_bootstrap", 
         "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
-        estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
-        m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
-            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
-            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+        estimate_types = c("raw", "jackknife_bc"), exact_types = "Jonckheere_Terpstra", has_log_rank_test = FALSE, 
+        jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
+        "observation_within_block"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
+        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
+            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
+            delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, 
+            bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, 
+            na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, 
+            reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL), 
+            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
+            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, 
+                B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
+                bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_jackknife_std_error = list(
-                unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), compute_jackknife_bias_estimate = list(
-                unit = "auto"), compute_jackknife_wald_confidence_interval = list(alpha = 0.05, unit = "auto"), 
-            compute_jackknife_wald_two_sided_pval = list(delta = 0, unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(
-                B = 501, show_progress = TRUE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), 
-            approximate_bayesian_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
-                weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
+            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
+                unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
+                bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
+                B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
                 B = 501, m = NULL, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
             approximate_subsampling_distribution_beta_hat_T = list(B = 501, b = NULL, show_progress = TRUE, 
                 subsampling_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
@@ -3205,7 +3289,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         capabilities = c("bayesian_bootstrap", "jackknife", "kk_passthrough", "randomization_test", "wald"
         ), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"), 
-        has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", 
+        has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", 
         "permuted_block", "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
@@ -3213,10 +3297,11 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
                 alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
                 weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
                 B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
-            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
-            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
+            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
+            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
+                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -3239,7 +3324,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         capabilities = c("bayesian_bootstrap", "jackknife", "kk_passthrough", "randomization_test", "wald"
         ), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"), 
-        has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", 
+        has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", 
         "permuted_block", "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
@@ -3247,10 +3332,11 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
                 alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
                 weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
                 B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
-            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
-            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
+            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
+            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
+                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -3273,7 +3359,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         capabilities = c("bayesian_bootstrap", "jackknife", "kk_passthrough", "randomization_test", "wald"
         ), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"), 
-        has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", 
+        has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", 
         "permuted_block", "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
@@ -3281,10 +3367,11 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
                 alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
                 weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
                 B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
-            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
-            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
+            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
+            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
+                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -3307,7 +3394,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         capabilities = c("bayesian_bootstrap", "jackknife", "kk_passthrough", "randomization_test", "wald"
         ), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"), 
-        has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", 
+        has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", 
         "permuted_block", "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
@@ -3315,10 +3402,11 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
                 alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
                 weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
                 B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
-            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
-            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
+            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
+            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
+                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -3341,7 +3429,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "bca"), bootstrap_ci_type_methods = character(0), capabilities = c("jackknife", "kk_passthrough", 
         "randomization_test", "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"), 
-        has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", 
+        has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", 
         "permuted_block", "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
@@ -3349,10 +3437,11 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
                 alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
                 weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
                 B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
-            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
-            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
+            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
+            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
+                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -3375,18 +3464,18 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         capabilities = c("jackknife", "kk_gee", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(
             compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
                 delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
                 delta = 0), compute_bootstrap_confidence_interval = list(), compute_bootstrap_two_sided_pval = list(), 
             compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
                 na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
             compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
-            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
-            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
-            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
-                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
+            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
+            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
+                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -3409,15 +3498,16 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "parametric_likelihood_bootstrap", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "param_bootstrap", "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", 
-        "observed"), jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", "permuted_block", 
-        "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), 
-            compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), 
-            compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
-            compute_bootstrap_two_sided_pval = list(), compute_bayesian_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
-                B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
+        "observed"), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
+        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
+            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
+            delta = 0), compute_bootstrap_confidence_interval = list(), compute_bootstrap_two_sided_pval = list(), 
+            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
+            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
             compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
                 alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
@@ -3457,51 +3547,53 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_test", "standard_model_cache", "wald"), default_procedure = "wald", default_se_procedure = "wald", 
         delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", estimate_types = c("raw", 
         "param_bootstrap", "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", "fisher", 
-        "observed"), jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", "permuted_block", 
-        "observation_within_block"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
-        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
-            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
-            delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
-            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
+        "observed"), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
+        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
+            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
+            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
+            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
+            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
             compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
                 type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
                 scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -3523,7 +3615,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "bootstrap-t", "bca"), bootstrap_ci_type_methods = character(0), capabilities = c("bayesian_bootstrap", 
         "jackknife", "kk_passthrough", "randomization_test", "wald"), default_procedure = "wald", default_se_procedure = "wald", 
         delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", estimate_types = c("raw", 
-        "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", 
+        "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", 
         "pair", "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(
             compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
                 delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
@@ -3531,11 +3623,11 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
             compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
                 na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
             compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
-            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
-            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
-            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
-                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
+            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
+            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
+                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -3561,44 +3653,46 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "nonparametric_bootstrap", "randomization_bootstrap", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
         m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
             alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
             weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
             B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
+                type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
+                scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_jackknife_std_error = list(
-                unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), compute_jackknife_bias_estimate = list(
-                unit = "auto"), compute_jackknife_wald_confidence_interval = list(alpha = 0.05, unit = "auto"), 
-            compute_jackknife_wald_two_sided_pval = list(delta = 0, unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(
-                B = 501, show_progress = TRUE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), 
-            approximate_bayesian_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
-                weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
+            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
+                unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
+                bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
+                B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
                 B = 501, m = NULL, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
             approximate_subsampling_distribution_beta_hat_T = list(B = 501, b = NULL, show_progress = TRUE, 
                 subsampling_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
@@ -3620,51 +3714,53 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_bootstrap", "randomization_test", "standard_model_cache", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "param_bootstrap", "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", 
-        "fisher", "observed"), jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", 
-        "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
-        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
-            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
-            delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
-            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
+        "fisher", "observed"), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", 
+        "permuted_block", "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
+            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
+            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
+            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
+            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
             compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
                 type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
                 scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -3690,44 +3786,46 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
         m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
             alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
             weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
             B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
+                type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
+                scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_jackknife_std_error = list(
-                unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), compute_jackknife_bias_estimate = list(
-                unit = "auto"), compute_jackknife_wald_confidence_interval = list(alpha = 0.05, unit = "auto"), 
-            compute_jackknife_wald_two_sided_pval = list(delta = 0, unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(
-                B = 501, show_progress = TRUE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), 
-            approximate_bayesian_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
-                weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
+            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
+                unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
+                bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
+                B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
                 B = 501, m = NULL, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
             approximate_subsampling_distribution_beta_hat_T = list(B = 501, b = NULL, show_progress = TRUE, 
                 subsampling_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
@@ -3750,50 +3848,52 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "standard_model_cache", "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "param_bootstrap", 
         "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", "observed"), jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
-        m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
-            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
-            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), likelihood_test_variance_default = "model", 
+        likelihood_test_variances = "model", m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
+        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
+            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
+            delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, 
+            bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, 
+            na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, 
+            reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL), 
+            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
+            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, 
+                B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
+                bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -3822,50 +3922,52 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
             conditional = TRUE, marginal_mean_diff = TRUE), estimands = c("conditional", "marginal_mean_diff"
         ), estimate_types = c("raw", "param_bootstrap", "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", 
         "observed"), information_by_estimand = list(marginal_mean_diff = c("auto", "observed")), jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
-        m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
-            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
-            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), likelihood_test_variance_default = "model", 
+        likelihood_test_variances = "model", m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
+        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
+            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
+            delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, 
+            bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, 
+            na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, 
+            reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL), 
+            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
+            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, 
+                B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
+                bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -3893,42 +3995,45 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_ci", "randomization_test", "standard_model_cache", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, information = "auto", jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
-        m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
-            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
-            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), likelihood_test_variance_default = "model", 
+        likelihood_test_variances = "model", m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
+        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
+            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
+            delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, 
+            bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, 
+            na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, 
+            reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL), 
+            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
+            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, 
+                B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
+                bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bartlett_confidence_interval = list(
-                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
-            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
-                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
-                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
+                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
+                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
+            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
+            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -3954,42 +4059,44 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_test"), default_procedure = "randomization", 
         default_se_procedure = "jackknife", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
         m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
             alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
             reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(delta = 0, 
             B = 501, type = "symmetric", na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
+            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, 
+                B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
+                bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_jackknife_std_error = list(
-                unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), compute_jackknife_bias_estimate = list(
-                unit = "auto"), compute_jackknife_wald_confidence_interval = list(alpha = 0.05, unit = "auto"), 
-            compute_jackknife_wald_two_sided_pval = list(delta = 0, unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(
-                B = 501, show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
+            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
+                unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
+                reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
                 B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
                 B = 501, m = NULL, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
             approximate_subsampling_distribution_beta_hat_T = list(B = 501, b = NULL, show_progress = TRUE, 
@@ -4009,18 +4116,18 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "jackknife", "kk_gee", "randomization_ci", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(
             compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
                 delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
                 delta = 0), compute_bootstrap_confidence_interval = list(), compute_bootstrap_two_sided_pval = list(), 
             compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
                 na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
             compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
-            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
-            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
-            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
-                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
+            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
+            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
+                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, type = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -4044,14 +4151,15 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "param_bootstrap", 
         "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", "observed"), jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(
-            compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
-                delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
-                delta = 0), compute_bootstrap_confidence_interval = list(), compute_bootstrap_two_sided_pval = list(), 
-            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
-            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), likelihood_test_variance_default = "model", 
+        likelihood_test_variances = "model", method_defaults = list(compute_wald_confidence_interval = list(
+            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
+            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
+            compute_bootstrap_two_sided_pval = list(), compute_bayesian_bootstrap_confidence_interval = list(
+                alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+                weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
+                B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
             compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
             compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
             compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
@@ -4095,17 +4203,18 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
             compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
                 na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
             compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
-            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
-            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
-            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
-                r = 501, pval_epsilon = 1e-06, show_progress = TRUE, ci_search_control = NULL), compute_rand_two_sided_pval = list(
-                r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
-            compute_rand_bootstrap_confidence_interval = list(), compute_rand_bootstrap_two_sided_pval = list(), 
-            compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
-            approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, bootstrap_type = NULL, 
-                reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
-                B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(), 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
+            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
+            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
+                alpha = 0.05, r = 501, pval_epsilon = 1e-06, show_progress = TRUE, ci_search_control = NULL), 
+            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
+            compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
+            compute_exact_two_sided_pval_for_treatment_effect = list(), approximate_bootstrap_distribution_beta_hat_T = list(
+                B = 501, show_progress = TRUE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), 
+            approximate_bayesian_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
+                weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(), 
             approximate_subsampling_distribution_beta_hat_T = list(), approximate_rand_bootstrap_distribution_beta_hat_T = list(), 
             approximate_randomization_distribution_beta_hat_T = list(r = 501, delta = 0, show_progress = TRUE, 
                 permutations = NULL)), no_effect_by_estimand = list(conditional = 0), rand_ci_types = "standard", 
@@ -4123,11 +4232,11 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
             compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
                 na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
             compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
-            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
-            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
-            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
-                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
+            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
+            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
+                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -4153,36 +4262,38 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
             alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
             weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
             B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
+                type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
+                scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), approximate_bootstrap_distribution_beta_hat_T = list(
-                B = 501, show_progress = TRUE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), 
-            approximate_bayesian_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
-                weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, bootstrap_type = NULL, 
+                reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
+                B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
                 B = 501, m = NULL, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
             approximate_subsampling_distribution_beta_hat_T = list(B = 501, b = NULL, show_progress = TRUE, 
                 subsampling_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
@@ -4206,51 +4317,53 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         delta_shift_by_estimand = list(conditional = TRUE, marginal_mean_diff = TRUE), estimands = c("conditional", 
         "marginal_mean_diff"), estimate_types = c("raw", "param_bootstrap", "jackknife_bc"), has_log_rank_test = FALSE, 
         information = c("auto", "observed"), information_by_estimand = list(marginal_mean_diff = c("auto", 
-        "observed")), jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", "permuted_block", 
-        "observation_within_block"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
-        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
-            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
-            delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
-            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
+        "observed")), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
+        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
+            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
+            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
+            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
+            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
             compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
                 type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
                 scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -4291,51 +4404,53 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_test", "standard_model_cache", "wald"), default_procedure = "wald", default_se_procedure = "wald", 
         delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", estimate_types = c("raw", 
         "param_bootstrap", "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", "observed"
-        ), jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", "permuted_block", 
-        "observation_within_block"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
-        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
-            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
-            delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
-            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
+        ), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
+        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
+            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
+            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
+            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
+            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
             compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
                 type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
                 scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -4361,50 +4476,52 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
     "nonparametric_bootstrap", "parametric_likelihood_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", 
     "standard_model_cache", "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
         conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "param_bootstrap"), 
-        has_log_rank_test = FALSE, information = c("auto", "observed"), m_out_of_n_ci_types = "basic", 
-        m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
-            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
-            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, min_number_usable_samples = 10, show_progress = TRUE, na.rm = TRUE, 
-            type = NULL, reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(
-            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+        has_log_rank_test = FALSE, information = c("auto", "observed"), likelihood_test_variance_default = "model", 
+        likelihood_test_variances = "model", m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
+        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
+            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
+            delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, min_number_usable_samples = 10, 
+            show_progress = TRUE, na.rm = TRUE, type = NULL, reimpute_missing_vals_each_resample = FALSE, 
+            bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, 
+            na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, 
+            reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL), 
+            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
+            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
+                type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
+                scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, 
+                show_progress = TRUE, permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
                 alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
                 type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
                 B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -4430,45 +4547,46 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_test", 
         "wald"), default_procedure = "asymp:native", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"), 
-        has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", 
+        has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", 
         "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
         method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
             delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
             delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
+            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, 
+            bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, 
+            na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, 
+            reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL), 
             compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
                 na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
             compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
-            compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
-                type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
-                scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, 
+                B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
+                bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, 
+                show_progress = TRUE, permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
                 alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
                 type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
                 B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_jackknife_std_error = list(
-                unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), compute_jackknife_bias_estimate = list(
-                unit = "auto"), compute_jackknife_wald_confidence_interval = list(alpha = 0.05, unit = "auto"), 
-            compute_jackknife_wald_two_sided_pval = list(delta = 0, unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(
-                B = 501, show_progress = TRUE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), 
-            approximate_bayesian_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
-                weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
+                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
+            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
+                unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
+                bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
+                B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
                 B = 501, m = NULL, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
             approximate_subsampling_distribution_beta_hat_T = list(B = 501, b = NULL, show_progress = TRUE, 
                 subsampling_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
@@ -4487,18 +4605,18 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "kk_compound", "kk_passthrough", "randomization_ci", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(
             compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
                 delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
                 delta = 0), compute_bootstrap_confidence_interval = list(), compute_bootstrap_two_sided_pval = list(), 
             compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
                 na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
             compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
-            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
-            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
-            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
-                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
+            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
+            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
+                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -4522,15 +4640,16 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "parametric_likelihood_bootstrap", "randomization_ci", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "param_bootstrap", "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", 
-        "observed"), jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", "permuted_block", 
-        "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), 
-            compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), 
-            compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
-            compute_bootstrap_two_sided_pval = list(), compute_bayesian_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
-                B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
+        "observed"), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
+        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
+            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
+            delta = 0), compute_bootstrap_confidence_interval = list(), compute_bootstrap_two_sided_pval = list(), 
+            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
+            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
             compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
                 alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
@@ -4567,18 +4686,18 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "kk_compound", "kk_passthrough", "randomization_ci", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(
             compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
                 delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
                 delta = 0), compute_bootstrap_confidence_interval = list(), compute_bootstrap_two_sided_pval = list(), 
             compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
                 na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
             compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
-            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
-            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
-            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
-                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
+            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
+            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
+                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -4603,14 +4722,15 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "param_bootstrap", 
         "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", "observed"), jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(
-            compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
-                delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
-                delta = 0), compute_bootstrap_confidence_interval = list(), compute_bootstrap_two_sided_pval = list(), 
-            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
-            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), likelihood_test_variance_default = "model", 
+        likelihood_test_variances = "model", method_defaults = list(compute_wald_confidence_interval = list(
+            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
+            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
+            compute_bootstrap_two_sided_pval = list(), compute_bayesian_bootstrap_confidence_interval = list(
+                alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+                weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
+                B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
             compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
             compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
             compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
@@ -4648,18 +4768,18 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "jackknife", "kk_compound", "kk_passthrough", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(
             compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
                 delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
                 delta = 0), compute_bootstrap_confidence_interval = list(), compute_bootstrap_two_sided_pval = list(), 
             compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
                 na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
             compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
-            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
-            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
-            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
-                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
+            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
+            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
+                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -4683,15 +4803,16 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "likelihood_tests", "parametric_likelihood_bootstrap", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "param_bootstrap", "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", 
-        "observed"), jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", "permuted_block", 
-        "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), 
-            compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), 
-            compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
-            compute_bootstrap_two_sided_pval = list(), compute_bayesian_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
-                B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
+        "observed"), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
+        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
+            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
+            delta = 0), compute_bootstrap_confidence_interval = list(), compute_bootstrap_two_sided_pval = list(), 
+            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
+            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
             compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
                 alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
@@ -4728,7 +4849,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "jackknife", "kk_compound", "kk_passthrough", "randomization_ci", "randomization_test", "wald"
         ), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"), 
-        has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", 
+        has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", 
         "permuted_block", "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
@@ -4736,10 +4857,11 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
                 alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
                 weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
                 B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
-            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
-            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
+            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
+            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
+                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -4762,7 +4884,7 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         capabilities = c("bayesian_bootstrap", "jackknife", "kk_compound", "kk_passthrough", "randomization_test", 
         "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"), 
-        has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", 
+        has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", 
         "permuted_block", "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
@@ -4770,10 +4892,11 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
                 alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
                 weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
                 B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
-            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
-            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
+            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
+            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
+                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -4797,15 +4920,16 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "likelihood_tests", "parametric_likelihood_bootstrap", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "param_bootstrap", "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", 
-        "observed"), jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", "permuted_block", 
-        "observation_within_block"), method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), 
-            compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), 
-            compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(), 
-            compute_bootstrap_two_sided_pval = list(), compute_bayesian_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
-                B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-                weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
+        "observed"), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
+        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
+            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
+            delta = 0), compute_bootstrap_confidence_interval = list(), compute_bootstrap_two_sided_pval = list(), 
+            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
+            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
             compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
                 alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
@@ -4842,18 +4966,18 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "jackknife", "kk_passthrough", "randomization_ci", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), method_defaults = list(
             compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
                 delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
                 delta = 0), compute_bootstrap_confidence_interval = list(), compute_bootstrap_two_sided_pval = list(), 
             compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
                 na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
             compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
-            compute_m_out_of_n_bootstrap_confidence_interval = list(), compute_m_out_of_n_bootstrap_two_sided_pval = list(), 
-            compute_subsampling_confidence_interval = list(), compute_subsampling_two_sided_pval = list(), 
-            compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(alpha = 0.05, 
-                r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(), 
+            compute_m_out_of_n_bootstrap_two_sided_pval = list(), compute_subsampling_confidence_interval = list(), 
+            compute_subsampling_two_sided_pval = list(), compute_subsampling_sensitivity = list(), compute_rand_confidence_interval = list(
+                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
             compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
                 permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(), 
             compute_rand_bootstrap_two_sided_pval = list(), compute_exact_confidence_interval = list(), 
@@ -4879,44 +5003,46 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "nonparametric_bootstrap", "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_test", 
         "wald"), default_procedure = "asymp:native", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "jackknife_bc"), 
-        has_log_rank_test = TRUE, jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", 
+        has_log_rank_test = TRUE, jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", 
         "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
         method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
             delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
             delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
+            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, 
+            bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, 
+            na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, 
+            reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL), 
             compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
                 na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
             compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = TRUE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
-            compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
-                type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
-                scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, 
+                B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
+                bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, 
+                show_progress = TRUE, permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
                 alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
                 type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
                 B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_jackknife_std_error = list(
-                unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), compute_jackknife_bias_estimate = list(
-                unit = "auto"), compute_jackknife_wald_confidence_interval = list(alpha = 0.05, unit = "auto"), 
-            compute_jackknife_wald_two_sided_pval = list(delta = 0, unit = "auto"), compute_asymp_log_rank_two_sided_pval_for_treatment_effect = list(
-                delta = 0), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
-                bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
+                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
+            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
+                unit = "auto"), compute_asymp_log_rank_two_sided_pval_for_treatment_effect = list(delta = 0), 
+            approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, bootstrap_type = NULL, 
+                reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
                 B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
                 B = 501, m = NULL, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
             approximate_subsampling_distribution_beta_hat_T = list(B = 501, b = NULL, show_progress = TRUE, 
@@ -4939,43 +5065,46 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_bootstrap", "randomization_bootstrap_ci", "randomization_test", "wald"), default_procedure = "wald", 
         default_se_procedure = "wald", delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", 
         estimate_types = c("raw", "jackknife_bc"), has_log_rank_test = TRUE, jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
         m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
             alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
             weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
             B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
+                type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
+                scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, 
+                show_progress = TRUE, permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
                 alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
                 type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
                 B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_jackknife_std_error = list(
-                unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), compute_jackknife_bias_estimate = list(
-                unit = "auto"), compute_jackknife_wald_confidence_interval = list(alpha = 0.05, unit = "auto"), 
-            compute_jackknife_wald_two_sided_pval = list(delta = 0, unit = "auto"), compute_asymp_log_rank_two_sided_pval_for_treatment_effect = list(
-                delta = 0), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
-                bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
+                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
+            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
+                unit = "auto"), compute_asymp_log_rank_two_sided_pval_for_treatment_effect = list(delta = 0), 
+            approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, bootstrap_type = NULL, 
+                reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
                 B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
                 B = 501, m = NULL, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
             approximate_subsampling_distribution_beta_hat_T = list(B = 501, b = NULL, show_progress = TRUE, 
@@ -4997,45 +5126,47 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "bootstrap-t", "bca"), capabilities = c("bayesian_bootstrap", "jackknife", "nonparametric_bootstrap", 
         "randomization_bootstrap", "randomization_test", "wald"), default_procedure = "wald", default_se_procedure = "wald", 
         delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", estimate_types = c("raw", 
-        "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", "cluster", "block", 
+        "jackknife_bc"), has_log_rank_test = FALSE, jackknife_units = c("observation", "block", "cluster", 
         "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
         m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
             alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
             alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
             alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
             weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
             B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
+            compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
+                type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
+                scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, 
+                show_progress = TRUE, permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
                 alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
                 type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
                 B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_jackknife_std_error = list(
-                unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), compute_jackknife_bias_estimate = list(
-                unit = "auto"), compute_jackknife_wald_confidence_interval = list(alpha = 0.05, unit = "auto"), 
-            compute_jackknife_wald_two_sided_pval = list(delta = 0, unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(
-                B = 501, show_progress = TRUE, bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), 
-            approximate_bayesian_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
-                weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
+                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
+            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
+                unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
+                bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
+                B = 501, show_progress = TRUE, weighting_unit_type = NULL), approximate_m_out_of_n_bootstrap_distribution_beta_hat_T = list(
                 B = 501, m = NULL, show_progress = TRUE, bootstrap_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
             approximate_subsampling_distribution_beta_hat_T = list(B = 501, b = NULL, show_progress = TRUE, 
                 subsampling_type = NULL, scaling = "sqrt_n", reimpute_missing_vals_each_resample = FALSE), 
@@ -5058,51 +5189,53 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "randomization_test", "standard_model_cache", "wald"), default_procedure = "wald", default_se_procedure = "wald", 
         delta_shift_by_estimand = list(conditional = TRUE), estimands = "conditional", estimate_types = c("raw", 
         "param_bootstrap", "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", "observed"
-        ), jackknife_units = c("observation", "cluster", "block", "pair", "matched_set", "permuted_block", 
-        "observation_within_block"), m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
-        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
-            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
-            delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, 
-                min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), 
-            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
-                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
-            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
-                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), 
+        ), jackknife_units = c("observation", "block", "cluster", "pair", "matched_set", "permuted_block", 
+        "observation_within_block"), likelihood_test_variance_default = "model", likelihood_test_variances = "model", 
+        m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
+            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
+            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
+            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(
+            delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", 
+            bootstrap_type = NULL), compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, 
+            B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
+            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
+            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"), 
             compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, m = NULL, 
                 type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, 
                 scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, 
+                show_progress = TRUE, permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
                 alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
                 type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
                 B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(
@@ -5130,50 +5263,52 @@ list(InferenceAllKKMeanDiffIVWC = list(asymp_native = FALSE, bayesian_bootstrap_
         "standard_model_cache", "wald"), default_procedure = "wald", default_se_procedure = "wald", delta_shift_by_estimand = list(
             conditional = TRUE), estimands = "conditional", estimate_types = c("raw", "param_bootstrap", 
         "jackknife_bc"), has_log_rank_test = FALSE, information = c("auto", "observed"), jackknife_units = c("observation", 
-        "cluster", "block", "pair", "matched_set", "permuted_block", "observation_within_block"), m_out_of_n_ci_types = "basic", 
-        m_out_of_n_pval_types = "centered", method_defaults = list(compute_wald_confidence_interval = list(
-            alpha = 0.05), compute_wald_two_sided_pval = list(delta = 0), compute_asymp_confidence_interval = list(
-            alpha = 0.05), compute_asymp_two_sided_pval = list(delta = 0), compute_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            reimpute_missing_vals_each_resample = FALSE), compute_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_bayesian_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL), compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, 
-            B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, 
-            weighting_unit_type = NULL, min_fraction_usable_samples = 0.95), compute_m_out_of_n_bootstrap_confidence_interval = list(
-            alpha = 0.05, B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-            bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
+        "block", "cluster", "pair", "matched_set", "permuted_block", "observation_within_block"), likelihood_test_variance_default = "model", 
+        likelihood_test_variances = "model", m_out_of_n_ci_types = "basic", m_out_of_n_pval_types = "centered", 
+        method_defaults = list(compute_wald_confidence_interval = list(alpha = 0.05), compute_wald_two_sided_pval = list(
+            delta = 0), compute_asymp_confidence_interval = list(alpha = 0.05), compute_asymp_two_sided_pval = list(
+            delta = 0), compute_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+            na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, 
+            bootstrap_type = NULL), compute_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, 
+            na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, 
+            reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL), 
+            compute_bayesian_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, type = NULL, 
+                na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL), 
+            compute_bayesian_bootstrap_two_sided_pval = list(delta = 0, B = 501, type = NULL, na.rm = FALSE, 
+                show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, 
+                alternative = "two.sided"), compute_m_out_of_n_bootstrap_confidence_interval = list(alpha = 0.05, 
+                B = 501, m = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
+                bootstrap_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
             compute_m_out_of_n_bootstrap_two_sided_pval = list(delta = 0, B = 501, m = NULL, type = "centered", 
                 show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_confidence_interval = list(
-                alpha = 0.05, B = 501, b = NULL, type = "basic", show_progress = TRUE, min_number_usable_samples = 5L, 
-                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), 
-            compute_subsampling_two_sided_pval = list(delta = 0, B = 501, b = NULL, type = "centered", 
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"), 
+            compute_subsampling_confidence_interval = list(alpha = 0.05, B = 501, b = NULL, type = "basic", 
                 show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, scaling = "sqrt_n", 
-                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_sensitivity = list(
-                B = 251, alpha = 0.05, subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, 
-                reimpute_missing_vals_each_resample = FALSE), compute_rand_confidence_interval = list(
-                alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, type = NULL, ci_search_control = NULL), 
-            compute_rand_two_sided_pval = list(r = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
-                permutations = NULL, alternative = "two.sided"), compute_rand_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 501, pval_epsilon = 0.005, show_progress = TRUE, bootstrap_type = NULL, 
-                type = "percentile", reimpute_missing_vals_each_resample = FALSE), compute_rand_bootstrap_two_sided_pval = list(
-                B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, bootstrap_type = NULL, type = "percentile", 
-                min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE), compute_exact_confidence_interval = list(), 
-            compute_exact_two_sided_pval_for_treatment_effect = list(), compute_lik_ratio_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bootstrap_two_sided_pval = list(delta = 0, B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_confidence_interval = list(
-                alpha = 0.05, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_param_bootstrap_pval = list(delta = "<required>", B = 199, show_progress = FALSE, 
-                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(
-                B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
-            compute_lik_ratio_bartlett_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(
-                delta = 0, B = 99), compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, 
-                B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(delta = 0, B = 99), 
-            compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(unit = "auto"), 
-            compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
+                min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE), compute_subsampling_two_sided_pval = list(
+                delta = 0, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, 
+                subsampling_type = NULL, scaling = "sqrt_n", min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_subsampling_sensitivity = list(B = 251, alpha = 0.05, 
+                subsampling_type = NULL, scaling = "sqrt_n", show_progress = TRUE, reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_confidence_interval = list(alpha = 0.05, r = 501, pval_epsilon = 0.005, show_progress = TRUE, 
+                type = NULL, ci_search_control = NULL), compute_rand_two_sided_pval = list(r = 501, delta = 0, 
+                na.rm = TRUE, show_progress = TRUE, permutations = NULL, alternative = "two.sided"), 
+            compute_rand_bootstrap_confidence_interval = list(alpha = 0.05, B = 501, pval_epsilon = 0.005, 
+                show_progress = TRUE, bootstrap_type = NULL, type = "percentile", reimpute_missing_vals_each_resample = FALSE), 
+            compute_rand_bootstrap_two_sided_pval = list(B = 501, delta = 0, na.rm = TRUE, show_progress = TRUE, 
+                bootstrap_type = NULL, type = "percentile", min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, 
+                alternative = "two.sided"), compute_exact_confidence_interval = list(), compute_exact_two_sided_pval_for_treatment_effect = list(), 
+            compute_lik_ratio_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bootstrap_two_sided_pval = list(
+                delta = 0, B = 199, show_progress = FALSE, min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), 
+            compute_param_bootstrap_confidence_interval = list(alpha = 0.05, B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_param_bootstrap_pval = list(
+                delta = "<required>", B = 199, show_progress = FALSE, min_number_usable_samples = 5L, 
+                max_attempts_per_replicate = 2L), compute_param_bootstrap_estimate = list(B = 199, show_progress = FALSE, 
+                min_number_usable_samples = 5L, max_attempts_per_replicate = 2L), compute_lik_ratio_bartlett_confidence_interval = list(
+                alpha = 0.05, B = 99), compute_lik_ratio_bartlett_two_sided_pval = list(delta = 0, B = 99), 
+            compute_lik_ratio_bartlett_approx_confidence_interval = list(alpha = 0.05, B = 99), compute_lik_ratio_bartlett_approx_two_sided_pval = list(
+                delta = 0, B = 99), compute_jackknife_std_error = list(unit = "auto"), compute_jackknife_estimate = list(
+                unit = "auto"), compute_jackknife_bias_estimate = list(unit = "auto"), compute_jackknife_wald_confidence_interval = list(
                 alpha = 0.05, unit = "auto"), compute_jackknife_wald_two_sided_pval = list(delta = 0, 
                 unit = "auto"), approximate_bootstrap_distribution_beta_hat_T = list(B = 501, show_progress = TRUE, 
                 bootstrap_type = NULL, reimpute_missing_vals_each_resample = FALSE), approximate_bayesian_bootstrap_distribution_beta_hat_T = list(

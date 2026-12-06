@@ -56,14 +56,14 @@ test_that("interval-censored KMDiff warns from the Turnbull NPMLE when a median 
 	expect_no_match(msg, "control (w = 0)", fixed = TRUE)
 	expect_match(msg, "InferenceSurvivalRestrictedMeanDiff", fixed = TRUE)
 	# once per fit: later methods on the same object do not repeat it
-	expect_no_warning(inf$compute_asymp_two_sided_pval(), class = "edi_km_median_not_reached_warning")
+	expect_no_warning(inf$compute_pval(procedure = edi_asymp(test = "native")), class = "edi_km_median_not_reached_warning")
 })
 
 test_that("interval-censored KMDiff not-reached warning is silent inside bootstrap replicates", {
 	des = km_ic_designs()$cut9
 	inf = InferenceSurvivalKMDiff$new(des)
 	inf$set_seed(1)
-	res = collect_warnings(inf$compute_bootstrap_confidence_interval(B = 31))
+	res = collect_warnings(edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(B = 31))))
 	expect_true(all(is.na(res$value)))
 	# the full-data fit warns once; the replicates do not add one each
 	expect_equal(n_of_class(res$warnings, "edi_km_median_not_reached_warning"), 1L)
@@ -74,7 +74,7 @@ test_that("interval-censored KMDiff jackknife NA gives the median-specific warni
 
 	# full-data median not reached
 	inf9 = InferenceSurvivalKMDiff$new(ds$cut9)
-	res = collect_warnings(inf9$compute_jackknife_wald_confidence_interval())
+	res = collect_warnings(edi_result_strip(inf9$compute_ci(procedure = edi_wald(se = edi_jackknife()))))
 	expect_true(all(is.na(res$value)))
 	expect_equal(n_of_class(res$warnings, "edi_km_jackknife_na_warning"), 1L)
 	generic_only = vapply(res$warnings, function(w) inherits(w, "edi_procedure_na_warning") &&
@@ -88,8 +88,8 @@ test_that("interval-censored KMDiff jackknife NA gives the median-specific warni
 	inf = InferenceSurvivalKMDiff$new(ds$full)
 	expect_equal(suppressWarnings(inf$compute_estimate()), 6)
 	for (call in list(
-		function() inf$compute_jackknife_wald_confidence_interval(),
-		function() inf$compute_jackknife_wald_two_sided_pval()
+		function() edi_result_strip(inf$compute_ci(procedure = edi_wald(se = edi_jackknife()))),
+		function() edi_result_strip(inf$compute_pval(procedure = edi_wald(se = edi_jackknife())))
 	)) {
 		res = collect_warnings(call())
 		expect_true(all(is.na(res$value)))
@@ -122,11 +122,11 @@ test_that("KMDiff asymptotic CI / p-value with a missing Brookmeyer-Crowley boun
 	des$add_all_subject_responses(ys = ifelse(obs, tm, NA), y_Ls = ifelse(obs, NA, tm), y_Rs = ifelse(obs, NA, Inf))
 	km = InferenceSurvivalKMDiff$new(des, verbose = FALSE)
 	expect_true(is.finite(km$compute_estimate()))
-	expect_warning(ci <- km$compute_asymp_confidence_interval(), class = "edi_wald_unavailable_warning")
+	expect_warning(ci <- km$compute_ci(procedure = edi_asymp(test = "native")), class = "edi_wald_unavailable_warning")
 	expect_true(all(is.na(ci)))
-	expect_true(is.na(km$compute_asymp_two_sided_pval()))
+	expect_true(is.na(km$compute_pval(procedure = edi_asymp(test = "native"))))
 	expect_identical(km$.__enclos_env__$private$cached_values$procedure_failure_reason$wald, "km_brookmeyer_crowley_bound_unavailable")
 	km2 = InferenceSurvivalKMDiff$new(des, verbose = FALSE)
 	km2$set_seed(1)
-	expect_true(is.finite(suppressWarnings(km2$compute_bootstrap_two_sided_pval(na.rm = TRUE))))
+	expect_true(is.finite(suppressWarnings(km2$compute_pval(procedure = edi_bootstrap(), control = edi_control(na.rm = TRUE)))))
 })

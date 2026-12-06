@@ -76,7 +76,7 @@ test_that("InferenceContinKKRobustRegrIVWC migration produces identical outputs"
 				legacy_value = as.numeric(legacy_result$value)
 				legacy$set_seed(20260817L)
 				legacy_wald_ci = inference_migration_with_seed(20260817L,
-					as.numeric(legacy$compute_wald_confidence_interval(alpha = 0.2)))
+					as.numeric(legacy$compute_ci(alpha = 0.2, procedure = edi_wald())))
 				degenerate = all(is.na(legacy_value))
 				# score_ci is the one label here that is NOT bit-identical to the Wald CI: legacy
 				# has supports_likelihood_tests() == FALSE and get_likelihood_test_spec() == NULL

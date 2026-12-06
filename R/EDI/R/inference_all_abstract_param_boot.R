@@ -410,15 +410,20 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 				if (length(finite_seed_offsets)) 2 * max(finite_seed_offsets) else 0
 			)
 
+			# v1.1.0-TODO-299: how each bound was found, for the verbs' diagnostics (a bound equal to the Wald
+			# bound is the Wald seed whose bootstrap p-value was within Monte Carlo tolerance of alpha, not a fallback).
+			bound_source = c(lower = NA_character_, upper = NA_character_)
 			find_bound = function(direction, seed){
+				side = if (direction < 0) "lower" else "upper"
+				found = function(value, how) { bound_source[[side]] <<- how; value }
 				outer = NA_real_
 				f_outer = NA_real_
 				if (is.finite(seed) && ((direction < 0 && seed < est) || (direction > 0 && seed > est))) {
 					if (abs(seed - est) <= max_radius) {
 						f_seed = pval_fn(seed) - alpha
 						if (is.finite(f_seed)) {
-							if (abs(f_seed) <= 1e-6) return(seed)
-							if (f_seed <= 0 && abs(f_seed) <= pval_mc_tolerance) return(seed)
+							if (abs(f_seed) <= 1e-6) return(found(seed, "wald_seed_pval_at_alpha"))
+							if (f_seed <= 0 && abs(f_seed) <= pval_mc_tolerance) return(found(seed, "wald_seed_within_mc_tolerance"))
 							if (f_seed <= 0) {
 								outer = seed
 								f_outer = f_seed
@@ -433,8 +438,8 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 						if (abs(d - est) > max_radius) break
 						f_d = pval_fn(d) - alpha
 						if (!is.finite(f_d)) next
-						if (abs(f_d) <= 1e-6) return(d)
-						if (f_d <= 0 && abs(f_d) <= pval_mc_tolerance) return(d)
+						if (abs(f_d) <= 1e-6) return(found(d, "expansion_point_pval_at_alpha"))
+						if (f_d <= 0 && abs(f_d) <= pval_mc_tolerance) return(found(d, "expansion_point_within_mc_tolerance"))
 						if (f_d <= 0) {
 							outer = d
 							f_outer = f_d
@@ -447,7 +452,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 
 				f_est = p_est - alpha
 				if (!is.finite(f_est)) return(NA_real_)
-				if (abs(f_est) <= 1e-6) return(est)
+				if (abs(f_est) <= 1e-6) return(found(est, "estimate"))
 
 				lower = min(est, outer)
 				upper = max(est, outer)
@@ -455,16 +460,16 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 				f.upper = if (isTRUE(all.equal(upper, outer))) f_outer else f_est
 				if (!is.finite(f.lower) || !is.finite(f.upper)) return(NA_real_)
 				if (f.lower * f.upper > 0) return(NA_real_)
-				if (max_root_iterations == 0L) return(outer)
+				if (max_root_iterations == 0L) return(found(outer, "outer_bracket"))
 
 				best = (lower + upper) / 2
 				for (iter in seq_len(max_root_iterations)) {
 					mid = (lower + upper) / 2
 					best = mid
-					if (abs(upper - lower) <= root_tolerance) return(mid)
+					if (abs(upper - lower) <= root_tolerance) return(found(mid, "bisection_root_tolerance"))
 					f.mid = pval_fn(mid) - alpha
 					if (!is.finite(f.mid)) next
-					if (abs(f.mid) <= max(1e-6, pval_mc_tolerance)) return(mid)
+					if (abs(f.mid) <= max(1e-6, pval_mc_tolerance)) return(found(mid, "bisection_within_mc_tolerance"))
 					if ((f.mid >= 0 && f.lower >= 0) || (f.mid <= 0 && f.lower <= 0)) {
 						lower = mid
 						f.lower = f.mid
@@ -473,7 +478,7 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 						f.upper = f.mid
 					}
 				}
-				best
+				found(best, "bisection_max_iterations")
 			}
 
 			ci = c(
@@ -481,6 +486,8 @@ InferenceParamBootstrap = R6::R6Class("InferenceParamBootstrap",
 				find_bound(direction = 1, seed = upper_seed)
 			)
 			names(ci) = edi_ci_names(alpha)
+			private$cached_values$last_lik_ratio_bootstrap_ci_search = list(bound_source = bound_source,
+				wald_ci = as.numeric(wald_ci)[1:2], pval_mc_tolerance = pval_mc_tolerance)
 			if (!all(is.finite(ci))) {
 				# B too small for alpha errors up front (v1.0.6-TODO-151), so this is a search failure.
 				warn_ci_na("lik_ratio_bootstrap_ci_bound_not_found", paste0(

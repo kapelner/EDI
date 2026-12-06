@@ -202,17 +202,17 @@ test_that("optimizer draws are invariant to reordering discrete covariate column
 # *_ci inversions, which reuse their test's draws).
 repro_resampling_cases = list(
 	randomization_test = list(class = "InferenceAllSimpleAverageDiff", run = function(inf)
-		inf$approximate_randomization_distribution_beta_hat_T(r = 99L, show_progress = FALSE)),
+		resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 99L), control = edi_control(show_progress = FALSE)))),
 	nonparametric_bootstrap = list(class = "InferenceAllSimpleAverageDiff", run = function(inf)
-		inf$approximate_bootstrap_distribution_beta_hat_T(B = 99L, show_progress = FALSE)),
+		resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 99L), control = edi_control(show_progress = FALSE)))),
 	randomization_bootstrap = list(class = "InferenceAllSimpleAverageDiff", run = function(inf)
-		inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = 99L, show_progress = FALSE)),
+		resampled_draws(inf$compute_pval(procedure = edi_rand_bootstrap(B = 99L), control = edi_control(show_progress = FALSE)))),
 	bayesian_bootstrap = list(class = "InferenceAllSimpleAverageDiff", run = function(inf)
-		inf$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 99L, show_progress = FALSE)),
+		resampled_draws(inf$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 99L), control = edi_control(show_progress = FALSE)))),
 	jackknife = list(class = "InferenceAllSimpleAverageDiff", run = function(inf)
-		inf$approximate_jackknife_distribution_beta_hat_T()),
+		resampled_draws(inf$compute_se(procedure = edi_jackknife()))),
 	parametric_likelihood_bootstrap = list(class = "InferenceContinOLS", run = function(inf)
-		inf$compute_param_bootstrap_estimate(B = 49L))
+		edi_result_strip(inf$compute_estimate(estimate_type = "param_bootstrap", procedure = edi_param_bootstrap(statistic = "estimate", B = 49L))))
 )
 
 repro_num_md5 = function(x) {
@@ -297,12 +297,12 @@ repro_float_rows = function() {
 	des = repro_inference_design()
 	inf = InferenceAllSimpleAverageDiff$new(des)
 	inf$set_seed(99L)
-	ci = inf$compute_wald_confidence_interval()
+	ci = inf$compute_ci(procedure = edi_wald())
 	values = c(
 		estimate = inf$compute_estimate(),
 		wald_ci_lower = ci[[1]],
 		wald_ci_upper = ci[[2]],
-		rand_pval = inf$compute_rand_two_sided_pval(r = 199L, show_progress = FALSE)
+		rand_pval = inf$compute_pval(procedure = edi_randomization(r = 199L), control = edi_control(show_progress = FALSE))
 	)
 	lapply(names(values), function(q) data.frame(
 		kind = "inference_float", name = "InferenceAllSimpleAverageDiff", threads = 1L,

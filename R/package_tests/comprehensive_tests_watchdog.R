@@ -65,6 +65,19 @@ comprehensive_watchdog_read_outcomes = function(marker){
 	if (is.null(outcomes)) list() else outcomes
 }
 
+# The result CSV is append-only within a watchdog session. Keep the initial
+# row count in the supervisor's run directory so only failures written by this
+# session are considered completed on a worker relaunch.
+comprehensive_watchdog_initial_result_rows = function(marker, current_rows){
+	if (!nzchar(marker)) return(NULL)
+	path = file.path(dirname(marker), "initial-result-rows.rds")
+	if (file.exists(path)) return(readRDS(path))
+	if (!comprehensive_watchdog_write_rds(current_rows, path)) {
+		stop("Could not save the watchdog's initial result row count.")
+	}
+	current_rows
+}
+
 run_comprehensive_tests_watchdog = function(script_path){
 	timeout_sec = as.numeric(Sys.getenv("COMPREHENSIVE_FUNCTION_TIMEOUT_SEC", "120"))
 	grace_sec = as.numeric(Sys.getenv("COMPREHENSIVE_WATCHDOG_GRACE_SEC", "15"))

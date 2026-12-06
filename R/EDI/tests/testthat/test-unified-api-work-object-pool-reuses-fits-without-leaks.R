@@ -30,16 +30,17 @@ test_that("a warm Wald CI with a new alpha does not refit", {
 	expect_identical(unname(o$cache_size()["pool_objects"]), 0)
 })
 
-test_that("calls in another context reuse one pooled work object and never touch the caller", {
+test_that("calls under another estimand need no pooled work object and never touch the caller", {
 	skip_on_cran()
 	base = unified_api_fixture_object("InferenceCountPoisson")
 	skip_if(is.null(base), "InferenceCountPoisson fixture unavailable")
 	o = base$duplicate(); o$clear_cache()
 	ref_cond = suppressWarnings(as.numeric(base$duplicate()$compute_ci(procedure = edi_wald())))
+	# v1.1.0-TODO-299 TODO-6: the estimand is the call's estimate context, not a pooled object.
 	m1 = suppressWarnings(as.numeric(o$compute_ci(estimand = "marginal_mean_diff", procedure = edi_wald())))
-	expect_identical(unname(o$cache_size()["pool_objects"]), 1)
+	expect_identical(unname(o$cache_size()["pool_objects"]), 0)
 	m2 = suppressWarnings(as.numeric(o$compute_ci(alpha = 0.1, estimand = "marginal_mean_diff", procedure = edi_wald())))
-	expect_identical(unname(o$cache_size()["pool_objects"]), 1)
+	expect_identical(unname(o$cache_size()["pool_objects"]), 0)
 	expect_true(m2[1] > m1[1] && m2[2] < m1[2])
 	expect_identical(o$get_estimand(), "conditional")
 	expect_equal(suppressWarnings(as.numeric(o$compute_ci(procedure = edi_wald()))), ref_cond, tolerance = 1e-8)

@@ -50,12 +50,12 @@ test_that("a nuisance level with no events: finite treatment estimate and SE mat
 	expect_false(inf$is_nonestimable("estimate"))
 
 	# Wald: the SE is the generalized-inverse treatment variance, equal to survival's.
-	ci = count_nuisance_warnings(inf$compute_asymp_confidence_interval())
+	ci = count_nuisance_warnings(edi_result_strip(inf$compute_ci(procedure = edi_wald())))
 	expect_length(ci$warnings, 1L)
 	se_ref = sqrt(vcov(ref)["w", "w"])
 	expect_equal(inf$.__enclos_env__$private$cached_values$s_beta_hat_T, se_ref, tolerance = 1e-6)
 	expect_equal(unname(ci$value), unname(coef(ref)["w"]) + c(-1, 1) * stats::qnorm(0.975) * se_ref, tolerance = 1e-6)
-	pv = count_nuisance_warnings(inf$compute_asymp_two_sided_pval())
+	pv = count_nuisance_warnings(edi_result_strip(inf$compute_pval(procedure = edi_wald())))
 	expect_length(pv$warnings, 1L)
 	expect_equal(pv$value, 2 * stats::pnorm(-abs(unname(coef(ref)["w"]) / se_ref)), tolerance = 1e-6)
 
@@ -64,8 +64,7 @@ test_that("a nuisance level with no events: finite treatment estimate and SE mat
 	expect_length(again$warnings, 1L)
 
 	# The likelihood-ratio p-value is the profile likelihood's, as in survival.
-	inf$set_testing_type("lik_ratio")
-	lr = count_nuisance_warnings(inf$compute_asymp_two_sided_pval())
+	lr = count_nuisance_warnings(edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = "lik_ratio"))))
 	expect_length(lr$warnings, 1L)
 	ref0 = suppressWarnings(survival::coxph(survival::Surv(y, dead) ~ x1 + x_rare, data = f$data, ties = "breslow"))
 	expect_equal(lr$value, stats::pchisq(2 * (ref$loglik[2L] - ref0$loglik[2L]), 1, lower.tail = FALSE), tolerance = 1e-4)
@@ -75,13 +74,13 @@ test_that("resampling calls warn once per call, not once per draw, and keep the 
 	f = coxph_nuisance_diverged_fixture()
 	inf = InferenceSurvivalCoxPHRegr$new(f$des)
 	set.seed(1)
-	boot = count_nuisance_warnings(inf$compute_bootstrap_confidence_interval(B = 99))
+	boot = count_nuisance_warnings(edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(B = 99))))
 	expect_length(boot$warnings, 1L)
 	expect_true(all(is.finite(boot$value)))
 	draws = inf$.__enclos_env__$private$cached_values$boot_distr_cache[[1L]]
 	expect_true(sum(is.finite(draws)) >= 95L)
 	set.seed(2)
-	rand = count_nuisance_warnings(inf$compute_rand_two_sided_pval(r = 39))
+	rand = count_nuisance_warnings(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 39))))
 	expect_length(rand$warnings, 1L)
 	expect_true(is.finite(rand$value))
 })
@@ -106,7 +105,7 @@ test_that("an unstable treatment variance gives an NA Wald SE with its reason, k
 	inf = InferenceSurvivalCoxPHRegr$new(f$des)
 	local_mocked_bindings(cox_partial_likelihood_treatment_variance_generalized = function(...)
 		list(var = NA_real_, reason = "coxph_treatment_variance_unstable"))
-	res = count_nuisance_warnings(inf$compute_asymp_confidence_interval())
+	res = count_nuisance_warnings(edi_result_strip(inf$compute_ci(procedure = edi_wald())))
 	expect_true(all(is.na(res$value)))
 	expect_length(res$warnings, 1L)
 	expect_match(conditionMessage(res$warnings[[1L]]), "coxph_treatment_variance_unstable", fixed = TRUE)

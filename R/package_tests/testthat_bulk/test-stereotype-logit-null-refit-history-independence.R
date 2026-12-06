@@ -49,12 +49,12 @@ test_that("score and LR p-values on one object after a grid scan equal those of 
 test_that("the LR confidence interval is the inversion of the class's own LR test", {
 	skip_on_cran()
 	inf <- stereotype_null_rep()
-	ci <- suppressWarnings(inf$compute_lik_ratio_confidence_interval())
+	ci <- suppressWarnings(inf$compute_ci(procedure = edi_asymp(test = "lik_ratio")))
 	expect_true(all(is.finite(ci)))
 	for (end in ci) {
 		fresh <- stereotype_null_rep()
 		fresh$compute_estimate()
-		expect_equal(suppressWarnings(fresh$compute_lik_ratio_two_sided_pval(delta = end)), 0.05, tolerance = 0.005)
+		expect_equal(suppressWarnings(edi_result_strip(fresh$compute_pval(delta = end, procedure = edi_asymp(test = "lik_ratio")))), 0.05, tolerance = 0.005)
 	}
 })
 
@@ -80,7 +80,7 @@ test_that("converged stereotype fit advertises wald/score/gradient/lik_ratio and
 	inf$num_cores <- 1L
 	expect_true(is.finite(inf$compute_estimate()))
 	expect_true(all(c("wald", "score", "gradient", "lik_ratio") %in% inf$get_supported_testing_types()))
-	for (pv in c(inf$compute_gradient_two_sided_pval(delta = 0), inf$compute_wald_two_sided_pval(delta = 0))) {
+	for (pv in c(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "gradient")), inf$compute_pval(delta = 0, procedure = edi_wald()))) {
 		expect_true(is.finite(pv) && pv >= 0 && pv <= 1)
 	}
 })
@@ -101,7 +101,7 @@ test_that("compute_lik_ratio_bartlett_two_sided_pval() returns a valid p-value o
 	inf$num_cores <- 1L
 	expect_true(is.finite(inf$compute_estimate()))
 	inf$set_seed(5L)
-	pv <- inf$compute_lik_ratio_bartlett_two_sided_pval(delta = 0, B = 9)
+	pv <- inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett", B = 9))
 	expect_true(is.finite(pv) && pv >= 0 && pv <= 1)
 })
 
@@ -112,7 +112,7 @@ test_that("a cached treatment-only failure explains every unavailable public res
 		inf$compute_estimate,
 		inf$compute_asymp_two_sided_pval,
 		inf$compute_asymp_confidence_interval,
-		function() inf$compute_rand_two_sided_pval(r = 19, show_progress = FALSE)
+		function() edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 19), control = edi_control(show_progress = FALSE)))
 	)
 	for (call in calls) {
 		expect_warning(out <- call(), "stereotype_treatment_only_fit_not_identified",

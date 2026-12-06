@@ -28,12 +28,12 @@ for (cls_name in c("InferenceIncidLogRegr", "InferenceIncidProbitRegr", "Inferen
 		cls = get(cls_name)
 		fresh = incid_rand_history_inf(cls, d$X, d$w, d$y)
 		set.seed(1)
-		p_fresh = suppressWarnings(fresh$compute_rand_two_sided_pval(r = 19))
+		p_fresh = suppressWarnings(edi_result_strip(fresh$compute_pval(procedure = edi_randomization(r = 19))))
 
 		estimated_first = incid_rand_history_inf(cls, d$X, d$w, d$y)
 		suppressWarnings(estimated_first$compute_estimate())
 		set.seed(1)
-		p_after = suppressWarnings(estimated_first$compute_rand_two_sided_pval(r = 19))
+		p_after = suppressWarnings(edi_result_strip(estimated_first$compute_pval(procedure = edi_randomization(r = 19))))
 
 		expect_true(is.finite(p_fresh))
 		expect_true(is.finite(p_after))
@@ -92,7 +92,7 @@ for (case in list(
 			inf$num_cores = 1L
 			inf$set_seed(19L)
 			if (estimate_first) suppressWarnings(inf$compute_estimate())
-			p = suppressWarnings(inf$compute_rand_two_sided_pval(r = 19L, show_progress = FALSE))
+			p = suppressWarnings(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 19L), control = edi_control(show_progress = FALSE))))
 			private = inf$.__enclos_env__$private
 			statistic = suppressWarnings(private$compute_treatment_estimate_during_randomization_inference())
 			c(p = p, statistic = statistic)

@@ -91,12 +91,12 @@ test_that("DesignSeqOneByOneiBCRD randomization null at a tie uses the realized 
 	expect_length(intersect(round(support2, 10), round(support3, 10)), 0L)
 	inf = InferenceAllSimpleAverageDiff$new(d)
 	set.seed(11L)
-	null_draws = inf$approximate_randomization_distribution_beta_hat_T(r = 200, show_progress = FALSE)
+	null_draws = resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 200), control = edi_control(show_progress = FALSE)))
 	null_draws = null_draws[is.finite(null_draws)]
 	expect_gt(length(null_draws), 100L)
 	expect_true(all(round(null_draws, 10) %in% round(support2, 10)))
 	set.seed(12L)
-	p = inf$compute_rand_two_sided_pval(r = 1000, show_progress = FALSE)
+	p = inf$compute_pval(procedure = edi_randomization(r = 1000), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(p) && p > 0 && p <= 1)
 	# The exact 2-treated doubled-tail p-value over all 10 allocations (0.6 here), against the
 	# Monte Carlo one.

@@ -48,5 +48,5 @@ test_that("after set_num_cores(2) suite workers give the 1-core p-values and the
 	expect_identical(two$status, rep("ok", 2L))
 	expect_equal(two$pval, one$pval)
 	set.seed(3)
-	expect_true(is.finite(InferenceContinOLS$new(des)$compute_rand_two_sided_pval(r = 99, show_progress = FALSE)))
+	expect_true(is.finite(InferenceContinOLS$new(des)$compute_pval(procedure = edi_randomization(r = 99), control = edi_control(show_progress = FALSE))))
 })

@@ -35,14 +35,14 @@ test_that("debug output has the documented fields with consistent lengths and pr
 })
 
 test_that("with a fixed seed the debug values equal the plain distribution and populate the cache", {
-	plain <- mk()$approximate_bootstrap_distribution_beta_hat_T(B = 10L, show_progress = FALSE)
+	plain <- resampled_draws(mk()$compute_se(procedure = edi_bootstrap(B = 10L), control = edi_control(show_progress = FALSE)))
 	inf <- mk()
 	d <- inf$approximate_bootstrap_distribution_beta_hat_T(B = 10L, show_progress = FALSE, debug = TRUE)
 	expect_equal(d$values, as.numeric(plain))
 	# The cache now holds those values; a plain call returns them without recomputation.
 	priv <- inf$.__enclos_env__$private
 	expect_equal(as.numeric(priv$get_cached_resampling_distribution("non_param_boot", "10::default")), d$values)
-	expect_equal(as.numeric(inf$approximate_bootstrap_distribution_beta_hat_T(B = 10L, show_progress = FALSE)), d$values)
+	expect_equal(as.numeric(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 10L), control = edi_control(show_progress = FALSE)))), d$values)
 })
 
 test_that("debug = TRUE ignores an existing cached entry", {

@@ -40,7 +40,7 @@ test_that("a Wald p-value uses the corrected SE", {
 	f <- fx()
 	g <- summary(glm(f$y ~ f$w + f$X$x, family = quasibinomial()))$coefficients
 	z <- g[2, 1] / g[2, 2]
-	expect_equal(f$inf$compute_asymp_two_sided_pval(), 2 * pnorm(-abs(z)), tolerance = 1e-4)
+	expect_equal(edi_result_strip(f$inf$compute_pval(procedure = edi_wald())), 2 * pnorm(-abs(z)), tolerance = 1e-4)
 })
 
 test_that("estimate_only without hardening uses a plain quasi-binomial glm.fit and records the covariate columns", {

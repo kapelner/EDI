@@ -20,9 +20,9 @@ test_that("Jonckheere-Terpstra estimate equals centered pairwise superiority", {
 
 	expect_equal(inf$compute_estimate(estimate_only = TRUE), expected, tolerance = 1e-12)
 	expect_equal(inf$compute_estimate(), expected, tolerance = 1e-12)
-	expect_true(is.finite(inf$compute_exact_two_sided_pval_for_treatment_effect()))
-	expect_true(is.finite(inf$compute_asymp_two_sided_pval()))
-	expect_length(inf$compute_asymp_confidence_interval(alpha = 0.1), 2L)
+	expect_true(is.finite(inf$compute_pval(procedure = edi_exact(type = "Jonckheere_Terpstra"))))
+	expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
+	expect_length(inf$compute_ci(alpha = 0.1, procedure = edi_wald()), 2L)
 })
 
 test_that("exact Jonckheere-Terpstra kernel validates assignments and dimensions", {
@@ -42,8 +42,8 @@ test_that("partial proportional-odds model exposes finite common treatment infer
 	)
 	expect_true(is.finite(inf$compute_estimate(estimate_only = TRUE)))
 	expect_true(is.finite(inf$compute_estimate()))
-	expect_length(inf$compute_wald_confidence_interval(alpha = 0.1), 2L)
-	expect_true(is.finite(inf$compute_wald_two_sided_pval()))
+	expect_length(inf$compute_ci(alpha = 0.1, procedure = edi_wald()), 2L)
+	expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
 })
 
 test_that("paired-sign compatibility predicate distinguishes matching designs", {

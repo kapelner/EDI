@@ -54,37 +54,24 @@ test_that("an unresolvable inference class name errors with the documented messa
 	)
 })
 
-test_that("inference_types_and_params must be NULL or a named list", {
-	expect_error(
-		mk(inference_types_and_params = "not a list"),
-		"inference_types_and_params must be NULL or a named list", fixed = TRUE
-	)
+test_that("the removed inference_types_and_params errors (edi_defunct_argument) naming inference_procedures", {
+	# v1.1.0-TODO-299 (DECISION-v1.1.0-TODO-299b, no deprecation period).
+	expect_error(mk(inference_types_and_params = list(asymp_pval = list())), class = "edi_defunct_argument")
+	expect_error(mk(inference_types_and_params = "not a list"), "inference_procedures", fixed = TRUE)
 })
 
-test_that("an unknown inference_types_and_params name errors listing every valid value", {
-	expect_error(
-		mk(inference_types_and_params = list(bogus_type = list())),
-		"Invalid inference_types_and_params names: bogus_type.  Valid values: asymp_ci, asymp_pval, exact_ci, exact_pval, boot_ci, boot_pval, rand_ci, rand_pval",
-		fixed = TRUE
-	)
-})
-
-test_that("a non-list (or unnamed-list) value for a valid inference type errors with the documented message", {
-	expect_error(
-		mk(inference_types_and_params = list(asymp_ci = "not a list")),
-		"inference_types_and_params[['asymp_ci']] must be a named list", fixed = TRUE
-	)
-	expect_error(
-		mk(inference_types_and_params = list(asymp_ci = list(1, 2))),
-		"inference_types_and_params[['asymp_ci']] must be a named list", fixed = TRUE
-	)
+test_that("inference_procedures must be NULL or a list of specs, inference_quantities pval / ci", {
+	expect_error(mk(inference_procedures = list(42)), class = "edi_invalid_argument")
+	expect_error(mk(inference_procedures = list("not_a_procedure")), class = "edi_invalid_argument")
+	expect_error(mk(inference_quantities = "power"), class = "edi_invalid_argument")
+	expect_error(mk(inference_procedures = list(edi_wald(), edi_wald(df = 5))), class = "edi_invalid_argument")
 })
 
 test_that("valid, well-formed classes-and-params arguments construct without error", {
 	expect_no_error(mk(
 		design_classes_and_params = list(DesignFixedBernoulli = list(prob_T = 0.5)),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff = list()),
-		inference_types_and_params = list(asymp_ci = list(), asymp_pval = list(delta = 0))
+		inference_procedures = "wald", inference_quantities = c("pval", "ci")
 	))
 })
 
@@ -104,7 +91,7 @@ test_that("planning preserves the original design constructor error", {
 		mk(
 			design_classes_and_params = designs,
 			inference_classes_and_params = list(InferenceAllSimpleAverageDiff = list()),
-			inference_types_and_params = list(asymp_pval = list()),
+			inference_procedures = "wald", inference_quantities = "pval",
 			stop_on_error = stop_on_error, num_cores = 1L
 		)
 	}

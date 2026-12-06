@@ -65,15 +65,15 @@ test_that("the Wald p-value explains an unavailable Brookmeyer-Crowley bound aft
 	inf = InferenceSurvivalKMDiff$new(des)
 	expect_true(is.finite(inf$compute_estimate()))
 	for (i in 1:2) {
-		ci = km_warning_classes(function() inf$compute_asymp_confidence_interval())
-		p = km_warning_classes(function() inf$compute_asymp_two_sided_pval())
+		ci = km_warning_classes(function() edi_result_strip(inf$compute_ci(procedure = "auto")))
+		p = km_warning_classes(function() edi_result_strip(inf$compute_pval(procedure = "auto")))
 		expect_true(all(is.na(ci$value)))
 		expect_true(is.na(p$value))
 		expect_equal(sum(ci$classes == "edi_wald_unavailable_warning"), 1L)
 		expect_equal(sum(p$classes == "edi_wald_unavailable_warning"), 1L)
 	}
 	# A finite randomization p-value raises no NA warning.
-	r = km_warning_classes(function() inf$compute_rand_two_sided_pval(r = 19, show_progress = FALSE))
+	r = km_warning_classes(function() edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 19), control = edi_control(show_progress = FALSE))))
 	expect_true(is.finite(r$value))
 	expect_false(any(r$classes %in% c("edi_km_median_not_reached_warning", "edi_wald_unavailable_warning")))
 })

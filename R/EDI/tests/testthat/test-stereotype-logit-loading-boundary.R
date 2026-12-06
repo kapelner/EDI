@@ -36,7 +36,7 @@ test_that("treatment-only stereotype fit with 3+ categories is always non-estima
 	expect_true(inf$is_nonestimable())
 	expect_identical(inf$.__enclos_env__$private$cached_values$nonestimable_reason,
 		"stereotype_treatment_only_fit_not_identified")
-	expect_true(is.na(suppressWarnings(inf$compute_lik_ratio_two_sided_pval())))
+	expect_true(is.na(suppressWarnings(inf$compute_pval(procedure = edi_asymp(test = "lik_ratio")))))
 	# the covariate-adjusted fit on the same data is estimable
 	expect_true(is.finite(InferenceOrdinalStereotypeLogitRegr$new(des, model_formula = ~ .)$compute_estimate()))
 })

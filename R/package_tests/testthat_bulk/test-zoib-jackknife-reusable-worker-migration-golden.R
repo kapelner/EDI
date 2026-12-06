@@ -215,7 +215,7 @@ test_that("ZOIB jackknife extreme-summary NA decision is identical for equal fin
 		lapply(instances, function(inf) {
 			list(
 				summary = inf$.__enclos_env__$private$compute_jackknife_summary(unit = "auto"),
-				estimate = inf$compute_jackknife_estimate(),
+				estimate = edi_result_strip(inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())),
 				reason = inf$.__enclos_env__$private$cached_values$procedure_failure_reason$jackknife
 			)
 		}),

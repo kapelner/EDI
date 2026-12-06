@@ -184,7 +184,7 @@ edi_register_unified_family("exact",
 		args = list(
 			type = edi_schema_arg("choice", EDI_EXACT_TYPES, verbs = c("pval", "ci"), one_sided = EDI_EXACT_ONE_SIDED_TYPES,
 				ci_types = EDI_EXACT_CI_TYPES),
-			pval_epsilon = edi_schema_arg("number", lower = 0, upper = 1, verbs = "ci"),
+			pval_epsilon = edi_schema_arg("number", lower = .Machine$double.xmin, upper = 1, verbs = "ci"),  # 1.0.x: (double.xmin, 1)
 			# DECISION-v1.1.0-TODO-299k: 1.0.x args_for_type = list(Zhang = list(combination_method = )).
 			combination = edi_schema_arg("choice", EDI_EXACT_ZHANG_COMBINATIONS, verbs = c("pval", "ci"), resolved_only = "not_applicable",
 				applies_to_type = EDI_EXACT_ZHANG_TYPE, default_value = EDI_EXACT_ZHANG_DEFAULT_COMBINATION,

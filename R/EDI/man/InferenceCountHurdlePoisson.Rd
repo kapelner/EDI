@@ -760,7 +760,9 @@ compute only the weighted point estimate.}
   show_progress = TRUE,
   min_number_usable_samples = 5L,
   min_fraction_usable_samples = 0.95,
-  reimpute_missing_vals_each_resample = FALSE
+  reimpute_missing_vals_each_resample = FALSE,
+  alternative = "two.sided",
+  bootstrap_type = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -805,7 +807,8 @@ resample. See \code{InferenceNonParamBootstrap$compute_bootstrap_confidence_inte
   show_progress = TRUE,
   min_number_usable_samples = 5L,
   weighting_unit_type = NULL,
-  min_fraction_usable_samples = 0.95
+  min_fraction_usable_samples = 0.95,
+  alternative = "two.sided"
 )}
     \if{html}{\out{</div>}}
   }

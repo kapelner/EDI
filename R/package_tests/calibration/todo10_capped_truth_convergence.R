@@ -87,13 +87,15 @@ todo10_fit_truth <- function(class_names, dataset, D, beta_val, scheme, mc_n, K,
 	}
 	results_filename <- tempfile(fileext = ".csv")
 	on.exit(unlink(Sys.glob(paste0(sub("\\.csv$", "", results_filename), "*")), recursive = TRUE, force = TRUE), add = TRUE)
-	itp <- list(list())
-	names(itp) <- inference_type
+	# v1.1.0-TODO-299: inference_type "asymp_ci" / "asymp_pval" is the Wald procedure (the sentinel id "wald")
+	# for the CI or the p-value.
+	quantity <- if (grepl("_ci$", inference_type)) "ci" else "pval"
 	sim <- SimulationFramework$new(
 		response_type = "survival",
 		design_classes_and_params = list(DesignFixedBinaryMatch),
 		inference_classes_and_params = lapply(class_names, get, envir = asNamespace("EDI")),
-		inference_types_and_params = itp,
+		inference_procedures = list(wald = edi_wald()),
+		inference_quantities = quantity,
 		n = mc_n, p = ncol(real_X), Nrep_W = 1L, Nrep_Y_w = 1L,
 		betaT = beta_val,
 		custom_replication_data_generator = custom_data,

@@ -39,7 +39,7 @@ test_that("default bootstrap never re-imputes, even on rank-deficient resamples"
 	inf = make_reimpute_case()
 	invisible(inf$compute_estimate())
 	calls = count_missranger_calls(
-		ci <- inf$compute_bootstrap_confidence_interval(B = 30, type = "percentile", show_progress = FALSE)
+		ci <- inf$compute_ci(procedure = edi_bootstrap(B = 30, type = "percentile"), control = edi_control(show_progress = FALSE))
 	)
 	expect_identical(calls, 0L)
 	expect_true(all(is.finite(ci)))
@@ -50,8 +50,7 @@ test_that("reimpute_missing_vals_each_resample = TRUE imputes every resample", {
 	invisible(inf$compute_estimate())
 	B = 12L
 	calls = count_missranger_calls(
-		ci <- inf$compute_bootstrap_confidence_interval(B = B, type = "percentile", show_progress = FALSE,
-			reimpute_missing_vals_each_resample = TRUE)
+		ci <- inf$compute_ci(procedure = edi_bootstrap(B = B, type = "percentile"), control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE))
 	)
 	expect_gte(calls, B)
 	expect_true(all(is.finite(ci)))
@@ -59,28 +58,22 @@ test_that("reimpute_missing_vals_each_resample = TRUE imputes every resample", {
 
 test_that("the two settings give different draws with missing covariates, cached apart", {
 	inf = make_reimpute_case()
-	d_false = inf$approximate_bootstrap_distribution_beta_hat_T(B = 15, show_progress = FALSE)
-	d_true = inf$approximate_bootstrap_distribution_beta_hat_T(B = 15, show_progress = FALSE,
-		reimpute_missing_vals_each_resample = TRUE)
+	d_false = resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 15), control = edi_control(show_progress = FALSE)))
+	d_true = resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 15), control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE)))
 	expect_length(d_true, 15L)
 	expect_false(identical(d_false, d_true))
 	# The FALSE distribution is still the cached one for a default call.
-	expect_identical(inf$approximate_bootstrap_distribution_beta_hat_T(B = 15, show_progress = FALSE), d_false)
+	expect_identical(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 15), control = edi_control(show_progress = FALSE))), d_false)
 })
 
 test_that("without missing covariates both settings are identical", {
-	ci_default = make_reimpute_case(with_missing = FALSE)$compute_bootstrap_confidence_interval(
-		B = 25, type = "percentile", show_progress = FALSE)
-	ci_false = make_reimpute_case(with_missing = FALSE)$compute_bootstrap_confidence_interval(
-		B = 25, type = "percentile", show_progress = FALSE, reimpute_missing_vals_each_resample = FALSE)
-	ci_true = make_reimpute_case(with_missing = FALSE)$compute_bootstrap_confidence_interval(
-		B = 25, type = "percentile", show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE)
+	ci_default = edi_result_strip(make_reimpute_case(with_missing = FALSE)$compute_ci(procedure = edi_bootstrap(B = 25, type = "percentile"), control = edi_control(show_progress = FALSE)))
+	ci_false = edi_result_strip(make_reimpute_case(with_missing = FALSE)$compute_ci(procedure = edi_bootstrap(B = 25, type = "percentile"), control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = FALSE)))
+	ci_true = edi_result_strip(make_reimpute_case(with_missing = FALSE)$compute_ci(procedure = edi_bootstrap(B = 25, type = "percentile"), control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE)))
 	expect_identical(ci_false, ci_default)
 	expect_identical(ci_true, ci_default)
-	p_false = make_reimpute_case(with_missing = FALSE)$compute_bootstrap_two_sided_pval(B = 25, type = "percentile",
-		show_progress = FALSE)
-	p_true = make_reimpute_case(with_missing = FALSE)$compute_bootstrap_two_sided_pval(B = 25, type = "percentile",
-		show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE)
+	p_false = edi_result_strip(make_reimpute_case(with_missing = FALSE)$compute_pval(procedure = edi_bootstrap(B = 25, type = "percentile"), control = edi_control(show_progress = FALSE)))
+	p_true = edi_result_strip(make_reimpute_case(with_missing = FALSE)$compute_pval(procedure = edi_bootstrap(B = 25, type = "percentile"), control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE)))
 	expect_identical(p_true, p_false)
 })
 
@@ -95,14 +88,13 @@ test_that("TRUE refuses when the inference's matrix is not the design's", {
 	des$add_all_subject_responses(ys = rnorm(n) + des$get_w())
 	inf = InferenceContinOLS$new(des, model_formula = ~ x2)
 	expect_error(
-		inf$compute_bootstrap_confidence_interval(B = 10, type = "percentile", show_progress = FALSE,
-			reimpute_missing_vals_each_resample = TRUE),
+		inf$compute_ci(procedure = edi_bootstrap(B = 10, type = "percentile"), control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE)),
 		"reimpute_missing_vals_each_resample = TRUE needs"
 	)
-	expect_true(all(is.finite(inf$compute_bootstrap_confidence_interval(B = 10, type = "percentile", show_progress = FALSE))))
+	expect_true(all(is.finite(inf$compute_ci(procedure = edi_bootstrap(B = 10, type = "percentile"), control = edi_control(show_progress = FALSE)))))
 })
 
 test_that("reimpute_missing_vals_each_resample must be a flag", {
 	inf = make_reimpute_case()
-	expect_error(inf$compute_bootstrap_two_sided_pval(B = 10, show_progress = FALSE, reimpute_missing_vals_each_resample = NA))
+	expect_error(inf$compute_pval(procedure = edi_bootstrap(B = 10), control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = NA)))
 })

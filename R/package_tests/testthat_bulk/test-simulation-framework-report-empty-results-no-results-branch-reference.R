@@ -43,7 +43,7 @@ test_that("a non-empty results file does NOT trigger either 'No results.' branch
 	dt <- data.table::data.table(
 		rep = 1:5, response_type = "continuous", cond_exp_func_model = "linear",
 		n = 20L, p = 1L, betaT = 0.5, design = "DesignFixedBernoulli",
-		inference = "InferenceAllSimpleAverageDiff", inference_type = "asymp_ci",
+		inference = "InferenceAllSimpleAverageDiff", inference_type = "wald_ci",
 		estimate = rnorm(5), ci_lo = rnorm(5) - 1, ci_hi = rnorm(5) + 1,
 		pval = runif(5), true_estimand = 0.5
 	)

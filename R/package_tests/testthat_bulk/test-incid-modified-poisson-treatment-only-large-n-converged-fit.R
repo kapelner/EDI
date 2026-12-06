@@ -23,7 +23,7 @@ test_that("modified Poisson ~1 at n = 20000 is estimable and matches glm + HC0 s
 	des = gen_incid_mp_large_n(20000L, 1L)
 	inf = InferenceIncidModifiedPoisson$new(des, model_formula = ~1)
 	est = inf$compute_estimate()
-	ci = inf$compute_asymp_confidence_interval(0.05)
+	ci = edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
 	priv = inf$.__enclos_env__$private
 
 	# The data set sits in the regime the bug hit: the returned fit's score norm

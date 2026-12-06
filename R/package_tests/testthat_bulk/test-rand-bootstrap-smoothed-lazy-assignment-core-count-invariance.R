@@ -33,7 +33,7 @@ test_that("seeded smoothed bootstrap-randomization p-value and lazily drawn assi
 			inf$set_seed(3L)
 			set.seed(1000L + cores)
 			invisible(runif(7L * cores))
-			p = inf$compute_rand_bootstrap_two_sided_pval(B = 199L, show_progress = FALSE, type = "smoothed")
+			p = edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = 199L, type = "smoothed"), control = edi_control(show_progress = FALSE)))
 			priv = inf$.__enclos_env__$private
 			set.seed(11L)
 			draws = priv$generate_rand_bootstrap_draws(120L, materialize_w = FALSE)

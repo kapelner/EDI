@@ -237,10 +237,7 @@ resampling_nondegenerate_distinct_values = function(generator, classname, des_ob
 	obj$num_cores = 1L
 	set.seed(RESAMPLING_NONDEGENERATE_SEED)
 	values = tryCatch(
-		suppressWarnings(as.numeric(obj$approximate_randomization_distribution_beta_hat_T(
-			r = RESAMPLING_NONDEGENERATE_R,
-			show_progress = FALSE
-		))),
+		suppressWarnings(as.numeric(resampled_draws(obj$compute_pval(procedure = edi_randomization(r = RESAMPLING_NONDEGENERATE_R), control = edi_control(show_progress = FALSE))))),
 		error = function(e) NA_real_
 	)
 	length(unique(values[is.finite(values)]))
@@ -371,10 +368,7 @@ test_that("reused-worker bootstrap distributions are not degenerate for custom-c
 		obj = generator$new(des_obj, verbose = FALSE)
 		obj$num_cores = 1L
 		set.seed(RESAMPLING_NONDEGENERATE_SEED)
-		values = suppressWarnings(as.numeric(obj$approximate_bootstrap_distribution_beta_hat_T(
-			B = RESAMPLING_NONDEGENERATE_R,
-			show_progress = FALSE
-		)))
+		values = suppressWarnings(as.numeric(resampled_draws(obj$compute_se(procedure = edi_bootstrap(B = RESAMPLING_NONDEGENERATE_R), control = edi_control(show_progress = FALSE)))))
 		finite_values = values[is.finite(values)]
 		expect_gt(length(finite_values), 1L)
 		expect_gt(length(unique(finite_values)), 1L)

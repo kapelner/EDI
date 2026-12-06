@@ -5,77 +5,45 @@ library(EDI)
 # to every randomization procedure (r) and every bootstrap procedure (B) under each method's own
 # argument name; NULL (default) leaves every call exactly as before.
 
-# A fake inference object exposing every capability; each method records the args it got.
-fake_inf_210 = function(){
-	seen = new.env()
-	obj = new.env()
-	obj$seen = seen
-	obj$capabilities = function() c("wald", "randomization_test", "randomization_ci", "randomization_bootstrap",
-		"randomization_bootstrap_ci", "nonparametric_bootstrap", "bayesian_bootstrap", "parametric_likelihood_bootstrap",
-		"likelihood_tests", "jackknife")
-	mk = function(name, formal_txt) {
-		f = eval(parse(text = sprintf("function(%s) NULL", formal_txt)))
-		body(f) = bquote({ args = as.list(environment()); assign(.(name), args, envir = seen); if (grepl("interval", .(name))) c(-1, 1) else 0.5 })
-		environment(f) = environment()
-		f
-	}
-	obj$compute_rand_two_sided_pval = mk("compute_rand_two_sided_pval", "r = 501, delta = 0, show_progress = TRUE")
-	obj$compute_rand_confidence_interval = mk("compute_rand_confidence_interval", "alpha = 0.05, r = 501, show_progress = TRUE")
-	obj$compute_rand_bootstrap_two_sided_pval = mk("compute_rand_bootstrap_two_sided_pval", "delta = 0, B = 501, show_progress = TRUE")
-	obj$compute_rand_bootstrap_confidence_interval = mk("compute_rand_bootstrap_confidence_interval", "alpha = 0.05, B = 501, show_progress = TRUE")
-	obj$compute_bootstrap_two_sided_pval = mk("compute_bootstrap_two_sided_pval", "delta = 0, B = 501, show_progress = TRUE")
-	obj$compute_bootstrap_confidence_interval = mk("compute_bootstrap_confidence_interval", "alpha = 0.05, B = 501, show_progress = TRUE")
-	obj$compute_bayesian_bootstrap_two_sided_pval = mk("compute_bayesian_bootstrap_two_sided_pval", "delta = 0, B = 501, show_progress = TRUE")
-	obj$compute_bayesian_bootstrap_confidence_interval = mk("compute_bayesian_bootstrap_confidence_interval", "alpha = 0.05, B = 501, show_progress = TRUE")
-	obj$compute_lik_ratio_bootstrap_two_sided_pval = mk("compute_lik_ratio_bootstrap_two_sided_pval", "delta = 0, B = 199, show_progress = FALSE")
-	obj$compute_lik_ratio_bootstrap_confidence_interval = mk("compute_lik_ratio_bootstrap_confidence_interval", "alpha = 0.05, B = 199, show_progress = FALSE")
-	obj$compute_param_bootstrap_pval = mk("compute_param_bootstrap_pval", "delta, B = 199, show_progress = FALSE")
-	obj$compute_param_bootstrap_confidence_interval = mk("compute_param_bootstrap_confidence_interval", "alpha = 0.05, B = 199, show_progress = FALSE")
-	obj
-}
-
+# v1.1.0-TODO-299: the counts are filled into each sentinel's procedure spec
+# (run_all_inference_task_spec()): edi_randomization(r = ), edi_rand_bootstrap(B = r),
+# edi_bootstrap(B = ) (ordinary and Bayesian), edi_param_bootstrap(B = ).
 expected_210 = list(
-	rand = list(pval = "compute_rand_two_sided_pval", ci = "compute_rand_confidence_interval", formal = "r", count = "r"),
-	rand_bootstrap = list(pval = "compute_rand_bootstrap_two_sided_pval", ci = "compute_rand_bootstrap_confidence_interval", formal = "B", count = "r"),
-	bootstrap = list(pval = "compute_bootstrap_two_sided_pval", ci = "compute_bootstrap_confidence_interval", formal = "B", count = "B"),
-	bayes_boot = list(pval = "compute_bayesian_bootstrap_two_sided_pval", ci = "compute_bayesian_bootstrap_confidence_interval", formal = "B", count = "B"),
-	param_boot = list(pval = "compute_lik_ratio_bootstrap_two_sided_pval", ci = "compute_lik_ratio_bootstrap_confidence_interval", formal = "B", count = "B"),
-	param_boot_direct = list(pval = "compute_param_bootstrap_pval", ci = "compute_param_bootstrap_confidence_interval", formal = "B", count = "B")
+	rand = list(arg = "r", count = "r"),
+	rand_bootstrap = list(arg = "B", count = "r"),
+	bootstrap = list(arg = "B", count = "B"),
+	bayes_boot = list(arg = "B", count = "B"),
+	param_boot = list(arg = "B", count = "B"),
+	param_boot_direct = list(arg = "B", count = "B")
 )
 
-test_that("r reaches the randomization procedures and B the bootstrap procedures under their own names", {
-	call_ci = getFromNamespace("run_all_inference_call_ci_for_method", "EDI")
-	call_pv = getFromNamespace("run_all_inference_call_pval_for_method", "EDI")
+test_that("r reaches the randomization specs and B the bootstrap specs", {
+	task_spec = getFromNamespace("run_all_inference_task_spec", "EDI")
+	inf = new.env()   # no class-support entry: the sentinel's plain spec
 	counts = list(r = 37L, B = 41L)
 	for (m in names(expected_210)) {
 		ex = expected_210[[m]]
-		inf = fake_inf_210()
-		call_pv(inf, m, resample_counts = counts)
-		call_ci(inf, 0.05, m, resample_counts = counts)
-		want = counts[[ex$count]]
-		expect_identical(get(ex$pval, envir = inf$seen)[[ex$formal]], want, info = paste(m, "pval"))
-		expect_identical(get(ex$ci, envir = inf$seen)[[ex$formal]], want, info = paste(m, "ci"))
+		spec = task_spec(inf, m, resample_counts = counts)
+		expect_identical(spec$args[[ex$arg]], counts[[ex$count]], info = m)
 	}
+	# The counts never touch a non-resampling sentinel.
+	expect_identical(task_spec(inf, "wald", resample_counts = counts)$family, "wald")
 })
 
-test_that("NULL counts (the default) leave every call at the method's own default", {
-	call_ci = getFromNamespace("run_all_inference_call_ci_for_method", "EDI")
-	call_pv = getFromNamespace("run_all_inference_call_pval_for_method", "EDI")
+test_that("NULL counts (the default) leave each spec's count at \"auto\", and a spec's own count wins", {
+	task_spec = getFromNamespace("run_all_inference_task_spec", "EDI")
+	inf = new.env()
 	for (m in names(expected_210)) {
 		ex = expected_210[[m]]
 		for (counts in list(NULL, list(r = NULL, B = NULL))) {
-			inf = fake_inf_210()
-			call_pv(inf, m, resample_counts = counts)
-			call_ci(inf, 0.05, m, resample_counts = counts)
-			default = eval(formals(inf[[ex$pval]])[[ex$formal]])
-			expect_identical(get(ex$pval, envir = inf$seen)[[ex$formal]], default, info = m)
+			expect_identical(task_spec(inf, m, resample_counts = counts)$args[[ex$arg]], "auto", info = m)
 		}
 	}
-	args_fn = getFromNamespace("run_all_inference_resample_count_args", "EDI")
-	expect_identical(args_fn(function(B = 1) NULL, "bootstrap", list(r = NULL, B = NULL)), list())
-	expect_identical(args_fn(function(B = 1) NULL, "wald", list(r = 5L, B = 5L)), list())
-	expect_identical(args_fn(function(...) NULL, "rand", list(r = 5L, B = NULL)), list(r = 5L))
-	expect_identical(args_fn(function(alpha = 0.05) NULL, "bootstrap", list(r = NULL, B = 5L)), list())
+	own = task_spec(inf, "bootstrap", resample_counts = list(r = 5L, B = 5L), procedure = edi_bootstrap(B = 99L))
+	expect_identical(own$args$B, 99L)
+	# The task seed fills seed = "auto" only.
+	expect_identical(task_spec(inf, "bootstrap", seed = 123L)$args$seed, 123L)
+	expect_identical(task_spec(inf, "bootstrap", seed = 123L, procedure = edi_bootstrap(seed = 7L))$args$seed, 7L)
 })
 
 suite_design_210 = function(n = 24L){
@@ -90,9 +58,9 @@ suite_design_210 = function(n = 24L){
 test_that("run_all_inference threads r and B to the calls (sequential and fork-dispatch paths) and records them", {
 	seen = list()
 	orig_pv = getFromNamespace("run_all_inference_call_pval_for_method", "EDI")
-	local_mocked_bindings(run_all_inference_call_pval_for_method = function(inf_obj, method, type = NA_character_, resample_counts = NULL){
+	local_mocked_bindings(run_all_inference_call_pval_for_method = function(inf_obj, method, type = NA_character_, resample_counts = NULL, ...){
 		seen[[length(seen) + 1L]] <<- list(method = method, counts = resample_counts)
-		orig_pv(inf_obj, method, type, resample_counts)
+		orig_pv(inf_obj, method, type, resample_counts, ...)
 	}, .package = "EDI")
 	withr::local_envvar(EDI_TESTING_DISABLE_FORK_CLUSTER = "true")
 	for (cores in c(1L, 2L)) {
@@ -101,24 +69,26 @@ test_that("run_all_inference threads r and B to the calls (sequential and fork-d
 		res = NULL
 		utils::capture.output(res <- suppressWarnings(suppressMessages(suite$run_all_inference(
 			screen = TRUE, html = FALSE, plots = FALSE, output_dir = tempdir(), num_cores = cores,
-			classes = "InferenceAllSimpleAverageDiff", methods = c("rand", "bootstrap"), r = 23L, B = 29L))))
+			classes = "InferenceAllSimpleAverageDiff", procedures = list(edi_randomization(), edi_bootstrap()), r = 23L, B = 29L))))
 		expect_identical(res$resample_counts, list(r = 23L, B = 29L), info = paste("cores", cores))
 		expect_setequal(vapply(seen, `[[`, "", "method"), c("rand", "bootstrap"))
 		for (s in seen) expect_identical(s$counts, list(r = 23L, B = 29L), info = paste("cores", cores))
 		rand_p = res$results_table$pval[res$results_table$method == "rand"]
 		expect_true(all(is.finite(rand_p)), info = paste("cores", cores))
 		expect_true(all(rand_p >= 2 / 23 - 1e-12), info = paste("cores", cores))   # floor 2 / r with r = 23
+		# The resolved spec records the count.
+		expect_match(res$results_table$pval_procedure[res$results_table$method == "rand"], "r = 23", fixed = TRUE)
 	}
 	suite = InferenceSuite$new(suite_design_210())
 	utils::capture.output(res <- suppressWarnings(suppressMessages(suite$run_all_inference(
 		screen = TRUE, html = FALSE, plots = FALSE, output_dir = tempdir(),
-		classes = "InferenceAllSimpleAverageDiff", methods = "wald"))))
+		classes = "InferenceAllSimpleAverageDiff", procedures = list(edi_wald())))))
 	expect_identical(res$resample_counts, list(r = NULL, B = NULL))
 })
 
 test_that("r and B must be positive integers or NULL", {
 	suite = InferenceSuite$new(suite_design_210())
-	expect_error(suite$run_all_inference(screen = TRUE, plots = FALSE, methods = "wald", r = 0L), "r")
-	expect_error(suite$run_all_inference(screen = TRUE, plots = FALSE, methods = "wald", B = 2.5), "B")
-	expect_error(suite$run_all_inference(screen = TRUE, plots = FALSE, methods = "wald", B = c(10L, 20L)), "B")
+	expect_error(suite$run_all_inference(screen = TRUE, plots = FALSE, procedures = list(edi_wald()), r = 0L), "r")
+	expect_error(suite$run_all_inference(screen = TRUE, plots = FALSE, procedures = list(edi_wald()), B = 2.5), "B")
+	expect_error(suite$run_all_inference(screen = TRUE, plots = FALSE, procedures = list(edi_wald()), B = c(10L, 20L)), "B")
 })

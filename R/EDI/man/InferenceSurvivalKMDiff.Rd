@@ -474,7 +474,8 @@ with reason \code{"bayesian_bootstrap_too_few_valid_replicates_fraction"}. Set
   show_progress = TRUE,
   min_number_usable_samples = 5L,
   weighting_unit_type = NULL,
-  min_fraction_usable_samples = 0.95
+  min_fraction_usable_samples = 0.95,
+  alternative = "two.sided"
 )}
     \if{html}{\out{</div>}}
   }

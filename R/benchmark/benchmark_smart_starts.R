@@ -181,13 +181,14 @@ bench_ci_type <- function(testing_type) {
 	for (model in names(ci_models)) {
 		for (reuse in c("on", "off")) {
 			inf <- ci_models[[model]]()
-			inf$set_testing_type(testing_type)
 			if (reuse == "on") {
 				with_reuse_settings(inf, fit_warm = TRUE, null_warm = TRUE, reusable_worker = TRUE)
 			} else {
 				with_reuse_settings(inf, fit_warm = FALSE, null_warm = FALSE, reusable_worker = TRUE)
 			}
-			bench <- bench_reps(function() inf$compute_asymp_confidence_interval(alpha = alpha_ci), 3L)
+			# cache_limit = 0: repeated calls recompute (no memo hit), as the 1.0.x method did.
+			bench <- bench_reps(function() inf$compute_ci(alpha = alpha_ci, procedure = edi_asymp(test = testing_type),
+				control = edi_control(cache_limit = 0L)), 3L)
 			rows[[length(rows) + 1L]] <- summarize_reuse_policy(model, reuse, bench)
 		}
 	}
@@ -208,13 +209,14 @@ for (reuse in c("on", "off")) {
 	inf <- InferenceCountPoisson$new(des_rand, verbose = FALSE, smart_cold_start_default = TRUE)
 	if (reuse == "on") {
 		with_reuse_settings(inf, fit_warm = TRUE, null_warm = TRUE, reusable_worker = TRUE)
-		ctrl <- list(fit_warm_start_enable = TRUE, fit_reuse_factorizations = TRUE)
+		ctrl <- edi_numerics(fit_warm_start_enable = TRUE, fit_reuse_factorizations = TRUE)
 	} else {
 		with_reuse_settings(inf, fit_warm = FALSE, null_warm = TRUE, reusable_worker = FALSE)
-		ctrl <- list(fit_warm_start_enable = FALSE, fit_reuse_factorizations = FALSE)
+		ctrl <- edi_numerics(fit_warm_start_enable = FALSE, fit_reuse_factorizations = FALSE)
 	}
 	bench <- bench_reps(function() {
-		inf$compute_rand_confidence_interval(alpha = alpha_ci, r = r_rand, pval_epsilon = 0.05, show_progress = FALSE, ci_search_control = ctrl)
+		inf$compute_ci(alpha = alpha_ci, procedure = edi_randomization(r = r_rand, pval_epsilon = 0.05),
+			control = edi_control(show_progress = FALSE, cache_limit = 0L, numerics = ctrl))
 	}, 2L)
 	rand_rows[[length(rand_rows) + 1L]] <- summarize_reuse_policy("poisson", reuse, bench)
 }
@@ -229,7 +231,7 @@ for (reuse in c("on", "off")) {
 		with_reuse_settings(inf, fit_warm = FALSE, null_warm = TRUE, reusable_worker = FALSE)
 	}
 	bench <- bench_reps(function() {
-		inf$compute_bootstrap_confidence_interval(alpha = alpha_ci, B = B_boot, show_progress = FALSE)
+		inf$compute_ci(alpha = alpha_ci, procedure = edi_bootstrap(B = B_boot), control = edi_control(show_progress = FALSE, cache_limit = 0L))
 	}, 2L)
 	boot_rows[[length(boot_rows) + 1L]] <- summarize_reuse_policy("poisson", reuse, bench)
 }

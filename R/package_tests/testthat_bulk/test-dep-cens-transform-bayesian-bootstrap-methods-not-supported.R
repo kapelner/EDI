@@ -27,7 +27,7 @@ test_that("the Bayesian bootstrap is not advertised", {
 test_that("compute_bayesian_bootstrap_two_sided_pval raises the classed error and keeps the estimate", {
 	inf <- fx()
 	est <- inf$compute_estimate()
-	err <- unsup_err(inf$compute_bayesian_bootstrap_two_sided_pval(B = 11, show_progress = FALSE))
+	err <- unsup_err(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 11), control = edi_control(show_progress = FALSE))))
 	expect_identical(err$reason, reason)
 	expect_false(inf$is_nonestimable("any"))
 	expect_identical(inf$compute_estimate(), est)
@@ -35,7 +35,7 @@ test_that("compute_bayesian_bootstrap_two_sided_pval raises the classed error an
 
 test_that("compute_bayesian_bootstrap_confidence_interval raises the classed error", {
 	inf <- fx(seed = 3L)
-	err <- unsup_err(inf$compute_bayesian_bootstrap_confidence_interval(alpha = 0.1, B = 11, show_progress = FALSE))
+	err <- unsup_err(edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = edi_bootstrap(weights = "bayesian", B = 11), control = edi_control(show_progress = FALSE))))
 	expect_identical(err$reason, reason)
 	expect_false(inf$is_nonestimable("any"))
 })

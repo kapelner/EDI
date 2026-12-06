@@ -156,7 +156,7 @@ InferenceSurvivalGehanWilcox = define_inference_class(
 		#' )
 		#'
 		#' seq_des_inf = InferenceSurvivalGehanWilcox$new(seq_des)
-		#' seq_des_inf$compute_asymp_confidence_interval()
+		#' seq_des_inf$compute_ci()
 		compute_asymp_confidence_interval = function(alpha = 0.05){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (should_run_asserts()) {
@@ -199,7 +199,7 @@ InferenceSurvivalGehanWilcox = define_inference_class(
 		#' )
 		#'
 		#' seq_des_inf = InferenceSurvivalGehanWilcox$new(seq_des)
-		#' seq_des_inf$compute_asymp_two_sided_pval()
+		#' seq_des_inf$compute_pval()
 		compute_asymp_two_sided_pval = function(delta = 0){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (should_run_asserts()) {

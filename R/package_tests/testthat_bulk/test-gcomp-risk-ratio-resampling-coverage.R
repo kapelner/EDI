@@ -27,18 +27,17 @@ test_that("treatment-only gcomp risk ratio agrees with empirical arm risks", {
   inf <- gcomp_rr_coverage_fit()
   expect_equal(inf$compute_estimate(estimate_only = TRUE), 0.7 / 0.4, tolerance = 1e-6)
   expect_equal(inf$compute_estimate(), 0.7 / 0.4, tolerance = 1e-6)
-  ci <- inf$compute_asymp_confidence_interval(alpha = 0.2)
+  ci <- edi_result_strip(inf$compute_ci(alpha = 0.2, procedure = edi_wald()))
   expect_true(all(is.finite(ci) & ci > 0))
   expect_equal(prod(ci), (0.7 / 0.4)^2, tolerance = 1e-5)
-  expect_equal(inf$compute_asymp_two_sided_pval(delta = 0.7 / 0.4), 1, tolerance = 1e-5)
-  expect_error(inf$compute_asymp_two_sided_pval(delta = 0), "strictly positive")
+  expect_equal(edi_result_strip(inf$compute_pval(delta = 0.7 / 0.4, procedure = edi_wald())), 1, tolerance = 1e-5)
+  expect_error(inf$compute_pval(delta = 0, procedure = edi_wald()), "strictly positive")
 })
 
 test_that("risk ratio basic bootstrap limits use multiplicative reflection", {
   inf <- gcomp_rr_coverage_fit(exp(c(-0.4, -0.2, 0, 0.2, 0.4)))
   est <- inf$compute_estimate()
-  ci <- inf$compute_bootstrap_confidence_interval(alpha = 0.2, B = 5L,
-                                                 type = "BASIC", show_progress = FALSE)
+  ci <- edi_result_strip(inf$compute_ci(alpha = 0.2, procedure = edi_bootstrap(B = 5L, type = "BASIC"), control = edi_control(show_progress = FALSE)))
   expect_equal(unname(ci), est * exp(c(-0.4, 0.4)), tolerance = 1e-10)
   expect_identical(names(ci), c("10%", "90%"))
   expect_equal(prod(ci), est^2, tolerance = 1e-10)
@@ -48,8 +47,7 @@ test_that("risk ratio Bayesian bootstrap basic and Wald limits stay on log scale
   for (type in c("basic", "wald")) {
     inf <- gcomp_rr_coverage_fit(exp(c(-0.4, -0.2, 0, 0.2, 0.4)))
     est <- inf$compute_estimate()
-    ci <- inf$compute_bayesian_bootstrap_confidence_interval(alpha = 0.2, B = 5L,
-                                                           type = type, show_progress = FALSE)
+    ci <- edi_result_strip(inf$compute_ci(alpha = 0.2, procedure = edi_bootstrap(weights = "bayesian", B = 5L, type = type), control = edi_control(show_progress = FALSE)))
     radius <- if (type == "basic") 0.4 else stats::qnorm(0.9) * sqrt(0.1)
     expect_equal(unname(ci), est * exp(c(-radius, radius)), tolerance = 1e-10)
     expect_equal(prod(ci), est^2, tolerance = 1e-10)
@@ -84,11 +82,11 @@ test_that("risk ratio jackknife limits agree with deleting one subject from arm 
                          (7 / 9) / 0.4), times = c(4L, 6L, 7L, 3L)))
   se <- sqrt(19 / 20 * sum((log_jack - mean(log_jack))^2))
   est <- 0.7 / 0.4
-  ci <- inf$compute_jackknife_wald_confidence_interval(alpha = 0.2, unit = "observation")
+  ci <- edi_result_strip(inf$compute_ci(alpha = 0.2, procedure = edi_wald(se = edi_jackknife(unit = "observation"))))
   expect_equal(unname(ci), est * exp(c(-1, 1) * stats::qnorm(0.9) * se), tolerance = 1e-5)
-  expect_equal(inf$compute_jackknife_wald_two_sided_pval(unit = "observation"),
+  expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald(se = edi_jackknife(unit = "observation")))),
                2 * stats::pnorm(-abs(log(est) / se)), tolerance = 1e-5)
-  expect_true(is.na(inf$compute_jackknife_wald_two_sided_pval(delta = 0, unit = "observation")))
+  expect_true(is.na(inf$compute_pval(delta = 0, procedure = edi_wald(se = edi_jackknife(unit = "observation")))))
 })
 
 # docs-claims audit, finding docs-claims-d6bc838fa (InferenceIncidGCompRiskDiff):
@@ -116,7 +114,7 @@ test_that("gcomp risk ratio randomization p-value is finite, in (0, 1] and seed-
     inf <- InferenceIncidGCompRiskRatio$new(des, verbose = FALSE)
     inf$num_cores <- 1L
     set.seed(1)
-    inf$compute_rand_two_sided_pval(r = 29, delta = 0, show_progress = FALSE)
+    edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_randomization(r = 29), control = edi_control(show_progress = FALSE)))
   }, numeric(1))
   expect_true(is.finite(p[1]) && p[1] > 0 && p[1] <= 1)
   expect_identical(p[1], p[2])

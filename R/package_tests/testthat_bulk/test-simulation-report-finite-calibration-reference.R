@@ -19,7 +19,7 @@ simulation_calibration_report_from_run_state <- function(rows, errors, nrep) {
   sim <- SimulationFramework$new(
     response_type = "continuous", design_classes_and_params = list(DesignFixedBernoulli),
     inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-    inference_types_and_params = list(asymp_ci = list()),
+    inference_procedures = "wald", inference_quantities = "ci",
     n = 20L, p = 1L, Nrep_W = nrep, Nrep_Y_w = 1L, betaT = 0,
     results_filename = tempfile(fileext = ".csv"), continue_from_last_result_row = FALSE,
     verbose = FALSE, turn_off_asserts_for_speed = FALSE, stop_on_error = FALSE
@@ -39,17 +39,17 @@ simulation_calibration_report_from_run_state <- function(rows, errors, nrep) {
 }
 
 test_that("simulation calibration excludes nonfinite estimates and intervals", {
-  ci <- simulation_calibration_rows("asymp_ci")
+  ci <- simulation_calibration_rows("wald_ci")
   ci$ci_lo <- c(-1, 1, NA, -Inf, -0.5)
   ci$ci_hi <- c(1, 2, 1, Inf, 0)
-  pv <- simulation_calibration_rows("asymp_pval")
+  pv <- simulation_calibration_rows("wald_pval")
   pv$pval <- c(0.01, 0.1, NA, Inf, 0.05)
   report <- simulation_calibration_report(rbind(ci, pv))
   sm <- report$summarize()
-  ci_summary <- sm[sm$inference_type == "asymp_ci", ]
-  pv_summary <- sm[sm$inference_type == "asymp_pval", ]
+  ci_summary <- sm[sm$inference_type == "wald_ci", ]
+  pv_summary <- sm[sm$inference_type == "wald_pval", ]
   raw_results <- report$get_results()
-  ci_rows <- raw_results[raw_results$inference_type == "asymp_ci", ]
+  ci_rows <- raw_results[raw_results$inference_type == "wald_ci", ]
   interval_finite <- is.finite(ci_rows$ci_lo) & is.finite(ci_rows$ci_hi)
   interval_covered <- interval_finite &
     ci_rows$ci_lo <= ci_rows$true_estimand & ci_rows$true_estimand <= ci_rows$ci_hi
@@ -85,11 +85,11 @@ test_that("simulation calibration excludes nonfinite estimates and intervals", {
 })
 
 test_that("attempt denominator includes an errored rep and a rep with no interval row", {
-  ci <- simulation_calibration_rows("asymp_ci")[1:3, ]
+  ci <- simulation_calibration_rows("wald_ci")[1:3, ]
   ci$ci_lo <- c(-1, -2, NA_real_)
   ci$ci_hi <- c(1, 2, 1)
   error <- list(
-    list(rep = 4L, stage = "inference", inference_type = "asymp_ci",
+    list(rep = 4L, stage = "inference", inference_type = "wald_ci",
          error_message = "synthetic failed interval attempt")
   )
   fixture <- simulation_calibration_report_from_run_state(ci, error, nrep = 5L)
@@ -118,7 +118,7 @@ test_that("attempt denominator includes an errored rep and a rep with no interva
   expect_equal(sum(covered), 2L)
   expect_equal(all_attempt_coverage, 2 / 5)
 
-  ci_summary <- report$summarize()[inference_type == "asymp_ci", ]
+  ci_summary <- report$summarize()[inference_type == "wald_ci", ]
   expect_equal(ci_summary$n_cov, 2L)
   expect_equal(ci_summary$coverage, 1)
   # Report summaries cover recorded finite intervals only. Captured errors are
@@ -127,7 +127,7 @@ test_that("attempt denominator includes an errored rep and a rep with no interva
 })
 
 test_that("custom simulation calibration uses the true estimand to identify the null", {
-  custom_null <- simulation_calibration_rows("asymp_pval", beta = 3, truth = 0)
+  custom_null <- simulation_calibration_rows("wald_pval", beta = 3, truth = 0)
   custom_null$simulation_mode <- "custom"
   custom_null$pval <- c(0.01, 0.04, 0.06, NA, Inf)
   standard_alt <- custom_null
@@ -152,7 +152,7 @@ test_that("custom simulation calibration uses the true estimand to identify the 
 
 test_that("missing simulation modes retain legacy null classification", {
   for (beta in c(0, 1)) {
-    rows <- simulation_calibration_rows("asymp_pval", beta = beta, truth = 2 - beta)
+    rows <- simulation_calibration_rows("wald_pval", beta = beta, truth = 2 - beta)
     rows$pval <- c(.01, .1, NA_real_, Inf, .05)
     legacy <- simulation_calibration_report(rows)$summarize()
     rows$simulation_mode <- NA_character_
@@ -164,7 +164,7 @@ test_that("missing simulation modes retain legacy null classification", {
 })
 
 test_that("simulation summaries retain nonestimable cells without fabricating counts", {
-  rows <- simulation_calibration_rows("asymp_pval", beta = 1)
+  rows <- simulation_calibration_rows("wald_pval", beta = 1)
   rows$estimate <- NA_real_
   summary <- simulation_calibration_report(rows)$summarize()
   expect_equal(summary$n_est, 0)
@@ -175,7 +175,7 @@ test_that("simulation summaries retain nonestimable cells without fabricating co
 })
 
 test_that("compressed simulation reports preserve results and use the supplied alpha", {
-  rows <- simulation_calibration_rows("asymp_pval")
+  rows <- simulation_calibration_rows("wald_pval")
   rows$pval <- c(0.09, 0.11, 0.1, NA, Inf)
   path <- tempfile(fileext = ".CSV.BZ2")
   on.exit(unlink(path), add = TRUE)
@@ -191,7 +191,7 @@ test_that("compressed simulation reports preserve results and use the supplied a
 })
 
 test_that("empty simulation result files produce an empty report", {
-  rows <- simulation_calibration_rows("asymp_pval")[FALSE, ]
+  rows <- simulation_calibration_rows("wald_pval")[FALSE, ]
   report <- simulation_calibration_report(rows)
   expect_equal(nrow(report$get_results()), 0)
   expect_message(expect_null(report$summarize()), "No results")

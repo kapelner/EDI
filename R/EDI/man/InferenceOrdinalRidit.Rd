@@ -86,7 +86,7 @@ infer <- InferenceOrdinalRidit$
   new(seq_des, verbose = FALSE)
 infer
 infer$compute_estimate()
-infer$compute_asymp_confidence_interval()
+infer$compute_ci()
 
 }
 \references{

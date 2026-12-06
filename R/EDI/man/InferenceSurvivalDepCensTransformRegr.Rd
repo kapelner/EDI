@@ -789,7 +789,8 @@ accepted for the shared signature (the result is \code{NA} for every value).}
   show_progress = TRUE,
   na.rm = TRUE,
   type = NULL,
-  reimpute_missing_vals_each_resample = FALSE
+  reimpute_missing_vals_each_resample = FALSE,
+  bootstrap_type = NULL
 )}
     \if{html}{\out{</div>}}
   }

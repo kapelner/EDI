@@ -51,9 +51,9 @@ test_that("InferenceRandCustom: R-function branch computes estimate, p-value, an
 	inf = InferenceRandCustom$new(des, custom_randomization_statistic_function = welch_t_stat_r, verbose = FALSE)
 	expect_equal(inf$compute_estimate(), welch_t_stat_r(des$get_y(), des$get_w(), NULL))
 	set.seed(1)
-	pval = inf$compute_rand_two_sided_pval(r = 199, show_progress = FALSE)
+	pval = edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 199), control = edi_control(show_progress = FALSE)))
 	expect_true(is.finite(pval) && pval >= 0 && pval <= 1)
-	ci = inf$compute_rand_confidence_interval(r = 199, show_progress = FALSE)
+	ci = inf$compute_ci(procedure = edi_randomization(r = 199), control = edi_control(show_progress = FALSE))
 	expect_length(ci, 2)
 	expect_true(all(is.finite(ci)))
 	expect_lt(ci[1], ci[2])
@@ -65,14 +65,14 @@ test_that("InferenceRandCustom: cpp source-string branch matches R-function bran
 	inf_cpp = InferenceRandCustom$new(des, custom_randomization_statistic_cpp = welch_t_stat_src, verbose = FALSE)
 	expect_equal(inf_r$compute_estimate(), inf_cpp$compute_estimate())
 	perms = list(w_mat = replicate(101, sample(des$get_w())))
-	p_r = inf_r$compute_rand_two_sided_pval(r = 101, permutations = perms, show_progress = FALSE)
-	p_cpp = inf_cpp$compute_rand_two_sided_pval(r = 101, permutations = perms, show_progress = FALSE)
+	p_r = edi_result_strip(inf_r$compute_pval(procedure = edi_randomization(r = 101, permutations = perms), control = edi_control(show_progress = FALSE)))
+	p_cpp = edi_result_strip(inf_cpp$compute_pval(procedure = edi_randomization(r = 101, permutations = perms), control = edi_control(show_progress = FALSE)))
 	expect_equal(p_r, p_cpp, tolerance = 1e-12)
 
 	lines = strsplit(welch_t_stat_src, "\n", fixed = TRUE)[[1L]]
 	inf_lines = InferenceRandCustom$new(des, custom_randomization_statistic_cpp = lines)
 	expect_identical(inf_lines$compute_estimate(), inf_cpp$compute_estimate())
-	expect_identical(inf_lines$compute_rand_two_sided_pval(r = 101, permutations = perms, show_progress = FALSE), p_cpp)
+	expect_identical(edi_result_strip(inf_lines$compute_pval(procedure = edi_randomization(r = 101, permutations = perms), control = edi_control(show_progress = FALSE))), p_cpp)
 })
 
 test_that("all custom C++ statistic forms run in the calling process at either core setting", {
@@ -105,7 +105,7 @@ test_that("all custom C++ statistic forms run in the calling process at either c
 			evaluate_stat(...)
 		}
 		r = 101L
-		pval = inf$compute_rand_two_sided_pval(r = r, show_progress = FALSE)
+		pval = edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = r), control = edi_control(show_progress = FALSE)))
 		# A serial observed-statistic call alone would also have this PID.
 		# Require the reference draws to be evaluated here as well.
 		expect_gte(length(pids), r + 1L)
@@ -146,9 +146,9 @@ test_that("InferenceRandCustom: duplicate() clones the custom statistic correctl
 	expect_s3_class(cloned, "InferenceRandCustom")
 	expect_equal(cloned$compute_estimate(), inf$compute_estimate())
 	set.seed(2)
-	p_orig = inf$compute_rand_two_sided_pval(r = 101, show_progress = FALSE)
+	p_orig = edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 101), control = edi_control(show_progress = FALSE)))
 	set.seed(2)
-	p_clone = cloned$compute_rand_two_sided_pval(r = 101, show_progress = FALSE)
+	p_clone = edi_result_strip(cloned$compute_pval(procedure = edi_randomization(r = 101), control = edi_control(show_progress = FALSE)))
 	expect_equal(p_orig, p_clone)
 })
 

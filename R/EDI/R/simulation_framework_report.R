@@ -17,12 +17,7 @@
 #'   response_type = "continuous",
 #'   design_classes_and_params = list(DesignFixedBernoulli),
 #'   inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-#'   inference_types_and_params = list(
-#'     asymp_ci = list(),
-#'     asymp_pval = list(),
-#'     boot_ci = list(type = "percentile"),
-#'     boot_pval = list(type = "percentile")
-#'   ),
+#'   inference_procedures = list(wald = edi_wald(), bootstrap = edi_bootstrap(type = "percentile")),
 #'   n = 20L, Nrep_W = 5L, betaT = 1,
 #'   results_filename = tempfile(fileext = ".csv"),
 #'   verbose = FALSE, continue_from_last_result_row = FALSE
@@ -131,7 +126,8 @@ SimulationFrameworkReport = R6::R6Class("SimulationFrameworkReport",
       }
       ref_grid[, design_params    := unlist(design_params_map[design])]
       ref_grid[, inference_params := unlist(inf_params_map[inference])]
-      ref_grid[, inference_type_params := vapply(inference_type, private$.params_for_inference_type_to_str, "")]
+      # v1.1.0-TODO-299: the requested spec of each procedure key (was the 1.0.x per-type argument string).
+      ref_grid[, procedure := vapply(inference_type, private$.params_for_inference_type_to_str, "")]
       # ── Aggregate raw results ─────────────────────────────────────────────────
       dt         = private$results_dt
       alpha      = private$alpha
@@ -338,10 +334,13 @@ SimulationFrameworkReport = R6::R6Class("SimulationFrameworkReport",
       paste(kv, collapse = ", ")
     },
 
+    # The requested spec of one procedure key (v1.1.0-TODO-299): format(spec), or the suite sentinel a
+    # default procedure id runs; "" when loaded from a file.
     .params_for_inference_type_to_str = function(inference_type) {
       if (is.null(private$inference_type_params)) return("")
-      ps = private$.params_to_str(private$inference_type_params[[inference_type]])
-      if (nchar(ps) > 0L) paste0(inference_type, "(", ps, ")") else ""
+      req = private$inference_type_params[[inference_type]]
+      if (is.null(req)) return("")
+      if (is.null(req$spec)) sprintf("suite sentinel \"%s\"", req$id) else format(req$spec)
     }
   )
 )

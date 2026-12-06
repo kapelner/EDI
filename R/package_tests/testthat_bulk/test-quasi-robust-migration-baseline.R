@@ -139,8 +139,8 @@ test_that("current composite count classes advertise Wald-only testing", {
 			expect_false(inf$supports("parametric_likelihood_bootstrap"), info = class_name)
 			expect_true(is.finite(inf$compute_estimate()), info = class_name)
 			expect_true(is.finite(private$get_standard_error()), info = class_name)
-			expect_true(all(is.finite(inf$compute_asymp_confidence_interval())), info = class_name)
-			expect_true(is.finite(inf$compute_asymp_two_sided_pval()), info = class_name)
+			expect_true(all(is.finite(inf$compute_ci(procedure = edi_wald()))), info = class_name)
+			expect_true(is.finite(inf$compute_pval(procedure = edi_wald())), info = class_name)
 		}
 	})
 

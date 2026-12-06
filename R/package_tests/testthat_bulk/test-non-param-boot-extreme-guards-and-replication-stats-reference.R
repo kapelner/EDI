@@ -73,7 +73,7 @@ test_that("TODO-101: the absolute CI width cap scales with the outcome's units",
 	expect_gt(priv$bootstrap_outcome_scale(), 40)
 	expect_false(priv$bootstrap_confidence_interval_extreme(c(0, 20), est = 10))
 	expect_true(priv$bootstrap_confidence_interval_extreme(c(0, 20 * priv$bootstrap_outcome_scale()), est = 10))
-	ci <- inf$compute_bootstrap_confidence_interval(type = "percentile", B = 200L, show_progress = FALSE)
+	ci <- inf$compute_ci(procedure = edi_bootstrap(type = "percentile", B = 200L), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.finite(ci)))
 	expect_gt(diff(ci), 5)  # the interval really is wider than the old absolute cap
 	expect_false(isTRUE(identical(inf$get_nonestimable_reason(), "bootstrap_extreme_confidence_interval")))

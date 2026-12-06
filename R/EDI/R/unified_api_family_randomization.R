@@ -234,7 +234,7 @@ edi_register_unified_family("randomization",
 			statistic = edi_schema_arg("choice", c("estimate", "score", "studentized"), resolved_only = "class_statistic", verbs = c("pval", "ci")),
 			permutations = edi_schema_arg("object", default = NULL, null_ok = TRUE, verbs = c("pval", "ci")),
 			seed = edi_schema_arg("seed", verbs = c("pval", "ci")),
-			pval_epsilon = edi_schema_arg("number", lower = 0, upper = 1, verbs = "ci"),
+			pval_epsilon = edi_schema_arg("number", lower = .Machine$double.xmin, upper = 1, verbs = "ci"),  # 1.0.x: (double.xmin, 1)
 			shift = EDI_UNIFIED_SHIFT_ARG,
 			on_search_failure = edi_schema_arg("choice", EDI_UNIFIED_RANDOMIZATION_ON_SEARCH_FAILURE, default = "fallback", verbs = "ci",
 				doc = "what a randomization CI returns when its search cannot bracket the interval (DECISION-v1.1.0-TODO-299o)"),
@@ -243,6 +243,15 @@ edi_register_unified_family("randomization",
 	),
 	hooks = list(
 		capability = function(verb, mode, spec) if (identical(verb, "ci")) "randomization_ci" else "randomization_test",
+		post_validate = function(inf, spec, verb, support) {
+			if (!identical(verb, "ci")) return(invisible(NULL))
+			response_type = inf$get_response_type()
+			if (!(response_type %in% c("count", "proportion"))) return(invisible(NULL))
+			if (!("randomization_ci" %in% get_effective_capabilities(class(inf)[1L]))) return(invisible(NULL))
+			reason = inference_randomization_ci_scale_mismatch(class(inf), response_type,
+				inference_uses_model_scale_randomization_transform(inf))
+			if (!is.null(reason)) inference_stop_rand_ci_scale_mismatch(inf, response_type, reason)
+		},
 		supported_values = function(arg, ctx) switch(arg,
 			type = if (identical(ctx$verb, "ci")) ctx$support$rand_ci_types else ctx$support$rand_pval_types,
 			statistic = c(edi_unified_randomization_statistic(ctx$inf),
@@ -364,7 +373,7 @@ edi_register_unified_family("rand_bootstrap",
 			B = edi_schema_arg("count", lower = 1, verbs = c("pval", "ci")),
 			resample = edi_schema_arg("choice", c("design_default", "within_blocks", "resample_blocks"), verbs = c("pval", "ci")),
 			seed = edi_schema_arg("seed", verbs = c("pval", "ci")),
-			pval_epsilon = edi_schema_arg("number", lower = 0, upper = 1, verbs = "ci"),
+			pval_epsilon = edi_schema_arg("number", lower = .Machine$double.xmin, upper = 1, verbs = "ci"),  # 1.0.x: (double.xmin, 1)
 			shift = EDI_UNIFIED_SHIFT_ARG,
 			se = edi_schema_arg("choice", EDI_UNIFIED_SE_VALUES, aliases = EDI_UNIFIED_SE_ALIASES, verbs = c("pval", "ci"))
 		)

@@ -183,7 +183,7 @@ SurvivalDepCensTransformSource = list(
 		#' @return A numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}
 		#'   bootstrap confidence interval; \code{c(NA, NA)} (with a recorded procedure failure) when
 		#'   the interval is not finite.
-		compute_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, min_number_usable_samples = 10, show_progress = TRUE, na.rm = TRUE, type = NULL, reimpute_missing_vals_each_resample = FALSE){
+		compute_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, min_number_usable_samples = 10, show_progress = TRUE, na.rm = TRUE, type = NULL, reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL){
 			edi_estimate_type_gate(self, private, "other", "compute_bootstrap_confidence_interval")
 			reimpute = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
 			# 2026-08-20 (fix_inference_hierarchy.md "Base Deletion" / per-class
@@ -204,7 +204,7 @@ SurvivalDepCensTransformSource = list(
 				private$nonparam_boot_compute_bootstrap_confidence_interval(
 					alpha = alpha, B = B, min_number_usable_samples = min_number_usable_samples,
 					show_progress = show_progress, na.rm = na.rm, type = type,
-					reimpute_missing_vals_each_resample = reimpute
+					reimpute_missing_vals_each_resample = reimpute, bootstrap_type = bootstrap_type
 				),
 				alpha = alpha
 			)
@@ -212,7 +212,8 @@ SurvivalDepCensTransformSource = list(
 				(length(ci) < 2L || !all(is.finite(as.numeric(ci[1:2]))))) {
 				ci = private$dep_cens_percentile_bootstrap_ci(
 					alpha = alpha, B = B, min_number_usable_samples = min_number_usable_samples,
-					show_progress = show_progress, reimpute_missing_vals_each_resample = reimpute
+					show_progress = show_progress, reimpute_missing_vals_each_resample = reimpute,
+					bootstrap_type = bootstrap_type
 				)
 			}
 			ci
@@ -426,10 +427,13 @@ SurvivalDepCensTransformSource = list(
 		cached_mod = NULL,
 		max_abs_reasonable_coef = 1e4,
 		dep_cens_percentile_bootstrap_ci = function(alpha = 0.05, B = 501, min_number_usable_samples = 10, show_progress = TRUE,
-				reimpute_missing_vals_each_resample = NULL){
+				reimpute_missing_vals_each_resample = NULL, bootstrap_type = NULL){
+			# v1.1.0-TODO-299: a non-default resampling scheme (`resample`) is passed only when given.
 			theta = tryCatch(
-				self$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = show_progress,
-					reimpute_missing_vals_each_resample = reimpute_missing_vals_each_resample),
+				if (is.null(bootstrap_type)) self$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = show_progress,
+					reimpute_missing_vals_each_resample = reimpute_missing_vals_each_resample) else
+					self$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = show_progress, bootstrap_type = bootstrap_type,
+						reimpute_missing_vals_each_resample = reimpute_missing_vals_each_resample),
 				error = function(e) numeric()
 			)
 			theta = as.numeric(theta)
@@ -764,6 +768,15 @@ SurvivalDepCensTransformSource = list(
 					is.finite(mod$ssq_b_2) && mod$ssq_b_2 > 0
 				}
 			)
+			# A rejected variance can leave a usable point estimate. A rejected
+			# treatment coefficient cannot seed the model or its likelihood tests.
+			if (isFALSE(attempt$fit_accepted) && !is.null(attempt$fit)) {
+				beta = as.numeric(attempt$fit$b)[2L]
+				if (!is.finite(beta) || abs(beta) > private$max_abs_reasonable_coef) {
+					private$cached_values$generate_mod_nonestimable_reason = "dep_cens_treatment_coefficient_unusable"
+					attempt["fit"] = list(NULL)
+				}
+			}
 			if (!is.null(attempt$fit)){
 				private$set_fit_warm_start(attempt$fit$b, "params", fisher = attempt$fit$fisher_information)
 				private$best_X_colnames = setdiff(colnames(attempt$X), c("(Intercept)", "treatment"))

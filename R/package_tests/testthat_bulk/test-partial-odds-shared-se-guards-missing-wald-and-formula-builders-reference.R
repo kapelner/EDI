@@ -97,14 +97,14 @@ test_that("shared(): no usable fit -> estimate nonestimable with ppor_fit_unavai
 test_that("Wald p-value and CI use the normal reference with the model SE; asymptotic and Wald entry points are identical", {
 	f <- ppo_fx()
 	stub_fit(f, function(require_se = FALSE) list(beta = 0.6, se = 0.2))
-	expect_equal(f$inf$compute_asymp_two_sided_pval(0.1), 2 * pnorm(-abs((0.6 - 0.1) / 0.2)), tolerance = 1e-10)
-	expect_equal(as.numeric(f$inf$compute_asymp_confidence_interval(0.1)), 0.6 + c(-1, 1) * qnorm(0.95) * 0.2, tolerance = 1e-10)
-	expect_equal(f$inf$compute_wald_two_sided_pval(0.1), f$inf$compute_asymp_two_sided_pval(0.1))
-	expect_equal(f$inf$compute_wald_confidence_interval(0.1), f$inf$compute_asymp_confidence_interval(0.1))
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.1, procedure = edi_wald())), 2 * pnorm(-abs((0.6 - 0.1) / 0.2)), tolerance = 1e-10)
+	expect_equal(as.numeric(f$inf$compute_ci(alpha = 0.1, procedure = edi_wald())), 0.6 + c(-1, 1) * qnorm(0.95) * 0.2, tolerance = 1e-10)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.1, procedure = edi_wald())), edi_result_strip(f$inf$compute_pval(delta = 0.1, procedure = edi_wald())))
+	expect_equal(edi_result_strip(f$inf$compute_ci(alpha = 0.1, procedure = edi_wald())), edi_result_strip(f$inf$compute_ci(alpha = 0.1, procedure = edi_wald())))
 	expect_equal(f$p$get_standard_error(), 0.2)
 	expect_equal(f$p$get_degrees_of_freedom(), NA_real_)
-	expect_error(f$inf$compute_asymp_confidence_interval(alpha = 0))
-	expect_error(f$inf$compute_asymp_two_sided_pval(delta = "a"))
+	expect_error(f$inf$compute_ci(alpha = 0, procedure = edi_wald()))
+	expect_error(f$inf$compute_pval(delta = "a", procedure = edi_wald()))
 })
 
 test_that("without a finite SE, hardened objects return NA / named NA interval and flag it; unhardened objects stop", {

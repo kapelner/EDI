@@ -65,7 +65,7 @@ test_that("smoothed bootstrap-randomization p-value and lazily drawn assignments
 		rec = record_par_lapply_cores(inf)
 		set.seed(1000L + cores)
 		invisible(runif(7L * cores))
-		p = inf$compute_rand_bootstrap_two_sided_pval(B = 99L, show_progress = FALSE, type = "smoothed")
+		p = edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = 99L, type = "smoothed"), control = edi_control(show_progress = FALSE)))
 		priv = inf$.__enclos_env__$private
 		set.seed(11L)
 		draws = priv$generate_rand_bootstrap_draws(60L, materialize_w = FALSE)
@@ -107,7 +107,7 @@ test_that("randomization distribution of a warm-started fit does not depend on t
 		rec = record_par_lapply_cores(inf)
 		set.seed(1000L + cores)
 		invisible(runif(7L * cores))
-		t0 = inf$approximate_randomization_distribution_beta_hat_T(r = 60L, show_progress = FALSE)
+		t0 = resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 60L), control = edi_control(show_progress = FALSE)))
 		list(t0 = as.numeric(t0), used = rec$used)
 	}
 	# Poisson differed in the last bits; HurdlePoisson by up to 3e-6 before the fix.

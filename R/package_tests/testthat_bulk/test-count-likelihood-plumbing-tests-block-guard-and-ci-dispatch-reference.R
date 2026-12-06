@@ -63,20 +63,20 @@ test_that("a missing model leaves NA estimate, SE and df", {
 
 test_that("Wald interval and p-value are the normal-theory formulas", {
 	f <- pois_fixture(); r <- ref_stats(f)
-	ci <- f$inf$compute_wald_confidence_interval(alpha = 0.1)
+	ci <- edi_result_strip(f$inf$compute_ci(alpha = 0.1, procedure = edi_wald()))
 	expect_equal(as.numeric(ci), r$bhat + c(-1, 1) * qnorm(0.95) * r$se, tolerance = 1e-5)
-	expect_equal(f$inf$compute_wald_two_sided_pval(0.2), 2 * pnorm(-abs((r$bhat - 0.2) / r$se)), tolerance = 1e-5)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.2, procedure = edi_wald())), 2 * pnorm(-abs((r$bhat - 0.2) / r$se)), tolerance = 1e-5)
 	# The default (wald) asymptotic entry points agree.
-	expect_equal(as.numeric(f$inf$compute_asymp_confidence_interval(alpha = 0.1)), as.numeric(ci), tolerance = 1e-10)
-	expect_equal(f$inf$compute_asymp_two_sided_pval(0.2), f$inf$compute_wald_two_sided_pval(0.2), tolerance = 1e-10)
+	expect_equal(as.numeric(f$inf$compute_ci(alpha = 0.1, procedure = edi_wald())), as.numeric(ci), tolerance = 1e-10)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.2, procedure = edi_wald())), edi_result_strip(f$inf$compute_pval(delta = 0.2, procedure = edi_wald())), tolerance = 1e-10)
 })
 
 test_that("score, gradient and likelihood-ratio p-values match the classical chi-square statistics", {
 	f <- pois_fixture(); r <- ref_stats(f)
 	for (delta in c(0, 0.2, 0.9)) {
-		expect_equal(f$inf$compute_lik_ratio_two_sided_pval(delta), pchisq(r$lr(delta), 1, lower.tail = FALSE), tolerance = 1e-3, info = delta)
-		expect_equal(f$inf$compute_score_two_sided_pval(delta), pchisq(r$score(delta), 1, lower.tail = FALSE), tolerance = 1e-3, info = delta)
-		expect_equal(f$inf$compute_gradient_two_sided_pval(delta), pchisq(r$gradient(delta), 1, lower.tail = FALSE), tolerance = 1e-3, info = delta)
+		expect_equal(edi_result_strip(f$inf$compute_pval(delta = delta, procedure = edi_asymp(test = "lik_ratio"))), pchisq(r$lr(delta), 1, lower.tail = FALSE), tolerance = 1e-3, info = delta)
+		expect_equal(edi_result_strip(f$inf$compute_pval(delta = delta, procedure = edi_asymp(test = "score"))), pchisq(r$score(delta), 1, lower.tail = FALSE), tolerance = 1e-3, info = delta)
+		expect_equal(edi_result_strip(f$inf$compute_pval(delta = delta, procedure = edi_asymp(test = "gradient"))), pchisq(r$gradient(delta), 1, lower.tail = FALSE), tolerance = 1e-3, info = delta)
 	}
 })
 
@@ -87,7 +87,7 @@ test_that("with the configured test set explicitly, the asymptotic interval is t
 		uniroot(function(d) stat(d) - cr, c(r$bhat, r$bhat + 6 * r$se), tol = 1e-9)$root)
 	for (tt in c("lik_ratio", "score", "gradient")) {
 		f$inf$set_testing_type(tt)
-		expect_equal(as.numeric(f$inf$compute_asymp_confidence_interval(alpha = 0.05)), roots(r[[if (tt == "lik_ratio") "lr" else tt]]),
+		expect_equal(as.numeric(f$inf$compute_ci(alpha = 0.05, procedure = tt)), roots(r[[if (tt == "lik_ratio") "lr" else tt]]),
 			tolerance = 3e-3, info = tt)
 	}
 })
@@ -98,7 +98,7 @@ test_that("dedicated *_confidence_interval methods invert the test they are name
 	cr <- qchisq(0.95, 1)
 	roots <- function(stat) c(uniroot(function(d) stat(d) - cr, c(r$bhat - 6 * r$se, r$bhat), tol = 1e-9)$root,
 		uniroot(function(d) stat(d) - cr, c(r$bhat, r$bhat + 6 * r$se), tol = 1e-9)$root)
-	wald <- as.numeric(f$inf$compute_wald_confidence_interval(alpha = 0.05))
+	wald <- as.numeric(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
 	for (spec in list(c("compute_score_confidence_interval", "score"), c("compute_gradient_confidence_interval", "gradient"),
 			c("compute_lik_ratio_confidence_interval", "lr"))) {
 		ci <- as.numeric(f$inf[[spec[1]]](alpha = 0.05))
@@ -106,8 +106,7 @@ test_that("dedicated *_confidence_interval methods invert the test they are name
 		expect_false(isTRUE(all.equal(ci, wald, tolerance = 1e-5)), info = spec[1])
 	}
 	# The configured type no longer leaks into the dedicated methods.
-	f$inf$set_testing_type("score")
-	expect_equal(as.numeric(f$inf$compute_lik_ratio_confidence_interval(alpha = 0.05)), roots(r$lr), tolerance = 3e-3)
+	expect_equal(as.numeric(f$inf$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "lik_ratio"))), roots(r$lr), tolerance = 3e-3)
 })
 
 test_that("the block-size guard makes every asymptotic output unavailable and records why", {

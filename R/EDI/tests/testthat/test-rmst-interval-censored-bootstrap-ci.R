@@ -34,11 +34,14 @@ test_that("RMST percentile bootstrap CI and the asymptotic fallback are finite o
 	inf = InferenceSurvivalRestrictedMeanDiff$new(make_visit_schedule_design())
 	est = inf$compute_estimate()
 	set.seed(1)
-	ci = inf$compute_bootstrap_confidence_interval(B = 201, type = "percentile", show_progress = FALSE)
+	ci = inf$compute_ci(procedure = edi_bootstrap(B = 201, type = "percentile"), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.finite(ci)))
 	expect_lt(ci[1], est)
 	expect_gt(ci[2], est)
 	set.seed(1)
-	ci_asymp = inf$compute_asymp_confidence_interval()
+	# v1.1.0-TODO-299: on interval-censored data the Wald SE does not exist; procedure = "auto" resolves to the
+	# bootstrap the 1.0.x compute_asymp_confidence_interval() fell back to (explicit edi_wald() is refused,
+	# edi_unsupported_procedure / no_interval_censoring_not_met).
+	ci_asymp = inf$compute_ci(procedure = "auto")
 	expect_true(all(is.finite(ci_asymp)))
 })

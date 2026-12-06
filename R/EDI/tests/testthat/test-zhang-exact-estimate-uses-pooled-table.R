@@ -80,7 +80,7 @@ test_that("with matched pairs and a reservoir the estimate uses all subjects, wh
 	k = stats$d_plus + stats$d_minus
 	p_M = if (k > 0L) binom.test(stats$d_plus, k)$p.value else NA_real_
 	expected = EDI:::zhang_combine_exact_pvals(p_M, p_R, stats$m, stats$nRT, stats$nRC, "Fisher")
-	expect_equal(inf$compute_exact_two_sided_pval_for_treatment_effect(delta = 0), expected, tolerance = 1e-8)
+	expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_exact())), expected, tolerance = 1e-8)
 })
 
 test_that("with no matching (Bernoulli) the estimate is unchanged: the pooled table is the exact-test table", {

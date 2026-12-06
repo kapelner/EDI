@@ -26,7 +26,7 @@ expect_one_nonestimable_warning <- function(inf, reason) {
 	# DECISION-v1.0.7-TODO-182 (a): every later public call that returns the NA explains it again
 	# (the CI and p-value may do so with their own edi_procedure_na_warning subclass, e.g. Wald-unavailable),
 	# and an estimate call repeats the non-estimable warning itself.
-	for (call in list(function() inf$compute_asymp_confidence_interval(), function() inf$compute_asymp_two_sided_pval())) {
+	for (call in list(function() edi_result_strip(inf$compute_ci(procedure = edi_wald())), function() edi_result_strip(inf$compute_pval(procedure = edi_wald())))) {
 		expect_gte(length(Filter(is_na_warning, collect_warnings(call())$warnings)), 1L)
 	}
 	expect_length(Filter(is_ne, collect_warnings(inf$compute_estimate())$warnings), 1L)
@@ -38,7 +38,7 @@ expect_one_nonestimable_warning <- function(inf, reason) {
 	expect_true(inherits(ne[[1L]], "edi_procedure_na_warning"))
 	expect_identical(ne[[1L]]$reason, reason)
 	expect_match(conditionMessage(ne[[1L]]), reason, fixed = TRUE)
-	expect_true(all(is.na(inf$compute_asymp_confidence_interval())))
+	expect_true(all(is.na(inf$compute_ci(procedure = edi_wald()))))
 	invisible(ne[[1L]])
 }
 
@@ -138,7 +138,7 @@ test_that("estimable fits raise no non-estimable warning, and resampling replica
 	# with 2 events per arm many randomization draws have a zero-event arm
 	res <- collect_warnings({
 		inf$compute_estimate()
-		inf$compute_rand_two_sided_pval(r = 101)
+		edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 101)))
 	})
 	expect_true(is.finite(res$value))
 	expect_false(any(vapply(res$warnings, inherits, logical(1), "edi_nonestimable_estimate_warning")))
@@ -151,7 +151,7 @@ test_that("estimable fits raise no non-estimable warning, and resampling replica
 	d2$add_all_subject_responses(rbinom(n, 1, 0.3))
 	for (cl in c("InferenceIncidKKCondLogitOneLik", "InferenceIncidKKCondLogitGLMMOneLik")) {
 		o <- get(cl)$new(d2, verbose = FALSE)
-		r2 <- collect_warnings({ o$compute_estimate(); o$compute_asymp_confidence_interval() })
+		r2 <- collect_warnings({ o$compute_estimate(); edi_result_strip(o$compute_ci(procedure = edi_wald())) })
 		expect_false(any(vapply(r2$warnings, inherits, logical(1), "edi_nonestimable_estimate_warning")), info = cl)
 		expect_true(is.finite(o$compute_estimate()), info = cl)
 	}

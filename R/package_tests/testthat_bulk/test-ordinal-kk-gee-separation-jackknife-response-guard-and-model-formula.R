@@ -28,10 +28,10 @@ test_that("under separation every jackknife method is NA with an edi_procedure_n
 	expect_true(all(des$get_y()[des$get_w() == 1] == 4))
 	inf <- InferenceOrdinalKKGEE$new(des, verbose = FALSE)
 	calls <- list(
-		ci = function() inf$compute_jackknife_wald_confidence_interval(),
-		estimate = function() inf$compute_jackknife_estimate(),
-		se = function() inf$compute_jackknife_std_error(),
-		pval = function() inf$compute_jackknife_wald_two_sided_pval()
+		ci = function() edi_result_strip(inf$compute_ci(procedure = edi_wald(se = edi_jackknife()))),
+		estimate = function() edi_result_strip(inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())),
+		se = function() edi_result_strip(inf$compute_se(procedure = edi_jackknife())),
+		pval = function() edi_result_strip(inf$compute_pval(procedure = edi_wald(se = edi_jackknife())))
 	)
 	for (nm in names(calls)) {
 		res <- collect_warnings(calls[[nm]]())

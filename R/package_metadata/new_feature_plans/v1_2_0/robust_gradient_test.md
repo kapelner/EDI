@@ -64,8 +64,10 @@ corrected version (`new_feature_plans/v1_1_0/gradient_correction_lemonte.md`, as
   Relevant to EDI's Weibull AFT (a location-scale model on the log scale).
 - **Robust score and LR:** Kent (1982), robust LR as the LR times a variance ratio; Boos (1992), the generalized
   score test with a sandwich variance. EDI's v1.1.0-TODO-174 machinery implements both for HurdlePoisson and ZIP.
-- **Higher-order asymptotics under misspecification** (a chapter found in the same search, authors to confirm):
-  relevant to Bartlett-type corrections of robust statistics.
+- **Viraswami & Reid (1996), "Higher-order asymptotics under model misspecification", Canadian Journal of
+  Statistics 24(2), 263–278, doi:10.2307/3315632:** higher-order expansions when the model is wrong, with alternative
+  statistics robust to O(n^-3/2); the 1998 note (CJS 26(1), 161–168, doi:10.2307/3315681) does the LR and an adjusted
+  LR for a scalar parameter. The natural template for a higher-order robust gradient (item 4).
 
 ## A derivation sketch to check against Lemonte
 
@@ -177,5 +179,8 @@ seeds). The n = 50 rows are this plan's default gate, the same gate as the HC pl
   295–318.
 - Wu, J. and Ding, P. (2021). Randomization tests for weak null hypotheses in randomized experiments. *JASA* 116,
   1898–1913.
-- Local power of the LR, Wald, score and gradient tests in dispersion models (authors to confirm). arXiv:1102.4371.
-  https://arxiv.org/pdf/1102.4371
+- Lemonte, A. J. and Ferrari, S. L. P. (2012). Local power and size properties of the LR, Wald, score and gradient
+  tests in dispersion models. *Statistical Methodology* 9(5), 537–554. doi:10.1016/j.stamet.2012.03.001
+  (arXiv:1102.4371).
+- Viraswami, K. and Reid, N. (1996). Higher-order asymptotics under model misspecification. *Canadian Journal of
+  Statistics* 24(2), 263–278. doi:10.2307/3315632.

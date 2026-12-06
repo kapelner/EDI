@@ -25,7 +25,7 @@ test_that("interval-censored Cox Wald results depend on the object seed, not the
 		inf = InferenceSurvivalCoxPHRegr$new(des, verbose = FALSE)
 		inf$set_seed(object_seed)
 		set.seed(global_seed)
-		c(suppressWarnings(inf$compute_asymp_confidence_interval()), suppressWarnings(inf$compute_asymp_two_sided_pval()))
+		c(suppressWarnings(edi_result_strip(inf$compute_ci(procedure = edi_wald()))), suppressWarnings(edi_result_strip(inf$compute_pval(procedure = edi_wald()))))
 	}
 	a = run(123, 1); b = run(123, 2)
 	expect_true(all(is.finite(a)))
@@ -34,6 +34,6 @@ test_that("interval-censored Cox Wald results depend on the object seed, not the
 	# the session stream is restored: the global draw after the fit is the same as without it
 	set.seed(99); u0 = runif(1)
 	inf = InferenceSurvivalCoxPHRegr$new(des, verbose = FALSE); inf$set_seed(123)
-	set.seed(99); invisible(suppressWarnings(inf$compute_asymp_two_sided_pval())); u1 = runif(1)
+	set.seed(99); invisible(suppressWarnings(inf$compute_pval(procedure = edi_wald()))); u1 = runif(1)
 	expect_identical(u1, u0)
 })

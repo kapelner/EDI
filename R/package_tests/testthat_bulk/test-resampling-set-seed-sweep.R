@@ -40,22 +40,22 @@ make_sweep129_design = function(response_type, kind = c("match", "ibcrd"), n = 4
 
 sweep129_cases = list(
 	kk_passthrough_boot = list(cls = "InferenceContinKKOLSOneLik", rt = "continuous", kind = "match",
-		call = function(inf) inf$approximate_bootstrap_distribution_beta_hat_T(B = 9, show_progress = FALSE)),
+		call = function(inf) resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 9), control = edi_control(show_progress = FALSE)))),
 	prop_gcomp_boot = list(cls = "InferencePropGCompMeanDiff", rt = "proportion", kind = "ibcrd",
-		call = function(inf) inf$approximate_bootstrap_distribution_beta_hat_T(B = 9, show_progress = FALSE)),
+		call = function(inf) resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 9), control = edi_control(show_progress = FALSE)))),
 	prop_gcomp_boot_debug = list(cls = "InferencePropGCompMeanDiff", rt = "proportion", kind = "ibcrd",
 		call = function(inf) inf$approximate_bootstrap_distribution_beta_hat_T(B = 5, show_progress = FALSE, debug = TRUE)$values),
 	# ~40 s for both blocks (25 x 5 outer resamples, each with an inner bootstrap).
 	calibrated_boot_ci = list(cls = "InferenceContinOLS", rt = "continuous", kind = "ibcrd", heavy = TRUE,
-		call = function(inf) inf$compute_bootstrap_confidence_interval(B = 25, type = "calibrated", show_progress = FALSE)),
+		call = function(inf) edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(B = 25, type = "calibrated"), control = edi_control(show_progress = FALSE)))),
 	# `needs`: a Suggests package the class refuses to initialize without. The
 	# sanitizer / valgrind jobs install no Suggests, so both blocks below skip.
 	# r = 25, was 15 (v1.2.0-TODO-207): the |T| sign-flip p-value is at least 1 / (r + 1), so with
 	# only matched pairs and r = 15 (p >= 0.0625) no delta is rejected at alpha = 0.05 and the CI is NA.
 	quantile_ivwc_rand_ci = list(cls = "InferenceContinKKQuantileRegrIVWC", rt = "continuous", kind = "match", needs = "quantreg",
-		call = function(inf) inf$compute_rand_confidence_interval(r = 25, show_progress = FALSE)),
+		call = function(inf) edi_result_strip(inf$compute_ci(procedure = edi_randomization(r = 25), control = edi_control(show_progress = FALSE)))),
 	prop_quantile_ivwc_rand_ci = list(cls = "InferencePropKKQuantileRegrIVWC", rt = "proportion", kind = "match", needs = "quantreg",
-		call = function(inf) inf$compute_rand_confidence_interval(r = 25, show_progress = FALSE))
+		call = function(inf) edi_result_strip(inf$compute_ci(procedure = edi_randomization(r = 25), control = edi_control(show_progress = FALSE))))
 )
 
 sweep129_run = function(case, des, seed) {

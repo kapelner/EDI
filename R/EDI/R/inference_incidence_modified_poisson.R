@@ -391,6 +391,7 @@ IncidenceModifiedPoissonLikelihoodSource = list(
 						is.finite(mod$ssq_b_j) && mod$ssq_b_j > 0
 					}
 				)
+					# Keep a reasonable log-risk-ratio point estimate when only robust variance failed.
 					if (!isTRUE(private$is_modified_poisson_fit_reasonable(attempt$fit, attempt$X, match(2L, attempt$keep)))){
 						private$cache_nonestimable_estimate("modified_poisson_fit_unavailable")
 						private$cached_values$likelihood_test_context = NULL

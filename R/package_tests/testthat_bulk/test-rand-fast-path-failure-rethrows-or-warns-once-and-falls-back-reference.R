@@ -33,14 +33,14 @@ test_that("approximate_randomization_distribution_beta_hat_T(): a failing fast k
 		on.exit(options(old_opt), add = TRUE)
 		# Asserts on: the error is rethrown unchanged.
 		expect_error(
-			inf$approximate_randomization_distribution_beta_hat_T(r = r, delta = 0, permutations = list(w_mat = W), show_progress = FALSE),
+			resampled_draws(inf$compute_pval(delta = 0, procedure = edi_randomization(r = r, permutations = list(w_mat = W)), control = edi_control(show_progress = FALSE))),
 			"sentinel fast kernel failure"
 		)
 
 		# Asserts off: documented warning, recorded message, worker fallback.
 		options(edi.run_asserts = FALSE)
 		expect_warning(
-			got <- inf$approximate_randomization_distribution_beta_hat_T(r = r, delta = 0, permutations = list(w_mat = W), show_progress = FALSE),
+			got <- resampled_draws(inf$compute_pval(delta = 0, procedure = edi_randomization(r = r, permutations = list(w_mat = W)), control = edi_control(show_progress = FALSE))),
 			"InferenceAllSimpleAverageDiff fast randomization path failed; using the worker fallback: sentinel fast kernel failure"
 		)
 		expect_identical(priv$cached_values$fast_randomization_path_error, "sentinel fast kernel failure")
@@ -53,7 +53,7 @@ test_that("approximate_randomization_distribution_beta_hat_T(): a failing fast k
 
 		# The warning is emitted only once per instance.
 		expect_no_warning(
-			got2 <- inf$approximate_randomization_distribution_beta_hat_T(r = r, delta = 0, permutations = list(w_mat = W), show_progress = FALSE)
+			got2 <- resampled_draws(inf$compute_pval(delta = 0, procedure = edi_randomization(r = r, permutations = list(w_mat = W)), control = edi_control(show_progress = FALSE)))
 		)
 		expect_equal(as.numeric(unlist(got2)), ref, tolerance = 1e-8)
 })

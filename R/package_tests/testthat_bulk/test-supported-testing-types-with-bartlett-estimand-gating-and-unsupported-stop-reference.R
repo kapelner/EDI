@@ -54,7 +54,6 @@ test_that("a non-conditional marginal estimand collapses the supported set to Wa
 		expect_identical(f$p$get_supported_testing_types_with_bartlett(), "wald", info = est)
 		expect_identical(f$inf$get_supported_testing_types(), "wald", info = est)
 	}
-	f$inf$set_estimand("conditional")
 	expect_identical(f$p$get_supported_testing_types_with_bartlett(), full)
 })
 

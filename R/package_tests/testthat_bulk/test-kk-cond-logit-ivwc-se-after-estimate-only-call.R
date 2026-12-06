@@ -18,9 +18,9 @@ test_that("KK cond-logit IVWC Wald CI after an estimate-only call matches a fres
 			des$add_one_subject_response(i, stats::rbinom(1L, 1L, stats::plogis(-0.2 + 0.8 * w_i + 0.5 * X$x1[i])))
 		}
 		ref = InferenceIncidKKCondLogitIVWC$new(des)
-		ci_ref = as.numeric(ref$compute_asymp_confidence_interval())
+		ci_ref = as.numeric(ref$compute_ci(procedure = edi_wald()))
 		inf = InferenceIncidKKCondLogitIVWC$new(des)
 		inf$compute_estimate(estimate_only = TRUE)
-		ci = as.numeric(inf$compute_asymp_confidence_interval())
+		ci = as.numeric(inf$compute_ci(procedure = edi_wald()))
 		expect_equal(ci, ci_ref, tolerance = 1e-10)
 })

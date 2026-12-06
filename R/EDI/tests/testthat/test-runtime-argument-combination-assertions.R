@@ -19,11 +19,11 @@ test_that("public bootstrap methods use promoted runtime argument checks", {
 	inf = InferenceAllSimpleAverageDiff$new(des)
 
 	expect_error(
-		inf$compute_bootstrap_confidence_interval(B = 2L, min_number_usable_samples = 3L, show_progress = FALSE),
+		inf$compute_ci(procedure = edi_bootstrap(B = 2L), control = edi_control(min_number_usable_samples = 3L, show_progress = FALSE)),
 		"min_number_usable_samples.*B"
 	)
 	expect_error(
-		inf$compute_bootstrap_two_sided_pval(B = 2L, min_number_usable_samples = 3L, show_progress = FALSE),
+		inf$compute_pval(procedure = edi_bootstrap(B = 2L), control = edi_control(min_number_usable_samples = 3L, show_progress = FALSE)),
 		"min_number_usable_samples.*B"
 	)
 })

@@ -46,9 +46,8 @@ test_that("exact and right-censored Cox fits still offer and run all four tests"
 	inf <- InferenceSurvivalCoxPHRegr$new(ic_fx(right_censored = TRUE), verbose = FALSE)
 	expect_identical(inf$get_supported_testing_types(), c("wald", "score", "gradient", "lik_ratio"))
 	for (type in c("wald", "score", "gradient", "lik_ratio")) {
-		inf$set_testing_type(type)
-		expect_true(is.finite(inf$compute_asymp_two_sided_pval()), info = type)
-		expect_true(all(is.finite(inf$compute_asymp_confidence_interval())), info = type)
+		expect_true(is.finite(inf$compute_pval(procedure = type)), info = type)
+		expect_true(all(is.finite(inf$compute_ci(procedure = type))), info = type)
 	}
 })
 
@@ -56,7 +55,6 @@ test_that("interval-censored Wald inference remains available", {
 	skip_if_not_installed("icenReg")
 	inf <- InferenceSurvivalCoxPHRegr$new(ic_fx(), verbose = FALSE)
 	inf$set_seed(79L)
-	inf$set_testing_type("wald")
-	expect_true(is.finite(inf$compute_asymp_two_sided_pval()))
-	expect_true(all(is.finite(inf$compute_asymp_confidence_interval())))
+	expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
+	expect_true(all(is.finite(inf$compute_ci(procedure = edi_wald()))))
 })

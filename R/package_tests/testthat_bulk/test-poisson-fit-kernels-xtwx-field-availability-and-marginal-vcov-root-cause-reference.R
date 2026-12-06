@@ -33,7 +33,7 @@ test_that("consequence (fixed): the default full-fit path caches a fit WITH vcov
 	d <- DesignFixedBernoulli$new(response_type = "count", n = nn, seed = 1L, verbose = FALSE)
 	d$add_all_subjects_to_experiment(data.frame(x1 = rnorm(nn), x2 = runif(nn))); d$assign_w_to_all_subjects()
 	d$add_all_subject_responses(rpois(nn, exp(0.2 + 0.4 * d$get_w())))
-	inf <- InferenceCountPoisson$new(d, verbose = FALSE); inf$set_estimand("marginal_mean_diff"); inf$compute_estimate()
+	inf <- InferenceCountPoisson$new(d, verbose = FALSE); inf$set_estimand("marginal_mean_diff"); inf$compute_estimate(estimand = "marginal_mean_diff")
 	p <- inf$.__enclos_env__$private
 	expect_false(is.null(p$cached_mod$vcov))
 	expect_equal(unname(p$cached_mod$vcov), unname(solve(p$cached_mod$fisher_information)), tolerance = 1e-8)

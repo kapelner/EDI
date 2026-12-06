@@ -59,7 +59,7 @@ test_that("bootstrap CI with many zero-free replicates has no dropped draws", {
 	des <- zi_no_zero_design(n_zeros = 1L, seed = 13L)
 	inf <- InferenceCountZeroInflatedPoisson$new(des, model_formula = ~ 1)
 	set.seed(1)
-	ci <- inf$compute_bootstrap_confidence_interval(B = 101, show_progress = FALSE)
+	ci <- inf$compute_ci(procedure = edi_bootstrap(B = 101), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.finite(ci)))
 	# every resample is estimable, including the ~37% that miss the only zero
 	priv <- inf$.__enclos_env__$private

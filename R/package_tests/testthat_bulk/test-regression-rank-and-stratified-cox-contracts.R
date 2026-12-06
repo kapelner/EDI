@@ -18,8 +18,8 @@ test_that("continuous OLS agrees with the corresponding lm coefficient", {
 	inf <- InferenceContinOLS$new(des, model_formula = ~ x1, verbose = FALSE)
 	expect_equal(inf$compute_estimate(estimate_only = TRUE), unname(coef(lm(y ~ w + x1))[[2]]), tolerance = 1e-10)
 	expect_true(is.finite(inf$compute_estimate()))
-	expect_length(inf$compute_asymp_confidence_interval(alpha = 0.1), 2L)
-	expect_true(is.finite(inf$compute_asymp_two_sided_pval()))
+	expect_length(inf$compute_ci(alpha = 0.1, procedure = edi_wald()), 2L)
+	expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
 })
 
 test_that("robust and quantile regression expose finite median-scale effects", {
@@ -31,8 +31,8 @@ test_that("robust and quantile regression expose finite median-scale effects", {
 	for (inf in list(robust, quantile)) {
 		expect_true(is.finite(inf$compute_estimate(estimate_only = TRUE)))
 		expect_true(is.finite(inf$compute_estimate()))
-		expect_length(inf$compute_asymp_confidence_interval(alpha = 0.1), 2L)
-		expect_true(is.finite(inf$compute_asymp_two_sided_pval()))
+		expect_length(inf$compute_ci(alpha = 0.1, procedure = edi_wald()), 2L)
+		expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
 	}
 	expect_error(InferenceContinQuantileRegr$new(des, tau = 0), "tau")
 })
@@ -53,7 +53,7 @@ test_that("ordinal ridit reports scores and treatment mean consistently", {
 		expect_true(all(diff(level_scores) > 0))
 		expect_true(is.finite(inf$get_mean_ridit_treatment()))
 		expect_true(is.finite(inf$compute_estimate()))
-		expect_length(inf$compute_asymp_confidence_interval(alpha = 0.1), 2L)
+		expect_length(inf$compute_ci(alpha = 0.1, procedure = edi_wald()), 2L)
 	}
 	expect_error(InferenceOrdinalRidit$new(des, reference = "invalid"), "reference")
 })

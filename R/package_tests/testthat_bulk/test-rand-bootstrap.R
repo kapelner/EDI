@@ -54,12 +54,12 @@ test_that("all concrete inference classes compose the BRT layer's capabilities",
 test_that("BRT null distribution has B finite draws and is centered near zero under the null", {
 	des = build_brt_design(function() DesignSeqOneByOneBernoulli$new(response_type = "continuous", n = n_brt), 0)
 	inf = new_brt_inference(des)
-	t0s = inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = 61, show_progress = FALSE)
+	t0s = resampled_draws(inf$compute_pval(procedure = edi_rand_bootstrap(B = 61), control = edi_control(show_progress = FALSE)))
 	expect_length(t0s, 61)
 	expect_true(all(is.finite(t0s)))
 	expect_lt(abs(mean(t0s)), 1)
 	# cached on repeat call
-	t0s_again = inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = 61, show_progress = FALSE)
+	t0s_again = resampled_draws(inf$compute_pval(procedure = edi_rand_bootstrap(B = 61), control = edi_control(show_progress = FALSE)))
 	expect_identical(t0s, t0s_again)
 })
 
@@ -69,22 +69,22 @@ test_that("BRT p-value is valid and behaves correctly under null and alternative
 		function() DesignFixedBernoulli$new(response_type = "continuous", n = n_brt)
 	)) {
 		des_null = build_brt_design(design_gen, 0)
-		p_null = new_brt_inference(des_null)$compute_rand_bootstrap_two_sided_pval(B = 61, show_progress = FALSE)
+		p_null = new_brt_inference(des_null)$compute_pval(procedure = edi_rand_bootstrap(B = 61), control = edi_control(show_progress = FALSE))
 		expect_true(is.finite(p_null))
 		expect_gte(p_null, 0); expect_lte(p_null, 1)
 		expect_gt(p_null, 0.05)
 
 		des_alt = build_brt_design(design_gen, 3)
 		# B = 101 keeps the power assertion away from the 2/B p-value granularity
-		p_alt = new_brt_inference(des_alt)$compute_rand_bootstrap_two_sided_pval(B = 101, show_progress = FALSE)
+		p_alt = new_brt_inference(des_alt)$compute_pval(procedure = edi_rand_bootstrap(B = 101), control = edi_control(show_progress = FALSE))
 		expect_lt(p_alt, 0.05)
 	}
 })
 
 test_that("BRT p-value is deterministic given the inference seed", {
 	des = build_brt_design(function() DesignSeqOneByOneBernoulli$new(response_type = "continuous", n = n_brt), 1)
-	p1 = new_brt_inference(des, seed = 7L)$compute_rand_bootstrap_two_sided_pval(B = 41, show_progress = FALSE)
-	p2 = new_brt_inference(des, seed = 7L)$compute_rand_bootstrap_two_sided_pval(B = 41, show_progress = FALSE)
+	p1 = edi_result_strip(new_brt_inference(des, seed = 7L)$compute_pval(procedure = edi_rand_bootstrap(B = 41), control = edi_control(show_progress = FALSE)))
+	p2 = edi_result_strip(new_brt_inference(des, seed = 7L)$compute_pval(procedure = edi_rand_bootstrap(B = 41), control = edi_control(show_progress = FALSE)))
 	expect_identical(p1, p2)
 })
 
@@ -106,7 +106,7 @@ test_that("materialized BRT draws retain distinct replay seeds", {
 test_that("BRT p-value at delta equal to the true effect is not rejected", {
 	des = build_brt_design(function() DesignFixedBernoulli$new(response_type = "continuous", n = n_brt), 2)
 	inf = new_brt_inference(des)
-	p_at_truth = inf$compute_rand_bootstrap_two_sided_pval(B = 61, delta = 2, show_progress = FALSE)
+	p_at_truth = inf$compute_pval(delta = 2, procedure = edi_rand_bootstrap(B = 61), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(p_at_truth))
 	expect_gt(p_at_truth, 0.05)
 })
@@ -126,7 +126,7 @@ test_that("BRT confidence interval covers the truth and inverts the test correct
 	des_alt = build_brt_design(function() DesignSeqOneByOneBernoulli$new(response_type = "continuous", n = n_brt), 3)
 	inf_alt = new_brt_inference(des_alt)
 	# B must satisfy 2/B < alpha or the p-value floor prevents bracketing the bounds
-	ci_alt = suppressMessages(inf_alt$compute_rand_bootstrap_confidence_interval(B = 101, pval_epsilon = 0.02, show_progress = FALSE))
+	ci_alt = suppressMessages(inf_alt$compute_ci(procedure = edi_rand_bootstrap(B = 101, pval_epsilon = 0.02), control = edi_control(show_progress = FALSE)))
 	expect_length(ci_alt, 2)
 	expect_true(all(is.finite(ci_alt)))
 	expect_lt(ci_alt[1], ci_alt[2])
@@ -136,7 +136,7 @@ test_that("BRT confidence interval covers the truth and inverts the test correct
 
 	des_null = build_brt_design(function() DesignFixedBernoulli$new(response_type = "continuous", n = n_brt), 0)
 	inf_null = new_brt_inference(des_null)
-	ci_null = suppressMessages(inf_null$compute_rand_bootstrap_confidence_interval(B = 101, pval_epsilon = 0.02, show_progress = FALSE))
+	ci_null = suppressMessages(inf_null$compute_ci(procedure = edi_rand_bootstrap(B = 101, pval_epsilon = 0.02), control = edi_control(show_progress = FALSE)))
 	expect_true(all(is.finite(ci_null)))
 	expect_lt(ci_null[1], 0); expect_gt(ci_null[2], 0)  # covers 0 under the null
 })
@@ -159,7 +159,7 @@ test_that("BRT C++ batch kernel matches the per-iteration reference path exactly
 	t0s_ref_d = vapply(draws, function(d) priv$run_rand_bootstrap_iteration(d, 0.7, "none", y0_d), numeric(1))
 	expect_equal(as.numeric(t0s_fast_d), t0s_ref_d, tolerance = 1e-10)
 	# and the public pval path (which now dispatches to the kernel) still behaves
-	p = inf$compute_rand_bootstrap_two_sided_pval(B = 41, show_progress = FALSE)
+	p = inf$compute_pval(procedure = edi_rand_bootstrap(B = 41), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(p)); expect_gte(p, 0); expect_lte(p, 1)
 })
 
@@ -186,7 +186,7 @@ test_that("closed-form BRT CI: affine decomposition matches the reference iterat
 test_that("closed-form BRT CI matches the bisection inversion", {
 	des = build_brt_design(function() DesignFixedBernoulli$new(response_type = "continuous", n = n_brt), 2)
 	inf_closed = new_brt_inference(des)
-	ci_closed = suppressMessages(inf_closed$compute_rand_bootstrap_confidence_interval(B = 101, show_progress = FALSE))
+	ci_closed = suppressMessages(inf_closed$compute_ci(procedure = edi_rand_bootstrap(B = 101), control = edi_control(show_progress = FALSE)))
 	expect_true(all(is.finite(ci_closed)))
 	expect_lt(ci_closed[1], ci_closed[2])
 	# force the generic bisection by removing the affine hook; same seed => same draws
@@ -194,7 +194,7 @@ test_that("closed-form BRT CI matches the bisection inversion", {
 	priv_b = inf_bisect$.__enclos_env__$private
 	unlockBinding("compute_rand_bootstrap_ci_affine_coefs", priv_b)
 	assign("compute_rand_bootstrap_ci_affine_coefs", NULL, envir = priv_b)
-	ci_bisect = suppressMessages(inf_bisect$compute_rand_bootstrap_confidence_interval(B = 101, pval_epsilon = 0.005, show_progress = FALSE))
+	ci_bisect = suppressMessages(inf_bisect$compute_ci(procedure = edi_rand_bootstrap(B = 101, pval_epsilon = 0.005), control = edi_control(show_progress = FALSE)))
 	expect_true(all(is.finite(ci_bisect)))
 	expect_lt(max(abs(unname(ci_closed) - unname(ci_bisect))), 0.1)
 })
@@ -204,7 +204,7 @@ test_that("closed-form BRT CI works end-to-end for OLS with covariates", {
 	inf = InferenceContinOLS$new(des)
 	inf$.__enclos_env__$private$seed = 42L
 	inf$num_cores = 1L
-	ci = suppressMessages(inf$compute_rand_bootstrap_confidence_interval(B = 101, show_progress = FALSE))
+	ci = suppressMessages(inf$compute_ci(procedure = edi_rand_bootstrap(B = 101), control = edi_control(show_progress = FALSE)))
 	expect_length(ci, 2)
 	expect_true(all(is.finite(ci)))
 	expect_lt(ci[1], ci[2])
@@ -298,8 +298,8 @@ test_that("BRT reusable-worker fast path matches the standard path exactly", {
 	inf_slow$.__enclos_env__$private$reusable_bootstrap_worker_enabled = FALSE
 	skip_if_not(isTRUE(inf_fast$.__enclos_env__$private$use_reusable_bootstrap_worker()))
 
-	p_fast = inf_fast$compute_rand_bootstrap_two_sided_pval(B = 41, show_progress = FALSE)
-	p_slow = inf_slow$compute_rand_bootstrap_two_sided_pval(B = 41, show_progress = FALSE)
+	p_fast = edi_result_strip(inf_fast$compute_pval(procedure = edi_rand_bootstrap(B = 41), control = edi_control(show_progress = FALSE)))
+	p_slow = edi_result_strip(inf_slow$compute_pval(procedure = edi_rand_bootstrap(B = 41), control = edi_control(show_progress = FALSE)))
 	expect_true(is.finite(p_fast))
 	expect_equal(p_fast, p_slow, tolerance = 1e-10)
 })
@@ -313,13 +313,13 @@ test_that("SMC short-circuit returns same p-value when full distribution is alre
 	# Pre-compute full distribution at delta = 0
 	draws = inf$.__enclos_env__$private$generate_rand_bootstrap_draws(61L, materialize_w = TRUE)
 	t0s_full = inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = 61, delta = 0, rand_bootstrap_draws = draws)
-	p_full = inf$compute_rand_bootstrap_two_sided_pval(B = 61, show_progress = FALSE, rand_bootstrap_draws = draws)
+	p_full = edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = 61), control = edi_control(show_progress = FALSE)))
 	# Activate SMC and call again — the short-circuit should hit the cache and return same value
 	inf$.__enclos_env__$private$brt_mc_control = list(
 		mc_enable = TRUE, mc_batch_size = 10L, mc_min_draws = 10L,
 		mc_conf_level = 0.99, mc_stop_threshold = 0.025
 	)
-	p_smc = inf$compute_rand_bootstrap_two_sided_pval(B = 61, delta = 0, show_progress = FALSE, rand_bootstrap_draws = draws)
+	p_smc = edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_rand_bootstrap(B = 61), control = edi_control(show_progress = FALSE)))
 	expect_equal(p_smc, p_full, tolerance = 1e-12)
 })
 
@@ -371,7 +371,7 @@ test_that("SMC enabled during CI bisection produces same bounds as SMC disabled 
 	set.seed(5504)
 	des = build_brt_design(function() DesignSeqOneByOneBernoulli$new(n = n_brt, response_type = "continuous"), effect = 1.5)
 	inf = new_brt_inference(des, seed = 77L)
-	ci_full = inf$compute_rand_bootstrap_confidence_interval(alpha = 0.05, B = 201, pval_epsilon = 0.01, show_progress = FALSE)
+	ci_full = inf$compute_ci(alpha = 0.05, procedure = edi_rand_bootstrap(B = 201, pval_epsilon = 0.01), control = edi_control(show_progress = FALSE))
 	# SMC is auto-enabled inside compute_rand_bootstrap_confidence_interval, so this is already
 	# SMC. Verify the result is a finite, correctly-ordered interval.
 	expect_true(all(is.finite(ci_full)))
@@ -418,7 +418,7 @@ test_that("Lin closed-form CI is finite and covers true effect", {
 	}
 	inf = InferenceContinLin$new(des)
 	inf$.__enclos_env__$private$seed = 301L
-	ci = inf$compute_rand_bootstrap_confidence_interval(alpha = 0.05, B = 301, show_progress = FALSE)
+	ci = inf$compute_ci(alpha = 0.05, procedure = edi_rand_bootstrap(B = 301), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.finite(ci)))
 	expect_true(ci[1] < ci[2])
 	expect_true(ci[1] < effect && ci[2] > effect)
@@ -437,8 +437,8 @@ test_that("Lin affine CI no-covariate case equals mean-diff closed-form CI (same
 	inf_md  = InferenceAllSimpleAverageDiff$new(des)
 	inf_lin$.__enclos_env__$private$seed = 42L
 	inf_md$.__enclos_env__$private$seed  = 42L
-	ci_lin = inf_lin$compute_rand_bootstrap_confidence_interval(alpha = 0.05, B = 201, show_progress = FALSE)
-	ci_md  = inf_md$compute_rand_bootstrap_confidence_interval(alpha = 0.05, B = 201, show_progress = FALSE)
+	ci_lin = edi_result_strip(inf_lin$compute_ci(alpha = 0.05, procedure = edi_rand_bootstrap(B = 201), control = edi_control(show_progress = FALSE)))
+	ci_md  = edi_result_strip(inf_md$compute_ci(alpha = 0.05, procedure = edi_rand_bootstrap(B = 201), control = edi_control(show_progress = FALSE)))
 	# With identical seeds and no covariates, Lin and mean-diff use identical affine decompositions
 	expect_equal(ci_lin, ci_md, tolerance = 1e-10)
 })
@@ -467,8 +467,8 @@ test_that("studentized BRT p-value is finite, in [0,1], and larger under null th
 	des_alt  = build_brt_design(function() DesignSeqOneByOneBernoulli$new(n = n_brt, response_type = "continuous"), effect = 4)
 	inf_null = new_brt_inference(des_null)
 	inf_alt  = new_brt_inference(des_alt)
-	p_null = inf_null$compute_rand_bootstrap_two_sided_pval(B = 101, show_progress = FALSE, type = "studentized")
-	p_alt  = inf_alt$compute_rand_bootstrap_two_sided_pval(B = 101, show_progress = FALSE, type = "studentized")
+	p_null = inf_null$compute_pval(procedure = edi_rand_bootstrap(B = 101, type = "studentized"), control = edi_control(show_progress = FALSE))
+	p_alt  = inf_alt$compute_pval(procedure = edi_rand_bootstrap(B = 101, type = "studentized"), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(p_null))
 	expect_true(is.finite(p_alt))
 	expect_gte(p_null, 0); expect_lte(p_null, 1)
@@ -514,8 +514,8 @@ test_that("studentized BRT CI covers true effect and both bounds are finite", {
 		}
 		inf = InferenceAllSimpleAverageDiff$new(des)
 		inf$num_cores = 1L
-		ci_stud = inf$compute_rand_bootstrap_confidence_interval(alpha = 0.05, B = 121, type = "studentized", show_progress = FALSE)
-		ci_van  = inf$compute_rand_bootstrap_confidence_interval(alpha = 0.05, B = 121, type = "percentile",    show_progress = FALSE)
+		ci_stud = inf$compute_ci(alpha = 0.05, procedure = edi_rand_bootstrap(B = 121, type = "studentized"), control = edi_control(show_progress = FALSE))
+		ci_van  = inf$compute_ci(alpha = 0.05, procedure = edi_rand_bootstrap(B = 121, type = "percentile"), control = edi_control(show_progress = FALSE))
 		covered_stud[r] = is.finite(ci_stud[1]) && ci_stud[1] <= truth && truth <= ci_stud[2]
 		covered_van[r]  = is.finite(ci_van[1])  && ci_van[1]  <= truth && truth <= ci_van[2]
 	}
@@ -536,7 +536,7 @@ test_that("studentized BRT CI returns NA (harden mode) when SE is 0 by degenerat
 	inf = InferenceAllSimpleAverageDiff$new(des)
 	inf$num_cores = 1L
 	inf$.__enclos_env__$private$harden = TRUE
-	ci_s = inf$compute_rand_bootstrap_confidence_interval(alpha = 0.05, B = 51, type = "studentized", show_progress = FALSE)
+	ci_s = inf$compute_ci(alpha = 0.05, procedure = edi_rand_bootstrap(B = 51, type = "studentized"), control = edi_control(show_progress = FALSE))
 	# Either a valid CI or NA with informative reason
 	expect_true(length(ci_s) == 2L)
 })
@@ -549,8 +549,8 @@ test_that("percentile type still uses fast affine shortcut and studentized does 
 	inf_v = new_brt_inference(des)
 	inf_s = new_brt_inference(des)
 	# Vanilla should use affine shortcut (has compute_rand_bootstrap_ci_affine_coefs via MeanDiff)
-	ci_v = inf_v$compute_rand_bootstrap_confidence_interval(alpha = 0.05, B = 201, type = "percentile",    show_progress = FALSE)
-	ci_s = inf_s$compute_rand_bootstrap_confidence_interval(alpha = 0.05, B = 201, type = "studentized", show_progress = FALSE)
+	ci_v = inf_v$compute_ci(alpha = 0.05, procedure = edi_rand_bootstrap(B = 201, type = "percentile"), control = edi_control(show_progress = FALSE))
+	ci_s = inf_s$compute_ci(alpha = 0.05, procedure = edi_rand_bootstrap(B = 201, type = "studentized"), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.finite(ci_v)))
 	expect_true(all(is.finite(ci_s)))
 	# Both should contain truth (2); direction of difference is not guaranteed
@@ -563,7 +563,7 @@ test_that("percentile type still uses fast affine shortcut and studentized does 
 test_that("symmetric-percentile-t BRT pval is finite and in [0,1]", {
 	des = build_brt_design(function() DesignFixedBernoulli$new(n = n_brt, response_type = "continuous"), effect = 0)
 	inf = new_brt_inference(des)
-	p = inf$compute_rand_bootstrap_two_sided_pval(B = 101, type = "symmetric-percentile-t", show_progress = FALSE)
+	p = inf$compute_pval(procedure = edi_rand_bootstrap(B = 101, type = "symmetric-percentile-t"), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(p))
 	expect_gte(p, 0); expect_lte(p, 1)
 })
@@ -573,8 +573,8 @@ test_that("symmetric-percentile-t BRT pval >= studentized pval under null (absol
 	des = build_brt_design(function() DesignFixedBernoulli$new(n = n_brt, response_type = "continuous"), effect = 0)
 	inf = new_brt_inference(des)
 	draws = inf$.__enclos_env__$private$generate_rand_bootstrap_draws(101L, materialize_w = FALSE)
-	p_sym  = inf$compute_rand_bootstrap_two_sided_pval(B = 101, type = "symmetric-percentile-t", rand_bootstrap_draws = draws, show_progress = FALSE)
-	p_stud = inf$compute_rand_bootstrap_two_sided_pval(B = 101, type = "studentized",            rand_bootstrap_draws = draws, show_progress = FALSE)
+	p_sym  = inf$compute_pval(procedure = edi_rand_bootstrap(B = 101, type = "symmetric-percentile-t"), control = edi_control(show_progress = FALSE))
+	p_stud = inf$compute_pval(procedure = edi_rand_bootstrap(B = 101, type = "studentized"), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(p_sym)); expect_true(is.finite(p_stud))
 	# symmetric-percentile-t and studentized may differ but both are in [0,1]
 	expect_gte(p_sym, 0); expect_gte(p_stud, 0)
@@ -593,7 +593,7 @@ test_that("symmetric-percentile-t BRT CI covers true effect", {
 		}
 		inf = InferenceAllSimpleAverageDiff$new(des)
 		inf$num_cores = 1L
-		ci = inf$compute_rand_bootstrap_confidence_interval(alpha = 0.05, B = 121, type = "symmetric-percentile-t", show_progress = FALSE)
+		ci = inf$compute_ci(alpha = 0.05, procedure = edi_rand_bootstrap(B = 121, type = "symmetric-percentile-t"), control = edi_control(show_progress = FALSE))
 		covered[r] = is.finite(ci[1]) && ci[1] <= truth && truth <= ci[2]
 	}
 	expect_gte(mean(covered), 0.70)
@@ -604,7 +604,7 @@ test_that("symmetric-percentile-t BRT CI covers true effect", {
 test_that("smoothed BRT pval is finite and in [0,1] under null", {
 	des = build_brt_design(function() DesignFixedBernoulli$new(n = n_brt, response_type = "continuous"), effect = 0)
 	inf = new_brt_inference(des)
-	p = inf$compute_rand_bootstrap_two_sided_pval(B = 101, type = "smoothed", show_progress = FALSE)
+	p = inf$compute_pval(procedure = edi_rand_bootstrap(B = 101, type = "smoothed"), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(p))
 	expect_gte(p, 0); expect_lte(p, 1)
 })
@@ -615,8 +615,8 @@ test_that("smoothed BRT pval is smaller under alternative than under null", {
 	des_alt  = build_brt_design(function() DesignFixedBernoulli$new(n = n_brt, response_type = "continuous"), effect = 3)
 	inf_null = new_brt_inference(des_null)
 	inf_alt  = new_brt_inference(des_alt)
-	p_null = inf_null$compute_rand_bootstrap_two_sided_pval(B = 201, type = "smoothed", show_progress = FALSE)
-	p_alt  = inf_alt$compute_rand_bootstrap_two_sided_pval(B = 201, type = "smoothed", show_progress = FALSE)
+	p_null = inf_null$compute_pval(procedure = edi_rand_bootstrap(B = 201, type = "smoothed"), control = edi_control(show_progress = FALSE))
+	p_alt  = inf_alt$compute_pval(procedure = edi_rand_bootstrap(B = 201, type = "smoothed"), control = edi_control(show_progress = FALSE))
 	expect_gt(p_null, p_alt)
 })
 
@@ -633,7 +633,7 @@ test_that("smoothed BRT CI covers true effect and both bounds are finite", {
 		}
 		inf = InferenceAllSimpleAverageDiff$new(des)
 		inf$num_cores = 1L
-		ci = inf$compute_rand_bootstrap_confidence_interval(alpha = 0.05, B = 121, type = "smoothed", show_progress = FALSE)
+		ci = inf$compute_ci(alpha = 0.05, procedure = edi_rand_bootstrap(B = 121, type = "smoothed"), control = edi_control(show_progress = FALSE))
 		covered[r] = is.finite(ci[1]) && ci[1] <= truth && truth <= ci[2]
 	}
 	expect_gte(mean(covered), 0.70)
@@ -671,7 +671,7 @@ test_that("CoxPH BRT fast kernel: pval finite under null", {
 	des = build_survival_brt_design(function() DesignSeqOneByOneBernoulli$new(n = 20, response_type = "survival"), 20, log_hr = 0)
 	inf = InferenceSurvivalCoxPHRegr$new(des)
 	inf$num_cores = 1L
-	pval = inf$compute_rand_bootstrap_two_sided_pval(delta = 0, B = 51, show_progress = FALSE)
+	pval = inf$compute_pval(delta = 0, procedure = edi_rand_bootstrap(B = 51), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(pval))
 	expect_gte(pval, 0); expect_lte(pval, 1)
 })
@@ -682,8 +682,8 @@ test_that("CoxPH BRT fast kernel: pval under null >= pval under alternative", {
 	des_alt  = build_survival_brt_design(function() DesignSeqOneByOneBernoulli$new(n = 20, response_type = "survival"), 20, log_hr = 1.5)
 	inf_null = InferenceSurvivalCoxPHRegr$new(des_null); inf_null$num_cores = 1L
 	inf_alt  = InferenceSurvivalCoxPHRegr$new(des_alt);  inf_alt$num_cores = 1L
-	pval_null = inf_null$compute_rand_bootstrap_two_sided_pval(delta = 0, B = 101, show_progress = FALSE)
-	pval_alt  = inf_alt$compute_rand_bootstrap_two_sided_pval(delta = 0, B = 101, show_progress = FALSE)
+	pval_null = inf_null$compute_pval(delta = 0, procedure = edi_rand_bootstrap(B = 101), control = edi_control(show_progress = FALSE))
+	pval_alt  = inf_alt$compute_pval(delta = 0, procedure = edi_rand_bootstrap(B = 101), control = edi_control(show_progress = FALSE))
 	expect_gte(pval_null, pval_alt)
 })
 
@@ -721,7 +721,7 @@ test_that("Weibull marginal BRT fast kernel: pval finite under null", {
 	des = make_wb_binary_match_des(20L)
 	inf = InferenceSurvivalKKWeibullMarginal$new(des)
 	inf$num_cores = 1L
-	pval = inf$compute_rand_bootstrap_two_sided_pval(delta = 0, B = 51, show_progress = FALSE)
+	pval = inf$compute_pval(delta = 0, procedure = edi_rand_bootstrap(B = 51), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(pval))
 	expect_gte(pval, 0); expect_lte(pval, 1)
 })
@@ -736,8 +736,8 @@ test_that("Weibull marginal BRT fast kernel: pval under null >= pval under stron
 	make_wb_des = function(log_hr) make_wb_binary_match_des(n_wb, log_hr)
 	inf_null = InferenceSurvivalKKWeibullMarginal$new(make_wb_des(0));   inf_null$num_cores = 1L
 	inf_alt  = InferenceSurvivalKKWeibullMarginal$new(make_wb_des(1.5)); inf_alt$num_cores = 1L
-	pval_null = inf_null$compute_rand_bootstrap_two_sided_pval(delta = 0, B = 101, show_progress = FALSE)
-	pval_alt  = inf_alt$compute_rand_bootstrap_two_sided_pval(delta = 0, B = 101, show_progress = FALSE)
+	pval_null = inf_null$compute_pval(delta = 0, procedure = edi_rand_bootstrap(B = 101), control = edi_control(show_progress = FALSE))
+	pval_alt  = inf_alt$compute_pval(delta = 0, procedure = edi_rand_bootstrap(B = 101), control = edi_control(show_progress = FALSE))
 	expect_gte(pval_null, pval_alt)
 })
 
@@ -748,7 +748,7 @@ test_that("Robust regression BRT fast kernel: pval finite under null", {
 	des = build_brt_design(function() DesignSeqOneByOneBernoulli$new(n = n_brt, response_type = "continuous"), effect = 0)
 	inf = InferenceContinRobustRegr$new(des)
 	inf$num_cores = 1L
-	pval = inf$compute_rand_bootstrap_two_sided_pval(delta = 0, B = 51, show_progress = FALSE)
+	pval = inf$compute_pval(delta = 0, procedure = edi_rand_bootstrap(B = 51), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(pval))
 	expect_gte(pval, 0); expect_lte(pval, 1)
 })
@@ -759,8 +759,8 @@ test_that("Robust regression BRT fast kernel: pval under null >= pval under stro
 	des_alt  = build_brt_design(function() DesignSeqOneByOneBernoulli$new(n = n_brt, response_type = "continuous"), effect = 5)
 	inf_null = InferenceContinRobustRegr$new(des_null); inf_null$num_cores = 1L
 	inf_alt  = InferenceContinRobustRegr$new(des_alt);  inf_alt$num_cores = 1L
-	pval_null = inf_null$compute_rand_bootstrap_two_sided_pval(delta = 0, B = 101, show_progress = FALSE)
-	pval_alt  = inf_alt$compute_rand_bootstrap_two_sided_pval(delta = 0, B = 101, show_progress = FALSE)
+	pval_null = inf_null$compute_pval(delta = 0, procedure = edi_rand_bootstrap(B = 101), control = edi_control(show_progress = FALSE))
+	pval_alt  = inf_alt$compute_pval(delta = 0, procedure = edi_rand_bootstrap(B = 101), control = edi_control(show_progress = FALSE))
 	expect_gte(pval_null, pval_alt)
 })
 

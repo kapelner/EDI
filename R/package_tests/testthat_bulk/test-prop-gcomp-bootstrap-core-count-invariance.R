@@ -32,7 +32,7 @@ test_that("seeded prop g-computation bootstrap distribution does not depend on t
 			des$add_all_subject_responses(y)
 			inf = InferencePropGCompMeanDiff$new(des, model_formula = ~ x, verbose = FALSE)
 			inf$set_seed(3L)
-			inf$approximate_bootstrap_distribution_beta_hat_T(B = 40L, show_progress = FALSE)
+			resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 40L), control = edi_control(show_progress = FALSE)))
 		}
 		b1 = run(1L)
 		b2 = run(2L)

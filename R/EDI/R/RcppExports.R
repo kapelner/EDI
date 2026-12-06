@@ -4745,6 +4745,62 @@ compute_cluster_ids_cpp <- function(m_vec) {
     .Call(`_EDI_compute_cluster_ids_cpp`, m_vec)
 }
 
+#' Per-Unit Scores and Hessians of a KK Count GLMM Likelihood (C++)
+#'
+#' Score vectors and Hessian blocks of the log-likelihood, one per deletion unit, for a
+#' random-intercept count GLMM by Gauss-Hermite quadrature (\code{family} 0 Poisson,
+#' 1 zero-truncated Poisson), plus optional fixed-effect Poisson rows. Used to check
+#' \code{kk_glmm_cluster_cr3_se_cpp()}.
+#'
+#' @param X,y,re_group,unit GLMM rows: design, response, random-intercept group, deletion unit.
+#' @param par \code{c(beta, log_sigma)}.
+#' @param n_gh Gauss-Hermite nodes.
+#' @param family 0 Poisson, 1 zero-truncated Poisson.
+#' @param n_units Number of deletion units (at least the number of distinct ids).
+#' @param X_fe,y_fe,unit_fe Fixed-effect Poisson rows (zero rows to skip).
+#' @return A list: \code{S} (units x parameters), \code{H} (units x parameters^2, column-major
+#'   blocks) and \code{ll} (per-unit log-likelihood), units in first-seen order of the ids.
+#' @keywords internal
+#' @noRd
+kk_glmm_cluster_scores_cpp <- function(X, y, re_group, unit, par, n_gh, family, n_units, X_fe, y_fe, unit_fe) {
+    .Call(`_EDI_kk_glmm_cluster_scores_cpp`, X, y, re_group, unit, par, n_gh, family, n_units, X_fe, y_fe, unit_fe)
+}
+
+#' Pair-Clustered CR3 Standard Error of a KK Count GLMM Likelihood (C++)
+#'
+#' The CR3-type one-step delete-one-unit jackknife SE of parameter \code{j} (1-based) at the
+#' MLE \code{par}, with the sigma-fixed fallback (see the file header).
+#'
+#' @inheritParams kk_glmm_cluster_scores_cpp
+#' @param j 1-based index of the treatment coefficient in \code{par}.
+#' @param min_units Fewest deletion units for which an SE is returned.
+#' @return A list: \code{se} (NA when unavailable), \code{var_cr3}, \code{var_model},
+#'   \code{sigma_fixed}, \code{n_units}, \code{n_bad_leave_out}.
+#' @keywords internal
+#' @noRd
+kk_glmm_cluster_cr3_se_cpp <- function(X, y, re_group, unit, par, j, n_gh, family, n_units, X_fe, y_fe, unit_fe, min_units = 5L) {
+    .Call(`_EDI_kk_glmm_cluster_cr3_se_cpp`, X, y, re_group, unit, par, j, n_gh, family, n_units, X_fe, y_fe, unit_fe, min_units)
+}
+
+#' Pair-Clustered CR3 Standard Error of a KK Count GLM Likelihood (C++)
+#'
+#' The CR3-type one-step delete-one-unit jackknife SE of coefficient \code{j} (1-based) for a
+#' likelihood made of independent binomial-logit (\code{binomial = TRUE}, \code{size} trials)
+#' and Poisson rows with linear predictor \code{Z beta}: the KK conditional-Poisson combined
+#' likelihood and its pairs-only / reservoir-only fallbacks.
+#'
+#' @param Z,y,size,binomial,unit Rows: design, response, trials (binomial rows), family flag, deletion unit.
+#' @param beta Coefficients at the MLE.
+#' @param j 1-based index of the treatment coefficient.
+#' @param n_units Number of deletion units (at least the number of distinct ids).
+#' @param min_units Fewest deletion units for which an SE is returned.
+#' @return As \code{kk_glmm_cluster_cr3_se_cpp()} (\code{sigma_fixed} always FALSE).
+#' @keywords internal
+#' @noRd
+kk_glm_cluster_cr3_se_cpp <- function(Z, y, size, binomial, unit, beta, j, n_units, min_units = 5L) {
+    .Call(`_EDI_kk_glm_cluster_cr3_se_cpp`, Z, y, size, binomial, unit, beta, j, n_units, min_units)
+}
+
 compute_matching_compound_distr_parallel_cpp <- function(y, w_mat, m_mat, num_cores) {
     .Call(`_EDI_compute_matching_compound_distr_parallel_cpp`, y, w_mat, m_mat, num_cores)
 }

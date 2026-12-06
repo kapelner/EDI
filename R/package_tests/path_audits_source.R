@@ -34,7 +34,7 @@
 # pboot: TRUE=supports parametric bootstrap (is(InferenceParamBootstrap) && supports_lik_ratio_param_bootstrap()=TRUE);
 #        FALSE=is ParamBootstrap but returns FALSE; NA=not InferenceParamBootstrap at all
 # Bayesian bootstrap has 6 distinct flavors (confirmed against comprehensive_tests_*.log "Calling ...()" labels
-# across all response types), each an explicit "compute_bayesian_bootstrap_{two_sided_pval,confidence_interval}[_type]"
+# across all response types), each an explicit "compute_{pval,ci}:bootstrap:weights=bayesian[,type=<type>]"
 # path: percentile (pval+ci, default/untyped call), symmetric (pval only), basic (ci only), wald (pval+ci),
 # bca (pval+ci), studentized (pval+ci, aka "bootstrap-t"). skip_bbt/skip_bbt_ci still apply uniformly to all 6 --
 # no per-flavor skip data is tracked yet.
@@ -58,44 +58,44 @@ if (!exists("read_csv_fast", mode = "function")) local({
 })
 
 slow_m_out_of_n_methods = c(
-  "compute_m_out_of_n_bootstrap_two_sided_pval",
-  "compute_m_out_of_n_bootstrap_confidence_interval"
+  "compute_pval:bootstrap:m_out_of_n",
+  "compute_ci:bootstrap:m_out_of_n"
 )
 slow_prw_subsampling_methods = c(
-  "compute_subsampling_two_sided_pval",
-  "compute_subsampling_confidence_interval"
+  "compute_pval:subsampling",
+  "compute_ci:subsampling"
 )
 slow_brt_ci_methods = c(
-  "compute_rand_bootstrap_confidence_interval",
-  "compute_rand_bootstrap_confidence_interval_studentized",
-  "compute_rand_bootstrap_confidence_interval_symmetric-percentile-t",
-  "compute_rand_bootstrap_confidence_interval_smoothed"
+  "compute_ci:rand_bootstrap",
+  "compute_ci:rand_bootstrap:type=studentized",
+  "compute_ci:rand_bootstrap:type=symmetric-percentile-t",
+  "compute_ci:rand_bootstrap:type=smoothed"
 )
 slow_brt_ci_typed_methods = c(
-  "compute_rand_bootstrap_confidence_interval_studentized",
-  "compute_rand_bootstrap_confidence_interval_symmetric-percentile-t",
-  "compute_rand_bootstrap_confidence_interval_smoothed"
+  "compute_ci:rand_bootstrap:type=studentized",
+  "compute_ci:rand_bootstrap:type=symmetric-percentile-t",
+  "compute_ci:rand_bootstrap:type=smoothed"
 )
 slow_brt_pval_typed_methods = c(
-  "compute_rand_bootstrap_two_sided_pval_studentized",
-  "compute_rand_bootstrap_two_sided_pval_symmetric-percentile-t"
+  "compute_pval:rand_bootstrap:type=studentized",
+  "compute_pval:rand_bootstrap:type=symmetric-percentile-t"
 )
 bayesian_bootstrap_methods = c(
-  "compute_bayesian_bootstrap_two_sided_pval",
-  "compute_bayesian_bootstrap_confidence_interval",
-  "compute_bayesian_bootstrap_two_sided_pval_symmetric",
-  "compute_bayesian_bootstrap_confidence_interval_basic",
-  "compute_bayesian_bootstrap_two_sided_pval_wald",
-  "compute_bayesian_bootstrap_confidence_interval_wald",
-  "compute_bayesian_bootstrap_two_sided_pval_bca",
-  "compute_bayesian_bootstrap_confidence_interval_bca",
-  "compute_bayesian_bootstrap_two_sided_pval_studentized",
-  "compute_bayesian_bootstrap_confidence_interval_studentized"
+  "compute_pval:bootstrap:weights=bayesian",
+  "compute_ci:bootstrap:weights=bayesian",
+  "compute_pval:bootstrap:weights=bayesian,type=symmetric",
+  "compute_ci:bootstrap:weights=bayesian,type=basic",
+  "compute_pval:bootstrap:weights=bayesian,type=wald",
+  "compute_ci:bootstrap:weights=bayesian,type=wald",
+  "compute_pval:bootstrap:weights=bayesian,type=bca",
+  "compute_ci:bootstrap:weights=bayesian,type=bca",
+  "compute_pval:bootstrap:weights=bayesian,type=studentized",
+  "compute_ci:bootstrap:weights=bayesian,type=studentized"
 )
 # Incidence randomization CI: NTS -> NI (2026-09-16, user decision). Every
 # incidence class's rci_resp="" currently renders "unsupported" (NTS,
 # white) via cell_rand_c()/cell_brt_c() -- correct while
-# compute_rand_confidence_interval() hard-stop()s for every incidence
+# compute_ci:randomization hard-stop()s for every incidence
 # response (incidence_randomization_cis.md, 2026-08-27 emergency stopgap
 # after a real scale-mismatch bug), but wrong now that a concrete fix path
 # exists for every incidence estimand family: risk-difference via Rigdon &
@@ -110,25 +110,25 @@ bayesian_bootstrap_methods = c(
 # 2026-09-16: EDI:::get_effective_capabilities() returns FALSE for both
 # randomization_test and randomization_ci) and correctly stay NTS.
 incidence_rand_ci_not_implemented_methods = c(
-  "compute_rand_confidence_interval",
-  "compute_rand_bootstrap_confidence_interval",
-  "compute_rand_bootstrap_confidence_interval_studentized",
-  "compute_rand_bootstrap_confidence_interval_symmetric-percentile-t",
-  "compute_rand_bootstrap_confidence_interval_smoothed"
+  "compute_ci:randomization",
+  "compute_ci:rand_bootstrap",
+  "compute_ci:rand_bootstrap:type=studentized",
+  "compute_ci:rand_bootstrap:type=symmetric-percentile-t",
+  "compute_ci:rand_bootstrap:type=smoothed"
 )
 
 audit_classes = list(
 
   # ── GLOBAL ──────────────────────────────────────────────────────────────────
-  list(name="InferenceAllSimpleAverageDiff",           section="Global",     resp="all",   kk=FALSE, types="wald",          skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="cp",  pboot=NA, slow_methods=c("compute_bootstrap_two_sided_pval_studentized"), notes="rci for cont only (non-cont AllSimpleMeanDiff skipped); bootstrap studentized pval avg 178.8s / max 2001.5s at n=12 slow"),
+  list(name="InferenceAllSimpleAverageDiff",           section="Global",     resp="all",   kk=FALSE, types="wald",          skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="cp",  pboot=NA, slow_methods=c("compute_pval:bootstrap:type=studentized"), notes="rci for cont only (non-cont AllSimpleMeanDiff skipped); bootstrap studentized pval avg 178.8s / max 2001.5s at n=12 slow"),
   list(name="InferenceAllSimpleMeanDiffPooledVar",  section="Global",     resp="cont",  kk=FALSE, types="wald",          skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="cp",  pboot=NA, notes="inherits AllSimpleMeanDiff; tested cont only"),
-  list(name="InferenceAllSimpleWilcox",             section="Global",     resp="all",   kk=FALSE, types="wald",          skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=NA,    jack=TRUE,  skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="cp",  pboot=NA, slow_methods=c("compute_rand_bootstrap_confidence_interval_smoothed"), notes="boot enabled; Bayesian bootstrap structurally unsupported (fractional weights undefined for rank statistic); BRT CI smoothed avg 94s slow"),
+  list(name="InferenceAllSimpleWilcox",             section="Global",     resp="all",   kk=FALSE, types="wald",          skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=NA,    jack=TRUE,  skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="cp",  pboot=NA, slow_methods=c("compute_ci:rand_bootstrap:type=smoothed"), notes="boot enabled; Bayesian bootstrap structurally unsupported (fractional weights undefined for rank statistic); BRT CI smoothed avg 94s slow"),
 
   # ── CONTINUOUS KK ────────────────────────────────────────────────────────────
   list(name="InferenceContinKKGLMM",               section="Continuous", resp="cont",  kk=TRUE,  types="full",          skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=TRUE,  skip_bbt=TRUE,  jack=TRUE,  skip_jack_slow=TRUE, skip_rand=TRUE,  rand_resp="csp", skip_rpv=FALSE, skip_rci=TRUE,  rci_resp="cp",  pboot=TRUE,  notes="InferenceParamBootstrap; all resampling too slow; jackknife estimate avg 54s / max 102s (skip_jack_slow)"),
   list(name="InferenceContinKKOLSOneLik",          section="Continuous", resp="cont",  kk=TRUE,  types="full",          skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="cp",  pboot=TRUE,  bartlett_exact=TRUE, notes="KKPassThroughCompound → ParamBootstrap; explicit pboot=TRUE; exact Bartlett implemented (holds sigma2 fixed, LR reduces exactly to the classical F(1,n-p) statistic; verified against lm())"),
   list(name="InferenceContinKKRobustRegrOneLik",   section="Continuous", resp="cont",  kk=TRUE,  types="wald",          skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="cp",  pboot=NA, notes="KKPassThroughCompoundNoParamBootstrap; wald only; custom rand CI slow_methods entry (was avg 336.6s / max 1994.8s at n=6) removed 2026-09-16 -- stale, pre-dated the 2026-09-13 InferenceRandCustom refactor (skip_ci_rand_custom now hardcoded FALSE, unconditional); confirmed live via 276 real status=\"ok\" result rows at ~0.5-0.65s duration"),
-  list(name="InferenceContinKKQuantileRegrOneLik", section="Continuous", resp="cont",  kk=TRUE,  types="wald",          skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="cp",  pboot=NA, slow_methods=c("compute_bootstrap_confidence_interval"), notes="KKQuantileRegrOneLik → generic RandomizationCI; bootstrap CI mean 109.0s / max 9434.3s at n=98 slow; rand CI now inverts this class's own stacked-fit randomization statistic (fixed 2026-10-08), replacing the incompatible split-sample Zhang composition that collapsed to zero width. See bug_fix_plans/v1_0_5/KKQuantileRegrOneLik_rand_ci.md."),
+  list(name="InferenceContinKKQuantileRegrOneLik", section="Continuous", resp="cont",  kk=TRUE,  types="wald",          skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="cp",  pboot=NA, slow_methods=c("compute_ci:bootstrap"), notes="KKQuantileRegrOneLik → generic RandomizationCI; bootstrap CI mean 109.0s / max 9434.3s at n=98 slow; rand CI now inverts this class's own stacked-fit randomization statistic (fixed 2026-10-08), replacing the incompatible split-sample Zhang composition that collapsed to zero width. See bug_fix_plans/v1_0_5/KKQuantileRegrOneLik_rand_ci.md."),
 
   # ── CONTINUOUS non-KK ────────────────────────────────────────────────────────
   list(name="InferenceContinLin",                  section="Continuous", resp="cont",  kk=FALSE, types="full",          skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="cp",  pboot=TRUE,  notes="AsympLikStdModCache → ParamBootstrap"),
@@ -138,11 +138,11 @@ audit_classes = list(
 
   # ── INCIDENCE KK ─────────────────────────────────────────────────────────────
   list(name="InferenceIncidKKCondLogitOneLik",          section="Incidence", resp="incid", kk=TRUE,  types="full",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="i", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=TRUE,  notes="InferenceParamBootstrap directly; explicit TRUE"),
-  list(name="InferenceIncidKKCondLogitGLMMOneLik",  section="Incidence", resp="incid", kk=TRUE,  types="full",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="i", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=FALSE, skip_bbt_ci=TRUE, slow_methods=c("compute_rand_two_sided_pval(delta=0.5)", "compute_bayesian_bootstrap_two_sided_pval", "compute_bayesian_bootstrap_two_sided_pval_symmetric", "compute_bayesian_bootstrap_two_sided_pval_wald", "compute_bayesian_bootstrap_two_sided_pval_studentized"), notes="AbstractKKCondLogitGLMM → InferenceParamBootstrap; supports_lik_ratio_param_bootstrap=FALSE (no simulate_under_lik_null); rand delta=0.5 pval avg 205s; Bayesian bootstrap pval avg 32.4s / p80 40.6s / max 68.4s at n=32 slow; symmetric Bayesian bootstrap pval avg 30.6s / max 54.9s at n=18 slow"),
+  list(name="InferenceIncidKKCondLogitGLMMOneLik",  section="Incidence", resp="incid", kk=TRUE,  types="full",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="i", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=FALSE, skip_bbt_ci=TRUE, slow_methods=c("compute_pval:randomization(delta=0.5)", "compute_pval:bootstrap:weights=bayesian", "compute_pval:bootstrap:weights=bayesian,type=symmetric", "compute_pval:bootstrap:weights=bayesian,type=wald", "compute_pval:bootstrap:weights=bayesian,type=studentized"), notes="AbstractKKCondLogitGLMM → InferenceParamBootstrap; supports_lik_ratio_param_bootstrap=FALSE (no simulate_under_lik_null); rand delta=0.5 pval avg 205s; Bayesian bootstrap pval avg 32.4s / p80 40.6s / max 68.4s at n=32 slow; symmetric Bayesian bootstrap pval avg 30.6s / max 54.9s at n=18 slow"),
   list(name="InferenceIncidKKGEE",                     section="Incidence", resp="incid", kk=TRUE,  types="wald",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="i", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=NA,    notes="InferenceAsymp"),
   list(name="InferenceIncidKKNewcombeRiskDiff",         section="Incidence", resp="incid", kk=TRUE,  types="wald",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="i", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=NA,    notes="KKPassThroughCompoundNoParamBootstrap"),
-  list(name="InferenceIncidKKGCompRiskDiff",            section="Incidence", resp="incid", kk=TRUE,  types="wald",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="i", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=FALSE, slow_methods=c("compute_bootstrap_confidence_interval_bca"), notes="AbstractKKMarginalIncid → ParamBootstrap; supports_lik_ratio_param_bootstrap()=FALSE (no simulate_under_lik_null); bootstrap BCA CI avg 45.0s / p80 16.9s / max 10817.7s at n=356 slow"),
-  list(name="InferenceIncidKKGCompRiskRatio",           section="Incidence", resp="incid", kk=TRUE,  types="wald",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="i", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=FALSE, slow_methods=c("compute_bootstrap_two_sided_pval_symmetric"), notes="AbstractKKMarginalIncid → ParamBootstrap; supports_lik_ratio_param_bootstrap()=FALSE (no simulate_under_lik_null); bootstrap symmetric pval max 10456.5s slow"),
+  list(name="InferenceIncidKKGCompRiskDiff",            section="Incidence", resp="incid", kk=TRUE,  types="wald",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="i", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=FALSE, slow_methods=c("compute_ci:bootstrap:type=bca"), notes="AbstractKKMarginalIncid → ParamBootstrap; supports_lik_ratio_param_bootstrap()=FALSE (no simulate_under_lik_null); bootstrap BCA CI avg 45.0s / p80 16.9s / max 10817.7s at n=356 slow"),
+  list(name="InferenceIncidKKGCompRiskRatio",           section="Incidence", resp="incid", kk=TRUE,  types="wald",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="i", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=FALSE, slow_methods=c("compute_pval:bootstrap:type=symmetric"), notes="AbstractKKMarginalIncid → ParamBootstrap; supports_lik_ratio_param_bootstrap()=FALSE (no simulate_under_lik_null); bootstrap symmetric pval max 10456.5s slow"),
   list(name="InferenceIncidKKModifiedPoisson",          section="Incidence", resp="incid", kk=TRUE,  types="wald",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="i", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=NA,    notes="Modified-Poisson working likelihood is not a valid inference likelihood; Wald uses the cluster-robust sandwich; likelihood score/gradient/LR/Bartlett/parametric-bootstrap methods removed 2026-10-09"),
 
   # ── INCIDENCE non-KK ──────────────────────────────────────────────────────────
@@ -154,19 +154,19 @@ audit_classes = list(
   list(name="InferenceIncidProbitRegr",               section="Incidence", resp="incid", kk=FALSE, types="full",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="i", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=TRUE,  notes="AsympLikStdModCache"),
   list(name="InferenceIncidMiettinenNurminenRiskDiff",section="Incidence", resp="incid", kk=FALSE, types="wald",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="i", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=NA,    notes="InferenceAsymp"),
   list(name="InferenceIncidNewcombeRiskDiff",         section="Incidence", resp="incid", kk=FALSE, types="none",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="i", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=NA,    notes="InferenceAsymp; get_supported_testing_types_impl=character(0); no direct tests"),
-  list(name="InferenceIncidRiskDiff",                 section="Incidence", resp="incid", kk=FALSE, types="wald",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="i", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=NA,    slow_methods=c("compute_bootstrap_confidence_interval", "compute_bootstrap_confidence_interval_studentized"), notes="AsympLikStdModCacheNoParamBootstrap; supports_likelihood_tests=FALSE; bootstrap CI/studentized CI avg 261.1s / max 2014.1s at n=8 slow"),
+  list(name="InferenceIncidRiskDiff",                 section="Incidence", resp="incid", kk=FALSE, types="wald",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="i", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=NA,    slow_methods=c("compute_ci:bootstrap", "compute_ci:bootstrap:type=studentized"), notes="AsympLikStdModCacheNoParamBootstrap; supports_likelihood_tests=FALSE; bootstrap CI/studentized CI avg 261.1s / max 2014.1s at n=8 slow"),
   list(name="InferenceIncidGCompRiskDiff",            section="Incidence", resp="incid", kk=FALSE, types="wald",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="i", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=NA,    notes="InferenceAsymp"),
   list(name="InferenceIncidGCompRiskRatio",           section="Incidence", resp="incid", kk=FALSE, types="wald",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="i", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=NA,    notes="InferenceAsymp"),
-  list(name="InferenceIncidModifiedPoisson",          section="Incidence", resp="incid", kk=FALSE, types="wald",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="i", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=NA, slow_methods=c("compute_bootstrap_confidence_interval_studentized"), notes="ParamBootstrap; explicit FALSE"),
+  list(name="InferenceIncidModifiedPoisson",          section="Incidence", resp="incid", kk=FALSE, types="wald",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="i", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=NA, slow_methods=c("compute_ci:bootstrap:type=studentized"), notes="ParamBootstrap; explicit FALSE"),
   list(name="InferenceIncidLogBinomial",              section="Incidence", resp="incid", kk=FALSE, types="full",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="i", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=TRUE, run_pboot_ci=TRUE, notes="AsympLikStdModCache; parametric-bootstrap CI re-enabled after fast log-binomial fit"),
   list(name="InferenceIncidBinomialIdentityRiskDiff", section="Incidence", resp="incid", kk=FALSE, types="full",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="i", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=TRUE,  notes="AsympLikStdModCache"),
 
   # ── PROPORTION ───────────────────────────────────────────────────────────────
-  list(name="InferencePropKKGEE",                   section="Proportion", resp="prop",  kk=TRUE,  types="wald",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="cp", pboot=NA,    slow_methods=c("compute_rand_confidence_interval", "compute_rand_bootstrap_confidence_interval", "compute_rand_bootstrap_confidence_interval_studentized", "compute_rand_bootstrap_confidence_interval_symmetric-percentile-t", "compute_rand_bootstrap_confidence_interval_smoothed"), notes="InferenceAsymp; rand CI avg 30.1s at n=18; BRT CI avg 36.9-42.6s at n=18 slow"),
+  list(name="InferencePropKKGEE",                   section="Proportion", resp="prop",  kk=TRUE,  types="wald",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="cp", pboot=NA,    slow_methods=c("compute_ci:randomization", "compute_ci:rand_bootstrap", "compute_ci:rand_bootstrap:type=studentized", "compute_ci:rand_bootstrap:type=symmetric-percentile-t", "compute_ci:rand_bootstrap:type=smoothed"), notes="InferenceAsymp; rand CI avg 30.1s at n=18; BRT CI avg 36.9-42.6s at n=18 slow"),
   list(name="InferencePropKKGLMM",                  section="Proportion", resp="prop",  kk=TRUE,  types="full",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="cp", pboot=TRUE,  notes="AbstractKKCondLogitGLMM → InferenceParamBootstrap; simulate_under_lik_null added"),
   list(name="InferencePropKKQuantileRegrOneLik",    section="Proportion", resp="prop",  kk=TRUE,  types="wald",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="cp", pboot=NA, slow_methods=slow_brt_ci_typed_methods, notes="KKQuantileRegrOneLik → generic RandomizationCI; BRT CI studentized avg 34s + smoothed avg 33s slow; rand CI now inverts the logit-scale stacked-fit randomization statistic (fixed 2026-10-08), replacing the incompatible split-sample Zhang composition. See bug_fix_plans/v1_0_5/KKQuantileRegrOneLik_rand_ci.md."),
-  list(name="InferencePropQuantileRegr",            section="Proportion", resp="prop",  kk=FALSE, types="wald",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=TRUE,  rci_resp="cp", pboot=NA,    slow_methods=c("compute_rand_confidence_interval", slow_m_out_of_n_methods), notes="InferenceAsymp; logit-scale quantile regression, mirrors InferenceContinQuantileRegr; rand CI inversion is too slow/pathological with covariate adjustment"),
-  list(name="InferencePropBetaRegr",                section="Proportion", resp="prop",  kk=FALSE, types="full",   skip_asymp=FALSE, skip_ci=FALSE,  skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="cp", pboot=TRUE,  slow_methods=c("compute_rand_confidence_interval", slow_brt_ci_methods, slow_m_out_of_n_methods), notes="AsympLikStdModCache; rand CI avg 32.3s / p80 43.6s / max 2035.9s at n=334 slow; selected BRT CI paths avg >30s slow"),
+  list(name="InferencePropQuantileRegr",            section="Proportion", resp="prop",  kk=FALSE, types="wald",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=TRUE,  rci_resp="cp", pboot=NA,    slow_methods=c("compute_ci:randomization", slow_m_out_of_n_methods), notes="InferenceAsymp; logit-scale quantile regression, mirrors InferenceContinQuantileRegr; rand CI inversion is too slow/pathological with covariate adjustment"),
+  list(name="InferencePropBetaRegr",                section="Proportion", resp="prop",  kk=FALSE, types="full",   skip_asymp=FALSE, skip_ci=FALSE,  skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="cp", pboot=TRUE,  slow_methods=c("compute_ci:randomization", slow_brt_ci_methods, slow_m_out_of_n_methods), notes="AsympLikStdModCache; rand CI avg 32.3s / p80 43.6s / max 2035.9s at n=334 slow; selected BRT CI paths avg >30s slow"),
   list(name="InferencePropZeroOneInflatedBetaRegr", section="Proportion", resp="prop",  kk=FALSE, types="full",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=TRUE,  skip_bbt=TRUE,  jack=TRUE,  skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=TRUE,  rci_resp="cp", pboot=TRUE,  slow_methods=slow_m_out_of_n_methods, notes="AsympLikStdModCache; pboot=TRUE (separate from bootstrap)"),
   list(name="InferencePropGCompMeanDiff",           section="Proportion", resp="prop",  kk=FALSE, types="wald",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=TRUE,  rand_resp="csp", skip_rpv=TRUE,  skip_rci=TRUE,  rci_resp="cp", pboot=NA,    notes="InferenceAsymp"),
   list(name="InferencePropFractionalLogit",         section="Proportion", resp="prop",  kk=FALSE, types="wald",   skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE,  skip_bbt=FALSE,  jack=TRUE,  skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=TRUE,  rci_resp="cp", pboot=NA, slow_methods=slow_m_out_of_n_methods, notes="AsympLikStdModCacheNoParamBootstrap; supports_likelihood_tests=FALSE; bootstrap/Bayesian bootstrap force-run and verified fast 2026-09-10 (0.3-0.4s)"),
@@ -186,39 +186,39 @@ audit_classes = list(
   list(name="InferenceCountHurdleNegBin",           section="Count",      resp="count", kk=FALSE, types="full",           skip_asymp=FALSE, skip_ci=FALSE, skip_boot=TRUE,  skip_bbt=TRUE,  jack=TRUE,  skip_rand=FALSE, rand_resp="count",  skip_rpv=FALSE, skip_rci=TRUE,  rci_resp="", pboot=TRUE, slow_methods=c(slow_m_out_of_n_methods, slow_prw_subsampling_methods), notes="InferenceCountLikelihood → InferenceParamBootstrap; simulate_under_lik_null implemented; in skip_ci_rand"),
 
   # ── SURVIVAL ─────────────────────────────────────────────────────────────────
-  list(name="InferenceSurvivalGehanWilcox",            section="Survival",  resp="surv", kk=FALSE, types="wald", skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE, skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="surv", pboot=NA,    skip_brt="ci", slow_methods=c("compute_bootstrap_confidence_interval_studentized", "compute_bootstrap_two_sided_pval_studentized"), notes="InferenceAsymp; all BRT CI types avg 33-39s slow; bootstrap studentized CI max 10443.4s slow"),
+  list(name="InferenceSurvivalGehanWilcox",            section="Survival",  resp="surv", kk=FALSE, types="wald", skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE, skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="surv", pboot=NA,    skip_brt="ci", slow_methods=c("compute_ci:bootstrap:type=studentized", "compute_pval:bootstrap:type=studentized"), notes="InferenceAsymp; all BRT CI types avg 33-39s slow; bootstrap studentized CI max 10443.4s slow"),
   list(name="InferenceSurvivalLogRank",                section="Survival",  resp="surv", kk=FALSE, types="wald", skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE, skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="surv", pboot=NA,    notes="InferenceAsymp"),
   list(name="InferenceSurvivalRestrictedMeanDiff",     section="Survival",  resp="surv", kk=FALSE, types="wald", skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE, skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="surv", pboot=NA,    notes="InferenceAsymp"),
   list(name="InferenceSurvivalKMDiff",                 section="Survival",  resp="surv", kk=FALSE, types="wald", skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE, skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="surv", pboot=NA,    notes="InferenceAsymp"),
-  list(name="InferenceSurvivalWeibullRegr",            section="Survival",  resp="surv", kk=FALSE, types="full", skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE, skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="surv", pboot=TRUE,  skip_brt="ci", slow_methods=c("compute_rand_confidence_interval", slow_m_out_of_n_methods), notes="AsympLikStdModCache → ParamBootstrap; all BRT CI types avg 42-518s slow; rand CI avg >30s slow"),
-  list(name="InferenceSurvivalDepCensTransformRegr",   section="Survival",  resp="surv", kk=FALSE, types="full", skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE, skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="surv", pboot=TRUE,  slow_methods=c("compute_bootstrap_confidence_interval", "compute_bootstrap_confidence_interval_studentized", "compute_lik_ratio_confidence_interval", "compute_rand_bootstrap_two_sided_pval_smoothed"), notes="AsympLikStdModCache; simulate_under_lik_null added; bootstrap CI avg/p80 38.0s at n=1 slow; bootstrap studentized CI avg/p80 44.7s at n=1 slow; BRT smoothed pval avg >30s slow"),
+  list(name="InferenceSurvivalWeibullRegr",            section="Survival",  resp="surv", kk=FALSE, types="full", skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE, skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="surv", pboot=TRUE,  skip_brt="ci", slow_methods=c("compute_ci:randomization", slow_m_out_of_n_methods), notes="AsympLikStdModCache → ParamBootstrap; all BRT CI types avg 42-518s slow; rand CI avg >30s slow"),
+  list(name="InferenceSurvivalDepCensTransformRegr",   section="Survival",  resp="surv", kk=FALSE, types="full", skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE, skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="surv", pboot=TRUE,  slow_methods=c("compute_ci:bootstrap", "compute_ci:bootstrap:type=studentized", "compute_ci:asymp:test=lik_ratio", "compute_pval:rand_bootstrap:type=smoothed"), notes="AsympLikStdModCache; simulate_under_lik_null added; bootstrap CI avg/p80 38.0s at n=1 slow; bootstrap studentized CI avg/p80 44.7s at n=1 slow; BRT smoothed pval avg >30s slow"),
   list(name="InferenceSurvivalCoxPHRegr",              section="Survival",  resp="surv", kk=FALSE, types="full", skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE, skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="surv", pboot=TRUE, bartlett_approx_override=FALSE, slow_methods=slow_m_out_of_n_methods, notes="AsympLikStdModCache; pboot=use_rcpp (default) -- tracks supports_lik_ratio_param_bootstrap correctly (governs the plain lik_ratio_bootstrap pval/CI), but this class's supports_bartlett_likelihood_ratio_approx() is an independent, always-FALSE private method (confirmed live 2026-09-15, cleanly returns FALSE, no error) -- bartlett_approx_override lets cell_likrat_bart_p/_c short-circuit to NI for this one divergent case instead of assuming pboot also implies Bartlett-approx support, which is true for every other pboot=TRUE class but not this one."),
-  list(name="InferenceSurvivalStratCoxPHRegr",         section="Survival",  resp="surv", kk=FALSE, types="full", skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE, skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="surv", pboot=TRUE, bartlett_approx_override=FALSE, slow_methods=c(slow_m_out_of_n_methods, "compute_lik_ratio_bootstrap_two_sided_pval", "compute_param_bootstrap_estimate", "compute_param_bootstrap_pval", "compute_param_bootstrap_confidence_interval"), notes="InferenceParamBootstrap directly; pboot=use_rcpp, but supports_bartlett_likelihood_ratio_approx() is explicitly FALSE like the unstratified Cox class, so bartlett_approx_override keeps the path audit from inferring support from pboot; \"compute_lik_ratio_bartlett_two_sided_pval\" (unsplit generic wrapper) removed from slow_methods 2026-09-16 -- real, still-run method but path_audits.html has no column for it (only the split approx/exact LR-Bart-app/LR-Bart-ex variants are rendered), so the entry was inert dead metadata, never backing any cell"),
-  list(name="InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik",  section="Survival",  resp="surv", kk=TRUE,  types="full", skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=TRUE,  skip_bbt=TRUE,  jack=TRUE, skip_jack_slow=TRUE, skip_rand=FALSE, rand_resp="csp", skip_rpv=TRUE,  skip_rci=FALSE, rci_resp="surv", pboot=TRUE,  skip_pboot_ci=TRUE, slow_methods=c("compute_rand_confidence_interval", "compute_lik_ratio_confidence_interval", slow_m_out_of_n_methods, slow_prw_subsampling_methods), notes="InferenceParamBootstrap; pboot=TRUE even though skip_boot=TRUE (separate test family); jackknife structurally supported but skip_jack_slow=TRUE; rand CI avg 507.7s / max 2094.4s at n=6; custom rand CI re-tested 2026-09-09, found fast on both formulas, removed from ADDITIONAL_TEST_SLOW_PATHS$rand_ci_custom; m-out-of-n CI avg 196.1s / p80 408.5s / max 634.0s at n=137; subsampling CI avg 183.7s / p80 366.7s / max 718.8s at n=137; lik-ratio CI avg 39.1s / max 234.2s at n=6 slow"),
+  list(name="InferenceSurvivalStratCoxPHRegr",         section="Survival",  resp="surv", kk=FALSE, types="full", skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE, skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="surv", pboot=TRUE, bartlett_approx_override=FALSE, slow_methods=c(slow_m_out_of_n_methods, "compute_pval:param_bootstrap:statistic=lik_ratio", "compute_estimate:estimate_type=param_bootstrap", "compute_pval:param_bootstrap:statistic=estimate", "compute_ci:param_bootstrap:statistic=estimate"), notes="InferenceParamBootstrap directly; pboot=use_rcpp, but supports_bartlett_likelihood_ratio_approx() is explicitly FALSE like the unstratified Cox class, so bartlett_approx_override keeps the path audit from inferring support from pboot; \"compute_pval:asymp:test=lik_ratio_bartlett\" (unsplit generic wrapper) removed from slow_methods 2026-09-16 -- real, still-run method but path_audits.html has no column for it (only the split approx/exact LR-Bart-app/LR-Bart-ex variants are rendered), so the entry was inert dead metadata, never backing any cell"),
+  list(name="InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik",  section="Survival",  resp="surv", kk=TRUE,  types="full", skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=TRUE,  skip_bbt=TRUE,  jack=TRUE, skip_jack_slow=TRUE, skip_rand=FALSE, rand_resp="csp", skip_rpv=TRUE,  skip_rci=FALSE, rci_resp="surv", pboot=TRUE,  skip_pboot_ci=TRUE, slow_methods=c("compute_ci:randomization", "compute_ci:asymp:test=lik_ratio", slow_m_out_of_n_methods, slow_prw_subsampling_methods), notes="InferenceParamBootstrap; pboot=TRUE even though skip_boot=TRUE (separate test family); jackknife structurally supported but skip_jack_slow=TRUE; rand CI avg 507.7s / max 2094.4s at n=6; custom rand CI re-tested 2026-09-09, found fast on both formulas, removed from ADDITIONAL_TEST_SLOW_PATHS$rand_ci_custom; m-out-of-n CI avg 196.1s / p80 408.5s / max 634.0s at n=137; subsampling CI avg 183.7s / p80 366.7s / max 718.8s at n=137; lik-ratio CI avg 39.1s / max 234.2s at n=6 slow"),
   list(name="InferenceSurvivalKKLWACoxPHOneLik",       section="Survival",  resp="surv", kk=TRUE,  types="full", skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE, skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="surv", pboot=TRUE,  notes="AbstractKKLWACoxOneLik → ParamBootstrap; explicit TRUE"),
   list(name="InferenceSurvivalKKStratCoxPHOneLik",     section="Survival",  resp="surv", kk=TRUE,  types="full", skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE, skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="surv", pboot=TRUE, slow_methods=character(0), notes="InferenceParamBootstrap; explicit TRUE; rand CI avg 36.25s / p80 70.46s / max 73.96s at n=12 slow"),
-  list(name="InferenceSurvivalGLMMWeibullFrailtyNormalOneLik", section="Survival",  resp="surv", kk=TRUE,  types="full", skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE,  skip_bbt=FALSE,  jack=TRUE, skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="surv", pboot=TRUE,  slow_methods=c("compute_rand_confidence_interval", "compute_rand_confidence_interval(custom)", "compute_score_confidence_interval"), notes="AbstractGLMMWeibullFrailtyNormalOneLik → ParamBootstrap; pboot=use_rcpp; bootstrap/Bayesian bootstrap force-run and verified fast 2026-09-10 (1.1-2.1s); custom rand CI avg 72.66s / p80 81.16s / max 91.78s (FixedBinaryMatch, n=12) and avg 32.08s / p80 60.86s / max 69.89s (KK21stepwise, n=24); score CI avg 50.1s / max 324.8s at n=13 slow"),
-  list(name="InferenceSurvivalKKWeibullMarginal",      section="Survival",  resp="surv", kk=TRUE,  types="none", skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE, skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="surv", pboot=NA, slow_methods=c("compute_rand_confidence_interval"), notes="InferenceAsymp; exposes generic asymp pval/CI but no direct compute_wald_* wrappers, so direct Wald cells are NTS"),
+  list(name="InferenceSurvivalGLMMWeibullFrailtyNormalOneLik", section="Survival",  resp="surv", kk=TRUE,  types="full", skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE,  skip_bbt=FALSE,  jack=TRUE, skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="surv", pboot=TRUE,  slow_methods=c("compute_ci:randomization", "compute_ci:randomization(custom)", "compute_ci:asymp:test=score"), notes="AbstractGLMMWeibullFrailtyNormalOneLik → ParamBootstrap; pboot=use_rcpp; bootstrap/Bayesian bootstrap force-run and verified fast 2026-09-10 (1.1-2.1s); custom rand CI avg 72.66s / p80 81.16s / max 91.78s (FixedBinaryMatch, n=12) and avg 32.08s / p80 60.86s / max 69.89s (KK21stepwise, n=24); score CI avg 50.1s / max 324.8s at n=13 slow"),
+  list(name="InferenceSurvivalKKWeibullMarginal",      section="Survival",  resp="surv", kk=TRUE,  types="none", skip_asymp=FALSE, skip_ci=FALSE,   skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE, skip_rand=FALSE, rand_resp="csp", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="surv", pboot=NA, slow_methods=c("compute_ci:randomization"), notes="InferenceAsymp; exposes generic asymp pval/CI but no direct compute_wald_* wrappers, so direct Wald cells are NTS"),
 
   # ── ORDINAL ───────────────────────────────────────────────────────────────────
-  list(name="InferenceOrdinalKKGEE",                    section="Ordinal", resp="ord", kk=TRUE,  types="wald", skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="ordinal", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=NA, not_implemented_methods=bayesian_bootstrap_methods, slow_methods=c("compute_bootstrap_confidence_interval_studentized", "compute_bootstrap_two_sided_pval_studentized", "compute_rand_two_sided_pval(delta=0.5)"), notes="InferenceAsymp; Bayesian bootstrap is not implemented because non-uniform weighted refits do not yet preserve the ordLORgee estimator; bootstrap studentized CI avg 51.1s / p80 30.1s / max 12084.2s at n=284 slow; compute_treatment_estimate_during_randomization_inference overridden to reuse ordLORgee fit (2026-07-28 fix: inherited mixin default routed through geeglm+binomial, which errors on >2-level responses and always returned NA)"),
-  list(name="InferenceOrdinalKKGLMM",                   section="Ordinal", resp="ord", kk=TRUE,  types="full", skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="ordinal", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=TRUE, slow_methods=c("compute_rand_bootstrap_two_sided_pval_smoothed"), notes="InferenceParamBootstrap; simulate_under_lik_null added; supports=isTRUE(use_rcpp); BRT pval smoothed avg 317s slow"),
+  list(name="InferenceOrdinalKKGEE",                    section="Ordinal", resp="ord", kk=TRUE,  types="wald", skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="ordinal", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=NA, not_implemented_methods=bayesian_bootstrap_methods, slow_methods=c("compute_ci:bootstrap:type=studentized", "compute_pval:bootstrap:type=studentized", "compute_pval:randomization(delta=0.5)"), notes="InferenceAsymp; Bayesian bootstrap is not implemented because non-uniform weighted refits do not yet preserve the ordLORgee estimator; bootstrap studentized CI avg 51.1s / p80 30.1s / max 12084.2s at n=284 slow; compute_treatment_estimate_during_randomization_inference overridden to reuse ordLORgee fit (2026-07-28 fix: inherited mixin default routed through geeglm+binomial, which errors on >2-level responses and always returned NA)"),
+  list(name="InferenceOrdinalKKGLMM",                   section="Ordinal", resp="ord", kk=TRUE,  types="full", skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="ordinal", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=TRUE, slow_methods=c("compute_pval:rand_bootstrap:type=smoothed"), notes="InferenceParamBootstrap; simulate_under_lik_null added; supports=isTRUE(use_rcpp); BRT pval smoothed avg 317s slow"),
   list(name="InferenceOrdinalKKCLMM",                   section="Ordinal", resp="ord", kk=TRUE,  types="wald", skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="ordinal", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=NA,    notes="AbstractKKOrdinalCLMM → AsympLik; supports_likelihood_tests=FALSE"),
   list(name="InferenceOrdinalKKCLMMProbit",             section="Ordinal", resp="ord", kk=TRUE,  types="wald", skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="ordinal", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=NA,    notes="AbstractKKOrdinalCLMM → AsympLik"),
   list(name="InferenceOrdinalKKCLMMCauchit",            section="Ordinal", resp="ord", kk=TRUE,  types="wald", skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="ordinal", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=NA,    notes="AbstractKKOrdinalCLMM → AsympLik"),
   list(name="InferenceOrdinalKKCLMMCloglog",            section="Ordinal", resp="ord", kk=TRUE,  types="wald", skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="ordinal", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=NA,    notes="AbstractKKOrdinalCLMM → AsympLik"),
   list(name="InferenceOrdinalKKCondAdjCatLogitRegr",    section="Ordinal", resp="ord", kk=TRUE,  types="wald", skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE,  skip_bbt=FALSE,  jack=TRUE,  skip_rand=FALSE,  rand_resp="ordinal", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=NA,    notes="InferenceAsympLik; supports_likelihood_tests=FALSE; bootstrap/Bayesian bootstrap/rand pval force-run and verified fast 2026-09-10 (0.5-1.7s)"),
-  list(name="InferenceOrdinalPairedSignTest",           section="Ordinal", resp="ord", kk=TRUE,  types="wald", skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE,  skip_bbt=FALSE,  jack=TRUE,  skip_rand=FALSE,  rand_resp="ordinal", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="ordinal", pboot=NA,    notes="InferenceAsympLik; supports_likelihood_tests=FALSE; bootstrap/rand/jackknife force-run and verified fast 2026-09 -- removed from EDI_COMPREHENSIVE_SLOW_PATHS$bootstrap/$rand. rci_resp corrected 2026-09-15 from a stale \"\" (NTS) to \"ordinal\": one more leftover from the same 2026-09 cleanup that removed the bootstrap/rand/jackknife exclusions above -- live-verified compute_rand_confidence_interval() works fine (real bounds, just routine conservative-search warnings)."),
-  list(name="InferenceOrdinalAdjCatLogitRegr",          section="Ordinal", resp="ord", kk=FALSE, types="full", skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="ordinal", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=TRUE,  not_implemented_methods=bayesian_bootstrap_methods, slow_methods=c("compute_rand_bootstrap_two_sided_pval_smoothed"), notes="AsympLikStdModCache; Bayesian bootstrap is not implemented until native weighted adjacent-category refits replace the cumulative-logit surrogate; simulate_under_lik_null added; BRT smoothed pval avg 499s / max 2694s slow"),
-  list(name="InferenceOrdinalStereotypeLogitRegr",      section="Ordinal", resp="ord", kk=FALSE, types="full", skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="ordinal", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=TRUE,  not_implemented_methods=bayesian_bootstrap_methods, slow_methods=c("compute_rand_bootstrap_two_sided_pval_smoothed"), notes="AsympLikStdModCache; Bayesian bootstrap is not implemented until native weighted stereotype-logit refits replace the cumulative-logit surrogate; simulate_under_lik_null added; BRT smoothed pval avg >30s slow"),
-  list(name="InferenceOrdinalContRatioRegr",            section="Ordinal", resp="ord", kk=FALSE, types="full", skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="ordinal", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=TRUE, slow_methods=c("compute_rand_bootstrap_two_sided_pval_smoothed"), notes="AsympLikStdModCache; simulate_under_lik_null added; BRT pval smoothed avg 66s slow"),
+  list(name="InferenceOrdinalPairedSignTest",           section="Ordinal", resp="ord", kk=TRUE,  types="wald", skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE,  skip_bbt=FALSE,  jack=TRUE,  skip_rand=FALSE,  rand_resp="ordinal", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="ordinal", pboot=NA,    notes="InferenceAsympLik; supports_likelihood_tests=FALSE; bootstrap/rand/jackknife force-run and verified fast 2026-09 -- removed from EDI_COMPREHENSIVE_SLOW_PATHS$bootstrap/$rand. rci_resp corrected 2026-09-15 from a stale \"\" (NTS) to \"ordinal\": one more leftover from the same 2026-09 cleanup that removed the bootstrap/rand/jackknife exclusions above -- live-verified compute_ci:randomization works fine (real bounds, just routine conservative-search warnings)."),
+  list(name="InferenceOrdinalAdjCatLogitRegr",          section="Ordinal", resp="ord", kk=FALSE, types="full", skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="ordinal", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=TRUE,  not_implemented_methods=bayesian_bootstrap_methods, slow_methods=c("compute_pval:rand_bootstrap:type=smoothed"), notes="AsympLikStdModCache; Bayesian bootstrap is not implemented until native weighted adjacent-category refits replace the cumulative-logit surrogate; simulate_under_lik_null added; BRT smoothed pval avg 499s / max 2694s slow"),
+  list(name="InferenceOrdinalStereotypeLogitRegr",      section="Ordinal", resp="ord", kk=FALSE, types="full", skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="ordinal", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=TRUE,  not_implemented_methods=bayesian_bootstrap_methods, slow_methods=c("compute_pval:rand_bootstrap:type=smoothed"), notes="AsympLikStdModCache; Bayesian bootstrap is not implemented until native weighted stereotype-logit refits replace the cumulative-logit surrogate; simulate_under_lik_null added; BRT smoothed pval avg >30s slow"),
+  list(name="InferenceOrdinalContRatioRegr",            section="Ordinal", resp="ord", kk=FALSE, types="full", skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="ordinal", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=TRUE, slow_methods=c("compute_pval:rand_bootstrap:type=smoothed"), notes="AsympLikStdModCache; simulate_under_lik_null added; BRT pval smoothed avg 66s slow"),
   list(name="InferenceOrdinalCloglogRegr",              section="Ordinal", resp="ord", kk=FALSE, types="full", skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE,  skip_bbt=FALSE,  jack=TRUE,  skip_rand=TRUE,  rand_resp="ordinal", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=TRUE,  notes="AsympLikStdModCache → ParamBootstrap; pboot=TRUE even with skip_boot; bootstrap/Bayesian bootstrap force-run and verified fast 2026-09-10 (0.4-0.8s)"),
   list(name="InferenceOrdinalCauchitRegr",              section="Ordinal", resp="ord", kk=FALSE, types="full", skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE,  skip_bbt=FALSE,  jack=TRUE,  skip_rand=TRUE,  rand_resp="ordinal", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=TRUE,  notes="AsympLikStdModCache → ParamBootstrap; pboot=TRUE; bootstrap/Bayesian bootstrap force-run and verified fast 2026-09-10 (0.4-0.5s)"),
   list(name="InferenceOrdinalOrderedProbitRegr",        section="Ordinal", resp="ord", kk=FALSE, types="full", skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE,  skip_bbt=FALSE,  jack=TRUE,  skip_rand=TRUE,  rand_resp="ordinal", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=TRUE,  notes="AsympLikStdModCache → ParamBootstrap; pboot=TRUE; bootstrap/Bayesian bootstrap force-run and verified fast 2026-09-10 (0.4-0.5s)"),
   list(name="InferenceOrdinalPropOddsRegr",             section="Ordinal", resp="ord", kk=FALSE, types="full", skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="ordinal", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=TRUE,  notes="AsympLikStdModCache → ParamBootstrap"),
   list(name="InferenceOrdinalPartialProportionalOddsRegr",section="Ordinal",resp="ord",kk=FALSE, types="wald", skip_asymp=FALSE, skip_ci=FALSE, skip_boot=TRUE,  skip_bbt=TRUE,  jack=TRUE,  skip_rand=FALSE, rand_resp="ordinal", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=NA,    notes="InferenceAsymp"),
   list(name="InferenceOrdinalGCompMeanDiff",            section="Ordinal", resp="ord", kk=FALSE, types="wald", skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE,  skip_bbt=FALSE,  jack=TRUE,  skip_rand=FALSE,  rand_resp="ordinal", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=NA,    notes="InferenceAsymp; bootstrap/Bayesian bootstrap/rand pval force-run and verified fast 2026-09-10 (0.3-0.6s)"),
-  list(name="InferenceOrdinalJonckheereTerpstraTest",   section="Ordinal", resp="ord", kk=FALSE, types="none", skip_asymp=TRUE,  skip_ci=TRUE,  skip_boot=TRUE,  skip_bbt=TRUE,  jack=TRUE, skip_rand=FALSE,  rand_resp="ordinal",        skip_rpv=FALSE, skip_rci=FALSE, rci_resp="ordinal", pboot=NA,    exact_p=TRUE, unsupported_methods=c("compute_m_out_of_n_bootstrap_two_sided_pval", "compute_m_out_of_n_bootstrap_confidence_interval", "compute_subsampling_two_sided_pval", "compute_subsampling_confidence_interval"), notes="InferenceAsymp; SPECIAL: only exact pval + estimate called for the asymp/wald family (types=\"none\" reflects get_supported_testing_types_impl=character(0), unrelated to and still correct). rand_resp/skip_rand/rci_resp/jack corrected 2026-09-15 from stale all-excluded values found via a batch get_effective_capabilities() cross-check and live-verified individually: compute_rand_two_sided_pval() (0.154), compute_rand_confidence_interval() (-0.001,0.734), and compute_jackknife_estimate() at n=40 (0.247, n=8 had returned NA from genuine small-sample degeneracy, not exclusion) all work -- this is a rank-statistic comparison class (like the Global AllSimple* family), not a model-coefficient estimand, so it was never actually subject to the model-coefficient-specific randomization exclusions the empty rand_resp/rci_resp implied. compute_bootstrap_two_sided_pval still returned NA even at n=40 -- skip_boot=TRUE (SLOW-shaped, not NTS-shaped) is left untouched pending further check."),
+  list(name="InferenceOrdinalJonckheereTerpstraTest",   section="Ordinal", resp="ord", kk=FALSE, types="none", skip_asymp=TRUE,  skip_ci=TRUE,  skip_boot=TRUE,  skip_bbt=TRUE,  jack=TRUE, skip_rand=FALSE,  rand_resp="ordinal",        skip_rpv=FALSE, skip_rci=FALSE, rci_resp="ordinal", pboot=NA,    exact_p=TRUE, unsupported_methods=c("compute_pval:bootstrap:m_out_of_n", "compute_ci:bootstrap:m_out_of_n", "compute_pval:subsampling", "compute_ci:subsampling"), notes="InferenceAsymp; SPECIAL: only exact pval + estimate called for the asymp/wald family (types=\"none\" reflects get_supported_testing_types_impl=character(0), unrelated to and still correct). rand_resp/skip_rand/rci_resp/jack corrected 2026-09-15 from stale all-excluded values found via a batch get_effective_capabilities() cross-check and live-verified individually: compute_pval:randomization (0.154), compute_ci:randomization (-0.001,0.734), and compute_estimate:estimate_type=jackknife_bc at n=40 (0.247, n=8 had returned NA from genuine small-sample degeneracy, not exclusion) all work -- this is a rank-statistic comparison class (like the Global AllSimple* family), not a model-coefficient estimand, so it was never actually subject to the model-coefficient-specific randomization exclusions the empty rand_resp/rci_resp implied. compute_pval:bootstrap still returned NA even at n=40 -- skip_boot=TRUE (SLOW-shaped, not NTS-shaped) is left untouched pending further check."),
   list(name="InferenceOrdinalRidit",                   section="Ordinal", resp="ord", kk=FALSE, types="wald", skip_asymp=FALSE, skip_ci=FALSE, skip_boot=FALSE, skip_bbt=FALSE, jack=TRUE,  skip_rand=FALSE, rand_resp="ordinal", skip_rpv=FALSE, skip_rci=FALSE, rci_resp="", pboot=NA,    notes="InferenceAsymp")
 )
 
@@ -237,6 +237,13 @@ suppressPackageStartupMessages({
     )
   }
   library(EDI)
+})
+# Procedure labels (v1.1.0-TODO-299): comprehensive_relabel(), comprehensive_slow_paths_relabeled().
+local({
+  here = tryCatch(dirname(normalizePath(sys.frame(1)$ofile, mustWork = TRUE)), error = function(e) NULL)
+  f = file.path(here %||% file.path(system2("git", c("rev-parse", "--show-toplevel"), stdout = TRUE)[1], "R", "package_tests"),
+    "comprehensive_procedure_labels.R")
+  sys.source(f, envir = globalenv())
 })
 
 # EDI's own capability -> method label tables (R/inference_suite.R), reused
@@ -286,7 +293,7 @@ edi_raw_capabilities = function(name) {
 # get_effective_capabilities() the way an earlier draft of this refactor did.
 # Concrete counter-evidence: InferencePropGCompMeanDiff's effective
 # capabilities do not include "wald" at all (it has no Wald *component*),
-# yet its compute_asymp_confidence_interval/pval empirically run and return
+# yet its compute_ci:asymp_default/pval empirically run and return
 # estimates 100% of the time in comprehensive_tests results -- it implements
 # Wald-type inference directly rather than through the shared capability
 # component, a real registry-completeness gap, not a path_audits bug. Naive
@@ -310,14 +317,14 @@ edi_raw_capabilities = function(name) {
 # `types`/`jack` stay hand-maintained instead of using it), so this is an
 # explicit opt-in allowlist, not a blanket rule. "bayesian_bootstrap" was
 # added here 2026-09-10 after verifying no class hand-rolls
-# compute_bayesian_bootstrap_two_sided_pval()/_confidence_interval() outside
+# compute_pval:bootstrap:weights=bayesian/_confidence_interval() outside
 # the BayesianBootstrap component the way GCompMeanDiff hand-rolls Wald --
 # every direct override of those two methods in R/EDI/R lives in a file that
 # also references BayesianBootstrap, and a live check on
 # InferenceAllSimpleWilcox (raw capabilities lack "bayesian_bootstrap",
 # hand-typed skip_bbt=NA on its audit row, notes: "fractional weights
 # undefined for rank statistic") confirmed both the method is genuinely
-# absent (`"compute_bayesian_bootstrap_two_sided_pval" %in% names(instance)`
+# absent (`"compute_pval:bootstrap:weights=bayesian" %in% names(instance)`
 # is FALSE) and calling it errors. Extend this list only after the same
 # verification for a new capability.
 EDI_LIVE_DERIVABLE_ABSENT_CAPABILITIES = c("bayesian_bootstrap")
@@ -330,7 +337,7 @@ derive_theoretical_support = function(name) {
   excluded_but_raw = intersect(raw, excluded)
   excluded_methods = unique(vapply(
     Filter(function(e) e$capability %in% excluded_but_raw, edi_ci_pval_method_table),
-    function(e) e$method, character(1)
+    function(e) comprehensive_sentinel_label(e), character(1)
   ))
   custom_variants = if (length(excluded_methods)) paste0(excluded_methods, "(custom)") else character()
   result = list(unsupported_methods = unique(c(excluded_methods, custom_variants)))
@@ -383,31 +390,31 @@ edi_slow_path_category_methods = list(
   # their BRT/Bayesian-bootstrap/m-out-n/subsampling cells as "unknown"
   # (implying data might still arrive) instead of "SLOW" (the true status --
   # these will never be attempted while the class stays in this list).
-  bootstrap = c("compute_bootstrap_confidence_interval", "compute_bootstrap_confidence_interval_basic",
-                "compute_bootstrap_confidence_interval_bca", "compute_bootstrap_confidence_interval_studentized",
-                "compute_bootstrap_two_sided_pval", "compute_bootstrap_two_sided_pval_symmetric",
-                "compute_bootstrap_two_sided_pval_bca", "compute_bootstrap_two_sided_pval_studentized",
-                "compute_m_out_of_n_bootstrap_confidence_interval", "compute_m_out_of_n_bootstrap_two_sided_pval",
-                "compute_subsampling_confidence_interval", "compute_subsampling_two_sided_pval",
-                "compute_bayesian_bootstrap_two_sided_pval", "compute_bayesian_bootstrap_two_sided_pval_symmetric",
-                "compute_bayesian_bootstrap_two_sided_pval_wald", "compute_bayesian_bootstrap_two_sided_pval_bca",
-                "compute_bayesian_bootstrap_two_sided_pval_studentized",
-                "compute_bayesian_bootstrap_confidence_interval", "compute_bayesian_bootstrap_confidence_interval_basic",
-                "compute_bayesian_bootstrap_confidence_interval_wald", "compute_bayesian_bootstrap_confidence_interval_bca",
-                "compute_bayesian_bootstrap_confidence_interval_studentized",
-                "compute_rand_bootstrap_two_sided_pval", "compute_rand_bootstrap_two_sided_pval(delta=0.5)",
-                "compute_rand_bootstrap_two_sided_pval_studentized", "compute_rand_bootstrap_two_sided_pval_symmetric-percentile-t",
-                "compute_rand_bootstrap_two_sided_pval_smoothed",
-                "compute_rand_bootstrap_confidence_interval", "compute_rand_bootstrap_confidence_interval_studentized",
-                "compute_rand_bootstrap_confidence_interval_symmetric-percentile-t", "compute_rand_bootstrap_confidence_interval_smoothed"),
-  boot_ci = c("compute_bootstrap_confidence_interval", "compute_bootstrap_confidence_interval_basic",
-              "compute_bootstrap_confidence_interval_bca", "compute_bootstrap_confidence_interval_studentized"),
-  boot_ci_default = "compute_bootstrap_confidence_interval",
-  boot_ci_basic = "compute_bootstrap_confidence_interval_basic",
-  boot_ci_bca = "compute_bootstrap_confidence_interval_bca",
-  boot_stud = "compute_bootstrap_confidence_interval_studentized",
-  boot_pval_stud = "compute_bootstrap_two_sided_pval_studentized",
-  boot_pval_symmetric = "compute_bootstrap_two_sided_pval_symmetric",
+  bootstrap = c("compute_ci:bootstrap", "compute_ci:bootstrap:type=basic",
+                "compute_ci:bootstrap:type=bca", "compute_ci:bootstrap:type=studentized",
+                "compute_pval:bootstrap", "compute_pval:bootstrap:type=symmetric",
+                "compute_pval:bootstrap:type=bca", "compute_pval:bootstrap:type=studentized",
+                "compute_ci:bootstrap:m_out_of_n", "compute_pval:bootstrap:m_out_of_n",
+                "compute_ci:subsampling", "compute_pval:subsampling",
+                "compute_pval:bootstrap:weights=bayesian", "compute_pval:bootstrap:weights=bayesian,type=symmetric",
+                "compute_pval:bootstrap:weights=bayesian,type=wald", "compute_pval:bootstrap:weights=bayesian,type=bca",
+                "compute_pval:bootstrap:weights=bayesian,type=studentized",
+                "compute_ci:bootstrap:weights=bayesian", "compute_ci:bootstrap:weights=bayesian,type=basic",
+                "compute_ci:bootstrap:weights=bayesian,type=wald", "compute_ci:bootstrap:weights=bayesian,type=bca",
+                "compute_ci:bootstrap:weights=bayesian,type=studentized",
+                "compute_pval:rand_bootstrap", "compute_pval:rand_bootstrap(delta=0.5)",
+                "compute_pval:rand_bootstrap:type=studentized", "compute_pval:rand_bootstrap:type=symmetric-percentile-t",
+                "compute_pval:rand_bootstrap:type=smoothed",
+                "compute_ci:rand_bootstrap", "compute_ci:rand_bootstrap:type=studentized",
+                "compute_ci:rand_bootstrap:type=symmetric-percentile-t", "compute_ci:rand_bootstrap:type=smoothed"),
+  boot_ci = c("compute_ci:bootstrap", "compute_ci:bootstrap:type=basic",
+              "compute_ci:bootstrap:type=bca", "compute_ci:bootstrap:type=studentized"),
+  boot_ci_default = "compute_ci:bootstrap",
+  boot_ci_basic = "compute_ci:bootstrap:type=basic",
+  boot_ci_bca = "compute_ci:bootstrap:type=bca",
+  boot_stud = "compute_ci:bootstrap:type=studentized",
+  boot_pval_stud = "compute_pval:bootstrap:type=studentized",
+  boot_pval_symmetric = "compute_pval:bootstrap:type=symmetric",
   # Expanded 2026-09-15, same bug/fix shape as "bootstrap" above: ADDITIONAL_
   # TEST_SLOW_PATHS$rand drives skip_rand_slow, which cascades via OR-chains
   # into BOTH skip_brt_pval and skip_brt_ci (comprehensive_tests.R's
@@ -415,49 +422,49 @@ edi_slow_path_category_methods = list(
   # slow; skip_brt_ci = skip_bootstrap || skip_bootstrap_slow || skip_rand_
   # slow || skip_brt_ci_all_slow) -- so a class/formula in this list has the
   # entire BRT pval+CI family permanently skipped too, not just the plain
-  # compute_rand_two_sided_pval. Previously only that one method was listed,
+  # compute_pval:randomization. Previously only that one method was listed,
   # so e.g. InferenceOrdinalKKGLMM||~1's BRT-pval cells showed "unknown"
   # (implying data might still arrive) instead of "SLOW". rand_ci is
   # deliberately NOT expanded the same way -- it drives the separate skip_
   # rand_ci_slow flag, which comprehensive_tests.R explicitly does NOT OR
   # into skip_brt_ci (removed 2026-09-14: conflating the plain rand-CI's
   # slowness with this bootstrap variant's was itself a bug).
-  rand = c("compute_rand_two_sided_pval",
-           "compute_rand_bootstrap_two_sided_pval", "compute_rand_bootstrap_two_sided_pval(delta=0.5)",
-           "compute_rand_bootstrap_two_sided_pval_studentized", "compute_rand_bootstrap_two_sided_pval_symmetric-percentile-t",
-           "compute_rand_bootstrap_two_sided_pval_smoothed",
-           "compute_rand_bootstrap_confidence_interval", "compute_rand_bootstrap_confidence_interval_studentized",
-           "compute_rand_bootstrap_confidence_interval_symmetric-percentile-t", "compute_rand_bootstrap_confidence_interval_smoothed"),
-  rand_ci = "compute_rand_confidence_interval",
-  rand_delta_pval = "compute_rand_two_sided_pval(delta=0.5)",
-  score_ci = "compute_score_confidence_interval",
-  lik_ratio_ci = "compute_lik_ratio_confidence_interval",
-  bbt_ci = c("compute_bayesian_bootstrap_confidence_interval", "compute_bayesian_bootstrap_confidence_interval_basic",
-             "compute_bayesian_bootstrap_confidence_interval_wald", "compute_bayesian_bootstrap_confidence_interval_bca",
-             "compute_bayesian_bootstrap_confidence_interval_studentized"),
-  bbt_ci_default = "compute_bayesian_bootstrap_confidence_interval",
-  bbt_pval = "compute_bayesian_bootstrap_two_sided_pval",
-  bbt_pval_symmetric = "compute_bayesian_bootstrap_two_sided_pval_symmetric",
-  bbt_pval_wald = "compute_bayesian_bootstrap_two_sided_pval_wald",
-  bbt_pval_studentized = "compute_bayesian_bootstrap_two_sided_pval_studentized",
-  jack = c("compute_jackknife_estimate", "compute_jackknife_wald_confidence_interval"),
-  pboot_ci = c("compute_lik_ratio_bootstrap_confidence_interval", "compute_lik_ratio_bartlett_confidence_interval"),
-  lik_ratio_bootstrap_pval = "compute_lik_ratio_bootstrap_two_sided_pval",
-  param_bootstrap_estimate = "compute_param_bootstrap_estimate",
-  param_bootstrap_pval = "compute_param_bootstrap_pval",
-  param_bootstrap_ci = "compute_param_bootstrap_confidence_interval",
+  rand = c("compute_pval:randomization",
+           "compute_pval:rand_bootstrap", "compute_pval:rand_bootstrap(delta=0.5)",
+           "compute_pval:rand_bootstrap:type=studentized", "compute_pval:rand_bootstrap:type=symmetric-percentile-t",
+           "compute_pval:rand_bootstrap:type=smoothed",
+           "compute_ci:rand_bootstrap", "compute_ci:rand_bootstrap:type=studentized",
+           "compute_ci:rand_bootstrap:type=symmetric-percentile-t", "compute_ci:rand_bootstrap:type=smoothed"),
+  rand_ci = "compute_ci:randomization",
+  rand_delta_pval = "compute_pval:randomization(delta=0.5)",
+  score_ci = "compute_ci:asymp:test=score",
+  lik_ratio_ci = "compute_ci:asymp:test=lik_ratio",
+  bbt_ci = c("compute_ci:bootstrap:weights=bayesian", "compute_ci:bootstrap:weights=bayesian,type=basic",
+             "compute_ci:bootstrap:weights=bayesian,type=wald", "compute_ci:bootstrap:weights=bayesian,type=bca",
+             "compute_ci:bootstrap:weights=bayesian,type=studentized"),
+  bbt_ci_default = "compute_ci:bootstrap:weights=bayesian",
+  bbt_pval = "compute_pval:bootstrap:weights=bayesian",
+  bbt_pval_symmetric = "compute_pval:bootstrap:weights=bayesian,type=symmetric",
+  bbt_pval_wald = "compute_pval:bootstrap:weights=bayesian,type=wald",
+  bbt_pval_studentized = "compute_pval:bootstrap:weights=bayesian,type=studentized",
+  jack = c("compute_estimate:estimate_type=jackknife_bc", "compute_ci:wald:se=jackknife"),
+  pboot_ci = c("compute_ci:param_bootstrap:statistic=lik_ratio", "compute_ci:asymp:test=lik_ratio_bartlett"),
+  lik_ratio_bootstrap_pval = "compute_pval:param_bootstrap:statistic=lik_ratio",
+  param_bootstrap_estimate = "compute_estimate:estimate_type=param_bootstrap",
+  param_bootstrap_pval = "compute_pval:param_bootstrap:statistic=estimate",
+  param_bootstrap_ci = "compute_ci:param_bootstrap:statistic=estimate",
   # This category's own doc comment (comprehensive_slow_paths.R) says it
   # "gates both 'approx' and 'exact'" -- since 2026-09-06 both the pval and
   # ci methods for each explicit variant are tested (see comprehensive_tests.R),
   # so all four are covered here rather than the retired generic wrapper name.
-  bartlett_pval = c("compute_lik_ratio_bartlett_approx_two_sided_pval", "compute_lik_ratio_bartlett_exact_two_sided_pval",
-                     "compute_lik_ratio_bartlett_approx_confidence_interval", "compute_lik_ratio_bartlett_exact_confidence_interval"),
-  brt_pval_smoothed = "compute_rand_bootstrap_two_sided_pval_smoothed",
-  brt_pval_typed = c("compute_rand_bootstrap_two_sided_pval_studentized", "compute_rand_bootstrap_two_sided_pval_symmetric-percentile-t"),
-  brt_ci_all = c("compute_rand_bootstrap_confidence_interval", "compute_rand_bootstrap_confidence_interval_smoothed",
-                 "compute_rand_bootstrap_confidence_interval_studentized", "compute_rand_bootstrap_confidence_interval_symmetric-percentile-t"),
-  brt_ci_smoothed = "compute_rand_bootstrap_confidence_interval_smoothed",
-  brt_ci_typed = c("compute_rand_bootstrap_confidence_interval_studentized", "compute_rand_bootstrap_confidence_interval_symmetric-percentile-t"),
+  bartlett_pval = c("compute_pval:asymp:test=lik_ratio_bartlett_approx", "compute_pval:asymp:test=lik_ratio_bartlett_exact",
+                     "compute_ci:asymp:test=lik_ratio_bartlett_approx", "compute_ci:asymp:test=lik_ratio_bartlett_exact"),
+  brt_pval_smoothed = "compute_pval:rand_bootstrap:type=smoothed",
+  brt_pval_typed = c("compute_pval:rand_bootstrap:type=studentized", "compute_pval:rand_bootstrap:type=symmetric-percentile-t"),
+  brt_ci_all = c("compute_ci:rand_bootstrap", "compute_ci:rand_bootstrap:type=smoothed",
+                 "compute_ci:rand_bootstrap:type=studentized", "compute_ci:rand_bootstrap:type=symmetric-percentile-t"),
+  brt_ci_smoothed = "compute_ci:rand_bootstrap:type=smoothed",
+  brt_ci_typed = c("compute_ci:rand_bootstrap:type=studentized", "compute_ci:rand_bootstrap:type=symmetric-percentile-t"),
   # Expanded 2026-09-16, same cascade-shape bug as "bootstrap"/"rand" above:
   # comprehensive_tests.R's skip_m_out_of_n_ci_slow = skip_m_out_of_n_slow ||
   # is_slow_class_rule("m_out_of_n_ci") -- membership in the plain m_out_of_n
@@ -470,9 +477,9 @@ edi_slow_path_category_methods = list(
   # duplicating what should have been auto-derived -- a future m_out_of_n-only
   # class with no matching hand entry would have silently mis-rendered its CI
   # cell as attempted instead of SLOW.
-  m_out_of_n = c("compute_m_out_of_n_bootstrap_two_sided_pval", "compute_m_out_of_n_bootstrap_confidence_interval"),
-  m_out_of_n_ci = "compute_m_out_of_n_bootstrap_confidence_interval",
-  subsampling = c("compute_subsampling_two_sided_pval", "compute_subsampling_confidence_interval")
+  m_out_of_n = c("compute_pval:bootstrap:m_out_of_n", "compute_ci:bootstrap:m_out_of_n"),
+  m_out_of_n_ci = "compute_ci:bootstrap:m_out_of_n",
+  subsampling = c("compute_pval:subsampling", "compute_ci:subsampling")
 )
 # `resp` short codes (used throughout this file) -> the full response_type
 # string EDI_COMPREHENSIVE_SLOW_PATHS$exact_operations keys use
@@ -541,9 +548,9 @@ additional_slow_path_category_methods = c(
     "brt_pval_smoothed", "brt_pval_typed", "brt_ci_all", "brt_ci_smoothed", "brt_ci_typed")],
   list(
     # edi_slow_path_category_methods has no separate "rand_pval" key --
-    # its own "rand" entry already is just compute_rand_two_sided_pval, the
+    # its own "rand" entry already is just compute_pval:randomization, the
     # same plain non-CI method ADDITIONAL_TEST_SLOW_PATHS$rand_pval gates.
-    rand_pval = "compute_rand_two_sided_pval",
+    rand_pval = "compute_pval:randomization",
     # rand_ci_custom removed 2026-09-13 (fix_custom_randomization_statistic.md
     # TODO-10): ADDITIONAL_TEST_SLOW_PATHS$rand_ci_custom no longer exists --
     # the custom statistic now runs on a standalone InferenceRandCustom with
@@ -551,23 +558,23 @@ additional_slow_path_category_methods = c(
     # Not reused from edi_slow_path_category_methods$jack (which only lists
     # 2 of the 3 methods supports_jackknife actually gates -- verified by
     # reading comprehensive_tests.R:2138-2146 directly: compute_jackknife_
-    # estimate, compute_jackknife_wald_two_sided_pval, AND compute_
+    # estimate, compute_pval:wald:se=jackknife, AND compute_
     # jackknife_wald_confidence_interval all sit behind the same
     # `supports_jackknife && !skip_jack_slow` guard).
-    jackknife_exclude = c("compute_jackknife_estimate", "compute_jackknife_wald_two_sided_pval", "compute_jackknife_wald_confidence_interval"),
+    jackknife_exclude = c("compute_estimate:estimate_type=jackknife_bc", "compute_pval:wald:se=jackknife", "compute_ci:wald:se=jackknife"),
     # Not reused from edi_slow_path_category_methods$bartlett_pval (which
     # includes the CI variants too) -- ADDITIONAL_TEST_SLOW_PATHS$
     # bartlett_pval only feeds skip_bartlett_pval_slow, which only gates
     # the two pval call sites (comprehensive_tests.R:2112-2124); the CI
     # variants are gated by the separate skip_pboot_ci_slow flag instead.
-    bartlett_pval = c("compute_lik_ratio_bartlett_approx_two_sided_pval", "compute_lik_ratio_bartlett_exact_two_sided_pval"),
+    bartlett_pval = c("compute_pval:asymp:test=lik_ratio_bartlett_approx", "compute_pval:asymp:test=lik_ratio_bartlett_exact"),
     # Not reused from edi_slow_path_category_methods$pboot_ci (which only
     # lists 2 of the 4 methods skip_pboot_ci_slow actually gates -- missing
     # the approx/exact Bartlett CI variants added alongside bartlett_pval's
     # split on 2026-09-06; verified by reading comprehensive_tests.R's
     # skip_pboot_ci_slow call sites directly).
-    pboot_ci = c("compute_lik_ratio_bootstrap_confidence_interval", "compute_lik_ratio_bartlett_confidence_interval",
-                 "compute_lik_ratio_bartlett_approx_confidence_interval", "compute_lik_ratio_bartlett_exact_confidence_interval"),
+    pboot_ci = c("compute_ci:param_bootstrap:statistic=lik_ratio", "compute_ci:asymp:test=lik_ratio_bartlett",
+                 "compute_ci:asymp:test=lik_ratio_bartlett_approx", "compute_ci:asymp:test=lik_ratio_bartlett_exact"),
     # No official EDI_COMPREHENSIVE_SLOW_PATHS category of this name exists
     # (only brt_pval_smoothed/brt_pval_typed do) -- brt_pval is the whole-
     # pval-block gate, which unlike CI (where brt_ci_all above already
@@ -584,9 +591,9 @@ additional_slow_path_category_methods = c(
     # brt_pval but not separately in brt_pval_typed/brt_pval_smoothed for
     # ~.) showed its smoothed/studentized/symmetric-percentile-t cells as
     # "unknown" instead of "SLOW".
-    brt_pval = c("compute_rand_bootstrap_two_sided_pval", "compute_rand_bootstrap_two_sided_pval(delta=0.5)",
-                 "compute_rand_bootstrap_two_sided_pval_studentized", "compute_rand_bootstrap_two_sided_pval_symmetric-percentile-t",
-                 "compute_rand_bootstrap_two_sided_pval_smoothed")
+    brt_pval = c("compute_pval:rand_bootstrap", "compute_pval:rand_bootstrap(delta=0.5)",
+                 "compute_pval:rand_bootstrap:type=studentized", "compute_pval:rand_bootstrap:type=symmetric-percentile-t",
+                 "compute_pval:rand_bootstrap:type=smoothed")
   )
 )
 
@@ -664,7 +671,7 @@ is_rand_ci_count_allowed_for_formula = function(name, additional_slow_paths, for
 # formula exactly here would be far more error-prone than reaching the same
 # rendered outcome through the generic, already-existing slow_methods list.
 derive_slow_methods = function(name, resp_code) {
-  slow_paths = EDI::EDI_COMPREHENSIVE_SLOW_PATHS
+  slow_paths = comprehensive_slow_paths_relabeled()
   from_categories = unlist(lapply(names(edi_slow_path_category_methods), function(category) {
     classes = slow_paths[[category]]
     if (!is.null(classes) && name %in% classes) edi_slow_path_category_methods[[category]] else character()
@@ -694,7 +701,7 @@ derive_slow_methods = function(name, resp_code) {
 # match instead of unconditionally marking the cell slow (the opposite of
 # derive_slow_methods()'s policy for the single-row table).
 derive_slow_methods_for_formula = function(name, resp_code, formula) {
-  slow_paths = EDI::EDI_COMPREHENSIVE_SLOW_PATHS
+  slow_paths = comprehensive_slow_paths_relabeled()
   from_categories = unlist(lapply(names(edi_slow_path_category_methods), function(category) {
     classes = slow_paths[[category]]
     if (!is.null(classes) && name %in% classes) edi_slow_path_category_methods[[category]] else character()
@@ -771,10 +778,10 @@ audit_classes = lapply(audit_classes, function(r) {
   # -- so a structurally-absent variant stays "not implemented" rather than
   # being incorrectly promoted to "slow" (implemented but skipped for cost).
   if (!isTRUE(r$pboot)) {
-    slow_derived = setdiff(slow_derived, c("compute_lik_ratio_bartlett_approx_two_sided_pval", "compute_lik_ratio_bartlett_approx_confidence_interval"))
+    slow_derived = setdiff(slow_derived, c("compute_pval:asymp:test=lik_ratio_bartlett_approx", "compute_ci:asymp:test=lik_ratio_bartlett_approx"))
   }
   if (!isTRUE(r$bartlett_exact)) {
-    slow_derived = setdiff(slow_derived, c("compute_lik_ratio_bartlett_exact_two_sided_pval", "compute_lik_ratio_bartlett_exact_confidence_interval"))
+    slow_derived = setdiff(slow_derived, c("compute_pval:asymp:test=lik_ratio_bartlett_exact", "compute_ci:asymp:test=lik_ratio_bartlett_exact"))
   }
   derived$slow_methods = unique(c(r$slow_methods, slow_derived))
   modifyList(r, derived)
@@ -833,7 +840,7 @@ classify_nonestimability_rows = function(dt) {
   # the space-separated `result` column.
   if ("result_1" %in% names(dt)) {
     r1 = num("result_1"); r2 = num("result_2")
-    is_ci = grepl("confidence_interval", as.character(dt$function_run), fixed = TRUE)
+    is_ci = startsWith(as.character(dt$function_run), "compute_ci")
     nonfinite_result = !is.finite(r1) | (is_ci & !is.finite(r2))
   } else if ("result" %in% names(dt)) {
     nonfinite_result = vapply(strsplit(as.character(dt$result), "[[:space:],]+"), function(p) {
@@ -1207,7 +1214,7 @@ html_from_audit = function(tables, outfile = "path_audits.html") {
       # cannot do it"); blank is for a column that is not even a meaningful
       # concept for this row's method family at all (e.g. the Model-Based
       # "other" column, a home for one bespoke non-generic pval method --
-      # compute_asymp_log_rank_two_sided_pval_for_treatment_effect -- that
+      # compute_pval:asymp:test=log_rank -- that
       # only InferenceSurvivalLogRank/KMDiff have; every other class was
       # never a candidate for it in the first place, so marking it NTS there
       # implied a negative claim about those classes this column was never
@@ -1313,13 +1320,14 @@ html_from_audit = function(tables, outfile = "path_audits.html") {
       FALSE)
   }
   method_id_for_model_based = function(ttype, kind) {
-    prefix = switch(ttype,
-      wald = "compute_wald",
-      score = "compute_score",
-      lr = "compute_lik_ratio",
-      grad = "compute_gradient")
-    suffix = if (kind == "pval") "two_sided_pval" else "confidence_interval"
-    paste(prefix, suffix, sep = "_")
+    # comprehensive_tests.R labels (comprehensive_procedure_labels.R): compute_<pval|ci>:<family>
+    verb = if (kind == "pval") "compute_pval" else "compute_ci"
+    family = switch(ttype,
+      wald = "wald",
+      score = "asymp:test=score",
+      lr = "asymp:test=lik_ratio",
+      grad = "asymp:test=gradient")
+    paste(verb, family, sep = ":")
   }
   cell_ap = function(r, ttype) {
     method_id = method_id_for_model_based(ttype, "pval")
@@ -1336,7 +1344,7 @@ html_from_audit = function(tables, outfile = "path_audits.html") {
   }
   # Approximate Bartlett-corrected likrat ("LR-Bart-app", nested next to "LR" under
   # Model-Based): base-class plumbing lives in InferenceAsympLik
-  # (compute_lik_ratio_bartlett_approx_two_sided_pval / _confidence_interval); InferenceParamBootstrap
+  # (compute_pval:asymp:test=lik_ratio_bartlett_approx / _confidence_interval); InferenceParamBootstrap
   # overrides supports_bartlett_likelihood_ratio_approx() to isTRUE(supports_lik_ratio_param_bootstrap())
   # -- i.e. Monte-Carlo Bartlett support automatically follows parametric-bootstrap LR support
   # (the same "pboot" field already tracked per row), reusing the simulate_under_lik_null()
@@ -1350,13 +1358,13 @@ html_from_audit = function(tables, outfile = "path_audits.html") {
   # compute_lik_ratio_bartlett_* wrapper's single shared test result (the
   # comprehensive harness only tested the wrapper) -- two display columns for
   # one measured call. comprehensive_tests.R now tests
-  # compute_lik_ratio_bartlett_approx_two_sided_pval/_confidence_interval
+  # compute_pval:asymp:test=lik_ratio_bartlett_approx/_confidence_interval
   # explicitly (gated on supports_bartlett_likelihood_ratio_approx()), so
   # this column reflects that specific method, not the wrapper's dispatch
   # choice. The wrapper itself remains tested separately (its own doc comment
   # points reproducibility-sensitive callers at the explicit variants).
   cell_likrat_bart_p = function(r) {
-    method_id = "compute_lik_ratio_bartlett_approx_two_sided_pval"
+    method_id = "compute_pval:asymp:test=lik_ratio_bartlett_approx"
     if (!type_ok(r, "lr")) return(method_cell(r, method_id, "unsupported"))
     # bartlett_approx_override: pboot=TRUE normally implies Bartlett-approx
     # support too (InferenceParamBootstrap's default supports_bartlett_
@@ -1371,7 +1379,7 @@ html_from_audit = function(tables, outfile = "path_audits.html") {
     method_cell(r, method_id, "maybe")
   }
   cell_likrat_bart_c = function(r) {
-    method_id = "compute_lik_ratio_bartlett_approx_confidence_interval"
+    method_id = "compute_ci:asymp:test=lik_ratio_bartlett_approx"
     if (!type_ok(r, "lr")) return(method_cell(r, method_id, "unsupported"))
     if (isFALSE(r$bartlett_approx_override)) return(method_cell(r, method_id, "not_implemented"))
     if (!isTRUE(r$pboot)) return(method_cell(r, method_id, "not_implemented"))
@@ -1389,13 +1397,13 @@ html_from_audit = function(tables, outfile = "path_audits.html") {
   # methods (gated on supports_bartlett_likelihood_ratio_exact()) rather than
   # the generic wrapper -- see cell_likrat_bart_p's comment above for why.
   cell_likrat_bart_ex_p = function(r) {
-    method_id = "compute_lik_ratio_bartlett_exact_two_sided_pval"
+    method_id = "compute_pval:asymp:test=lik_ratio_bartlett_exact"
     if (!type_ok(r, "lr")) return(method_cell(r, method_id, "unsupported"))
     if (!isTRUE(r$bartlett_exact)) return(method_cell(r, method_id, "not_implemented"))
     method_cell(r, method_id, "maybe")
   }
   cell_likrat_bart_ex_c = function(r) {
-    method_id = "compute_lik_ratio_bartlett_exact_confidence_interval"
+    method_id = "compute_ci:asymp:test=lik_ratio_bartlett_exact"
     if (!type_ok(r, "lr")) return(method_cell(r, method_id, "unsupported"))
     if (!isTRUE(r$bartlett_exact)) return(method_cell(r, method_id, "not_implemented"))
     if (!isTRUE(r$run_pboot_ci)) return(method_cell(r, method_id, "slow"))
@@ -1408,7 +1416,7 @@ html_from_audit = function(tables, outfile = "path_audits.html") {
     r$name %in% c("InferenceSurvivalLogRank", "InferenceSurvivalKMDiff")
   }
   cell_am_other_p = function(r) {
-    method_id = "compute_asymp_log_rank_two_sided_pval_for_treatment_effect"
+    method_id = "compute_pval:asymp:test=log_rank"
     # Not applicable at all (blank), vs a real negative claim about a class
     # that IS a candidate for this column (unsupported/NTS) -- see the
     # "blank" status_cell() branch's comment for why these are kept distinct.
@@ -1500,8 +1508,8 @@ html_from_audit = function(tables, outfile = "path_audits.html") {
   }
 
   # ── Parametric bootstrap estimate (blank subheader, nested left of "LR") ────
-  # compute_param_bootstrap_estimate()/compute_param_bootstrap_pval()/
-  # compute_param_bootstrap_confidence_interval() (InferenceParamBootstrap):
+  # compute_estimate:estimate_type=param_bootstrap/compute_pval:param_bootstrap:statistic=estimate/
+  # compute_ci:param_bootstrap:statistic=estimate (InferenceParamBootstrap):
   # single-level parametric-bootstrap bias correction of the point estimate
   # (2*theta_hat - mean(theta_star)) plus its "basic"/reflected-quantile pval
   # and CI companions -- all three share the same simulate_under_lik_null()
@@ -1511,19 +1519,19 @@ html_from_audit = function(tables, outfile = "path_audits.html") {
   # pboot=FALSE means the class inherits InferenceParamBootstrap but does not
   # expose the simulate/refit contract needed by this companion path -> NI.
   cell_pbest_estimate = function(r) {
-    method_id = "compute_param_bootstrap_estimate"
+    method_id = "compute_estimate:estimate_type=param_bootstrap"
     if (is.na(r$pboot)) return(method_cell(r, method_id, "unsupported"))
     if (!isTRUE(r$pboot)) return(method_cell(r, method_id, "not_implemented"))
     method_cell(r, method_id, "maybe")
   }
   cell_pbest_p = function(r) {
-    method_id = "compute_param_bootstrap_pval"
+    method_id = "compute_pval:param_bootstrap:statistic=estimate"
     if (is.na(r$pboot)) return(method_cell(r, method_id, "unsupported"))
     if (!isTRUE(r$pboot)) return(method_cell(r, method_id, "not_implemented"))
     method_cell(r, method_id, "maybe")
   }
   cell_pbest_c = function(r) {
-    method_id = "compute_param_bootstrap_confidence_interval"
+    method_id = "compute_ci:param_bootstrap:statistic=estimate"
     if (is.na(r$pboot)) return(method_cell(r, method_id, "unsupported"))
     if (!isTRUE(r$pboot)) return(method_cell(r, method_id, "not_implemented"))
     method_cell(r, method_id, "maybe")
@@ -1544,7 +1552,7 @@ html_from_audit = function(tables, outfile = "path_audits.html") {
   # never distinguished them from AverageDiff/MeanDiffPooledVar, which have
   # no such instability at all.
   cell_jack_estimate = function(r) {
-    method_id = "compute_jackknife_estimate"
+    method_id = "compute_estimate:estimate_type=jackknife_bc"
     if (!isTRUE(r$jack)) return(method_cell(r, method_id, "unsupported"))
     if (isTRUE(r$skip_jack_slow)) return(method_cell(r, method_id, "slow"))
     method_cell(r, method_id, "maybe")
@@ -1576,13 +1584,13 @@ html_from_audit = function(tables, outfile = "path_audits.html") {
   }
   # Custom-statistic pval (delta = 0). Incidence is attempted like every other
   # response type since v1.0.6-TODO-42 / v1.0.6-TODO-64: InferenceRandCustom's
-  # compute_rand_two_sided_pval() runs on incidence at delta = 0 for both the
+  # compute_pval:randomization runs on incidence at delta = 0 for both the
   # R-function and the C++ statistic, and refuses a nonzero delta for every
   # form ("randomization tests with delta nonzero not supported for
   # incidence"). comprehensive_tests.R runs the delta = 0 call on incidence
   # (this cell) and a delta = 0.5 call there that is expected to record that
   # refusal as status = "error" (label
-  # "compute_rand_two_sided_pval(custom)(delta=0.5)"; no column here, since
+  # "compute_pval:randomization(custom)(delta=0.5)"; no column here, since
   # the other response types do not run a custom nonzero-delta call). Before
   # that fix the incidence cell was hard-coded NTS: the C++ form errored
   # "Randomization tests are not supported for incidence. Use Zhang method."
@@ -1596,7 +1604,7 @@ html_from_audit = function(tables, outfile = "path_audits.html") {
   }
   # "count" added 2026-09-14 to match comprehensive_tests.R's own custom-CI
   # response_type set, widened the same day after confirming live that
-  # InferenceRandCustom$compute_rand_confidence_interval() on a count design
+  # InferenceRandCustom$compute_ci:randomization on a count design
   # returns a real CI -- there was never a structural reason to exclude count
   # here (or there), it was a stale, never-revisited restriction.
   cell_rand_custom_c = function(r, method_id) {
@@ -1629,7 +1637,7 @@ html_from_audit = function(tables, outfile = "path_audits.html") {
 
   # ── Exact inference (Fisher/Binomial/Zhang: pval+CI; Jonckheer: pval only) ───
   # Same bespoke-column shape as "other" under Model-Based (is_log_rank_other()
-  # above): compute_exact_two_sided_pval_for_treatment_effect()/compute_exact_
+  # above): compute_pval:exact/compute_exact_
   # confidence_interval() are narrow, design-specific exact-combinatorics
   # methods (matched-pair/2x2-table Fisher-Binomial-Zhang, or JonckheereTerpstra's
   # exact rank pval) that only this small, fixed class family was ever a
@@ -1649,12 +1657,12 @@ html_from_audit = function(tables, outfile = "path_audits.html") {
       "InferenceIncidExactZhang", "InferenceOrdinalJonckheereTerpstraTest")
   }
   cell_exact_p = function(r) {
-    method_id = "compute_exact_two_sided_pval_for_treatment_effect"
+    method_id = "compute_pval:exact"
     if (!is_exact_family(r)) return(status_cell("blank"))
     if (isTRUE(r$exact_p)) method_cell(r, method_id, "always_numeric") else method_cell(r, method_id, "unsupported")
   }
   cell_exact_c = function(r) {
-    method_id = "compute_exact_confidence_interval"
+    method_id = "compute_ci:exact"
     if (!is_exact_family(r)) return(status_cell("blank"))
     if (isTRUE(r$exact_c)) method_cell(r, method_id, "always_numeric") else method_cell(r, method_id, "unsupported")
   }
@@ -1697,32 +1705,32 @@ html_from_audit = function(tables, outfile = "path_audits.html") {
         list(label = "other",       leaves = list(list(h = "pval", fn = function(r) cell_am_other_p(r))))
       )),
       list(sub = "Nonparam Boot", blocks = list(
-        list(label = "pctile",       leaves = list(list(h = "pval", fn = function(r) cell_bp(r, "compute_bootstrap_two_sided_pval")), list(h = "ci", fn = function(r) cell_bc(r, "compute_bootstrap_confidence_interval")))),
-        list(label = "symm",         leaves = list(list(h = "pval", fn = function(r) cell_bp(r, "compute_bootstrap_two_sided_pval_symmetric")))),
-        list(label = "basic",        leaves = list(list(h = "ci",   fn = function(r) cell_bc(r, "compute_bootstrap_confidence_interval_basic")))),
-        list(label = "bca",          leaves = list(list(h = "pval", fn = function(r) cell_bp(r, "compute_bootstrap_two_sided_pval_bca")), list(h = "ci", fn = function(r) cell_bc(r, "compute_bootstrap_confidence_interval_bca")))),
-        list(label = "stud",         leaves = list(list(h = "pval", fn = function(r) cell_bst_p(r, "compute_bootstrap_two_sided_pval_studentized")), list(h = "ci", fn = function(r) cell_bst_c(r, "compute_bootstrap_confidence_interval_studentized")))),
-        list(label = "m-out-n",      leaves = list(list(h = "pval", fn = function(r) cell_mnboot_p(r, "compute_m_out_of_n_bootstrap_two_sided_pval")), list(h = "ci", fn = function(r) cell_mnboot_c(r, "compute_m_out_of_n_bootstrap_confidence_interval")))),
-        list(label = "PRW-sub",      leaves = list(list(h = "pval", fn = function(r) cell_prw_p(r, "compute_subsampling_two_sided_pval")), list(h = "ci", fn = function(r) cell_prw_c(r, "compute_subsampling_confidence_interval")))),
-        list(label = "bayes-pctile", leaves = list(list(h = "pval", fn = function(r) cell_bbt_p(r, "compute_bayesian_bootstrap_two_sided_pval")), list(h = "ci", fn = function(r) cell_bbt_c(r, "compute_bayesian_bootstrap_confidence_interval")))),
-        list(label = "bayes-symm",   leaves = list(list(h = "pval", fn = function(r) cell_bbt_p(r, "compute_bayesian_bootstrap_two_sided_pval_symmetric")))),
-        list(label = "bayes-basic",  leaves = list(list(h = "ci",   fn = function(r) cell_bbt_c(r, "compute_bayesian_bootstrap_confidence_interval_basic")))),
-        list(label = "bayes-wald",   leaves = list(list(h = "pval", fn = function(r) cell_bbt_p(r, "compute_bayesian_bootstrap_two_sided_pval_wald")), list(h = "ci", fn = function(r) cell_bbt_c(r, "compute_bayesian_bootstrap_confidence_interval_wald")))),
-        list(label = "bayes-bca",    leaves = list(list(h = "pval", fn = function(r) cell_bbt_p(r, "compute_bayesian_bootstrap_two_sided_pval_bca")), list(h = "ci", fn = function(r) cell_bbt_c(r, "compute_bayesian_bootstrap_confidence_interval_bca")))),
-        list(label = "bayes-stud",   leaves = list(list(h = "pval", fn = function(r) cell_bbt_p(r, "compute_bayesian_bootstrap_two_sided_pval_studentized")), list(h = "ci", fn = function(r) cell_bbt_c(r, "compute_bayesian_bootstrap_confidence_interval_studentized"))))
+        list(label = "pctile",       leaves = list(list(h = "pval", fn = function(r) cell_bp(r, "compute_pval:bootstrap")), list(h = "ci", fn = function(r) cell_bc(r, "compute_ci:bootstrap")))),
+        list(label = "symm",         leaves = list(list(h = "pval", fn = function(r) cell_bp(r, "compute_pval:bootstrap:type=symmetric")))),
+        list(label = "basic",        leaves = list(list(h = "ci",   fn = function(r) cell_bc(r, "compute_ci:bootstrap:type=basic")))),
+        list(label = "bca",          leaves = list(list(h = "pval", fn = function(r) cell_bp(r, "compute_pval:bootstrap:type=bca")), list(h = "ci", fn = function(r) cell_bc(r, "compute_ci:bootstrap:type=bca")))),
+        list(label = "stud",         leaves = list(list(h = "pval", fn = function(r) cell_bst_p(r, "compute_pval:bootstrap:type=studentized")), list(h = "ci", fn = function(r) cell_bst_c(r, "compute_ci:bootstrap:type=studentized")))),
+        list(label = "m-out-n",      leaves = list(list(h = "pval", fn = function(r) cell_mnboot_p(r, "compute_pval:bootstrap:m_out_of_n")), list(h = "ci", fn = function(r) cell_mnboot_c(r, "compute_ci:bootstrap:m_out_of_n")))),
+        list(label = "PRW-sub",      leaves = list(list(h = "pval", fn = function(r) cell_prw_p(r, "compute_pval:subsampling")), list(h = "ci", fn = function(r) cell_prw_c(r, "compute_ci:subsampling")))),
+        list(label = "bayes-pctile", leaves = list(list(h = "pval", fn = function(r) cell_bbt_p(r, "compute_pval:bootstrap:weights=bayesian")), list(h = "ci", fn = function(r) cell_bbt_c(r, "compute_ci:bootstrap:weights=bayesian")))),
+        list(label = "bayes-symm",   leaves = list(list(h = "pval", fn = function(r) cell_bbt_p(r, "compute_pval:bootstrap:weights=bayesian,type=symmetric")))),
+        list(label = "bayes-basic",  leaves = list(list(h = "ci",   fn = function(r) cell_bbt_c(r, "compute_ci:bootstrap:weights=bayesian,type=basic")))),
+        list(label = "bayes-wald",   leaves = list(list(h = "pval", fn = function(r) cell_bbt_p(r, "compute_pval:bootstrap:weights=bayesian,type=wald")), list(h = "ci", fn = function(r) cell_bbt_c(r, "compute_ci:bootstrap:weights=bayesian,type=wald")))),
+        list(label = "bayes-bca",    leaves = list(list(h = "pval", fn = function(r) cell_bbt_p(r, "compute_pval:bootstrap:weights=bayesian,type=bca")), list(h = "ci", fn = function(r) cell_bbt_c(r, "compute_ci:bootstrap:weights=bayesian,type=bca")))),
+        list(label = "bayes-stud",   leaves = list(list(h = "pval", fn = function(r) cell_bbt_p(r, "compute_pval:bootstrap:weights=bayesian,type=studentized")), list(h = "ci", fn = function(r) cell_bbt_c(r, "compute_ci:bootstrap:weights=bayesian,type=studentized"))))
       )),
       list(sub = "Param Boot", blocks = list(
         list(label = "",   leaves = list(list(h = "est", fn = function(r) cell_pbest_estimate(r)), list(h = "pval", fn = function(r) cell_pbest_p(r)), list(h = "ci", fn = function(r) cell_pbest_c(r)))),
-        list(label = "LR", leaves = list(list(h = "pval", fn = function(r) cell_pb_p(r, "compute_lik_ratio_bootstrap_two_sided_pval")), list(h = "ci", fn = function(r) cell_pb_c(r, "compute_lik_ratio_bootstrap_confidence_interval"))))
+        list(label = "LR", leaves = list(list(h = "pval", fn = function(r) cell_pb_p(r, "compute_pval:param_bootstrap:statistic=lik_ratio")), list(h = "ci", fn = function(r) cell_pb_c(r, "compute_ci:param_bootstrap:statistic=lik_ratio"))))
       )),
       list(sub = "Jackknife", blocks = list(
-        list(label = "", leaves = list(list(h = "est", fn = function(r) cell_jack_estimate(r)), list(h = "pval", fn = function(r) cell_jack_p(r, "compute_jackknife_wald_two_sided_pval")), list(h = "ci", fn = function(r) cell_jack_c(r, "compute_jackknife_wald_confidence_interval"))))
+        list(label = "", leaves = list(list(h = "est", fn = function(r) cell_jack_estimate(r)), list(h = "pval", fn = function(r) cell_jack_p(r, "compute_pval:wald:se=jackknife")), list(h = "ci", fn = function(r) cell_jack_c(r, "compute_ci:wald:se=jackknife"))))
       )),
       list(sub = "Boot-Rand", blocks = list(
-        list(label = "pctile", leaves = list(list(h = "pval", fn = function(r) cell_brt_p(r, "compute_rand_bootstrap_two_sided_pval")), list(h = "pval(&delta;)", fn = function(r) cell_brt_p(r, "compute_rand_bootstrap_two_sided_pval(delta=0.5)")), list(h = "ci", fn = function(r) cell_brt_c(r, "compute_rand_bootstrap_confidence_interval")))),
-        list(label = "stud",   leaves = list(list(h = "pval", fn = function(r) cell_brt_p(r, "compute_rand_bootstrap_two_sided_pval_studentized")), list(h = "ci", fn = function(r) cell_brt_c(r, "compute_rand_bootstrap_confidence_interval_studentized")))),
-        list(label = "symm-t", leaves = list(list(h = "pval", fn = function(r) cell_brt_p(r, "compute_rand_bootstrap_two_sided_pval_symmetric-percentile-t")), list(h = "ci", fn = function(r) cell_brt_c(r, "compute_rand_bootstrap_confidence_interval_symmetric-percentile-t")))),
-        list(label = "smooth", leaves = list(list(h = "pval", fn = function(r) cell_brt_p(r, "compute_rand_bootstrap_two_sided_pval_smoothed")), list(h = "ci", fn = function(r) cell_brt_c(r, "compute_rand_bootstrap_confidence_interval_smoothed"))))
+        list(label = "pctile", leaves = list(list(h = "pval", fn = function(r) cell_brt_p(r, "compute_pval:rand_bootstrap")), list(h = "pval(&delta;)", fn = function(r) cell_brt_p(r, "compute_pval:rand_bootstrap(delta=0.5)")), list(h = "ci", fn = function(r) cell_brt_c(r, "compute_ci:rand_bootstrap")))),
+        list(label = "stud",   leaves = list(list(h = "pval", fn = function(r) cell_brt_p(r, "compute_pval:rand_bootstrap:type=studentized")), list(h = "ci", fn = function(r) cell_brt_c(r, "compute_ci:rand_bootstrap:type=studentized")))),
+        list(label = "symm-t", leaves = list(list(h = "pval", fn = function(r) cell_brt_p(r, "compute_pval:rand_bootstrap:type=symmetric-percentile-t")), list(h = "ci", fn = function(r) cell_brt_c(r, "compute_ci:rand_bootstrap:type=symmetric-percentile-t")))),
+        list(label = "smooth", leaves = list(list(h = "pval", fn = function(r) cell_brt_p(r, "compute_pval:rand_bootstrap:type=smoothed")), list(h = "ci", fn = function(r) cell_brt_c(r, "compute_ci:rand_bootstrap:type=smoothed"))))
       ))
     )),
     list(top = "Exact", groups = list(
@@ -1730,8 +1738,8 @@ html_from_audit = function(tables, outfile = "path_audits.html") {
         list(label = "", leaves = list(list(h = "pval", fn = function(r) cell_exact_p(r)), list(h = "ci", fn = function(r) cell_exact_c(r))))
       )),
       list(sub = "Randomization", blocks = list(
-        list(label = "vanilla", leaves = list(list(h = "pval", fn = function(r) cell_rand_p(r, "compute_rand_two_sided_pval")), list(h = "pval(&delta;)", fn = function(r) cell_rand_p(r, "compute_rand_two_sided_pval(delta=0.5)")), list(h = "ci", fn = function(r) cell_rand_c(r, "compute_rand_confidence_interval")))),
-        list(label = "custom",  leaves = list(list(h = "pval", fn = function(r) cell_rand_custom_p(r, "compute_rand_two_sided_pval(custom)")), list(h = "ci", fn = function(r) cell_rand_custom_c(r, "compute_rand_confidence_interval(custom)"))))
+        list(label = "vanilla", leaves = list(list(h = "pval", fn = function(r) cell_rand_p(r, "compute_pval:randomization")), list(h = "pval(&delta;)", fn = function(r) cell_rand_p(r, "compute_pval:randomization(delta=0.5)")), list(h = "ci", fn = function(r) cell_rand_c(r, "compute_ci:randomization")))),
+        list(label = "custom",  leaves = list(list(h = "pval", fn = function(r) cell_rand_custom_p(r, "compute_pval:randomization(custom)")), list(h = "ci", fn = function(r) cell_rand_custom_c(r, "compute_ci:randomization(custom)"))))
       ))
     ))
   )
@@ -2186,15 +2194,15 @@ audit_classes_regression = unlist(lapply(audit_classes_regression_hand, function
       tryCatch(derive_additional_slow_methods_for_formula(r$name, additional_test_slow_paths_live, formula), error = function(e) character())
     )
     if (!isTRUE(r$pboot)) {
-      slow_derived = setdiff(slow_derived, c("compute_lik_ratio_bartlett_approx_two_sided_pval", "compute_lik_ratio_bartlett_approx_confidence_interval"))
+      slow_derived = setdiff(slow_derived, c("compute_pval:asymp:test=lik_ratio_bartlett_approx", "compute_ci:asymp:test=lik_ratio_bartlett_approx"))
     }
     if (!isTRUE(r$bartlett_exact)) {
-      slow_derived = setdiff(slow_derived, c("compute_lik_ratio_bartlett_exact_two_sided_pval", "compute_lik_ratio_bartlett_exact_confidence_interval"))
+      slow_derived = setdiff(slow_derived, c("compute_pval:asymp:test=lik_ratio_bartlett_exact", "compute_ci:asymp:test=lik_ratio_bartlett_exact"))
     }
     # Count-response rand CI: rci_resp="" (NTS)/skip_rci=TRUE are hand-typed
     # flat across both formula-rows on every count class (comprehensive_tests.R's
     # response_type=="count" blanket skip_ci_rand rule has no theoretical basis --
-    # compute_rand_confidence_interval() is fully implemented for count responses,
+    # compute_ci:randomization is fully implemented for count responses,
     # see its own doc comment's "multiplicative e^delta for counts" construction --
     # so this is a practical default-off, not an NTS claim). For the specific
     # (class, formula) pairs the registry's own escape hatch already allowlists,

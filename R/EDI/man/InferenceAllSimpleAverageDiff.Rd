@@ -68,8 +68,8 @@ seq_des$add_all_subject_responses(c(4.71, 1.23, 4.78, 6.11, 5.95, 8.43))
 
 seq_des_inf = InferenceAllSimpleAverageDiff$new(seq_des)
 seq_des_inf$compute_estimate()
-seq_des_inf$compute_asymp_confidence_interval()
-seq_des_inf$compute_asymp_two_sided_pval()
+seq_des_inf$compute_ci()
+seq_des_inf$compute_pval()
 }
 \references{
 Welch, B. L. (1947). "The Generalization of 'Student's' Problem

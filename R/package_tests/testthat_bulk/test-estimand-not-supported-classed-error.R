@@ -48,10 +48,9 @@ test_that("a class composing MarginalEstimand keeps its own set_estimand()", {
 	beta_cond = inf$compute_estimate()
 	expect_silent(inf$set_estimand("marginal_mean_diff"))
 	expect_identical(inf$get_estimand(), "marginal_mean_diff")
-	expect_true(is.finite(inf$compute_estimate()))
+	expect_true(is.finite(inf$compute_estimate(estimand = "marginal_mean_diff")))
 	# Poisson is collapsible on the log scale, so use the mean difference, which differs.
-	expect_false(isTRUE(all.equal(inf$compute_estimate(), beta_cond)))
-	inf$set_estimand("conditional")
+	expect_false(isTRUE(all.equal(edi_result_strip(inf$compute_estimate(estimand = "marginal_mean_diff")), beta_cond)))
 	expect_equal(inf$compute_estimate(), beta_cond)
 	# The component's own rejection (not the root error) still applies to an unsupported value.
 	expect_error(inf$set_estimand("not_an_estimand"), "Unrecognized estimand")

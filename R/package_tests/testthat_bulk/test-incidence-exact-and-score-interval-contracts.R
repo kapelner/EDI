@@ -20,11 +20,11 @@ test_that("Newcombe and Miettinen-Nurminen estimate the observed risk difference
 		inf <- generator$new(des, verbose = FALSE)
 		expect_equal(inf$compute_estimate(estimate_only = TRUE), expected, tolerance = 1e-12)
 		expect_equal(inf$compute_estimate(), expected, tolerance = 1e-12)
-		ci <- inf$compute_asymp_confidence_interval(alpha = 0.1)
+		ci <- inf$compute_ci(alpha = 0.1, procedure = edi_wald())
 		expect_length(ci, 2L)
 		expect_lte(ci[[1]], expected)
 		expect_gte(ci[[2]], expected)
-		expect_true(is.finite(inf$compute_asymp_two_sided_pval()))
+		expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
 	}
 })
 
@@ -38,9 +38,9 @@ test_that("exact-binomial inference exposes a finite estimate and exact result",
 	des$add_all_subject_responses(y)
 	inf <- InferenceIncidExactBinomial$new(des, verbose = FALSE)
 	expect_true(is.finite(inf$compute_estimate()))
-	p <- inf$compute_exact_two_sided_pval_for_treatment_effect()
+	p <- inf$compute_pval(procedure = edi_exact())
 	expect_true(is.finite(p) && p >= 0 && p <= 1)
-	ci <- inf$compute_exact_confidence_interval(alpha = 0.1)
+	ci <- inf$compute_ci(alpha = 0.1, procedure = edi_exact())
 	expect_length(ci, 2L)
 })
 

@@ -35,9 +35,9 @@ new_todo128_inf = function(des, fml){
 
 todo128_jackknife_summary = function(inf){
 	c(
-		est = inf$compute_jackknife_estimate(),
-		se = inf$compute_jackknife_std_error(),
-		inf$compute_jackknife_wald_confidence_interval(alpha = 0.05)
+		est = edi_result_strip(inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())),
+		se = edi_result_strip(inf$compute_se(procedure = edi_jackknife())),
+		edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald(se = edi_jackknife())))
 	)
 }
 
@@ -52,7 +52,7 @@ for (fml_txt in c("~1", "~.")) {
 
 		after_bca = new_todo128_inf(des, fml)
 		set.seed(1)
-		suppressWarnings(after_bca$compute_bootstrap_confidence_interval(type = "bca", B = 31, show_progress = FALSE))
+		suppressWarnings(after_bca$compute_ci(procedure = edi_bootstrap(type = "bca", B = 31), control = edi_control(show_progress = FALSE)))
 		# BCa computes and caches the jackknife for its acceleration constant;
 		# the public jackknife methods below read that cached distribution.
 		expect_equal(after_bca_summary <- todo128_jackknife_summary(after_bca), fresh_summary, tolerance = 1e-8)
@@ -65,12 +65,12 @@ for (fml_txt in c("~1", "~.")) {
 
 		fresh = new_todo128_inf(des, fml)
 		set.seed(2)
-		fresh_ci = fresh$compute_bootstrap_confidence_interval(type = "percentile", B = 31, show_progress = FALSE)
+		fresh_ci = edi_result_strip(fresh$compute_ci(procedure = edi_bootstrap(type = "percentile", B = 31), control = edi_control(show_progress = FALSE)))
 
 		after_jack = new_todo128_inf(des, fml)
-		after_jack$compute_jackknife_estimate()
+		after_jack$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())
 		set.seed(2)
-		after_jack_ci = after_jack$compute_bootstrap_confidence_interval(type = "percentile", B = 31, show_progress = FALSE)
+		after_jack_ci = after_jack$compute_ci(procedure = edi_bootstrap(type = "percentile", B = 31), control = edi_control(show_progress = FALSE))
 		expect_lte(max(abs(after_jack_ci - fresh_ci)), 1e-8)
 	})
 
@@ -81,8 +81,7 @@ for (fml_txt in c("~1", "~.")) {
 		used = new_todo128_inf(des, fml)
 		fresh$set_seed(192L)
 		used$set_seed(192L)
-		bca = function(inf) suppressWarnings(inf$compute_bayesian_bootstrap_confidence_interval(
-			B = 31L, type = "bca", show_progress = FALSE))
+		bca = function(inf) suppressWarnings(edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 31L, type = "bca"), control = edi_control(show_progress = FALSE))))
 		distr = function(inf) inf$.__enclos_env__$private$approximate_bayesian_jackknife_distribution_beta_hat_T()
 		est = suppressWarnings(fresh$compute_estimate())
 		# Hold the bootstrap distribution fixed so this comparison exercises
@@ -93,9 +92,9 @@ for (fml_txt in c("~1", "~.")) {
 		fresh_jack = distr(fresh)
 
 		bca(used)
-		suppressWarnings(used$compute_bootstrap_confidence_interval(B = 31L, type = "bca", show_progress = FALSE))
-		suppressWarnings(used$compute_jackknife_estimate())
-		suppressWarnings(used$compute_lik_ratio_confidence_interval())
+		suppressWarnings(used$compute_ci(procedure = edi_bootstrap(B = 31L, type = "bca"), control = edi_control(show_progress = FALSE)))
+		suppressWarnings(used$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife()))
+		suppressWarnings(used$compute_ci(procedure = edi_asymp(test = "lik_ratio")))
 		used$.__enclos_env__$private$cached_values$bayes_jack_distr_cache = NULL
 		expect_true(all(is.finite(fresh_jack)))
 		expect_lte(max(abs(distr(used) - fresh_jack)), 1e-8)
@@ -118,13 +117,13 @@ test_that("log-binomial refits do not stall at a boundary full-data fit (TODO-12
 	expect_gt(max(X %*% priv$cached_mod$b), -1e-6)
 	theta_hat = inf$compute_estimate()
 
-	jack = inf$approximate_jackknife_distribution_beta_hat_T()
+	jack = resampled_draws(inf$compute_se(procedure = edi_jackknife()))
 	expect_true(all(is.finite(jack)))
 	expect_lt(sum(abs(jack - theta_hat) < 1e-7), 5L)
-	expect_gt(inf$compute_jackknife_std_error(), 0.1)
+	expect_gt(inf$compute_se(procedure = edi_jackknife()), 0.1)
 
 	set.seed(3)
-	bayes = inf$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 41, show_progress = FALSE)
+	bayes = resampled_draws(inf$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 41), control = edi_control(show_progress = FALSE)))
 	# Warm-started draws barely moved from theta_hat: sd 0.106 before the
 	# fix, 0.181 after (cold-started refits).
 	expect_gt(stats::sd(bayes, na.rm = TRUE), 0.15)

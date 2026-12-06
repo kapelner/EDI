@@ -240,7 +240,6 @@ reference:
   - InferenceBayesianBootstrap
   - InferenceJackknife
   - InferenceCountLikelihood
-  - InferenceKKPassThroughCompound
   - InferenceMLEorKMSummaryTable
   - InferenceAbstractKKCondLogitGLMM
   - InferenceAbstractKKMarginalIncid

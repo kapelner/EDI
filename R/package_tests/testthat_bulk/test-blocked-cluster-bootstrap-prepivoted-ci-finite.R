@@ -29,7 +29,7 @@ test_that("prepivoted bootstrap CI is finite on the unequal blocked-cluster tria
 	d$add_all_subject_responses(y)
 	inf = InferenceContinOLS$new(d, verbose = FALSE)
 	inf$set_seed(1)
-	ci = suppressWarnings(inf$compute_bootstrap_confidence_interval(B = 21, type = "prepivoted", show_progress = FALSE))
+	ci = suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(B = 21, type = "prepivoted"), control = edi_control(show_progress = FALSE)))
 	expect_true(all(is.finite(ci)))
 	expect_lt(ci[1], ci[2])
 })

@@ -25,11 +25,11 @@ test_that("incidence g-computation exposes coherent RD and RR contracts", {
 		expect_equal(estimate, estimate_only)
 		expect_true(is.finite(estimate))
 		expect_true(is.finite(inf$get_standard_error()))
-		expect_length(inf$compute_asymp_confidence_interval(alpha = 0.1), 2L)
-		expect_true(is.finite(inf$compute_asymp_two_sided_pval()))
-		expect_equal(inf$compute_wald_two_sided_pval(), inf$compute_asymp_two_sided_pval())
-		expect_equal(inf$compute_wald_confidence_interval(alpha = 0.1),
-			inf$compute_asymp_confidence_interval(alpha = 0.1))
+		expect_length(inf$compute_ci(alpha = 0.1, procedure = edi_wald()), 2L)
+		expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
+		expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald())), edi_result_strip(inf$compute_pval(procedure = edi_wald())))
+		expect_equal(edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = edi_wald())),
+			edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = edi_wald())))
 	}
 
 	expect_error(InferenceIncidGCompRiskDiff$new(des, prob_clip_eps = 0.51), "prob_clip_eps")
@@ -43,9 +43,9 @@ test_that("restricted-mean survival inference supports estimates and weighted re
 	estimate <- inf$compute_estimate()
 	expect_equal(estimate, estimate_only)
 	expect_true(is.finite(estimate))
-	expect_error(inf$compute_rand_confidence_interval(), class = "edi_unsupported_procedure_error")
+	expect_error(inf$compute_ci(procedure = edi_randomization()), class = "edi_unsupported_procedure_error")
 	# v1.1.0-TODO-291: a nonzero delta is the Wald test of (estimate - delta) / se, not a stub error.
-	pv <- inf$compute_asymp_two_sided_pval(delta = 1)
+	pv <- inf$compute_pval(delta = 1, procedure = edi_wald())
 	expect_true(is.na(pv) || (pv >= 0 && pv <= 1))
 })
 

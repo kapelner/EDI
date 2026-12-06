@@ -23,7 +23,7 @@ fx <- function(seed = 1L, n = 20L) {
 test_that("compute_rand_two_sided_pval(): a non-NULL type on a non-incidence instance errors with the documented message", {
 	inf <- fx(seed = 1L)
 	expect_error(
-		inf$compute_rand_two_sided_pval(r = 50, type = "Zhang", show_progress = FALSE),
+		inf$compute_pval(procedure = edi_randomization(r = 50, type = "Zhang"), control = edi_control(show_progress = FALSE)),
 		"Randomization type dispatch is only supported for incidence outcomes\\."
 	)
 })
@@ -38,6 +38,6 @@ test_that("compute_rand_two_sided_pval(): a non-NULL args_for_type on a non-inci
 
 test_that("compute_rand_two_sided_pval(): neither incidence-only arg supplied does NOT error on a non-incidence instance", {
 	inf <- fx(seed = 3L)
-	pv <- inf$compute_rand_two_sided_pval(r = 50, show_progress = FALSE)
+	pv <- inf$compute_pval(procedure = edi_randomization(r = 50), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(pv) && pv >= 0 && pv <= 1)
 })

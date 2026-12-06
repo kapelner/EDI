@@ -47,3 +47,50 @@ test_that("InferenceIncidBinomialIdentityRiskDiff returns NA, not an error, when
 	est = expect_no_error(suppressWarnings(inf$compute_estimate()))
 	expect_true(is.na(est))
 })
+
+test_that("an unusable treatment-only fit cannot seed the model cache", {
+	cases = list(
+		list(InferenceOrdinalAdjCatLogitRegr, "ordinal", function(w) rep(1:3, 4), list(b = 1e6)),
+		list(InferenceOrdinalOrderedProbitRegr, "ordinal", function(w) rep(1:3, 4), list(b = .5, converged = FALSE)),
+		list(InferencePropBetaRegr, "proportion", function(w) seq(.1, .9, length.out = length(w)), list(b = c(0, 101))),
+		list(InferencePropFractionalLogit, "proportion", function(w) seq(.1, .9, length.out = length(w)), list(b = c(0, 101))),
+		list(InferenceCountPoisson, "count", function(w) seq_along(w), list(b = c(0, .5), j_treat = 2L, converged = FALSE)),
+		list(InferenceCountQuasiPoisson, "count", function(w) seq_along(w), list(b = c(0, .5), j_treat = 2L, converged = FALSE)),
+		list(InferenceSurvivalDepCensTransformRegr, "survival", function(w) seq_along(w), list(b = c(0, 1e6)))
+	)
+	for (case in cases) {
+		inf = case[[1L]]$new(hardened_rejection_design(case[[2L]], case[[3L]]), model_formula = ~1)
+		priv = inf$.__enclos_env__$private
+		bad_fit = case[[4L]]
+		unlockBinding("fit_with_hardened_qr_column_dropping", priv)
+		priv$fit_with_hardened_qr_column_dropping = function(X_full, ...) {
+			list(fit = bad_fit, X = X_full, keep = seq_len(ncol(X_full)), fit_accepted = FALSE)
+		}
+		expect_true(is.na(suppressWarnings(inf$compute_estimate())), info = case[[1L]]$classname)
+		expect_true(inf$is_nonestimable("estimate"), info = case[[1L]]$classname)
+	}
+})
+
+test_that("KK survival models refuse rejected coefficients and retain estimates with unusable variance", {
+	n = 16L
+	des = DesignFixedBinaryMatch$new(n = n, response_type = "survival", seed = 12L)
+	des$add_all_subjects_to_experiment(data.frame(x = seq_len(n)))
+	des$assign_w_to_all_subjects()
+	des$add_all_subject_responses(seq_len(n))
+	for (gen in list(InferenceSurvivalKKStratCoxPHOneLik, InferenceSurvivalKKLWACoxPHOneLik,
+			InferenceSurvivalGLMMWeibullFrailtyNormalOneLik)) {
+		for (beta in c(.5, 1e6)) {
+			inf = gen$new(des, model_formula = ~1)
+			priv = inf$.__enclos_env__$private
+			unlockBinding("fit_with_hardened_qr_column_dropping", priv)
+			priv$fit_with_hardened_qr_column_dropping = function(X_full, ...) {
+				fit = list(b = beta, coefficients = beta, converged = TRUE, vcov = matrix(1e12), ssq_b_T = 1e12)
+				list(fit = fit, X = X_full, keep = seq_len(ncol(X_full)), fit_accepted = FALSE)
+			}
+			priv$shared_combined_likelihood()
+			expect_identical(as.numeric(priv$cached_values$beta_hat_T), if (beta == .5) .5 else NA_real_,
+				info = gen$classname)
+			expect_true(is.na(priv$cached_values$s_beta_hat_T), info = gen$classname)
+		}
+	}
+})

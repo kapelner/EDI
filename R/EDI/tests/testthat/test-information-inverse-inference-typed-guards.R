@@ -20,7 +20,7 @@ test_that("Beta inference maps a singular covariance to typed SE nonestimability
 	private$X <- cbind(x = as.numeric(private$X[, 1L]),
 	                   x_duplicate = as.numeric(private$X[, 1L]))
 
-	ci <- inf$compute_asymp_confidence_interval()
+	ci <- inf$compute_ci(procedure = edi_wald())
 	expect_true(all(is.na(ci)))
 	expect_false(private$cached_mod$information_invertible)
 	expect_true(is.na(private$cached_values$s_beta_hat_T))
@@ -71,7 +71,7 @@ test_that("zero-augmented Poisson inference preserves typed nonestimability for 
 
 		# v1.0.6-TODO-225: NA with an edi_wald_unavailable_warning (was a bootstrap fallback).
 		ci <- expect_warning(
-			inf$compute_asymp_confidence_interval(),
+			inf$compute_ci(procedure = edi_wald()),
 			class = "edi_wald_unavailable_warning"
 		)
 		expect_true(all(is.na(ci)), info = class_name)
@@ -119,7 +119,7 @@ test_that("ZINB inference maps a guarded singular covariance to typed SE nonesti
 
 	# v1.0.6-TODO-225: NA with an edi_wald_unavailable_warning (was a bootstrap fallback).
 	ci <- expect_warning(
-		inf$compute_asymp_confidence_interval(),
+		inf$compute_ci(procedure = edi_wald()),
 		class = "edi_wald_unavailable_warning"
 	)
 	expect_true(all(is.na(ci)))

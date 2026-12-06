@@ -255,8 +255,8 @@ SimpleMeanDifferencePooledVarSource = list(
 #' seq_des$add_all_subject_responses(rnorm(20))
 #' inf = InferenceAllSimpleMeanDiffPooledVar$new(seq_des)
 #' inf$compute_estimate()
-#' inf$compute_asymp_confidence_interval()
-#' inf$compute_asymp_two_sided_pval()
+#' inf$compute_ci()
+#' inf$compute_pval()
 #' @name InferenceAllSimpleMeanDiffPooledVar
 #' @eval rd_small_sample_section("InferenceAllSimpleMeanDiffPooledVar")
 #' @export

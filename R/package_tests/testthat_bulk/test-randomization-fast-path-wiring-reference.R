@@ -300,9 +300,7 @@ test_that("Simple-Wilcoxon R6 p-value agrees with its kernel at n = r = 1000", {
 	p <- inf$.__enclos_env__$private
 	set.seed(641002L)
 	perms <- p$generate_permutations(1000L)
-	pval_r6 <- inf$compute_rand_two_sided_pval(
-		r = 1000L, delta = 0, show_progress = FALSE, permutations = perms
-	)
+	pval_r6 <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_randomization(r = 1000L, permutations = perms), control = edi_control(show_progress = FALSE)))
 	t_obs <- inf$compute_estimate(estimate_only = TRUE)
 	t_kernel <- p$compute_fast_randomization_distr(p$y, perms, 0, "none")
 	n_valid <- sum(is.finite(t_kernel))

@@ -35,13 +35,13 @@ for (cls in names(blocking_strata_formula_specs)) local({
 		# v1.0.6-TODO-1 (5bdb9dfb): the automatic unit on DesignFixedBlocking is now one subject
 		# within its stratum, so ask for leave-one-block-out explicitly; deleting a whole block
 		# is what leaves the strata column constant (the v1.0.6-TODO-62 case).
-		jack = inf$approximate_jackknife_distribution_beta_hat_T(unit = "block")
+		jack = resampled_draws(inf$compute_se(procedure = edi_jackknife(unit = "block")))
 		expect_length(jack, 2L)
 		expect_true(all(is.finite(jack)))
 		# v1.0.6-TODO-89: 2 blocks are too few deletion units for a jackknife variance, so the
 		# jackknife-Wald CI is NA with a warning; the replicates above (the v1.0.6-TODO-62 fix)
 		# stay finite.
-		expect_warning(jci <- inf$compute_jackknife_wald_confidence_interval(unit = "block"),
+		expect_warning(jci <- inf$compute_ci(procedure = edi_wald(se = edi_jackknife(unit = "block"))),
 			"jackknife_too_few_deletion_units", class = "edi_procedure_na_warning")
 		expect_true(all(is.na(jci)))
 		# BCa takes its acceleration from the automatic unit: n = 40 within-stratum deletions
@@ -49,7 +49,7 @@ for (cls in names(blocking_strata_formula_specs)) local({
 		# B = 501 (v1.0.6-TODO-165): at B = 201 the 2.5% BCa tail is ~5 order statistics, and the
 		# stratified acceleration (-0.0185 vs -0.0168 unstratified on the Cox fixture) moved the
 		# adjusted lower level from 0.0100 to 0.0098, just inside the 2/(B + 1) boundary margin.
-		bci = inf$compute_bootstrap_confidence_interval(B = 501, type = "bca", show_progress = FALSE)
+		bci = inf$compute_ci(procedure = edi_bootstrap(B = 501, type = "bca"), control = edi_control(show_progress = FALSE))
 		expect_true(all(is.finite(bci)))
 		expect_null(inf$.__enclos_env__$private$cached_values$procedure_failure_reason$bootstrap)
 	})
@@ -74,12 +74,12 @@ test_that("a BCa interval or p-value that is NA for lack of jackknife replicates
 	unlockBinding("approximate_jackknife_distribution_beta_hat_T_private", p)
 	p$approximate_jackknife_distribution_beta_hat_T_private = function(unit = "auto") c(NA_real_, NA_real_)
 	expect_warning(
-		ci <- inf$compute_bootstrap_confidence_interval(B = 51, type = "bca", show_progress = FALSE),
+		ci <- inf$compute_ci(procedure = edi_bootstrap(B = 51, type = "bca"), control = edi_control(show_progress = FALSE)),
 		"bootstrap_bca_jackknife_unavailable", class = "edi_procedure_na_warning"
 	)
 	expect_true(all(is.na(ci)))
 	expect_warning(
-		pv <- inf$compute_bootstrap_two_sided_pval(B = 51, type = "bca", show_progress = FALSE),
+		pv <- inf$compute_pval(procedure = edi_bootstrap(B = 51, type = "bca"), control = edi_control(show_progress = FALSE)),
 		"bootstrap_bca_jackknife_unavailable", class = "edi_procedure_na_warning"
 	)
 	expect_true(is.na(pv))
@@ -89,12 +89,12 @@ test_that("a jackknife deletion unit the blocking design does not support warns 
 	des = fx_blocking_strata_formula("continuous", function(n, w) rnorm(n) + w)
 	inf = InferenceContinOLS$new(des, verbose = FALSE)
 	expect_warning(
-		ci <- inf$compute_jackknife_wald_confidence_interval(unit = "observation"),
+		ci <- inf$compute_ci(procedure = edi_wald(se = edi_jackknife(unit = "observation"))),
 		"unit = \"block\"", class = "edi_procedure_na_warning"
 	)
 	expect_true(all(is.na(ci)))
 	# With unit = "block" the unit is supported, but 2 blocks are too few (v1.0.6-TODO-89).
-	expect_warning(ci_block <- inf$compute_jackknife_wald_confidence_interval(unit = "block"),
+	expect_warning(ci_block <- inf$compute_ci(procedure = edi_wald(se = edi_jackknife(unit = "block"))),
 		"jackknife_too_few_deletion_units", class = "edi_procedure_na_warning")
 	expect_true(all(is.na(ci_block)))
 })

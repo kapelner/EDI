@@ -23,9 +23,9 @@ incid_seq_design = function(ctor, n = 24L, seed = 1L) {
 
 expect_incid_rand_pval_available = function(inf) {
 	expect_true(inf$supports_rand_pval_for_incidence())
-	p = inf$compute_rand_two_sided_pval(r = 51L, show_progress = FALSE)
+	p = inf$compute_pval(procedure = edi_randomization(r = 51L), control = edi_control(show_progress = FALSE))
 	expect_true(is.numeric(p) && length(p) == 1L && is.finite(p) && p > 0 && p <= 1)
-	expect_error(inf$compute_rand_two_sided_pval(r = 51L, delta = 0.1, show_progress = FALSE))
+	expect_error(inf$compute_pval(delta = 0.1, procedure = edi_randomization(r = 51L), control = edi_control(show_progress = FALSE)))
 }
 
 test_that("incidence randomization p-value runs at delta = 0 on Blocking, iBCRD and Factorial", {
@@ -50,7 +50,7 @@ test_that("incidence randomization p-value runs at delta = 0 on sequential Efron
 test_that("InferenceIncidKKGEE returns a randomization p-value on a KK design (DECISION-v1.0.6-TODO-373)", {
 	skip_if_not_installed("geepack")
 	inf = InferenceIncidKKGEE$new(incid_seq_design(DesignSeqOneByOneKK14$new, n = 40L))
-	p = inf$compute_rand_two_sided_pval(r = 31L, show_progress = FALSE)
+	p = inf$compute_pval(procedure = edi_randomization(r = 31L), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(p) && p > 0 && p <= 1)
-	expect_error(inf$compute_rand_two_sided_pval(r = 31L, delta = 0.1, show_progress = FALSE))
+	expect_error(inf$compute_pval(delta = 0.1, procedure = edi_randomization(r = 31L), control = edi_control(show_progress = FALSE)))
 })

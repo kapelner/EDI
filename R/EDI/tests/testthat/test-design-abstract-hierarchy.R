@@ -74,14 +74,14 @@ test_that("DesignFixedTestFixture supports analysis but not redraw-based resampl
 
 	inf = InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
 	expect_equal(inf$compute_estimate(), 2)
-	expect_length(inf$compute_asymp_confidence_interval(), 2)
-	expect_true(is.finite(inf$compute_asymp_two_sided_pval()))
+	expect_length(inf$compute_ci(procedure = edi_wald()), 2)
+	expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
 	expect_error(
-		inf$compute_bootstrap_two_sided_pval(B = 11),
+		inf$compute_pval(procedure = edi_bootstrap(B = 11)),
 		"Bootstrap inference is not available for plain DesignFixed objects"
 	)
 	expect_error(
-		inf$compute_rand_two_sided_pval(r = 11),
+		inf$compute_pval(procedure = edi_randomization(r = 11)),
 		"Randomization inference is not available for this design"
 	)
 

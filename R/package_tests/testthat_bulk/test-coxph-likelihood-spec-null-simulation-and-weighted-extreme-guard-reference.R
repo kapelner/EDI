@@ -125,7 +125,7 @@ test_that("a non-converged C++ Cox fit falls back to survival's Breslow fit", {
 	expect_gt(calls, 0L)
 	ref <- coxph(Surv(f$t, f$d) ~ f$w + f$x, ties = "breslow")
 	expect_equal(est, unname(coef(ref)[1]), tolerance = 1e-6)
-	f$inf$compute_asymp_confidence_interval()
+	f$inf$compute_ci(procedure = edi_wald())
 	expect_equal(f$p$cached_values$s_beta_hat_T, sqrt(vcov(ref)[1, 1]), tolerance = 1e-5)
 })
 
@@ -134,7 +134,7 @@ test_that("a non-converged C++ Cox fit falls back to survival's Breslow fit", {
 test_that("the LR parametric bootstrap is available on right-censored data but returns NA on interval-censored data", {
 	f <- cox_fx(seed = 6L, n = 40L)
 	set.seed(1)
-	p_rc <- f$inf$compute_lik_ratio_bootstrap_two_sided_pval(B = 19, show_progress = FALSE)
+	p_rc <- f$inf$compute_pval(procedure = edi_param_bootstrap(B = 19L), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(p_rc))
 
 	set.seed(3)
@@ -147,9 +147,11 @@ test_that("the LR parametric bootstrap is available on right-censored data but r
 	inf <- InferenceSurvivalCoxPHRegr$new(des, verbose = FALSE)
 	expect_true(inf$.__enclos_env__$private$has_general_censoring)
 	p_ic <- NULL
-	expect_warning(p_ic <- inf$compute_lik_ratio_bootstrap_two_sided_pval(B = 19, show_progress = FALSE),
-		class = "edi_procedure_na_warning")
+	# v1.1.0-TODO-299: the verb computes on an isolated work object, so the reason is read from the warning
+	# (the caller's cached_values are untouched).
+	msg <- NULL
+	p_ic <- withCallingHandlers(inf$compute_pval(procedure = edi_param_bootstrap(B = 19L), control = edi_control(show_progress = FALSE)),
+		edi_procedure_na_warning = function(w) { msg <<- conditionMessage(w); invokeRestart("muffleWarning") })
 	expect_true(is.na(p_ic))
-	expect_identical(inf$.__enclos_env__$private$cached_values$procedure_failure_reason$lik_ratio_bootstrap,
-		"lik_ratio_bootstrap_spec_unavailable")
+	expect_match(msg, "lik_ratio_bootstrap_spec_unavailable", fixed = TRUE)
 })

@@ -19,19 +19,19 @@ fx <- function(seed = 1L, n = 40L) {
 test_that("a nonzero delta errors with the exact documented message", {
 	inf <- fx()
 	expect_error(
-		inf$compute_asymp_two_sided_pval(delta = 0.3),
+		inf$compute_pval(delta = 0.3, procedure = "auto"),
 		class = "edi_unsupported_procedure_error"
 	)
 	inf2 <- fx()
-	expect_error(inf2$compute_asymp_two_sided_pval(delta = -1), class = "edi_unsupported_procedure_error")
+	expect_error(inf2$compute_pval(delta = -1, procedure = "auto"), class = "edi_unsupported_procedure_error")
 })
 
 test_that("delta = 0 (the default) runs normally and returns a finite p-value", {
 	inf <- fx()
-	pv <- inf$compute_asymp_two_sided_pval()
+	pv <- edi_result_strip(inf$compute_pval(procedure = "auto"))
 	expect_true(is.finite(pv) && pv >= 0 && pv <= 1)
 	inf2 <- fx()
-	pv2 <- inf2$compute_asymp_two_sided_pval(delta = 0)
+	pv2 <- edi_result_strip(inf2$compute_pval(delta = 0, procedure = "auto"))
 	expect_equal(pv2, pv, tolerance = 1e-12)
 })
 
@@ -41,5 +41,5 @@ test_that("with assertions disabled, a nonzero delta is still refused (owner rul
 	old <- getOption("edi.run_asserts")
 	on.exit(options(edi.run_asserts = old), add = TRUE)
 	options(edi.run_asserts = FALSE)
-	expect_error(inf$compute_asymp_two_sided_pval(delta = 0.3), class = "edi_unsupported_procedure_error")
+	expect_error(inf$compute_pval(delta = 0.3, procedure = "auto"), class = "edi_unsupported_procedure_error")
 })

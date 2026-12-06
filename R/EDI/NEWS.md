@@ -210,6 +210,26 @@
 
 ## Changes that alter results
 
+* The affected survival, count, ordinal and proportion models now reject
+  unusable final fits after search over smaller designs, including treatment-only
+  fits. A valid point estimate can still be reported when its variance is
+  unavailable (v1.0.7-TODO-223).
+
+* `InferenceCountKKGLMM`, `InferenceCountKKHurdlePoissonOneLik` and
+  `InferenceCountKKCondPoissonOneLik` still floor their Wald standard error at a
+  pair-clustered robust SE, but the robust SE changes method. It is now a
+  CR3-type sandwich: the one-step version of the delete-one-pair jackknife,
+  computed in C++ from per-pair score vectors and Hessian blocks at the fitted
+  model, with no refits. It used to be the refitted jackknife (one refit per KK
+  pair and per reservoir subject). When the random-intercept variance sits at its
+  boundary and an information matrix is not positive definite, the random-intercept
+  variance is held fixed. Wald SEs, intervals and p-values change slightly: on
+  calibration data the new SE has median ratio 0.996 to the jackknife SE (1st to
+  99th percentile 0.945 to 1.036), with the same null coverage. Each object's
+  floor now costs milliseconds instead of seconds to minutes (n = 1000
+  `InferenceCountKKGLMM`: 217 s to 17 ms). The jackknife floor remains only for
+  `InferenceCountKKGLMM` fits that fall back to `glmmTMB` (v1.2.0-TODO-269).
+
 * On separated data, modified Poisson, KK conditional-logit IVWC and
   cumulative-link ordinal fits warn and return `NA` for the Wald interval
   and p-value. Cumulative-link likelihood-ratio intervals report why they

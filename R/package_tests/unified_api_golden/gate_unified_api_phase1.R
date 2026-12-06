@@ -24,6 +24,16 @@ parse_arg_map = function(s) {
 	stats::setNames(lapply(parts, `[`, 2L), vapply(parts, `[`, character(1), 1L))
 }
 
+# Phase 2: a target may carry a value map in brackets, `where:what[old->new|old->new]`. `new` is a literal
+# value, or `spec:<arg>` to route that value to another spec argument (e.g. the KK CLMM classes'
+# `type = "score"` -> edi_randomization(statistic = "score")). Returns the bare target and the map.
+split_value_map = function(target) {
+	m = regmatches(target, regexec("^([^\\[]*)\\[(.*)\\]$", target))[[1]]
+	if (!length(m)) return(list(target = target, map = NULL))
+	pairs = strsplit(strsplit(m[3L], "|", fixed = TRUE)[[1]], "->", fixed = TRUE)
+	list(target = m[2L], map = stats::setNames(vapply(pairs, `[`, character(1), 2L), vapply(pairs, `[`, character(1), 1L)))
+}
+
 #' Translate one golden case into the verb call the migration map names, and run it.
 translate_golden_case = function(case, inf) {
 	row = MIGRATION_MAP[MIGRATION_MAP$old_method == case$method & MIGRATION_MAP$kind == "method", , drop = FALSE]
@@ -32,9 +42,14 @@ translate_golden_case = function(case, inf) {
 	spec_args = if (nzchar(row$spec_fixed)) eval(parse(text = paste0("list(", row$spec_fixed, ")"))) else list()
 	verb_args = list(); ctrl_args = list(); passthrough = list(); ctrl_numerics = list()
 	for (nm in names(case$args)) {
-		target = am[[nm]] %||% "unmapped"
+		vm = split_value_map(am[[nm]] %||% "unmapped")
+		target = vm$target
 		val = case$args[[nm]]
 		where = sub(":.*$", "", target); what = sub("^[^:]*:", "", target)
+		if (!is.null(vm$map) && is.character(val) && length(val) == 1L && val %in% names(vm$map)) {
+			new_val = vm$map[[val]]
+			if (startsWith(new_val, "spec:")) what = sub("^spec:", "", new_val) else val = new_val
+		}
 		if (where == "spec") {
 			if (is.null(val)) next
 			if (what == "resample" && is.null(val)) next
@@ -44,14 +59,14 @@ translate_golden_case = function(case, inf) {
 			spec_args$se = do.call(edi_jackknife, stats::setNames(list(val), what))
 		} else if (where == "verb") {
 			verb_args[[what]] = val
+		} else if (where == "control" && startsWith(what, "numerics$")) {
+			ctrl_numerics[[sub("^numerics\\$", "", what)]] = val
 		} else if (where == "control") {
 			ctrl_args[[what]] = val
 		} else if (where == "passthrough") {
 			passthrough[[nm]] = val
 		} else if (where %in% c("drop", "dropped")) {
 			next
-		} else if (where == "control" && startsWith(what, "numerics$")) {
-			ctrl_numerics[[sub("^numerics\\$", "", what)]] = val
 		} else {
 			stop("argument `", nm, "` of ", case$method, " has no target in the migration map (", target, ")")
 		}

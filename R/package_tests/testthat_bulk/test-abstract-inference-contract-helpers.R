@@ -85,8 +85,8 @@ test_that("custom inference extensions cache valid fits and reject malformed cal
 		}), private = list(cached_mod = NULL))
 	inf = ProbeCustomAsymp$new(des)
 	expect_equal(inf$compute_estimate(), 0.75)
-	expect_equal(as.numeric(inf$compute_asymp_confidence_interval()), 0.75 + qt(c(0.025, 0.975), 12) * 0.25)
-	pval = inf$compute_asymp_two_sided_pval(0)
+	expect_equal(as.numeric(inf$compute_ci(procedure = edi_wald())), 0.75 + qt(c(0.025, 0.975), 12) * 0.25)
+	pval = inf$compute_pval(delta = 0, procedure = edi_wald())
 	expect_true(is.finite(pval) && pval >= 0 && pval <= 1)
 
 	BadCustomAsymp = R6::R6Class("BadCustomAsymp", inherit = EDI:::InferenceCustomAsymp,

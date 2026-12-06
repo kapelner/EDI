@@ -86,12 +86,12 @@ for (cl in nonzero_null_classes) {
 		# test-gcomp-risk-ratio-subsampling-degenerate-draws.R covers.
 		frac = 0
 		calls = list(
-			asymp = function(d) if (is.null(d)) inf$compute_asymp_two_sided_pval() else inf$compute_asymp_two_sided_pval(delta = d),
-			jackknife = function(d) if (is.null(d)) inf$compute_jackknife_wald_two_sided_pval() else inf$compute_jackknife_wald_two_sided_pval(delta = d),
-			bootstrap = function(d) { set.seed(3); inf$compute_bootstrap_two_sided_pval(delta = d, B = B, na.rm = TRUE, show_progress = FALSE) },
-			bayes = function(d) { set.seed(3); inf$compute_bayesian_bootstrap_two_sided_pval(delta = d, B = B, na.rm = TRUE, show_progress = FALSE) },
-			subsampling = function(d) { set.seed(3); inf$compute_subsampling_two_sided_pval(delta = d, B = B, show_progress = FALSE, min_fraction_usable_samples = frac) },
-			m_out_of_n = function(d) { set.seed(3); inf$compute_m_out_of_n_bootstrap_two_sided_pval(delta = d, B = B, show_progress = FALSE, min_fraction_usable_samples = frac) }
+			asymp = function(d) if (is.null(d)) edi_result_strip(inf$compute_pval(procedure = edi_wald())) else edi_result_strip(inf$compute_pval(delta = d, procedure = edi_wald())),
+			jackknife = function(d) if (is.null(d)) edi_result_strip(inf$compute_pval(procedure = edi_wald(se = edi_jackknife()))) else edi_result_strip(inf$compute_pval(delta = d, procedure = edi_wald(se = edi_jackknife()))),
+			bootstrap = function(d) { set.seed(3); edi_result_strip(inf$compute_pval(delta = d, procedure = edi_bootstrap(B = B), control = edi_control(na.rm = TRUE, show_progress = FALSE))) },
+			bayes = function(d) { set.seed(3); edi_result_strip(inf$compute_pval(delta = d, procedure = edi_bootstrap(weights = "bayesian", B = B), control = edi_control(na.rm = TRUE, show_progress = FALSE))) },
+			subsampling = function(d) { set.seed(3); edi_result_strip(inf$compute_pval(delta = d, procedure = edi_subsampling(B = B), control = edi_control(show_progress = FALSE, min_fraction_usable_samples = frac))) },
+			m_out_of_n = function(d) { set.seed(3); edi_result_strip(inf$compute_pval(delta = d, procedure = edi_bootstrap(m = "auto", B = B), control = edi_control(show_progress = FALSE, min_fraction_usable_samples = frac))) }
 		)
 		for (nm in names(calls)) {
 			p_default = suppressWarnings(calls[[nm]](NULL))
@@ -100,7 +100,7 @@ for (cl in nonzero_null_classes) {
 			expect_equal(p_default, p_one, info = paste(cl, nm))
 		}
 		# A 'null' of RR = 0 is far away and would reject on any data; the default does not.
-		expect_gt(inf$compute_asymp_two_sided_pval(), 0.01)
+		expect_gt(inf$compute_pval(procedure = edi_wald()), 0.01)
 	})
 }
 
@@ -122,7 +122,7 @@ test_that("stochastic-superiority estimands are reported centered, so delta = 0 
 	for (cl in c("InferenceOrdinalRidit", "InferenceOrdinalJonckheereTerpstraTest")) {
 		inf = get(cl)$new(des, verbose = FALSE)
 		expect_equal(inf$compute_estimate(), 0, info = cl)
-		expect_equal(inf$compute_asymp_two_sided_pval(), 1, info = cl)
+		expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald())), 1, info = cl)
 	}
 
 	des_m = DesignFixedBinaryMatch$new(n = 8L, response_type = "ordinal", verbose = FALSE)
@@ -135,5 +135,5 @@ test_that("stochastic-superiority estimands are reported centered, so delta = 0 
 	priv$cached_values$beta_hat_T = NULL
 	priv$cached_values$s_beta_hat_T = NULL
 	expect_equal(inf$compute_estimate(), 0)
-	expect_equal(inf$compute_asymp_two_sided_pval(), 1)
+	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald())), 1)
 })

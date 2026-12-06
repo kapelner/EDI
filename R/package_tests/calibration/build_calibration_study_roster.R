@@ -12,7 +12,7 @@
 # Enumeration (no fitting): per (response type, design label incl. `@prob_T`) the classes are
 # cal_study_classes(), the runner's own function, and each class's rows are cal_study_task_list(), the task
 # enumeration cal_study_run_rep() fits (formula x procedure, minus tasks without a method and, v1.0.7-TODO-219, minus
-# the tasks the class declares never estimable: a testing type its get_supported_testing_types() refuses, or an entry
+# the tasks the class declares never estimable: a likelihood test its class registry entry does not list, or an entry
 # of CAL_STUDY_UNSUPPORTED_TASKS in calibration_study_common.R). Columns: response_type,
 # design, matched (the package's is_a_kk_matching_capable(): the matched-pair class set), design_rank (sort order of the design, cal_study_design_rank(); the planner has no design list of its own),
 # inf_class, n_size (rows with a p-value: formula x procedure), n_cov (rows with a CI: the same without

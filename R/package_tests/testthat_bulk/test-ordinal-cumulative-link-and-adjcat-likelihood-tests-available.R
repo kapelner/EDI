@@ -26,10 +26,10 @@ expect_score_gradient_lr_available <- function(inf, label) {
 	types <- inf$get_supported_testing_types()
 	expect_true(all(c("wald", "score", "gradient", "lik_ratio") %in% types), info = label)
 	pvals <- c(
-		score = inf$compute_score_two_sided_pval(delta = 0),
-		gradient = inf$compute_gradient_two_sided_pval(delta = 0),
-		lik_ratio = inf$compute_lik_ratio_two_sided_pval(delta = 0),
-		wald = inf$compute_wald_two_sided_pval(delta = 0)
+		score = edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score"))),
+		gradient = edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "gradient"))),
+		lik_ratio = edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio"))),
+		wald = edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald()))
 	)
 	expect_true(all(is.finite(pvals) & pvals >= 0 & pvals <= 1), info = label)
 	invisible(pvals)
@@ -62,9 +62,9 @@ test_that("AdjCat advertises score/gradient/LR tests with valid p-values and ord
 	f <- lik_ord_fixture()
 	inf <- InferenceOrdinalAdjCatLogitRegr$new(f$des, verbose = FALSE)
 	expect_score_gradient_lr_available(inf, "AdjCat")
-	for (ci in list(inf$compute_lik_ratio_confidence_interval(alpha = 0.05),
-		inf$compute_score_confidence_interval(alpha = 0.05),
-		inf$compute_gradient_confidence_interval(alpha = 0.05))) {
+	for (ci in list(inf$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "lik_ratio")),
+		inf$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "score")),
+		inf$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "gradient")))) {
 		expect_length(ci, 2L)
 		expect_true(all(is.finite(ci)) && ci[1] < ci[2])
 	}
@@ -101,7 +101,7 @@ test_that("Cauchit advertises LR/score/gradient tests and runs the public Bayesi
 	expect_score_gradient_lr_available(inf, "Cauchit")
 	expect_true(inf$supports("bayesian_bootstrap")[["bayesian_bootstrap"]])
 	set.seed(1)
-	pv <- inf$compute_bayesian_bootstrap_two_sided_pval(B = 19, show_progress = FALSE)
+	pv <- inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 19), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(pv) && pv >= 0 && pv <= 1)
 })
 
@@ -111,7 +111,7 @@ test_that("Cloglog advertises LR/score/gradient tests and runs the public Bayesi
 	expect_score_gradient_lr_available(inf, "Cloglog")
 	expect_true(inf$supports("bayesian_bootstrap")[["bayesian_bootstrap"]])
 	set.seed(2)
-	ci <- inf$compute_bayesian_bootstrap_confidence_interval(alpha = 0.1, B = 19, show_progress = FALSE)
+	ci <- inf$compute_ci(alpha = 0.1, procedure = edi_bootstrap(weights = "bayesian", B = 19), control = edi_control(show_progress = FALSE))
 	expect_length(ci, 2L)
 	expect_true(all(is.finite(ci)) && ci[1] <= ci[2])
 })

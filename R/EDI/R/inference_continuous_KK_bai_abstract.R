@@ -133,7 +133,7 @@ BaiAdjustedTSource = list(
 		#'   }
 		#'   seq_des$add_all_subject_responses(rnorm(20))
 		#'   seq_des_inf = InferenceBaiAdjustedTKK14$new(seq_des)
-		#'   seq_des_inf$compute_asymp_confidence_interval()
+		#'   seq_des_inf$compute_ci()
 		#' }
 		#' }
 		#'
@@ -170,7 +170,7 @@ BaiAdjustedTSource = list(
 		#'   }
 		#'   seq_des$add_all_subject_responses(rnorm(20))
 		#'   seq_des_inf = InferenceBaiAdjustedTKK14$new(seq_des)
-		#'   seq_des_inf$compute_asymp_two_sided_pval()
+		#'   seq_des_inf$compute_pval()
 		#' }
 		#' }
 		#'

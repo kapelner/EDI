@@ -603,9 +603,7 @@ run_edi_ci <- function(spec, fixture, seed) {
   # This is the same public call used by benchmark_model_fits.R. The fresh
   # object is outside the procedure timer so the two columns remain separate.
   elapsed <- system.time(
-    ci <- inference$compute_bootstrap_confidence_interval(
-      B = spec$B, type = "percentile", show_progress = FALSE
-    )
+    ci <- inference$compute_ci(procedure = edi_bootstrap(B = spec$B, type = "percentile"), control = edi_control(show_progress = FALSE))
   )[["elapsed"]] * 1000
   list(ci = as.numeric(ci[1:2]), construction_ms = construction_ms, elapsed_ms = elapsed)
 }
@@ -639,9 +637,7 @@ if (identical(mode, "dump-parity")) {
     fixture <- build_case(spec)
     set.seed(spec$row_seed)
     inference <- new_inference(spec, fixture)
-    distribution <- as.numeric(inference$approximate_bootstrap_distribution_beta_hat_T(
-      B = spec$B, show_progress = FALSE
-    ))
+    distribution <- as.numeric(resampled_draws(inference$compute_se(procedure = edi_bootstrap(B = spec$B), control = edi_control(show_progress = FALSE))))
     list(key = spec$key, n = spec$n, B = spec$B, fixture_seed = spec$fixture_seed,
          row_seed = spec$row_seed, distribution = distribution)
   })

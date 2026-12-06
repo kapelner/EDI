@@ -44,7 +44,7 @@ test_that("InferenceSurvivalLogRank is unaffected by the general-censoring dispa
 	priv = inf$.__enclos_env__$private
 	expect_false(isTRUE(priv$has_general_censoring))
 	est = inf$compute_estimate()
-	pv = inf$compute_asymp_log_rank_two_sided_pval_for_treatment_effect()
+	pv = edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = "log_rank")))
 	expect_true(is.finite(est))
 	expect_true(is.finite(pv) && pv >= 0 && pv <= 1)
 })
@@ -55,7 +55,7 @@ test_that("InferenceSurvivalGehanWilcox is unaffected by the general-censoring d
 	priv = inf$.__enclos_env__$private
 	expect_false(isTRUE(priv$has_general_censoring))
 	est = inf$compute_estimate()
-	pv = inf$compute_asymp_two_sided_pval()
+	pv = edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = "native")))
 	expect_true(is.finite(est))
 	expect_true(is.finite(pv) && pv >= 0 && pv <= 1)
 })
@@ -68,8 +68,8 @@ test_that("InferenceSurvivalLogRank matches direct interval::ictest() under inte
 	expect_true(isTRUE(priv$has_general_censoring))
 
 	est = inf$compute_estimate()
-	pv = inf$compute_asymp_log_rank_two_sided_pval_for_treatment_effect()
-	ci = inf$compute_asymp_confidence_interval()
+	pv = edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = "log_rank")))
+	ci = inf$compute_ci(procedure = edi_wald())
 
 	fit_direct = interval::ictest(setup$y_L, setup$y_R, setup$w, scores = "logrank1")
 	# ictest()'s estimate is "arm in row 1 minus the other"; EDI reports
@@ -87,8 +87,8 @@ test_that("InferenceSurvivalGehanWilcox matches direct interval::ictest() under 
 	expect_true(isTRUE(priv$has_general_censoring))
 
 	est = inf$compute_estimate()
-	pv = inf$compute_asymp_two_sided_pval()
-	ci = inf$compute_asymp_confidence_interval()
+	pv = edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = "native")))
+	ci = inf$compute_ci(procedure = edi_asymp(test = "native"))
 
 	fit_direct = interval::ictest(setup$y_L, setup$y_R, setup$w, scores = "wmw")
 	# ictest()'s estimate is "arm in row 1 minus the other"; EDI reports
@@ -106,8 +106,8 @@ test_that("guards fire under general censoring for LogRank and GehanWilcox", {
 
 	expect_error(inf_lr$compute_estimate_with_bootstrap_weights(rep(1, 100L)), "not yet supported")
 	expect_error(inf_gw$compute_estimate_with_bootstrap_weights(rep(1, 100L)), "not yet supported")
-	expect_error(inf_lr$compute_asymp_log_rank_two_sided_pval_for_treatment_effect(delta = 0.1), class = "edi_unsupported_procedure_error")
-	expect_error(inf_gw$compute_asymp_two_sided_pval(delta = 0.1), class = "edi_unsupported_procedure_error")
+	expect_error(inf_lr$compute_pval(delta = 0.1, procedure = edi_asymp(test = "log_rank")), class = "edi_unsupported_procedure_error")
+	expect_error(inf_gw$compute_pval(delta = 0.1, procedure = edi_asymp(test = "native")), class = "edi_unsupported_procedure_error")
 })
 
 test_that("InferenceSurvivalKMDiff now accepts interval-censored data (TODO-7 predates, TODO-8 supersedes)", {

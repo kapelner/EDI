@@ -23,7 +23,7 @@ test_that("InferenceCountKKHurdlePoissonIVWC tests a nonzero delta (v1.1.0-TODO-
 	w <- des$get_w()
 	des$add_all_subject_responses(rpois(n, exp(0.3 * w)))
 	inf <- InferenceCountKKHurdlePoissonIVWC$new(des, verbose = FALSE)
-	p_delta <- inf$compute_asymp_two_sided_pval(delta = 0.5)
+	p_delta <- inf$compute_pval(delta = 0.5, procedure = edi_wald())
 	expect_true(is.na(p_delta) || (p_delta >= 0 && p_delta <= 1))
 })
 
@@ -36,11 +36,11 @@ test_that("InferenceSurvivalKKStratCoxPHIVWC and InferenceSurvivalKKLWACoxPHIVWC
 	des$add_all_subject_responses(rexp(n, exp(0.3 * w)))
 
 	inf_strat <- InferenceSurvivalKKStratCoxPHIVWC$new(des, verbose = FALSE)
-	p_delta <- inf_strat$compute_asymp_two_sided_pval(delta = 0.5)
+	p_delta <- inf_strat$compute_pval(delta = 0.5, procedure = edi_wald())
 	expect_true(is.na(p_delta) || (p_delta >= 0 && p_delta <= 1))
 
 	inf_lwa <- InferenceSurvivalKKLWACoxPHIVWC$new(des, verbose = FALSE)
-	p_delta <- inf_lwa$compute_asymp_two_sided_pval(delta = 0.5)
+	p_delta <- inf_lwa$compute_pval(delta = 0.5, procedure = edi_wald())
 	expect_true(is.na(p_delta) || (p_delta >= 0 && p_delta <= 1))
 })
 
@@ -52,7 +52,7 @@ test_that("InferenceAllKKWilcoxIVWC tests a nonzero delta (v1.1.0-TODO-291: it u
 	w <- des$get_w()
 	des$add_all_subject_responses(rexp(n, exp(0.3 * w)))
 	inf <- InferenceAllKKWilcoxIVWC$new(des, verbose = FALSE)
-	p_delta <- inf$compute_asymp_two_sided_pval(delta = 0.5)
+	p_delta <- inf$compute_pval(delta = 0.5, procedure = edi_wald())
 	expect_true(is.na(p_delta) || (p_delta >= 0 && p_delta <= 1))
 })
 
@@ -64,5 +64,5 @@ test_that("delta = 0 (the default) never triggers any of the four guards", {
 	w <- des$get_w()
 	des$add_all_subject_responses(rpois(n, exp(0.3 * w)))
 	inf <- InferenceCountKKHurdlePoissonIVWC$new(des, verbose = FALSE)
-	expect_no_error(inf$compute_asymp_two_sided_pval(delta = 0))
+	expect_no_error(inf$compute_pval(delta = 0, procedure = edi_wald()))
 })

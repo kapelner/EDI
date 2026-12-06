@@ -558,6 +558,14 @@ gcomp_rr_resampling_confidence_interval = function(self, private, family, alpha,
 	ci
 }
 
+# v1.0.6-TODO-116 (a): the risk-ratio g-computation classes (KK and non-KK) add the log(RR) symmetric
+# studentized interval to the Bayesian-bootstrap CI types. v1.1.0-TODO-299 (§4c): the values come from
+# the family vocabulary, i.e. the Bayesian CI types plus the ordinary bootstrap's symmetric CI type.
+#' @keywords internal
+#' @noRd
+gcomp_rr_bayesian_bootstrap_ci_types = c(EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$bayesian$ci,
+	intersect(EDI_BOOTSTRAP_FAMILY_VOCABULARY$types$ordinary$ci, EDI_BOOTSTRAP_FAMILY_VOCABULARY$symmetric_types))
+
 # One copy for \code{InferenceIncidGCompAbstract} and \code{InferenceIncidKKGCompAbstract}
 # (v1.0.7-TODO-54, code-duplication audit decision \code{code-duplication-db001874c}):
 # the default null value, the log-scale bootstrap / Bayesian-bootstrap risk-ratio
@@ -574,15 +582,19 @@ gcomp_incid_rr_private_methods = list(
 		if (identical(private$get_estimand_type(), "RR")) 1 else 0
 	},
 	compute_rr_bootstrap_basic_confidence_interval = function(alpha = 0.05, B = 501, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L,
-			reimpute_missing_vals_each_resample = NULL){
+			reimpute_missing_vals_each_resample = NULL, bootstrap_type = NULL){
 		ci = edi_na_ci(alpha)
 		names(ci) = edi_ci_names(alpha)
 		est = as.numeric(self$compute_estimate(estimate_only = FALSE))[1L]
 		if (!is.finite(est) || est <= 0) {
 			return(private$missing_bootstrap_ci(alpha, "bootstrap_original_estimate_unavailable", stage = "estimate"))
 		}
-		boot_distr = as.numeric(self$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = show_progress,
-			reimpute_missing_vals_each_resample = reimpute_missing_vals_each_resample))
+		# v1.1.0-TODO-299: a non-default resampling scheme (`resample`) is passed only when given, so the
+		# design-default call is the 1.0.x one.
+		boot_distr = as.numeric(if (is.null(bootstrap_type)) self$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = show_progress,
+			reimpute_missing_vals_each_resample = reimpute_missing_vals_each_resample) else
+			self$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = show_progress, bootstrap_type = bootstrap_type,
+				reimpute_missing_vals_each_resample = reimpute_missing_vals_each_resample))
 		if (isTRUE(na.rm)) {
 			boot_distr = boot_distr[is.finite(boot_distr) & boot_distr > 0]
 		} else if (any(!is.finite(boot_distr) | boot_distr <= 0)) {

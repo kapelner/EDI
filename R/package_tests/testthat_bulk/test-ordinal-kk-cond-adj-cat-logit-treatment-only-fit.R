@@ -40,9 +40,9 @@ test_that("a treatment-only (~1) fit gives a finite estimate, SE, p-value and CI
 		est <- inf$compute_estimate()
 		expect_true(is.finite(est))
 		expect_true(is.finite(inf$.__enclos_env__$private$cached_values$s_beta_hat_T))
-		p <- inf$compute_asymp_two_sided_pval()
+		p <- inf$compute_pval(procedure = edi_wald())
 		expect_true(is.finite(p) && p > 0 && p <= 1)
-		ci <- inf$compute_asymp_confidence_interval()
+		ci <- inf$compute_ci(procedure = edi_wald())
 		expect_true(all(is.finite(ci)) && ci[1] < est && est < ci[2])
 	}
 })

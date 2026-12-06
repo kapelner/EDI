@@ -87,7 +87,7 @@ test_that("a quasi-separated treatment-only conditional-logit fit is NA with a r
 		expect_true(is.na(suppressWarnings(inf$compute_estimate())), info = lbl)
 		priv <- inf$.__enclos_env__$private
 		expect_equal(priv$cached_values$nonestimable_reason, "ordinal_cond_clogit_fit_unavailable", info = lbl)
-		expect_true(all(is.na(suppressWarnings(inf$compute_asymp_confidence_interval(0.05)))), info = lbl)
+		expect_true(all(is.na(suppressWarnings(inf$compute_ci(alpha = 0.05, procedure = edi_wald())))), info = lbl)
 	}
 	# The underlying clogit fit on the treatment column alone is the diverged one.
 	inf <- InferenceOrdinalKKCondAdjCatLogitRegr$new(des, verbose = FALSE, model_formula = ~ 1)
@@ -115,6 +115,6 @@ test_that("an ordinary KK ordinal fit is unchanged: finite, accepted, |beta_T| <
 		inf <- InferenceOrdinalKKCondAdjCatLogitRegr$new(des, verbose = FALSE, model_formula = f)
 		est <- inf$compute_estimate()
 		expect_true(is.finite(est) && abs(est) <= 10)
-		expect_true(all(is.finite(inf$compute_asymp_confidence_interval(0.05))))
+		expect_true(all(is.finite(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))))
 	}
 })

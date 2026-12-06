@@ -34,15 +34,15 @@ test_that("Bayesian bootstrap refuses interval-censored data up front for every 
 	for (cl in survival_classes_accepting_general_censoring) {
 		gen = get(cl)
 		expect_error(
-			gen$new(des)$compute_bayesian_bootstrap_confidence_interval(B = 21, show_progress = FALSE),
+			gen$new(des)$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 21), control = edi_control(show_progress = FALSE)),
 			"Bayesian bootstrap is not (yet )?supported for left-/interval-censored", info = cl
 		)
 		expect_error(
-			gen$new(des)$compute_bayesian_bootstrap_two_sided_pval(B = 21, show_progress = FALSE),
+			gen$new(des)$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 21), control = edi_control(show_progress = FALSE)),
 			"Bayesian bootstrap is not (yet )?supported for left-/interval-censored", info = cl
 		)
 		expect_error(
-			gen$new(des)$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 21, show_progress = FALSE),
+			resampled_draws(gen$new(des)$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 21), control = edi_control(show_progress = FALSE))),
 			"Bayesian bootstrap is not supported for left-/interval-censored", info = cl
 		)
 	}
@@ -53,10 +53,10 @@ test_that("Bayesian bootstrap still gives finite results on right-censored data 
 	for (cl in survival_classes_accepting_general_censoring) {
 		gen = get(cl)
 		set.seed(1)
-		ci = gen$new(des)$compute_bayesian_bootstrap_confidence_interval(B = 51, show_progress = FALSE)
+		ci = gen$new(des)$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 51), control = edi_control(show_progress = FALSE))
 		expect_true(all(is.finite(ci)), info = cl)
 		set.seed(1)
-		p = gen$new(des)$compute_bayesian_bootstrap_two_sided_pval(B = 51, show_progress = FALSE)
+		p = gen$new(des)$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 51), control = edi_control(show_progress = FALSE))
 		expect_true(is.finite(p) && p >= 0 && p <= 1, info = cl)
 	}
 })

@@ -201,7 +201,7 @@ SurvivalWeibullLikelihoodSource = list(
 		#'   \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.
 		#' @return A numeric scalar Bayesian-bootstrap two-sided p-value, or \code{NA_real_} when too
 		#'   few bootstrap replicates are finite. Raises an error for left- or interval-censored data.
-		compute_bayesian_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95){
+		compute_bayesian_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"){
 			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_two_sided_pval")
 			if (isTRUE(private$has_general_censoring)) {
 				stop(
@@ -221,7 +221,7 @@ SurvivalWeibullLikelihoodSource = list(
 			private$bayesian_boot_compute_bayesian_bootstrap_two_sided_pval(
 				delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress,
 				min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type,
-				min_fraction_usable_samples = min_fraction_usable_samples
+				min_fraction_usable_samples = min_fraction_usable_samples, alternative = alternative
 			)
 		},
 		#' @description Bartlett-corrected likelihood-ratio two-sided p-value; see
@@ -628,7 +628,7 @@ SurvivalWeibullLikelihoodSource = list(
 #' }
 #' \donttest{
 #' inf$set_seed(1)
-#' inf$compute_lik_ratio_bootstrap_two_sided_pval(delta = 0, B = 9, show_progress = FALSE)
+#' inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(B = 9))
 #' }
 #' @inheritSection InferenceContinOLS Blocking designs
 #' @eval rd_small_sample_section("InferenceSurvivalWeibullRegr")

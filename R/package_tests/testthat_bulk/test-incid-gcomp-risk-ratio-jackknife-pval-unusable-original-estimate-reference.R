@@ -21,20 +21,20 @@ rr_fx <- function(seed = 3L, n = 80L) {
 test_that("compute_rr_jackknife_wald_two_sided_pval: an unusable (non-positive) original risk-ratio estimate is nonestimable, with a valid delta", {
 	inf <- rr_fx()
 	unlockBinding("compute_estimate", inf); inf$compute_estimate <- function(estimate_only = FALSE) -0.2
-	pv <- inf$compute_jackknife_wald_two_sided_pval(1.2)
+	pv <- inf$compute_pval(delta = 1.2, procedure = edi_wald(se = edi_jackknife()))
 	expect_true(is.na(pv))
 	expect_identical(inf$get_nonestimable_reason(), "jackknife_original_risk_ratio_unavailable")
 	expect_true(inf$is_nonestimable("estimate"))
 
 	inf2 <- rr_fx()
 	unlockBinding("compute_estimate", inf2); inf2$compute_estimate <- function(estimate_only = FALSE) NA_real_
-	pv2 <- inf2$compute_jackknife_wald_two_sided_pval(1.2)
+	pv2 <- inf2$compute_pval(delta = 1.2, procedure = edi_wald(se = edi_jackknife()))
 	expect_true(is.na(pv2))
 	expect_identical(inf2$get_nonestimable_reason(), "jackknife_original_risk_ratio_unavailable")
 
 	inf3 <- rr_fx()
 	unlockBinding("compute_estimate", inf3); inf3$compute_estimate <- function(estimate_only = FALSE) 0
-	pv3 <- inf3$compute_jackknife_wald_two_sided_pval(1.2)
+	pv3 <- inf3$compute_pval(delta = 1.2, procedure = edi_wald(se = edi_jackknife()))
 	expect_true(is.na(pv3))
 	expect_identical(inf3$get_nonestimable_reason(), "jackknife_original_risk_ratio_unavailable")
 })
@@ -42,14 +42,14 @@ test_that("compute_rr_jackknife_wald_two_sided_pval: an unusable (non-positive) 
 test_that("this guard is reached only after the delta check: a non-positive delta gives a DIFFERENT reason even with an unusable original estimate", {
 	inf <- rr_fx()
 	unlockBinding("compute_estimate", inf); inf$compute_estimate <- function(estimate_only = FALSE) -0.2
-	pv <- inf$compute_jackknife_wald_two_sided_pval(0)                    # delta <= 0 short-circuits first
+	pv <- inf$compute_pval(delta = 0, procedure = edi_wald(se = edi_jackknife()))                    # delta <= 0 short-circuits first
 	expect_true(is.na(pv))
 	expect_identical(inf$get_nonestimable_reason(), "jackknife_log_risk_ratio_null_unavailable")
 })
 
 test_that("a usable positive original estimate does not trip this guard at all", {
 	inf <- rr_fx()
-	pv <- inf$compute_jackknife_wald_two_sided_pval(1)
+	pv <- inf$compute_pval(delta = 1, procedure = edi_wald(se = edi_jackknife()))
 	expect_true(is.finite(pv))
 	expect_false(inf$is_nonestimable("any"))
 })

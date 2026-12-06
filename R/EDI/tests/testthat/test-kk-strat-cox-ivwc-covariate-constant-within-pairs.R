@@ -101,6 +101,6 @@ test_that("KK StratCox IVWC warns when neither half is usable", {
 test_that("KK StratCox IVWC jackknife on the rare-covariate design is finite", {
 	inf = InferenceSurvivalKKStratCoxPHIVWC$new(kk_strat_cox_rare_covariate_design(), verbose = FALSE)
 	inf$num_cores = 1L
-	jack = inf$approximate_jackknife_distribution_beta_hat_T()
+	jack = resampled_draws(inf$compute_se(procedure = edi_jackknife()))
 	expect_true(all(is.finite(jack)))
 })

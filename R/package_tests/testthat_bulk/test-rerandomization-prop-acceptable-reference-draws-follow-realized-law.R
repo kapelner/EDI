@@ -96,7 +96,7 @@ test_that("seeded reference draws and rand p-values do not depend on the core co
 		W = d$draw_ws_according_to_design(50L)
 		inf = InferenceAllSimpleMeanDiffPooledVar$new(d)
 		inf$set_seed(3L)
-		p = inf$compute_rand_two_sided_pval(r = 99L, show_progress = FALSE)
+		p = edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 99L), control = edi_control(show_progress = FALSE)))
 		list(W = W, p = p)
 	}
 	r1 = run(1L)

@@ -50,7 +50,7 @@ test_that("boundary MLE (`~.`): Wald p-value and CI are NA with a classed warnin
 	expect_gt(max(priv$build_design_matrix() %*% priv$cached_mod$b), -1e-6)
 	expect_gte(priv$cached_values$logbin_mle_n_on_boundary, 1L)
 
-	cond = tryCatch(inf$compute_asymp_two_sided_pval(), edi_wald_mle_boundary_unavailable = function(w) w)
+	cond = tryCatch(edi_result_strip(inf$compute_pval(procedure = edi_wald())), edi_wald_mle_boundary_unavailable = function(w) w)
 	expect_s3_class(cond, "edi_wald_mle_boundary_unavailable")
 	expect_identical(cond$testing_type, "wald")
 	expect_identical(cond$substitute, "lik_ratio")
@@ -59,10 +59,10 @@ test_that("boundary MLE (`~.`): Wald p-value and CI are NA with a classed warnin
 
 	# Once per object: every Wald entry point now returns NA silently.
 	got = collect_warning_classes(list(
-		p = inf$compute_asymp_two_sided_pval(),
-		ci = inf$compute_asymp_confidence_interval(),
-		p_w = inf$compute_wald_two_sided_pval(delta = 0.1),
-		ci_w = inf$compute_wald_confidence_interval(alpha = 0.1)
+		p = edi_result_strip(inf$compute_pval(procedure = edi_wald())),
+		ci = edi_result_strip(inf$compute_ci(procedure = edi_wald())),
+		p_w = edi_result_strip(inf$compute_pval(delta = 0.1, procedure = edi_wald())),
+		ci_w = edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = edi_wald()))
 	))
 	expect_false("edi_wald_mle_boundary_unavailable" %in% got$classes)
 	expect_true(is.na(got$value$p))
@@ -83,8 +83,8 @@ test_that("boundary MLE (`~.`): Wald p-value and CI are NA with a classed warnin
 	# The likelihood-ratio test and interval the warning points to are finite,
 	# and the interval is the LR inversion, not a Wald fallback.
 	lr = collect_warning_classes(list(
-		p = inf$compute_lik_ratio_two_sided_pval(),
-		ci = inf$compute_lik_ratio_confidence_interval()
+		p = edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = "lik_ratio"))),
+		ci = edi_result_strip(inf$compute_ci(procedure = edi_asymp(test = "lik_ratio")))
 	))
 	expect_false("edi_lik_ci_wald_fallback" %in% lr$classes)
 	expect_true(is.finite(lr$value$p))
@@ -99,8 +99,7 @@ test_that("boundary MLE (`~.`): Wald p-value and CI are NA with a classed warnin
 
 	# A fresh object with testing_type = "lik_ratio" never warns about Wald.
 	lr_obj = InferenceIncidLogBinomial$new(des, model_formula = ~ ., verbose = FALSE)
-	lr_obj$set_testing_type("lik_ratio")
-	got_lr = collect_warning_classes(lr_obj$compute_asymp_two_sided_pval())
+	got_lr = collect_warning_classes(edi_result_strip(lr_obj$compute_pval(procedure = edi_asymp(test = "lik_ratio"))))
 	expect_false("edi_wald_mle_boundary_unavailable" %in% got_lr$classes)
 	expect_equal(got_lr$value, lr$value$p, tolerance = 1e-10)
 })
@@ -110,10 +109,10 @@ test_that("interior MLE (`~1`): Wald unchanged and no Wald-boundary warning", {
 	inf = InferenceIncidLogBinomial$new(des, model_formula = ~ 1, verbose = FALSE)
 	got = collect_warning_classes(list(
 		est = inf$compute_estimate(),
-		p = inf$compute_asymp_two_sided_pval(),
-		ci = inf$compute_asymp_confidence_interval(),
-		p_w = inf$compute_wald_two_sided_pval(),
-		ci_w = inf$compute_wald_confidence_interval()
+		p = edi_result_strip(inf$compute_pval(procedure = edi_wald())),
+		ci = edi_result_strip(inf$compute_ci(procedure = edi_wald())),
+		p_w = edi_result_strip(inf$compute_pval(procedure = edi_wald())),
+		ci_w = edi_result_strip(inf$compute_ci(procedure = edi_wald()))
 	))
 	expect_length(got$classes, 0L)
 	priv = inf$.__enclos_env__$private
@@ -140,8 +139,8 @@ test_that("interior MLE with covariates (`~ x1`): Wald unchanged and no Wald-bou
 	inf = InferenceIncidLogBinomial$new(des, model_formula = ~ ., verbose = FALSE)
 	got = collect_warning_classes(list(
 		est = inf$compute_estimate(),
-		p = inf$compute_asymp_two_sided_pval(),
-		ci = inf$compute_asymp_confidence_interval()
+		p = edi_result_strip(inf$compute_pval(procedure = edi_wald())),
+		ci = edi_result_strip(inf$compute_ci(procedure = edi_wald()))
 	))
 	expect_length(got$classes, 0L)
 	priv = inf$.__enclos_env__$private
@@ -157,9 +156,9 @@ test_that("the Wald-boundary NA is silent inside a resampling operation but stil
 	suppressWarnings(inf$compute_estimate(), classes = "edi_binomial_mle_boundary_warning")
 	priv = inf$.__enclos_env__$private
 	priv$active_resampling_operation = "jackknife"
-	got = collect_warning_classes(inf$compute_wald_two_sided_pval())
+	got = collect_warning_classes(edi_result_strip(inf$compute_pval(procedure = edi_wald())))
 	priv$active_resampling_operation = NULL
 	expect_true(is.na(got$value))
 	expect_length(got$classes, 0L)
-	expect_warning(inf$compute_wald_two_sided_pval(), class = "edi_wald_mle_boundary_unavailable")
+	expect_warning(inf$compute_pval(procedure = edi_wald()), class = "edi_wald_mle_boundary_unavailable")
 })

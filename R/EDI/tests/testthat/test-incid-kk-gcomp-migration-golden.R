@@ -163,7 +163,7 @@ run_incid_kk_gcomp_golden = function(legacy, migrated, estimand){
 				legacy_value = as.numeric(legacy_result$value)
 				legacy_call_target$set_seed(20260817L)
 				legacy_wald_ci = inference_migration_with_seed(20260817L,
-					as.numeric(legacy_call_target$compute_wald_confidence_interval(alpha = 0.2)))
+					as.numeric(legacy_call_target$compute_ci(alpha = 0.2, procedure = edi_wald())))
 				degenerate = all(is.na(legacy_value))
 				if (!degenerate && length(legacy_value) == 2L && all(is.finite(legacy_value)) &&
 						isTRUE(all.equal(legacy_value[1L], legacy_value[2L], tolerance = 1e-8))) {

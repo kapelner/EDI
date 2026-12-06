@@ -610,6 +610,10 @@ InferencePropBetaRegr = define_inference_class(
 					!is.null(mod) && length(mod$b) >= 2L && is.finite(mod$b[2L]) && max(abs(mod$b), na.rm = TRUE) <= 100
 				}
 			)
+			if (isFALSE(attempt$fit_accepted)) {
+				private$cached_values$generate_mod_nonestimable_reason = "beta_regression_coefficients_unusable"
+				attempt["fit"] = list(NULL)
+			}
 			if (!is.null(attempt$fit)){
 				private$best_X_colnames = setdiff(colnames(attempt$X), c("(Intercept)", "treatment"))
 				log_phi = log(as.numeric(attempt$fit$phi))

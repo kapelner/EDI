@@ -103,7 +103,7 @@ test_that("SMC early stopping draws its own seeded batch when none is supplied",
 			mc_enable = TRUE, mc_batch_size = 25L, mc_min_draws = 50L,
 			mc_conf_level = 0.99, mc_stop_threshold = 0.05
 		)
-		inf$compute_rand_bootstrap_two_sided_pval(B = 201, show_progress = FALSE)
+		edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = 201), control = edi_control(show_progress = FALSE)))
 	}
 	p1 = pval_with_smc()
 	expect_true(is.finite(p1))

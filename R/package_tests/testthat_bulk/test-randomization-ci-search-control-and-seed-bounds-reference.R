@@ -137,7 +137,7 @@ test_that("the cached p-value evaluator memoizes by (resolution-rounded) delta a
 test_that("seed candidates are the class's own Wald / asymptotic intervals at 2 * alpha, sorted and NA-safe", {
 	f <- ci_priv()
 	sc <- f$priv$get_randomization_ci_seed_candidates(f$inf, 0.05)
-	ref <- sort(as.numeric(f$inf$compute_asymp_confidence_interval(alpha = 0.1)))
+	ref <- sort(as.numeric(f$inf$compute_ci(alpha = 0.1, procedure = edi_wald())))
 	expect_equal(sc$asym_ci, ref, tolerance = 1e-10)
 	expect_equal(sc$wald_ci, ref, tolerance = 1e-10)
 	# A wider alpha gives a narrower seed interval.
@@ -156,7 +156,7 @@ test_that("seed candidates are the class's own Wald / asymptotic intervals at 2 
 
 test_that("search bounds bracket the estimate and expose the Wald fallback interval", {
 	f <- ci_priv()
-	ref_ci <- sort(as.numeric(f$inf$compute_asymp_confidence_interval(alpha = 0.1)))   # populate the asymptotic cache first
+	ref_ci <- sort(as.numeric(f$inf$compute_ci(alpha = 0.1, procedure = edi_wald())))   # populate the asymptotic cache first
 	ctrl <- f$priv$normalize_randomization_ci_search_control(NULL, r = 201, pval_epsilon = 0.005)
 	# 2026-10-22 (TODO-100): build_randomization_ci_search_bounds() now evaluates the randomization
 	# p-value at the centre (accepted-seed search) under this control, so the control must carry
@@ -177,19 +177,19 @@ test_that("search bounds bracket the estimate and expose the Wald fallback inter
 test_that("a randomization p-value taken before any asymptotic call does not poison the cached SE", {
 	poisoned <- ci_priv()
 	set.seed(1)
-	poisoned$inf$compute_rand_two_sided_pval(r = 201, show_progress = FALSE)
+	poisoned$inf$compute_pval(procedure = edi_randomization(r = 201), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(poisoned$priv$cached_values$beta_hat_T))
-	ci_after <- poisoned$inf$compute_asymp_confidence_interval()
+	ci_after <- edi_result_strip(poisoned$inf$compute_ci(procedure = edi_wald()))
 	expect_true(all(is.finite(ci_after)))
 	expect_true(is.finite(poisoned$priv$cached_values$s_beta_hat_T))
 	healthy0 <- ci_priv(); healthy0$inf$compute_estimate()
-	expect_equal(ci_after, healthy0$inf$compute_asymp_confidence_interval(), tolerance = 1e-10)
+	expect_equal(ci_after, edi_result_strip(healthy0$inf$compute_ci(procedure = edi_wald())), tolerance = 1e-10)
 
 	healthy <- ci_priv()
 	healthy$inf$compute_estimate()
 	set.seed(1)
-	healthy$inf$compute_rand_two_sided_pval(r = 201, show_progress = FALSE)
-	expect_true(all(is.finite(healthy$inf$compute_asymp_confidence_interval())))
+	healthy$inf$compute_pval(procedure = edi_randomization(r = 201), control = edi_control(show_progress = FALSE))
+	expect_true(all(is.finite(healthy$inf$compute_ci(procedure = edi_wald()))))
 
 	fresh <- ci_priv()
 	ctrl <- fresh$priv$normalize_randomization_ci_search_control(NULL, r = 201, pval_epsilon = 0.005)
@@ -198,5 +198,5 @@ test_that("a randomization p-value taken before any asymptotic call does not poi
 		permutations = NULL, ci_search_control = ctrl, ci_pval_cache = new.env())
 	expect_true(all(is.finite(b$fallback_ci)))
 	ref_fresh <- ci_priv()
-	expect_equal(b$fallback_ci, sort(as.numeric(ref_fresh$inf$compute_asymp_confidence_interval(alpha = 0.1))), tolerance = 1e-10)
+	expect_equal(b$fallback_ci, sort(as.numeric(ref_fresh$inf$compute_ci(alpha = 0.1, procedure = edi_wald()))), tolerance = 1e-10)
 })

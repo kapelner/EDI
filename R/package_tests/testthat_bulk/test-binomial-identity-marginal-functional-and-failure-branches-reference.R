@@ -45,7 +45,7 @@ test_that("with an interaction column the functional is the average of the impli
 
 test_that("marginal_mean_diff succeeds with point = conditional coefficient and SE from the fitted vcov (df = Inf)", {
 	f <- bi_fx()
-	est <- f$inf$compute_estimate(); f$inf$compute_asymp_confidence_interval()
+	est <- f$inf$compute_estimate(); f$inf$compute_ci(procedure = edi_wald())
 	cond_se <- f$p$cached_values$s_beta_hat_T
 	mod <- f$p$cached_mod
 	expect_equal(est, unname(mod$b[2]), tolerance = 1e-10)
@@ -53,7 +53,7 @@ test_that("marginal_mean_diff succeeds with point = conditional coefficient and 
 
 	g <- bi_fx()
 	g$inf$set_estimand("marginal_mean_diff")
-	pt <- g$inf$compute_estimate()
+	pt <- edi_result_strip(g$inf$compute_estimate(estimand = "marginal_mean_diff"))
 	expect_equal(pt, est, tolerance = 1e-8)
 	expect_equal(g$p$cached_values$s_beta_hat_T, cond_se, tolerance = 1e-4)     # gradient is e_2, so var = vcov[2, 2]
 	expect_equal(g$p$cached_values$df, Inf)
@@ -69,12 +69,12 @@ test_that("failure branches: missing fit, unavailable point, missing vcov, unusa
 	expect_true(is.na(f$p$compute_marginal_estimand_estimate("marginal_mean_diff")))
 	expect_identical(f$inf$get_nonestimable_reason(), "identity_binomial_marginal_fit_unavailable")
 
-	g <- bi_fx(); g$inf$compute_estimate()
+	g <- bi_fx(); g$inf$compute_estimate(estimand = "marginal_mean_diff")
 	g$p$cached_mod$X <- NULL
 	expect_true(is.na(g$p$compute_marginal_estimand_estimate("marginal_mean_diff")))
 	expect_identical(g$inf$get_nonestimable_reason(), "identity_binomial_marginal_fit_unavailable")
 
-	h <- bi_fx(); h$inf$compute_estimate()
+	h <- bi_fx(); h$inf$compute_estimate(estimand = "marginal_mean_diff")
 	h$p$cached_mod$b[2] <- NA_real_
 	expect_true(is.na(h$p$compute_marginal_estimand_estimate("marginal_mean_diff")))
 	expect_identical(h$inf$get_nonestimable_reason(), "identity_binomial_marginal_point_unavailable")

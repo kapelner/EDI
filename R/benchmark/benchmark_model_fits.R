@@ -2064,15 +2064,15 @@ procedure_specs = list(
          can_expr = quote(summary(ri2::conduct_ri(y ~ Z, declaration = randomizr::declare_ra(N = n, m = n %/% 2L), assignment = "Z", data = df, sims = R_PERMS))$two_tailed_p_value)),
     list(name = sprintf("Randomization test p-value: mean difference (r = %d) [R6 InferenceAllSimpleAverageDiff]", R_PERMS), response = "continuous", fixture = "continuous",
          pkg = "coin", func = "oneway_test(approximate)",
-         edi_expr = quote({ inf = InferenceAllSimpleAverageDiff$new(des); inf$num_cores = 1L; inf$compute_rand_two_sided_pval(r = R_PERMS, show_progress = FALSE) }),
+         edi_expr = quote({ inf = InferenceAllSimpleAverageDiff$new(des); inf$num_cores = 1L; inf$compute_pval(procedure = edi_randomization(r = R_PERMS), control = edi_control(show_progress = FALSE)) }),
          edi_setup_expr = quote({ inference = InferenceAllSimpleAverageDiff$new(des); inference$num_cores = 1L; inference }),
-         edi_procedure_expr = quote(inference$compute_rand_two_sided_pval(r = R_PERMS, show_progress = FALSE)),
+         edi_procedure_expr = quote(inference$compute_pval(procedure = edi_randomization(r = R_PERMS), control = edi_control(show_progress = FALSE))),
          can_expr = quote(coin::pvalue(coin::oneway_test(y ~ factor(treatment), data = df, distribution = coin::approximate(nresample = R_PERMS))))),
     list(name = sprintf("Randomization test p-value: mean difference (r = %d) [R6 InferenceAllSimpleAverageDiff]", R_PERMS), response = "continuous", fixture = "continuous",
          pkg = "ri2", func = "conduct_ri(sims)",
-         edi_expr = quote({ inf = InferenceAllSimpleAverageDiff$new(des); inf$num_cores = 1L; inf$compute_rand_two_sided_pval(r = R_PERMS, show_progress = FALSE) }),
+         edi_expr = quote({ inf = InferenceAllSimpleAverageDiff$new(des); inf$num_cores = 1L; inf$compute_pval(procedure = edi_randomization(r = R_PERMS), control = edi_control(show_progress = FALSE)) }),
          edi_setup_expr = quote({ inference = InferenceAllSimpleAverageDiff$new(des); inference$num_cores = 1L; inference }),
-         edi_procedure_expr = quote(inference$compute_rand_two_sided_pval(r = R_PERMS, show_progress = FALSE)),
+         edi_procedure_expr = quote(inference$compute_pval(procedure = edi_randomization(r = R_PERMS), control = edi_control(show_progress = FALSE))),
          can_expr = quote(summary(ri2::conduct_ri(y ~ Z, declaration = randomizr::declare_ra(N = n, m = n %/% 2L), assignment = "Z", data = df, sims = R_PERMS))$two_tailed_p_value)),
     # -- randomization tests: OLS covariate-adjusted --
     list(name = sprintf("Randomization test p-value: OLS covariate-adjusted (r = %d) [kernel, not wired to an R6 class]", R_PERMS), response = "continuous", fixture = "continuous",
@@ -2084,22 +2084,22 @@ procedure_specs = list(
          can_expr = quote(summary(ri2::conduct_ri(y ~ Z + x1 + x2 + x3 + x4, declaration = randomizr::declare_ra(N = n, m = n %/% 2L), assignment = "Z", data = df, sims = R_PERMS))$two_tailed_p_value)),
     list(name = sprintf("Randomization test p-value: OLS covariate-adjusted (r = %d) [R6 InferenceContinOLS]", R_PERMS), response = "continuous", fixture = "continuous",
          pkg = "ri2", func = "conduct_ri(y ~ Z + X, sims)",
-         edi_expr = quote({ inf = InferenceContinOLS$new(des); inf$num_cores = 1L; inf$compute_rand_two_sided_pval(r = R_PERMS, show_progress = FALSE) }),
+         edi_expr = quote({ inf = InferenceContinOLS$new(des); inf$num_cores = 1L; inf$compute_pval(procedure = edi_randomization(r = R_PERMS), control = edi_control(show_progress = FALSE)) }),
          edi_setup_expr = quote({ inference = InferenceContinOLS$new(des); inference$num_cores = 1L; inference }),
-         edi_procedure_expr = quote(inference$compute_rand_two_sided_pval(r = R_PERMS, show_progress = FALSE)),
+         edi_procedure_expr = quote(inference$compute_pval(procedure = edi_randomization(r = R_PERMS), control = edi_control(show_progress = FALSE))),
          can_expr = quote(summary(ri2::conduct_ri(y ~ Z + x1 + x2 + x3 + x4, declaration = randomizr::declare_ra(N = n, m = n %/% 2L), assignment = "Z", data = df, sims = R_PERMS))$two_tailed_p_value)),
     # -- randomization CIs (test inversion): no canonical R implementation --
     list(name = sprintf("Randomization CI: mean difference (r = %d, test inversion) [R6 InferenceAllSimpleAverageDiff]", R_PERMS), response = "continuous", fixture = "continuous",
          pkg = "None", func = "no canonical R implementation", b_time = 5L,
-         edi_expr = quote({ inf = InferenceAllSimpleAverageDiff$new(des); inf$num_cores = 1L; inf$compute_rand_confidence_interval(r = R_PERMS, show_progress = FALSE) }),
+         edi_expr = quote({ inf = InferenceAllSimpleAverageDiff$new(des); inf$num_cores = 1L; inf$compute_ci(procedure = edi_randomization(r = R_PERMS), control = edi_control(show_progress = FALSE)) }),
          edi_setup_expr = quote({ inference = InferenceAllSimpleAverageDiff$new(des); inference$num_cores = 1L; inference }),
-         edi_procedure_expr = quote(inference$compute_rand_confidence_interval(r = R_PERMS, show_progress = FALSE)),
+         edi_procedure_expr = quote(inference$compute_ci(procedure = edi_randomization(r = R_PERMS), control = edi_control(show_progress = FALSE))),
          can_expr = NULL),
     list(name = sprintf("Randomization CI: OLS covariate-adjusted (r = %d, test inversion) [R6 InferenceContinOLS]", R_PERMS), response = "continuous", fixture = "continuous",
          pkg = "None", func = "no canonical R implementation", b_time = 5L,
-         edi_expr = quote({ inf = InferenceContinOLS$new(des); inf$num_cores = 1L; inf$compute_rand_confidence_interval(r = R_PERMS, show_progress = FALSE) }),
+         edi_expr = quote({ inf = InferenceContinOLS$new(des); inf$num_cores = 1L; inf$compute_ci(procedure = edi_randomization(r = R_PERMS), control = edi_control(show_progress = FALSE)) }),
          edi_setup_expr = quote({ inference = InferenceContinOLS$new(des); inference$num_cores = 1L; inference }),
-         edi_procedure_expr = quote(inference$compute_rand_confidence_interval(r = R_PERMS, show_progress = FALSE)),
+         edi_procedure_expr = quote(inference$compute_ci(procedure = edi_randomization(r = R_PERMS), control = edi_control(show_progress = FALSE))),
          can_expr = NULL),
     # -- nonparametric bootstrap CIs --
     list(name = sprintf("Nonparametric bootstrap CI: OLS (B = %d) [kernel, not wired to an R6 class]", B_BOOT), response = "continuous", fixture = "continuous",
@@ -2115,27 +2115,27 @@ procedure_specs = list(
          })),
     list(name = sprintf("Nonparametric bootstrap CI: OLS (B = %d) [R6 InferenceContinOLS]", B_BOOT), response = "continuous", fixture = "continuous",
          pkg = "boot", func = "boot(lm.fit)+boot.ci(perc)",
-         edi_expr = quote({ inf = InferenceContinOLS$new(des); inf$num_cores = 1L; inf$compute_bootstrap_confidence_interval(B = B_BOOT, type = "percentile", show_progress = FALSE) }),
+         edi_expr = quote({ inf = InferenceContinOLS$new(des); inf$num_cores = 1L; inf$compute_ci(procedure = edi_bootstrap(B = B_BOOT, type = "percentile"), control = edi_control(show_progress = FALSE)) }),
          edi_setup_expr = quote({ inference = InferenceContinOLS$new(des); inference$num_cores = 1L; inference }),
-         edi_procedure_expr = quote(inference$compute_bootstrap_confidence_interval(B = B_BOOT, type = "percentile", show_progress = FALSE)),
+         edi_procedure_expr = quote(inference$compute_ci(procedure = edi_bootstrap(B = B_BOOT, type = "percentile"), control = edi_control(show_progress = FALSE))),
          can_expr = quote({
              bo = boot::boot(df, function(dd, i) lm.fit(X_full[i, , drop = FALSE], dd$y[i])$coefficients[2], R = B_BOOT)
              boot::boot.ci(bo, type = "perc")$percent[4:5]
          })),
     list(name = sprintf("Nonparametric bootstrap CI: logistic regression (B = %d) [R6 InferenceIncidLogRegr]", B_BOOT_GLM), response = "incidence", fixture = "incidence",
          pkg = "boot", func = "boot(glm.fit)+boot.ci(perc)",
-         edi_expr = quote({ inf = InferenceIncidLogRegr$new(des); inf$num_cores = 1L; inf$compute_bootstrap_confidence_interval(B = B_BOOT_GLM, type = "percentile", show_progress = FALSE) }),
+         edi_expr = quote({ inf = InferenceIncidLogRegr$new(des); inf$num_cores = 1L; inf$compute_ci(procedure = edi_bootstrap(B = B_BOOT_GLM, type = "percentile"), control = edi_control(show_progress = FALSE)) }),
          edi_setup_expr = quote({ inference = InferenceIncidLogRegr$new(des); inference$num_cores = 1L; inference }),
-         edi_procedure_expr = quote(inference$compute_bootstrap_confidence_interval(B = B_BOOT_GLM, type = "percentile", show_progress = FALSE)),
+         edi_procedure_expr = quote(inference$compute_ci(procedure = edi_bootstrap(B = B_BOOT_GLM, type = "percentile"), control = edi_control(show_progress = FALSE))),
          can_expr = quote({
              bo = boot::boot(df, function(dd, i) glm.fit(X_full[i, , drop = FALSE], dd$y[i], family = binomial())$coefficients[2], R = B_BOOT_GLM)
              boot::boot.ci(bo, type = "perc")$percent[4:5]
          })),
     list(name = sprintf("Nonparametric bootstrap CI: Cox PH (B = %d, n = %d) [R6 InferenceSurvivalCoxPHRegr]", B_BOOT_GLM, N_PROC_SURV), response = "survival", fixture = "survival",
          pkg = "boot", func = "boot(coxph.fit)+boot.ci(perc)",
-         edi_expr = quote({ inf = InferenceSurvivalCoxPHRegr$new(des); inf$num_cores = 1L; inf$compute_bootstrap_confidence_interval(B = B_BOOT_GLM, type = "percentile", show_progress = FALSE) }),
+         edi_expr = quote({ inf = InferenceSurvivalCoxPHRegr$new(des); inf$num_cores = 1L; inf$compute_ci(procedure = edi_bootstrap(B = B_BOOT_GLM, type = "percentile"), control = edi_control(show_progress = FALSE)) }),
          edi_setup_expr = quote({ inference = InferenceSurvivalCoxPHRegr$new(des); inference$num_cores = 1L; inference }),
-         edi_procedure_expr = quote(inference$compute_bootstrap_confidence_interval(B = B_BOOT_GLM, type = "percentile", show_progress = FALSE)),
+         edi_procedure_expr = quote(inference$compute_ci(procedure = edi_bootstrap(B = B_BOOT_GLM, type = "percentile"), control = edi_control(show_progress = FALSE))),
          can_expr = quote({
              bo = boot::boot(df, function(dd, i) survival::coxph.fit(x = X_ord[i, , drop = FALSE], y = survival::Surv(dd$y[i], dd$dead[i]), strata = NULL, offset = NULL, init = NULL, control = survival::coxph.control(), weights = NULL, method = "breslow", rownames = as.character(seq_along(i)))$coefficients[1], R = B_BOOT_GLM)
              boot::boot.ci(bo, type = "perc")$percent[4:5]
@@ -2147,9 +2147,9 @@ procedure_specs = list(
          can_expr = quote(stats::fisher.test(tab)$p.value)),
     list(name = sprintf("Exact CI for the log odds ratio (n = %d, test inversion) [R6 InferenceIncidExactZhang]", N_PROC), response = "incidence", fixture = "incidence_bernoulli",
          pkg = "stats", func = "fisher.test(conf.int)",
-         edi_expr = quote({ inf = InferenceIncidExactZhang$new(des); inf$num_cores = 1L; inf$compute_exact_confidence_interval() }),
+         edi_expr = quote({ inf = InferenceIncidExactZhang$new(des); inf$num_cores = 1L; inf$compute_ci(procedure = edi_exact()) }),
          edi_setup_expr = quote({ inference = InferenceIncidExactZhang$new(des); inference$num_cores = 1L; inference }),
-         edi_procedure_expr = quote(inference$compute_exact_confidence_interval()),
+         edi_procedure_expr = quote(inference$compute_ci(procedure = edi_exact())),
          can_expr = quote(log(stats::fisher.test(tab)$conf.int)))
 )
 
@@ -2351,7 +2351,7 @@ PROCEDURE_HEADER = if (run_benchmark_section("procedures")) c(
   "",
   "This table times complete inference **procedures** rather than single model fits: randomization-test p-values and randomization confidence intervals, nonparametric bootstrap confidence intervals, and exact 2x2 inference, each against the dedicated R package for that procedure (`ri2`, `coin`, `perm`, `boot`, `stats::fisher.test`).",
   paste0("**Data**: one completed `DesignFixediBCRD` design per response type with $N=", N_PROC, "$ subjects (", N_PROC_SURV, " for the Cox row), a balanced binary treatment and 4 standard-normal covariates, generated by the same `generate_data()` as the model-fit tables; the exact-CI row uses a `DesignFixedBernoulli` design because `InferenceIncidExactZhang` requires Bernoulli or matching designs. All resampling rows use $r=", R_PERMS, "$ randomizations or $B=", B_BOOT, "$ (OLS) / $B=", B_BOOT_GLM, "$ (logistic, Cox) bootstrap draws on both sides."),
-  "**`[R6 ...]` rows** report `EDI Total (ms)`, `EDI Construction (ms)`, and `EDI Procedure (ms)`. Total preserves the public path (`InferenceXxx$new(des)` plus `compute_rand_two_sided_pval()`, `compute_rand_confidence_interval()`, `compute_bootstrap_confidence_interval()`, or `compute_exact_confidence_interval()`); construction is measured separately. For procedure samples, the harness constructs a fresh configured inference object immediately before, but outside, each timed batch. This prevents a repeated call from becoming a cache hit without adding a benchmark-only public cache-reset API. `Speedup` and `Timing Pval` compare the procedure column with the canonical timing. Kernel rows have no R6 construction, so their construction cell is `—` and procedure equals total. The completed Design is built once outside every inference measurement. Canonical rows include their own model-frame/object construction (`conduct_ri()`, `oneway_test()`, `boot()`), so both sides pay comparable setup. Both sides run single-threaded (`num_cores = 1`); EDI's resampling methods can additionally fan out across cores, which is not exercised here.",
+  "**`[R6 ...]` rows** report `EDI Total (ms)`, `EDI Construction (ms)`, and `EDI Procedure (ms)`. Total preserves the public path (`InferenceXxx$new(des)` plus `compute_pval(procedure = edi_randomization())`, `compute_ci(procedure = edi_randomization())`, `compute_ci(procedure = edi_bootstrap())`, or `compute_ci(procedure = edi_exact())`); construction is measured separately. For procedure samples, the harness constructs a fresh configured inference object immediately before, but outside, each timed batch. This prevents a repeated call from becoming a cache hit without adding a benchmark-only public cache-reset API. `Speedup` and `Timing Pval` compare the procedure column with the canonical timing. Kernel rows have no R6 construction, so their construction cell is `—` and procedure equals total. The completed Design is built once outside every inference measurement. Canonical rows include their own model-frame/object construction (`conduct_ri()`, `oneway_test()`, `boot()`), so both sides pay comparable setup. Both sides run single-threaded (`num_cores = 1`); EDI's resampling methods can additionally fan out across cores, which is not exercised here.",
   "**`[kernel ...]` rows** call the exported C++ kernel directly on prebuilt matrices, including the permutation / bootstrap-index generation (`coin`, `ri2` and `boot` draw theirs inside the timed call too). `compute_simple_mean_diff_parallel_cpp` *is* the kernel `InferenceAllSimpleAverageDiff`'s randomization test runs on, so its `[kernel]` and `[R6]` rows bracket the R6 overhead. The two OLS kernels (`compute_ols_distr_parallel_cpp`, `compute_ols_bootstrap_parallel_cpp`) are compiled into the package but are **not currently called by any R6 class** (`InferenceContinOLS` resamples through the generic reused-worker path), so those rows show attainable rather than currently delivered speed; they are labelled accordingly.",
   "**Bootstrap CIs** are percentile intervals on both sides (`type = \"percentile\"` in EDI, `boot.ci(type = \"perc\")`). EDI's default `type = \"bca\"` additionally runs a full leave-one-out jackknife for the acceleration constant, which roughly doubles its cost at these sizes and has no `boot` counterpart without a user-supplied jackknife.",
   "**Randomization CIs** (test inversion by bisection over the sharp-null shift) have no canonical R implementation (`ri2`, `coin` and `perm` return p-values only), so those rows are light blue with EDI timed alone.",

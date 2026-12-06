@@ -46,6 +46,7 @@ complete-randomization design; it is not a measured size. Reference keys are exp
 under References.
 
 \tabular{lllllll}{\strong{Procedure} \tab \strong{Regime} \tab \strong{Error order} \tab \strong{Effective n} \tab \strong{Regularity} \tab \strong{Basis} \tab \strong{References} \cr
+\code{exact} \tab finite sample \tab exact \tab subjects \tab regular \tab theory \tab [LehmannRomano2005] \cr
 \code{rand} \tab finite sample \tab exact \tab subjects \tab regular \tab theory \tab [Fisher1935], [LehmannRomano2005] \cr
 \code{wald} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [Hall1992] \cr
 \code{jackknife} \tab asymptotic \tab \eqn{O(n_{eff}^{-1})}{O(n_eff^-1)} \tab subjects \tab regular \tab assumed default \tab [ShaoTu1995] \cr
@@ -89,8 +90,8 @@ infer <- InferenceOrdinalJonckheereTerpstraTest$
   new(seq_des, verbose = FALSE)
 infer
 infer$compute_estimate()
-infer$compute_asymp_two_sided_pval()
-infer$compute_exact_two_sided_pval_for_treatment_effect()
+infer$compute_pval()
+infer$compute_pval(procedure = edi_exact())
 
 }
 \references{
@@ -100,9 +101,9 @@ Jonckheere, A. R. (1954). "A Distribution-Free k-Sample Test
   Normality and Consistency of Kendall's Test Against Trend, When Ties Are
   Present in One Ranking." \emph{Indagationes Mathematicae}, 14, 327-333.
 
-[Fisher1935] Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
-
 [LehmannRomano2005] Lehmann, E. L., and Romano, J. P. (2005). \emph{Testing Statistical Hypotheses} (3rd ed.). Springer.
+
+[Fisher1935] Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
 
 [Hall1992] Hall, P. (1992). \emph{The Bootstrap and Edgeworth Expansion}. Springer.
 

@@ -28,13 +28,7 @@ make_kk_quantile_onelik_inference = function(response_type, seed, n = 24L, effec
 }
 
 compute_focused_kk_quantile_onelik_rand_ci = function(inf, alpha = 0.2, r = 101L) {
-	suppressMessages(inf$compute_rand_confidence_interval(
-		alpha = alpha,
-		r = r,
-		pval_epsilon = 0.05,
-		show_progress = FALSE,
-		ci_search_control = list(mc_enable = FALSE, high_precision_confirm = FALSE)
-	))
+	suppressMessages(edi_result_strip(inf$compute_ci(alpha = alpha, procedure = edi_randomization(r = r, pval_epsilon = 0.05), control = edi_control(show_progress = FALSE, numerics = edi_numerics(mc_enable = FALSE, high_precision_confirm = FALSE)))))
 }
 
 test_that("KK quantile OneLik classes use generic stacked-estimator randomization inversion", {
@@ -67,7 +61,7 @@ test_that("KK quantile OneLik randomization CIs are non-degenerate for both resp
 		inf = make_kk_quantile_onelik_inference(response_type, seed = 20260817L)
 		inf$set_seed(91L)
 		ci = compute_focused_kk_quantile_onelik_rand_ci(inf)
-		wald_ci = inf$compute_wald_confidence_interval(alpha = 0.2)
+		wald_ci = inf$compute_ci(alpha = 0.2, procedure = edi_wald())
 		est = inf$compute_estimate()
 
 		expect_length(ci, 2L)
@@ -99,16 +93,7 @@ test_that("KK quantile OneLik randomization CI coverage no longer collapses near
 			"continuous", seed = 9100L + rep, n = 18L, effect = truth
 		)
 		inf$set_seed(12000L + rep)
-		ci = suppressMessages(inf$compute_rand_confidence_interval(
-			alpha = 0.05,
-			r = 101L,
-			pval_epsilon = 0.1,
-			show_progress = FALSE,
-			ci_search_control = list(
-				mc_enable = FALSE, high_precision_confirm = FALSE,
-				max_expansions = 3L
-			)
-		))
+		ci = suppressMessages(inf$compute_ci(alpha = 0.05, procedure = edi_randomization(r = 101L, pval_epsilon = 0.1), control = edi_control(show_progress = FALSE, numerics = edi_numerics(mc_enable = FALSE, high_precision_confirm = FALSE, max_expansions = 3L))))
 		covered[rep] = all(is.finite(ci)) && ci[1L] <= truth && truth <= ci[2L]
 		width[rep] = if (all(is.finite(ci))) diff(ci) else NA_real_
 	}

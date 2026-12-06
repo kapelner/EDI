@@ -89,24 +89,22 @@ test_that("compute_estimate() under each type equals that type's named method", 
 		expect_identical(b$compute_estimate(), raw, info = cls)
 
 		# Parametric bootstrap (default B on both sides, same seed).
-		set.seed(1); pb_named <- a$compute_param_bootstrap_estimate()
-		b$set_estimate_type("param_bootstrap")
-		set.seed(1); pb_typed <- b$compute_estimate()
+		set.seed(1); pb_named <- edi_result_strip(a$compute_estimate(estimate_type = "param_bootstrap", procedure = edi_param_bootstrap(statistic = "estimate")))
+		set.seed(1); pb_typed <- edi_result_strip(b$compute_estimate(estimate_type = "param_bootstrap"))
 		expect_true(is.finite(pb_named), info = cls)
 		expect_identical(pb_typed, pb_named, info = cls)
 		# The named methods keep returning their own (raw-based) results under a type.
-		set.seed(1); expect_identical(b$compute_param_bootstrap_estimate(), pb_named, info = cls)
+		set.seed(1); expect_identical(edi_result_strip(b$compute_estimate(estimate_type = "param_bootstrap", procedure = edi_param_bootstrap(statistic = "estimate"))), pb_named, info = cls)
 
 		# Jackknife: the bias-corrected estimate, raw minus the jackknife bias; no recursion
 		# (the jackknife's theta_hat and leave-out fits are raw under the type).
-		jk_named <- a$compute_jackknife_estimate()
+		jk_named <- edi_result_strip(a$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife()))
 		b$set_estimate_type("jackknife_bc")
-		expect_identical(b$compute_estimate(), jk_named, info = cls)
+		expect_identical(edi_result_strip(b$compute_estimate(estimate_type = "jackknife_bc")), jk_named, info = cls)
 		expect_identical(b$compute_estimate(estimate_only = TRUE), jk_named, info = cls)
-		expect_identical(b$compute_jackknife_estimate(), jk_named, info = cls)
-		expect_equal(jk_named, raw - a$compute_jackknife_bias_estimate(), tolerance = 1e-10, info = cls)
+		expect_identical(edi_result_strip(b$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())), jk_named, info = cls)
+		expect_equal(jk_named, raw - estimated_bias(a$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())), tolerance = 1e-10, info = cls)
 
-		b$set_estimate_type("raw")
 		expect_identical(b$compute_estimate(), raw, info = cls)
 	}
 })

@@ -26,7 +26,7 @@ test_that("compute_subsampling_two_sided_pval dispatches to the RR-specific subs
 test_that("a non-positive or non-finite null delta is nonestimable with the shared reason, for every invalid value", {
 	for (d in c(0, -1, NA)) {
 		inf <- rr_fx()
-		pv <- inf$compute_subsampling_two_sided_pval(delta = d, B = 20, show_progress = FALSE)
+		pv <- inf$compute_pval(delta = d, procedure = edi_subsampling(B = 20), control = edi_control(show_progress = FALSE))
 		expect_true(is.na(pv), info = paste("delta =", d))
 		# TODO-116: a bad null is a subsampling-procedure failure; Wald state stays intact.
 		expect_false(inf$is_nonestimable("any"), info = paste("delta =", d))
@@ -36,7 +36,7 @@ test_that("a non-positive or non-finite null delta is nonestimable with the shar
 
 test_that("a usable positive delta does not trip this guard and returns a finite p-value", {
 	inf <- rr_fx()
-	pv <- inf$compute_subsampling_two_sided_pval(delta = 1, B = 80, show_progress = FALSE)
+	pv <- inf$compute_pval(delta = 1, procedure = edi_subsampling(B = 80), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(pv))
 	expect_false(inf$is_nonestimable("any"))
 })

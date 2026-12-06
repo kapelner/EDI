@@ -30,7 +30,7 @@ test_that("a forced error from compute_lik_ratio_confidence_interval_impl() is c
 	unlockBinding("compute_lik_ratio_confidence_interval_impl", priv)
 	priv$compute_lik_ratio_confidence_interval_impl <- function(alpha) stop("forced root-finding failure for coverage")
 
-	ci <- inf$compute_lik_ratio_confidence_interval(alpha = 0.05)
+	ci <- inf$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "lik_ratio"))
 	expect_true(all(is.na(ci)))
 	expect_length(ci, 2L)
 	expect_identical(names(ci), c("2.5%", "97.5%"))
@@ -38,7 +38,7 @@ test_that("a forced error from compute_lik_ratio_confidence_interval_impl() is c
 	# procedure failure; the Wald estimate/SE stay valid and the object stays estimable.
 	expect_identical(priv$cached_values$procedure_failure_reason$lik_ratio, "lik_ratio_confidence_interval_unavailable")
 	expect_false(inf$is_nonestimable())
-	expect_true(all(is.finite(inf$compute_wald_confidence_interval(alpha = 0.05))))
+	expect_true(all(is.finite(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))))
 })
 
 test_that("without the forced failure, the same fixture's lik-ratio CI computes normally (sanity check the mocked test above isn't masking something already broken)", {
@@ -52,6 +52,6 @@ test_that("without the forced failure, the same fixture's lik-ratio CI computes 
 	des$add_all_subject_responses(y)
 	inf <- InferenceIncidBinomialIdentityRiskDiff$new(des, model_formula = ~x1, verbose = FALSE)
 
-	ci <- inf$compute_lik_ratio_confidence_interval(alpha = 0.05)
+	ci <- inf$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "lik_ratio"))
 	expect_true(all(is.finite(ci)))
 })

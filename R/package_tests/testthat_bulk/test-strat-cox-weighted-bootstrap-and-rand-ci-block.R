@@ -86,7 +86,7 @@ test_that("degenerate all-zero weights make the surrogate fit fail and return NA
 test_that("compute_rand_confidence_interval is explicitly unsupported for stratified Cox PH", {
 	fixture <- strat_cox_fixture()
 	expect_error(
-		fixture$inf$compute_rand_confidence_interval(),
+		fixture$inf$compute_ci(procedure = edi_randomization()),
 		class = "edi_unsupported_procedure_error"
 	)
 })

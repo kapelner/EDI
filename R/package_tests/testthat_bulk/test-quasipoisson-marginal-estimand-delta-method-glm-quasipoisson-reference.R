@@ -67,11 +67,11 @@ test_that("switching the estimand after a full fit reuses the cached fit object 
 	q <- mk(); q$compute_estimate(); p <- q$.__enclos_env__$private
 	mod0 <- p$cached_mod
 	expect_false(is.null(mod0$vcov))
-	q$set_estimand("marginal_mean_diff"); e_m <- q$compute_estimate(); invisible(p$get_standard_error())
+	e_m <- edi_result_strip(q$compute_estimate(estimand = "marginal_mean_diff")); invisible(p$get_standard_error())
 	expect_identical(p$cached_mod, mod0)
-	q$set_estimand("marginal_ratio"); invisible(q$compute_estimate())
+	invisible(q$compute_estimate(estimand = "marginal_ratio"))
 	expect_identical(p$cached_mod, mod0)
-	q$set_estimand("conditional"); e_c <- q$compute_estimate()
+	e_c <- q$compute_estimate()
 	expect_identical(p$cached_mod, mod0)
 	expect_equal(e_m, functional(b, "marginal_mean_diff"), tolerance = 1e-6)
 	expect_equal(e_c, unname(b["w"]), tolerance = 1e-6)

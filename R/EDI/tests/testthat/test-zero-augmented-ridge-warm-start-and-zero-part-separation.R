@@ -53,7 +53,7 @@ test_that("ZIP / ZINB randomization replicates equal fresh fits when the full-da
 			ncol(pv$cached_values$likelihood_test_context$X)))
 		r = 30L
 		perms = pv$generate_permutations(r)
-		rand = suppressWarnings(inf$approximate_randomization_distribution_beta_hat_T(r = r, permutations = perms, show_progress = FALSE))
+		rand = suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE))))
 		fresh = vapply(seq_len(r), function(b) za_fresh_estimate(cls, za_ridge_design(w = perms$w_mat[, b])), numeric(1))
 		expect_true(all(is.finite(rand)))
 		expect_equal(rand, fresh, tolerance = 1e-6)
@@ -68,7 +68,7 @@ test_that("ZIP bootstrap replicates equal fresh fits on the ridge repro", {
 	suppressWarnings(inf$compute_estimate())
 	pv = inf$.__enclos_env__$private
 	B = 20L
-	boot = suppressWarnings(inf$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE))
+	boot = suppressWarnings(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = B), control = edi_control(show_progress = FALSE))))
 	set.seed(pv$seed)
 	draws = replicate(B, pv$bootstrap_sample_indices(pv$n, NULL), simplify = FALSE)
 	set.seed(3L)
@@ -239,7 +239,7 @@ test_that("no excess zeros gives the no-zero-inflation message, not the separati
 	expect_true(all(is.na(st[startsWith(rownames(st), "zero:"), ])))
 	# once per object, silent inside resampling
 	expect_no_message(inf$compute_estimate(), class = "edi_no_zero_inflation_message")
-	expect_no_message(suppressWarnings(inf$approximate_randomization_distribution_beta_hat_T(r = 5L, show_progress = FALSE)),
+	expect_no_message(suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 5L), control = edi_control(show_progress = FALSE)))),
 		class = "edi_no_zero_inflation_message")
 
 	# ZINB on plain negative-binomial data, zero part ~ 1: one arm driven to 0,

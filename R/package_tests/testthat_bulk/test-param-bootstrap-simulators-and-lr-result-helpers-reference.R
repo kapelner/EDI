@@ -138,7 +138,8 @@ test_that("spec / worker-data validators and result constructors follow their co
 	fail <- p$param_boot_failure_result(c("r1", "r2"), attempts = 3.9, details = "d")
 	expect_equal(fail, list(success = FALSE, lr = NA_real_, reason = "r1", attempts = 3L, details = "d"))
 	ok <- p$param_boot_success_result(c(2.5, 9), attempts = 2L)
-	expect_equal(ok, list(success = TRUE, lr = 2.5, reason = "success", attempts = 2L, details = NULL))
+	# v1.1.0-TODO-299 (plan §4b): the success record carries the signed root for one-sided p-values
+	expect_equal(ok, list(success = TRUE, lr = 2.5, reason = "success", attempts = 2L, details = NULL, signed_root = NA_real_))
 })
 
 test_that("compute_param_bootstrap_lr_from_boot_spec returns 2 * (null - full) or the specific failure reason", {

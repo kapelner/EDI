@@ -25,14 +25,12 @@ test_that("tier-1 affine randomization reuse exactly reproduces impute-then-perm
 		inf$num_cores <- 1L
 		p <- inf$.__enclos_env__$private
 		perms <- p$generate_permutations(51L)
-		invisible(inf$compute_rand_two_sided_pval(r = 51L, delta = 0, show_progress = FALSE, permutations = perms))
+		invisible(inf$compute_pval(delta = 0, procedure = edi_randomization(r = 51L, permutations = perms), control = edi_control(show_progress = FALSE)))
 		expect_true(p$supports_additive_delta_shift("none"), info = class(inf)[1L])
 		expect_length(p$cached_values$t0s_rand, 51L)
 		expect_length(p$cached_values$t0s_rand_slopes, 51L)
 		for (delta in c(-1, -0.1, 0, 0.1, 1)) {
-			slow <- inf$approximate_randomization_distribution_beta_hat_T(
-				r = 51L, delta = delta, show_progress = FALSE, permutations = perms
-			)
+			slow <- resampled_draws(inf$compute_pval(delta = delta, procedure = edi_randomization(r = 51L, permutations = perms), control = edi_control(show_progress = FALSE)))
 			affine <- p$cached_values$t0s_rand + delta * p$cached_values$t0s_rand_slopes
 			expect_equal(sort(affine), sort(slow), tolerance = 1e-12,
 				info = paste(class(inf)[1L], "delta", delta))
@@ -46,7 +44,7 @@ test_that("OLS affine slopes match the per-permutation QR reference", {
 	inf$num_cores <- 1L
 	p <- inf$.__enclos_env__$private
 	perms <- p$generate_permutations(51L)
-	invisible(inf$compute_rand_two_sided_pval(r = 51L, delta = 0, show_progress = FALSE, permutations = perms))
+	invisible(inf$compute_pval(delta = 0, procedure = edi_randomization(r = 51L, permutations = perms), control = edi_control(show_progress = FALSE)))
 
 	X_full <- p$create_design_matrix()
 	X_covars <- if (ncol(X_full) > 2L) as.matrix(X_full[, -(1:2), drop = FALSE]) else NULL
@@ -141,15 +139,10 @@ test_that("OLS randomization CI inversion matches an independent reference with 
 			stopifnot(as.integer(r) == ncol(perms$w_mat))
 			perms
 		}
-		ci <- inf$compute_rand_confidence_interval(
-			alpha = alpha, r = ncol(W), pval_epsilon = 0.001,
-			show_progress = FALSE,
-			ci_search_control = list(seed = "none", mc_enable = FALSE, high_precision_confirm = FALSE)
-		)
+		ci <- edi_result_strip(inf$compute_ci(alpha = alpha, procedure = edi_randomization(r = ncol(W), pval_epsilon = 0.001), control = edi_control(show_progress = FALSE, numerics = edi_numerics(ci_search_seed = "none", mc_enable = FALSE, high_precision_confirm = FALSE))))
 		for (delta in c(-0.73, 0.18, 1.13)) {
 			expect_equal(
-				inf$compute_rand_two_sided_pval(r = ncol(W), delta = delta,
-					show_progress = FALSE, permutations = perms),
+				edi_result_strip(inf$compute_pval(delta = delta, procedure = edi_randomization(r = ncol(W), permutations = perms), control = edi_control(show_progress = FALSE))),
 				attr(formula_case$reference, "reference_pval")(delta),
 				tolerance = 1e-12
 			)
@@ -235,10 +228,7 @@ test_that("OLS percentile randomization-bootstrap CI matches independent refits 
 			stopifnot(as.integer(B) == length(draws), isTRUE(materialize_w))
 			draws
 		}
-		ci <- inf$compute_rand_bootstrap_confidence_interval(
-			alpha = alpha, B = length(draws), pval_epsilon = 0.01,
-			show_progress = FALSE, type = "percentile"
-		)
+		ci <- inf$compute_ci(alpha = alpha, procedure = edi_rand_bootstrap(B = length(draws), pval_epsilon = 0.01, type = "percentile"), control = edi_control(show_progress = FALSE))
 		expect_named(ci, c("10%", "90%"))
 		expect_equal(as.numeric(ci), as.numeric(reference), tolerance = 1e-10)
 		expect_lt(ci[1L], ci[2L])
@@ -315,9 +305,7 @@ test_that("affine CI refreshes a complete cache from different permutations", {
 	inf$num_cores <- 1L
 	p <- inf$.__enclos_env__$private
 	stale_perms <- p$generate_permutations(99L)
-	invisible(inf$compute_rand_two_sided_pval(
-		r = 99L, delta = 0, show_progress = FALSE, permutations = stale_perms
-	))
+	invisible(inf$compute_pval(delta = 0, procedure = edi_randomization(r = 99L, permutations = stale_perms), control = edi_control(show_progress = FALSE)))
 	# generate_permutations() returns list(w_mat, m_mat), not a bare matrix:
 	# reverse the draw columns inside that same structure so the signatures
 	# being compared are over like objects.
@@ -358,7 +346,7 @@ test_that("non-affine estimators and an early-stopped MC prefix never populate t
 		mc_enable = TRUE, mc_batch_size = 25L, mc_min_draws = 50L,
 		mc_conf_level = 0.90, mc_stop_threshold = 0.5
 	)
-	invisible(inf$compute_rand_two_sided_pval(r = 199L, delta = 0, show_progress = FALSE))
+	invisible(inf$compute_pval(delta = 0, procedure = edi_randomization(r = 199L), control = edi_control(show_progress = FALSE)))
 	expect_null(p$cached_values$t0s_rand)
 })
 
@@ -368,10 +356,7 @@ test_that("a nonzero-null p-value call cannot seed the delta-zero affine cache",
 	inf$num_cores <- 1L
 	p <- inf$.__enclos_env__$private
 	perms <- p$generate_permutations(51L)
-	invisible(inf$compute_rand_two_sided_pval(
-		r = 51L, delta = 0.1, transform_responses = "none",
-		show_progress = FALSE, permutations = perms
-	))
+	invisible(inf$compute_pval(delta = 0.1, procedure = edi_randomization(r = 51L, shift = "auto", permutations = perms), control = edi_control(show_progress = FALSE)))
 	expect_null(p$cached_values$t0s_rand)
 	expect_null(p$cached_values$t0s_rand_slopes)
 	expect_null(p$cached_values$t0s_rand_permutation_signature)
@@ -455,7 +440,7 @@ test_that("compute_rand_confidence_interval works for continuous response", {
 
 	# Compute randomization CI
 	# Using small nsim for speed in tests
-	ci <- inf$compute_rand_confidence_interval(alpha = 0.05, r = 51, pval_epsilon = 0.05)
+	ci <- inf$compute_ci(alpha = 0.05, procedure = edi_randomization(r = 51, pval_epsilon = 0.05))
 
 	expect_equal(length(ci), 2)
 	expect_true(ci[1] < ci[2])
@@ -482,7 +467,7 @@ test_that("compute_rand_confidence_interval works for proportion response", {
 	inf <- InferencePropBetaRegr$new(des, verbose = FALSE)
 
 	# Compute randomization CI
-	ci <- inf$compute_rand_confidence_interval(alpha = 0.05, r = 51, pval_epsilon = 0.05)
+	ci <- inf$compute_ci(alpha = 0.05, procedure = edi_randomization(r = 51, pval_epsilon = 0.05))
 
 	expect_equal(length(ci), 2)
 	expect_true(ci[1] < ci[2])
@@ -509,13 +494,7 @@ test_that("proportion quantile randomization CI shifts on the logit scale once",
 	add_all_subject_responses_seq(des, y)
 
 	inf <- InferencePropQuantileRegr$new(des, model_formula = ~ x1, verbose = FALSE)
-	ci <- inf$compute_rand_confidence_interval(
-		alpha = 0.10,
-		r = 31,
-		pval_epsilon = 0.10,
-		show_progress = FALSE,
-		ci_search_control = list(max_expansions = 2L, mc_enable = FALSE)
-	)
+	ci <- inf$compute_ci(alpha = 0.10, procedure = edi_randomization(r = 31, pval_epsilon = 0.10), control = edi_control(show_progress = FALSE, numerics = edi_numerics(max_expansions = 2L, mc_enable = FALSE)))
 
 	expect_equal(length(ci), 2)
 	expect_true(all(is.finite(ci)))
@@ -537,7 +516,7 @@ test_that("compute_rand_confidence_interval works for survival response (uncenso
 	inf <- InferenceSurvivalWeibullRegr$new(des, verbose = FALSE)
 
 	# Compute randomization CI
-	ci <- inf$compute_rand_confidence_interval(alpha = 0.05, r = 51, pval_epsilon = 0.05)
+	ci <- inf$compute_ci(alpha = 0.05, procedure = edi_randomization(r = 51, pval_epsilon = 0.05))
 
 	expect_equal(length(ci), 2)
 	expect_true(ci[1] < ci[2])
@@ -576,7 +555,7 @@ test_that("compute_rand_confidence_interval rejects ordinal model-coefficient es
 	inf <- InferenceOrdinalPropOddsRegr$new(des, verbose = FALSE)
 
 	expect_error(
-		inf$compute_rand_confidence_interval(alpha = 0.05, r = 51, pval_epsilon = 0.05, show_progress = FALSE),
+		inf$compute_ci(alpha = 0.05, procedure = edi_randomization(r = 51, pval_epsilon = 0.05), control = edi_control(show_progress = FALSE)),
 		"not implemented for ordinal model-coefficient estimands"
 	)
 })
@@ -591,13 +570,13 @@ test_that("compute_rand_confidence_interval throws error for unsupported types",
 	# response (2026-08-27, see incidence_randomization_cis.md) -- this now
 	# errors unconditionally for incidence, not just for the
 	# non-Zhang-eligible design this test originally targeted.
-	expect_error(inf_incid$compute_rand_confidence_interval(), "temporarily disabled for incidence responses")
+	expect_error(inf_incid$compute_ci(procedure = edi_randomization()), "temporarily disabled for incidence responses")
 
 	des_count <- DesignSeqOneByOneBernoulli$new(n = n, response_type = "count", verbose = FALSE)
 	for (i in 1:n) des_count$add_one_subject_to_experiment_and_assign(data.table(x=1))
 	add_all_subject_responses_seq(des_count, rpois(n, 5))
 	inf_count <- InferenceCountNegBin$new(des_count)
-	ci_count <- inf_count$compute_rand_confidence_interval(alpha = 0.05, r = 51, pval_epsilon = 0.05)
+	ci_count <- inf_count$compute_ci(alpha = 0.05, procedure = edi_randomization(r = 51, pval_epsilon = 0.05))
 	expect_equal(length(ci_count), 2)
 	expect_true(ci_count[1] < ci_count[2])
 	expect_true(all(is.finite(ci_count)))
@@ -622,10 +601,10 @@ test_that("FixedRerandomization incidence randomization uses design draws, not Z
 	toggle_asserts(TRUE)
 
 	inf <- InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
-	expect_no_error(p <- inf$compute_rand_two_sided_pval(r = 11, show_progress = FALSE))
+	expect_no_error(p <- inf$compute_pval(procedure = edi_randomization(r = 11), control = edi_control(show_progress = FALSE)))
 	expect_true(is.finite(p))
 	expect_error(
-		inf$compute_rand_two_sided_pval(r = 11, type = "Zhang", show_progress = FALSE),
+		inf$compute_pval(procedure = edi_randomization(r = 11, type = "Zhang"), control = edi_control(show_progress = FALSE)),
 		"Randomization type dispatch"
 	)
 })
@@ -659,16 +638,16 @@ test_that("Zhang incidence inference is available through the exact API; randomi
 	inf_parallel <- InferenceIncidExactZhang$new(des, verbose = FALSE)
 
 	expect_error(
-		inf_rand$compute_rand_confidence_interval(alpha = 0.10, pval_epsilon = 0.01, show_progress = FALSE),
+		inf_rand$compute_ci(alpha = 0.10, procedure = edi_randomization(pval_epsilon = 0.01), control = edi_control(show_progress = FALSE)),
 		"temporarily disabled for incidence responses"
 	)
-	ci_exact_serial <- inf_serial$compute_exact_confidence_interval(alpha = 0.10, pval_epsilon = 0.01)
-	ci_exact_parallel <- inf_parallel$compute_exact_confidence_interval(alpha = 0.10, pval_epsilon = 0.01)
+	ci_exact_serial <- edi_result_strip(inf_serial$compute_ci(alpha = 0.10, procedure = edi_exact(pval_epsilon = 0.01)))
+	ci_exact_parallel <- edi_result_strip(inf_parallel$compute_ci(alpha = 0.10, procedure = edi_exact(pval_epsilon = 0.01)))
 	# Since 2026-10-20 the default rand p-value comes from the w draws, not the
 	# Zhang test; the Zhang test is reachable explicitly via type = "Zhang".
-	p_rand <- inf_rand$compute_rand_two_sided_pval(delta = 0, show_progress = FALSE)
-	p_rand_zhang <- inf_rand$compute_rand_two_sided_pval(delta = 0, type = "Zhang")
-	p_exact <- inf_serial$compute_exact_two_sided_pval_for_treatment_effect(delta = 0)
+	p_rand <- inf_rand$compute_pval(delta = 0, procedure = edi_randomization(), control = edi_control(show_progress = FALSE))
+	p_rand_zhang <- edi_result_strip(inf_rand$compute_pval(delta = 0, procedure = edi_randomization(type = "Zhang")))
+	p_exact <- edi_result_strip(inf_serial$compute_pval(delta = 0, procedure = edi_exact()))
 
 	expect_length(ci_exact_serial, 2)
 	expect_true(all(is.finite(ci_exact_serial)))
@@ -691,8 +670,8 @@ test_that("Fisher exact inference matches fisher.test for iBCRD incidence", {
 	ref <- stats::fisher.test(make_exact_fisher_2x2(w, y), conf.level = 0.90)
 	inf_exact <- InferenceIncidExactFisher$new(des, verbose = FALSE)
 
-	ci_exact <- inf_exact$compute_exact_confidence_interval(alpha = 0.10)
-	p_exact <- inf_exact$compute_exact_two_sided_pval_for_treatment_effect(delta = 0)
+	ci_exact <- edi_result_strip(inf_exact$compute_ci(alpha = 0.10, procedure = edi_exact()))
+	p_exact <- edi_result_strip(inf_exact$compute_pval(delta = 0, procedure = edi_exact()))
 
 	expect_equal(inf_exact$compute_estimate(), log(as.numeric(ref$estimate)), tolerance = 1e-12)
 	expect_equal(unname(ci_exact), log(as.numeric(ref$conf.int)), tolerance = 1e-12)
@@ -721,14 +700,14 @@ test_that("Fisher exact inference matches mantelhaen.test for blocking incidence
 	ref <- stats::mantelhaen.test(ref_tables, exact = TRUE, conf.level = 0.95)
 	inf_exact <- InferenceIncidExactFisher$new(des, verbose = FALSE)
 
-	ci_exact <- inf_exact$compute_exact_confidence_interval(alpha = 0.05)
-	p_exact <- inf_exact$compute_exact_two_sided_pval_for_treatment_effect(delta = 0)
+	ci_exact <- edi_result_strip(inf_exact$compute_ci(alpha = 0.05, procedure = edi_exact()))
+	p_exact <- edi_result_strip(inf_exact$compute_pval(delta = 0, procedure = edi_exact()))
 
 	expect_equal(inf_exact$compute_estimate(), log(as.numeric(ref$estimate)), tolerance = 1e-12)
 	expect_equal(unname(ci_exact), log(as.numeric(ref$conf.int)), tolerance = 1e-12)
 	expect_equal(p_exact, ref$p.value, tolerance = 1e-12)
 	expect_error(
-		inf_exact$compute_exact_two_sided_pval_for_treatment_effect(delta = 0.2),
+		inf_exact$compute_pval(delta = 0.2, procedure = edi_exact()),
 		class = "edi_unsupported_procedure_error"
 	)
 })
@@ -757,8 +736,8 @@ test_that("Fisher exact inference matches mantelhaen.test for KK incidence", {
 	ref <- stats::mantelhaen.test(ref_tables, exact = TRUE, conf.level = 0.95)
 	inf_exact <- InferenceIncidExactFisher$new(des, verbose = FALSE)
 
-	ci_exact <- inf_exact$compute_exact_confidence_interval(alpha = 0.05)
-	p_exact <- inf_exact$compute_exact_two_sided_pval_for_treatment_effect(delta = 0)
+	ci_exact <- edi_result_strip(inf_exact$compute_ci(alpha = 0.05, procedure = edi_exact()))
+	p_exact <- edi_result_strip(inf_exact$compute_pval(delta = 0, procedure = edi_exact()))
 
 	# These tables are separated: the conditional MLE is 0 (log OR = -Inf). Since
 	# 2026-11-17 an infinite conditional MLE is nonestimable (NA), while the exact

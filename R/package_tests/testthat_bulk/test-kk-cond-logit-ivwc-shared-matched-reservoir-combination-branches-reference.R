@@ -89,7 +89,7 @@ test_that("KK CondLogit IVWC matched and reservoir components equal survival's c
 	m <- des$.__enclos_env__$private$m[seq_len(n)]
 	inf <- InferenceIncidKKCondLogitIVWC$new(des, verbose = FALSE)
 	inf$compute_estimate()
-	inf$compute_asymp_confidence_interval()
+	inf$compute_ci(procedure = edi_wald())
 	cv <- inf$.__enclos_env__$private$cached_values
 	d <- data.frame(y = y, w = w, X, m = m)
 	pr <- d[d$m > 0, ]

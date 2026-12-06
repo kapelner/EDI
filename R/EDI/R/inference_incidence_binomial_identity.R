@@ -362,6 +362,7 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 				}
 			)
 			j_treat_attempt = if (!is.null(attempt[["fit"]])) attempt[["fit"]]$j_treat else NA_integer_
+			# Repeat both fit checks using the retained treatment index. The verdict is checked on every path.
 			attempt_ok = isTRUE(private$is_identity_binomial_fit_reasonable(attempt[["fit"]], attempt$X, j_treat_attempt)) &&
 				(isTRUE(estimate_only) || (is.finite(attempt[["fit"]]$ssq_b_j) && attempt[["fit"]]$ssq_b_j > 0))
 			if (!isTRUE(attempt_ok)){
@@ -508,7 +509,7 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 #' seq_des$add_all_subject_responses(rbinom(100, 1, 0.3 + 0.2 * w + 0.1 * x1))
 #' inf = InferenceIncidBinomialIdentityRiskDiff$new(seq_des)
 #' inf$compute_estimate()   # true risk difference 0.2
-#' inf$compute_asymp_confidence_interval()
+#' inf$compute_ci()
 #' }
 #' @inheritSection InferenceContinOLS Blocking designs
 #' @eval rd_small_sample_section("InferenceIncidBinomialIdentityRiskDiff")

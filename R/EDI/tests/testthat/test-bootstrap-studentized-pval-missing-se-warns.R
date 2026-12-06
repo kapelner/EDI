@@ -40,13 +40,13 @@ test_that("studentized bootstrap p-value warns when SEs are missing (KMDiff, Res
 		inf = get(cls)$new(des)
 		set.seed(1)
 		p = expect_one_procedure_na_warning(
-			inf$compute_bootstrap_two_sided_pval(B = 51, type = "studentized", show_progress = FALSE),
+			edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = 51, type = "studentized"), control = edi_control(show_progress = FALSE))),
 			"bootstrap p-value"
 		)
 		expect_true(is.na(p))
 		# the percentile p-value on the same data is finite and silent
 		set.seed(1)
-		expect_no_warning(p_perc <- inf$compute_bootstrap_two_sided_pval(B = 51, type = "percentile", show_progress = FALSE))
+		expect_no_warning(p_perc <- inf$compute_pval(procedure = edi_bootstrap(B = 51, type = "percentile"), control = edi_control(show_progress = FALSE)))
 		expect_true(is.finite(p_perc))
 	}
 })
@@ -64,13 +64,13 @@ test_that("studentized Bayesian-bootstrap p-value warns when the original SE is 
 	priv$infer_original_se = function() NA_real_
 	set.seed(1)
 	p = expect_one_procedure_na_warning(
-		inf$compute_bayesian_bootstrap_two_sided_pval(B = 51, type = "studentized", show_progress = FALSE),
+		edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 51, type = "studentized"), control = edi_control(show_progress = FALSE))),
 		"Bayesian bootstrap p-value"
 	)
 	expect_true(is.na(p))
 	set.seed(1)
 	p = expect_one_procedure_na_warning(
-		inf$compute_bootstrap_two_sided_pval(B = 51, type = "studentized", show_progress = FALSE),
+		edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = 51, type = "studentized"), control = edi_control(show_progress = FALSE))),
 		"bootstrap p-value"
 	)
 	expect_true(is.na(p))

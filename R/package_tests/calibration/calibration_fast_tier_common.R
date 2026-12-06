@@ -268,24 +268,27 @@ cal_null_value <- function(inf_obj) {
 	0
 }
 
-cal_pval_method_name <- function(method) {
-	entry <- Find(function(e) identical(e$label, method), EDI:::EDI_INFERENCE_SUITE_PVAL_METHOD_PRIORITY)
-	if (is.null(entry)) NA_character_ else entry$method
+# The procedure spec of sentinel `method` for this object (v1.1.0-TODO-299: run_all_inference()'s sentinels are
+# specs, EDI:::EDI_INFERENCE_SUITE_SENTINEL_SPECS), or NULL when the installed EDI has no such sentinel.
+cal_sentinel_spec <- function(inf_obj, method) {
+	specs <- tryCatch(get("EDI_INFERENCE_SUITE_SENTINEL_SPECS", envir = asNamespace("EDI")), error = function(e) NULL)
+	entry <- specs[[method]]
+	if (is.null(entry)) return(NULL)
+	support <- tryCatch(EDI:::edi_unified_class_support(inf_obj), error = function(e) NULL)
+	tryCatch(entry$build(NA_character_, NULL, support), error = function(e) NULL)
 }
 
 # p-value of the class's own test of H0: estimand = delta, or NA when the
-# method takes no `delta` or fails. A method whose formals are `...` (several
-# likelihood-test wrappers) is called with `delta` too: it is forwarded to the
-# test, and a wrapper that drops it shows up as an endpoint failure.
+# procedure refuses `delta` (e.g. a ratio-scale estimand, DECISION-v1.1.0-TODO-299l) or fails.
+# Calls compute_pval(delta = , procedure = <the sentinel's spec>) (v1.1.0-TODO-299).
 cal_pval_at <- function(inf_obj, method, delta) {
-	nm <- cal_pval_method_name(method)
-	if (is.na(nm) || !is.finite(delta)) return(NA_real_)
-	f <- inf_obj[[nm]]
-	if (!is.function(f) || !any(c("delta", "...") %in% names(formals(f)))) return(NA_real_)
-	args <- list(delta = delta)
-	if ("show_progress" %in% names(formals(f))) args$show_progress <- FALSE
-	p <- tryCatch(suppressWarnings(do.call(f, args)), error = function(e) NA_real_)
-	if (length(p) == 1L && is.finite(p)) as.numeric(p) else NA_real_
+	if (!is.finite(delta)) return(NA_real_)
+	spec <- cal_sentinel_spec(inf_obj, method)
+	if (is.null(spec)) return(NA_real_)
+	p <- tryCatch(suppressWarnings(inf_obj$compute_pval(delta = delta, procedure = spec,
+		control = edi_control(show_progress = FALSE))), error = function(e) NA_real_)
+	p <- as.numeric(p)
+	if (length(p) == 1L && is.finite(p)) p else NA_real_
 }
 
 # TRUE when the class's CI for `method` is not the inversion of its own test:
@@ -305,17 +308,19 @@ cal_clean_msg <- function(x) {
 
 # Calibration-only p-value procedures (v1.1.0-TODO-269): a typed call of one of EDI's run_all_inference() sentinels
 # that the suite itself does not enumerate, so it gets its own procedure label here. Each entry: `base` (the sentinel
-# whose task it rides on: it runs only where that task exists, for the same formula, right after it), `method` (the
-# public method called), `args` (its extra arguments), `classes` (the only classes it runs for) and `capability` (the
+# whose task it rides on: it runs only where that task exists, for the same formula, right after it), `procedure` (a
+# function returning the procedure spec compute_pval() runs), `classes` (the only classes it runs for) and `capability` (the
 # private method a class of the INSTALLED EDI must have; an EDI without it gets no task, so a build from before the
 # feature is skipped cleanly instead of erroring on every replicate). The label must also be in
 # EDI_INFERENCE_PROCEDURE_VARIANTS (inference_procedure_regime.R), which gives it its base sentinel's regime and
 # convergence entries in the gate.
 #   rand_score: the KK CLMM classes' opt-in score-at-the-null randomization statistic,
-#               compute_rand_two_sided_pval(type = "score") (DECISION-v1.1.0-TODO-267 (a)). Same r (the method's
-#               default, 501) and the same draws as `rand`: both take the design's cached permutations.
+#               compute_pval(procedure = edi_randomization(statistic = "score")) (DECISION-v1.1.0-TODO-267 (a);
+#               the 1.0.x randomization p-value with type = "score"). Same r (the spec's default, 501) and the same
+#               draws as `rand`: both take the design's cached permutations.
+# `procedure` builds the spec (v1.1.0-TODO-299: a spec, no longer a method name and its arguments).
 CAL_EXTRA_PVAL_PROCEDURES <- list(
-	rand_score = list(base = "rand", method = "compute_rand_two_sided_pval", args = list(type = "score"),
+	rand_score = list(base = "rand", procedure = function() edi_randomization(statistic = "score"),
 		classes = c("InferenceOrdinalKKCLMM", "InferenceOrdinalKKCLMMProbit", "InferenceOrdinalKKCLMMCauchit", "InferenceOrdinalKKCLMMCloglog"),
 		capability = "compute_clmm_score_rand_pval")
 )
@@ -358,13 +363,11 @@ cal_add_extra_tasks <- function(tasks, methods, extras = CAL_EXTRA_PVAL_PROCEDUR
 # p-value of an extra procedure, in run_all_inference_call_pval_for_method()'s shape (pval, method, error).
 cal_extra_pval <- function(inf_obj, label, extras = CAL_EXTRA_PVAL_PROCEDURES) {
 	e <- extras[[label]]
-	f <- inf_obj[[e$method]]
-	if (!is.function(f)) return(list(pval = NA_real_, method = NA_character_))
-	args <- e$args
-	if ("show_progress" %in% names(formals(f))) args$show_progress <- FALSE
-	pv <- tryCatch(do.call(f, args), error = function(err) err)
+	pv <- tryCatch(inf_obj$compute_pval(procedure = e$procedure(), control = edi_control(show_progress = FALSE)),
+		error = function(err) err)
 	if (inherits(pv, "error")) return(list(pval = NA_real_, method = label, error = conditionMessage(pv)))
-	if (length(pv) == 1L && is.finite(pv)) return(list(pval = as.numeric(pv), method = label))
+	pv <- as.numeric(pv)
+	if (length(pv) == 1L && is.finite(pv)) return(list(pval = pv, method = label))
 	list(pval = NA_real_, method = label, error = "returned a non-finite p-value")
 }
 

@@ -46,8 +46,8 @@ expect_estimate_only_then_inference_ready = function(inf){
 	expect_gt(se, 0)
 	expect_true(EDI:::gcomp_standardized_effect_cache_is_ready(priv$cached_values, estimate_only = FALSE))
 
-	ci = inf$compute_asymp_confidence_interval(alpha = 0.05)
-	wald_ci = inf$compute_wald_confidence_interval(alpha = 0.05)
+	ci = edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
+	wald_ci = edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
 	expect_true(all(is.finite(ci)))
 	expect_equal(ci, wald_ci)
 }

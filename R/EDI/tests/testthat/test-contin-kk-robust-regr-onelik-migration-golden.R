@@ -76,7 +76,7 @@ test_that("InferenceContinKKRobustRegrOneLik migration produces identical output
 				legacy_value = as.numeric(legacy_result$value)
 				legacy$set_seed(20260817L)
 				legacy_wald_ci = inference_migration_with_seed(20260817L,
-					as.numeric(legacy$compute_wald_confidence_interval(alpha = 0.2)))
+					as.numeric(legacy$compute_ci(alpha = 0.2, procedure = edi_wald())))
 				degenerate = all(is.na(legacy_value))
 				# Same Wald-fallback-or-degenerate verification as the IVWC
 				# sibling's golden (see that file's comment): compute_score_

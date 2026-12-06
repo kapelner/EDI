@@ -35,7 +35,7 @@ test_that("incidence rand expected keys distinguish rejected from skipped delta 
 	# delta = 0.5 p-value (expected error) for every case it runs on; it does
 	# not depend on the plain-rand skip flags (case 3), only on the family
 	# filter (case 4) and skip_slow.
-	custom <- c("compute_rand_two_sided_pval(custom)", "compute_rand_two_sided_pval(custom)(delta=0.5)")
+	custom <- c("compute_pval:randomization(custom)", "compute_pval:randomization(custom)(delta=0.5)")
 	expected <- data.frame(
 		rep = c(1L, 1L, 1L, 1L, 2L, 2L, 2L, 3L, 3L, 5L, 5L, 5L, 5L),
 		beta_T = c(0, 0, 0, 0, 0.5, 0.5, 0.5, 0, 0, 0.5, 0.5, 0.5, 0.5),
@@ -45,14 +45,14 @@ test_that("incidence rand expected keys distinguish rejected from skipped delta 
 		inference_class = c(rep("fixture-class-1", 4L), rep("fixture-class-2", 3L),
 			rep("fixture-class-3", 2L), rep("fixture-class-5", 4L)),
 		function_run = c(
-			"compute_rand_two_sided_pval",
-			"compute_rand_two_sided_pval(delta=0.5)",
+			"compute_pval:randomization",
+			"compute_pval:randomization(delta=0.5)",
 			custom,
-			"compute_rand_two_sided_pval",
+			"compute_pval:randomization",
 			custom,
 			custom,
-			"compute_rand_two_sided_pval",
-			"compute_rand_two_sided_pval(delta=0.5)",
+			"compute_pval:randomization",
+			"compute_pval:randomization(delta=0.5)",
 			custom
 		),
 		expected_status = c(NA_character_, "error", NA_character_, "error",
@@ -133,7 +133,7 @@ test_that("incidence rand artifact rows honor manifest expected status and skip 
 
 	expect_no_error(validate_comprehensive_incidence_rand_pvalue_expected_outcomes(manifest, result_rows))
 
-	delta_row <- which(manifest$function_run == "compute_rand_two_sided_pval(delta=0.5)")
+	delta_row <- which(manifest$function_run == "compute_pval:randomization(delta=0.5)")
 	incorrect_status <- result_rows
 	incorrect_status$status[delta_row] <- "ok"
 	expect_error(
@@ -158,7 +158,7 @@ test_that("incidence rand artifact wrapper enforces expected outcomes after rece
 		rep = c(1L, 1L), beta_T = c(0, 0.5), dataset = c("pima", "pima"),
 		response_type = c("incidence", "incidence"), design = c("Bernoulli", "Bernoulli"),
 		inference_class = c("standard", "standard"),
-		function_run = c("compute_rand_two_sided_pval", "compute_rand_two_sided_pval(delta=0.5)"),
+		function_run = c("compute_pval:randomization", "compute_pval:randomization(delta=0.5)"),
 		expected_status = c(NA_character_, "error"),
 		expected_skip_reason = c(NA_character_, "error"), stringsAsFactors = FALSE
 	)

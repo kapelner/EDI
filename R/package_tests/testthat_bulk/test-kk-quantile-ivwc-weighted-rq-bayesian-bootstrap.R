@@ -80,16 +80,16 @@ test_that("Bayesian-bootstrap draws and CIs are repeatable under a seed", {
 		inf = get(nm)$new(kk_quantile_bb_design(4L, response_type = rt), verbose = FALSE)
 		inf$num_cores = 1L
 		set.seed(11)
-		bb1 = suppressWarnings(inf$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 30, show_progress = FALSE))
+		bb1 = suppressWarnings(resampled_draws(inf$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 30), control = edi_control(show_progress = FALSE))))
 		set.seed(11)
-		bb2 = suppressWarnings(inf$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 30, show_progress = FALSE))
+		bb2 = suppressWarnings(resampled_draws(inf$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 30), control = edi_control(show_progress = FALSE))))
 		expect_identical(bb1, bb2, info = nm)
 		expect_true(all(is.finite(bb1)), info = nm)
 		expect_gt(sd(bb1), 0)
 		set.seed(12)
-		ci1 = suppressWarnings(inf$compute_bayesian_bootstrap_confidence_interval(B = 30, type = "percentile", show_progress = FALSE))
+		ci1 = suppressWarnings(edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 30, type = "percentile"), control = edi_control(show_progress = FALSE))))
 		set.seed(12)
-		ci2 = suppressWarnings(inf$compute_bayesian_bootstrap_confidence_interval(B = 30, type = "percentile", show_progress = FALSE))
+		ci2 = suppressWarnings(edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 30, type = "percentile"), control = edi_control(show_progress = FALSE))))
 		expect_identical(ci1, ci2, info = nm)
 		expect_lt(ci1[1], ci1[2])
 	}
@@ -106,7 +106,7 @@ test_that("Bayesian-bootstrap percentile CIs cover the quantile effect in a smal
 			inf = get(nm)$new(kk_quantile_bb_design(500L + r, response_type = rt), verbose = FALSE)
 			inf$num_cores = 1L
 			set.seed(r)
-			ci = suppressWarnings(inf$compute_bayesian_bootstrap_confidence_interval(B = 60, type = "percentile", show_progress = FALSE))
+			ci = suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 60, type = "percentile"), control = edi_control(show_progress = FALSE)))
 			expect_true(all(is.finite(ci)), info = nm)
 			ci[1] <= 0.5 && 0.5 <= ci[2]
 		}, logical(1))

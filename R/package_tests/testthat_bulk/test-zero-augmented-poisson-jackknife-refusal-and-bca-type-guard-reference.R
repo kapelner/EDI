@@ -27,12 +27,12 @@ fx <- function(seed = 4L, n = 60L) {
 
 test_that("every OTHER bootstrap type still delegates normally instead of being refused", {
 	inf <- fx()
-	pv <- inf$compute_bootstrap_two_sided_pval(delta = 0, type = "percentile", B = 30, show_progress = FALSE)
+	pv <- inf$compute_pval(delta = 0, procedure = edi_bootstrap(type = "percentile", B = 30), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(pv))
 	expect_false(inf$is_nonestimable("any"))
 
 	inf2 <- fx()
-	pv_default <- inf2$compute_bootstrap_two_sided_pval(delta = 0, B = 30, show_progress = FALSE)      # type = NULL default
+	pv_default <- inf2$compute_pval(delta = 0, procedure = edi_bootstrap(B = 30), control = edi_control(show_progress = FALSE))      # type = NULL default
 	expect_true(is.finite(pv_default))
 	expect_false(inf2$is_nonestimable("any"))
 })
@@ -61,11 +61,11 @@ test_that("every jackknife method raises the registry's classed error (zero_augm
 test_that("type = 'bca' is refused with the registry's classed error on all four (Bayesian-)bootstrap entry points", {
 	inf <- fx()
 	reason <- "zero_augmented_poisson_bca_not_supported"
-	expect_unsupported_error(inf$compute_bootstrap_two_sided_pval(delta = 0, type = "bca", B = 20, show_progress = FALSE), reason)
-	expect_unsupported_error(inf$compute_bootstrap_confidence_interval(alpha = 0.05, type = "bca", B = 20, show_progress = FALSE), reason)
-	expect_unsupported_error(inf$compute_bayesian_bootstrap_two_sided_pval(delta = 0, type = "bca", B = 20, show_progress = FALSE), reason)
-	expect_unsupported_error(inf$compute_bayesian_bootstrap_confidence_interval(alpha = 0.05, type = "bca", B = 20, show_progress = FALSE), reason)
+	expect_unsupported_error(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_bootstrap(type = "bca", B = 20), control = edi_control(show_progress = FALSE))), reason)
+	expect_unsupported_error(edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_bootstrap(type = "bca", B = 20), control = edi_control(show_progress = FALSE))), reason)
+	expect_unsupported_error(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_bootstrap(weights = "bayesian", type = "bca", B = 20), control = edi_control(show_progress = FALSE))), reason)
+	expect_unsupported_error(edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_bootstrap(weights = "bayesian", type = "bca", B = 20), control = edi_control(show_progress = FALSE))), reason)
 	# case-insensitive
-	expect_unsupported_error(inf$compute_bootstrap_two_sided_pval(delta = 0, type = "BCA", B = 20, show_progress = FALSE), reason)
+	expect_unsupported_error(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_bootstrap(type = "BCA", B = 20), control = edi_control(show_progress = FALSE))), reason)
 	expect_false(inf$is_nonestimable("any"))
 })

@@ -27,9 +27,10 @@ For each \code{(design, inference)} pair the framework runs whichever of the
 following are supported by the inference class:
 \itemize{
   \item \strong{asymptotic} (\code{InferenceAsymp} subclasses): Wald CI and
-    p-value.
-  \item \strong{bootstrap} (\code{InferenceNonParamBootstrap} subclasses): percentile CI
-    and p-value.
+    p-value (\code{edi_wald()}, or the class's own asymptotic test).
+  \item \strong{exact} (\code{edi_exact()}): exact CI and p-value.
+  \item \strong{bootstrap} (\code{InferenceNonParamBootstrap} subclasses): CI
+    and p-value of the class's default bootstrap type (\code{edi_bootstrap()}).
   \item \strong{randomisation} (\code{InferenceRand} subclasses): p-value;
     additionally a test-inversion CI for \code{continuous},
     \code{proportion}, and \code{count} response types
@@ -70,12 +71,10 @@ sim = SimulationFramework$new(
     InferenceContinOLS = list(),
     InferenceContinKKOLSOneLik = list()
   ),
-  inference_types_and_params = list(
-    asymp_ci = list(),
-    asymp_pval = list(),
-    boot_ci = list(type = "percentile"),
-    boot_pval = list(type = "percentile"),
-    rand_pval = list()
+  inference_procedures = list(
+    wald = edi_wald(),
+    bootstrap = edi_bootstrap(type = "percentile"),
+    rand = edi_randomization()
   ),
   n = 20, p = 3, Nrep_W = 2L, betaT = 1, B_boot = 50L, r_rand = 101L,
   results_filename = tempfile(fileext = ".csv.bz2"),
@@ -148,13 +147,15 @@ report$summarize()
   verbose = TRUE,
   keep_all_intermediate_data = FALSE,
   turn_off_asserts_for_speed = TRUE,
-  inference_types_and_params = NULL,
+  inference_procedures = NULL,
+  inference_quantities = c("pval", "ci"),
   results_filename = "simulation_framework_results.csv.bz2",
   continue_from_last_result_row = TRUE,
   reuse_cache = TRUE,
   stop_on_error = TRUE,
   save_to_disk_every_n_rep = 25L,
-  save_model_control_fits = TRUE
+  save_model_control_fits = TRUE,
+  inference_types_and_params = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -249,12 +250,17 @@ type-I error.}
 confidence intervals and for computing power (\eqn{p < \alpha}).
 Default \code{0.05}.}
       \item{\code{B_boot}}{Positive integer.  Bootstrap resamples per CI / p-value
-call.  Default \code{201}.}
+call: the \code{B} of every bootstrap spec in \code{inference_procedures}
+that leaves it \code{"auto"}.  Default \code{201}.}
       \item{\code{r_rand}}{Positive integer.  Randomisation draws per rand p-value
-call, and per bisection step of the rand CI.  Default \code{201}.}
+call, and per bisection step of the rand CI: the \code{r} of every
+\code{edi_randomization()} spec (and the \code{B} of every
+\code{edi_rand_bootstrap()} spec) that leaves it \code{"auto"}.
+Default \code{201}.}
       \item{\code{pval_epsilon}}{Numeric.  Bisection convergence tolerance for
-randomisation-based CIs (\code{compute_rand_confidence_interval}).
-Default \code{0.02}.}
+randomisation-based CIs: the \code{pval_epsilon} of an
+\code{edi_randomization()} spec that leaves it \code{"auto"}, for
+\code{compute_ci()}.  Default \code{0.02}.}
       \item{\code{sd_noise}}{Numeric \eqn{\ge 0}. Standard deviation of independent
 Gaussian noise added to each subject's outcome.  Default \code{1}.}
       \item{\code{n_ordinal_levels}}{Positive integer. Number of ordinal categories when
@@ -405,24 +411,42 @@ Default \code{FALSE}.}
       \item{\code{turn_off_asserts_for_speed}}{Logical. If \code{TRUE} (default),
 all \pkg{checkmate} assertions across the package are globally
 disabled during the simulation run to improve performance.}
-      \item{\code{inference_types_and_params}}{\code{NULL} (default) or a named list
-  from inference type to a named list of arguments for that type's function
-  invocation.  The list names control which inference outputs are computed.
-  Valid names are \code{"asymp_ci"}, \code{"asymp_pval"},
-  \code{"exact_ci"}, \code{"exact_pval"}, \code{"boot_ci"},
-  \code{"boot_pval"}, \code{"rand_ci"}, and \code{"rand_pval"}.
-  Each value must be a named list whose names are accepted by the
-  corresponding inference function.  \code{NULL} runs all eight types with
-  default invocation arguments.
+      \item{\code{inference_procedures}}{\code{NULL} (default) or a list of procedure
+  specs (\code{\link{edi_wald}()}, \code{edi_exact()},
+  \code{edi_bootstrap()}, \code{edi_randomization()}, ...; or an
+  \code{InferenceSuite} sentinel label such as \code{"wald"},
+  \code{"exact"}, \code{"bootstrap"}, \code{"rand"}, which runs that
+  sentinel's own spec for each class -- \code{"wald"} is the class's own
+  asymptotic test where it has one, as 1.0.x \code{asymp_*} was; or another
+  character shorthand \code{compute_ci()} accepts) run on every
+  \code{(design, inference)} pair whose class offers them, through
+  \code{compute_pval()} / \code{compute_ci()}.  A spec's tuning (e.g.
+  \code{edi_bootstrap(B = 99, type = "bca")}) replaces the 1.0.x
+  per-type argument lists; \code{B_boot}, \code{r_rand} and
+  \code{pval_epsilon} fill the counts a spec leaves \code{"auto"}.  The
+  list names are the procedure ids (default: the spec's
+  \code{InferenceSuite} sentinel label, e.g. \code{"wald"},
+  \code{"bootstrap"}, \code{"rand"}); each result row's
+  \code{inference_type} is \code{"<id>_<quantity>"} (e.g.
+  \code{"wald_pval"}, \code{"bootstrap_ci"}) and its \code{procedure}
+  column the resolved spec (\code{format(procedure_used(result))}, double quotes written as single quotes), so the
+  row says which procedure ran even when defaults were used.  \code{NULL}
+  runs \code{wald}, \code{exact}, \code{bootstrap} and \code{rand}
+  (\code{"wald"} runs the class's own asymptotic test where it has one,
+  as 1.0.x \code{asymp_*} did).  Resampling procedures use each inference
+  object's seed (\code{seed = "auto"}), so a replication's p-value and CI
+  share their draws.
   Example:
-  \preformatted{inference_types_and_params = list(
-  asymp_pval = list(delta = 0),
-  boot_ci    = list(B = 99, type = "perc"),
-  rand_pval  = list(r = 999, transform_responses = TRUE)
-)}
-  When no \code{*_ci} type is requested, \code{coverage} is omitted from
-  \code{SimulationFrameworkReport$summarize()}.  When no \code{*_pval}
-  type is requested, \code{power} is omitted.}
+  \preformatted{inference_procedures = list(
+  wald      = edi_wald(),
+  bootstrap = edi_bootstrap(B = 99, type = "percentile"),
+  rand      = edi_randomization(r = 999)
+)}}
+      \item{\code{inference_quantities}}{Which quantities to compute for every
+procedure: any of \code{"pval"} and \code{"ci"} (default both).  When
+no CI is requested, \code{coverage} is omitted from
+\code{SimulationFrameworkReport$summarize()}; when no p-value is
+requested, \code{power} is omitted.}
       \item{\code{results_filename}}{Character scalar. The filename for the results
 file. Supported extensions are \code{.csv} and \code{.csv.bz2}.
 Default \code{"simulation_framework_results.csv.bz2"}.}
@@ -461,6 +485,9 @@ Column names depend on \code{response_type}:
   \item{\code{"count"}}{columns \code{rt} and \code{rc}}
 }
 Default \code{TRUE}.}
+      \item{\code{inference_types_and_params}}{Removed in EDI 1.1.0 (v1.1.0-TODO-299);
+passing it errors (class \code{edi_defunct_argument}) naming the
+\code{inference_procedures} / \code{inference_quantities} replacement.}
     }
     \if{html}{\out{</div>}}
   }

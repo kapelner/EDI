@@ -36,9 +36,9 @@ ratio_cap_call = function(o, method, size, cap = NULL, B = 101L) {
 ratio_cap_usable_fraction = function(o, method, size, B = 101L) {
 	set.seed(1)
 	draws = if (grepl("m_out_of_n", method)) {
-		o$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T(B = B, m = size, show_progress = FALSE)
+		resampled_draws(o$compute_pval(procedure = edi_bootstrap(m = size, B = B), control = edi_control(show_progress = FALSE)))
 	} else {
-		o$approximate_subsampling_distribution_beta_hat_T(B = B, b = size, show_progress = FALSE)
+		resampled_draws(o$compute_pval(procedure = edi_subsampling(B = B, b = size), control = edi_control(show_progress = FALSE)))
 	}
 	mean(is.finite(draws))
 }

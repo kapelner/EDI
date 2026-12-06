@@ -100,23 +100,23 @@ test_that("unweighted VGAM primary backend matches an independent vglm fit exact
 		paste0(c(alpha / 2, 1 - alpha / 2) * 100, "%")
 	)
 	expect_equal(
-		suppressWarnings(fixture$inf$compute_asymp_confidence_interval(alpha = alpha)),
+		suppressWarnings(edi_result_strip(fixture$inf$compute_ci(alpha = alpha, procedure = edi_wald()))),
 		expected_ci, tolerance = 1e-4
 	)
 
 	expected_pval <- 2 * pnorm(-abs(ref$beta / ref$se))
 	expect_equal(
-		suppressWarnings(fixture$inf$compute_asymp_two_sided_pval()),
+		suppressWarnings(edi_result_strip(fixture$inf$compute_pval(procedure = edi_wald()))),
 		expected_pval, tolerance = 1e-4
 	)
 
 	# Wald aliases are identical to the asymp methods.
 	expect_equal(
-		suppressWarnings(fixture$inf$compute_wald_confidence_interval(alpha = alpha)),
+		suppressWarnings(edi_result_strip(fixture$inf$compute_ci(alpha = alpha, procedure = edi_wald()))),
 		expected_ci, tolerance = 1e-4
 	)
 	expect_equal(
-		suppressWarnings(fixture$inf$compute_wald_two_sided_pval()),
+		suppressWarnings(edi_result_strip(fixture$inf$compute_pval(procedure = edi_wald()))),
 		expected_pval, tolerance = 1e-4
 	)
 })

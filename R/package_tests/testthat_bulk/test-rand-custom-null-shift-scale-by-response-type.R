@@ -84,8 +84,8 @@ for (response_type in names(rand_custom_shift_cases)) local({
 		b$set_seed(1)
 		cu$set_seed(1)
 		expect_equal(
-			cu$compute_rand_two_sided_pval(r = 49L, delta = 0.3, show_progress = FALSE),
-			b$compute_rand_two_sided_pval(r = 49L, delta = 0.3, show_progress = FALSE)
+			edi_result_strip(cu$compute_pval(delta = 0.3, procedure = edi_randomization(r = 49L), control = edi_control(show_progress = FALSE))),
+			edi_result_strip(b$compute_pval(delta = 0.3, procedure = edi_randomization(r = 49L), control = edi_control(show_progress = FALSE)))
 		)
 	})
 })
@@ -107,12 +107,8 @@ test_that("the default custom count shift preserves zeros and rounds each multip
 	})
 	observed = stat(y, w, NULL)
 	expected = min(1, 2 * (1 + min(sum(reference >= observed), sum(reference <= observed))) / (length(reference) + 1))
-	expect_equal(inf$compute_rand_two_sided_pval(
-		r = ncol(draws), delta = delta, permutations = draws, show_progress = FALSE
-	), expected)
-	expect_error(inf$compute_rand_two_sided_pval(
-		r = ncol(draws), delta = delta, transform_responses = "log", permutations = draws, show_progress = FALSE
-	), "strictly positive responses.*Offending response values: 0")
+	expect_equal(edi_result_strip(inf$compute_pval(delta = delta, procedure = edi_randomization(r = ncol(draws), permutations = draws), control = edi_control(show_progress = FALSE))), expected)
+	expect_error(inf$compute_pval(delta = delta, procedure = edi_randomization(r = ncol(draws), shift = "multiplicative", permutations = draws), control = edi_control(show_progress = FALSE)), "strictly positive responses.*Offending response values: 0")
 })
 
 test_that("custom count and proportion randomization CIs explain the estimand-scale refusal", {
@@ -122,7 +118,7 @@ test_that("custom count and proportion randomization CIs explain the estimand-sc
 		stat = function(y, w, dead) mean(y[w == 1]) - mean(y[w == 0])
 		inf = InferenceRandCustom$new(fx$des, custom_randomization_statistic_function = stat)
 		expect_error(
-			inf$compute_rand_confidence_interval(r = 41L, show_progress = FALSE),
+			inf$compute_ci(procedure = edi_randomization(r = 41L), control = edi_control(show_progress = FALSE)),
 			paste0("InferenceRandCustom with ", response_type, " responses: .*raw response scale.*[?]", topics[[response_type]])
 		)
 	}
@@ -142,13 +138,13 @@ test_that("InferenceRandCustom survival randomization CI matches the built-in We
 		mean(log(y[w == 1])) - mean(log(y[w == 0]))
 	})
 	cu_watch$set_seed(1)
-	ci_watch = cu_watch$compute_rand_confidence_interval(r = 39L, show_progress = FALSE)
+	ci_watch = cu_watch$compute_ci(procedure = edi_randomization(r = 39L), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.finite(ci_watch)))
 	expect_gt(seen_min, 0)
 	b$set_seed(1)
 	cu$set_seed(1)
-	ci_b = b$compute_rand_confidence_interval(r = 49L, pval_epsilon = 0.0005, show_progress = FALSE)
-	ci_c = cu$compute_rand_confidence_interval(r = 49L, pval_epsilon = 0.0005, show_progress = FALSE)
+	ci_b = edi_result_strip(b$compute_ci(procedure = edi_randomization(r = 49L, pval_epsilon = 0.0005), control = edi_control(show_progress = FALSE)))
+	ci_c = edi_result_strip(cu$compute_ci(procedure = edi_randomization(r = 49L, pval_epsilon = 0.0005), control = edi_control(show_progress = FALSE)))
 	expect_true(all(is.finite(ci_c)))
 	# The p-value is a step function of delta, so the two bisections can stop at
 	# different points inside the same flat region.
@@ -168,11 +164,10 @@ test_that("InferenceRandCustom continuous \"none\" stays an additive shift", {
 		wj = perms$w_mat[, j]
 		md(y - 0.5 * w + 0.5 * wj, wj, NULL)
 	}, numeric(1L))
-	got = cu$approximate_randomization_distribution_beta_hat_T(r = 15L, delta = 0.5,
-		transform_responses = "none", permutations = perms, show_progress = FALSE)
+	got = resampled_draws(cu$compute_pval(delta = 0.5, procedure = edi_randomization(r = 15L, shift = "additive", permutations = perms), control = edi_control(show_progress = FALSE)))
 	expect_equal(got, expected, tolerance = 1e-12)
 	# Pinned values from before the fix (same seed and r). v1.2.0-TODO-207: no draw is as extreme,
 	# so the smallest two-sided value 2 / (99 + 1); before the observed draw was counted it was 2 / 99.
 	cu$set_seed(1)
-	expect_equal(cu$compute_rand_two_sided_pval(r = 99L, delta = 0.5, show_progress = FALSE), 2 / 100, tolerance = 1e-12)
+	expect_equal(edi_result_strip(cu$compute_pval(delta = 0.5, procedure = edi_randomization(r = 99L), control = edi_control(show_progress = FALSE))), 2 / 100, tolerance = 1e-12)
 })

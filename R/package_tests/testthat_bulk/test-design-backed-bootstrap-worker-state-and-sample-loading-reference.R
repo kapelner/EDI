@@ -293,7 +293,7 @@ test_that("TODO-58 planned OLS public percentile CI matches the boot lm.fit stat
 	inf <- InferenceContinOLS$new(des, model_formula = ~., verbose = FALSE)
 	inf$num_cores <- 1L
 	set.seed(row_seed)
-	observed <- inf$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE)
+	observed <- resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = B), control = edi_control(show_progress = FALSE)))
 	expect_equal(as.numeric(observed), reference, tolerance = 1e-10)
 
 	# The public CI uses the same predeclared percentile probabilities and EDI's
@@ -302,9 +302,7 @@ test_that("TODO-58 planned OLS public percentile CI matches the boot lm.fit stat
 	ci_inf <- InferenceContinOLS$new(des, model_formula = ~., verbose = FALSE)
 	ci_inf$num_cores <- 1L
 	set.seed(row_seed)
-	observed_ci <- ci_inf$compute_bootstrap_confidence_interval(
-		B = B, type = "percentile", show_progress = FALSE
-	)
+	observed_ci <- ci_inf$compute_ci(procedure = edi_bootstrap(B = B, type = "percentile"), control = edi_control(show_progress = FALSE))
 	reference_ci <- stats::quantile(reference, probs = c(0.025, 0.975), names = FALSE, type = 8)
 	expect_equal(as.numeric(observed_ci), as.numeric(reference_ci), tolerance = 1e-10)
 })

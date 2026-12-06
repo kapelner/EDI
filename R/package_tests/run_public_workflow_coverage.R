@@ -113,7 +113,7 @@ inference_response_type = function(class_name) {
 method_family_for_method_name = function(method_name) {
 	if (grepl("m_out_of_n|subsampling", method_name, ignore.case = TRUE)) return("m_out_of_n_subsampling")
 	if (grepl("rand_bootstrap", method_name, fixed = TRUE)) return("randomization_bootstrap")
-	if (grepl("bayesian_bootstrap", method_name, fixed = TRUE)) return("bayesian_bootstrap")
+	if (grepl("bayesian_bootstrap|weights=bayesian", method_name)) return("bayesian_bootstrap")
 	if (grepl("param_bootstrap|lik_ratio_bootstrap", method_name)) return("parametric_bootstrap")
 	if (grepl("bootstrap", method_name, fixed = TRUE)) return("bootstrap")
 	if (grepl("bartlett", method_name, fixed = TRUE)) return("bartlett")
@@ -123,16 +123,16 @@ method_family_for_method_name = function(method_name) {
 	if (grepl("score", method_name, fixed = TRUE)) return("asymptotic_score")
 	if (grepl("lik_ratio", method_name, fixed = TRUE)) return("asymptotic_lik_ratio")
 	if (grepl("gradient", method_name, fixed = TRUE)) return("asymptotic_gradient")
-	if (grepl("wald|asymp", method_name, fixed = TRUE)) return("asymptotic_wald")
+	if (grepl("wald|asymp", method_name)) return("asymptotic_wald")
 	if (grepl("estimate", method_name, fixed = TRUE)) return("estimate")
 	"other_method"
 }
 
 operation_kind_for_method_name = function(method_name) {
-	if (grepl("confidence_interval", method_name, fixed = TRUE)) return("confidence_interval")
-	if (grepl("pval|pval_for_treatment_effect", method_name)) return("p_value")
+	if (grepl("_debug$|approximate_|^resampled_draws", method_name)) return("debug_distribution")
+	if (grepl("confidence_interval|^compute_ci", method_name)) return("confidence_interval")
+	if (grepl("pval", method_name, fixed = TRUE)) return("p_value")
 	if (grepl("estimate", method_name, fixed = TRUE)) return("estimate")
-	if (grepl("_debug$|approximate_", method_name)) return("debug_distribution")
 	"method_call"
 }
 
@@ -282,37 +282,58 @@ build_matched_incidence_fixture = function() {
 # Likelihood-based families (score, likelihood ratio, gradient, parametric bootstrap,
 # Bartlett) use InferenceContinOLS: since the inference-hierarchy split the simple
 # difference in means no longer carries them.
+# v1.1.0-TODO-299: each family is a verb call (`verb`) with a procedure spec (`procedure`, a function
+# returning it), verb arguments (`args`) and an edi_control() (`control`); `method_name` is the
+# comprehensive-harness label (comprehensive_procedure_labels.R). `result = "draws"` reads
+# resampled_draws() off the result.
 method_family_specs = function() {
+	sp = function(family, class_name, verb, label, procedure = NULL, args = list(), tier, capability, control = list(), ...) {
+		c(list(family = family, class_name = class_name, response_type = if (grepl("ExactBinomial", class_name)) "incidence" else "continuous",
+			verb = verb, method_name = label, procedure = procedure, args = args, control = control, tier = tier, capability = capability), list(...))
+	}
+	quiet = list(show_progress = FALSE)
+	quiet3 = list(show_progress = FALSE, min_number_usable_samples = 3L)
 	list(
-		list(family = "estimate", class_name = "InferenceAllSimpleAverageDiff", response_type = "continuous", method_name = "compute_estimate", args = list(), tier = "smoke", capability = "estimate"),
-		list(family = "asymptotic_wald", class_name = "InferenceAllSimpleAverageDiff", response_type = "continuous", method_name = "compute_wald_two_sided_pval", args = list(delta = 0), tier = "smoke", capability = "asymp_pval"),
-		list(family = "asymptotic_wald", class_name = "InferenceAllSimpleAverageDiff", response_type = "continuous", method_name = "compute_wald_confidence_interval", args = list(alpha = 0.05), tier = "smoke", capability = "asymp_ci"),
-		list(family = "asymptotic_score", class_name = "InferenceContinOLS", response_type = "continuous", method_name = "compute_score_two_sided_pval", args = list(delta = 0), tier = "ci", capability = "score_pval"),
-		list(family = "asymptotic_score", class_name = "InferenceContinOLS", response_type = "continuous", method_name = "compute_score_confidence_interval", args = list(alpha = 0.05), tier = "ci", capability = "score_ci"),
-		list(family = "asymptotic_lik_ratio", class_name = "InferenceContinOLS", response_type = "continuous", method_name = "compute_lik_ratio_two_sided_pval", args = list(delta = 0), tier = "ci", capability = "lik_ratio_pval"),
-		list(family = "asymptotic_lik_ratio", class_name = "InferenceContinOLS", response_type = "continuous", method_name = "compute_lik_ratio_confidence_interval", args = list(alpha = 0.05), tier = "ci", capability = "lik_ratio_ci"),
-		list(family = "asymptotic_gradient", class_name = "InferenceContinOLS", response_type = "continuous", method_name = "compute_gradient_two_sided_pval", args = list(delta = 0), tier = "ci", capability = "gradient_pval"),
-		list(family = "asymptotic_gradient", class_name = "InferenceContinOLS", response_type = "continuous", method_name = "compute_gradient_confidence_interval", args = list(alpha = 0.05), tier = "ci", capability = "gradient_ci"),
-		list(family = "exact", class_name = "InferenceIncidExactBinomial", response_type = "incidence", method_name = "compute_exact_two_sided_pval_for_treatment_effect", args = list(), tier = "smoke", capability = "exact_pval", fixture_kind = "matched_incidence"),
-		list(family = "exact", class_name = "InferenceIncidExactBinomial", response_type = "incidence", method_name = "compute_exact_confidence_interval", args = list(alpha = 0.05), tier = "smoke", capability = "exact_ci", fixture_kind = "matched_incidence"),
-		list(family = "bootstrap", class_name = "InferenceAllSimpleAverageDiff", response_type = "continuous", method_name = "compute_bootstrap_two_sided_pval", args = list(B = 9L, delta = 0, show_progress = FALSE, min_number_usable_samples = 3L), tier = "ci", capability = "bootstrap_pval"),
-		list(family = "bootstrap", class_name = "InferenceAllSimpleAverageDiff", response_type = "continuous", method_name = "compute_bootstrap_confidence_interval", args = list(B = 9L, alpha = 0.05, show_progress = FALSE, min_number_usable_samples = 3L), tier = "ci", capability = "bootstrap_ci"),
-		list(family = "bayesian_bootstrap", class_name = "InferenceAllSimpleAverageDiff", response_type = "continuous", method_name = "compute_bayesian_bootstrap_two_sided_pval", args = list(B = 9L, delta = 0, show_progress = FALSE, min_number_usable_samples = 3L), tier = "ci", capability = "bayesian_bootstrap_pval"),
-		list(family = "bayesian_bootstrap", class_name = "InferenceAllSimpleAverageDiff", response_type = "continuous", method_name = "compute_bayesian_bootstrap_confidence_interval", args = list(B = 9L, alpha = 0.05, show_progress = FALSE, min_number_usable_samples = 3L), tier = "ci", capability = "bayesian_bootstrap_ci"),
-		list(family = "parametric_bootstrap", class_name = "InferenceContinOLS", response_type = "continuous", method_name = "compute_param_bootstrap_pval", args = list(B = 9L, delta = 0, show_progress = FALSE, min_number_usable_samples = 3L), tier = "nightly", capability = "parametric_bootstrap_pval"),
-		list(family = "parametric_bootstrap", class_name = "InferenceContinOLS", response_type = "continuous", method_name = "compute_param_bootstrap_confidence_interval", args = list(B = 9L, alpha = 0.05, show_progress = FALSE, min_number_usable_samples = 3L), tier = "nightly", capability = "parametric_bootstrap_ci"),
-		list(family = "bartlett", class_name = "InferenceContinOLS", response_type = "continuous", method_name = "compute_lik_ratio_bartlett_approx_two_sided_pval", args = list(delta = 0, B = 9L), tier = "nightly", capability = "bartlett_pval"),
-		list(family = "bartlett", class_name = "InferenceContinOLS", response_type = "continuous", method_name = "compute_lik_ratio_bartlett_approx_confidence_interval", args = list(alpha = 0.05, B = 9L), tier = "nightly", capability = "bartlett_ci"),
-		list(family = "jackknife", class_name = "InferenceAllSimpleAverageDiff", response_type = "continuous", method_name = "compute_jackknife_wald_two_sided_pval", args = list(delta = 0), tier = "ci", capability = "jackknife_pval"),
-		list(family = "jackknife", class_name = "InferenceAllSimpleAverageDiff", response_type = "continuous", method_name = "compute_jackknife_wald_confidence_interval", args = list(alpha = 0.05), tier = "ci", capability = "jackknife_ci"),
-		list(family = "randomization", class_name = "InferenceAllSimpleAverageDiff", response_type = "continuous", method_name = "compute_rand_two_sided_pval", args = list(r = 9L, delta = 0, show_progress = FALSE), tier = "ci", capability = "rand_pval"),
-		list(family = "randomization", class_name = "InferenceAllSimpleAverageDiff", response_type = "continuous", method_name = "compute_rand_confidence_interval", args = list(r = 9L, alpha = 0.05, show_progress = FALSE), tier = "nightly", capability = "rand_ci"),
-		list(family = "randomization_bootstrap", class_name = "InferenceAllSimpleAverageDiff", response_type = "continuous", method_name = "compute_rand_bootstrap_two_sided_pval", args = list(B = 9L, delta = 0, show_progress = FALSE), tier = "nightly", capability = "rand_bootstrap_pval"),
-		list(family = "randomization_bootstrap", class_name = "InferenceAllSimpleAverageDiff", response_type = "continuous", method_name = "compute_rand_bootstrap_confidence_interval", args = list(B = 9L, alpha = 0.05, show_progress = FALSE), tier = "nightly", capability = "rand_bootstrap_ci"),
-		list(family = "m_out_of_n_subsampling", class_name = "InferenceAllSimpleAverageDiff", response_type = "continuous", method_name = "compute_m_out_of_n_bootstrap_two_sided_pval", args = list(B = 9L, m = 4L, delta = 0, show_progress = FALSE, min_number_usable_samples = 3L), tier = "nightly", capability = "m_out_of_n_bootstrap_pval"),
-		list(family = "m_out_of_n_subsampling", class_name = "InferenceAllSimpleAverageDiff", response_type = "continuous", method_name = "compute_subsampling_confidence_interval", args = list(B = 9L, b = 4L, alpha = 0.05, show_progress = FALSE, min_number_usable_samples = 3L), tier = "nightly", capability = "subsampling_ci"),
-		list(family = "debug_distribution", class_name = "InferenceAllSimpleAverageDiff", response_type = "continuous", method_name = "approximate_bootstrap_distribution_beta_hat_T", args = list(B = 9L, debug = TRUE, show_progress = FALSE), tier = "nightly", capability = "bootstrap_debug")
+		sp("estimate", "InferenceAllSimpleAverageDiff", "compute_estimate", "compute_estimate", tier = "smoke", capability = "estimate"),
+		sp("asymptotic_wald", "InferenceAllSimpleAverageDiff", "compute_pval", "compute_pval:wald", function() edi_wald(), list(delta = 0), tier = "smoke", capability = "asymp_pval"),
+		sp("asymptotic_wald", "InferenceAllSimpleAverageDiff", "compute_ci", "compute_ci:wald", function() edi_wald(), list(alpha = 0.05), tier = "smoke", capability = "asymp_ci"),
+		sp("asymptotic_score", "InferenceContinOLS", "compute_pval", "compute_pval:asymp:test=score", function() edi_asymp(test = "score"), list(delta = 0), tier = "ci", capability = "score_pval"),
+		sp("asymptotic_score", "InferenceContinOLS", "compute_ci", "compute_ci:asymp:test=score", function() edi_asymp(test = "score"), list(alpha = 0.05), tier = "ci", capability = "score_ci"),
+		sp("asymptotic_lik_ratio", "InferenceContinOLS", "compute_pval", "compute_pval:asymp:test=lik_ratio", function() edi_asymp(test = "lik_ratio"), list(delta = 0), tier = "ci", capability = "lik_ratio_pval"),
+		sp("asymptotic_lik_ratio", "InferenceContinOLS", "compute_ci", "compute_ci:asymp:test=lik_ratio", function() edi_asymp(test = "lik_ratio"), list(alpha = 0.05), tier = "ci", capability = "lik_ratio_ci"),
+		sp("asymptotic_gradient", "InferenceContinOLS", "compute_pval", "compute_pval:asymp:test=gradient", function() edi_asymp(test = "gradient"), list(delta = 0), tier = "ci", capability = "gradient_pval"),
+		sp("asymptotic_gradient", "InferenceContinOLS", "compute_ci", "compute_ci:asymp:test=gradient", function() edi_asymp(test = "gradient"), list(alpha = 0.05), tier = "ci", capability = "gradient_ci"),
+		sp("exact", "InferenceIncidExactBinomial", "compute_pval", "compute_pval:exact", function() edi_exact(), tier = "smoke", capability = "exact_pval", fixture_kind = "matched_incidence"),
+		sp("exact", "InferenceIncidExactBinomial", "compute_ci", "compute_ci:exact", function() edi_exact(), list(alpha = 0.05), tier = "smoke", capability = "exact_ci", fixture_kind = "matched_incidence"),
+		sp("bootstrap", "InferenceAllSimpleAverageDiff", "compute_pval", "compute_pval:bootstrap", function() edi_bootstrap(B = 9L), list(delta = 0), tier = "ci", capability = "bootstrap_pval", control = quiet3),
+		sp("bootstrap", "InferenceAllSimpleAverageDiff", "compute_ci", "compute_ci:bootstrap", function() edi_bootstrap(B = 9L), list(alpha = 0.05), tier = "ci", capability = "bootstrap_ci", control = quiet3),
+		sp("bayesian_bootstrap", "InferenceAllSimpleAverageDiff", "compute_pval", "compute_pval:bootstrap:weights=bayesian", function() edi_bootstrap(B = 9L, weights = "bayesian"), list(delta = 0), tier = "ci", capability = "bayesian_bootstrap_pval", control = quiet3),
+		sp("bayesian_bootstrap", "InferenceAllSimpleAverageDiff", "compute_ci", "compute_ci:bootstrap:weights=bayesian", function() edi_bootstrap(B = 9L, weights = "bayesian"), list(alpha = 0.05), tier = "ci", capability = "bayesian_bootstrap_ci", control = quiet3),
+		sp("parametric_bootstrap", "InferenceContinOLS", "compute_pval", "compute_pval:param_bootstrap:statistic=estimate", function() edi_param_bootstrap(statistic = "estimate", B = 9L), list(delta = 0), tier = "nightly", capability = "parametric_bootstrap_pval", control = quiet3),
+		sp("parametric_bootstrap", "InferenceContinOLS", "compute_ci", "compute_ci:param_bootstrap:statistic=estimate", function() edi_param_bootstrap(statistic = "estimate", B = 9L), list(alpha = 0.05), tier = "nightly", capability = "parametric_bootstrap_ci", control = quiet3),
+		sp("bartlett", "InferenceContinOLS", "compute_pval", "compute_pval:asymp:test=lik_ratio_bartlett_approx", function() edi_asymp(test = "lik_ratio_bartlett_approx", B = 9L), list(delta = 0), tier = "nightly", capability = "bartlett_pval"),
+		sp("bartlett", "InferenceContinOLS", "compute_ci", "compute_ci:asymp:test=lik_ratio_bartlett_approx", function() edi_asymp(test = "lik_ratio_bartlett_approx", B = 9L), list(alpha = 0.05), tier = "nightly", capability = "bartlett_ci"),
+		sp("jackknife", "InferenceAllSimpleAverageDiff", "compute_pval", "compute_pval:wald:se=jackknife", function() edi_wald(se = edi_jackknife()), list(delta = 0), tier = "ci", capability = "jackknife_pval"),
+		sp("jackknife", "InferenceAllSimpleAverageDiff", "compute_ci", "compute_ci:wald:se=jackknife", function() edi_wald(se = edi_jackknife()), list(alpha = 0.05), tier = "ci", capability = "jackknife_ci"),
+		sp("randomization", "InferenceAllSimpleAverageDiff", "compute_pval", "compute_pval:randomization", function() edi_randomization(r = 9L), list(delta = 0), tier = "ci", capability = "rand_pval", control = quiet),
+		sp("randomization", "InferenceAllSimpleAverageDiff", "compute_ci", "compute_ci:randomization", function() edi_randomization(r = 9L), list(alpha = 0.05), tier = "nightly", capability = "rand_ci", control = quiet),
+		sp("randomization_bootstrap", "InferenceAllSimpleAverageDiff", "compute_pval", "compute_pval:rand_bootstrap", function() edi_rand_bootstrap(B = 9L), list(delta = 0), tier = "nightly", capability = "rand_bootstrap_pval", control = quiet),
+		sp("randomization_bootstrap", "InferenceAllSimpleAverageDiff", "compute_ci", "compute_ci:rand_bootstrap", function() edi_rand_bootstrap(B = 9L), list(alpha = 0.05), tier = "nightly", capability = "rand_bootstrap_ci", control = quiet),
+		sp("m_out_of_n_subsampling", "InferenceAllSimpleAverageDiff", "compute_pval", "compute_pval:bootstrap:m_out_of_n", function() edi_bootstrap(B = 9L, m = 4L), list(delta = 0), tier = "nightly", capability = "m_out_of_n_bootstrap_pval", control = quiet3),
+		sp("m_out_of_n_subsampling", "InferenceAllSimpleAverageDiff", "compute_ci", "compute_ci:subsampling", function() edi_subsampling(B = 9L, b = 4L), list(alpha = 0.05), tier = "nightly", capability = "subsampling_ci", control = quiet3),
+		sp("debug_distribution", "InferenceAllSimpleAverageDiff", "compute_se", "resampled_draws:bootstrap", function() edi_bootstrap(B = 9L), tier = "nightly", capability = "bootstrap_debug", control = quiet, result = "draws")
 	)
+}
+
+# Runs one spec's verb call on `inf`.
+run_method_family_call = function(inf, spec) {
+	args = spec$args
+	if (!identical(spec$verb, "compute_estimate")) {
+		args$procedure = spec$procedure()
+		args$control = do.call(edi_control, spec$control)
+	}
+	res = do.call(inf[[spec$verb]], args)
+	if (identical(spec$result, "draws")) resampled_draws(res) else res
 }
 
 argument_kind_for_method = function(class_name, method_name, argument_coverage) {
@@ -340,14 +361,14 @@ classify_method_error = function(msg) {
 run_one_method_family_spec = function(spec, fixtures, argument_coverage) {
 	fixture = method_fixture_for_spec(spec, fixtures)
 	target = paste(spec$class_name, spec$method_name, sep = "::")
-	argument_kind = argument_kind_for_method(spec$class_name, spec$method_name, argument_coverage)
+	argument_kind = argument_kind_for_method(spec$class_name, spec$verb, argument_coverage)
 	tryCatch({
 		gen = getExportedValue("EDI", spec$class_name)
 		inf = gen$new(fixture$design)
-		if (!(spec$method_name %in% names(inf))) {
+		if (!(spec$verb %in% names(inf))) {
 			stop("method is not present on inference object")
 		}
-		result = do.call(inf[[spec$method_name]], spec$args)
+		result = run_method_family_call(inf, spec)
 		if (is.null(result)) result_summary = "" else result_summary = paste(utils::capture.output(str(result, give.attr = FALSE, vec.len = 3L)), collapse = " ")
 		new_coverage_row(
 			target, "r6_public_method", "method_family_workflow", "ok",
@@ -428,7 +449,8 @@ run_simulation_framework_workflow = function() {
 			response_type = "continuous",
 			design_classes_and_params = list(getExportedValue("EDI", "DesignFixedBernoulli")),
 			inference_classes_and_params = list(getExportedValue("EDI", "InferenceAllSimpleAverageDiff")),
-			inference_types_and_params = list(asymp_pval = list()),
+			inference_procedures = list(wald = edi_wald()),
+			inference_quantities = "pval",
 			n = 8L,
 			p = 2L,
 			Nrep_W = 1L,
@@ -467,7 +489,8 @@ run_simulation_framework_report_workflow = function() {
 			response_type = "continuous",
 			design_classes_and_params = list(getExportedValue("EDI", "DesignFixedBernoulli")),
 			inference_classes_and_params = list(getExportedValue("EDI", "InferenceAllSimpleAverageDiff")),
-			inference_types_and_params = list(asymp_pval = list()),
+			inference_procedures = list(wald = edi_wald()),
+			inference_quantities = "pval",
 			n = 8L,
 			p = 2L,
 			Nrep_W = 1L,

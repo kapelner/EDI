@@ -51,10 +51,10 @@ test_that("risk-difference sandwich estimate/SE/CI/p-value match an independent 
 	expect_equal(est, ref$rd, tolerance = 1e-7)
 	expect_equal(se, ref$se_rd, tolerance = 1e-7)
 	z <- qnorm(0.975)
-	expect_equal(unname(f$inf$compute_asymp_confidence_interval(0.05)), ref$rd + c(-1, 1) * z * ref$se_rd, tolerance = 1e-6)
-	expect_equal(f$inf$compute_wald_two_sided_pval(0), 2 * pnorm(-abs(ref$rd / ref$se_rd)), tolerance = 1e-7)
+	expect_equal(unname(edi_result_strip(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald()))), ref$rd + c(-1, 1) * z * ref$se_rd, tolerance = 1e-6)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0, procedure = edi_wald())), 2 * pnorm(-abs(ref$rd / ref$se_rd)), tolerance = 1e-7)
 	# A nonzero null shifts the Wald statistic accordingly.
-	expect_equal(f$inf$compute_wald_two_sided_pval(0.1), 2 * pnorm(-abs((ref$rd - 0.1) / ref$se_rd)), tolerance = 1e-7)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.1, procedure = edi_wald())), 2 * pnorm(-abs((ref$rd - 0.1) / ref$se_rd)), tolerance = 1e-7)
 })
 
 test_that("risk-ratio sandwich estimate/SE/CI/p-value match an independent log-scale delta-method reference", {
@@ -65,14 +65,14 @@ test_that("risk-ratio sandwich estimate/SE/CI/p-value match an independent log-s
 	expect_equal(est, ref$rr, tolerance = 1e-7)
 	expect_equal(se, ref$rr * ref$se_log_rr, tolerance = 1e-6)
 	z <- qnorm(0.975)
-	expect_equal(unname(f$inf$compute_asymp_confidence_interval(0.05)),
+	expect_equal(unname(edi_result_strip(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald()))),
 		exp(log(ref$rr) + c(-1, 1) * z * ref$se_log_rr), tolerance = 1e-6)
-	expect_equal(f$inf$compute_wald_two_sided_pval(1), 2 * pnorm(-abs(log(ref$rr) / ref$se_log_rr)), tolerance = 1e-7)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 1, procedure = edi_wald())), 2 * pnorm(-abs(log(ref$rr) / ref$se_log_rr)), tolerance = 1e-7)
 	# compute_asymp_two_sided_pval is documented to share the same contract as compute_wald_two_sided_pval.
-	expect_equal(f$inf$compute_asymp_two_sided_pval(1), f$inf$compute_wald_two_sided_pval(1))
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 1, procedure = edi_wald())), edi_result_strip(f$inf$compute_pval(delta = 1, procedure = edi_wald())))
 	# RR delta must be strictly positive.
-	expect_error(f$inf$compute_wald_two_sided_pval(delta = -1), "strictly positive")
-	expect_error(f$inf$compute_wald_two_sided_pval(delta = 0), "strictly positive")
+	expect_error(f$inf$compute_pval(delta = -1, procedure = edi_wald()), "strictly positive")
+	expect_error(f$inf$compute_pval(delta = 0, procedure = edi_wald()), "strictly positive")
 })
 
 test_that("degenerate cached standard errors leave the asymptotic CI/p-value non-estimable rather than erroring", {
@@ -80,9 +80,9 @@ test_that("degenerate cached standard errors leave the asymptotic CI/p-value non
 	f$inf$compute_estimate(estimate_only = FALSE)
 	priv <- f$inf$.__enclos_env__$private
 	priv$cached_values$se_rd <- 0
-	expect_true(all(is.na(f$inf$compute_asymp_confidence_interval(0.05))))
+	expect_true(all(is.na(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald()))))
 	priv$cached_values$se_rd <- NA_real_
-	expect_true(is.na(f$inf$compute_wald_two_sided_pval(0)))
+	expect_true(is.na(f$inf$compute_pval(delta = 0, procedure = edi_wald())))
 })
 
 test_that("prob_clip_eps is validated to [0, 0.5) at construction", {
@@ -104,20 +104,20 @@ test_that("risk-ratio basic-bootstrap CI reproduces the log-scale reflection for
 	f$inf$compute_estimate(estimate_only = FALSE)
 	est <- f$inf$compute_estimate(estimate_only = TRUE)
 	withr::local_seed(777)
-	boot <- as.numeric(f$inf$approximate_bootstrap_distribution_beta_hat_T(B = 15, show_progress = FALSE))
+	boot <- as.numeric(resampled_draws(f$inf$compute_se(procedure = edi_bootstrap(B = 15), control = edi_control(show_progress = FALSE))))
 	q <- stats::quantile(log(boot), probs = c(0.975, 0.025), names = FALSE, type = 8)
 	expected_ci <- exp(2 * log(est) - q)
 
 	f2 <- gcomp_asymp_fixture(InferenceIncidGCompRiskRatio, 5)
 	withr::local_seed(777)
-	actual_ci <- f2$inf$compute_bootstrap_confidence_interval(alpha = 0.05, B = 15, type = "basic", show_progress = FALSE)
+	actual_ci <- edi_result_strip(f2$inf$compute_ci(alpha = 0.05, procedure = edi_bootstrap(B = 15, type = "basic"), control = edi_control(show_progress = FALSE)))
 	expect_equal(unname(actual_ci), expected_ci, tolerance = 1e-8)
 })
 
 test_that("risk-difference bootstrap CI ignores the RR-only basic-CI override and uses the shared base-class path", {
 	f <- gcomp_asymp_fixture(InferenceIncidGCompRiskDiff, 5)
 	withr::local_seed(2024)
-	ci <- f$inf$compute_bootstrap_confidence_interval(alpha = 0.05, B = 15, type = "basic", show_progress = FALSE)
+	ci <- f$inf$compute_ci(alpha = 0.05, procedure = edi_bootstrap(B = 15, type = "basic"), control = edi_control(show_progress = FALSE))
 	expect_length(ci, 2L)
 	expect_true(all(is.finite(ci)))
 	expect_lt(ci[1], ci[2])
@@ -134,7 +134,7 @@ test_that("gcomp risk difference randomization p-value is finite, in (0, 1] and 
 		inf <- InferenceIncidGCompRiskDiff$new(des, verbose = FALSE)
 		inf$num_cores <- 1L
 		set.seed(1)
-		inf$compute_rand_two_sided_pval(r = 29, delta = 0, show_progress = FALSE)
+		edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_randomization(r = 29), control = edi_control(show_progress = FALSE)))
 	}, numeric(1))
 	expect_true(is.finite(p[1]) && p[1] > 0 && p[1] <= 1)
 	expect_identical(p[1], p[2])

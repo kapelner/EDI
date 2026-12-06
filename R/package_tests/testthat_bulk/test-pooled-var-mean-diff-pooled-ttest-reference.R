@@ -28,13 +28,13 @@ test_that("Pooled-variance mean-difference estimate, CI and p-value match an ind
 		ref <- stats::t.test(y[w == 1], y[w == 0], var.equal = TRUE)
 
 		expect_equal(inf$compute_estimate(), unname(ref$estimate[["mean of x"]] - ref$estimate[["mean of y"]]), tolerance = 1e-10)
-		expect_equal(inf$compute_asymp_two_sided_pval(), ref$p.value, tolerance = 1e-10)
-		ci_pkg <- inf$compute_asymp_confidence_interval(alpha = 0.05)
+		expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald())), ref$p.value, tolerance = 1e-10)
+		ci_pkg <- edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
 		expect_equal(unname(ci_pkg), as.numeric(ref$conf.int), tolerance = 1e-10)
 
 		for (delta in c(-0.3, 0.4)) {
 			t_ref <- stats::t.test(y[w == 1], y[w == 0], var.equal = TRUE, mu = delta)
-			expect_equal(inf$compute_asymp_two_sided_pval(delta = delta), t_ref$p.value, tolerance = 1e-10)
+			expect_equal(edi_result_strip(inf$compute_pval(delta = delta, procedure = edi_wald())), t_ref$p.value, tolerance = 1e-10)
 		}
 	}
 })
@@ -48,8 +48,8 @@ test_that("Pooled-variance mean-difference CI/p-value are unavailable with fewer
 	des$overwrite_all_subject_assignments(c(1, 0, 0, 0, 0, 0))
 	des$add_all_subject_responses(rnorm(6L))
 	inf <- InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)
-	expect_true(all(is.na(inf$compute_asymp_confidence_interval())))
-	expect_true(is.na(inf$compute_asymp_two_sided_pval()))
+	expect_true(all(is.na(inf$compute_ci(procedure = edi_wald()))))
+	expect_true(is.na(inf$compute_pval(procedure = edi_wald())))
 })
 
 # v1.0.6-TODO-180 (docs-scenarios fixed-designs F1): after a randomization p-value the asymptotic
@@ -67,27 +67,27 @@ test_that("Pooled-variance asymptotic p-value and CI do not depend on which proc
 	w = des$get_w()
 	ref = stats::t.test(y[w == 1], y[w == 0], var.equal = TRUE)
 	fresh = InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)
-	p0 = fresh$compute_asymp_two_sided_pval()
-	ci0 = fresh$compute_asymp_confidence_interval()
+	p0 = edi_result_strip(fresh$compute_pval(procedure = edi_wald()))
+	ci0 = edi_result_strip(fresh$compute_ci(procedure = edi_wald()))
 	expect_equal(p0, ref$p.value, tolerance = 1e-10)
 	expect_equal(unname(ci0), as.numeric(ref$conf.int), tolerance = 1e-10)
 	before = list(
-		rand_pval = function(inf) inf$compute_rand_two_sided_pval(r = 101, show_progress = FALSE),
-		rand_ci = function(inf) inf$compute_rand_confidence_interval(r = 101, show_progress = FALSE),
-		bootstrap = function(inf) inf$compute_bootstrap_confidence_interval(B = 51, show_progress = FALSE)
+		rand_pval = function(inf) edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 101), control = edi_control(show_progress = FALSE))),
+		rand_ci = function(inf) edi_result_strip(inf$compute_ci(procedure = edi_randomization(r = 101), control = edi_control(show_progress = FALSE))),
+		bootstrap = function(inf) edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(B = 51), control = edi_control(show_progress = FALSE)))
 	)
 	for (nm in names(before)) {
 		inf = InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)
 		inf$set_seed(3)
 		suppressWarnings(before[[nm]](inf))
-		expect_equal(inf$compute_asymp_two_sided_pval(), p0, tolerance = 1e-10, info = nm)
-		expect_equal(inf$compute_asymp_confidence_interval(), ci0, tolerance = 1e-10, info = nm)
+		expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald())), p0, tolerance = 1e-10, info = nm)
+		expect_equal(edi_result_strip(inf$compute_ci(procedure = edi_wald())), ci0, tolerance = 1e-10, info = nm)
 		# and the reverse order: asymptotic first, then the resampling procedure, then asymptotic again
 		inf2 = InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)
 		inf2$set_seed(3)
-		expect_equal(inf2$compute_asymp_two_sided_pval(), p0, tolerance = 1e-10, info = nm)
+		expect_equal(edi_result_strip(inf2$compute_pval(procedure = edi_wald())), p0, tolerance = 1e-10, info = nm)
 		suppressWarnings(before[[nm]](inf2))
-		expect_equal(inf2$compute_asymp_two_sided_pval(), p0, tolerance = 1e-10, info = nm)
-		expect_equal(inf2$compute_asymp_confidence_interval(), ci0, tolerance = 1e-10, info = nm)
+		expect_equal(edi_result_strip(inf2$compute_pval(procedure = edi_wald())), p0, tolerance = 1e-10, info = nm)
+		expect_equal(edi_result_strip(inf2$compute_ci(procedure = edi_wald())), ci0, tolerance = 1e-10, info = nm)
 	}
 })

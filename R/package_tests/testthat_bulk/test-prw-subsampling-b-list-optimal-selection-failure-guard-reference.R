@@ -21,7 +21,7 @@ test_that("a non-finite b_optimal from select_optimal_b_subsampling() errors wit
 	unlockBinding("select_optimal_b_subsampling", inf)
 	inf$select_optimal_b_subsampling <- function(...) list(b_optimal = NA_real_)
 	expect_error(
-		inf$approximate_subsampling_distribution_beta_hat_T(B = 10, b = list(), show_progress = FALSE),
+		resampled_draws(inf$compute_pval(procedure = edi_subsampling(B = 10, b = list()), control = edi_control(show_progress = FALSE))),
 		"PRW subsampling b selection failed\\."
 	)
 
@@ -29,7 +29,7 @@ test_that("a non-finite b_optimal from select_optimal_b_subsampling() errors wit
 	unlockBinding("select_optimal_b_subsampling", inf2)
 	inf2$select_optimal_b_subsampling <- function(...) list(b_optimal = Inf)
 	expect_error(
-		inf2$approximate_subsampling_distribution_beta_hat_T(B = 10, b = list(), show_progress = FALSE),
+		resampled_draws(inf2$compute_pval(procedure = edi_subsampling(B = 10, b = list()), control = edi_control(show_progress = FALSE))),
 		"PRW subsampling b selection failed\\."
 	)
 })
@@ -39,14 +39,14 @@ test_that("select_optimal_b_subsampling() is called with the list's own B/alpha 
 	captured <- NULL
 	unlockBinding("select_optimal_b_subsampling", inf)
 	inf$select_optimal_b_subsampling <- function(...) { captured <<- list(...); list(b_optimal = 8L) }
-	inf$approximate_subsampling_distribution_beta_hat_T(B = 30, b = list(B = 77L, alpha = 0.2), show_progress = FALSE)
+	resampled_draws(inf$compute_pval(procedure = edi_subsampling(B = 30, b = list(B = 77L, alpha = 0.2)), control = edi_control(show_progress = FALSE)))
 	expect_equal(captured$B, 77L)
 	expect_equal(captured$alpha, 0.2)
 })
 
 test_that("a real (unstubbed) list-b call succeeds end to end and returns B finite draws", {
 	inf <- fx()
-	d <- inf$approximate_subsampling_distribution_beta_hat_T(B = 15, b = list(B = 15, alpha = 0.1), show_progress = FALSE)
+	d <- resampled_draws(inf$compute_pval(procedure = edi_subsampling(B = 15, b = list(B = 15, alpha = 0.1)), control = edi_control(show_progress = FALSE)))
 	expect_length(d, 15L)
 	expect_true(all(is.finite(d)))
 })

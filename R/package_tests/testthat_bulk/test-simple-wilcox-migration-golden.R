@@ -345,11 +345,11 @@ test_that("migrated KK Wilcoxon golden outputs are stable", {
 	# the randomization test remains supported.
 	obj = InferenceAllKKWilcoxIVWC$new(kk_wilcox_golden_design())
 	expect_false(obj$supports("nonparametric_bootstrap"))
-	expect_error(obj$approximate_bootstrap_distribution_beta_hat_T(B = 9L, show_progress = FALSE),
+	expect_error(resampled_draws(obj$compute_se(procedure = edi_bootstrap(B = 9L), control = edi_control(show_progress = FALSE))),
 		"This method is not supported for DesignSeqOneByOne designs.", fixed = TRUE)
-	expect_error(obj$compute_bootstrap_confidence_interval(alpha = 0.2, B = 9L, show_progress = FALSE),
+	expect_error(obj$compute_ci(alpha = 0.2, procedure = edi_bootstrap(B = 9L), control = edi_control(show_progress = FALSE)),
 		"This method is not supported for DesignSeqOneByOne designs.", fixed = TRUE)
-	expect_error(obj$compute_bootstrap_two_sided_pval(delta = 0, B = 9L, show_progress = FALSE),
+	expect_error(obj$compute_pval(delta = 0, procedure = edi_bootstrap(B = 9L), control = edi_control(show_progress = FALSE)),
 		"This method is not supported for DesignSeqOneByOne designs.", fixed = TRUE)
 	# The randomization bootstrap distribution golden (re-recorded 2026-10-12 for
 	# the W-statistic worker fix) lived here. Since 2026-11-14 (owner ruling: the
@@ -357,11 +357,11 @@ test_that("migrated KK Wilcoxon golden outputs are stable", {
 	# sequential KK14 design, like the nonparametric bootstrap; its golden is now
 	# the binary-match test at the end of this file.
 	expect_false(obj$supports("randomization_bootstrap"))
-	expect_error(obj$approximate_rand_bootstrap_distribution_beta_hat_T(B = 9L, show_progress = FALSE),
+	expect_error(resampled_draws(obj$compute_pval(procedure = edi_rand_bootstrap(B = 9L), control = edi_control(show_progress = FALSE))),
 		"This method is not supported for DesignSeqOneByOne designs.", fixed = TRUE)
 	# The p-value golden was NA_real_; same refusal now.
 	expect_error(
-		InferenceAllKKWilcoxIVWC$new(kk_wilcox_golden_design())$compute_rand_bootstrap_two_sided_pval(delta = 0, B = 9L, show_progress = FALSE),
+		InferenceAllKKWilcoxIVWC$new(kk_wilcox_golden_design())$compute_pval(delta = 0, procedure = edi_rand_bootstrap(B = 9L), control = edi_control(show_progress = FALSE)),
 		"not supported for DesignSeqOneByOne designs"
 	)
 	# v1.0.6-TODO-153: unsupported-procedure contract, not NA-equals-NA goldens.
@@ -397,7 +397,7 @@ test_that("KK Wilcoxon randomization bootstrap golden on a binary-match design",
 	)
 	obj = new_obj()
 	actual = suppressWarnings(inference_migration_with_seed(20260811L,
-		obj$approximate_rand_bootstrap_distribution_beta_hat_T(B = 9L, show_progress = FALSE)))
+		resampled_draws(obj$compute_pval(procedure = edi_rand_bootstrap(B = 9L), control = edi_control(show_progress = FALSE)))))
 	expect_equal(actual, expected, tolerance = 1e-8)
 	obj = new_obj()
 	dbg = suppressWarnings(inference_migration_with_seed(20260811L,

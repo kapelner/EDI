@@ -35,7 +35,7 @@ test_that("custom noise and full replication data survive nested response draws"
   sim <- SimulationFramework$new(response_type = "continuous",
     design_classes_and_params = list(DesignFixedBernoulli),
     inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-    inference_types_and_params = list(asymp_pval = list(), asymp_ci = list()),
+    inference_procedures = "wald", inference_quantities = c("pval", "ci"),
     n = 16L, p = 1L, betaT = 7, alpha = .1, Nrep_W = 2L, Nrep_Y_w = 2L,
     num_cores = 1L, seed = 8321L, dgp_params = list(tau = 1.5),
     custom_replication_data_generator = data_generator,
@@ -72,8 +72,8 @@ test_that("custom noise and full replication data survive nested response draws"
     expect_equal(record$y_linear_model, .3 * record$rep_data$X$x)
     reference <- stats::t.test(record$y[record$w == 1L],
       record$y[record$w == 0L], conf.level = .9)
-    row_pv <- raw[raw$rep == target_rep & raw$inference_type == "asymp_pval"]
-    row_ci <- raw[raw$rep == target_rep & raw$inference_type == "asymp_ci"]
+    row_pv <- raw[raw$rep == target_rep & raw$inference_type == "wald_pval"]
+    row_ci <- raw[raw$rep == target_rep & raw$inference_type == "wald_ci"]
     estimate <- mean(record$y[record$w == 1L]) - mean(record$y[record$w == 0L])
     expect_equal(row_pv$estimate, estimate, tolerance = 1e-12)
     expect_equal(row_ci$estimate, estimate, tolerance = 1e-12)

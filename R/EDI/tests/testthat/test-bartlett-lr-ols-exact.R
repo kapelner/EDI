@@ -49,7 +49,7 @@ test_that("Exact Bartlett p-value matches base R lm()'s classical t-test p-value
 	for (seed in c(101, 202, 303)) {
 		inf <- make_kk_ols_inference(seed = seed)
 		ref <- lm_reference(inf, delta = 0)
-		bartlett_pval <- inf$compute_lik_ratio_bartlett_exact_two_sided_pval(delta = 0)
+		bartlett_pval <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett_exact")))
 		expect_true(is.finite(bartlett_pval))
 		expect_equal(bartlett_pval, ref$pval, tolerance = 1e-6)
 	}
@@ -57,8 +57,8 @@ test_that("Exact Bartlett p-value matches base R lm()'s classical t-test p-value
 
 test_that("Exact Bartlett p-value differs meaningfully from the raw chi-square-approximated LR p-value", {
 	inf <- make_kk_ols_inference(seed = 404)
-	raw_pval <- inf$compute_lik_ratio_two_sided_pval(delta = 0)
-	bartlett_pval <- inf$compute_lik_ratio_bartlett_exact_two_sided_pval(delta = 0)
+	raw_pval <- inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio"))
+	bartlett_pval <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett_exact")))
 	expect_true(is.finite(raw_pval) && is.finite(bartlett_pval))
 	expect_gt(bartlett_pval, raw_pval)
 })
@@ -68,7 +68,7 @@ test_that("Exact Bartlett p-value at a nonzero delta also matches lm()'s classic
 	est <- inf$compute_estimate()
 	delta <- est - 0.3
 	ref <- lm_reference(inf, delta = delta)
-	bartlett_pval <- inf$compute_lik_ratio_bartlett_exact_two_sided_pval(delta = delta)
+	bartlett_pval <- edi_result_strip(inf$compute_pval(delta = delta, procedure = edi_asymp(test = "lik_ratio_bartlett_exact")))
 	expect_equal(bartlett_pval, ref$pval, tolerance = 1e-6)
 })
 
@@ -86,7 +86,7 @@ test_that("Exact Bartlett confidence interval matches the classical t-based OLS 
 	alpha <- 0.1
 	expected_ci <- est + c(-1, 1) * qt(1 - alpha / 2, df_resid) * se_classical
 
-	bartlett_ci <- inf$compute_lik_ratio_bartlett_exact_confidence_interval(alpha = alpha)
+	bartlett_ci <- inf$compute_ci(alpha = alpha, procedure = edi_asymp(test = "lik_ratio_bartlett_exact"))
 	expect_length(bartlett_ci, 2)
 	# invert_test_pval_confidence_interval()'s finalize_inverted_ci() has an
 	# intentional, documented fallback to c(NA, NA) when neither the inverted
@@ -132,11 +132,11 @@ test_that("Smart wrapper prefers exact over approx for InferenceContinKKOLSOneLi
 	expect_true(priv$supports_bartlett_likelihood_ratio_exact())
 	expect_true(priv$supports_bartlett_likelihood_ratio_approx())
 
-	exact_pval <- inf$compute_lik_ratio_bartlett_exact_two_sided_pval(delta = 0)
-	smart_pval <- expect_no_warning(inf$compute_lik_ratio_bartlett_two_sided_pval(delta = 0))
+	exact_pval <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett_exact")))
+	smart_pval <- expect_no_warning(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett"))))
 	expect_equal(smart_pval, exact_pval, tolerance = 1e-8)
 
-	exact_ci <- inf$compute_lik_ratio_bartlett_exact_confidence_interval(alpha = 0.1)
-	smart_ci <- expect_no_warning(inf$compute_lik_ratio_bartlett_confidence_interval(alpha = 0.1))
+	exact_ci <- inf$compute_ci(alpha = 0.1, procedure = edi_asymp(test = "lik_ratio_bartlett_exact"))
+	smart_ci <- expect_no_warning(inf$compute_ci(alpha = 0.1, procedure = edi_asymp(test = "lik_ratio_bartlett")))
 	expect_equal(as.numeric(smart_ci), as.numeric(exact_ci), tolerance = 1e-8)
 })

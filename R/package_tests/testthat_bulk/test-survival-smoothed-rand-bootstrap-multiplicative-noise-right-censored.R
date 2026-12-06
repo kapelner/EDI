@@ -22,10 +22,10 @@ right_censored_design <- function() {
 test_that("Weibull smoothed BRT p-value is finite on right-censored data (delta 0 and 0.3)", {
 	des <- right_censored_design()
 	set.seed(9)
-	p0 <- InferenceSurvivalWeibullRegr$new(des)$compute_rand_bootstrap_two_sided_pval(B = 31, transform_responses = "log", type = "smoothed")
+	p0 <- InferenceSurvivalWeibullRegr$new(des)$compute_pval(procedure = edi_rand_bootstrap(B = 31, shift = "multiplicative", type = "smoothed"))
 	expect_true(is.finite(p0))
 	set.seed(9)
-	p3 <- suppressWarnings(InferenceSurvivalWeibullRegr$new(des)$compute_rand_bootstrap_two_sided_pval(B = 31, delta = 0.3, transform_responses = "log", type = "smoothed"))
+	p3 <- suppressWarnings(InferenceSurvivalWeibullRegr$new(des)$compute_pval(delta = 0.3, procedure = edi_rand_bootstrap(B = 31, shift = "multiplicative", type = "smoothed")))
 	expect_true(is.finite(p3))
 })
 

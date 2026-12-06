@@ -127,20 +127,25 @@ run_case <- function(des, cls, seed, opt) {
 		if (built$status != "ok" && built$status != "warning") {
 			return(lapply(CRASH_CALLS, function(cl) built))
 		}
+		# v1.1.0-TODO-299: verb calls with explicit specs. "asymp" is the class's default asymptotic test
+		# (Wald, or its own test where the registry marks it asymp_native); rand / boot run only where the
+		# class registry lists the capability (1.0.x: where the method existed).
+		support <- EDI:::edi_unified_class_support(inf)
+		caps <- support$capabilities %||% character()
+		asymp <- if (isTRUE(support$asymp_native)) edi_asymp(test = "native") else edi_wald()
+		quiet <- edi_control(show_progress = FALSE)
 		calls <- list(
 			estimate = function() inf$compute_estimate(),
-			asymp_pval = if (is.function(inf$compute_asymp_two_sided_pval)) function() inf$compute_asymp_two_sided_pval(),
-			asymp_ci = if (is.function(inf$compute_asymp_confidence_interval)) function() inf$compute_asymp_confidence_interval(),
-			rand_pval = if (is.function(inf$compute_rand_two_sided_pval)) function() { set.seed(seed); inf$compute_rand_two_sided_pval(r = opt$r, show_progress = FALSE) },
+			asymp_pval = function() inf$compute_pval(procedure = asymp),
+			asymp_ci = function() inf$compute_ci(procedure = asymp),
+			rand_pval = if ("randomization_test" %in% caps) function() inf$compute_pval(procedure = edi_randomization(r = opt$r, seed = seed), control = quiet),
 			# Percentile intervals: the default BCa refuses (NA) at a crash-test B by design. A class
 			# without a percentile type runs its default.
-			boot_ci = if (is.function(inf$compute_bootstrap_confidence_interval)) function() {
-				set.seed(seed)
-				tryCatch(inf$compute_bootstrap_confidence_interval(B = opt$B, type = "percentile", show_progress = FALSE),
+			boot_ci = if ("nonparametric_bootstrap" %in% caps) function() {
+				tryCatch(inf$compute_ci(procedure = edi_bootstrap(B = opt$B, type = "percentile", seed = seed), control = quiet),
 					error = function(e) {
 						if (!grepl("Must be element of set|unused argument|type", conditionMessage(e))) stop(e)
-						set.seed(seed)
-						inf$compute_bootstrap_confidence_interval(B = opt$B, show_progress = FALSE)
+						inf$compute_ci(procedure = edi_bootstrap(B = opt$B, seed = seed), control = quiet)
 					})
 			})
 		out <- lapply(CRASH_CALLS, function(cl) if (is.null(calls[[cl]])) NULL else run_call(calls[[cl]]))

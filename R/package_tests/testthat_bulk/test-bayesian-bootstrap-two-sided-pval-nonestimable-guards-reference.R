@@ -43,7 +43,7 @@ test_that("'bayesian_bootstrap_nonfinite_estimates' fires when na.rm = FALSE and
 	unlockBinding("approximate_bayesian_bootstrap_distribution_beta_hat_T", f$inf)
 	f$inf$approximate_bayesian_bootstrap_distribution_beta_hat_T <- function(...) c(rnorm(10, 0.5, 0.2), NA_real_)
 
-	pval <- f$inf$compute_bayesian_bootstrap_two_sided_pval(type = "percentile", na.rm = FALSE, min_number_usable_samples = 5L, show_progress = FALSE)
+	pval <- f$inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", type = "percentile"), control = edi_control(na.rm = FALSE, min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_false(f$inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
 	expect_identical(unname(unlist(f$inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "bayesian_bootstrap_nonfinite_estimates")
@@ -54,7 +54,7 @@ test_that("'bayesian_bootstrap_too_few_finite_estimates' fires when too few fini
 	unlockBinding("approximate_bayesian_bootstrap_distribution_beta_hat_T", f$inf)
 	f$inf$approximate_bayesian_bootstrap_distribution_beta_hat_T <- function(...) c(0.1, 0.2, NA_real_, NA_real_, NA_real_)
 
-	pval <- f$inf$compute_bayesian_bootstrap_two_sided_pval(type = "percentile", na.rm = TRUE, min_number_usable_samples = 5L, show_progress = FALSE)
+	pval <- f$inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", type = "percentile"), control = edi_control(na.rm = TRUE, min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_false(f$inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
 	expect_identical(unname(unlist(f$inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "bayesian_bootstrap_too_few_finite_estimates")
@@ -65,7 +65,7 @@ test_that("'bayesian_bootstrap_extreme_finite_estimates' fires when the distribu
 	unlockBinding("approximate_bayesian_bootstrap_distribution_beta_hat_T", f$inf)
 	f$inf$approximate_bayesian_bootstrap_distribution_beta_hat_T <- function(...) c(2e6, -2e6, 2e6, -2e6, 2e6, -2e6)
 
-	pval <- f$inf$compute_bayesian_bootstrap_two_sided_pval(type = "percentile", min_number_usable_samples = 5L, show_progress = FALSE)
+	pval <- f$inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", type = "percentile"), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_false(f$inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
 	expect_identical(unname(unlist(f$inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "bayesian_bootstrap_extreme_finite_estimates")
@@ -76,7 +76,7 @@ test_that("'bayesian_bootstrap_standard_error_unavailable' fires on the wald fal
 	unlockBinding("approximate_bayesian_bootstrap_distribution_beta_hat_T", f$inf)
 	f$inf$approximate_bayesian_bootstrap_distribution_beta_hat_T <- function(...) rep(0.5, 10)  # zero variance
 
-	pval <- f$inf$compute_bayesian_bootstrap_two_sided_pval(type = "wald", min_number_usable_samples = 5L, show_progress = FALSE)
+	pval <- f$inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", type = "wald"), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_false(f$inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
 	expect_identical(unname(unlist(f$inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "bayesian_bootstrap_standard_error_unavailable")
@@ -91,7 +91,7 @@ test_that("'bayesian_bootstrap_original_standard_error_unavailable' fires when i
 	unlockBinding("infer_original_se", f$priv)
 	f$priv$infer_original_se <- function(...) NA_real_
 
-	pval <- f$inf$compute_bayesian_bootstrap_two_sided_pval(type = "studentized", min_number_usable_samples = 5L, show_progress = FALSE)
+	pval <- f$inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", type = "studentized"), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_identical(f$inf$get_nonestimable_reason(), "bayesian_bootstrap_original_standard_error_unavailable")
 })
@@ -105,7 +105,7 @@ test_that("'bayesian_bootstrap_unstable_studentized_standard_errors' fires when 
 	unlockBinding("studentized_bootstrap_pivots", f$priv)
 	f$priv$studentized_bootstrap_pivots <- function(...) c(0.1, 0.2)
 
-	pval <- f$inf$compute_bayesian_bootstrap_two_sided_pval(type = "studentized", min_number_usable_samples = 5L, show_progress = FALSE)
+	pval <- f$inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", type = "studentized"), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_false(f$inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
 	expect_identical(unname(unlist(f$inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "bayesian_bootstrap_unstable_studentized_standard_errors")
@@ -118,7 +118,7 @@ test_that("'bayesian_bootstrap_bca_pvalue_unavailable' fires when pval_bayesian_
 	unlockBinding("pval_bayesian_bca", f$priv)
 	f$priv$pval_bayesian_bca <- function(...) stop("forced failure")
 
-	pval <- f$inf$compute_bayesian_bootstrap_two_sided_pval(type = "bca", min_number_usable_samples = 5L, show_progress = FALSE)
+	pval <- f$inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", type = "bca"), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_false(f$inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
 	expect_identical(unname(unlist(f$inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "bayesian_bootstrap_bca_pvalue_unavailable")

@@ -22,8 +22,8 @@ test_that("risk-diff SE and Wald CI are the HC0 sandwich of lm(y ~ w + x), not t
 		des <- risk_diff_fixture(30L, seed)
 		inf <- InferenceIncidRiskDiff$new(des, verbose = FALSE)
 		est <- inf$compute_estimate()
-		ci <- inf$compute_asymp_confidence_interval(alpha = 0.05)
-		pval <- inf$compute_asymp_two_sided_pval()
+		ci <- edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
+		pval <- edi_result_strip(inf$compute_pval(procedure = edi_wald()))
 
 		w <- des$get_w(); y <- des$get_y(); X <- as.matrix(des$get_X())
 		fit <- lm(y ~ w + X)
@@ -44,12 +44,12 @@ test_that("risk-diff CI half-width / SE is qnorm(1 - alpha/2), never qt, even at
 	se <- inf$.__enclos_env__$private$cached_values$s_beta_hat_T
 	expect_true(is.finite(se) && se > 0)
 	for (alpha in c(0.05, 0.1)) {
-		ci <- inf$compute_asymp_confidence_interval(alpha = alpha)
+		ci <- inf$compute_ci(alpha = alpha, procedure = edi_wald())
 		ratio <- unname((ci[2] - est) / se)
 		expect_equal(ratio, qnorm(1 - alpha / 2), tolerance = 1e-10)
 		expect_gt(abs(ratio - qt(1 - alpha / 2, df = 8 - 4)), 0.1)
 	}
-	expect_equal(inf$compute_asymp_two_sided_pval(), 2 * pnorm(-abs(est / se)), tolerance = 1e-10)
+	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald())), 2 * pnorm(-abs(est / se)), tolerance = 1e-10)
 })
 
 test_that("risk-diff CI bounds are not clamped to [-1, 1]", {
@@ -57,7 +57,7 @@ test_that("risk-diff CI bounds are not clamped to [-1, 1]", {
 	des <- risk_diff_fixture(8L, 2L, y = c(0, 1, 0, 1, 0, 1, 1, 1))
 	inf <- InferenceIncidRiskDiff$new(des, verbose = FALSE)
 	est <- inf$compute_estimate()
-	ci <- inf$compute_asymp_confidence_interval()
+	ci <- inf$compute_ci(procedure = edi_wald())
 	expect_gt(est, 0.75)
 	expect_gt(ci[[2]], 1)
 })

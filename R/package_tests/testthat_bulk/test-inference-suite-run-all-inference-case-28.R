@@ -22,8 +22,8 @@ test_that("run_all_inference_fork_dispatch: a hung worker is force-killed on max
 	ok_row = function(nm) list(
 		inference_class = nm, method = NA_character_, type = NA_character_,
 		response_type = "continuous", design_family = "iid", likelihood_tier = "full", cov_model = NA_character_,
-		estimate = 1.0, se = 0.1, ci_a = 0.8, ci_b = 1.2, ci_method = "wald",
-		pval = 0.01, pval_method = "wald", estimand = "conditional",
+		estimate = 1.0, se = 0.1, ci_a = 0.8, ci_b = 1.2, ci_procedure = "edi_wald()",
+		pval = 0.01, pval_procedure = "edi_wald()", estimand = "conditional",
 		fit_secs = 0.1, warnings = NA_character_, status = "ok", message = NA_character_,
 		diagnostics = list(converged = TRUE, hit_iteration_cap = FALSE, iterations = 5L, optimizer = "lbfgs")
 	)

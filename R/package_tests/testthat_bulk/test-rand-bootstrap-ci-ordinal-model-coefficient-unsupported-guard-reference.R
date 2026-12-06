@@ -24,7 +24,7 @@ test_that("an ordinal model-coefficient class refuses the randomization-bootstra
 	inf <- InferenceOrdinalCauchitRegr$new(des, verbose = FALSE)
 
 	expect_error(
-		inf$compute_rand_bootstrap_confidence_interval(B = 21L, show_progress = FALSE),
+		inf$compute_ci(procedure = edi_rand_bootstrap(B = 21L), control = edi_control(show_progress = FALSE)),
 		"Randomization-bootstrap confidence intervals are not implemented for ordinal model-coefficient estimands.",
 		fixed = TRUE
 	)

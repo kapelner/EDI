@@ -80,11 +80,11 @@ sweep_new_inference = function(generator, des_obj, key){
 	})
 }
 
-sweep_distribution = function(obj, key, r){
+sweep_distribution = function(obj, key, r, seed){
 	values = tryCatch(
-		suppressWarnings(as.numeric(obj$approximate_randomization_distribution_beta_hat_T(
-			r = r, show_progress = FALSE
-		))),
+		suppressWarnings(as.numeric(EDI::resampled_draws(obj$compute_pval(
+			procedure = EDI::edi_randomization(r = r, seed = seed)
+		)))),
 		error = function(e) stop(sprintf("distribution failed for %s: %s", key, conditionMessage(e)), call. = FALSE)
 	)
 	if (!is.numeric(values)) stop(sprintf("distribution for %s is not numeric", key), call. = FALSE)
@@ -232,7 +232,7 @@ record = function(out_path, use_source_tree){
 					obj = sweep_new_inference(generator, des_obj, key)
 					obj$num_cores = 1L
 					set.seed(RESAMPLING_NONDEGENERATE_SEED)
-					values = sweep_distribution(obj, key, RESAMPLING_NONDEGENERATE_R)
+					values = sweep_distribution(obj, key, RESAMPLING_NONDEGENERATE_R, RESAMPLING_NONDEGENERATE_SEED)
 					snapshot[[key]] = values
 				}
 			}

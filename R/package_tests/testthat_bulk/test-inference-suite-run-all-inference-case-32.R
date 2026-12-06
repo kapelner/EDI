@@ -1,7 +1,8 @@
 library(testthat)
 library(EDI)
 
-test_that("run_all_inference: methods argument accepts the TODO-22 list-of-types shape", {
+test_that("run_all_inference: procedures takes a list of specs, one row per (class, spec), each recording its resolved spec", {
+	# v1.1.0-TODO-299: specs replaced the TODO-22 list-of-types `methods` shape.
 	set.seed(20260819)
 	n = 30L
 	des = DesignFixedBernoulli$new(n = n, response_type = "continuous", verbose = FALSE)
@@ -15,8 +16,8 @@ test_that("run_all_inference: methods argument accepts the TODO-22 list-of-types
 		res <- suite$run_all_inference(
 			screen = TRUE, plots = FALSE,
 			classes = "InferenceAllSimpleAverageDiff",
-			methods = list(bootstrap = c("percentile", "bca"), wald = NULL),
-			# CIs on: with the default FALSE, ci_method is NA by design (v1.0.7-TODO-115).
+			procedures = list(edi_bootstrap(type = "percentile"), edi_bootstrap(type = "bca"), edi_wald()),
+			# CIs on: with the default FALSE, ci_procedure is NA by design (v1.0.7-TODO-115).
 			compute_conf_intervals = TRUE
 		)
 	})
@@ -31,13 +32,15 @@ test_that("run_all_inference: methods argument accepts the TODO-22 list-of-types
 		c("bootstrap percentile", "bootstrap bca", "wald NA")
 	)
 	expect_true(all(tbl$status == "ok"))
-	# ci_method/pval_method for a typed sentinel report the type-qualified
-	# form via method_with_type_short_label() in the pretty display table,
-	# but results_table itself keeps ci_method/pval_method as plain sentinel
-	# labels (the raw method actually used) with `type` as its own column.
+	expect_setequal(names(res$results), c("InferenceAllSimpleAverageDiff{bootstrap:percentile}",
+		"InferenceAllSimpleAverageDiff{bootstrap:bca}", "InferenceAllSimpleAverageDiff{wald}"))
+	# ci_procedure / pval_procedure hold the resolved spec (every "auto" filled in, the task's seed
+	# included); the sentinel label stays in `method`, the type in `type`.
 	boot_rows = tbl[tbl$method == "bootstrap", , drop = FALSE]
-	expect_true(all(boot_rows$ci_method == "bootstrap"))
-	expect_true(all(boot_rows$pval_method == "bootstrap"))
+	expect_true(all(startsWith(boot_rows$ci_procedure, "edi_bootstrap(type = ")))
+	expect_true(all(startsWith(boot_rows$pval_procedure, "edi_bootstrap(type = ")))
+	expect_false(any(grepl("\"auto\"", c(boot_rows$ci_procedure, boot_rows$pval_procedure), fixed = TRUE)))
+	expect_true(all(mapply(grepl, sprintf("type = \"%s\"", boot_rows$type), boot_rows$pval_procedure, fixed = TRUE)))
 	expect_setequal(boot_rows$type, c("percentile", "bca"))
+	expect_identical(tbl$estimate_type, rep("raw", 3L))
 })
-

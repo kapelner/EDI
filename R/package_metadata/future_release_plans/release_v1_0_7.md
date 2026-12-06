@@ -241,6 +241,9 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     - **Left:** owner build, then rerun the grid natively. Then the score-residual tightening, the former
       v1.1.0-TODO-178 calibration cells, and pruning the 7 accepted rows. The LR substitution in
       `compute_gradient_confidence_interval_impl()` stays as a safety net; the grid never triggers it.
+  - Verified 2026-12-06: all four historical fixtures invert the gradient test on the rebuilt EDI.
+    The targeted file passed 19 assertions and skipped three scenarios that require the old behavior.
+    The native grid and calibration checks remain open.
 
 <a id="todo-5"></a>
 <!-- pre-split-id: 1.0.6/6; 2026-11-25 -->
@@ -1723,7 +1726,7 @@ predictor" means zero residual variance (to a relative tolerance) in the fit of 
 <a id="todo-50"></a>
 <!-- pre-split-id: 1.0.6/159; 2026-11-25 -->
 
-- [ ] TODO-50 (added 2026-11-18, owner request): **KK21 / KK21stepwise covariate weights for perfect predictors.**
+- [x] TODO-50 (added 2026-11-18, owner request): **KK21 / KK21stepwise covariate weights for perfect predictors.**
   Today a covariate that predicts the responses so far exactly has residual variance 0, so the stepwise kernel
   (`kk21_weights.cpp`) skips it and gives it weight 0, and the non-stepwise kernel gives it eps: matching ignores the
   most useful covariate (seen with `y = x1` in the cross-platform digest test). Rule (owner, 2026-11-18): if only
@@ -1756,6 +1759,7 @@ predictor" means zero residual variance (to a relative tolerance) in the fit of 
     rerun the new test (no skips) and
     `R/EDI/tests/testthat/test-cross-platform-reproducibility-digests.R`; its KK21 rows use a response with
     residual variance, so they should not move.
+  - Verified 2026-12-06: The rebuilt EDI passed all 10 perfect-predictor assertions and all 155 local reproducibility digest assertions.
 
 <a id="todo-51"></a>
 <!-- pre-split-id: 1.0.6/164; 2026-11-25 -->
@@ -2394,7 +2398,7 @@ were found by reading, not by running a fix.
 <a id="todo-76"></a>
 <!-- pre-split-id: 1.0.6/303; 2026-11-25 -->
 
-- [ ] TODO-76 (added 2026-11-20, coordinator, owner request; ds-factorial-44358267779-f1,
+- [x] TODO-76 (added 2026-11-20, coordinator, owner request; ds-factorial-44358267779-f1,
   ds-factorial-44358267779-f2): **Randomization tests refuse every incidence analysis on `DesignFixedFactorial` and
   `DesignFixedBlocking` although `supports("randomization_test")` is TRUE, and the "Use Zhang method" advice then
   fails.** Every incidence class tried (RiskDiff, AverageDiff, LogRegr, GCompRiskDiff, CMH, NewcombeRiskDiff) stops with
@@ -2437,6 +2441,8 @@ were found by reading, not by running a fix.
     `load_all(compile = FALSE)` (Blocking, iBCRD, Factorial, Efron, urn). Left open only for the stale Rd: the
     corrected `@description` sentences in the five incidence classes are not in `man/` until roxygen runs (release
     gate G6). Tick at that regeneration.
+  - Verified 2026-12-06: The regenerated help pages reflect the draw-based default and the explicit Zhang option.
+    The all-designs incidence regression passed all 17 assertions against the rebuilt EDI.
 
 <a id="todo-77"></a>
 <!-- pre-split-id: 1.0.6/304; 2026-11-25 -->
@@ -3252,7 +3258,7 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
 <a id="todo-127"></a>
 <!-- pre-split-id: 1.0.6/329; 2026-11-25 -->
 
-- [ ] TODO-127 (added 2026-11-21, agent, owner request; audit decision `code-duplication-db5595975`; low priority):
+- [x] TODO-127 (added 2026-11-21, agent, owner request; audit decision `code-duplication-db5595975`; low priority):
   **The unweighted log- and identity-binomial kernels ignore `warm_start_weights`.** `fit_constrained_binomial_cpp_impl`
   (`R/EDI/src/fast_log_binomial_regression.cpp:520-810`) never reads the argument and doesn't check its length; the
   weighted implementation uses it (L857-873) and the roxygen promises "initial working weights". Fitted values don't
@@ -3265,6 +3271,8 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
     ...". New test `R/package_tests/testthat_bulk/test-constrained-binomial-unweighted-warm-start-weights-length-checked.R`:
     6 pass with the kernel swap, and it skips on the installed binary. Needs the owner build (same file as
     v1.0.7-TODO-4), then rerun the test without skips. NEWS entry added.
+  - Verified 2026-12-06: The four regenerated help pages document how the unweighted fit handles the argument.
+    All six wrong-length regression assertions passed against the rebuilt EDI.
 
 <a id="todo-128"></a>
 <!-- pre-split-id: 1.0.6/330; 2026-11-25 -->
@@ -4364,7 +4372,7 @@ Found by the 2026-11-23 sweep of the audit reports and CI runs since 2026-11-21 
 <a id="todo-174"></a>
 <!-- pre-split-id: 1.0.6/419; 2026-11-25 -->
 
-- [ ] TODO-174 (added 2026-11-23, agent, from the v1.0.6-TODO-228 measurement): **Several L-BFGS kernels still report
+- [x] TODO-174 (added 2026-11-23, agent, from the v1.0.6-TODO-228 measurement): **Several L-BFGS kernels still report
   `converged = TRUE` at a wrong optimum on the colon age x 1000 / age + 1e5 designs.** With the v1.0.6-TODO-117 finish
   on, the Hessian at LBFGSpp's stop is not positive definite, so `lbfgs_finish_with_newton_decrement()` keeps the old
   "stopped before the cap" verdict. Measured (colon, etype 2, Obs vs Lev+5FU, pairs of consecutive rows in time order;
@@ -4383,7 +4391,9 @@ Found by the 2026-11-23 sweep of the audit reports and CI runs since 2026-11-21 
     raw/scaled controls. The shared L-BFGS fallback now refuses a relative gradient above 0.05
     when curvature cannot certify the stop, including when Hessian evaluation throws. Added a
     native test for both sides of the rule. The updated kernels and native test need a rebuild.
-
+  - Verified 2026-12-06: On the rebuilt EDI, logistic GLMM, stacked conditional-logit/GLMM, Weibull frailty, CLMM and ordinal GLMM
+    converged on all 10 raw and standardized controls and rejected convergence on all 10 poorly scaled colon fits.
+    The standalone Catch2 test was not run.
 
 <a id="todo-175"></a>
 <!-- pre-split-id: 1.0.6/420; 2026-11-25 -->
@@ -5075,7 +5085,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
 
 <a id="todo-196"></a>
 
-- [ ] TODO-196 (added 2026-11-26, agent, owner request; found by the likelihood-spec partial-match audit, see
+- [x] TODO-196 (added 2026-11-26, agent, owner request; found by the likelihood-spec partial-match audit, see
   v1.0.7-TODO-195): **`get_adjacent_category_logit_score_cpp()` (and `_hessian_cpp()`) segfault R when `params` has
   the wrong length.** [C++]
   - Found: the audit's runtime scan called `InferenceOrdinalAdjCatLogitRegr`'s spec `score` hook on a
@@ -5104,6 +5114,8 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     standalone score or Hessian export. Extended the existing bulk reference file with a child-R
     regression covering empty, short and long parameters and mismatched response lengths.
     R test syntax and diff checks pass. Native rebuild and regression execution remain open.
+  - Verified 2026-12-06: The rebuilt EDI passed all 87 kernel reference assertions, including child-R checks of all 14 exports.
+    Five related ordinal inference and randomization regressions passed another 59 assertions.
 
 <a id="todo-197"></a>
 
@@ -5569,10 +5581,13 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     (see also `testthat_bulk/_problems/test-survival-glmm-weibull-frailty-loggamma-ivwc-migration-golden-94.R`).
     They predate the v1.1.0-TODO-272 doc work and were not caused by it; not yet investigated.
   - Done when: the cause is found and either the code is fixed or the goldens are re-pinned with a reason.
+  - Verified 2026-12-06: both goldens pass (35 IVWC and 43 OneLik assertions) against the rebuilt EDI.
+    Fixed the case label so both goldens request 19 randomization draws and assert a finite p-value.
+    The three historical failures still need a confirmed cause.
 
 <a id="todo-211"></a>
 
-- [ ] TODO-211 (added 2026-11-29, agent, owner request): **`InferenceAllKKMeanDiffIVWC` is not bit-reproducible
+- [x] TODO-211 (added 2026-11-29, agent, owner request): **`InferenceAllKKMeanDiffIVWC` is not bit-reproducible
   under a fixed seed.**
   - Two runs with the same seed differ by about 1e-16 relative. Harmless numerically, but it breaks exact-equality
     goldens and any test comparing results with `identical()`.
@@ -5580,9 +5595,17 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Done when: the cause is found and two identically seeded runs give identical results, or the tolerance is
     documented as intended.
 
+  - Verified 2026-12-06. Five independent single-core R sessions used the same seed on the continuous,
+    incidence, and ordinal KK14 fixtures, through both the production and forced reusable-worker paths.
+    All six distributions were bit-identical across the five sessions. The historical sweep observed
+    last-bit differences on the forced path on another build. The class now documents numerical
+    reproducibility across builds and resampling paths. The existing cross-path sweep uses its
+    `1e-8` absolute comparison tolerance. No estimator or RNG change was needed.
+
+
 <a id="todo-212"></a>
 
-- [ ] TODO-212 (added 2026-11-29, agent, owner request; follow-up to v1.1.0-TODO-272): **Retire
+- [x] TODO-212 (added 2026-11-29, agent, owner request; follow-up to v1.1.0-TODO-272): **Retire
   `InferenceKKPassThroughCompound`.**
   - It is the next candidate for deletion in the class-tree cleanup
     (`R/EDI/R/inference_all_abstract_KK_passthrough_compound.R`). It is still referenced from about ten files,
@@ -5590,6 +5613,14 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     frailty normal, KK BAI and KK LWA Cox IVWC classes, `contracts_mixins.R` and `inference_class_registry.R`.
   - Done when: those classes get the behavior from a component or mixin instead, the class is deleted, and the
     registry, contracts, golden and wiring tests pass.
+
+  - 2026-12-06: removed the production generator, registry entries and help topic. Concrete classes
+    already compose KKCompound/KKPassThrough. Kept the original stacked-model helpers and rebuilt the
+    legacy goldens with test-only parents. Four focused wiring, golden and resampling test files
+    passed 122 assertions; the IVWC golden passed another 26. A registry-clear failure reproduced
+    on the pre-change checkout. The broader mixin file hit an unrelated temporary-generator
+    duplication error in the unified API's locked `estimate_context_store`.
+
 
 <a id="todo-214"></a>
 
@@ -5749,7 +5780,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
 
 <a id="todo-217"></a>
 
-- [x] TODO-217 (added 2026-12-01, agent, owner request; from the real-data null wave of v1.1.0-TODO-271 step 1; implemented 2026-12-04, uncommitted, needs a package rebuild): **Weibull
+- [x] TODO-217 (added 2026-12-01, agent, owner request; from the real-data null wave of v1.1.0-TODO-271 step 1; implemented 2026-12-04, package regression verified 2026-12-06): **Weibull
   smart cold start explodes when a factor level has no events, and the fit reports converged.**
   - Symptom: `cgd` (survival, n = 128, blocking on `center`, w redrawn independently of (X, y), 200 redraws),
     `InferenceSurvivalWeibullRegr` `~.`: score size 0.87-0.88, Wald 0.46-0.51, LR 0.39-0.53. `~1` is nominal.
@@ -5795,7 +5826,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     - Test `test-weibull-start-with-event-free-factor-level.R` (new): fails 12 of 16 expectations on the old kernel,
       passes 16 / 16 on the new one; the 7 other Weibull test files pass (132 expectations), as does
       `test-smart-start-helpers.R`. NEWS bullet under Changes that alter results → Survival responses.
-    - Left: rerun the new test on the user's next build.
+  - Verified 2026-12-06: the event-free factor-level regression passed all 16 assertions against the rebuilt EDI.
 
 <a id="todo-218"></a>
 
@@ -6139,7 +6170,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
 
 <a id="todo-223"></a>
 
-- [ ] TODO-223 (added 2026-12-02, agent; from v1.0.7-TODO-222's caller survey): **Other callers of the hardened
+- [x] TODO-223 (added 2026-12-02, agent; from v1.0.7-TODO-222's caller survey): **Other callers of the hardened
   column-dropping walk keep a fit their own `fit_ok` rejects, when no column can be dropped (`~ 1`) or every subset
   failed.**
   - `fit_with_hardened_qr_column_dropping()` (`R/EDI/R/inference_all_abstract.R`) returns its fit whether or not
@@ -6163,6 +6194,14 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
     estimate on purpose, v1.0.6-TODO-197). Each is a change that alters results (NEWS).
   - Done when: each listed class either honours `fit_accepted` (with a test and a measured count of affected fits on the
     calibration DGP) or has a comment saying why it keeps a rejected fit.
+  - 2026-12-06: honour the last candidate's verdict in the listed survival, ordinal, proportion
+    and count callers. Keep a converged, bounded point estimate when only variance failed, with
+    Wald unavailable. Log-binomial and modified Poisson already repeat point-fit checks and
+    intentionally keep those estimates; binomial identity repeats both checks. The focused
+    regression file passed 33 assertions. The calibration fast-tier null DGP (n = 50, 8 seeds,
+    treatment-only and adjusted) yielded no non-NULL rejected candidates in 224 fits across 14
+    classes, so no ordinary calibration fit in this sample was affected.
+
 
 - [x] TODO-224 (added 2026-12-02, agent, owner request; regression from v1.0.7-TODO-222, commit `e52932e9`, not pushed): **`InferenceOrdinalStereotypeLogitRegr` (and `InferenceIncidBinomialIdentityRiskDiff`) crash with "`$ operator is invalid for atomic vectors`" when they reject a fit.**
   - Cause: v1.0.7-TODO-222 made `fit_with_hardened_qr_column_dropping()` (`R/EDI/R/inference_all_abstract.R` ~L1506) return `list(fit, X, keep, fit_accepted)`. Two callers reject a fit with `attempt$fit = NULL`:
@@ -6188,7 +6227,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
 
 <a id="todo-225"></a>
 
-- [ ] TODO-225 (added 2026-12-02 as TODO-181 on main, renumbered at the dev-1.0.6 merge, which already had a TODO-181; agent, owner request; found in the v1.0.5 release-cut regeneration, wave 1 at f4eb9cd2): **Comprehensive harness: a watchdog relaunch re-records earlier timeout and error rows, so results CSVs carry duplicate ids and the wave merge overstates catch-all costs about 10x.**
+- [x] TODO-225 (added 2026-12-02 as TODO-181 on main, renumbered at the dev-1.0.6 merge, which already had a TODO-181; agent, owner request; found in the v1.0.5 release-cut regeneration, wave 1 at f4eb9cd2): **Comprehensive harness: a watchdog relaunch re-records earlier timeout and error rows, so results CSVs carry duplicate ids and the wave merge overstates catch-all costs about 10x.**
   - Symptom: wave 1's merged rows (`~/edi_release_1.0.5/work/c/rows/`, 15.35 M) hold about 234,000 duplicate ids:
     34,759 timeout rows and about 199,000 `status = "error"` / skip rows (for example "randomization tests with delta
     nonzero not supported", "design is not Fisher-exact"); only 2 duplicated `ok` result rows. Worst call:
@@ -6219,6 +6258,13 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
        exactly one row per id.
   - Not applied during the v1.0.5 release cut: main is frozen, and fixing it would mean another re-freeze. Waves 2+ of
     that regeneration run with the bug; their final tables are still correct.
+
+  - Verified 2026-12-06. Relaunches skip all terminal records written during the current watchdog
+    session, including errors and timeouts. A new session still retries failures already in the CSV.
+    A process-level fixture killed three workers and recorded exactly one terminal row per ID in
+    the current session, including retrying an older error. The cloud merge keeps the last row per
+    ID for catch-all costs. Re-merging a fixture corrected its discovery cost from 240 to 120 seconds.
+
 
 <a id="todo-226"></a>
 
@@ -6361,7 +6407,7 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
 
 <a id="todo-228"></a>
 
-- [ ] TODO-228 (added 2026-12-03, agent; found while verifying v1.0.7-TODO-4): **`InferenceIncidLogBinomial`'s
+- [x] TODO-228 (added 2026-12-03, agent; found while verifying v1.0.7-TODO-4): **`InferenceIncidLogBinomial`'s
   boundary-MLE Wald warning no longer fires only once per object.**
   `R/package_tests/testthat_bulk/test-log-binomial-wald-na-at-boundary-mle.R` fails 1 of 45 expectations, at L67
   (`expect_false("edi_wald_mle_boundary_unavailable" %in% got$classes)`). After the first
@@ -6376,3 +6422,10 @@ these TODOs. Repro for any row: `Rscript R/package_tests/real_data_crash_corpus.
   - Fix: set the once-per-object flag before signalling (or check how the refusal-path rework records it), then
     rerun the test.
   - Done when: the test passes 45/45.
+
+  - Verified 2026-12-06. [DECISION-v1.0.7-TODO-182](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-182)
+    explicitly covers log-binomial Wald refusal, so the specific warning is once per public
+    call. Updated the stale once-per-object expectation. The test also exposed a unified
+    memo entry created under resampling that suppressed the next public warning. The unified
+    memo now keys on the active resampling operation. All 45 assertions passed. The separate
+    once-per-fit boundary diagnostic suite still has four failures, reproduced with the old memo key.

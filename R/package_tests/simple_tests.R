@@ -13,6 +13,8 @@ p = 5
 data_type = "linear"
 design_cls = DesignSeqOneByOneKK21
 r = 50 # number of bootstrap/randomization iterations for speed
+# v1.1.0-TODO-299: the class's default asymptotic test (1.0.x compute_asymp_*()).
+asymp_spec = function(inf) if (isTRUE(EDI:::edi_unified_class_support(inf)$asymp_native)) edi_asymp(test = "native") else edi_wald()
 
 # 1. Generate Data
 dataset = generate_covariate_dataset(n, p, data_type)
@@ -88,25 +90,25 @@ run_tests_for_response = function(response_type, inference_classes, model_formul
     # 2. Asymptotic Inference
     if (inherits(inf, "InferenceAsymp")) {
       tryCatch({
-        cat("  Asymp P-val:", inf$compute_asymp_two_sided_pval(), "\n")
-        cat("  Asymp CI:", paste(inf$compute_asymp_confidence_interval(), collapse = ", "), "\n")
+        cat("  Asymp P-val:", inf$compute_pval(procedure = asymp_spec(inf)), "\n")
+        cat("  Asymp CI:", paste(inf$compute_ci(procedure = asymp_spec(inf)), collapse = ", "), "\n")
       }, error = function(e) cat("  Asymp Error:", e$message, "\n"))
     }
     
     # 3. Bootstrap Inference
     if (inherits(inf, "InferenceBoot")) {
       tryCatch({
-        cat("  Boot P-val:", inf$compute_bootstrap_two_sided_pval(B = r), "\n")
-        cat("  Boot CI:", paste(inf$compute_bootstrap_confidence_interval(B = r), collapse = ", "), "\n")
+        cat("  Boot P-val:", inf$compute_pval(procedure = edi_bootstrap(B = r)), "\n")
+        cat("  Boot CI:", paste(inf$compute_ci(procedure = edi_bootstrap(B = r)), collapse = ", "), "\n")
       }, error = function(e) cat("  Boot Error:", e$message, "\n"))
     }
     
     # 4. Randomization Inference
     if (supports_inference_capability(inf, "randomization_test")) {
       tryCatch({
-        cat("  Rand P-val:", inf$compute_rand_two_sided_pval(r = r), "\n")
+        cat("  Rand P-val:", inf$compute_pval(procedure = edi_randomization(r = r)), "\n")
         if (supports_inference_capability(inf, "randomization_ci")) {
-          cat("  Rand CI:", paste(inf$compute_rand_confidence_interval(r = r), collapse = ", "), "\n")
+          cat("  Rand CI:", paste(inf$compute_ci(procedure = edi_randomization(r = r)), collapse = ", "), "\n")
         }
       }, error = function(e) cat("  Rand Error:", e$message, "\n"))
     }

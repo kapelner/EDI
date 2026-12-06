@@ -20,7 +20,7 @@ test_that("InferenceSurvivalKKRankRegrIVWC tests a nonzero delta (v1.1.0-TODO-29
 	w <- des$get_w()
 	des$add_all_subject_responses(rexp(n, exp(0.3 * w)))
 	inf <- InferenceSurvivalKKRankRegrIVWC$new(des, verbose = FALSE)
-	p_delta <- inf$compute_asymp_two_sided_pval(delta = 0.5)
+	p_delta <- inf$compute_pval(delta = 0.5, procedure = edi_wald())
 	expect_true(is.na(p_delta) || (p_delta >= 0 && p_delta <= 1))
 })
 
@@ -32,5 +32,5 @@ test_that("delta = 0 (the default) never triggers the guard", {
 	w <- des$get_w()
 	des$add_all_subject_responses(rexp(n, exp(0.3 * w)))
 	inf <- InferenceSurvivalKKRankRegrIVWC$new(des, verbose = FALSE)
-	expect_no_error(inf$compute_asymp_two_sided_pval(delta = 0))
+	expect_no_error(inf$compute_pval(delta = 0, procedure = edi_wald()))
 })

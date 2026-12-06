@@ -33,20 +33,20 @@ test_that("Rcpp GEE estimate and robust SE match geepack::geeglm", {
 	skip_if_not_installed("geepack")
 	f <- kk_fx(); r <- ref_gee(f)
 	est <- f$inf$compute_estimate()
-	f$inf$compute_asymp_two_sided_pval(0)
+	f$inf$compute_pval(delta = 0, procedure = edi_wald())
 	se <- f$p$cached_values$s_beta_hat_T
 	expect_equal(est, r$b, tolerance = 1e-3)
 	expect_equal(se, r$se, tolerance = 1e-3)
 	z <- est / se
-	expect_equal(f$inf$compute_asymp_two_sided_pval(0), 2 * pnorm(-abs(z)), tolerance = 1e-6)
-	expect_equal(as.numeric(f$inf$compute_asymp_confidence_interval(0.1)), est + c(-1, 1) * qnorm(0.95) * se, tolerance = 1e-6)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0, procedure = edi_wald())), 2 * pnorm(-abs(z)), tolerance = 1e-6)
+	expect_equal(as.numeric(f$inf$compute_ci(alpha = 0.1, procedure = edi_wald())), est + c(-1, 1) * qnorm(0.95) * se, tolerance = 1e-6)
 })
 
 test_that("the geepack backend (use_rcpp = FALSE) agrees with the Rcpp solver", {
 	skip_if_not_installed("geepack")
 	a <- kk_fx(); b <- kk_fx(use_rcpp = FALSE)
 	expect_equal(b$inf$compute_estimate(), a$inf$compute_estimate(), tolerance = 1e-3)
-	a$inf$compute_asymp_two_sided_pval(0); b$inf$compute_asymp_two_sided_pval(0)
+	a$inf$compute_pval(delta = 0, procedure = edi_wald()); b$inf$compute_pval(delta = 0, procedure = edi_wald())
 	expect_equal(b$p$cached_values$s_beta_hat_T, a$p$cached_values$s_beta_hat_T, tolerance = 5e-3)
 	r <- ref_gee(b)
 	expect_equal(b$inf$compute_estimate(), r$b, tolerance = 1e-6)
@@ -73,7 +73,7 @@ test_that("estimate_only skips the SE; a full request then computes it", {
 	f$inf$compute_estimate(estimate_only = TRUE)
 	est <- f$p$cached_values$beta_hat_T
 	expect_true(is.finite(est))
-	expect_true(is.finite(f$inf$compute_asymp_two_sided_pval(0)))
+	expect_true(is.finite(f$inf$compute_pval(delta = 0, procedure = edi_wald())))
 	expect_true(is.finite(f$p$cached_values$s_beta_hat_T) && f$p$cached_values$s_beta_hat_T > 0)
 	expect_equal(f$p$cached_values$beta_hat_T, est, tolerance = 1e-8)
 })

@@ -45,8 +45,8 @@ build_design <- function(kind, response_type, n = 40L, seed = 11L) {
 snapshot_unweighted <- function(inf) {
 	p <- inf$.__enclos_env__$private
 	est <- suppressWarnings(tryCatch(as.numeric(inf$compute_estimate()), error = function(e) NA_real_))
-	pv <- suppressWarnings(tryCatch(as.numeric(inf$compute_asymp_two_sided_pval(0)), error = function(e) NA_real_))
-	ci <- suppressWarnings(tryCatch(as.numeric(inf$compute_asymp_confidence_interval(0.1)), error = function(e) c(NA_real_, NA_real_)))
+	pv <- suppressWarnings(tryCatch(as.numeric(inf$compute_pval(delta = 0, procedure = edi_wald())), error = function(e) NA_real_))
+	ci <- suppressWarnings(tryCatch(as.numeric(inf$compute_ci(alpha = 0.1, procedure = edi_wald())), error = function(e) c(NA_real_, NA_real_)))
 	list(est = est, se = as.numeric(p$cached_values$s_beta_hat_T %||% NA_real_), pv = pv, ci = ci)
 }
 
@@ -118,7 +118,7 @@ simple_fx <- function(n = 30L, seed = 5L) {
 
 test_that("the weighted call's own estimate and SE are recorded while the ordinary cache is restored", {
 	f <- simple_fx()
-	est <- f$inf$compute_estimate(); f$inf$compute_asymp_confidence_interval()
+	est <- f$inf$compute_estimate(); f$inf$compute_ci(procedure = edi_wald())
 	se <- f$p$cached_values$s_beta_hat_T
 	set.seed(2); wts <- rexp(f$K) + 0.05
 	b <- f$inf$compute_estimate_with_bootstrap_weights(wts, estimate_only = FALSE)

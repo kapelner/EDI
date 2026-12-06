@@ -31,7 +31,7 @@ test_that("compute_asymp_confidence_interval() on a fresh instance (no prior com
 	priv <- inf$.__enclos_env__$private
 	expect_null(priv$cached_values$beta_hat_T)  # confirms shared() has not run yet
 
-	ci <- inf$compute_asymp_confidence_interval(alpha = 0.1)
+	ci <- edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = edi_wald()))
 
 	beta_hat_T <- priv$cached_values$beta_hat_T
 	s_beta_hat_T <- priv$cached_values$s_beta_hat_T
@@ -49,20 +49,20 @@ test_that("compute_asymp_two_sided_pval() matches the z-formula and is consisten
 	inf <- InferenceAllKKMeanDiffIVWC$new(f$des, verbose = FALSE)
 	priv <- inf$.__enclos_env__$private
 
-	pval <- inf$compute_asymp_two_sided_pval(delta = 0)
+	pval <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald()))
 	beta_hat_T <- priv$cached_values$beta_hat_T
 	s_beta_hat_T <- priv$cached_values$s_beta_hat_T
 	ref <- 2 * pnorm(-abs(beta_hat_T / s_beta_hat_T))
 	expect_equal(pval, ref, tolerance = 1e-12)
 
 	# a nonzero delta shifts the z-statistic accordingly
-	pval2 <- inf$compute_asymp_two_sided_pval(delta = beta_hat_T)
+	pval2 <- edi_result_strip(inf$compute_pval(delta = beta_hat_T, procedure = edi_wald()))
 	expect_equal(pval2, 1, tolerance = 1e-10)
 
 	# calling compute_asymp_confidence_interval() afterwards reuses the same cached estimate/SE
 	# (shared()'s short-circuit), so the two methods agree on a shared alpha <-> two-sided-pval boundary
 	alpha <- 0.05
-	ci <- inf$compute_asymp_confidence_interval(alpha = alpha)
+	ci <- edi_result_strip(inf$compute_ci(alpha = alpha, procedure = edi_wald()))
 	mult <- qnorm(1 - alpha / 2)
 	expect_equal(unname(ci), c(beta_hat_T - mult * s_beta_hat_T, beta_hat_T + mult * s_beta_hat_T), tolerance = 1e-12)
 })
@@ -70,7 +70,7 @@ test_that("compute_asymp_two_sided_pval() matches the z-formula and is consisten
 test_that("an out-of-(0,1) alpha/delta is rejected by the shared assertion guards", {
 	f <- fx(3L)
 	inf <- InferenceAllKKMeanDiffIVWC$new(f$des, verbose = FALSE)
-	expect_error(inf$compute_asymp_confidence_interval(alpha = 0))
-	expect_error(inf$compute_asymp_confidence_interval(alpha = 1.5))
-	expect_error(inf$compute_asymp_two_sided_pval(delta = "not a number"))
+	expect_error(inf$compute_ci(alpha = 0, procedure = edi_wald()))
+	expect_error(inf$compute_ci(alpha = 1.5, procedure = edi_wald()))
+	expect_error(inf$compute_pval(delta = "not a number", procedure = edi_wald()))
 })

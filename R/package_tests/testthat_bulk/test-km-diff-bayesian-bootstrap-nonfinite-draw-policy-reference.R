@@ -39,17 +39,13 @@ stub_km_bb_distribution <- function(inf, values) {
 
 test_that("KM-difference Bayesian p-values drop occasional undefined weighted medians by default", {
 	inf <- km_bb_fixture()
-	draws <- inf$approximate_bayesian_bootstrap_distribution_beta_hat_T(
-		B = 101L, show_progress = FALSE
-	)
+	draws <- resampled_draws(inf$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 101L), control = edi_control(show_progress = FALSE)))
 	expect_gt(sum(!is.finite(draws)), 0L)
 	expect_gte(sum(is.finite(draws)), 5L)
 
 	# Use a fresh object because this assertion is about the public p-value's
 	# default policy, independently of a preceding distribution-only call.
-	pval <- km_bb_fixture()$compute_bayesian_bootstrap_two_sided_pval(
-		B = 101L, show_progress = FALSE
-	)
+	pval <- km_bb_fixture()$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 101L), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(pval))
 	expect_gte(pval, 0)
 	expect_lte(pval, 1)
@@ -59,9 +55,7 @@ test_that("KM-difference Bayesian p-values retain explicit fail-on-nonfinite beh
 	inf <- km_bb_fixture(bootstrap_seed = 5L)
 	stub_km_bb_distribution(inf, c(-0.2, -0.1, 0, 0.1, 0.2, NA_real_))
 
-	pval <- inf$compute_bayesian_bootstrap_two_sided_pval(
-		B = 6L, na.rm = FALSE, show_progress = FALSE
-	)
+	pval <- inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 6L), control = edi_control(na.rm = FALSE, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_identical(
 		inf$get_nonestimable_reason(),
@@ -73,9 +67,7 @@ test_that("KM-difference Bayesian p-values type too few finite weighted medians"
 	inf <- km_bb_fixture(bootstrap_seed = 6L)
 	stub_km_bb_distribution(inf, c(-0.1, 0.1, NA_real_, Inf, NA_real_))
 
-	pval <- inf$compute_bayesian_bootstrap_two_sided_pval(
-		B = 5L, min_number_usable_samples = 3L, show_progress = FALSE
-	)
+	pval <- inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 5L), control = edi_control(min_number_usable_samples = 3L, show_progress = FALSE))
 	expect_true(is.na(pval))
 	expect_identical(
 		inf$get_nonestimable_reason(),

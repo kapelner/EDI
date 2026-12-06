@@ -87,15 +87,14 @@ test_that("ZIP marginal_mean_diff/marginal_ratio match an independently-rederive
 
 		# CI/p-value dispatch under the marginal path: plain z-based formula (df = Inf).
 		alpha <- 0.05
-		ci <- inf$compute_asymp_confidence_interval(alpha)
+		ci <- edi_result_strip(inf$compute_ci(alpha = alpha, estimand = estimand, procedure = edi_wald()))
 		expect_equal(unname(ci), point_pkg + c(-1, 1) * qnorm(1 - alpha / 2) * se_pkg, tolerance = 1e-10)
-		pval <- inf$compute_asymp_two_sided_pval(delta = 0)
+		pval <- edi_result_strip(inf$compute_pval(delta = 0, estimand = estimand, procedure = edi_wald()))
 		expect_equal(pval, 2 * pnorm(-abs(point_pkg / se_pkg)), tolerance = 1e-10)
 	}
 
 	# Switching back to "conditional" re-derives from the estimand-invariant cached_mod,
 	# not stale marginal numbers left by shared()'s short-circuit guard.
-	inf$set_estimand("conditional")
 	expect_equal(inf$compute_estimate(estimate_only = FALSE), conditional, tolerance = 1e-10)
 
 	# And switching forward again reproduces the identical marginal point (pure post-fit

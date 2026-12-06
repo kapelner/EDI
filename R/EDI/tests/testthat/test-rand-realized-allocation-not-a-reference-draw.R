@@ -56,14 +56,14 @@ test_that("only the replay is skipped: legitimate redraws equal to w are kept", 
 test_that("seeded p-values and CIs stay reproducible and independent of the core count", {
 	des = seeded_fixture(DesignFixediBCRD)
 	mk = function(cores) { inf = InferenceAllSimpleAverageDiff$new(des, verbose = FALSE); inf$num_cores = cores; inf }
-	p1 = mk(1L)$compute_rand_two_sided_pval(r = 201L, show_progress = FALSE)
-	expect_identical(mk(1L)$compute_rand_two_sided_pval(r = 201L, show_progress = FALSE), p1)
-	expect_identical(mk(2L)$compute_rand_two_sided_pval(r = 201L, show_progress = FALSE), p1)
+	p1 = edi_result_strip(mk(1L)$compute_pval(procedure = edi_randomization(r = 201L), control = edi_control(show_progress = FALSE)))
+	expect_identical(edi_result_strip(mk(1L)$compute_pval(procedure = edi_randomization(r = 201L), control = edi_control(show_progress = FALSE))), p1)
+	expect_identical(edi_result_strip(mk(2L)$compute_pval(procedure = edi_randomization(r = 201L), control = edi_control(show_progress = FALSE))), p1)
 	expect_true(is.finite(p1) && p1 >= 2 / 202)
 	# the CI search, including its sequential Monte Carlo batches (deferred draws), seeds the same way
-	ci1 = mk(1L)$compute_rand_confidence_interval(r = 201L, show_progress = FALSE)
-	expect_identical(mk(1L)$compute_rand_confidence_interval(r = 201L, show_progress = FALSE), ci1)
-	expect_identical(mk(2L)$compute_rand_confidence_interval(r = 201L, show_progress = FALSE), ci1)
+	ci1 = edi_result_strip(mk(1L)$compute_ci(procedure = edi_randomization(r = 201L), control = edi_control(show_progress = FALSE)))
+	expect_identical(edi_result_strip(mk(1L)$compute_ci(procedure = edi_randomization(r = 201L), control = edi_control(show_progress = FALSE))), ci1)
+	expect_identical(edi_result_strip(mk(2L)$compute_ci(procedure = edi_randomization(r = 201L), control = edi_control(show_progress = FALSE))), ci1)
 	ctrl = list(mc_enable = FALSE)
 	expect_identical(mk(1L)$compute_rand_confidence_interval(r = 201L, show_progress = FALSE, ci_search_control = ctrl),
 		mk(2L)$compute_rand_confidence_interval(r = 201L, show_progress = FALSE, ci_search_control = ctrl))
@@ -90,9 +90,9 @@ test_that("a supplied full enumeration has one copy of the realized allocation r
 	exact = c(two.sided = min(1, 2 * min(b_ge, b_le) / N), greater = b_ge / N, less = b_le / N)
 	inf = InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
 	for (alt in names(exact)) {
-		p_auto = inf$compute_rand_two_sided_pval(r = N, permutations = list(w_mat = W), show_progress = FALSE, alternative = alt)
-		p_flag = inf$compute_rand_two_sided_pval(r = N, permutations = list(w_mat = W, enumeration = TRUE), show_progress = FALSE, alternative = alt)
-		p_off = inf$compute_rand_two_sided_pval(r = N, permutations = list(w_mat = W, enumeration = FALSE), show_progress = FALSE, alternative = alt)
+		p_auto = edi_result_strip(inf$compute_pval(alternative = alt, procedure = edi_randomization(r = N, permutations = list(w_mat = W)), control = edi_control(show_progress = FALSE)))
+		p_flag = edi_result_strip(inf$compute_pval(alternative = alt, procedure = edi_randomization(r = N, permutations = list(w_mat = W, enumeration = TRUE)), control = edi_control(show_progress = FALSE)))
+		p_off = edi_result_strip(inf$compute_pval(alternative = alt, procedure = edi_randomization(r = N, permutations = list(w_mat = W, enumeration = FALSE)), control = edi_control(show_progress = FALSE)))
 		expect_equal(p_auto, exact[[alt]], info = alt)          # b / N: counted once, exact
 		expect_identical(p_flag, p_auto)
 		# without the drop, w is counted twice (once as a draw, once through the +1)
@@ -109,8 +109,7 @@ test_that("a supplied full enumeration has one copy of the realized allocation r
 	expect_equal(sum(colSums(abs(E$permutations$w_mat - w)) == 0), 0)
 	# enumeration = TRUE without w among the columns is an error
 	keep = colSums(abs(W - w)) != 0
-	expect_error(inf$compute_rand_two_sided_pval(r = sum(keep), permutations = list(w_mat = W[, keep], enumeration = TRUE),
-		show_progress = FALSE), "realized allocation is not among")
+	expect_error(inf$compute_pval(procedure = edi_randomization(r = sum(keep), permutations = list(w_mat = W[, keep], enumeration = TRUE)), control = edi_control(show_progress = FALSE)), "realized allocation is not among")
 })
 
 test_that("the full enumeration test is exact: rejection probability <= alpha over all allocations", {
@@ -125,8 +124,7 @@ test_that("the full enumeration test is exact: rejection probability <= alpha ov
 		des$add_all_subjects_to_experiment(data.frame(x1 = seq_len(n)))
 		des$overwrite_all_subject_assignments(W[, j])
 		des$add_all_subject_responses(y)
-		InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)$compute_rand_two_sided_pval(
-			r = ncol(W), permutations = list(w_mat = W), show_progress = FALSE)
+		edi_result_strip(InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)$compute_pval(procedure = edi_randomization(r = ncol(W), permutations = list(w_mat = W)), control = edi_control(show_progress = FALSE)))
 	}, numeric(1))
 	for (alpha in c(0.05, 0.1, 0.2)) expect_lte(mean(p <= alpha + 1e-12), alpha)
 })

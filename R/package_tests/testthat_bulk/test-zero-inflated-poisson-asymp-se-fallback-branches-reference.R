@@ -41,14 +41,14 @@ ref_z_or_t <- function(priv, est, alpha = 0.05) {
 test_that("with an available SE the conditional CI and p-value are the z/t Wald formulas", {
 	f <- zip_fixture()
 	est <- f$inf$compute_estimate()
-	ci <- f$inf$compute_asymp_confidence_interval()
+	ci <- f$inf$compute_ci(procedure = edi_wald())
 	expect_equal(as.numeric(ci), ref_z_or_t(f$priv, est), tolerance = 1e-10)
 	s <- f$priv$cached_values$s_beta_hat_T
 	df <- f$priv$cached_values$df
 	z <- est / s
 	ref_p <- if (is.null(df) || !is.finite(df)) 2 * pnorm(-abs(z)) else 2 * pt(-abs(z), df)
-	expect_equal(f$inf$compute_asymp_two_sided_pval(), ref_p, tolerance = 1e-10)
-	expect_equal(f$inf$compute_asymp_two_sided_pval(delta = est), 1, tolerance = 1e-8)
+	expect_equal(edi_result_strip(f$inf$compute_pval(procedure = edi_wald())), ref_p, tolerance = 1e-10)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = est, procedure = edi_wald())), 1, tolerance = 1e-8)
 })
 
 test_that("an unavailable SE gives NA with a recorded reason and a classed warning, never the bootstrap", {
@@ -63,14 +63,14 @@ test_that("an unavailable SE gives NA with a recorded reason and a classed warni
 	stub_public(f$inf, "compute_bootstrap_confidence_interval", function(...) stop("bootstrap must not be called"))
 	stub_public(f$inf, "compute_bootstrap_two_sided_pval", function(...) stop("bootstrap must not be called"))
 
-	expect_warning(ci <- f$inf$compute_asymp_confidence_interval(alpha = 0.1), class = "edi_wald_unavailable_warning")
+	expect_warning(ci <- f$inf$compute_ci(alpha = 0.1, procedure = edi_wald()), class = "edi_wald_unavailable_warning")
 	expect_length(ci, 2L)
 	expect_true(all(is.na(ci)))
 	expect_identical(names(ci), c("5%", "95%"))
 	expect_identical(f$priv$cached_values$procedure_failure_reason$wald, "wald_standard_error_unavailable")
 
 	# one warning per fit: the p-value is NA silently, the reason stays recorded
-	expect_no_warning(p <- f$inf$compute_asymp_two_sided_pval(delta = 0.2))
+	expect_no_warning(p <- f$inf$compute_pval(delta = 0.2, procedure = edi_wald()))
 	expect_true(is.na(p))
 })
 
@@ -86,10 +86,10 @@ test_that("without nonparametric-bootstrap support the unavailable-SE case is th
 	stub_public(f$inf, "compute_bootstrap_confidence_interval", function(...) stop("bootstrap must not be called"))
 	stub_public(f$inf, "compute_bootstrap_two_sided_pval", function(...) stop("bootstrap must not be called"))
 
-	expect_warning(ci <- f$inf$compute_asymp_confidence_interval(), class = "edi_wald_unavailable_warning")
+	expect_warning(ci <- f$inf$compute_ci(procedure = edi_wald()), class = "edi_wald_unavailable_warning")
 	expect_length(ci, 2L)
 	expect_true(all(is.na(ci)))
-	p <- f$inf$compute_asymp_two_sided_pval()
+	p <- f$inf$compute_pval(procedure = edi_wald())
 	expect_true(is.na(p))
 })
 
@@ -101,7 +101,7 @@ test_that("a finite get_standard_error() repopulates a missing cached SE before 
 		f$priv$cached_values$s_beta_hat_T <- NA_real_
 		est
 	})
-	ci <- f$inf$compute_asymp_confidence_interval()
+	ci <- f$inf$compute_ci(procedure = edi_wald())
 	expect_equal(f$priv$cached_values$s_beta_hat_T, 0.5)
 	expect_equal(as.numeric(ci), ref_z_or_t(f$priv, est), tolerance = 1e-10)
 })
@@ -110,29 +110,28 @@ test_that("the count-likelihood guard makes both asymptotic outputs unavailable"
 	f <- zip_fixture()
 	f$inf$compute_estimate()
 	stub_private(f$priv, "mark_count_likelihood_block_asymp_nonestimable", function() TRUE)
-	ci <- f$inf$compute_asymp_confidence_interval()
+	ci <- f$inf$compute_ci(procedure = edi_wald())
 	expect_true(all(is.na(ci)))
-	expect_true(is.na(f$inf$compute_asymp_two_sided_pval()))
+	expect_true(is.na(f$inf$compute_pval(procedure = edi_wald())))
 })
 
 test_that("marginal estimands use the cached SE when finite and are unavailable (no fallback) when not", {
 	f <- zip_fixture()
-	f$inf$set_estimand("marginal_mean_diff")
-	est <- f$inf$compute_estimate()
+	est <- edi_result_strip(f$inf$compute_estimate(estimand = "marginal_mean_diff"))
 	s <- f$priv$cached_values$s_beta_hat_T
 	expect_true(is.finite(s) && s > 0)
-	ci <- f$inf$compute_asymp_confidence_interval()
+	ci <- f$inf$compute_ci(estimand = "marginal_mean_diff", procedure = edi_wald())
 	expect_equal(as.numeric(ci), ref_z_or_t(f$priv, est), tolerance = 1e-10)
 	z <- est / s
 	df <- f$priv$cached_values$df
 	ref_p <- if (is.null(df) || !is.finite(df)) 2 * pnorm(-abs(z)) else 2 * pt(-abs(z), df)
-	expect_equal(f$inf$compute_asymp_two_sided_pval(), ref_p, tolerance = 1e-10)
+	expect_equal(edi_result_strip(f$inf$compute_pval(estimand = "marginal_mean_diff", procedure = edi_wald())), ref_p, tolerance = 1e-10)
 
 	stub_public(f$inf, "compute_estimate", function(estimate_only = FALSE) {
 		f$priv$cached_values$s_beta_hat_T <- NA_real_
 		est
 	})
 	stub_public(f$inf, "compute_bootstrap_confidence_interval", function(...) stop("bootstrap must not be called"))
-	expect_true(all(is.na(f$inf$compute_asymp_confidence_interval())))
-	expect_true(is.na(f$inf$compute_asymp_two_sided_pval()))
+	expect_true(all(is.na(f$inf$compute_ci(estimand = "marginal_mean_diff", procedure = edi_wald()))))
+	expect_true(is.na(f$inf$compute_pval(estimand = "marginal_mean_diff", procedure = edi_wald())))
 })

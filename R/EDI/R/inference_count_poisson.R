@@ -148,7 +148,7 @@ edi_poisson_warm_start_on_boundary = function(start) {
 #' }
 #' \donttest{
 #' inf$set_seed(1)
-#' inf$compute_lik_ratio_bootstrap_two_sided_pval(delta = 0, B = 9, show_progress = FALSE)
+#' inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(B = 9))
 #' }
 #' @inheritSection InferenceContinOLS Blocking designs
 #' @section Subsampling and m-out-of-n:
@@ -1001,6 +1001,11 @@ InferenceCountPoisson = define_inference_class(
 					is.finite(mod$ssq_b_j) && mod$ssq_b_j > 0
 				}
 			)
+			# Keep a converged point estimate if the suitability check failed only on variance.
+			if (isFALSE(attempt$fit_accepted) && !is.null(attempt$fit) && (!fit_has_finite_treatment_coefficient(attempt$fit) || isFALSE(attempt$fit$converged))) {
+				private$cache_nonestimable_estimate("poisson_irls_fit_unusable")
+				attempt["fit"] = list(NULL)
+			}
 			if (!is.null(attempt$fit)){
 				private$best_X_colnames = setdiff(colnames(attempt$X), c("(Intercept)", "treatment"))
 				private$cached_values$likelihood_test_context = list(
@@ -1028,7 +1033,7 @@ InferenceCountPoisson = define_inference_class(
 
 fit_has_finite_treatment_coefficient = function(mod) {
 	j_treat = mod$j_treat
-	!is.null(mod) && length(mod$b) >= j_treat && is.finite(mod$b[j_treat])
+	length(j_treat) == 1L && isTRUE(j_treat >= 1L && j_treat <= length(mod$b)) && is.finite(mod$b[j_treat])
 }
 
 count_design_conservative_ci = function(private, alpha, model_result) {

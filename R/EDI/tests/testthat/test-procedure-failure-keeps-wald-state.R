@@ -13,8 +13,8 @@ fx_block_116 = function(n = 24L){
 
 wald_state_116 = function(f){
 	list(
-		ci = unname(f$inf$compute_asymp_confidence_interval()),
-		pval = f$inf$compute_asymp_two_sided_pval(),
+		ci = unname(edi_result_strip(f$inf$compute_ci(procedure = edi_wald()))),
+		pval = edi_result_strip(f$inf$compute_pval(procedure = edi_wald())),
 		se = f$p$cached_values$s_beta_hat_T,
 		est = f$p$cached_values$beta_hat_T
 	)
@@ -26,10 +26,10 @@ test_that("block-size > 1 observation-level jackknife returns NA and leaves the 
 	expect_true(is.finite(before$se))
 	expect_false(f$inf$is_nonestimable("any"))
 
-	expect_true(is.na(expect_warning(f$inf$compute_jackknife_std_error(unit = "observation"), class = "edi_procedure_na_warning")))
-	expect_true(is.na(expect_warning(f$inf$compute_jackknife_estimate(unit = "observation"), class = "edi_procedure_na_warning")))
-	expect_true(is.na(expect_warning(f$inf$compute_jackknife_wald_two_sided_pval(unit = "observation"), class = "edi_procedure_na_warning")))
-	expect_true(all(is.na(expect_warning(f$inf$compute_jackknife_wald_confidence_interval(unit = "observation"), class = "edi_procedure_na_warning"))))
+	expect_true(is.na(expect_warning(f$inf$compute_se(procedure = edi_jackknife(unit = "observation")), class = "edi_procedure_na_warning")))
+	expect_true(is.na(expect_warning(f$inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife(unit = "observation")), class = "edi_procedure_na_warning")))
+	expect_true(is.na(expect_warning(f$inf$compute_pval(procedure = edi_wald(se = edi_jackknife(unit = "observation"))), class = "edi_procedure_na_warning")))
+	expect_true(all(is.na(expect_warning(f$inf$compute_ci(procedure = edi_wald(se = edi_jackknife(unit = "observation"))), class = "edi_procedure_na_warning"))))
 
 	expect_false(f$inf$is_nonestimable("any"))
 	expect_false(f$inf$is_nonestimable("se"))
@@ -47,7 +47,7 @@ test_that("a jackknife that fails on too few replicates does not wipe the Wald S
 	f$p$approximate_jackknife_distribution_beta_hat_T_private = function(unit = "auto") 1
 	s = f$p$compute_jackknife_summary(unit = "block")
 	expect_true(is.na(s$std_error))
-	expect_true(is.na(f$inf$compute_jackknife_wald_two_sided_pval(unit = "block")))
+	expect_true(is.na(f$inf$compute_pval(procedure = edi_wald(se = edi_jackknife(unit = "block")))))
 	expect_false(f$inf$is_nonestimable("any"))
 	expect_true(nzchar(f$p$cached_values$procedure_failure_reason$jackknife))
 	expect_identical(wald_state_116(f), before)
@@ -76,7 +76,7 @@ test_that("the count-likelihood block guard makes asymptotic outputs NA without 
 	des$add_all_subject_responses(rpois(n, exp(0.4 + 0.3 * des$get_w())))
 	inf = InferenceCountPoisson$new(des, verbose = FALSE)
 	p = inf$.__enclos_env__$private
-	ci0 = inf$compute_asymp_confidence_interval()
+	ci0 = edi_result_strip(inf$compute_ci(procedure = edi_wald()))
 	se0 = p$cached_values$s_beta_hat_T
 	est0 = p$cached_values$beta_hat_T
 	expect_true(is.finite(se0))
@@ -90,12 +90,12 @@ test_that("the count-likelihood block guard makes asymptotic outputs NA without 
 	expect_identical(p$cached_values$s_beta_hat_T, se0)
 	expect_identical(p$cached_values$beta_hat_T, est0)
 	expect_true(is.na(p$get_standard_error()))
-	expect_true(all(is.na(inf$compute_asymp_confidence_interval())))
-	expect_true(is.na(inf$compute_asymp_two_sided_pval()))
+	expect_true(all(is.na(inf$compute_ci(procedure = edi_wald()))))
+	expect_true(is.na(inf$compute_pval(procedure = edi_wald())))
 	expect_false(inf$is_nonestimable("any"))
 	expect_identical(p$cached_values$s_beta_hat_T, se0)
 
 	# lifting the guard restores the original Wald interval
 	p$count_likelihood_block_asymp_unsupported = function() FALSE
-	expect_equal(inf$compute_asymp_confidence_interval(), ci0)
+	expect_equal(edi_result_strip(inf$compute_ci(procedure = edi_wald())), ci0)
 })

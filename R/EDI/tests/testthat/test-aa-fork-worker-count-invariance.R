@@ -50,7 +50,7 @@ bootstrap_ci_at_workers = function(inference_class, des, workers) {
 		original(..., n_cores = n_cores)
 	}
 	lockBinding("par_lapply", priv)
-	ci = inf$compute_bootstrap_confidence_interval(B = 199L, show_progress = FALSE)
+	ci = edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(B = 199L), control = edi_control(show_progress = FALSE)))
 	list(ci = ci, used = used)
 }
 

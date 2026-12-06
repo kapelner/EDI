@@ -90,7 +90,7 @@ test_that("InferenceOrdinalKKCondAdjCatLogitRegr migration produces identical ou
 				# golden.R's identical wald_fallback check for the sibling class.
 				legacy$set_seed(20260819L)
 				legacy_wald_ci = inference_migration_with_seed(20260819L,
-					as.numeric(legacy$compute_wald_confidence_interval(alpha = 0.2)))
+					as.numeric(legacy$compute_ci(alpha = 0.2, procedure = edi_wald())))
 				wald_fallback = length(legacy_value) == 2L && all(is.finite(legacy_value)) &&
 					isTRUE(all.equal(legacy_value, legacy_wald_ci, tolerance = 1e-4))
 				expect_true(degenerate || wald_fallback,

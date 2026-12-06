@@ -11,7 +11,7 @@ minimal_sim <- function() {
 	SimulationFramework$new(
 		response_type = "continuous", design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_types_and_params = list(asymp_ci = list(), asymp_pval = list()),
+		inference_procedures = "wald", inference_quantities = c("pval", "ci"),
 		n = 20L, p = 1L, Nrep_W = 1L, Nrep_Y_w = 1L, betaT = 0,
 		results_filename = tempfile(fileext = ".csv"), continue_from_last_result_row = FALSE,
 		verbose = FALSE, turn_off_asserts_for_speed = FALSE
@@ -115,13 +115,13 @@ test_that(".make_error_record and .format_error_record produce the documented st
 
 	err <- p$.make_error_record(
 		stage = "inference", rep = 3L, design = "balanced", design_params = list(),
-		inference = "mean", inference_params = list(), inference_type = "asymp_ci",
+		inference = "mean", inference_params = list(), inference_type = "wald_ci",
 		inference_type_params = list(), message = "boom"
 	)
 	expect_identical(err$stage, "inference")
 	expect_identical(err$rep, 3L)
 	expect_identical(err$design, "balanced")
-	expect_identical(err$inference_type, "asymp_ci")
+	expect_identical(err$inference_type, "wald_ci")
 	expect_identical(err$error_message, "boom")
 	expect_identical(err$n, 20L)
 	expect_identical(err$betaT, 0.5)
@@ -129,7 +129,7 @@ test_that(".make_error_record and .format_error_record produce the documented st
 	formatted <- p$.format_error_record(err)
 	expect_true(grepl("stage: inference", formatted, fixed = TRUE))
 	expect_true(grepl("rep: 3", formatted, fixed = TRUE))
-	expect_true(grepl("path: balanced -> mean -> asymp_ci", formatted, fixed = TRUE))
+	expect_true(grepl("path: balanced -> mean -> wald_ci", formatted, fixed = TRUE))
 	expect_true(grepl("message: boom", formatted, fixed = TRUE))
 	expect_true(grepl("n=20, p=1, betaT=0.5", formatted, fixed = TRUE))
 
@@ -165,7 +165,7 @@ test_that(".abort_from_error_record stops with the formatted message and writes 
 
 	err <- p$.make_error_record(
 		stage = "inference", rep = 7L, design = "balanced", design_params = list(),
-		inference = "mean", inference_params = list(), inference_type = "asymp_ci",
+		inference = "mean", inference_params = list(), inference_type = "wald_ci",
 		inference_type_params = list(), message = "catastrophic failure"
 	)
 

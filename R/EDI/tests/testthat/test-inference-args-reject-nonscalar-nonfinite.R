@@ -172,8 +172,8 @@ test_that("classes whose own asymptotic methods assert alpha and delta reject le
 	}
 	# a valid scalar still works
 	inf = nsnf_build("InferenceAllSimpleMeanDiffPooledVar")
-	expect_true(is.finite(inf$compute_asymp_two_sided_pval(delta = 0.25)))
-	expect_length(inf$compute_asymp_confidence_interval(alpha = 0.1), 2L)
+	expect_true(is.finite(inf$compute_pval(delta = 0.25, procedure = "auto")))
+	expect_length(inf$compute_ci(alpha = 0.1, procedure = "auto"), 2L)
 	skip_inference_fixtures_missing_packages(skipped)
 })
 
@@ -183,16 +183,16 @@ test_that("tau, acc and root_tolerance reject length-2 or infinite values", {
 	expect_error(InferencePropQuantileRegr$new(fx$bern_proportion, tau = c(0.25, 0.75), verbose = FALSE), "Must have length 1")
 	expect_error(InferenceContinKKRobustRegrOneLik$new(fx$match_continuous, acc = c(1e-6, 1e-4), verbose = FALSE), "Must have length 1")
 	pois = InferenceCountPoisson$new(fx$bern_count, verbose = FALSE)
-	expect_error(pois$compute_lik_ratio_bootstrap_confidence_interval(B = 39L, root_tolerance = Inf), "Must be finite")
-	expect_error(pois$compute_lik_ratio_bootstrap_confidence_interval(B = 39L, root_tolerance = c(0.1, 0.2)), "Must have length 1")
+	expect_error(pois$compute_ci(procedure = edi_param_bootstrap(B = 39L), control = edi_control(numerics = edi_numerics(root_tolerance = Inf))), "Must be finite")
+	expect_error(pois$compute_ci(procedure = edi_param_bootstrap(B = 39L), control = edi_control(numerics = edi_numerics(root_tolerance = c(0.1, 0.2)))), "Must have length 1")
 })
 
 test_that("randomization show_progress and na.rm must be a single TRUE/FALSE", {
 	fx = nsnf_fixtures()
 	inf = InferenceAllSimpleMeanDiffPooledVar$new(fx$bern_continuous, verbose = FALSE)
-	expect_error(inf$compute_rand_two_sided_pval(r = 11L, na.rm = NA, show_progress = FALSE), "na.rm")
-	expect_error(inf$compute_rand_two_sided_pval(r = 11L, na.rm = c(TRUE, FALSE), show_progress = FALSE), "na.rm")
-	expect_error(inf$compute_rand_confidence_interval(r = 11L, show_progress = NA), "show_progress")
+	expect_error(inf$compute_pval(procedure = edi_randomization(r = 11L), control = edi_control(na.rm = NA, show_progress = FALSE)), "na.rm")
+	expect_error(inf$compute_pval(procedure = edi_randomization(r = 11L), control = edi_control(na.rm = c(TRUE, FALSE), show_progress = FALSE)), "na.rm")
+	expect_error(inf$compute_ci(procedure = edi_randomization(r = 11L), control = edi_control(show_progress = NA)), "show_progress")
 })
 
 test_that("InferenceRandCustom rejects a statistic that cannot take (y, w, dead)", {

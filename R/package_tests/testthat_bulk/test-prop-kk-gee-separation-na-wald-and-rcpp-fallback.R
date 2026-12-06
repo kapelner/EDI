@@ -33,8 +33,8 @@ test_that("InferencePropKKGEE under separation: one warning, NA p-value and CI, 
 		est_first = suppressWarnings(InferencePropKKGEE$new(des, use_rcpp = use_rcpp)$compute_estimate(estimate_only = TRUE))
 		inf = InferencePropKKGEE$new(des, use_rcpp = use_rcpp)
 		res = collect_warning_classes_prop_gee(list(
-			p = inf$compute_asymp_two_sided_pval(),
-			ci = inf$compute_asymp_confidence_interval(),
+			p = edi_result_strip(inf$compute_pval(procedure = edi_wald())),
+			ci = edi_result_strip(inf$compute_ci(procedure = edi_wald())),
 			est = inf$compute_estimate()
 		))
 		expect_identical(sum(res$classes == "edi_logistic_separation_warning"), 1L)
@@ -54,18 +54,18 @@ test_that("InferencePropKKGEE separation warning is not repeated by resampling o
 	des = prop_kk_gee_design(function(w) ifelse(w == 1, 1, runif(length(w), 0.2, 0.6)))
 	inf = InferencePropKKGEE$new(des)
 	res = collect_warning_classes_prop_gee({
-		inf$compute_asymp_two_sided_pval()
-		inf$compute_rand_two_sided_pval(r = 19, show_progress = FALSE)
-		inf$approximate_jackknife_distribution_beta_hat_T()
+		inf$compute_pval(procedure = edi_wald())
+		inf$compute_pval(procedure = edi_randomization(r = 19), control = edi_control(show_progress = FALSE))
+		resampled_draws(inf$compute_se(procedure = edi_jackknife()))
 	})
 	expect_identical(sum(res$classes == "edi_logistic_separation_warning"), 1L)
 
 	# Resampling first, on a fresh object: still at most one warning in total.
 	inf2 = InferencePropKKGEE$new(des)
 	res2 = collect_warning_classes_prop_gee({
-		inf2$compute_rand_two_sided_pval(r = 19, show_progress = FALSE)
-		inf2$approximate_jackknife_distribution_beta_hat_T()
-		inf2$compute_asymp_confidence_interval()
+		inf2$compute_pval(procedure = edi_randomization(r = 19), control = edi_control(show_progress = FALSE))
+		resampled_draws(inf2$compute_se(procedure = edi_jackknife()))
+		edi_result_strip(inf2$compute_ci(procedure = edi_wald()))
 	})
 	expect_lte(sum(res2$classes == "edi_logistic_separation_warning"), 1L)
 })

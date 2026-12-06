@@ -42,13 +42,13 @@ test_that("n = 50 rep 31: the LR interval is returned with a classed warning and
 	skip_if(has_todo4_boundary_fix(), "v1.0.7-TODO-4: this rep no longer substitutes")
 	o <- cal_incidence_rep(50L, 31L)
 	w <- NULL
-	ci <- withCallingHandlers(quiet_boundary(o$compute_gradient_confidence_interval()),
+	ci <- withCallingHandlers(quiet_boundary(edi_result_strip(o$compute_ci(procedure = edi_asymp(test = "gradient")))),
 		edi_lik_ci_lik_ratio_fallback = function(cnd) { w <<- cnd; invokeRestart("muffleWarning") })
 	expect_s3_class(w, "edi_lik_ci_lik_ratio_fallback")
 	expect_identical(w$testing_type, "gradient")
 	expect_identical(w$substitute, "lik_ratio")
 	expect_match(conditionMessage(w), "NOT a gradient interval", fixed = TRUE)
-	lr <- quiet_boundary(o$compute_lik_ratio_confidence_interval())
+	lr <- quiet_boundary(edi_result_strip(o$compute_ci(procedure = edi_asymp(test = "lik_ratio"))))
 	expect_equal(unname(ci), unname(lr), tolerance = 1e-8)
 	expect_equal(unname(ci), c(-1.3235562, -0.1303495), tolerance = 1e-6)
 	expect_named(ci, c("2.5%", "97.5%"))
@@ -64,10 +64,10 @@ test_that("the substitution warns once per object, and the held NA warning is no
 	classes <- character()
 	collect <- function(expr) withCallingHandlers(quiet_boundary(expr),
 		warning = function(cnd) { classes <<- c(classes, class(cnd)[1L]); invokeRestart("muffleWarning") })
-	collect(o$compute_gradient_confidence_interval())
+	collect(edi_result_strip(o$compute_ci(procedure = edi_asymp(test = "gradient"))))
 	expect_identical(classes, "edi_lik_ci_lik_ratio_fallback")
 	classes <- character()
-	ci2 <- collect(o$compute_gradient_confidence_interval(0.10))
+	ci2 <- collect(edi_result_strip(o$compute_ci(alpha = 0.10, procedure = edi_asymp(test = "gradient"))))
 	expect_length(classes, 0L)
 	expect_true(all(is.finite(ci2)))
 })
@@ -79,11 +79,11 @@ test_that("n = 50 rep 30 @ prob_T 0.2: the substituted LR interval is a real LR 
 	# v1.0.5 TODO-179 added a strictly feasible last-resort start to fit_null.
 	o <- cal_incidence_rep(50L, 30L, prob_T = 0.2)
 	w <- NULL
-	ci <- withCallingHandlers(quiet_boundary(o$compute_gradient_confidence_interval()),
+	ci <- withCallingHandlers(quiet_boundary(edi_result_strip(o$compute_ci(procedure = edi_asymp(test = "gradient")))),
 		edi_lik_ci_lik_ratio_fallback = function(cnd) { w <<- cnd; invokeRestart("muffleWarning") })
 	expect_s3_class(w, "edi_lik_ci_lik_ratio_fallback")
 	expect_identical(w$substitute, "lik_ratio")
-	lr <- quiet_boundary(o$compute_lik_ratio_confidence_interval())
+	lr <- quiet_boundary(edi_result_strip(o$compute_ci(procedure = edi_asymp(test = "lik_ratio"))))
 	expect_equal(unname(ci), unname(lr), tolerance = 1e-8)
 	expect_false("lik_ratio" %in% names(cv(o)$ci_fallback_reason))
 	spec <- o$.__enclos_env__$private$get_likelihood_test_spec()
@@ -106,10 +106,10 @@ test_that("when the LR inversion itself fell back to Wald, the substitute is rep
 
 test_that("an ordinary fit (n = 200 rep 2) inverts the gradient test itself: no substitution", {
 	o <- cal_incidence_rep(200L, 2L)
-	expect_no_warning(ci <- quiet_boundary(o$compute_gradient_confidence_interval()), class = "edi_lik_ci_lik_ratio_fallback")
+	expect_no_warning(ci <- quiet_boundary(edi_result_strip(o$compute_ci(procedure = edi_asymp(test = "gradient")))), class = "edi_lik_ci_lik_ratio_fallback")
 	expect_true(all(is.finite(ci)))
 	expect_false("gradient" %in% names(cv(o)$ci_fallback_reason))
-	lr <- quiet_boundary(o$compute_lik_ratio_confidence_interval())
+	lr <- quiet_boundary(edi_result_strip(o$compute_ci(procedure = edi_asymp(test = "lik_ratio"))))
 	expect_false(isTRUE(all.equal(unname(ci), unname(lr), tolerance = 1e-6)))
 })
 
@@ -117,7 +117,7 @@ test_that("v1.0.7-TODO-4: the four former substitution reps now invert the gradi
 	skip_if_not(has_todo4_boundary_fix(), "installed EDI.so predates v1.0.7-TODO-4")
 	for (spec in list(c(31, 0.5), c(4, 0.2), c(30, 0.2), c(81, 0.2))) {
 		o <- cal_incidence_rep(50L, as.integer(spec[1]), prob_T = spec[2])
-		expect_no_warning(ci <- quiet_boundary(o$compute_gradient_confidence_interval()), class = "edi_lik_ci_lik_ratio_fallback")
+		expect_no_warning(ci <- quiet_boundary(edi_result_strip(o$compute_ci(procedure = edi_asymp(test = "gradient")))), class = "edi_lik_ci_lik_ratio_fallback")
 		expect_true(all(is.finite(ci)), info = paste(spec, collapse = "@"))
 		expect_false("gradient" %in% names(cv(o)$ci_fallback_reason), info = paste(spec, collapse = "@"))
 	}

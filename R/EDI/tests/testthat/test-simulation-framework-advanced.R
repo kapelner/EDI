@@ -12,7 +12,7 @@ test_that("SimulationFramework handles multiple cells and summarizes correctly",
 		p = c(1, 2),
 		betaT = c(0, 0.5),
 		Nrep_W = 2, Nrep_Y_w = 1L,
-		inference_types_and_params = list(asymp_pval = list(delta = 0)),
+		inference_procedures = "wald", inference_quantities = "pval",
 		results_filename = results_file,
 		verbose = FALSE,
 		continue_from_last_result_row = FALSE
@@ -33,14 +33,14 @@ test_that("SimulationFramework continue logic works for both csv and csv.bz2", {
 		results_file <- tempfile(fileext = ext)
 		
 		# Specify ONE inference type to get exactly 1 row per rep
-		inf_types <- list(asymp_pval = list())
+		inf_procs <- "wald"
 
 		# First run: 1 rep
 		sim1 <- SimulationFramework$new(
 			response_type = "continuous",
 			design_classes_and_params = list(DesignFixedBernoulli),
 			inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-			inference_types_and_params = inf_types,
+			inference_procedures = inf_procs, inference_quantities = "pval",
 			n = 10L, Nrep_W = 1L, Nrep_Y_w = 1L,
 			results_filename = results_file,
 			verbose = FALSE,
@@ -54,7 +54,7 @@ test_that("SimulationFramework continue logic works for both csv and csv.bz2", {
 			response_type = "continuous",
 			design_classes_and_params = list(DesignFixedBernoulli),
 			inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-			inference_types_and_params = inf_types,
+			inference_procedures = inf_procs, inference_quantities = "pval",
 			n = 10L, Nrep_W = 3L, Nrep_Y_w = 1L,
 			results_filename = results_file,
 			verbose = FALSE,
@@ -73,7 +73,7 @@ test_that("SimulationFramework handles seed for reproducibility", {
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_types_and_params = list(asymp_pval = list()),
+		inference_procedures = "wald", inference_quantities = "pval",
 		n = 10L, Nrep_W = 2L, Nrep_Y_w = 1L,
 		seed = 12345,
 		results_filename = results_file1,
@@ -88,7 +88,7 @@ test_that("SimulationFramework handles seed for reproducibility", {
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_types_and_params = list(asymp_pval = list()),
+		inference_procedures = "wald", inference_quantities = "pval",
 		n = 10L, Nrep_W = 2L, Nrep_Y_w = 1L,
 		seed = 12345,
 		results_filename = results_file2,
@@ -121,7 +121,7 @@ test_that("SimulationFramework handles factor covariate in design initialization
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_types_and_params = list(asymp_pval = list()),
+		inference_procedures = "wald", inference_quantities = "pval",
 		n = n,
 		p = ncol(X_mat),
 		X_mat = X_mat,
@@ -140,7 +140,7 @@ test_that("SimulationFramework summarize handles all-NA results", {
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_types_and_params = list(asymp_pval = list()),
+		inference_procedures = "wald", inference_quantities = "pval",
 		Nrep_W = 1, Nrep_Y_w = 1L,
 		verbose = FALSE,
 		continue_from_last_result_row = FALSE
@@ -157,7 +157,7 @@ test_that("SimulationFramework summarize handles all-NA results", {
 		n = 100L, p = 5L, betaT = 1, rep = 1L,
 		design = "DesignFixedBernoulli",
 		inference = "InferenceAllSimpleAverageDiff",
-		inference_type = "asymp_pval",
+		inference_type = "wald_pval",
 		estimate = NA_real_,
 		pval = NA_real_,
 		true_estimand = 1.0

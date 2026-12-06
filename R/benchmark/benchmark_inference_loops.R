@@ -173,28 +173,28 @@ run_comprehensive_inference_suite <- function(
 
 		metrics <- list(
 			list(name = "compute_estimate", fn = function() inf_obj$compute_estimate()),
-			list(name = "compute_bootstrap_confidence_interval", fn = function() inf_obj$compute_bootstrap_confidence_interval(B = 100)),
-			list(name = "compute_bootstrap_two_sided_pval", fn = function() inf_obj$compute_bootstrap_two_sided_pval(B = 100)),
-			list(name = "compute_rand_two_sided_pval", fn = function() inf_obj$compute_rand_two_sided_pval(r = 100)),
-			list(name = "compute_rand_confidence_interval", fn = function() inf_obj$compute_rand_confidence_interval(r = 100))
+			list(name = "compute_ci:bootstrap", fn = function() inf_obj$compute_ci(procedure = edi_bootstrap(B = 100))),
+			list(name = "compute_pval:bootstrap", fn = function() inf_obj$compute_pval(procedure = edi_bootstrap(B = 100))),
+			list(name = "compute_pval:randomization", fn = function() inf_obj$compute_pval(procedure = edi_randomization(r = 100))),
+			list(name = "compute_ci:randomization", fn = function() inf_obj$compute_ci(procedure = edi_randomization(r = 100)))
 		)
 
-		if ("compute_asymp_confidence_interval" %in% names(inf_obj)) {
+		if (TRUE) {
 			metrics[[length(metrics) + 1]] <- list(
-			name = "compute_asymp_confidence_interval",
-			fn = function() inf_obj$compute_asymp_confidence_interval()
+			name = "compute_ci:asymp_default",
+			fn = function() inf_obj$compute_ci(procedure = (if (isTRUE(EDI:::edi_unified_class_support(inf_obj)$asymp_native)) edi_asymp(test = "native") else edi_wald()))
 			)
 		}
-		if ("compute_asymp_two_sided_pval" %in% names(inf_obj)) {
+		if (TRUE) {
 			metrics[[length(metrics) + 1]] <- list(
-			name = "compute_asymp_two_sided_pval",
-			fn = function() inf_obj$compute_asymp_two_sided_pval()
+			name = "compute_pval:asymp_default",
+			fn = function() inf_obj$compute_pval(procedure = (if (isTRUE(EDI:::edi_unified_class_support(inf_obj)$asymp_native)) edi_asymp(test = "native") else edi_wald()))
 			)
 		}
-		if ("compute_asymp_log_rank_two_sided_pval_for_treatment_effect" %in% names(inf_obj)) {
+		if (isTRUE(EDI:::edi_unified_class_support(inf_obj)$has_log_rank_test)) {
 			metrics[[length(metrics) + 1]] <- list(
-			name = "compute_asymp_log_rank_two_sided_pval_for_treatment_effect",
-			fn = function() inf_obj$compute_asymp_log_rank_two_sided_pval_for_treatment_effect()
+			name = "compute_pval:asymp:test=log_rank",
+			fn = function() inf_obj$compute_pval(procedure = edi_asymp(test = "log_rank"))
 			)
 		}
 

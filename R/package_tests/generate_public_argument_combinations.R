@@ -382,27 +382,32 @@ data_shape_inference_classes = list(
 data_shape_kk_classes = c("InferenceContinKKOLSOneLik", "InferenceIncidKKCondLogitOneLik", "InferencePropKKGEE",
 	"InferenceCountKKCondPoissonOneLik", "InferenceOrdinalKKGEE", "InferenceSurvivalKKStratCoxPHOneLik")
 
-# Method -> (argument signature, invariants). Every method runs at its defaults except the
+# Procedure -> (verb, argument signature, invariants). Every procedure runs at its defaults except the
 # resampling size. B = 501 is the smallest B the BCa boundary warning accepts; below it the
 # bootstrap interval is NA by design, which would hide every other failure. r = 101 is enough for a
 # finite randomization p-value (the matrix checks finiteness and errors, not calibration).
+# v1.1.0-TODO-299: each entry is a verb (`method`) with a procedure spec in its signature; the names
+# are the comprehensive-harness labels. The asymptotic entries call the verb at procedure = "auto"
+# (the class's default procedure; 1.0.x called compute_asymp_*()). Signatures are evaluated in baseenv(),
+# hence the EDI:: prefixes.
+ds_quiet = "control=EDI::edi_control(show_progress=FALSE)"
 data_shape_methods = list(
-	compute_estimate = list(args = "", invariants = "numeric_finite_or_documented_missing;estimate_shape_valid"),
-	compute_asymp_confidence_interval = list(args = "", invariants = "ci_length_2;ci_ordered;numeric_finite_or_documented_missing"),
-	compute_asymp_two_sided_pval = list(args = "", invariants = "pval_in_0_1;strong_effect_detected"),
-	compute_bootstrap_confidence_interval = list(args = "B=501L;show_progress=FALSE", invariants = "ci_length_2;ci_ordered;numeric_finite_or_documented_missing"),
-	compute_bootstrap_two_sided_pval = list(args = "B=501L;show_progress=FALSE", invariants = "pval_in_0_1;strong_effect_detected"),
-	compute_rand_two_sided_pval = list(args = "r=101L;show_progress=FALSE", invariants = "pval_in_0_1;strong_effect_detected"),
+	compute_estimate = list(method = "compute_estimate", args = "", invariants = "numeric_finite_or_documented_missing;estimate_shape_valid"),
+	"compute_ci:auto" = list(method = "compute_ci", args = "", invariants = "ci_length_2;ci_ordered;numeric_finite_or_documented_missing"),
+	"compute_pval:auto" = list(method = "compute_pval", args = "", invariants = "pval_in_0_1;strong_effect_detected"),
+	"compute_ci:bootstrap" = list(method = "compute_ci", args = paste0("procedure=EDI::edi_bootstrap(B=501L);", ds_quiet), invariants = "ci_length_2;ci_ordered;numeric_finite_or_documented_missing"),
+	"compute_pval:bootstrap" = list(method = "compute_pval", args = paste0("procedure=EDI::edi_bootstrap(B=501L);", ds_quiet), invariants = "pval_in_0_1;strong_effect_detected"),
+	"compute_pval:randomization" = list(method = "compute_pval", args = paste0("procedure=EDI::edi_randomization(r=101L);", ds_quiet), invariants = "pval_in_0_1;strong_effect_detected"),
 	# unit = "auto": the jackknife is where clustered designs silently gave NA (v1.0.7-TODO-37).
-	compute_jackknife_wald_confidence_interval = list(args = "", invariants = "ci_length_2;ci_ordered;numeric_finite_or_documented_missing")
+	"compute_ci:wald:se=jackknife" = list(method = "compute_ci", args = "procedure=EDI::edi_wald(se=EDI::edi_jackknife())", invariants = "ci_length_2;ci_ordered;numeric_finite_or_documented_missing")
 )
 
-# Methods only some drawn classes have. A drawn class that lacks one of data_shape_methods records
+# Procedures only some drawn classes have. A drawn class that refuses one of data_shape_methods records
 # "unsupported" for it (run_case()); these are the procedures it has instead.
 data_shape_extra_methods = list(
 	InferenceIncidExactFisher = list(
-		compute_exact_two_sided_pval_for_treatment_effect = list(args = "", invariants = "pval_in_0_1;strong_effect_detected"),
-		compute_exact_confidence_interval = list(args = "", invariants = "ci_length_2;ci_ordered;numeric_finite_or_documented_missing")
+		"compute_pval:exact" = list(method = "compute_pval", args = "procedure=EDI::edi_exact()", invariants = "pval_in_0_1;strong_effect_detected"),
+		"compute_ci:exact" = list(method = "compute_ci", args = "procedure=EDI::edi_exact()", invariants = "ci_length_2;ci_ordered;numeric_finite_or_documented_missing")
 	)
 )
 
@@ -545,14 +550,15 @@ custom_statistic_cases = function(tier = "nightly") {
 					receiver_args = receiver_args, cell_label = paste0("custom_stat=", kind))
 			}
 			add("compute_estimate", "", "numeric_finite_or_documented_missing")
-			add("compute_rand_two_sided_pval", "r=101L;show_progress=FALSE", "pval_in_0_1;strong_effect_detected")
-			add("compute_rand_two_sided_pval", "r=101L;na.rm=FALSE;show_progress=FALSE", "pval_in_0_1")
+			rand = "procedure=EDI::edi_randomization(r=101L)"
+			add("compute_pval", paste0(rand, ";control=EDI::edi_control(show_progress=FALSE)"), "pval_in_0_1;strong_effect_detected")
+			add("compute_pval", paste0(rand, ";control=EDI::edi_control(show_progress=FALSE,na.rm=FALSE)"), "pval_in_0_1")
 			if (identical(cell$response_type, "incidence")) {
 				# The roxygen bans a nonzero delta on incidence responses (v1.0.6-TODO-42).
-				add("compute_rand_two_sided_pval", "r=101L;delta=0.1;show_progress=FALSE", "documented_refusal")
+				add("compute_pval", paste0("delta=0.1;", rand, ";control=EDI::edi_control(show_progress=FALSE)"), "documented_refusal")
 			}
 			if (identical(cell$response_type, "continuous") && kind %in% c("r_scalar", "cpp_scalar")) {
-				add("compute_rand_confidence_interval", "r=101L;show_progress=FALSE", "ci_length_2;ci_ordered;numeric_finite_or_documented_missing")
+				add("compute_ci", paste0(rand, ";control=EDI::edi_control(show_progress=FALSE)"), "ci_length_2;ci_ordered;numeric_finite_or_documented_missing")
 			}
 		}
 	}
@@ -577,9 +583,9 @@ generate_public_argument_data_shape_cases = function(tier = "nightly", cell_filt
 	for (i in seq_len(nrow(cells))) {
 		label = paste(paste(names(cells), unlist(cells[i, , drop = TRUE]), sep = "="), collapse = ";")
 		methods = c(data_shape_methods, data_shape_extra_methods[[cells$inference_class[i]]])
-		for (method in names(methods)) {
-			spec = methods[[method]]
-			rows[[length(rows) + 1L]] = data_shape_case_row(fixture_ids[i], cells$inference_class[i], method, spec$args, spec$invariants, tier, cell_label = label)
+		for (key in names(methods)) {
+			spec = methods[[key]]
+			rows[[length(rows) + 1L]] = data_shape_case_row(fixture_ids[i], cells$inference_class[i], spec$method %||% key, spec$args, spec$invariants, tier, cell_label = label)
 		}
 	}
 	if (isTRUE(include_custom_statistics)) {

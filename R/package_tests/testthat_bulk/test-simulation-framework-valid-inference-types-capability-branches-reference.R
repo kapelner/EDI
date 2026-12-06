@@ -44,32 +44,32 @@ fake_erroring_inference <- function(class_name) {
 	env
 }
 
-test_that(".supports_asymp_inference selects asymp_ci/asymp_pval via the 'wald' capability", {
-	priv <- sf_fixture(c("asymp_ci", "asymp_pval", "exact_ci", "boot_ci", "rand_pval"))
-	expect_identical(priv$.valid_inference_types(fake_inference("wald")), c("asymp_ci", "asymp_pval"))
+test_that(".supports_asymp_inference selects wald_ci/wald_pval via the 'wald' capability", {
+	priv <- sf_fixture(c("wald_ci", "wald_pval", "exact_ci", "bootstrap_ci", "rand_pval"))
+	expect_identical(priv$.valid_inference_types(fake_inference("wald")), c("wald_ci", "wald_pval"))
 })
 
 test_that(".supports_exact_inference selects exact_ci/exact_pval via the 'exact_test' capability", {
-	priv <- sf_fixture(c("asymp_ci", "exact_ci", "exact_pval", "boot_ci", "rand_pval"))
+	priv <- sf_fixture(c("wald_ci", "exact_ci", "exact_pval", "bootstrap_ci", "rand_pval"))
 	expect_identical(priv$.valid_inference_types(fake_inference("exact_test")), c("exact_ci", "exact_pval"))
 })
 
 test_that(".supports_nonparam_bootstrap_inference selects boot_ci/boot_pval via the 'nonparametric_bootstrap' capability, with no fallback_class", {
-	priv <- sf_fixture(c("asymp_ci", "boot_ci", "boot_pval", "rand_pval"))
-	expect_identical(priv$.valid_inference_types(fake_inference("nonparametric_bootstrap")), c("boot_ci", "boot_pval"))
+	priv <- sf_fixture(c("wald_ci", "bootstrap_ci", "bootstrap_pval", "rand_pval"))
+	expect_identical(priv$.valid_inference_types(fake_inference("nonparametric_bootstrap")), c("bootstrap_ci", "bootstrap_pval"))
 	# no fallback_class is passed for the bootstrap predicate, so an erroring supports() with a
 	# matching class name still yields nothing (unlike asymp/exact below)
 	expect_identical(priv$.valid_inference_types(fake_erroring_inference("InferenceNonParamBootstrap")), character())
 })
 
 test_that("an object supporting no capabilities at all yields an empty inference-type vector", {
-	priv <- sf_fixture(c("asymp_ci", "exact_ci", "boot_ci", "rand_pval"))
+	priv <- sf_fixture(c("wald_ci", "exact_ci", "bootstrap_ci", "rand_pval"))
 	expect_identical(priv$.valid_inference_types(fake_inference(character())), character())
 })
 
 test_that(".supports_inference_capability falls back to is(inf_obj, fallback_class) when supports() errors, for both the asymp and exact predicates", {
-	priv <- sf_fixture(c("asymp_ci", "asymp_pval", "exact_ci", "exact_pval"))
-	expect_identical(priv$.valid_inference_types(fake_erroring_inference("InferenceAsymp")), c("asymp_ci", "asymp_pval"))
+	priv <- sf_fixture(c("wald_ci", "wald_pval", "exact_ci", "exact_pval"))
+	expect_identical(priv$.valid_inference_types(fake_erroring_inference("InferenceAsymp")), c("wald_ci", "wald_pval"))
 	expect_identical(priv$.valid_inference_types(fake_erroring_inference("InferenceExact")), c("exact_ci", "exact_pval"))
 	# a class name matching NEITHER fallback still yields nothing when supports() errors
 	expect_identical(priv$.valid_inference_types(fake_erroring_inference("SomeUnrelatedClass")), character())

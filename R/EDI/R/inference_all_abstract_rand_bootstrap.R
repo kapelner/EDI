@@ -215,7 +215,7 @@ EDI_RAND_BOOTSTRAP_SYMMETRIC_TYPES = "symmetric-percentile-t"
 #' }
 #' seq_des$add_all_subject_responses(rnorm(20))
 #' seq_des_inf = InferenceAllSimpleAverageDiff$new(seq_des)
-#' seq_des_inf$compute_rand_bootstrap_two_sided_pval(B = 101)
+#' seq_des_inf$compute_pval(procedure = edi_rand_bootstrap(B = 101))
 #' @keywords internal
 InferenceRandBootstrap = R6::R6Class("InferenceRandBootstrap",
 	lock_objects = FALSE,

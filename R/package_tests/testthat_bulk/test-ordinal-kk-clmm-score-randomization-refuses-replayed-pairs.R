@@ -53,14 +53,14 @@ test_that("a replaying KK21 design refuses the score statistic before drawing", 
 	orig <- priv$generate_permutations
 	unlockBinding("generate_permutations", priv)
 	priv$generate_permutations <- function(r) { draws_made <<- draws_made + 1L; orig(r) }
-	expect_score_refused(inf$compute_rand_two_sided_pval(r = 51, type = "score", show_progress = FALSE))
+	expect_score_refused(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 51, statistic = "score"), control = edi_control(show_progress = FALSE))))
 	expect_identical(draws_made, 0L)
 })
 
 test_that("a KK21 design that keeps the observed pairs still runs the score statistic", {
 	inf <- InferenceOrdinalKKCLMM$new(kk21_design(1, condition_on_ws = TRUE), verbose = FALSE)
 	inf$set_seed(3)
-	p <- inf$compute_rand_two_sided_pval(r = 51, type = "score", show_progress = FALSE)
+	p <- inf$compute_pval(procedure = edi_randomization(r = 51, statistic = "score"), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(p) && p > 0 && p <= 1)
 })
 
@@ -73,21 +73,18 @@ test_that("supplied permutations carrying their own pairings are refused", {
 	m_obs <- as.integer(inf$.__enclos_env__$private$m[seq_len(n)])
 	m_obs[is.na(m_obs)] <- 0L
 	with_m_mat <- list(w_mat = perms$w_mat, m_mat = matrix(m_obs, nrow = n, ncol = ncol(perms$w_mat)))
-	expect_score_refused(inf$compute_rand_two_sided_pval(r = 31, type = "score", permutations = with_m_mat,
-		show_progress = FALSE))
+	expect_score_refused(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 31, statistic = "score", permutations = with_m_mat), control = edi_control(show_progress = FALSE))))
 	as_draws <- lapply(seq_len(ncol(perms$w_mat)), function(j) list(w = perms$w_mat[, j], m_vec = m_obs))
-	expect_score_refused(inf$compute_rand_two_sided_pval(r = 31, type = "score", permutations = as_draws,
-		show_progress = FALSE))
+	expect_score_refused(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 31, statistic = "score", permutations = as_draws), control = edi_control(show_progress = FALSE))))
 })
 
 test_that("KK14 is unaffected: the score statistic runs on drawn and on supplied pair-free permutations", {
 	des <- kk14_design(3)
 	inf <- InferenceOrdinalKKCLMM$new(des, verbose = FALSE)
 	inf$set_seed(6)
-	p_drawn <- inf$compute_rand_two_sided_pval(r = 51, type = "score", show_progress = FALSE)
+	p_drawn <- inf$compute_pval(procedure = edi_randomization(r = 51, statistic = "score"), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(p_drawn) && p_drawn > 0 && p_drawn <= 1)
 	perms <- inf$.__enclos_env__$private$generate_permutations(51L)
-	p_supplied <- inf$compute_rand_two_sided_pval(r = 51, type = "score", permutations = list(w_mat = perms$w_mat),
-		show_progress = FALSE)
+	p_supplied <- inf$compute_pval(procedure = edi_randomization(r = 51, statistic = "score", permutations = list(w_mat = perms$w_mat)), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(p_supplied))
 })

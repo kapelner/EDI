@@ -62,12 +62,19 @@ test_that("the verbs refuse what the class registry does not list", {
 	expect_error(ols$compute_ci(procedure = edi_rand_bootstrap(resample = "within_blocks")), class = "edi_unsupported_procedure")
 })
 
-test_that("one-sided p-values are wired only where today's code supports them (randomization)", {
+test_that("one-sided p-values are refused where no signed statistic exists (Bartlett) and wired elsewhere", {
 	skip_on_cran()
-	ols = unified_api_fixture_object("InferenceContinOLS")
-	err = tryCatch(ols$compute_pval(alternative = "greater", procedure = edi_wald()), error = function(e) e)
+	# Phase 2 (families (a), (d); DECISION-v1.1.0-TODO-299a): Wald is one-sided now; the Bartlett-corrected
+	# likelihood-ratio tests have no signed statistic and refuse.
+	lr = unified_api_fixture_object("InferenceIncidLogRegr")
+	skip_if(is.null(lr), "InferenceIncidLogRegr fixture unavailable")
+	err = tryCatch(lr$compute_pval(alternative = "greater", procedure = edi_asymp(test = "lik_ratio_bartlett_approx", B = 19L, seed = 1L)),
+		error = function(e) e)
 	expect_s3_class(err, "edi_unsupported_procedure")
-	expect_identical(ols$.__enclos_env__$private$cached_values$unsupported_procedure_reason, "one_sided_not_supported")
+	expect_identical(lr$.__enclos_env__$private$cached_values$unsupported_procedure_reason, "one_sided_not_supported")
+	ols = unified_api_fixture_object("InferenceContinOLS")
+	pw = ols$compute_pval(alternative = "greater", procedure = edi_wald())
+	expect_identical(attr(pw, "alternative"), "greater")
 	p = ols$compute_pval(alternative = "greater", procedure = edi_randomization(r = 99, seed = 1L))
 	ols$set_seed(1L); set.seed(1L)
 	expect_equal(as.numeric(p), ols$compute_rand_two_sided_pval(r = 99, alternative = "greater", show_progress = FALSE))

@@ -75,11 +75,7 @@ test_that("reused randomization keeps the original robust-regression covariate s
 		rev(f$w),
 		c(f$w[-1L], f$w[1L])
 	)
-	actual <- f$inf$approximate_randomization_distribution_beta_hat_T(
-		r = length(permuted_w),
-		permutations = lapply(permuted_w, function(w) list(w = w)),
-		show_progress = FALSE
-	)
+	actual <- resampled_draws(f$inf$compute_pval(procedure = edi_randomization(r = length(permuted_w), permutations = lapply(permuted_w, function(w) list(w = w))), control = edi_control(show_progress = FALSE)))
 	expected <- vapply(permuted_w, function(w_draw) {
 		unname(coef(MASS::rlm(
 			x = cbind(1, w_draw, f$x),

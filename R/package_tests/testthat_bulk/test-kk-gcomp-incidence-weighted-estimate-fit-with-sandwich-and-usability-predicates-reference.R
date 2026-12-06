@@ -112,7 +112,7 @@ test_that("RD public SE is the delta-method SE under the pair-clustered sandwich
 	expect_equal(inf$compute_estimate(), r$r1 - r$r0, tolerance = 1e-6)
 	expect_equal(inf$get_standard_error(), r$se_rd, tolerance = 1e-5)
 	expect_gt(abs(r$se_rd - r$se_rd_naive), 1e-4)
-	ci <- unname(inf$compute_asymp_confidence_interval())
+	ci <- unname(edi_result_strip(inf$compute_ci(procedure = edi_wald())))
 	expect_equal(ci, (r$r1 - r$r0) + c(-1, 1) * qnorm(0.975) * r$se_rd, tolerance = 1e-5)
 })
 
@@ -123,7 +123,7 @@ test_that("RR public estimate is r1/r0 from an independent glm, its SE is rr * d
 	rr_ref <- r$r1 / r$r0
 	expect_equal(inf$compute_estimate(), rr_ref, tolerance = 1e-6)
 	expect_equal(inf$get_standard_error(), rr_ref * r$se_log_rr, tolerance = 1e-5)
-	ci <- unname(inf$compute_asymp_confidence_interval())
+	ci <- unname(edi_result_strip(inf$compute_ci(procedure = edi_wald())))
 	expect_equal(ci, exp(log(rr_ref) + c(-1, 1) * qnorm(0.975) * r$se_log_rr), tolerance = 1e-5)
 	expect_true(all(ci > 0))
 })

@@ -294,13 +294,13 @@ test_that("the warning fires once per object, not once per bootstrap or randomiz
 	inf = InferenceContinOLS$new(rank_fixture_design("treatment_collinear"), verbose = FALSE)
 	res = count_not_identified_warnings({
 		inf$compute_estimate()
-		inf$compute_bootstrap_confidence_interval(B = 25, show_progress = FALSE)
-		inf$compute_rand_two_sided_pval(r = 25, show_progress = FALSE)
+		inf$compute_ci(procedure = edi_bootstrap(B = 25), control = edi_control(show_progress = FALSE))
+		edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 25), control = edi_control(show_progress = FALSE)))
 	})
 	expect_identical(res$n, 1L)
 	set.seed(13)
 	inf2 = InferenceContinLin$new(rank_fixture_design("treatment_collinear"), verbose = FALSE)
-	res2 = count_not_identified_warnings(inf2$compute_bootstrap_confidence_interval(B = 25, show_progress = FALSE))
+	res2 = count_not_identified_warnings(edi_result_strip(inf2$compute_ci(procedure = edi_bootstrap(B = 25), control = edi_control(show_progress = FALSE))))
 	expect_identical(res2$n, 1L)
 })
 

@@ -70,16 +70,11 @@ test_that("four comprehensive FixedBinaryMatch extreme estimates are rejected on
 		)
 
 		for (testing_type in c("score", "gradient", "lik_ratio")) {
-			inf$set_testing_type(testing_type)
-			expect_true(is.na(inf$compute_asymp_two_sided_pval()), info = paste(beta, testing_type))
-			expect_true(all(is.na(inf$compute_asymp_confidence_interval())), info = paste(beta, testing_type))
+			expect_true(is.na(inf$compute_pval(procedure = testing_type)), info = paste(beta, testing_type))
+			expect_true(all(is.na(inf$compute_ci(procedure = testing_type))), info = paste(beta, testing_type))
 		}
-		expect_true(is.na(inf$compute_rand_two_sided_pval(r = 5L, show_progress = FALSE)), info = beta)
-		expect_true(is.na(inf$compute_lik_ratio_bootstrap_two_sided_pval(
-			B = 5L,
-			min_number_usable_samples = 5L,
-			show_progress = FALSE
-		)), info = beta)
+		expect_true(is.na(inf$compute_pval(procedure = edi_randomization(r = 5L), control = edi_control(show_progress = FALSE))), info = beta)
+		expect_true(is.na(inf$compute_pval(procedure = edi_param_bootstrap(B = 5L), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))), info = beta)
 	}
 })
 

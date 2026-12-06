@@ -102,7 +102,7 @@ run_simulation = function(i, beta_T, config, design, morison, n){
 			inference_specific = inference
 			}
 			beta_hat_T = seq_des_inf_obj$compute_estimate()
-			pval = seq_des_inf_obj$compute_asymp_two_sided_pval()
+			pval = seq_des_inf_obj$compute_pval(procedure = edi_wald())
 
 			res = rbind(res, data.frame(
 			betas = paste0(betas, collapse=""),
@@ -123,7 +123,7 @@ run_simulation = function(i, beta_T, config, design, morison, n){
 		des_inf_class = get(des_inf)
 		seq_des_inf_obj = des_inf_class$new(des_obj, verbose = FALSE)
 		beta_hat_T = seq_des_inf_obj$compute_estimate()
-		pval = seq_des_inf_obj$compute_asymp_two_sided_pval()
+		pval = seq_des_inf_obj$compute_pval(procedure = edi_wald())
 		res = rbind(res, data.frame(
 		betas = paste0(betas, collapse=""),
 		i = i,

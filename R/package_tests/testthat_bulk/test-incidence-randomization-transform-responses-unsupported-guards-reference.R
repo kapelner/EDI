@@ -24,7 +24,7 @@ test_that("InferenceIncidLogRegr (via InferenceRandCI's own guard) rejects a non
 	inf <- InferenceIncidLogRegr$new(des, verbose = FALSE)
 	expect_true(inf$.__enclos_env__$private$should_use_zhang_incidence_randomization())
 	expect_error(
-		inf$compute_rand_two_sided_pval(r = 50L, transform_responses = "log", show_progress = FALSE),
+		inf$compute_pval(procedure = edi_randomization(r = 50L, shift = "multiplicative"), control = edi_control(show_progress = FALSE)),
 		"transform_responses is not supported for incidence randomization inference.",
 		fixed = TRUE
 	)
@@ -41,7 +41,7 @@ test_that("InferenceIncidKKGEE (via the KK-GEE shared mixin's own copy of the gu
 	inf <- InferenceIncidKKGEE$new(des, verbose = FALSE)
 	expect_true(inf$.__enclos_env__$private$should_use_zhang_incidence_randomization())
 	expect_error(
-		inf$compute_rand_two_sided_pval(r = 50L, transform_responses = "log", show_progress = FALSE),
+		inf$compute_pval(procedure = edi_randomization(r = 50L, shift = "multiplicative"), control = edi_control(show_progress = FALSE)),
 		"transform_responses is not supported for incidence randomization inference.",
 		fixed = TRUE
 	)
@@ -55,5 +55,5 @@ test_that("transform_responses = 'none' (the default) never triggers either guar
 	w <- des$get_w()
 	des$add_all_subject_responses(rbinom(n, 1, plogis(0.3 * w)))
 	inf <- InferenceIncidLogRegr$new(des, verbose = FALSE)
-	expect_no_error(inf$compute_rand_two_sided_pval(r = 50L, show_progress = FALSE))
+	expect_no_error(inf$compute_pval(procedure = edi_randomization(r = 50L), control = edi_control(show_progress = FALSE)))
 })

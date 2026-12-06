@@ -37,7 +37,7 @@ test_that("coefficients_are_usable enforces non-empty, finite and size-capped co
 
 test_that("set_failed_fit_cache marks the estimate nonestimable and clears the fit summaries", {
 	f <- modpois_fixture()
-	f$inf$compute_asymp_confidence_interval()
+	f$inf$compute_ci(procedure = edi_wald())
 	expect_false(is.null(f$priv$cached_values$full_coefficients))
 	f$priv$set_failed_fit_cache()
 	expect_true(f$inf$is_nonestimable("estimate"))

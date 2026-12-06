@@ -38,7 +38,7 @@ def test_matches_r_fixture():
 
 
 def test_default_alpha_matches_r_default():
-    # R's compute_asymp_confidence_interval() defaults to alpha=0.05.
+    # R's compute_ci() defaults to alpha=0.05.
     default = newcombe_independent_ci(X1, N1, X2, N2)
     explicit = newcombe_independent_ci(X1, N1, X2, N2, alpha=0.05)
     assert default == explicit

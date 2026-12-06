@@ -8,12 +8,12 @@ serial_observational_data <- function(n, p, rep) {
 }
 
 serial_observational_sim <- function(filename, reps, include_ci, resume) {
-  types <- list(asymp_pval = list(delta = 0))
-  if (include_ci) types$asymp_ci <- list(alpha = .1)
+  # v1.1.0-TODO-299: the CI level is the framework's alpha (the 1.0.x per-type alpha = .1 is gone).
   SimulationFramework$new(response_type = "continuous",
     design_classes_and_params = list(DesignFixedBernoulli),
     inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-    inference_types_and_params = types, n = 8L, p = 1L, betaT = 0,
+    inference_procedures = "wald", inference_quantities = if (include_ci) c("pval", "ci") else "pval",
+    alpha = .1, n = 8L, p = 1L, betaT = 0,
     Nrep_W = reps, Nrep_Y_w = 1L, num_cores = 1L, seed = 1642L,
     custom_dgp = serial_observational_data, results_filename = filename,
     continue_from_last_result_row = resume, save_to_disk_every_n_rep = 1L,
@@ -27,7 +27,7 @@ test_that("legacy resume files inherit the configured simulation mode", {
   filename <- file.path(folder, "results.csv")
   rows <- data.table::data.table(response_type = "continuous",
     cond_exp_func_model = "linear", n = 8L, p = 1L, betaT = 0, rep = 1:2,
-    design = "Bernoulli", inference = "mean", inference_type = "asymp_pval",
+    design = "Bernoulli", inference = "mean", inference_type = "wald_pval",
     estimate = c(3, 4), ci_lo = NA_real_, ci_hi = NA_real_,
     pval = c(.1, .2), true_estimand = 2)
   data.table::fwrite(rows, filename)
@@ -36,7 +36,9 @@ test_that("legacy resume files inherit the configured simulation mode", {
   expect_equal(nrow(loaded), 2L)
   expect_identical(loaded$simulation_mode, rep("custom_dgp", 2L))
   expect_equal(loaded$estimate, rows$estimate)
-  loaded[, simulation_mode := NULL]
+  # v1.1.0-TODO-299: a file written before the procedure column gets it as NA.
+  expect_true(all(is.na(loaded$procedure)))
+  loaded[, c("simulation_mode", "procedure") := NULL]
   expect_equal(loaded, rows)
 })
 
@@ -62,16 +64,16 @@ test_that("serial observational runs fill missing methods and reps on resume", {
     resumed <- serial_observational_sim(filename, 3L, TRUE, TRUE)
     resumed$run()
     expect_identical(.Random.seed, original_rng)
-    report <- SimulationFrameworkReport$new(resumed)
+    report <- SimulationFrameworkReport$new(resumed, alpha = .05)  # power at .05; coverage at the CIs' .1
     raw <- report$get_results()
     expect_length(report$get_errors(), 0L)
     expect_equal(nrow(raw), 6L)
     expect_equal(nrow(unique(raw[, c("rep", "inference_type"), with = FALSE])), 6L)
     expect_identical(sort(unique(raw$rep)), 1:3)
-    expect_identical(sort(unique(raw$inference_type)), c("asymp_ci", "asymp_pval"))
+    expect_identical(sort(unique(raw$inference_type)), c("wald_ci", "wald_pval"))
     expect_equal(raw$true_estimand, rep(2, 6L))
-    pvals <- raw[raw$inference_type == "asymp_pval"][order(rep)]
-    cis <- raw[raw$inference_type == "asymp_ci"][order(rep)]
+    pvals <- raw[raw$inference_type == "wald_pval"][order(rep)]
+    cis <- raw[raw$inference_type == "wald_ci"][order(rep)]
     expect_equal(pvals$estimate[1:2], original$estimate[order(original$rep)])
     expect_equal(pvals$pval[1:2], original$pval[order(original$rep)])
 
@@ -103,8 +105,8 @@ test_that("serial observational runs fill missing methods and reps on resume", {
     summary <- report$summarize()
     expect_equal(summary$MSE, rep(mean((estimates - 2)^2), 2L), tolerance = 1e-12)
     expect_equal(summary$n_est, c(3L, 3L))
-    ci_summary <- summary[summary$inference_type == "asymp_ci"]
-    pv_summary <- summary[summary$inference_type == "asymp_pval"]
+    ci_summary <- summary[summary$inference_type == "wald_ci"]
+    pv_summary <- summary[summary$inference_type == "wald_pval"]
     expect_equal(ci_summary$n_cov, 3L)
     expect_equal(ci_summary$coverage, mean(ci[, 1L] <= 2 & ci[, 2L] >= 2))
     expect_equal(ci_summary$ci_length, mean(ci[, 2L] - ci[, 1L]), tolerance = 1e-12)
@@ -112,7 +114,7 @@ test_that("serial observational runs fill missing methods and reps on resume", {
     expect_equal(pv_summary$power, mean(pv < .05))
     expect_equal(pv_summary$n_size, 0L)
     expect_true(is.na(pv_summary$size))
-    expect_identical(ci_summary$inference_type_params, "asymp_ci(alpha=0.1)")
+    expect_identical(ci_summary$procedure, "suite sentinel \"wald\"")
 
     # A fully resumed run must collect its existing results without duplicates.
     complete <- serial_observational_sim(filename, 3L, TRUE, TRUE)

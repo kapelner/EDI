@@ -40,6 +40,23 @@ EDI_INFERENCE_LIVE_CAPABILITY_GATES = list(
 
 EDI_INFERENCE_ALLOWED_LIKELIHOOD_TIERS = c("none", "quasi", "partial", "full")
 
+# v1.1.0-TODO-299 (unified_procedure_api.md §4c, §5): classes whose analytic procedures (the Wald test
+# and the class's own asymptotic test) need a data condition, declared as a named predicate
+# (EDI_UNIFIED_PREDICATES, registered in unified_api_family_wald_asymp.R). Where the predicate fails,
+# the 1.0.x compute_asymp_confidence_interval() / compute_asymp_two_sided_pval() returned another
+# procedure's result; `otherwise` names that procedure (a registered shorthand) and `control` the
+# edi_control() values the 1.0.x call passed (compute_asymp_two_sided_pval() called the bootstrap
+# p-value with na.rm = TRUE). The verbs' procedure = "auto" resolves to `otherwise` there, and an
+# explicit edi_wald() / edi_asymp(test = "native") is refused with edi_unsupported_procedure
+# (edi_unified_data_default_procedure() and the families' post_validate hooks read this table).
+# Both entries: a left- or interval-censored response is fitted by the Turnbull NPMLE, whose
+# contrasts have no analytic standard error; the documented variance strategy is the nonparametric
+# bootstrap (TODO-8 of interval_censored_survival_response.md, explicit since v1.0.6-TODO-225).
+EDI_INFERENCE_ANALYTIC_DATA_REQUIREMENTS = list(
+	InferenceSurvivalKMDiff = list(requires = "no_interval_censoring", otherwise = "bootstrap", control = list(na.rm = TRUE)),
+	InferenceSurvivalRestrictedMeanDiff = list(requires = "no_interval_censoring", otherwise = "bootstrap", control = list(na.rm = TRUE))
+)
+
 # Transitional corrections for legacy deep-inheritance classes whose parent
 # ladder supplies ParametricLikelihoodBootstrap even though the concrete class
 # explicitly disables that operation. Remove each entry when the class is
@@ -455,12 +472,24 @@ EDI_UNSUPPORTED_PROCEDURE_LABELS = c(
 # v1.1.0 (owner ruling 2026-12-03): the one place that says which procedures cannot test a nonzero null `delta`.
 # `classes`: per class, procedure -> why; `response_types`: per response type, procedure -> why. Read only by
 # edi_stop_nonzero_delta_unsupported(), which raises edi_unsupported_procedure_error whether or not assertions are on.
+# Class-level capabilities the registry declares for a class without a component that provides them
+# (unioned with what define_inference_class() declared). DECISION-v1.1.0-TODO-299q:
+# InferenceOrdinalJonckheereTerpstraTest offers the exact JT test through edi_exact(type =
+# "Jonckheere_Terpstra"); it does not take the ExactTest component, whose public methods would clash
+# with the class's own compute_exact_two_sided_pval_for_treatment_effect() (it has no exact CI; the
+# root's compute_exact_confidence_interval() refuses).
+EDI_INFERENCE_CLASS_CAPABILITIES = list(
+	InferenceOrdinalJonckheereTerpstraTest = "exact_test"
+)
+
 EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED = list(
 	classes = list(
 		InferenceSurvivalLogRank = list(log_rank = "the log-rank test has no shifted-null version"),
 		InferenceSurvivalGehanWilcox = list(wald = "the Gehan-Wilcoxon test has no shifted-null version"),
 		InferenceSurvivalKMDiff = list(log_rank = "the log-rank test has no shifted-null version"),
-		InferenceOrdinalPairedSignTest = list(wald = "the sign test has no shifted-null version")
+		InferenceOrdinalPairedSignTest = list(wald = "the sign test has no shifted-null version"),
+		# DECISION-v1.1.0-TODO-299q: edi_exact(type = "Jonckheere_Terpstra") is a permutation test of no effect.
+		InferenceOrdinalJonckheereTerpstraTest = list(exact_test = "the exact Jonckheere-Terpstra test is a permutation test of no effect; it has no shifted-null version")
 	),
 	response_types = list(
 		incidence = list(
@@ -1026,7 +1055,6 @@ EDI_QUASI_ROBUST_CLASS_NAMES = c(
 	# InferenceKKPassThroughCompoundNoParamBootstrap removed (v1.1.0-TODO-272):
 	# the generator was deleted -- no package class inherited it; the KK
 	# migration golden tests rebuild it in a testthat helper.
-	"InferenceKKPassThroughCompound",
 	"InferenceMLEorKMSummaryTable"
 )
 
@@ -1047,7 +1075,6 @@ EDI_INFERENCE_ABSTRACT_CLASS_NAMES = c(
 	"InferenceRandBootstrapCI",
 	"InferenceAsympLik",
 	"InferenceParamBootstrap",
-	"InferenceKKPassThroughCompound",
 	"InferenceAsympLikStdModCache",
 	"InferenceAsympLikStdModCacheNoParamBootstrap",
 	"InferenceMLEorKMSummaryTable"
@@ -2499,7 +2526,6 @@ infer_inference_direct_components = function(name) {
 			"Jackknife",
 			"KKGEE"
 		),
-		InferenceKKPassThroughCompound = "KKCompound",
 		InferenceCustomRand = "RandomizationCI",
 		InferenceAllSimpleAverageDiff = c(
 			"RandomizationCI",
@@ -4620,7 +4646,8 @@ populate_inference_class_registry = function(ns = environment(populate_inference
 				compatibility = always_compatible_inference_metadata,
 				likelihood_tier = declared$likelihood_tier %||% infer_inference_likelihood_tier(name),
 				required_packages = infer_inference_required_packages(name),
-				capabilities = as.character(declared$capabilities %||% character()),
+				capabilities = unique(c(as.character(declared$capabilities %||% character()),
+					EDI_INFERENCE_CLASS_CAPABILITIES[[name]] %||% character())),
 				excluded_capabilities = unique(c(
 					EDI_INFERENCE_LEGACY_EXCLUDED_CAPABILITIES[[name]] %||% character(),
 					EDI_INFERENCE_EXCLUDED_CAPABILITIES[[name]] %||% character()

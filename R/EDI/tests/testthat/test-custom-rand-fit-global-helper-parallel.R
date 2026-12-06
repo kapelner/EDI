@@ -60,12 +60,12 @@ test_that("a custom fit() calling a global helper gives the 1-core p-value with 
 		}))
 	r = 60
 	ir = TR$new(des); ir$set_seed(1)
-	p2 = ir$compute_rand_two_sided_pval(r = r, show_progress = FALSE)
+	p2 = edi_result_strip(ir$compute_pval(procedure = edi_randomization(r = r), control = edi_control(show_progress = FALSE)))
 	expect_true(is.finite(p2))
 
 	set_num_cores(1L)
 	ir1 = TR$new(des); ir1$set_seed(1)
-	p1 = ir1$compute_rand_two_sided_pval(r = r, show_progress = FALSE)
+	p1 = edi_result_strip(ir1$compute_pval(procedure = edi_randomization(r = r), control = edi_control(show_progress = FALSE)))
 	expect_equal(p2, p1)
 
 	# A fit() that errors on every draw warns with its message, at 2 cores too.
@@ -77,7 +77,7 @@ test_that("a custom fit() calling a global helper gives the 1-core p-value with 
 	ib = TB$new(des); ib$set_seed(1)
 	expect_warning(
 		suppressWarnings(
-			ib$approximate_randomization_distribution_beta_hat_T(r = 20, show_progress = FALSE),
+			resampled_draws(ib$compute_pval(procedure = edi_randomization(r = 20), control = edi_control(show_progress = FALSE))),
 			classes = "edi_procedure_na_warning"
 		),
 		"all 20 randomization draws failed.*edi_cr_boom: helper failed"

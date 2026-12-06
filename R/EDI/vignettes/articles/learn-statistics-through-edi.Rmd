@@ -174,7 +174,7 @@ $\sigma\sqrt{4/n}$ predicts.
    0.25? Check your answer with the formula and then with a simulation.
 2. Replace `rnorm(n, sd = 3)` with a skewed error, such as `3 * (rexp(n) - 1)`.
    Does the sampling distribution at `n = 20` still look normal? At `n = 320`?
-3. Compute `inf$compute_asymp_confidence_interval()` in each repetition and
+3. Compute `inf$compute_ci()` in each repetition and
    compare its average half-width with `1.96` times the simulated standard
    deviation.
 
@@ -203,7 +203,7 @@ for (j in seq_along(ns)) {
       des$assign_w_to_all_subjects()
       w = des$get_w()
       des$add_all_subject_responses(effects[k] * w + rnorm(n))
-      pvals[i] = InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)$compute_asymp_two_sided_pval()
+      pvals[i] = InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)$compute_pval()
     }
     reject[j, k] = mean(pvals < 0.05)
   }
@@ -247,7 +247,7 @@ textbook formula.
 2. Rerun with `effects = c(0, 0.25)`. How much larger must `n` be to reach the
    same power, and why is the factor close to four?
 3. Change the test to the randomization test
-   (`inf$compute_rand_two_sided_pval(r = 200, show_progress = FALSE)`) at `n = 10`.
+   (`inf$compute_pval(procedure = edi_randomization(r = 200))`) at `n = 10`.
    Is its type I error still near 5%?
 
 ## Lesson 4: Coverage, and when it fails
@@ -274,7 +274,7 @@ for (i in 1:R) {
   des$assign_w_to_all_subjects()
   w = des$get_w()
   des$add_all_subject_responses(beta_T * w + rnorm(n, sd = 2))
-  ci[i, ] = InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)$compute_asymp_confidence_interval(alpha = 0.05)
+  ci[i, ] = InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)$compute_ci(alpha = 0.05)
 }
 covers = ci[, 1] <= beta_T & beta_T <= ci[, 2]
 n_cont = n
@@ -299,8 +299,8 @@ for (j in seq_along(ns)) {
     des$add_all_subjects_to_experiment(data.frame(x = rnorm(n)))
     des$assign_w_to_all_subjects()
     des$add_all_subject_responses(rbinom(n, 1, 0.3))   # same event rate in both arms: truth is 0
-    ci_w = InferenceIncidWald$new(des, verbose = FALSE)$compute_asymp_confidence_interval()
-    ci_n = InferenceIncidNewcombeRiskDiff$new(des, verbose = FALSE)$compute_asymp_confidence_interval()
+    ci_w = InferenceIncidWald$new(des, verbose = FALSE)$compute_ci()
+    ci_n = InferenceIncidNewcombeRiskDiff$new(des, verbose = FALSE)$compute_ci()
     hit[i, ] = c(ci_w[1] <= 0 & 0 <= ci_w[2], ci_n[1] <= 0 & 0 <= ci_n[2])
   }
   coverage[j, ] = colMeans(hit, na.rm = TRUE)   # rare tables with no events give no interval
@@ -376,10 +376,10 @@ inf$num_cores = 1L
 est_obs = inf$compute_estimate()
 
 inf$set_seed(1)
-null_draws = inf$approximate_randomization_distribution_beta_hat_T(r = 5000, show_progress = FALSE)
+null_draws = resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 5000)))
 inf$set_seed(1)
-p_rand = inf$compute_rand_two_sided_pval(r = 5000, show_progress = FALSE)
-p_model = inf$compute_asymp_two_sided_pval()
+p_rand = inf$compute_pval(procedure = edi_randomization(r = 5000))
+p_model = inf$compute_pval()
 c(estimate = est_obs, p_randomization = p_rand, p_t_test = p_model,
   share_of_draws_as_extreme = mean(abs(null_draws) >= abs(est_obs)))
 choose(n, n / 2)   # number of possible assignments of 10 treated out of 20
@@ -453,8 +453,8 @@ for (d in names(make_design)) {
     inf$set_seed(i)
     out[i, ] = c(mean(X$x1[w == 1]) - mean(X$x1[w == 0]),
                  inf$compute_estimate(),
-                 inf$compute_rand_two_sided_pval(r = 200, show_progress = FALSE),
-                 inf$compute_asymp_two_sided_pval())
+                 inf$compute_pval(procedure = edi_randomization(r = 200)),
+                 inf$compute_pval())
   }
   res[[d]] = out
 }
@@ -524,8 +524,8 @@ for (i in 1:R) {
   des$add_all_subject_responses(beta_T * w + 0.15 * X$age + 0.2 * X$bmi + rnorm(n, sd = 1))
   unadj = InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)
   adj = InferenceContinOLS$new(des, verbose = FALSE)        # adjusts for age and bmi
-  ci_u = unadj$compute_asymp_confidence_interval()
-  ci_a = adj$compute_asymp_confidence_interval()
+  ci_u = unadj$compute_ci()
+  ci_a = adj$compute_ci()
   est[i, ] = c(unadj$compute_estimate(), adj$compute_estimate())
   width[i, ] = c(diff(ci_u), diff(ci_a))
 }
@@ -586,9 +586,9 @@ for (j in seq_along(event_rates)) {
     des$assign_w_to_all_subjects()
     y = rbinom(n, 1, event_rates[j])   # same event rate in both arms: the null is true
     des$add_all_subject_responses(y)
-    p_wald = tryCatch(InferenceIncidWald$new(des, verbose = FALSE)$compute_asymp_two_sided_pval(),
+    p_wald = tryCatch(InferenceIncidWald$new(des, verbose = FALSE)$compute_pval(),
                       error = function(e) NA)
-    p_fisher = InferenceIncidExactFisher$new(des, verbose = FALSE)$compute_exact_two_sided_pval_for_treatment_effect()
+    p_fisher = InferenceIncidExactFisher$new(des, verbose = FALSE)$compute_pval(procedure = edi_exact())
     rej[i, ] = c(p_wald, p_fisher) < 0.05
   }
   no_events[j] = mean(is.na(rej[, 1]))   # share of experiments where the Wald test could not be computed

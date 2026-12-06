@@ -97,7 +97,7 @@ test_that("InferenceContinKKGLMM/InferenceCountKKGLMM score tests are no longer 
 		for (i in seq_len(n)) des$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
 		add_all_subject_responses_seq(des, rnorm(n))
 		inf0 <- InferenceContinKKGLMM$new(des, verbose = FALSE)
-		if (is.na(inf0$compute_score_two_sided_pval())) na_h0 <- na_h0 + 1L
+		if (is.na(inf0$compute_pval(procedure = edi_asymp(test = "score")))) na_h0 <- na_h0 + 1L
 
 		set.seed(90000L + r)
 		des2 <- DesignSeqOneByOneKK14$new(n = n, response_type = "continuous", verbose = FALSE)
@@ -105,7 +105,7 @@ test_that("InferenceContinKKGLMM/InferenceCountKKGLMM score tests are no longer 
 		w2 <- des2$get_w()
 		add_all_subject_responses_seq(des2, 1.0 * w2 + rnorm(n))
 		inf1 <- InferenceContinKKGLMM$new(des2, verbose = FALSE)
-		p1 <- inf1$compute_score_two_sided_pval()
+		p1 <- inf1$compute_pval(procedure = edi_asymp(test = "score"))
 		if (is.na(p1)) na_h1 <- na_h1 + 1L else if (p1 < 0.05) rej_h1 <- rej_h1 + 1L
 	}
 	# Before the fix, na_h0/na_h1 were both close to R and rej_h1 was 0.

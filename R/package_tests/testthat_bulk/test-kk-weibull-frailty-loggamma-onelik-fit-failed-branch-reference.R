@@ -52,7 +52,7 @@ test_that("the failure IS recorded via the nonestimable-reason API, matching the
 test_that("compute_asymp_confidence_interval() degrades to c(NA, NA) without erroring", {
 	inf <- fit_failed_loggamma_fixture(103L)
 	local_mocked_bindings(.fit_clayton_weibull_aft = function(...) NULL, .package = "EDI")
-	ci <- inf$compute_asymp_confidence_interval()
+	ci <- inf$compute_ci(procedure = edi_wald())
 	expect_length(ci, 2L)
 	expect_true(all(is.na(ci)))
 })

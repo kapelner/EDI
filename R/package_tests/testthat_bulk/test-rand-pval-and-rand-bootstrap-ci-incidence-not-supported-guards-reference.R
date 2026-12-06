@@ -22,7 +22,7 @@ test_that("compute_rand_two_sided_pval(): a non-Zhang-eligible incidence design 
 	inf <- InferenceIncidRiskDiff$new(des, verbose = FALSE)
 
 	expect_true(inf$supports_rand_pval_for_incidence())
-	pv <- inf$compute_rand_two_sided_pval(r = 50, show_progress = FALSE)
+	pv <- inf$compute_pval(procedure = edi_randomization(r = 50), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(pv) && pv > 0 && pv <= 1)
 })
 
@@ -36,7 +36,7 @@ test_that("compute_rand_two_sided_pval(): a Zhang-eligible incidence design (Ber
 	inf <- InferenceIncidRiskDiff$new(des, verbose = FALSE)
 
 	expect_true(inf$supports_rand_pval_for_incidence())
-	pv <- inf$compute_rand_two_sided_pval(r = 50, show_progress = FALSE)
+	pv <- inf$compute_pval(procedure = edi_randomization(r = 50), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(pv) && pv >= 0 && pv <= 1)
 })
 
@@ -50,7 +50,7 @@ test_that("compute_rand_bootstrap_confidence_interval(): ANY incidence-response 
 	inf <- InferenceIncidRiskDiff$new(des, verbose = FALSE)
 
 	expect_error(
-		inf$compute_rand_bootstrap_confidence_interval(B = 50, show_progress = FALSE),
+		inf$compute_ci(procedure = edi_rand_bootstrap(B = 50), control = edi_control(show_progress = FALSE)),
 		class = "edi_unsupported_procedure_error"
 	)
 
@@ -64,14 +64,14 @@ test_that("compute_rand_bootstrap_confidence_interval(): ANY incidence-response 
 	des2$add_all_subject_responses(rbinom(n, 1, 0.5))
 	inf2 <- InferenceIncidRiskDiff$new(des2, verbose = FALSE)
 	expect_error(
-		inf2$compute_rand_bootstrap_confidence_interval(B = 50, show_progress = FALSE),
+		inf2$compute_ci(procedure = edi_rand_bootstrap(B = 50), control = edi_control(show_progress = FALSE)),
 		class = "edi_unsupported_procedure_error"
 	)
 	des3 <- DesignSeqOneByOneUrn$new(n = n, response_type = "incidence", verbose = FALSE)
 	for (i in seq_len(n)) des3$add_one_subject_to_experiment_and_assign(data.frame(x1 = rnorm(1)))
 	des3$add_all_subject_responses(rbinom(n, 1, 0.5))
 	expect_error(
-		InferenceIncidRiskDiff$new(des3, verbose = FALSE)$compute_rand_bootstrap_confidence_interval(B = 50, show_progress = FALSE),
+		InferenceIncidRiskDiff$new(des3, verbose = FALSE)$compute_ci(procedure = edi_rand_bootstrap(B = 50), control = edi_control(show_progress = FALSE)),
 		"cannot run on a DesignSeqOneByOne"
 	)
 })
@@ -85,5 +85,5 @@ test_that("compute_rand_bootstrap_confidence_interval(): a continuous-response i
 	w <- des$get_w()
 	des$add_all_subject_responses(rnorm(n) + w)
 	inf <- InferenceContinLin$new(des, verbose = FALSE)
-	expect_no_error(inf$compute_rand_bootstrap_confidence_interval(B = 50, show_progress = FALSE))
+	expect_no_error(inf$compute_ci(procedure = edi_rand_bootstrap(B = 50), control = edi_control(show_progress = FALSE)))
 })

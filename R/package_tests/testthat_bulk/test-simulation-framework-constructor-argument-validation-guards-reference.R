@@ -15,7 +15,7 @@ base_args <- function(...) {
 		list(
 			response_type = "continuous", design_classes_and_params = list(DesignFixedBernoulli),
 			inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-			inference_types_and_params = list(asymp_pval = list()),
+			inference_procedures = "wald", inference_quantities = "pval",
 			n = 20L, p = 1L, betaT = 0, cond_exp_func_model = "linear",
 			results_filename = tempfile(fileext = ".csv"), verbose = FALSE
 		),

@@ -53,9 +53,9 @@ test_that("KK hurdle-Poisson combined-likelihood Wald gives NA, never a bootstra
 	unlockBinding("compute_bootstrap_two_sided_pval", inf)
 	inf$compute_bootstrap_two_sided_pval = function(...) stop("bootstrap must not be called")
 
-	expect_warning(ci <- inf$compute_wald_confidence_interval(), class = "edi_wald_unavailable_warning")
+	expect_warning(ci <- inf$compute_ci(procedure = edi_wald()), class = "edi_wald_unavailable_warning")
 	expect_true(all(is.na(ci)))
-	expect_true(is.na(inf$compute_wald_two_sided_pval()))
+	expect_true(is.na(inf$compute_pval(procedure = edi_wald())))
 	expect_identical(priv$cached_values$procedure_failure_reason$wald, "wald_standard_error_unavailable")
 	expect_false(exists("warn_bootstrap_fallback_once", envir = priv, inherits = FALSE))
 })

@@ -177,7 +177,7 @@ run_kk_quantile_regr_one_lik_golden = function(legacy, migrated) {
 				legacy_value = as.numeric(legacy_result$value)
 				legacy_call_target$set_seed(20260817L)
 				legacy_wald_ci = inference_migration_with_seed(20260817L,
-					as.numeric(legacy_call_target$compute_wald_confidence_interval(alpha = 0.2)))
+					as.numeric(legacy_call_target$compute_ci(alpha = 0.2, procedure = edi_wald())))
 				degenerate = all(is.na(legacy_value))
 				if (!degenerate && length(legacy_value) == 2L && all(is.finite(legacy_value)) &&
 						isTRUE(all.equal(legacy_value[1L], legacy_value[2L], tolerance = 1e-8))) {
@@ -213,10 +213,7 @@ test_that("InferenceContinKKQuantileRegrOneLik replaces the broken legacy random
 	des = kk_quantile_regr_one_lik_golden_design("continuous")
 	migrated = InferenceContinKKQuantileRegrOneLik$new(des)
 	migrated$set_seed(20260817L)
-	ci = suppressMessages(migrated$compute_rand_confidence_interval(
-		alpha = 0.2, r = 51L, pval_epsilon = 0.05, show_progress = FALSE,
-		ci_search_control = list(mc_enable = FALSE, high_precision_confirm = FALSE)
-	))
+	ci = suppressMessages(migrated$compute_ci(alpha = 0.2, procedure = edi_randomization(r = 51L, pval_epsilon = 0.05), control = edi_control(show_progress = FALSE, numerics = edi_numerics(mc_enable = FALSE, high_precision_confirm = FALSE))))
 	expect_true(all(is.finite(ci)))
 	expect_gt(diff(ci), 1e-8)
 	expect_lte(ci[1L], migrated$compute_estimate())

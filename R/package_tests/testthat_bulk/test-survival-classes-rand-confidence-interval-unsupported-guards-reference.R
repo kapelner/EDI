@@ -26,7 +26,7 @@ fx <- function(seed, n = 40L) {
 test_that("InferenceSurvivalGehanWilcox rejects compute_rand_confidence_interval() with the documented message", {
 	inf <- InferenceSurvivalGehanWilcox$new(fx(1L), verbose = FALSE)
 	expect_error(
-		inf$compute_rand_confidence_interval(),
+		inf$compute_ci(procedure = edi_randomization()),
 		class = "edi_unsupported_procedure_error"
 	)
 })
@@ -34,7 +34,7 @@ test_that("InferenceSurvivalGehanWilcox rejects compute_rand_confidence_interval
 test_that("InferenceSurvivalKMDiff rejects compute_rand_confidence_interval() with the documented message", {
 	inf <- InferenceSurvivalKMDiff$new(fx(2L), verbose = FALSE)
 	expect_error(
-		inf$compute_rand_confidence_interval(),
+		inf$compute_ci(procedure = edi_randomization()),
 		class = "edi_unsupported_procedure_error"
 	)
 })
@@ -42,7 +42,7 @@ test_that("InferenceSurvivalKMDiff rejects compute_rand_confidence_interval() wi
 test_that("InferenceSurvivalLogRank rejects compute_rand_confidence_interval() with the documented message", {
 	inf <- InferenceSurvivalLogRank$new(fx(3L), verbose = FALSE)
 	expect_error(
-		inf$compute_rand_confidence_interval(),
+		inf$compute_ci(procedure = edi_randomization()),
 		class = "edi_unsupported_procedure_error"
 	)
 })

@@ -85,7 +85,7 @@ ridit_screened_bootstrap_draw = function(draw, w, max_attempts){
 #'   new(seq_des, verbose = FALSE)
 #' infer
 #' infer$compute_estimate()
-#' infer$compute_asymp_confidence_interval()
+#' infer$compute_ci()
 #'
 InferenceOrdinalRidit = define_inference_class(
 	classname = "InferenceOrdinalRidit",

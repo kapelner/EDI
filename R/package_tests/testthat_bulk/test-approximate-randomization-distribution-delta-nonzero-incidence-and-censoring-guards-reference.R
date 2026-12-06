@@ -21,7 +21,7 @@ test_that("approximate_randomization_distribution_beta_hat_T(): a nonzero delta 
 	inf <- InferenceIncidRiskDiff$new(des, verbose = FALSE)
 
 	expect_error(
-		inf$approximate_randomization_distribution_beta_hat_T(r = 20, delta = 0.3, show_progress = FALSE),
+		resampled_draws(inf$compute_pval(delta = 0.3, procedure = edi_randomization(r = 20), control = edi_control(show_progress = FALSE))),
 		class = "edi_unsupported_procedure_error"
 	)
 })
@@ -44,9 +44,9 @@ test_that("approximate_randomization_distribution_beta_hat_T(): a nonzero delta 
 	inf <- InferenceSurvivalCoxPHRegr$new(des, verbose = FALSE)
 
 	inf$set_seed(1)
-	d0 <- inf$approximate_randomization_distribution_beta_hat_T(r = 20, delta = 0, transform_responses = "log", show_progress = FALSE)
+	d0 <- resampled_draws(inf$compute_pval(delta = 0, procedure = edi_randomization(r = 20, shift = "multiplicative"), control = edi_control(show_progress = FALSE)))
 	inf$set_seed(1)
-	d3 <- inf$approximate_randomization_distribution_beta_hat_T(r = 20, delta = 0.3, transform_responses = "log", show_progress = FALSE)
+	d3 <- resampled_draws(inf$compute_pval(delta = 0.3, procedure = edi_randomization(r = 20, shift = "multiplicative"), control = edi_control(show_progress = FALSE)))
 	expect_length(d3, 20L)
 	expect_true(sum(is.finite(d3)) >= 10L)
 	expect_false(isTRUE(all.equal(d0, d3)))
@@ -60,7 +60,7 @@ test_that("approximate_randomization_distribution_beta_hat_T(): delta = 0 on bot
 	des$assign_w_to_all_subjects()
 	des$add_all_subject_responses(rbinom(n, 1, 0.5))
 	inf <- InferenceIncidRiskDiff$new(des, verbose = FALSE)
-	expect_no_error(inf$approximate_randomization_distribution_beta_hat_T(r = 20, delta = 0, show_progress = FALSE))
+	expect_no_error(resampled_draws(inf$compute_pval(delta = 0, procedure = edi_randomization(r = 20), control = edi_control(show_progress = FALSE))))
 })
 
 test_that("public incidence randomization p-value rejects a nonzero shift before generating draws", {
@@ -80,7 +80,7 @@ test_that("public incidence randomization p-value rejects a nonzero shift before
 	}
 
 	expect_error(
-		inf$compute_rand_two_sided_pval(delta = 0.3, show_progress = FALSE),
+		inf$compute_pval(delta = 0.3, procedure = edi_randomization(), control = edi_control(show_progress = FALSE)),
 		class = "edi_unsupported_procedure_error"
 	)
 	expect_identical(draw_calls, 0L)

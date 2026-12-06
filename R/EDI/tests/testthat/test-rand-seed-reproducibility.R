@@ -12,7 +12,7 @@ rand_seed_fixture = function(design_seed, n = 30L) {
 	d$add_all_subject_responses(y + 0.5 * d$get_w())
 	d
 }
-rand_p = function(inf) inf$compute_rand_two_sided_pval(r = 151, show_progress = FALSE)
+rand_p = function(inf) edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 151), control = edi_control(show_progress = FALSE)))
 
 test_that("rand p-value follows the design seed regardless of the global RNG state", {
 	d1 = rand_seed_fixture(7L); set.seed(1); runif(3)
@@ -26,7 +26,7 @@ test_that("set_seed() overrides the design seed and makes rand p/CI reproducible
 	run = function(noise) {
 		d = rand_seed_fixture(7L); set.seed(noise)
 		inf = InferenceContinOLS$new(d); inf$set_seed(3L)
-		list(p = rand_p(inf), ci = inf$compute_rand_confidence_interval(r = 101, show_progress = FALSE))
+		list(p = rand_p(inf), ci = edi_result_strip(inf$compute_ci(procedure = edi_randomization(r = 101), control = edi_control(show_progress = FALSE))))
 	}
 	a = run(1); b = run(2)
 	expect_identical(a$p, b$p)

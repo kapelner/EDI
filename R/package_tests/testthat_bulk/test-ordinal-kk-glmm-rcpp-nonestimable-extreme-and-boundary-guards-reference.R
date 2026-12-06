@@ -98,5 +98,5 @@ test_that("a fit at the lower random-effect variance boundary is accepted with a
 	ref <- summary(ordinal::clm(ordered(y) ~ w + x1, data = data.frame(y = y, w = w, x1 = X$x1)))$coefficients["w", ]
 	expect_equal(est, unname(ref["Estimate"]), tolerance = 1e-4)
 	expect_equal(se, unname(ref["Std. Error"]), tolerance = 1e-3)
-	expect_true(all(is.finite(inf$compute_asymp_confidence_interval())))
+	expect_true(all(is.finite(inf$compute_ci(procedure = edi_wald()))))
 })

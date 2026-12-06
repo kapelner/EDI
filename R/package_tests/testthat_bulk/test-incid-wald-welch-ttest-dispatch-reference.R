@@ -54,8 +54,8 @@ test_that("InferenceIncidWald's CI/p-value dispatch to the documented two-propor
 
 		inf <- InferenceIncidWald$new(des, verbose = FALSE)
 		est <- inf$compute_estimate()
-		ci <- inf$compute_asymp_confidence_interval(alpha = alpha)
-		pval <- inf$compute_asymp_two_sided_pval()
+		ci <- inf$compute_ci(alpha = alpha, procedure = edi_wald())
+		pval <- edi_result_strip(inf$compute_pval(procedure = edi_wald()))
 
 		expect_equal(unname(est), est_ref, tolerance = 1e-10, info = as.character(seed))
 		expect_equal(as.numeric(ci), as.numeric(ci_ref), tolerance = 1e-8, info = as.character(seed))
@@ -114,7 +114,7 @@ test_that("InferenceIncidWald with an empty treatment or control arm is non-esti
 		expect_true(is.na(inf$compute_estimate()), info = lab)
 		expect_true(inf$is_nonestimable("estimate"), info = lab)
 		expect_identical(inf$get_nonestimable_reason(), "incidence_wald_empty_arm")
-		expect_true(all(is.na(inf$compute_asymp_confidence_interval())), info = lab)
-		expect_true(is.na(inf$compute_asymp_two_sided_pval()), info = lab)
+		expect_true(all(is.na(inf$compute_ci(procedure = edi_wald()))), info = lab)
+		expect_true(is.na(inf$compute_pval(procedure = edi_wald())), info = lab)
 	}
 })

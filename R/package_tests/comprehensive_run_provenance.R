@@ -103,6 +103,20 @@ comprehensive_package_payload_identity <- function(package_root){
 		}), use.names = FALSE),
 		error = function(e) stop("could not enumerate package payload: ", conditionMessage(e), call. = FALSE)
 	)
+	# Skip anything reached through a symlinked directory: a tool's self-referential
+	# link (e.g. an untracked, gitignored R/graft/graft -> R/graft) otherwise
+	# yields an endless chain of nonexistent paths. Symlinked dirs are not payload.
+	if (length(listed_files)) {
+		via_link = vapply(listed_files, function(f) {
+			d = dirname(f)
+			while (nchar(d) > nchar(package_root)) {
+				if (nzchar(Sys.readlink(d))) return(TRUE)
+				d = dirname(d)
+			}
+			FALSE
+		}, logical(1L))
+		listed_files = listed_files[!via_link]
+	}
 	files = sort(unique(c(root_files, listed_files[!dir.exists(listed_files)])))
 	if (!length(files) || any(!file.exists(files)) || any(dir.exists(files))) {
 		stop("package payload contains missing or non-file entries", call. = FALSE)

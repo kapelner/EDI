@@ -120,7 +120,7 @@ inf$compute_estimate()
 }
 \donttest{
 inf$set_seed(1)
-inf$compute_lik_ratio_bootstrap_two_sided_pval(delta = 0, B = 9, show_progress = FALSE)
+inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(B = 9))
 }
 }
 \references{
@@ -552,7 +552,8 @@ standard error for studentized Bayesian-bootstrap inference.}
   show_progress = TRUE,
   min_number_usable_samples = 5L,
   weighting_unit_type = NULL,
-  min_fraction_usable_samples = 0.95
+  min_fraction_usable_samples = 0.95,
+  alternative = "two.sided"
 )}
     \if{html}{\out{</div>}}
   }
@@ -571,6 +572,8 @@ once-per-object warning of class \code{edi_bootstrap_nonfinite_na_warning}.}
       \item{\code{min_fraction_usable_samples}}{Minimum fraction of the \code{B} replicates that must be
 finite when \code{na.rm = TRUE}. Default 0.95. See
 \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.}
+      \item{\code{alternative}}{\code{"two.sided"} (default), \code{"greater"} or \code{"less"};
+see \code{InferenceRand$compute_rand_two_sided_pval()}.}
     }
     \if{html}{\out{</div>}}
   }

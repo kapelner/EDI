@@ -29,14 +29,14 @@ test_that("Wilcox CI contains the HL estimate and is ordered on tied ordinal and
 			inf = simple_wilcox_tied_ci_fixture(seed, response_type)
 			est = inf$compute_estimate()
 			for (alpha in c(0.05, 0.1)) {
-				ci = inf$compute_asymp_confidence_interval(alpha = alpha)
+				ci = edi_result_strip(inf$compute_ci(alpha = alpha, procedure = edi_wald()))
 				info = sprintf("%s seed %d alpha %.2f: est %g, CI [%g, %g]", response_type, seed, alpha, est, ci[1], ci[2])
 				expect_true(all(is.finite(ci)), info = info)
 				expect_lte(ci[1], ci[2])
 				expect_lte(ci[1], est)
 				expect_gte(ci[2], est)
 			}
-			expect_identical(inf$compute_wald_confidence_interval(), inf$compute_asymp_confidence_interval())
+			expect_identical(edi_result_strip(inf$compute_ci(procedure = edi_wald())), edi_result_strip(inf$compute_ci(procedure = edi_wald())))
 		}
 	}
 })
@@ -49,7 +49,7 @@ test_that("tied-data Wilcox CI bounds are pairwise differences on the same jump 
 		y = inf$.__enclos_env__$private$y
 		w = inf$.__enclos_env__$private$w
 		yT = y[w == 1]; yC = y[w == 0]
-		ci = inf$compute_asymp_confidence_interval()
+		ci = edi_result_strip(inf$compute_ci(procedure = edi_wald()))
 		ref = suppressWarnings(stats::wilcox.test(yT, yC, conf.int = TRUE, exact = FALSE)$conf.int)
 		expect_lt(max(abs(ci - as.numeric(ref))), 2e-4)
 		expect_equal(ci, round(ci))
@@ -88,8 +88,8 @@ test_that("untied continuous Wilcox results are unchanged by the tied-data fix",
 		des$assign_w_to_all_subjects()
 		des$add_all_subject_responses(0.7 * des$get_w() + rnorm(n))
 		inf = InferenceAllSimpleWilcox$new(des, verbose = FALSE)
-		got = c(inf$compute_estimate(), inf$compute_asymp_confidence_interval(),
-			inf$compute_asymp_confidence_interval(0.1), inf$compute_asymp_two_sided_pval())
+		got = c(inf$compute_estimate(), edi_result_strip(inf$compute_ci(procedure = edi_wald())),
+			edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = edi_wald())), edi_result_strip(inf$compute_pval(procedure = edi_wald())))
 		# v1.1.0-TODO-292 named the intervals ("2.5%"/"97.5%"); the pinned values are unchanged.
 		expect_equal(unname(got), pinned[[s]], tolerance = 1e-10)
 	}

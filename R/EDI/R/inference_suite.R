@@ -257,88 +257,114 @@ incompatible_inference_classes_due_to_design_structure_for_design = function(des
 #
 #' @keywords internal
 #' @noRd
+# v1.1.0-TODO-299 (Phase 3, unified_procedure_api.md TODO-9): each sentinel is now
+# a procedure spec, not a pair of method names. The table checks only that every
+# entry names a capability and a spec builder; what the class supports is the
+# class registry's business (the verbs refuse anything else).
 run_all_inference_derive_method_priority = function(spec) {
 	lapply(spec, function(e) {
-		registered = public_methods_for_capability[[e$capability]]
-		if (is.null(registered) || !(e$method %in% registered)) {
+		if (!is.character(e$capability) || length(e$capability) != 1L || !nzchar(e$capability) ||
+				!is.character(e$label) || is.null(EDI_INFERENCE_SUITE_SENTINEL_SPECS[[e$label]])) {
 			stop(sprintf(
-				"run_all_inference: sentinel '%s' expects method '%s' registered under capability '%s' in contracts_mixins.R's public_methods_for_capability, but it is not there anymore -- update EDI_INFERENCE_SUITE_*_METHOD_PRIORITY in inference_suite.R to match the current registry.",
-				e$label, e$method, e$capability
+				"run_all_inference: sentinel '%s' needs a capability and a spec builder in EDI_INFERENCE_SUITE_SENTINEL_SPECS (inference_suite.R).",
+				format(e$label)
 			))
 		}
 		e
 	})
 }
 
+#' The procedure spec each sentinel runs (v1.1.0-TODO-299). `type` is the
+#' typed sentinels' type (`NA` for the class default), `counts` the run's
+#' `list(r, B)` (a `NULL` entry leaves the spec's own `"auto"`), `support` the
+#' class-support registry entry of the class (`asymp_native`: the class's own
+#' asymptotic test, which 1.0.x `compute_asymp_*()` ran for "wald").
+#' `family` is the unified family the sentinel belongs to (completeness check).
+#' @keywords internal
+#' @noRd
+EDI_INFERENCE_SUITE_SENTINEL_SPECS = local({
+	cnt = function(counts, nm) if (is.null(counts[[nm]])) "auto" else as.integer(counts[[nm]])
+	ty = function(type) if (is.null(type) || is.na(type)) "auto" else type
+	list(
+		wald = list(family = "wald", build = function(type, counts, support) {
+			if (isTRUE(support$asymp_native)) edi_asymp(test = "native") else edi_wald()
+		}),
+		exact = list(family = "exact", build = function(type, counts, support) edi_exact()),
+		rand = list(family = "randomization", build = function(type, counts, support) edi_randomization(r = cnt(counts, "r"))),
+		rand_bootstrap = list(family = "rand_bootstrap", build = function(type, counts, support) {
+			edi_rand_bootstrap(type = ty(type), B = cnt(counts, "r"))
+		}),
+		jackknife = list(family = "jackknife", build = function(type, counts, support) edi_wald(se = edi_jackknife())),
+		score = list(family = "asymp", build = function(type, counts, support) edi_asymp(test = "score")),
+		lik_ratio = list(family = "asymp", build = function(type, counts, support) edi_asymp(test = "lik_ratio")),
+		gradient = list(family = "asymp", build = function(type, counts, support) edi_asymp(test = "gradient")),
+		lik_ratio_bartlett_approx = list(family = "asymp", build = function(type, counts, support) edi_asymp(test = "lik_ratio_bartlett_approx")),
+		lik_ratio_bartlett_exact = list(family = "asymp", build = function(type, counts, support) edi_asymp(test = "lik_ratio_bartlett_exact")),
+		param_boot = list(family = "param_bootstrap", build = function(type, counts, support) {
+			edi_param_bootstrap(statistic = "lik_ratio", B = cnt(counts, "B"))
+		}),
+		param_boot_direct = list(family = "param_bootstrap", build = function(type, counts, support) {
+			edi_param_bootstrap(statistic = "estimate", B = cnt(counts, "B"))
+		}),
+		bayes_boot = list(family = "bootstrap", build = function(type, counts, support) {
+			edi_bootstrap(type = ty(type), B = cnt(counts, "B"), weights = "bayesian")
+		}),
+		bootstrap = list(family = "bootstrap", build = function(type, counts, support) {
+			edi_bootstrap(type = ty(type), B = cnt(counts, "B"))
+		})
+	)
+})
+
+# `harness_operation`: the label the comprehensive-test harness and
+# `EDI_COMPREHENSIVE_SLOW_PATHS$exact_operations` use for this sentinel's
+# CI / p-value side (1.0.x method names kept there as data keys only; nothing
+# here calls them). Only `run_all_inference_task_is_comprehensive_slow_path()`
+# reads it.
 #' @keywords internal
 #' @noRd
 EDI_INFERENCE_SUITE_CI_METHOD_PRIORITY = run_all_inference_derive_method_priority(list(
-	list(capability = "wald", method = "compute_asymp_confidence_interval", label = "wald"),
-	list(capability = "exact_test", method = "compute_exact_confidence_interval", label = "exact"),
-	list(capability = "randomization_ci", method = "compute_rand_confidence_interval", label = "rand"),
-	list(capability = "randomization_bootstrap_ci", method = "compute_rand_bootstrap_confidence_interval", label = "rand_bootstrap"),
-	list(capability = "jackknife", method = "compute_jackknife_wald_confidence_interval", label = "jackknife"),
-	list(capability = "likelihood_tests", method = "compute_score_confidence_interval", label = "score"),
-	list(capability = "likelihood_tests", method = "compute_lik_ratio_confidence_interval", label = "lik_ratio"),
-	list(capability = "likelihood_tests", method = "compute_gradient_confidence_interval", label = "gradient"),
-	# 2026-08-19 (inference_suite_inspect.md audit): Bartlett-corrected
-	# likelihood-ratio CIs. Gated by "likelihood_tests", same precedent
-	# imprecision already accepted by the score/lik_ratio/gradient rows
-	# above (that capability doesn't distinguish which of the four
-	# testing types a class actually supports either) -- the real,
-	# per-instance gate is supports_bartlett_likelihood_ratio_approx()/
-	# _exact(), checked internally by these methods (surfaced via
-	# get_supported_testing_types()) and degrading to NA/error caught by
-	# this table's tryCatch wrapper, not a capability flag; see the
-	# "compute_lik_ratio_bartlett_exact_two_sided_pval()... not gated by
-	# any registered capability" TODO for why no new capability was added.
-	# The plain "lik_ratio_bartlett" auto-selecting (exact-over-approx)
-	# dispatcher is deliberately NOT its own sentinel (removed 2026-08-19,
-	# user decision) -- it is only a convenience wrapper that dispatches to
-	# whichever of the two real sentinels below is available, not a
-	# distinct inference procedure; including it would add a third row
-	# that's always a duplicate of whichever of "_exact"/"_approx" it
-	# happened to pick.
-	list(capability = "likelihood_tests", method = "compute_lik_ratio_bartlett_approx_confidence_interval", label = "lik_ratio_bartlett_approx"),
-	list(capability = "likelihood_tests", method = "compute_lik_ratio_bartlett_exact_confidence_interval", label = "lik_ratio_bartlett_exact"),
-	list(capability = "parametric_likelihood_bootstrap", method = "compute_lik_ratio_bootstrap_confidence_interval", label = "param_boot"),
-	# TODO-23 completeness pass (2026-08-19): distinct from "param_boot"
-	# above -- compute_lik_ratio_bootstrap_confidence_interval is a
-	# bootstrap-calibrated *likelihood-ratio test* CI, while
-	# compute_param_bootstrap_confidence_interval is a direct parametric-
-	# bootstrap estimate/CI/pval for the treatment coefficient itself (two
-	# genuinely different procedures on the same ParametricLikelihoodBootstrap
-	# component, both real public methods per contracts_mixins.R's
-	# completeness audit -- previously the second one was never registered
-	# under any sentinel at all).
-	list(capability = "parametric_likelihood_bootstrap", method = "compute_param_bootstrap_confidence_interval", label = "param_boot_direct"),
-	list(capability = "bayesian_bootstrap", method = "compute_bayesian_bootstrap_confidence_interval", label = "bayes_boot"),
-	list(capability = "nonparametric_bootstrap", method = "compute_bootstrap_confidence_interval", label = "bootstrap")
+	list(capability = "wald", harness_operation = "compute_asymp_confidence_interval", label = "wald"),
+	list(capability = "exact_test", harness_operation = "compute_exact_confidence_interval", label = "exact"),
+	list(capability = "randomization_ci", harness_operation = "compute_rand_confidence_interval", label = "rand"),
+	list(capability = "randomization_bootstrap_ci", harness_operation = "compute_rand_bootstrap_confidence_interval", label = "rand_bootstrap"),
+	list(capability = "jackknife", harness_operation = "compute_jackknife_wald_confidence_interval", label = "jackknife"),
+	list(capability = "likelihood_tests", harness_operation = "compute_score_confidence_interval", label = "score"),
+	list(capability = "likelihood_tests", harness_operation = "compute_lik_ratio_confidence_interval", label = "lik_ratio"),
+	list(capability = "likelihood_tests", harness_operation = "compute_gradient_confidence_interval", label = "gradient"),
+	# Bartlett-corrected likelihood-ratio CIs (2026-08-19): gated by the coarse
+	# "likelihood_tests" capability; the per-instance gate is the class
+	# registry's testing types (and supports_bartlett_likelihood_ratio_exact()
+	# at task planning). The auto-selecting edi_asymp(test = "lik_ratio_bartlett")
+	# is deliberately not its own sentinel: it only picks one of these two.
+	list(capability = "likelihood_tests", harness_operation = "compute_lik_ratio_bartlett_approx_confidence_interval", label = "lik_ratio_bartlett_approx"),
+	list(capability = "likelihood_tests", harness_operation = "compute_lik_ratio_bartlett_exact_confidence_interval", label = "lik_ratio_bartlett_exact"),
+	# "param_boot" is the bootstrap-calibrated likelihood-ratio test
+	# (edi_param_bootstrap(statistic = "lik_ratio")); "param_boot_direct" the
+	# direct parametric-bootstrap CI / p-value of the treatment coefficient
+	# (statistic = "estimate").
+	list(capability = "parametric_likelihood_bootstrap", harness_operation = "compute_lik_ratio_bootstrap_confidence_interval", label = "param_boot"),
+	list(capability = "parametric_likelihood_bootstrap", harness_operation = "compute_param_bootstrap_confidence_interval", label = "param_boot_direct"),
+	list(capability = "bayesian_bootstrap", harness_operation = "compute_bayesian_bootstrap_confidence_interval", label = "bayes_boot"),
+	list(capability = "nonparametric_bootstrap", harness_operation = "compute_bootstrap_confidence_interval", label = "bootstrap")
 ))
 
 #' @keywords internal
 #' @noRd
 EDI_INFERENCE_SUITE_PVAL_METHOD_PRIORITY = run_all_inference_derive_method_priority(list(
-	list(capability = "wald", method = "compute_asymp_two_sided_pval", label = "wald"),
-	list(capability = "exact_test", method = "compute_exact_two_sided_pval_for_treatment_effect", label = "exact"),
-	list(capability = "randomization_test", method = "compute_rand_two_sided_pval", label = "rand"),
-	list(capability = "randomization_bootstrap", method = "compute_rand_bootstrap_two_sided_pval", label = "rand_bootstrap"),
-	list(capability = "jackknife", method = "compute_jackknife_wald_two_sided_pval", label = "jackknife"),
-	list(capability = "likelihood_tests", method = "compute_score_two_sided_pval", label = "score"),
-	list(capability = "likelihood_tests", method = "compute_lik_ratio_two_sided_pval", label = "lik_ratio"),
-	list(capability = "likelihood_tests", method = "compute_gradient_two_sided_pval", label = "gradient"),
-	# See the matching CI-table entries above for why these are gated by
-	# "likelihood_tests" (same precedent as score/lik_ratio/gradient)
-	# rather than a new capability, and for why the plain "lik_ratio_
-	# bartlett" auto-selecting dispatcher has no entry of its own.
-	list(capability = "likelihood_tests", method = "compute_lik_ratio_bartlett_approx_two_sided_pval", label = "lik_ratio_bartlett_approx"),
-	list(capability = "likelihood_tests", method = "compute_lik_ratio_bartlett_exact_two_sided_pval", label = "lik_ratio_bartlett_exact"),
-	list(capability = "parametric_likelihood_bootstrap", method = "compute_lik_ratio_bootstrap_two_sided_pval", label = "param_boot"),
-	# See the matching CI-table entry above for why compute_param_bootstrap_pval
-	# is a distinct sentinel ("param_boot_direct") from "param_boot".
-	list(capability = "parametric_likelihood_bootstrap", method = "compute_param_bootstrap_pval", label = "param_boot_direct"),
-	list(capability = "bayesian_bootstrap", method = "compute_bayesian_bootstrap_two_sided_pval", label = "bayes_boot"),
-	list(capability = "nonparametric_bootstrap", method = "compute_bootstrap_two_sided_pval", label = "bootstrap")
+	list(capability = "wald", harness_operation = "compute_asymp_two_sided_pval", label = "wald"),
+	list(capability = "exact_test", harness_operation = "compute_exact_two_sided_pval_for_treatment_effect", label = "exact"),
+	list(capability = "randomization_test", harness_operation = "compute_rand_two_sided_pval", label = "rand"),
+	list(capability = "randomization_bootstrap", harness_operation = "compute_rand_bootstrap_two_sided_pval", label = "rand_bootstrap"),
+	list(capability = "jackknife", harness_operation = "compute_jackknife_wald_two_sided_pval", label = "jackknife"),
+	list(capability = "likelihood_tests", harness_operation = "compute_score_two_sided_pval", label = "score"),
+	list(capability = "likelihood_tests", harness_operation = "compute_lik_ratio_two_sided_pval", label = "lik_ratio"),
+	list(capability = "likelihood_tests", harness_operation = "compute_gradient_two_sided_pval", label = "gradient"),
+	list(capability = "likelihood_tests", harness_operation = "compute_lik_ratio_bartlett_approx_two_sided_pval", label = "lik_ratio_bartlett_approx"),
+	list(capability = "likelihood_tests", harness_operation = "compute_lik_ratio_bartlett_exact_two_sided_pval", label = "lik_ratio_bartlett_exact"),
+	list(capability = "parametric_likelihood_bootstrap", harness_operation = "compute_lik_ratio_bootstrap_two_sided_pval", label = "param_boot"),
+	list(capability = "parametric_likelihood_bootstrap", harness_operation = "compute_param_bootstrap_pval", label = "param_boot_direct"),
+	list(capability = "bayesian_bootstrap", harness_operation = "compute_bayesian_bootstrap_two_sided_pval", label = "bayes_boot"),
+	list(capability = "nonparametric_bootstrap", harness_operation = "compute_bootstrap_two_sided_pval", label = "bootstrap")
 ))
 
 # v1.0.5 TODO-192: every sentinel label must have a regime in
@@ -392,107 +418,61 @@ EDI_INFERENCE_SUITE_METHOD_SENTINELS = union(
 	vapply(EDI_INFERENCE_SUITE_PVAL_METHOD_PRIORITY, `[[`, character(1L), "label")
 )
 
-# Methods genuinely registered under `public_methods_for_capability` as a
-# `compute_*_confidence_interval`/`compute_*_two_sided_pval*` pair but
-# deliberately not surfaced as their own `run_all_inference()` sentinel --
-# each with a one-line reason so this allowlist can't silently grow by
-# accident. Consulted only by `run_all_inference_check_sentinel_
-# completeness()` (TODO-23's drift guard, exercised by
-# `test-inference-suite-run-all-inference.R`).
+# Unified procedure families (v1.1.0-TODO-299) deliberately not surfaced as a
+# `run_all_inference()` sentinel, each with its reason, so the allowlist cannot
+# silently grow. Consulted only by `run_all_inference_check_sentinel_
+# completeness()`. The m-out-of-n bootstrap (`edi_bootstrap(m = )`) is a mode
+# of the "bootstrap" family and is not a sentinel either (open scope question
+# since 2026-08-19).
 #
-#'
 #' @keywords internal
 #' @noRd
-EDI_INFERENCE_SUITE_DELIBERATELY_UNSENTINELED_METHODS = c(
-	# "wald" capability registers both compute_asymp_* (chosen as the
-	# canonical "wald" sentinel above) and compute_wald_* -- a duplicate
-	# alias pair on the same capability, same underlying procedure.
-	"compute_wald_confidence_interval", "compute_wald_two_sided_pval",
-	# Plain best-available (exact-over-approx) Bartlett dispatcher -- a
-	# convenience wrapper around the two real "_approx"/"_exact" sentinels
-	# above, not a distinct inference procedure (removed as its own
-	# sentinel 2026-08-19, user decision).
-	"compute_lik_ratio_bartlett_confidence_interval", "compute_lik_ratio_bartlett_two_sided_pval",
-	# Distinct resampling schemes on NonparametricBootstrap, folded into the
-	# "nonparametric_bootstrap" capability alongside the canonical bootstrap
-	# methods (fix_inference_hierarchy.md's completeness audit) but not yet
-	# given their own sentinel or `type` values -- open scope question,
-	# tracked separately, not part of TODO-22/23's scope.
-	"compute_m_out_of_n_bootstrap_confidence_interval", "compute_m_out_of_n_bootstrap_two_sided_pval",
-	"compute_subsampling_confidence_interval", "compute_subsampling_two_sided_pval"
+EDI_INFERENCE_SUITE_DELIBERATELY_UNSENTINELED_FAMILIES = c(
+	# Politis-Romano-Wolf subsampling: never a suite sentinel (same open scope
+	# question as the m-out-of-n bootstrap).
+	"subsampling"
 )
 
-# TODO-23's drift guard: every `compute_*_confidence_interval`/
-# `compute_*_two_sided_pval*` method registered anywhere in
-# `public_methods_for_capability` (excluding the two capabilities --
-# `likelihood_ratio`/`estimating_equation_likelihood_ratio` -- that
-# register the exact same method names as `likelihood_tests`'s own
-# `lik_ratio` sub-procedure, an intentional duplicate already covered)
-# must be either (a) one of the methods already named in
-# `EDI_INFERENCE_SUITE_CI_METHOD_PRIORITY`/`_PVAL_METHOD_PRIORITY`, or
-# (b) explicitly listed in
-# `EDI_INFERENCE_SUITE_DELIBERATELY_UNSENTINELED_METHODS` with a reason.
-# Returns the character vector of any method that is neither -- empty
-# means the sentinel tables are complete relative to the live registry.
+# Drift guard (TODO-23, rewritten for v1.1.0-TODO-299): every unified
+# procedure family registered by `unified_api_family_*.R` must be run by some
+# sentinel (its `EDI_INFERENCE_SUITE_SENTINEL_SPECS` entry's `family`) or be in
+# `EDI_INFERENCE_SUITE_DELIBERATELY_UNSENTINELED_FAMILIES`. Returns the families
+# that are neither; empty means the sentinel table is complete.
 #
-#'
 #' @keywords internal
 #' @noRd
 run_all_inference_check_sentinel_completeness = function() {
-	covered = union(
-		vapply(EDI_INFERENCE_SUITE_CI_METHOD_PRIORITY, `[[`, character(1L), "method"),
-		vapply(EDI_INFERENCE_SUITE_PVAL_METHOD_PRIORITY, `[[`, character(1L), "method")
-	)
-	covered = union(covered, EDI_INFERENCE_SUITE_DELIBERATELY_UNSENTINELED_METHODS)
-	all_methods = character()
-	for (cap in names(public_methods_for_capability)) {
-		methods = public_methods_for_capability[[cap]]
-		all_methods = c(all_methods, grep("^compute_.*(_confidence_interval|_two_sided_pval|_pval)$", methods, value = TRUE))
-	}
-	setdiff(unique(all_methods), covered)
+	covered = unique(vapply(EDI_INFERENCE_SUITE_SENTINEL_SPECS, `[[`, character(1L), "family"))
+	covered = union(covered, EDI_INFERENCE_SUITE_DELIBERATELY_UNSENTINELED_FAMILIES)
+	setdiff(sort(ls(EDI_UNIFIED_FAMILY_SCHEMA)), covered)
 }
 
-# TODO-22: sentinels that carry a second, `type`-valued fan-out axis --
-# the three resampling method families whose CI/pval calls accept a `type`
-# argument selecting among several distinct resampling/CI-construction
-# flavors (percentile, BCa, studentized, symmetric, smoothed, etc.). Every
-# other sentinel has no type axis at all. Named by CI-side accessor and
-# pval-side accessor so `run_all_inference_probe_supported_types()` can
-# look either up without a second hardcoded switch.
+# TODO-22: sentinels that carry a second, `type`-valued fan-out axis (the
+# resampling families whose CI / p-value take a `type`). The fields are the
+# class-support registry's (`EDI_UNIFIED_CLASS_SUPPORT`, v1.1.0-TODO-299)
+# CI-side and p-value-side type lists; the spec builder passes the type on as
+# the spec's `type`.
 #
-#'
-#' @keywords internal
-#' @noRd
-EDI_INFERENCE_SUITE_TYPED_SENTINEL_ACCESSORS = list(
-	bootstrap      = list(ci = "get_supported_bootstrap_ci_types",           pval = "get_supported_bootstrap_pval_types"),
-	bayes_boot     = list(ci = "get_supported_bayesian_bootstrap_ci_types",  pval = "get_supported_bayesian_bootstrap_pval_types"),
-	rand_bootstrap = list(ci = "get_supported_rand_bootstrap_ci_types",      pval = "get_supported_rand_bootstrap_pval_types")
-)
-
-#' @keywords internal
-#' @noRd
-EDI_INFERENCE_SUITE_TYPED_SENTINELS = names(EDI_INFERENCE_SUITE_TYPED_SENTINEL_ACCESSORS)
-
-# v1.0.7-TODO-131: the private fields that hold each typed sentinel's `type`
-# vocabulary (CI side, p-value side). `run_all_inference_known_types()` reads
-# them off every inference generator, so a new type added to a class is known
-# here with no edit.
 #' @keywords internal
 #' @noRd
 EDI_INFERENCE_SUITE_TYPED_SENTINEL_TYPE_FIELDS = list(
-	bootstrap      = c("bootstrap_ci_types", "bootstrap_pval_types"),
-	bayes_boot     = c("bayesian_bootstrap_ci_types", "bayesian_bootstrap_pval_types"),
-	rand_bootstrap = c("rand_bootstrap_ci_types", "rand_bootstrap_pval_types")
+	bootstrap      = c(ci = "bootstrap_ci_types", pval = "bootstrap_pval_types"),
+	bayes_boot     = c(ci = "bayesian_bootstrap_ci_types", pval = "bayesian_bootstrap_pval_types"),
+	rand_bootstrap = c(ci = "rand_bootstrap_ci_types", pval = "rand_bootstrap_pval_types")
 )
+
+#' @keywords internal
+#' @noRd
+EDI_INFERENCE_SUITE_TYPED_SENTINELS = names(EDI_INFERENCE_SUITE_TYPED_SENTINEL_TYPE_FIELDS)
 
 #' @keywords internal
 #' @noRd
 EDI_INFERENCE_SUITE_KNOWN_TYPES_CACHE = new.env(parent = emptyenv())
 
 #' Every `type` value any inference class accepts for typed sentinel
-#' `sentinel` on either side (v1.0.7-TODO-131). Used only to reject a
-#' misspelled type in `run_all_inference()`; which types a given class runs
-#' is still decided per class at runtime. Cached per sentinel.
+#' `sentinel` on either side (v1.0.7-TODO-131), from the class-support
+#' registry. Used only to reject a misspelled type; which types a given class
+#' runs is decided per class. Cached per sentinel.
 #'
 #' @keywords internal
 #' @noRd
@@ -502,17 +482,8 @@ run_all_inference_known_types = function(sentinel) {
 	}
 	fields = EDI_INFERENCE_SUITE_TYPED_SENTINEL_TYPE_FIELDS[[sentinel]]
 	if (is.null(fields)) return(character())
-	ns = asNamespace("EDI")
-	types = character()
-	for (nm in ls(ns)) {
-		gen = get(nm, envir = ns)
-		if (!inherits(gen, "R6ClassGenerator")) next
-		for (f in fields) {
-			v = gen$private_fields[[f]]
-			if (is.character(v)) types = c(types, v)
-		}
-	}
-	types = unique(types)
+	types = unique(unlist(lapply(EDI_UNIFIED_CLASS_SUPPORT, function(s) unlist(s[fields], use.names = FALSE)), use.names = FALSE))
+	types = as.character(types)
 	assign(sentinel, types, envir = EDI_INFERENCE_SUITE_KNOWN_TYPES_CACHE)
 	types
 }
@@ -539,63 +510,47 @@ run_all_inference_check_known_types = function(type_requests) {
 	invisible(NULL)
 }
 
-# Real runtime introspection of class `nm`'s valid `type` values for typed
-# sentinel `sentinel` on `side` ("ci"/"pval") -- TODO-22's explicit
-# requirement ("query it at runtime via the ... accessors on the
-# constructed inference object -- NOT a hardcoded table"), not a literal
-# type-choices table in this file. These six accessors
-# (`get_supported_bootstrap_{pval,ci}_types()` etc.) are backed by a
-# private constant field the component's own `assertChoice(type, ...)`
-# call reads from directly (`fix_inference_hierarchy.md`'s accessor TODO),
-# so this can never drift from what the real `compute_*` call will accept.
+#' The class-support registry entry of an inference object
+#' (`EDI_UNIFIED_CLASS_SUPPORT`, v1.1.0-TODO-299), or the live support of a
+#' class the generated table does not list (a user subclass).
+#' @keywords internal
+#' @noRd
+run_all_inference_object_support = function(inf_obj) {
+	edi_unified_class_support(inf_obj) %||% tryCatch(edi_unified_live_support(inf_obj), error = function(e) NULL)
+}
+
+# Class `nm`'s valid `type` values for typed sentinel `sentinel` on `side`
+# ("ci"/"pval"), read from the class-support registry of a throwaway instance
+# (v1.1.0-TODO-299: the registry replaces the removed
+# `get_supported_*_types()` accessors). The instance is still built so that a
+# class that cannot be constructed on `des_obj` contributes no typed tasks for
+# this sentinel (it then gets one `type = NA` row that reports the error), the
+# same outcome as before. Returns `character(0)`, never an error, if `nm` lacks
+# this sentinel's capability on this side or construction fails.
 #
-#'
-#' The field itself turns out not to be reachable off the un-instantiated
-#' R6 generator (`cls$private_fields[[...]]` is `NULL` for these -- verified
-#' directly, not assumed) even though it is a class-body literal default,
-#' so this constructs a throwaway instance of `nm` (same construction
-#' `run_all_inference_one_class()` performs for the real fit) purely to
-#' call the accessor. This is a deliberate, narrow exception to this file's
-#' otherwise-universal "discovery reads metadata, never constructors" rule
-#' (`inference_class_accepts_model_formula()`'s docs) -- the type
-#' vocabulary genuinely is only queryable off a live instance, so
-#' `run_all_inference_build_tasks()` pays one extra (cheap) construction per
-#' (class, formula-slot, typed sentinel) to plan the `type` fan-out, on top
-#' of the real fit's own construction later. Returns `character(0)`, never
-#' an error, if `nm` lacks this sentinel's capability on this side at all,
-#' or if construction fails for any reason -- mirrors this file's
-#' established "missing capability -> empty, never abort discovery"
-#' pattern; a class that can't even be probed simply contributes no typed
-#' tasks for this sentinel, the same outcome as genuinely lacking it.
-#'
 #' @keywords internal
 #' @noRd
 run_all_inference_probe_supported_types = function(nm, des_obj, params, sentinel, side) {
-	accessors = EDI_INFERENCE_SUITE_TYPED_SENTINEL_ACCESSORS[[sentinel]]
-	if (is.null(accessors)) return(character())
-	accessor = accessors[[side]]
+	fields = EDI_INFERENCE_SUITE_TYPED_SENTINEL_TYPE_FIELDS[[sentinel]]
+	if (is.null(fields)) return(character())
 	priority = if (side == "ci") EDI_INFERENCE_SUITE_CI_METHOD_PRIORITY else EDI_INFERENCE_SUITE_PVAL_METHOD_PRIORITY
 	entry = Find(function(e) identical(e$label, sentinel), priority)
 	if (is.null(entry) || !(entry$capability %in% get_effective_capabilities(nm, des_obj))) return(character())
 	tryCatch({
 		cls = get(nm, envir = getNamespace("EDI"))
 		inf_obj = do.call(cls$new, c(list(des_obj = des_obj), params))
-		types = inf_obj[[accessor]]()
+		types = run_all_inference_object_support(inf_obj)[[fields[[side]]]]
 		if (is.character(types)) types else character()
 	}, error = function(e) character())
 }
 
 #' Union of CI-side and pval-side supported `type` values for class `nm`,
 #' typed sentinel `sentinel`, intersected with `requested_types` (`NULL`
-#' means "every valid type" -- the default when `methods` doesn't request
-#' this sentinel by name, or requests it with no explicit type subset).
-#' Backs `run_all_inference_build_tasks()`'s `type` fan-out. A requested
-#' type this class doesn't support on *either* side silently drops out here
-#' (no task for it, no error) -- CI-only/pval-only support for a given type
-#' is resolved per-side later, inside `run_all_inference_call_ci_for_method()`/
-#' `run_all_inference_call_pval_for_method()`, exactly mirroring how a
-#' missing sentinel capability already degrades to `NA` there rather than
-#' erroring.
+#' means "every valid type"). Backs `run_all_inference_build_tasks()`'s
+#' `type` fan-out. A requested type this class doesn't support on *either*
+#' side drops out here (no task); CI-only / pval-only support is resolved per
+#' side later, inside `run_all_inference_call_ci_for_method()` /
+#' `run_all_inference_call_pval_for_method()`.
 #'
 #' @keywords internal
 #' @noRd
@@ -607,11 +562,8 @@ run_all_inference_class_typed_task_types = function(nm, des_obj, params, sentine
 		run_all_inference_probe_supported_types(nm, des_obj, params, sentinel, sd)
 	}), use.names = FALSE))
 	if (is.null(available)) available = character()
-	# `basic_bootstrap = TRUE` convenience flag (2026-08-19): restrict to just
-	# this class's first (i.e. default) type, the same one the underlying
-	# `compute_*` methods themselves fall back to when `type` isn't passed --
-	# only applied when the caller didn't already name explicit types for
-	# this sentinel (`requested_types` non-`NULL` always wins).
+	# `basic_bootstrap = TRUE` (2026-08-19): only this class's first (default)
+	# type, unless the caller named explicit types for this sentinel.
 	if (basic_only && is.null(requested_types) && length(available) > 0L) {
 		available = available[1L]
 	}
@@ -619,21 +571,15 @@ run_all_inference_class_typed_task_types = function(nm, des_obj, params, sentine
 	intersect(requested_types, available)
 }
 
-# Normalizes `run_all_inference()`'s `methods` argument into
-# `list(sentinels, type_requests)`: `sentinels` is the character vector of
-# method sentinels to fit (unchanged meaning from before TODO-22);
-# `type_requests` is a named list, `sentinel -> character vector of
-# requested type values, or NULL for "every valid type"`, consulted only
-# for `EDI_INFERENCE_SUITE_TYPED_SENTINELS`. Accepts either shape a caller
-# passes: the legacy flat character vector of sentinels (equivalent to
-# every sentinel getting `type_requests[[s]] = NULL`), or the new named
-# list `list(bootstrap = c("percentile", "bca"), rand_bootstrap = NULL)`
-# (list names are the requested sentinels -- a sentinel present as a name
-# with value `NULL` still means "every valid type" for it, exactly like
-# the flat-vector shape; to *not* fit a sentinel at all, simply don't name
-# it). `NULL` (the top-level default) means every sentinel, every type.
+# Normalizes a sentinel request into `list(sentinels, type_requests)`:
+# `sentinels` is the character vector of method sentinels to fit;
+# `type_requests` a named list, `sentinel -> character vector of requested type
+# values, or NULL for "every valid type"`. Accepts a flat character vector of
+# sentinels or a named list `list(bootstrap = c("percentile", "bca"))`. `NULL`
+# means every sentinel, every type. Internal since v1.1.0-TODO-299: the public
+# `run_all_inference()` takes `procedures` (specs) instead; the calibration
+# harness still plans its tasks by sentinel label through it.
 #
-#'
 #' @keywords internal
 #' @noRd
 run_all_inference_normalize_methods = function(methods) {
@@ -645,6 +591,204 @@ run_all_inference_normalize_methods = function(methods) {
 	} else {
 		list(sentinels = methods, type_requests = list())
 	}
+}
+
+#' The sentinel label and `type` of a procedure spec (v1.1.0-TODO-299): the
+#' row label (`method` / `type` columns) a spec passed in
+#' `run_all_inference(procedures = )` runs under, so the procedure-regime
+#' registry, the comprehensive slow-path rules and the display read it as they
+#' read the default fan-out's rows. `type` is `NA` when the spec leaves it
+#' `"auto"` (the class default). Returns `NULL` for a spec no sentinel runs
+#' (the m-out-of-n bootstrap, subsampling).
+#'
+#' `asymp_test` resolves `edi_asymp(test = "auto")` / `"lik_ratio_bartlett"`
+#' for one class (`support`: its class-support entry), the same rule the verb
+#' applies (plan §5): LR, else score, else the class's own test.
+#'
+#' @keywords internal
+#' @noRd
+run_all_inference_spec_label = function(spec, support = NULL) {
+	a = spec$args
+	auto_na = function(x) if (is.character(x) && length(x) == 1L && !identical(x, "auto")) x else NA_character_
+	switch(spec$family,
+		wald = list(method = if (inherits(a$se, "edi_spec") || identical(a$se, "jackknife")) "jackknife" else "wald", type = NA_character_),
+		jackknife = list(method = "jackknife", type = NA_character_),
+		exact = list(method = "exact", type = NA_character_),
+		randomization = list(method = "rand", type = NA_character_),
+		rand_bootstrap = list(method = "rand_bootstrap", type = auto_na(a$type)),
+		param_bootstrap = list(method = if (identical(a$statistic, "estimate")) "param_boot_direct" else "param_boot", type = NA_character_),
+		bootstrap = if (!is.null(a$m)) NULL else
+			list(method = if (identical(a$weights, "bayesian")) "bayes_boot" else "bootstrap", type = auto_na(a$type)),
+		asymp = {
+			test = a$test
+			tests = if (is.null(support)) character() else setdiff(support$testing_types %||% character(), "wald")
+			if (identical(test, "auto")) {
+				test = if ("lik_ratio" %in% tests) "lik_ratio" else if ("score" %in% tests) "score" else "native"
+			}
+			if (identical(test, "lik_ratio_bartlett")) {
+				test = if ("lik_ratio_bartlett_exact" %in% tests) "lik_ratio_bartlett_exact" else "lik_ratio_bartlett_approx"
+			}
+			list(method = if (test %in% c("native", "log_rank")) "wald" else test, type = NA_character_)
+		},
+		NULL)
+}
+
+#' A spec with its `"auto"` resampling count filled from the run's
+#' `list(r, B)` (`r` for the randomization test / CI and, as its `B`, the
+#' bootstrap-randomization; `B` for the bootstrap, Bayesian and parametric
+#' bootstraps). An explicit count in the spec wins.
+#' @keywords internal
+#' @noRd
+run_all_inference_fill_spec_counts = function(spec, counts) {
+	if (is.null(counts)) return(spec)
+	slot = switch(spec$family, randomization = c(arg = "r", count = "r"), rand_bootstrap = c(arg = "B", count = "r"),
+		bootstrap = , param_bootstrap = c(arg = "B", count = "B"), NULL)
+	if (is.null(slot) || is.null(counts[[slot[["count"]]]]) || !identical(spec$args[[slot[["arg"]]]], "auto")) return(spec)
+	a = spec$args
+	a[slot[["arg"]]] = list(as.integer(counts[[slot[["count"]]]]))
+	edi_new_spec(spec$family, a)
+}
+
+#' A spec with `seed = "auto"` replaced by the task's seed, so each suite task
+#' runs its resampling from its own seed (v1.0.6-TODO-160 / -219) and the
+#' resolved spec records it. Specs without a seed, or with the caller's own
+#' seed, are returned unchanged.
+#' @keywords internal
+#' @noRd
+run_all_inference_seed_spec = function(spec, seed) {
+	if (is.null(seed) || !("seed" %in% names(spec$args)) || !identical(spec$args$seed, "auto")) return(spec)
+	a = spec$args
+	a["seed"] = list(as.integer(seed))
+	edi_new_spec(spec$family, a)
+}
+
+#' The procedure spec one suite task runs on `inf_obj`: the task's own spec
+#' (from `run_all_inference(procedures = )`), else the sentinel's spec for this
+#' class (`EDI_INFERENCE_SUITE_SENTINEL_SPECS`), with the run's counts and the
+#' task's seed filled in. `NULL` for an unknown sentinel. Internal helper the
+#' calibration harness can also call to get the spec behind a sentinel label.
+#' @keywords internal
+#' @noRd
+run_all_inference_task_spec = function(inf_obj, method, type = NA_character_, resample_counts = NULL, procedure = NULL, seed = NULL) {
+	spec = procedure
+	if (is.null(spec)) {
+		b = EDI_INFERENCE_SUITE_SENTINEL_SPECS[[method]]
+		if (is.null(b)) return(NULL)
+		spec = b$build(type, resample_counts, run_all_inference_object_support(inf_obj) %||% list())
+	}
+	run_all_inference_seed_spec(run_all_inference_fill_spec_counts(spec, resample_counts), seed)
+}
+
+#' Converts `run_all_inference(procedures = )` into task requests
+#' (v1.1.0-TODO-299): a list of `list(method, type, procedure, tag)`, one per
+#' spec. Elements may be `edi_*()` specs, a sentinel label (`"wald"`, `"rand"`,
+#' `"bootstrap"`, ...: that sentinel's own spec for each class, `procedure =
+#' NULL`), or the other character shorthands `compute_ci()` accepts. A named
+#' element's name becomes the row tag in `results` names
+#' (`"<class>{<name>}"`); two specs that map to the same sentinel and type
+#' must be named apart. Errors (classed `edi_invalid_argument`) on anything
+#' else, and on a spec no sentinel runs.
+#'
+#' @keywords internal
+#' @noRd
+run_all_inference_normalize_procedures = function(procedures, counts = NULL) {
+	where = "InferenceSuite$run_all_inference()"
+	if (inherits(procedures, "edi_spec") || is.character(procedures)) procedures = if (is.character(procedures)) as.list(procedures) else list(procedures)
+	if (!is.list(procedures) || length(procedures) == 0L) {
+		edi_stop_invalid_argument(where, "procedures", procedures, c("NULL", "a list of edi_*() specs"))
+	}
+	nms = names(procedures) %||% rep("", length(procedures))
+	out = vector("list", length(procedures))
+	for (i in seq_along(procedures)) {
+		# A sentinel label ("wald", "rand", "bootstrap", ...) asks for that sentinel's own spec, built per
+		# class (so "wald" is the class's own asymptotic test where it has one, as 1.0.x methods = "wald").
+		p_i = procedures[[i]]
+		if (is.character(p_i) && length(p_i) == 1L && !is.na(p_i) && p_i %in% names(EDI_INFERENCE_SUITE_SENTINEL_SPECS)) {
+			out[[i]] = list(method = p_i, type = NA_character_, procedure = NULL, tag = if (nzchar(nms[[i]])) nms[[i]] else NA_character_)
+			next
+		}
+		spec = edi_as_spec(p_i, where = where)
+		if (identical(spec, "auto")) {
+			edi_stop_invalid_argument(where, "procedures", "auto", "an edi_*() spec or a procedure shorthand",
+				"\"auto\" names no procedure here: leave `procedures = NULL` for every applicable procedure.")
+		}
+		lab = run_all_inference_spec_label(spec)
+		if (is.null(lab)) {
+			edi_stop_invalid_argument(where, "procedures", format(spec), names(EDI_INFERENCE_SUITE_SENTINEL_SPECS),
+				"The suite runs the procedures of its sentinels; the m-out-of-n bootstrap and subsampling are not among them.")
+		}
+		out[[i]] = list(method = lab$method, type = lab$type, procedure = run_all_inference_fill_spec_counts(spec, counts),
+			tag = if (nzchar(nms[[i]])) nms[[i]] else NA_character_)
+	}
+	keys = vapply(out, function(r) if (!is.na(r$tag)) paste0("tag:", r$tag) else paste(r$method, r$type, if (is.null(r$procedure)) "sentinel" else format(r$procedure)), character(1L))
+	if (anyDuplicated(keys)) {
+		edi_stop_invalid_argument(where, "procedures", "duplicates", "distinct procedures", "Each procedure may be listed once; name repeated ones apart.")
+	}
+	out
+}
+
+#' Per-class value of `run_all_inference(estimate_type = , estimand = )`
+#' (v1.1.0-TODO-299; they replace the constructor's `estimate_type` in
+#' `inference_params` and the stored `set_estimand()`): one string for every
+#' class, or a character vector named by class (classes not named get
+#' `"auto"`). Returns a list named by `cls_names`. Values are checked by the
+#' verbs against each class's registry, so an unsupported one fails that
+#' class's rows, not the run.
+#' @keywords internal
+#' @noRd
+run_all_inference_per_class_arg = function(x, cls_names, argument) {
+	where = "InferenceSuite$run_all_inference()"
+	if (!is.character(x) || anyNA(x) || !length(x) || (length(x) > 1L && is.null(names(x)))) {
+		edi_stop_invalid_argument(where, argument, x, c("\"auto\"", "one string", "a character vector named by class"))
+	}
+	if (is.null(names(x))) return(stats::setNames(rep(list(x[[1L]]), length(cls_names)), cls_names))
+	if (any(!nzchar(names(x))) || anyDuplicated(names(x))) {
+		edi_stop_invalid_argument(where, argument, x, "a character vector with unique class names")
+	}
+	unknown = setdiff(names(x), cls_names)
+	if (length(unknown)) {
+		edi_stop_invalid_argument(where, argument, unknown, cls_names, "Names must be classes being fit.")
+	}
+	stats::setNames(lapply(cls_names, function(cl) if (cl %in% names(x)) x[[cl]] else "auto"), cls_names)
+}
+
+#' The classed error for a `run_all_inference()` / `SimulationFramework$new()`
+#' argument removed by v1.1.0-TODO-299 (no deprecation period,
+#' DECISION-v1.1.0-TODO-299b), naming its replacement.
+#' @keywords internal
+#' @noRd
+edi_stop_defunct_argument = function(where, argument, replacement) {
+	stop(structure(class = c("edi_defunct_argument", "error", "condition"), list(
+		message = sprintf("%s: the `%s` argument was removed in EDI 1.1.0; use %s.", where, argument, replacement),
+		call = NULL, where = where, argument = argument, replacement = replacement)))
+}
+
+#' The `procedures = list(...)` call replacing a 1.0.x `methods` value, for the
+#' defunct-argument message.
+#' @keywords internal
+#' @noRd
+run_all_inference_methods_replacement = function(methods) {
+	sentinels = if (is.list(methods)) {
+		nm = names(methods) %||% rep("", length(methods))
+		ifelse(nzchar(nm), nm, vapply(methods, function(m) paste(as.character(m), collapse = ","), character(1L)))
+	} else as.character(methods)
+	one = c(wald = "edi_wald()", exact = "edi_exact()", rand = "edi_randomization()", rand_bootstrap = "edi_rand_bootstrap()",
+		jackknife = "edi_wald(se = edi_jackknife())", score = "edi_asymp(test = \"score\")", lik_ratio = "edi_asymp(test = \"lik_ratio\")",
+		gradient = "edi_asymp(test = \"gradient\")", lik_ratio_bartlett_approx = "edi_asymp(test = \"lik_ratio_bartlett_approx\")",
+		lik_ratio_bartlett_exact = "edi_asymp(test = \"lik_ratio_bartlett_exact\")", param_boot = "edi_param_bootstrap()",
+		param_boot_direct = "edi_param_bootstrap(statistic = \"estimate\")", bayes_boot = "edi_bootstrap(weights = \"bayesian\")",
+		bootstrap = "edi_bootstrap()")
+	parts = character()
+	for (s in sentinels) {
+		base = if (!is.na(s) && s %in% names(one)) one[[s]] else sprintf("<a spec for \"%s\">", s)
+		types = if (is.list(methods)) methods[[s]] else NULL
+		if (length(types) && s %in% EDI_INFERENCE_SUITE_TYPED_SENTINELS) {
+			parts = c(parts, vapply(types, function(t) sub("\\)$", sprintf("%stype = \"%s\")", if (grepl("\\(\\)$", base)) "" else ", ", t), base), character(1L)))
+		} else {
+			parts = c(parts, base)
+		}
+	}
+	sprintf("`procedures = list(%s)`", paste(parts, collapse = ", "))
 }
 
 #' Whether inference class `nm` has *any* capability (CI or p-value) for
@@ -744,23 +888,39 @@ inference_class_supports_bartlett_exact = function(nm, des_obj, params = list())
 	}, error = function(e) FALSE)
 }
 
-#' The likelihood-test sentinels whose availability is a testing type of the
-#' instance (`get_supported_testing_types()`), not only the class-level
-#' `"likelihood_tests"` capability (v1.0.7-TODO-221).
+#' The likelihood-test sentinels whose availability is a testing type the
+#' class registry lists for the class (`run_all_inference_object_tests()`),
+#' not only the class-level `"likelihood_tests"` capability (v1.0.7-TODO-221).
 #'
 #' @keywords internal
 #' @noRd
 EDI_INFERENCE_SUITE_TESTING_TYPE_SENTINELS = c("score", "lik_ratio", "gradient")
 
+#' The asymptotic tests `inf_obj` supports: the values of
+#' `edi_asymp(test = )` its class registry entry allows
+#' (v1.1.0-TODO-299; the registry replaces the removed
+#' `get_supported_testing_types()`), as testing types (`"wald"` first, when the
+#' class has the Wald procedure). `NULL` when the class has no registry entry.
+#'
+#' @keywords internal
+#' @noRd
+run_all_inference_object_tests = function(inf_obj) {
+	support = run_all_inference_object_support(inf_obj)
+	if (is.null(support)) return(NULL)
+	tests = tryCatch(edi_unified_supported_values(inf_obj, support, edi_asymp(), "test", "pval"), error = function(e) NULL)
+	if (is.null(tests)) return(NULL)
+	c(if ("wald" %in% (support$testing_types %||% character())) "wald", setdiff(tests, c("native", "log_rank", "lik_ratio_bartlett")))
+}
+
 #' Testing types an instance of class `nm` on `des_obj` supports
-#' (`get_supported_testing_types()`), from a disposable instance (no fit).
+#' (`run_all_inference_object_tests()`), from a disposable instance (no fit).
 #'
 #' v1.0.7-TODO-221: score / lik_ratio / gradient were gated only by the
 #' class-level `"likelihood_tests"` capability, which every class composing the
 #' likelihood-test component has, so a Wald-only instance
 #' (`InferenceIncidModifiedPoisson`, `InferencePropFractionalLogit`) still got
 #' those rows. Returns `NULL` (no filtering) when the class cannot be
-#' constructed or has no such accessor, so discovery never aborts here.
+#' constructed or has no registry entry, so discovery never aborts here.
 #'
 #' @keywords internal
 #' @noRd
@@ -768,9 +928,7 @@ inference_class_supported_testing_types = function(nm, des_obj, params = list())
 	tryCatch({
 		cls = get(nm, envir = getNamespace("EDI"))
 		inf_obj = do.call(cls$new, c(list(des_obj = des_obj), params))
-		if (!is.function(inf_obj$get_supported_testing_types)) return(NULL)
-		types = inf_obj$get_supported_testing_types()
-		if (is.character(types)) types else NULL
+		run_all_inference_object_tests(inf_obj)
 	}, error = function(e) NULL)
 }
 
@@ -861,7 +1019,7 @@ run_all_inference_class_applicable_methods = function(nm, methods, des_obj = NUL
 		methods = setdiff(methods, "jackknife")
 	}
 	# v1.0.7-TODO-221: no score / lik_ratio / gradient task for an instance whose
-	# get_supported_testing_types() lacks that type (a Wald-only class that still
+	# registry tests (run_all_inference_object_tests()) lack that type (a Wald-only class that still
 	# composes the likelihood-test component).
 	if (!is.null(des_obj) && any(EDI_INFERENCE_SUITE_TESTING_TYPE_SENTINELS %in% methods)) {
 		supported_types = inference_class_supported_testing_types(nm, des_obj, params)
@@ -900,9 +1058,9 @@ run_all_inference_task_is_comprehensive_slow_path = function(task, response_type
 	operation_names = "compute_estimate"
 	for (entry in Filter(Negate(is.null), list(ci_entry, pval_entry))) {
 		if (is.na(type) || type %in% c("percentile", "default")) {
-			operation_names = c(operation_names, entry$method)
+			operation_names = c(operation_names, entry$harness_operation)
 		} else {
-			operation_names = c(operation_names, paste0(entry$method, "_", type))
+			operation_names = c(operation_names, paste0(entry$harness_operation, "_", type))
 		}
 	}
 	if (method %in% c("lik_ratio_bartlett_exact", "lik_ratio_bartlett_approx")) {
@@ -954,40 +1112,13 @@ run_all_inference_task_is_comprehensive_slow_path = function(task, response_type
 	isTRUE(family_slow)
 }
 
-# `type` (TODO-22, only consulted when `method %in%
-# EDI_INFERENCE_SUITE_TYPED_SENTINELS`): if non-`NA` but not one of this
-# `inf_obj`'s own `get_supported_*_ci_types()` values, the CI side simply
-# doesn't apply for this `type` -- returns `NA_real_`/`NA_real_` with
-# `method = entry$label` still reported (the requested `type` was valid on
-# the pval side for this class, just not the CI side; mirrors the existing
-# "capability doesn't apply to this row" degrade-to-`NA` pattern rather
-# than erroring). `NA` `type` (the default, and always the case for
-# non-typed sentinels) omits the `type` argument entirely, i.e. whatever
-# the method's own default resolves to.
-#
-#' Calls inference class `inf_obj`'s CI method for sentinel `method` (one of
-#' `EDI_INFERENCE_SUITE_METHOD_SENTINELS`) directly -- no cascading to a
-#' different sentinel if this one is unavailable or fails, unlike the
-#' removed `run_all_inference_select_ci()`. Returns
-#' `list(lower, upper, method)`. `method` in the return value reports
-#' `entry$label` whenever an attempt was actually made -- i.e. whenever
-#' `inf_obj` has this sentinel's CI capability at all -- **even if the call
-#' itself errored or returned a non-finite interval** (per user request,
-#' 2026-08-19: "always print out the value of ci_method... otherwise we
-#' don't know what method actually failed"); `lower`/`upper` are `NA_real_`
-#' in that failure case, but `method` still names which sentinel was tried.
-#' `method` is `NA_character_` only when no attempt was possible at all --
-#' `inf_obj` genuinely lacks this sentinel's CI capability.
-#'
-#'
-#' @keywords internal
-#' @noRd
-# Which run_all_inference() count argument reaches which sentinel, and the
-# method's own name for it (v1.0.6-TODO-151 follow-up, owner 2026-11-19).
-# `r` reaches the randomization procedures (randomization test/CI take `r`,
-# the randomization-bootstrap test/CI take `B`); `B` reaches the bootstrap
-# procedures. Every definition of these methods was checked to use exactly
-# this name.
+# Which run_all_inference() count argument reaches which sentinel
+# (v1.0.6-TODO-151 follow-up, owner 2026-11-19): `r` reaches the randomization
+# procedures (the randomization test / CI as `edi_randomization(r = )`, the
+# randomization bootstrap as `edi_rand_bootstrap(B = )`), `B` the bootstrap
+# procedures (`edi_bootstrap(B = )`, `edi_param_bootstrap(B = )`). The specs
+# are filled by `run_all_inference_fill_spec_counts()`; this table is read by
+# the minimum-`B` check.
 #' @keywords internal
 #' @noRd
 EDI_INFERENCE_SUITE_RESAMPLE_COUNT_ARGS = list(
@@ -999,27 +1130,11 @@ EDI_INFERENCE_SUITE_RESAMPLE_COUNT_ARGS = list(
 	param_boot_direct = list(count = "B", formal = "B")
 )
 
-#' The count argument (if any) `run_all_inference()` passes to sentinel
-#' `method`'s call `fn`: `list()` when the user left that count `NULL`, the
-#' sentinel takes none, or `fn` has neither the formal nor `...` (a lazy
-#' component stub is `function(...)` and forwards it).
-#' @keywords internal
-#' @noRd
-run_all_inference_resample_count_args = function(fn, method, resample_counts = NULL) {
-	spec = EDI_INFERENCE_SUITE_RESAMPLE_COUNT_ARGS[[method]]
-	if (is.null(spec) || is.null(resample_counts)) return(list())
-	val = resample_counts[[spec$count]]
-	if (is.null(val)) return(list())
-	fmls = names(formals(fn))
-	if (!(spec$formal %in% fmls) && !("..." %in% fmls)) return(list())
-	stats::setNames(list(as.integer(val)), spec$formal)
-}
-
 #' Why `inf_obj` lacks `capability` here (v1.0.7-TODO-131), for the row's
 #' `message`: refused for this design / response type when the class offers it
 #' at class level, else not offered by the class at all. For the
-#' randomization CI the refusal names the same scale-mismatch reason
-#' `compute_rand_confidence_interval()` itself stops with.
+#' randomization CI the refusal names the scale-mismatch reason the
+#' randomization CI itself stops with.
 #'
 #' @keywords internal
 #' @noRd
@@ -1049,185 +1164,124 @@ run_all_inference_capability_refusal_reason = function(inf_obj, capability) {
 #' @keywords internal
 #' @noRd
 run_all_inference_testing_type_refusal_reason = function(inf_obj, method) {
-	supported = tryCatch(inf_obj$get_supported_testing_types(), error = function(e) character())
+	supported = run_all_inference_object_tests(inf_obj) %||% character()
 	sprintf("the %s test is not supported by this class (supported testing types: %s)",
 		method, if (length(supported)) paste(supported, collapse = ", ") else "none")
 }
 
-run_all_inference_call_ci_for_method = function(inf_obj, alpha, method, type = NA_character_, resample_counts = NULL) {
-	entry = Find(function(e) identical(e$label, method), EDI_INFERENCE_SUITE_CI_METHOD_PRIORITY)
-	if (is.null(entry)) {
-		return(list(lower = NA_real_, upper = NA_real_, method = NA_character_))
-	}
-	# v1.0.7-TODO-131: a CI this class refuses here (e.g. the randomization CI
-	# on a count response for QuasiPoisson/RobustPoisson) is reported as not
-	# run, with the reason, instead of as an attempted "rand" CI.
-	if (!(entry$capability %in% inf_obj$capabilities())) {
-		return(list(lower = NA_real_, upper = NA_real_, method = NA_character_,
-			skipped = run_all_inference_capability_refusal_reason(inf_obj, entry$capability)))
-	}
-	# The "lik_ratio_bartlett_exact"/"_approx" sentinels are both gated only
-	# by the coarse "likelihood_tests" capability in the priority table
-	# above -- every likelihood_tests-capable class (wald/score/lik_ratio/
-	# gradient too) passes that check, but only classes with a real bespoke
-	# Bartlett correction factor (`supports_bartlett_likelihood_ratio_exact
-	# ()`/`_approx()`, opted into per-family) actually implement either
-	# variant. Found 2026-08-21 (user report: "why is Bartlett running for
-	# Probit? Bartlett exact is not implemented for probit" --
-	# InferenceIncidProbitRegr's own `supports_bartlett_likelihood_ratio_
-	# exact()` correctly defaults `FALSE`, but nothing upstream consulted
-	# it, so the sentinel was attempted anyway and silently degraded to
-	# `status = "nonest"` instead of never being offered). `get_supported_
-	# testing_types()` is a real, already-correct public accessor
-	# (`inference_all_abstract_asymp_lik.R`) that already encodes exactly
-	# this -- this just consults it instead of duplicating the logic.
-	if (method %in% c("lik_ratio_bartlett_exact", "lik_ratio_bartlett_approx") &&
-			is.function(inf_obj$get_supported_testing_types) &&
-			!(method %in% tryCatch(inf_obj$get_supported_testing_types(), error = function(e) character()))) {
-		return(list(lower = NA_real_, upper = NA_real_, method = NA_character_,
-			skipped = "this class has no Bartlett correction"))
-	}
-	# v1.0.7-TODO-221: the same per-instance check for score / lik_ratio / gradient
-	# (a task built for another formula, or by a caller that skipped the task filter).
-	if (method %in% EDI_INFERENCE_SUITE_TESTING_TYPE_SENTINELS &&
-			is.function(inf_obj$get_supported_testing_types) &&
-			!(method %in% tryCatch(inf_obj$get_supported_testing_types(), error = function(e) character()))) {
-		return(list(lower = NA_real_, upper = NA_real_, method = NA_character_,
-			skipped = run_all_inference_testing_type_refusal_reason(inf_obj, method)))
-	}
-	call_args = list(alpha = alpha)
-	if (!is.na(type) && method %in% EDI_INFERENCE_SUITE_TYPED_SENTINELS) {
-		ci_types = tryCatch(inf_obj[[EDI_INFERENCE_SUITE_TYPED_SENTINEL_ACCESSORS[[method]]$ci]](), error = function(e) character())
-		if (!(type %in% ci_types)) {
-			return(list(lower = NA_real_, upper = NA_real_, method = NA_character_,
-				skipped = sprintf("type '%s' has no CI for this class", type)))
-		}
-		call_args$type = type
-	}
-	# Bootstrap-family methods print their own per-replicate progress bar by
-	# default (`show_progress = TRUE`), which is never cleared and clutters
-	# `run_all_inference()`'s own live table/progress bar -- suppress it
-	# whenever the underlying method actually accepts the argument.
-	if ("show_progress" %in% names(formals(inf_obj[[entry$method]]))) {
-		call_args$show_progress = FALSE
-	}
-	call_args = c(call_args, run_all_inference_resample_count_args(inf_obj[[entry$method]], method, resample_counts))
-	# Keep the error text (per user question, 2026-08-21: "why does Zhang
-	# produce no output but status is ok?" -- the exact CI call was erroring
-	# and this `tryCatch` swallowed it into a bare `NA`, indistinguishable
-	# from "ran fine, returned NA"). Reported back as `error` so the fit row
-	# can surface it in its `message` column.
-	ci = tryCatch(do.call(inf_obj[[entry$method]], call_args), error = function(e) e)
-	err = if (inherits(ci, "error")) conditionMessage(ci) else NULL
-	if (!is.null(err)) ci = NULL
-	if (!is.null(ci) && length(ci) == 2L && all(is.finite(ci))) {
-		return(list(lower = ci[[1L]], upper = ci[[2L]], method = entry$label))
-	}
-	list(lower = NA_real_, upper = NA_real_, method = entry$label, error = err %||% if (is.null(ci)) NULL else "returned a non-finite interval")
-}
-
-#' Calls inference class `inf_obj`'s p-value method for sentinel `method`
-#' (one of `EDI_INFERENCE_SUITE_METHOD_SENTINELS`) directly -- see
-#' `run_all_inference_call_ci_for_method()`'s docs for the no-cascading
-#' rationale and the "`method` reports the attempted sentinel even on
-#' failure" behavior, which applies here identically. Returns
-#' `list(pval, method)`; `method` is `NA_character_` only when `inf_obj`
-#' has no p-value capability for this sentinel at all (no attempt made).
-#'
-#' `type` behaves identically to `run_all_inference_call_ci_for_method()`'s
-#' own `type` argument, checked against `get_supported_*_pval_types()`
-#' instead -- see that function's docs.
+#' Why one side (`"ci"` / `"pval"`) of sentinel `method` is not run on
+#' `inf_obj`, or `NULL` when it runs (v1.0.7-TODO-131 / -221). Reads the
+#' capabilities and the class-support registry; the verb would refuse each of
+#' these cases too, but the row then reports a skip (an `NA` procedure and the
+#' reason in `message`) rather than an attempted, failed procedure.
 #'
 #' @keywords internal
 #' @noRd
-run_all_inference_call_pval_for_method = function(inf_obj, method, type = NA_character_, resample_counts = NULL) {
-	entry = Find(function(e) identical(e$label, method), EDI_INFERENCE_SUITE_PVAL_METHOD_PRIORITY)
-	if (is.null(entry)) {
-		return(list(pval = NA_real_, method = NA_character_))
-	}
-	# v1.0.7-TODO-131: see the CI side.
+run_all_inference_side_skip_reason = function(inf_obj, entry, method, type, side) {
 	if (!(entry$capability %in% inf_obj$capabilities())) {
-		return(list(pval = NA_real_, method = NA_character_,
-			skipped = run_all_inference_capability_refusal_reason(inf_obj, entry$capability)))
+		return(run_all_inference_capability_refusal_reason(inf_obj, entry$capability))
 	}
-	# See the matching CI-side comment in run_all_inference_call_ci_for_
-	# method() -- the Bartlett sentinels are only gated by the coarse
-	# "likelihood_tests" capability there, not by whether this specific
-	# class actually implements a Bartlett correction factor.
-	if (method %in% c("lik_ratio_bartlett_exact", "lik_ratio_bartlett_approx") &&
-			is.function(inf_obj$get_supported_testing_types) &&
-			!(method %in% tryCatch(inf_obj$get_supported_testing_types(), error = function(e) character()))) {
-		return(list(pval = NA_real_, method = NA_character_, skipped = "this class has no Bartlett correction"))
+	# The Bartlett sentinels are gated only by the coarse "likelihood_tests"
+	# capability; only classes with a Bartlett correction factor list them among
+	# their registry tests (2026-08-21: "why is Bartlett running for Probit?").
+	if (method %in% c("lik_ratio_bartlett_exact", "lik_ratio_bartlett_approx")) {
+		tests = run_all_inference_object_tests(inf_obj)
+		if (!is.null(tests) && !(method %in% tests)) return("this class has no Bartlett correction")
 	}
-	# v1.0.7-TODO-221: see the CI side.
-	if (method %in% EDI_INFERENCE_SUITE_TESTING_TYPE_SENTINELS &&
-			is.function(inf_obj$get_supported_testing_types) &&
-			!(method %in% tryCatch(inf_obj$get_supported_testing_types(), error = function(e) character()))) {
-		return(list(pval = NA_real_, method = NA_character_,
-			skipped = run_all_inference_testing_type_refusal_reason(inf_obj, method)))
+	# v1.0.7-TODO-221: the same per-instance check for score / lik_ratio / gradient.
+	if (method %in% EDI_INFERENCE_SUITE_TESTING_TYPE_SENTINELS) {
+		tests = run_all_inference_object_tests(inf_obj)
+		if (!is.null(tests) && !(method %in% tests)) return(run_all_inference_testing_type_refusal_reason(inf_obj, method))
 	}
-	# "rand" degrades to "no capability" (not a silent NA from a caught
-	# error) when `compute_rand_two_sided_pval()` would itself `stop()` --
-	# confirmed reachable for `InferenceIncidGCompRiskDiff`/`RiskRatio`,
-	# `InferenceIncidKKNewcombeRiskDiffIVWC`, and the Miettinen-Nurminen
-	# incidence class (`fix_inference_hierarchy.md`'s method-level-`stop()`
-	# item of 2026-08-21, closed with that plan: an incidence-response design that supports
-	# randomization draws but isn't `randomization_family() ==
-	# "rerandomization"` and has no custom randomization statistic hits the
-	# `stop()`, which this function's own `tryCatch` below used to swallow
-	# into `pval = NA`, `status = "ok"` -- indistinguishable from "ran fine,
-	# happened to be NA"). `supports_rand_pval_for_incidence()` is the same
-	# public accessor `compute_rand_two_sided_pval()` itself now guards
-	# with, so the two can't drift apart; only defined on `InferenceRand`
-	# subclasses, so guarded by an existence check for every other sentinel.
-	if (identical(method, "rand") && is.function(inf_obj$supports_rand_pval_for_incidence) &&
+	# The randomization p-value of an incidence design that is neither a
+	# rerandomization nor has a custom statistic is not available
+	# (fix_inference_hierarchy.md, 2026-08-21): a skip, not a swallowed error.
+	if (identical(side, "pval") && identical(method, "rand") && is.function(inf_obj$supports_rand_pval_for_incidence) &&
 			!isTRUE(inf_obj$supports_rand_pval_for_incidence())) {
-		return(list(pval = NA_real_, method = NA_character_,
-			skipped = "the randomization p-value is not available for this incidence design"))
-	}
-	# Never force `delta = 0` -- let the method's own formal default govern
-	# (per user request, 2026-08-20, "is this coded somewhere in the
-	# Inference classes?"). Real bug found and fixed here: hardcoding
-	# `delta = 0` silently defeated classes like `InferenceIncidGCompRiskRatio`
-	# (a genuine raw-ratio-scale estimand -- `compute_estimate()` returns
-	# the actual ratio, confirmed by reading source) whose own
-	# `compute_asymp_two_sided_pval(delta = NULL)` resolves the omitted
-	# argument via a private `default_null_value()` (`1` for `"RR"`, `0`
-	# otherwise) -- forcing `delta = 0` from here always tested the wrong
-	# null (`RR = 0`, a degenerate/nonsensical hypothesis) instead of the
-	# correct `RR = 1`. Only exception: a method whose `delta` has *no*
-	# formal default at all (`compute_param_bootstrap_pval` is the one
-	# case in this package) must still be given something explicitly, so
-	# `0` is supplied only then -- unchanged, pre-existing behavior for
-	# that one sentinel, not made any better or worse by this fix.
-	f_formals = formals(inf_obj[[entry$method]])
-	call_args = if ("delta" %in% names(f_formals) && identical(f_formals$delta, quote(expr = ))) {
-		list(delta = 0)
-	} else {
-		list()
+		return("the randomization p-value is not available for this incidence design")
 	}
 	if (!is.na(type) && method %in% EDI_INFERENCE_SUITE_TYPED_SENTINELS) {
-		pval_types = tryCatch(inf_obj[[EDI_INFERENCE_SUITE_TYPED_SENTINEL_ACCESSORS[[method]]$pval]](), error = function(e) character())
-		if (!(type %in% pval_types)) {
-			return(list(pval = NA_real_, method = NA_character_,
-				skipped = sprintf("type '%s' has no p-value for this class", type)))
-		}
-		call_args$type = type
+		field = EDI_INFERENCE_SUITE_TYPED_SENTINEL_TYPE_FIELDS[[method]][[side]]
+		types = run_all_inference_object_support(inf_obj)[[field]] %||% character()
+		if (!(type %in% types)) return(sprintf("type '%s' has no %s for this class", type, if (identical(side, "ci")) "CI" else "p-value"))
 	}
-	# See the matching CI-side comment above: suppress bootstrap-family
-	# methods' own per-replicate progress bar, never cleared otherwise.
-	if ("show_progress" %in% names(formals(inf_obj[[entry$method]]))) {
-		call_args$show_progress = FALSE
+	NULL
+}
+
+#' Runs one side of one suite task through the unified verbs (v1.1.0-TODO-299):
+#' `inf_obj$compute_ci()` / `inf_obj$compute_pval()` with the task's procedure
+#' spec (`run_all_inference_task_spec()`), its seed, and the run's
+#' `estimate_type` / `estimand`. No cascading to another sentinel if this one is
+#' unavailable or fails.
+#'
+#' Returns `list(lower, upper, method, procedure)` (CI) or
+#' `list(pval, method, procedure)` (p-value). `procedure` is the resolved spec,
+#' `format(procedure_used(result))`, when the call returned; the requested spec
+#' when it errored (its `error` text is kept, 2026-08-21: "why does Zhang
+#' produce no output but status is ok?"); `NA` with a `skipped` reason when the
+#' side was not run (`run_all_inference_side_skip_reason()`). `method` is the
+#' sentinel label whenever an attempt was made (2026-08-19: "always print out
+#' ... which method actually failed"), `NA` otherwise.
+#'
+#' The p-value tests the verb's default `delta = 0`, which is "no effect" on
+#' every estimand (RR = 1 on the ratio scales, DECISION-v1.1.0-TODO-299l), the
+#' null the 1.0.x suite reached through each method's own default.
+#'
+#' @keywords internal
+#' @noRd
+run_all_inference_call_side = function(side, inf_obj, alpha, method, type = NA_character_, resample_counts = NULL,
+		procedure = NULL, seed = NULL, estimate_type = "auto", estimand = "auto") {
+	ci_side = identical(side, "ci")
+	empty = function(...) {
+		base = if (ci_side) list(lower = NA_real_, upper = NA_real_) else list(pval = NA_real_)
+		c(base, list(method = NA_character_, procedure = NA_character_), list(...))
 	}
-	call_args = c(call_args, run_all_inference_resample_count_args(inf_obj[[entry$method]], method, resample_counts))
-	# Keep the error text -- see the matching CI-side comment.
-	pv = tryCatch(do.call(inf_obj[[entry$method]], call_args), error = function(e) e)
-	err = if (inherits(pv, "error")) conditionMessage(pv) else NULL
-	if (!is.null(err)) pv = NULL
-	if (!is.null(pv) && length(pv) == 1L && is.finite(pv)) {
-		return(list(pval = pv, method = entry$label))
+	priority = if (ci_side) EDI_INFERENCE_SUITE_CI_METHOD_PRIORITY else EDI_INFERENCE_SUITE_PVAL_METHOD_PRIORITY
+	entry = Find(function(e) identical(e$label, method), priority)
+	if (is.null(entry)) return(empty())
+	skip = run_all_inference_side_skip_reason(inf_obj, entry, method, type, side)
+	if (!is.null(skip)) return(empty(skipped = skip))
+	spec = run_all_inference_task_spec(inf_obj, method, type, resample_counts, procedure, seed)
+	control = edi_control(show_progress = FALSE)
+	res = tryCatch(if (ci_side) {
+		inf_obj$compute_ci(alpha = alpha, procedure = spec, estimate_type = estimate_type, estimand = estimand, control = control)
+	} else {
+		inf_obj$compute_pval(procedure = spec, estimate_type = estimate_type, estimand = estimand, control = control)
+	}, error = function(e) e)
+	if (inherits(res, "error")) {
+		out = empty(error = conditionMessage(res))
+		out$method = entry$label
+		out$procedure = format(spec)
+		return(out)
 	}
-	list(pval = NA_real_, method = entry$label, error = err %||% if (is.null(pv)) NULL else "returned a non-finite p-value")
+	used = tryCatch(format(procedure_used(res)), error = function(e) format(spec))
+	val = suppressWarnings(as.numeric(res))
+	if (ci_side && length(val) == 2L && all(is.finite(val))) {
+		return(list(lower = val[[1L]], upper = val[[2L]], method = entry$label, procedure = used))
+	}
+	if (!ci_side && length(val) == 1L && is.finite(val)) {
+		return(list(pval = val, method = entry$label, procedure = used))
+	}
+	out = empty(error = if (ci_side) "returned a non-finite interval" else "returned a non-finite p-value")
+	out$method = entry$label
+	out$procedure = used
+	out
+}
+
+#' The CI side of one suite task; see `run_all_inference_call_side()`.
+#' @keywords internal
+#' @noRd
+run_all_inference_call_ci_for_method = function(inf_obj, alpha, method, type = NA_character_, resample_counts = NULL,
+		procedure = NULL, seed = NULL, estimate_type = "auto", estimand = "auto") {
+	run_all_inference_call_side("ci", inf_obj, alpha, method, type, resample_counts, procedure, seed, estimate_type, estimand)
+}
+
+#' The p-value side of one suite task; see `run_all_inference_call_side()`.
+#' @keywords internal
+#' @noRd
+run_all_inference_call_pval_for_method = function(inf_obj, method, type = NA_character_, resample_counts = NULL,
+		procedure = NULL, seed = NULL, estimate_type = "auto", estimand = "auto") {
+	run_all_inference_call_side("pval", inf_obj, NULL, method, type, resample_counts, procedure, seed, estimate_type, estimand)
 }
 
 #' Estimand label for `cls_name`, read from the class metadata registry's
@@ -1429,11 +1483,16 @@ run_all_inference_normalize_formulas = function(formulas) {
 #' @param exclude_comprehensive_slow_paths If `TRUE`, remove tasks declared in
 #'   [EDI_COMPREHENSIVE_SLOW_PATHS].
 #' @param response_type Response type used to match exact-operation rules.
-#' @return A list of `list(cls_name, model_formula, method, type, result_name)`.
+#' @param procedures `NULL`, or the spec requests of
+#'   `run_all_inference_normalize_procedures()` (v1.1.0-TODO-299): one task per
+#'   applicable request, with its spec, instead of the `methods` fan-out.
+#' @return A list of `list(cls_name, model_formula, method, type, result_name,
+#'   procedure)`; `procedure` is the task's spec, or `NULL` for the sentinel's
+#'   own spec (`run_all_inference_task_spec()`).
 #'
 #' @keywords internal
 #' @noRd
-run_all_inference_build_tasks = function(cls_names, formulas, methods, des_obj = NULL, inference_params = list(), type_requests = list(), basic_bootstrap = FALSE, exclude_comprehensive_slow_paths = FALSE, response_type = NULL, compute_conf_intervals = TRUE) {
+run_all_inference_build_tasks = function(cls_names, formulas, methods, des_obj = NULL, inference_params = list(), type_requests = list(), basic_bootstrap = FALSE, exclude_comprehensive_slow_paths = FALSE, response_type = NULL, compute_conf_intervals = TRUE, procedures = NULL) {
 	# v1.0.7-TODO-131: no task for a side that is turned off. With
 	# `compute_conf_intervals = FALSE` only the p-value side runs, so a
 	# sentinel (or a typed sentinel's type) that only has a CI here gets no row.
@@ -1456,6 +1515,19 @@ run_all_inference_build_tasks = function(cls_names, formulas, methods, des_obj =
 			}, applicable_methods)
 		}
 		method_type_slots = list()
+		# v1.1.0-TODO-299: spec requests (`run_all_inference(procedures = )`)
+		# have their sentinel and type fixed by the spec: no type fan-out. A
+		# typed request whose type this class has on no running side gets no row.
+		if (!is.null(procedures)) {
+			params_nm = inference_params[[nm]] %||% list()
+			for (rq in procedures) {
+				if (!(rq$method %in% applicable_methods)) next
+				if (!is.na(rq$type) && rq$method %in% EDI_INFERENCE_SUITE_TYPED_SENTINELS &&
+						!(rq$type %in% run_all_inference_class_typed_task_types(nm, des_obj, params_nm, rq$method, NULL, sides = sides))) next
+				method_type_slots[[length(method_type_slots) + 1L]] = list(method = rq$method, type = rq$type, procedure = rq$procedure, tag = rq$tag)
+			}
+			applicable_methods = character()
+		}
 		for (m in applicable_methods) {
 			if (m %in% EDI_INFERENCE_SUITE_TYPED_SENTINELS) {
 				params_nm = inference_params[[nm]] %||% list()
@@ -1483,13 +1555,14 @@ run_all_inference_build_tasks = function(cls_names, formulas, methods, des_obj =
 		for (fs in formula_slots) {
 			for (mt in method_type_slots) {
 				result_name = if (is.null(fs$formula_tag)) nm else sprintf("%s[%s]", nm, fs$formula_tag)
-				if (multi_method && !is.na(mt$method)) {
-					tag = if (!is.na(mt$type)) sprintf("%s:%s", mt$method, mt$type) else mt$method
+				if ((multi_method || !is.na(mt$tag %||% NA_character_)) && !is.na(mt$method)) {
+					tag = if (!is.na(mt$tag %||% NA_character_)) mt$tag else if (!is.na(mt$type)) sprintf("%s:%s", mt$method, mt$type) else mt$method
 					result_name = sprintf("%s{%s}", result_name, tag)
 				}
 				tasks[[length(tasks) + 1L]] = list(
 					cls_name = nm, model_formula = fs$model_formula,
-					method = mt$method, type = mt$type, result_name = result_name
+					method = mt$method, type = mt$type, result_name = result_name,
+					procedure = mt$procedure
 				)
 			}
 		}
@@ -1506,52 +1579,56 @@ run_all_inference_build_tasks = function(cls_names, formulas, methods, des_obj =
 	tasks
 }
 
-# Default `B` of a class's `compute_lik_ratio_bootstrap_confidence_interval()`
-# (v1.0.6-TODO-151). The suite never passes `B`, so the CI runs at this
-# default. Walks the generator's `get_inherit()` chain for an override with a
-# `B` formal (lazy-component stubs are `function(...)`) and falls back to the
-# `InferenceParamBootstrap` definition; every definition defaults to 199 today.
+# Default `B` of a class's parametric-bootstrap likelihood-ratio CI
+# (`edi_param_bootstrap(statistic = "lik_ratio")`, v1.0.6-TODO-151): the spec's
+# `B = "auto"` resolved by the verb's own rule (`edi_resolve_spec()`) on a
+# throwaway instance (v1.1.0-TODO-299; it was the 1.0.x method's formal
+# default). 199 (the plan's parametric-bootstrap default, and every 1.0.x
+# class's) when no instance can be built.
 #
 #' @keywords internal
 #' @noRd
-run_all_inference_param_boot_ci_default_B = function(cls_name) {
-	m = "compute_lik_ratio_bootstrap_confidence_interval"
-	gen = tryCatch(get(cls_name, envir = asNamespace("EDI")), error = function(e) NULL)
-	f = NULL
-	while (is.null(f) && inherits(gen, "R6ClassGenerator")) {
-		f = gen$public_methods[[m]]
-		# Lazy-component stubs are function(...); skip them.
-		if (!is.null(f) && !("B" %in% names(formals(f)))) f = NULL
-		gen = tryCatch(gen$get_inherit(), error = function(e) NULL)
-	}
-	if (is.null(f)) f = InferenceParamBootstrap$public_methods[[m]]
-	as.numeric(eval(formals(f)$B, baseenv()))
+run_all_inference_param_boot_ci_default_B = function(cls_name, des_obj = NULL) {
+	B = tryCatch({
+		inf_obj = get(cls_name, envir = asNamespace("EDI"))$new(des_obj)
+		edi_resolve_spec(inf_obj, edi_param_bootstrap(statistic = "lik_ratio"), "ci")$args$B
+	}, error = function(e) NULL)
+	if (is.numeric(B) && length(B) == 1L && is.finite(B)) as.numeric(B) else 199
 }
 
 # Error before any fitting when `run_all_inference()` would run the
 # parametric-bootstrap LR CI (sentinel `"param_boot"`, CIs on) at a `B` (the
-# user's `B`, else the method default) too small for `alpha`
-# (v1.0.6-TODO-151): that CI can never reject when `2 / (B + 1) > alpha`,
-# i.e. needs `B >= 2 / alpha - 1`.
+# spec's own `B`, else the run's `B`, else the class default) too small for
+# `alpha` (v1.0.6-TODO-151): that CI can never reject when
+# `2 / (B + 1) > alpha`, i.e. needs `B >= 2 / alpha - 1`.
 #
 #' @keywords internal
 #' @noRd
-run_all_inference_check_param_boot_ci_B = function(tasks, alpha, compute_conf_intervals, B = NULL) {
+run_all_inference_check_param_boot_ci_B = function(tasks, alpha, compute_conf_intervals, B = NULL, des_obj = NULL) {
 	if (!isTRUE(compute_conf_intervals)) return(invisible(NULL))
-	cls = unique(vapply(Filter(function(t) identical(t$method, "param_boot"), tasks), `[[`, character(1L), "cls_name"))
-	if (!length(cls)) return(invisible(NULL))
+	pb = Filter(function(t) identical(t$method, "param_boot"), tasks)
+	if (!length(pb)) return(invisible(NULL))
 	min_B = edi_lik_ratio_bootstrap_ci_min_B(alpha)
-	user_B = !is.null(B)
-	B_eff = if (user_B) rep(as.numeric(B), length(cls)) else vapply(cls, run_all_inference_param_boot_ci_default_B, numeric(1L))
-	bad = cls[B_eff < min_B]
+	defaults = list()
+	B_eff = vapply(pb, function(t) {
+		own = t$procedure$args$B
+		if (is.numeric(own)) return(as.numeric(own))
+		if (!is.null(B)) return(as.numeric(B))
+		if (is.null(defaults[[t$cls_name]])) defaults[[t$cls_name]] <<- run_all_inference_param_boot_ci_default_B(t$cls_name, des_obj)
+		defaults[[t$cls_name]]
+	}, numeric(1L))
+	cls = vapply(pb, `[[`, character(1L), "cls_name")
+	bad = unique(cls[B_eff < min_B])
 	if (!length(bad)) return(invisible(NULL))
+	user_B = !is.null(B)
 	stop(sprintf(paste0(
 		"InferenceSuite$run_all_inference: B must be at least %d for alpha = %s (parametric-bootstrap ",
 		"likelihood-ratio CI, method \"param_boot\": smallest attainable p-value is 2/(B+1)); %s for %s. ",
-		"Pass B >= %d to run_all_inference(), leave \"param_boot\" out of `methods`, or set ",
-		"compute_conf_intervals = FALSE."),
+		"Pass B >= %d to run_all_inference() (or in the spec, edi_param_bootstrap(B = )), leave it out of ",
+		"`procedures`, or set compute_conf_intervals = FALSE."),
 		min_B, format(alpha),
-		if (user_B) paste0("got B = ", format(B)) else paste0("the method default is B = ", paste(unique(format(B_eff[B_eff < min_B])), collapse = "/")),
+		if (user_B) paste0("got B = ", paste(unique(format(B_eff[B_eff < min_B])), collapse = "/")) else
+			paste0("the method default is B = ", paste(unique(format(B_eff[B_eff < min_B])), collapse = "/")),
 		paste(bad, collapse = ", "), min_B), call. = FALSE)
 }
 
@@ -1579,7 +1656,7 @@ run_all_inference_check_min_usable_B = function(tasks, B = NULL) {
 	stop(sprintf(paste0(
 		"InferenceSuite$run_all_inference: B must be at least %d (the bootstrap methods' ",
 		"min_number_usable_samples); got B = %d for method(s) %s. Pass a larger B or leave ",
-		"those methods out of `methods`."),
+		"those procedures out of `procedures`."),
 		EDI_INFERENCE_SUITE_MIN_USABLE_B, as.integer(B), paste0("\"", used, "\"", collapse = ", ")), call. = FALSE)
 }
 
@@ -1659,9 +1736,10 @@ run_all_inference_fork_timeout_row = function(cls_name, design_family, response_
 		se              = NA_real_,
 		ci_a            = NA_real_,
 		ci_b            = NA_real_,
-		ci_method       = NA_character_,
+		ci_procedure    = NA_character_,
 		pval            = NA_real_,
-		pval_method     = NA_character_,
+		pval_procedure  = NA_character_,
+		estimate_type   = NA_character_,
 		estimand        = tryCatch(run_all_inference_estimand(cls_name), error = function(e) NA_character_),
 		tau             = NA_real_,  # v1.0.6-TODO-179: a missing tau dropped the whole results_table
 		fit_secs        = as.numeric(max_secs_per_class),
@@ -1803,8 +1881,8 @@ run_all_inference_fork_dispatch = function(tasks, worker_fn, num_cores, max_secs
 					inference_class = tasks[[idx]]$cls_name, method = tasks[[idx]]$method, type = tasks[[idx]]$type,
 					response_type = response_type, design_family = design_family,
 					likelihood_tier = NA_character_, cov_model = NA_character_,
-					estimate = NA_real_, se = NA_real_, ci_a = NA_real_, ci_b = NA_real_, ci_method = NA_character_,
-					pval = NA_real_, pval_method = NA_character_, estimand = NA_character_,
+					estimate = NA_real_, se = NA_real_, ci_a = NA_real_, ci_b = NA_real_, ci_procedure = NA_character_,
+					pval = NA_real_, pval_procedure = NA_character_, estimate_type = NA_character_, estimand = NA_character_,
 					fit_secs = NA_real_, warnings = NA_character_,
 					status = "error",
 					message = "fork worker returned an unrecognized/malformed value (possible child-side crash rather than an R-level error)",
@@ -1858,7 +1936,8 @@ run_all_inference_fork_dispatch = function(tasks, worker_fn, num_cores, max_secs
 
 #' @keywords internal
 #' @noRd
-run_all_inference_one_class = function(cls_name, des_obj, params, alpha, design_family, response_type, max_secs_per_class = NULL, method = NA_character_, type = NA_character_, compute_conf_intervals = TRUE, resample_counts = NULL) {
+run_all_inference_one_class = function(cls_name, des_obj, params, alpha, design_family, response_type, max_secs_per_class = NULL, method = NA_character_, type = NA_character_, compute_conf_intervals = TRUE, resample_counts = NULL,
+		procedure = NULL, seed = NULL, estimate_type = "auto", estimand = "auto") {
 	t0 = Sys.time()
 	row = list(
 		inference_class = cls_name,
@@ -1872,9 +1951,10 @@ run_all_inference_one_class = function(cls_name, des_obj, params, alpha, design_
 		se              = NA_real_,
 		ci_a            = NA_real_,
 		ci_b            = NA_real_,
-		ci_method       = NA_character_,
+		ci_procedure    = NA_character_,
 		pval            = NA_real_,
-		pval_method     = NA_character_,
+		pval_procedure  = NA_character_,
+		estimate_type   = NA_character_,
 		# Registry-level fact (like likelihood_tier above), not dependent on
 		# fit success -- set unconditionally here rather than only inside the
 		# "ok" branch below, so a nonestimable/error/timeout row still reports
@@ -1918,32 +1998,19 @@ run_all_inference_one_class = function(cls_name, des_obj, params, alpha, design_
 			}
 			cls = get(cls_name, envir = getNamespace("EDI"))
 			inf_obj = do.call(cls$new, c(list(des_obj = des_obj), params))
-			estimate = inf_obj$compute_estimate()
+			# v1.1.0-TODO-299: the estimate and its SE come from the verbs with the
+			# run's per-call estimate_type / estimand (no stored switch, no
+			# constructor estimate_type). The SE is the Wald SE
+			# (compute_se(procedure = edi_wald())); a class without one, or an
+			# estimate type with no SE of its own (DECISION-v1.1.0-TODO-5a: the
+			# model's SE is the raw estimate's), reports NA.
+			est_res = inf_obj$compute_estimate(estimate_type = estimate_type, estimand = estimand)
+			estimate = as.numeric(est_res)
+			resolved_estimate_type = attr(est_res, "estimate_type", exact = TRUE) %||% NA_character_
+			resolved_estimand = attr(est_res, "estimand", exact = TRUE) %||% "conditional"
 			se = tryCatch({
-				priv = inf_obj$.__enclos_env__$private
-				if (edi_estimate_type_is_active(priv)) {
-					# DECISION-v1.1.0-TODO-5a: under a non-raw estimate type the estimate is
-					# corrected but the model's standard error is the raw one's, so none is shown.
-					NA_real_
-				} else if (is.function(priv$get_standard_error)) {
-					as.numeric(priv$get_standard_error())
-				} else if (is.function(inf_obj$get_standard_error)) {
-					# Some classes (e.g. `InferenceIncidGCompRiskRatio`/
-					# `InferenceIncidGCompRiskDiff`, via the shared
-					# `IncidenceGComputation` component) deliberately expose
-					# `get_standard_error` as a *public* method instead of the
-					# usual private one -- composing `Wald`'s private version
-					# would collide with it (R6 forbids the same name in both
-					# slots). The private-only check above left `se` always
-					# `NA` for those classes even though the real SE was being
-					# computed and used correctly by their CI/p-value methods
-					# the whole time (per user report, 2026-08-25: "G Comp
-					# Risk Ratio" rows all showing `se = NA` despite varying,
-					# sensible `ci_a`/`ci_b`/`pval` per method).
-					as.numeric(inf_obj$get_standard_error())
-				} else {
-					NA_real_
-				}
+				v = as.numeric(inf_obj$compute_se(procedure = edi_wald(), estimate_type = estimate_type, estimand = estimand))
+				if (length(v) == 1L) v else NA_real_
 			}, error = function(e) NA_real_)
 			# `compute_conf_intervals = FALSE` (per user request, 2026-08-24 --
 			# "the CI bisection functions are very slow") skips the CI side of
@@ -1956,16 +2023,16 @@ run_all_inference_one_class = function(cls_name, des_obj, params, alpha, design_
 			# downstream reporting can't mistake "never attempted because CI
 			# is off for this whole run" for "attempted and unsupported."
 			ci = if (!isTRUE(compute_conf_intervals)) {
-				list(lower = NA_real_, upper = NA_real_, method = NA_character_)
+				list(lower = NA_real_, upper = NA_real_, method = NA_character_, procedure = NA_character_)
 			} else if (is.na(method)) {
-				list(lower = NA_real_, upper = NA_real_, method = NA_character_)
+				list(lower = NA_real_, upper = NA_real_, method = NA_character_, procedure = NA_character_)
 			} else {
-				run_all_inference_call_ci_for_method(inf_obj, alpha, method, type, resample_counts)
+				run_all_inference_call_ci_for_method(inf_obj, alpha, method, type, resample_counts, procedure, seed, estimate_type, estimand)
 			}
 			pv = if (is.na(method)) {
-				list(pval = NA_real_, method = NA_character_)
+				list(pval = NA_real_, method = NA_character_, procedure = NA_character_)
 			} else {
-				run_all_inference_call_pval_for_method(inf_obj, method, type, resample_counts)
+				run_all_inference_call_pval_for_method(inf_obj, method, type, resample_counts, procedure, seed, estimate_type, estimand)
 			}
 			# Always populated once construction succeeds (Inference$initialize()
 			# always sets private$model_formula, even for classes -- e.g.
@@ -1978,6 +2045,9 @@ run_all_inference_one_class = function(cls_name, des_obj, params, alpha, design_
 			# instead, matching inference_suite_inspect.md's agreed design
 			# ("formula is blank for classes that don't take a formula"). `TRUE`/
 			# `NA` (unaudited) classes keep reporting the real formula string.
+			# The row's estimand: the class registry's label for its conditional
+			# estimand, else the marginal estimand the run asked for (v1.1.0-TODO-299).
+			row_estimand = if (identical(resolved_estimand, "conditional")) run_all_inference_estimand(cls_name) else resolved_estimand
 			cov_model = if (isFALSE(get_inference_class_metadata(cls_name)$adjusts_for_covariates)) {
 				NA_character_
 			} else {
@@ -1997,7 +2067,8 @@ run_all_inference_one_class = function(cls_name, des_obj, params, alpha, design_
 				notes = notes[!is.na(notes)]
 				list(
 					status = "nonest", cov_model = cov_model,
-					ci_method = ci$method, pval_method = pv$method,
+					ci_procedure = ci$procedure, pval_procedure = pv$procedure,
+					estimate_type = resolved_estimate_type, estimand = row_estimand,
 					message = if (length(notes) > 0L) paste(notes, collapse = "; ") else NA_character_
 				)
 			} else {
@@ -2026,8 +2097,9 @@ run_all_inference_one_class = function(cls_name, des_obj, params, alpha, design_
 				)
 				list(
 					status = "ok", cov_model = cov_model, estimate = as.numeric(estimate), se = se,
-					ci_a = ci$lower, ci_b = ci$upper, ci_method = ci$method,
-					pval = pv$pval, pval_method = pv$method,
+					ci_a = ci$lower, ci_b = ci$upper, ci_procedure = ci$procedure,
+					pval = pv$pval, pval_procedure = pv$procedure,
+					estimate_type = resolved_estimate_type, estimand = row_estimand,
 					message = if (length(failure_notes) > 0L) paste(failure_notes, collapse = "; ") else NA_character_
 				)
 			}
@@ -2072,8 +2144,10 @@ run_all_inference_one_class = function(cls_name, des_obj, params, alpha, design_
 	# CIs turned off), and `message` says why; back-filling it there made a
 	# refused or skipped side look like an attempted one.
 	if (!is.na(method) && !(row$status %in% c("ok", "nonest"))) {
-		if (isTRUE(compute_conf_intervals) && is.na(row$ci_method)) row$ci_method = method
-		if (is.na(row$pval_method)) row$pval_method = method
+		requested = tryCatch(format(procedure %||% EDI_INFERENCE_SUITE_SENTINEL_SPECS[[method]]$build(type, resample_counts, list())),
+			error = function(e) method)
+		if (isTRUE(compute_conf_intervals) && is.na(row$ci_procedure)) row$ci_procedure = requested
+		if (is.na(row$pval_procedure)) row$pval_procedure = requested
 	}
 	row$warnings  = if (length(collected$warnings) > 0L) paste(collected$warnings, collapse = "; ") else NA_character_
 	row$fit_secs  = as.numeric(difftime(Sys.time(), t0, units = "secs"))
@@ -2129,7 +2203,7 @@ run_all_inference_fmt_completed_secs = function(secs) {
 # `"method"` is deliberately not a display column here (never was in
 # `print()`'s pretty table either) -- per user request, 2026-08-20:
 # "it's not in the print table. Let's drop." `results_table$method` (the
-# *requested* sentinel, as opposed to `ci_method`/`pval_method`'s
+# *requested* sentinel, as opposed to `ci_procedure`/`pval_procedure`'s
 # *actually-used-per-side* outcome) remains a real column for programmatic
 # use, just not rendered.
 # Deliberately omits `"weight"` (unlike `run_all_inference_build_display_
@@ -2387,10 +2461,10 @@ run_all_inference_fmt_wrapped_row = function(vals, headers, single_line = FALSE)
 }
 
 #' Short display form of a method-sentinel label (`EDI_INFERENCE_SUITE_METHOD_SENTINELS`
-#' value, e.g. `"rand_bootstrap"`) for the `method`/`ci_method`/`pval_method`
+#' value, e.g. `"rand_bootstrap"`) for the `method`/`ci_procedure`/`pval_procedure`
 #' display columns -- purely cosmetic, like `estimand_short_label()`/
 #' `inference_class_short_label()`: never touches `results_table$method`/
-#' `ci_method`/`pval_method` themselves, or the `methods` argument's actual
+#' `ci_procedure`/`pval_procedure` themselves, or the `methods` argument's actual
 #' sentinel vocabulary, only how a sentinel is printed. `NA_character_`
 #' passes through unchanged.
 #'
@@ -2426,7 +2500,7 @@ method_short_label = function(m) {
 #' `pval method` display columns, which are what actually distinguishes
 #' e.g. `"boot (bca)"` from `"boot (percentile)"` on a given row (the row's
 #' own `method`/`type` request may name a typed sentinel with no explicit
-#' type restriction, but `ci_method`/`pval_method` always report the exact
+#' type restriction, but `ci_procedure`/`pval_procedure` always report the exact
 #' sentinel *and type actually used* once fit). `method`/`type` are
 #' recycled against each other via `mapply()`.
 #'
@@ -2491,6 +2565,18 @@ method_with_type_short_label = function(method, type) {
 	}, method, type, USE.NAMES = FALSE)
 }
 
+#' The sentinel label to display for one side of a row (v1.1.0-TODO-299): the
+#' row's `method` where that side ran (its `ci_procedure` / `pval_procedure`,
+#' the resolved spec, is not `NA`), else `NA`. The spec itself is too long for
+#' the display tables; it stays in `results_table`.
+#'
+#' @keywords internal
+#' @noRd
+run_all_inference_side_label = function(procedure, method) {
+	if (is.null(method) || !length(method)) return(rep(NA_character_, length(procedure)))
+	ifelse(is.na(procedure), NA_character_, method)
+}
+
 #' Per-task display fields known *before any class is constructed or
 #' fitted* -- everything derivable from `task$cls_name`/`task$model_formula`/
 #' `task$method` and registry metadata alone: `inference_class`'s short
@@ -2548,8 +2634,8 @@ run_all_inference_static_row_fields = function(task, des_obj, inference_params =
 #' every task's `inference class`/`method`/`cov mod`/`estimand` values (the
 #' only display columns knowable ahead of fitting -- see
 #' `run_all_inference_static_row_fields()`), a fixed-width reservation for
-#' the fit-time-only columns (`estimate`/`se`/`ci_a`/`ci_b`/`ci_method`/
-#' `pval`/`pval_method`/`status`, sized from the known-in-advance value
+#' the fit-time-only columns (`estimate`/`se`/`ci_a`/`ci_b`/`ci_procedure`/
+#' `pval`/`pval_procedure`/`status`, sized from the known-in-advance value
 #' vocabularies: `EDI_INFERENCE_SUITE_METHOD_SENTINELS` for the method
 #' columns, the fixed `status` value set for that column), and the
 #' `cov_model` letter-key legend, assigned in the exact same order
@@ -2628,7 +2714,7 @@ run_all_inference_build_live_table_header = function(tasks, des_obj, compute_con
 #' @noRd
 run_all_inference_print_row = function(r, static, widths, headers = EDI_INFERENCE_SUITE_LIVE_TABLE_HEADERS) {
 	na_chr = function(x) if (is.na(x)) "NA" else x
-	pval_disp = na_chr(method_with_type_short_label(r$pval_method, r$type %||% NA_character_))
+	pval_disp = na_chr(method_with_type_short_label(run_all_inference_side_label(r$pval_procedure, r$method), r$type %||% NA_character_))
 	compute_conf_intervals = "ci_a" %in% headers
 	vals = c(
 		static$inference_class_disp,
@@ -2638,7 +2724,7 @@ run_all_inference_print_row = function(r, static, widths, headers = EDI_INFERENC
 		run_all_inference_sigfig(r$se, 3L)
 	)
 	if (compute_conf_intervals) {
-		ci_disp = na_chr(method_with_type_short_label(r$ci_method, r$type %||% NA_character_))
+		ci_disp = na_chr(method_with_type_short_label(run_all_inference_side_label(r$ci_procedure, r$method), r$type %||% NA_character_))
 		# `ci method (if different)` only displays when it actually differs
 		# from `pval method` (per user request, 2026-08-24, reversing which
 		# side is unconditional vs. "if different") -- blank, not "NA", when
@@ -3077,15 +3163,15 @@ EDI_INFERENCE_SUITE_BOX_PANEL_HEIGHT_IN = 1.3
 #' @noRd
 EDI_INFERENCE_SUITE_DOTS_PANEL_HEIGHT_IN = 0.7
 run_all_inference_plot_ci_forest = function(results_table, alpha) {
-	# A `ci_method == "rand"` row is excluded from the plot (PDF and HTML
+	# A `ci_procedure == "rand"` row is excluded from the plot (PDF and HTML
 	# alike, since both are built from this one function) only when its
 	# p-value is actually unsupported (`pval` is `NA` -- per user
 	# correction, 2026-08-23: "only if they're unsupported"), not every
 	# "rand" row -- most response types compute both `rand` CI and pval
 	# fine and belong in the plot same as any other row. The `NA`-pval case
 	# follows a real inconsistency found in `InferenceRand`:
-	# `compute_rand_confidence_interval()` has a Zhang-dispatch branch for
-	# matched-pair incidence designs that `compute_rand_two_sided_pval()`
+	# the randomization CI has a Zhang-dispatch branch for
+	# matched-pair incidence designs that the randomization p-value
 	# lacks, so a "rand" CI can come back for a row whose "rand" p-value
 	# never can (silently `NA` from `run_all_inference_call_pval_for_
 	# method()`'s incidence pre-check) -- showing that CI alone, with no
@@ -3095,7 +3181,7 @@ run_all_inference_plot_ci_forest = function(results_table, alpha) {
 	df = results_table[
 		results_table$status == "ok" &
 			is.finite(results_table$ci_a) & is.finite(results_table$ci_b) &
-			!(!is.na(results_table$ci_method) & results_table$ci_method == "rand" & is.na(results_table$pval)),
+			!(!is.na(results_table$ci_procedure) & results_table$method %in% "rand" & is.na(results_table$pval)),
 		, drop = FALSE
 	]
 	if (nrow(df) == 0L) return(list())
@@ -3118,8 +3204,8 @@ run_all_inference_plot_ci_forest = function(results_table, alpha) {
 	# Same class/method abbreviations as the pretty-print table (per user
 	# request, 2026-08-19).
 	df$inference_class_disp = run_all_inference_plot_safe_text(mapply(inference_class_short_label, df$inference_class, df$tau, USE.NAMES = FALSE))
-	ci_disp = run_all_inference_plot_safe_text(method_with_type_short_label(df$ci_method, df$type))
-	pval_disp = run_all_inference_plot_safe_text(method_with_type_short_label(df$pval_method, df$type))
+	ci_disp = run_all_inference_plot_safe_text(method_with_type_short_label(run_all_inference_side_label(df$ci_procedure, df$method), df$type))
+	pval_disp = run_all_inference_plot_safe_text(method_with_type_short_label(run_all_inference_side_label(df$pval_procedure, df$method), df$type))
 	ci_disp_na = ifelse(is.na(ci_disp), "NA", ci_disp)
 	pval_disp_na = ifelse(is.na(pval_disp), "NA", pval_disp)
 	# `method_with_type_short_label()` already parenthesizes a typed
@@ -4212,7 +4298,7 @@ run_all_inference_build_display_table = function(results_table) {
 	cov = cov_model_display(tbl$cov_model)
 	na_chr = function(x) ifelse(is.na(x), "NA", x)
 
-	pval_disp = na_chr(method_with_type_short_label(tbl$pval_method, tbl$type))
+	pval_disp = na_chr(method_with_type_short_label(run_all_inference_side_label(tbl$pval_procedure, tbl$method), tbl$type))
 
 	display = data.frame(
 		`inference class` = mapply(inference_class_short_label, tbl$inference_class, tbl$tau, USE.NAMES = FALSE),
@@ -4223,7 +4309,7 @@ run_all_inference_build_display_table = function(results_table) {
 		check.names = FALSE, stringsAsFactors = FALSE
 	)
 	if (compute_conf_intervals) {
-		ci_disp = na_chr(method_with_type_short_label(tbl$ci_method, tbl$type))
+		ci_disp = na_chr(method_with_type_short_label(run_all_inference_side_label(tbl$ci_procedure, tbl$method), tbl$type))
 		# `ci method (if different)` only displays when it actually differs
 		# from `pval method` (per user request, 2026-08-24, reversing which
 		# side is unconditional vs. "if different") -- blank, not "NA", when
@@ -4239,8 +4325,8 @@ run_all_inference_build_display_table = function(results_table) {
 		# 2026-08-23 (originally for the mirror-image `pval method (if
 		# different)` column, before the 2026-08-24 request swapped which
 		# side carries the qualifier): a column that's blank on every single
-		# row (the common case: `ci_method` almost always matches
-		# `pval_method`) is dead weight on both the text and HTML tables,
+		# row (the common case: `ci_procedure` almost always matches
+		# `pval_procedure`) is dead weight on both the text and HTML tables,
 		# which share this `display` (that's the whole point of building it
 		# once, here).
 		if (!any(nzchar(display[["ci method (if different)"]]))) {
@@ -4250,7 +4336,7 @@ run_all_inference_build_display_table = function(results_table) {
 		# CI computation was skipped entirely for this run (per user request,
 		# 2026-08-24: `compute_conf_intervals = FALSE` speeds up
 		# `run_all_inference()` runs by never invoking the CI bisection
-		# machinery at all) -- `ci_a`/`ci_b`/`ci_method` are always `NA` on
+		# machinery at all) -- `ci_a`/`ci_b`/`ci_procedure` are always `NA` on
 		# every row, so omit them entirely rather than showing three
 		# permanently-blank columns.
 		display[["pval"]] = run_all_inference_sigfig(tbl$pval, 3L, scientific = TRUE)
@@ -4856,7 +4942,7 @@ run_all_inference_per_estimand_breakdown_lines = function(results_table) {
 #' # Compare Wald tests for two applicable estimators.
 #' results = suite$run_all_inference(
 #'   classes = c("InferenceAllSimpleAverageDiff", "InferenceContinOLS"),
-#'   methods = "wald", plots = FALSE
+#'   procedures = list(edi_wald()), plots = FALSE
 #' )
 #' results$results_table
 #' }
@@ -4926,6 +5012,11 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 				}
 				# All supplied param names must be formals of initialize
 				params = inference_params[[cls_name]]
+				# v1.1.0-TODO-299: the estimate type is a per-call argument now.
+				if (is.list(params) && "estimate_type" %in% names(params)) {
+					edi_stop_defunct_argument("InferenceSuite$new()", sprintf("inference_params$%s$estimate_type", cls_name),
+						sprintf("`run_all_inference(estimate_type = c(%s = \"%s\"))`", cls_name, format(params$estimate_type)[1L]))
+				}
 				if (should_run_asserts()) {
 					if (!is.list(params)) {
 						stop(sprintf(
@@ -4983,7 +5074,7 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 		#'   at \code{B} (default 199), whose smallest attainable p-value is
 		#'   \eqn{2/(B+1)}; when \eqn{B < 2/\alpha - 1} the run errors before any
 		#'   fitting, naming the minimum \code{B} (pass a larger \code{B}, leave
-		#'   \code{"param_boot"} out of \code{methods}, or turn CIs off).
+		#'   the parametric-bootstrap LR spec out of \code{procedures}, or turn CIs off).
 		#' @param save_results_as_JSON If \code{TRUE}, serialize the return object
 		#'   (excluding plot objects) to a timestamped JSON file in \code{output_dir}.
 		#'   Requires the optional \pkg{jsonlite} package; if it is not
@@ -5065,187 +5156,91 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 		#'   (does the constructor accept one), not a semantic one (does the fit
 		#'   actually use it) -- some classes accept-and-ignore \code{model_formula}
 		#'   (e.g. \code{InferenceAllSimpleAverageDiff}'s unadjusted Welch's t-test).
-		#' @param methods \code{NULL} (default), a character vector of method
-		#'   sentinel strings, or a named list mapping each \code{sentinel} to a
-		#'   character vector of requested \code{type} values, or \code{NULL},
-		#'   restricting which inference method(s) -- and, for the three
-		#'   resampling sentinels marked "typed" below, which resampling/CI-
-		#'   construction \code{type} flavor(s) -- get fit and reported per
-		#'   class. \code{NULL} considers every sentinel listed under
-		#'   \dQuote{Valid sentinels} below, and for each typed
-		#'   sentinel, every \code{type} value that class supports
-		#'   (queried at runtime via its own \code{get_supported_bootstrap_
-		#'   {pval,ci}_types()} / \code{get_supported_bayesian_bootstrap_
-		#'   {pval,ci}_types()} / \code{get_supported_rand_bootstrap_
-		#'   {pval,ci}_types()} accessor -- never a hardcoded type table in this
-		#'   package), except class/method/type combinations declared in
-		#'   \code{\link{EDI_COMPREHENSIVE_SLOW_PATHS}}. Those implemented but
-		#'   prohibitively slow paths are omitted only from this default
-		#'   selection. Supplying \code{methods} explicitly opts into the named
-		#'   sentinel/type combinations even when the registry marks them slow.
-		#'   Thus the default remains broad without allowing known multi-minute
-		#'   paths to dominate a routine report; it is not a single
-		#'   "best available" cascade.
-		#'   List-shaped example: \code{methods = list(bootstrap = c("percentile",
-		#'   "bca"), rand_bootstrap = NULL)} fits only \code{"bootstrap"}
-		#'   (restricted to the \code{"percentile"}/\code{"bca"} types that class
-		#'   actually supports) and \code{"rand_bootstrap"} (every type that
-		#'   class supports); a sentinel present as a list name with value
-		#'   \code{NULL} still means "every valid type" for it, exactly like the
-		#'   flat-vector shape -- to \emph{not} fit a sentinel at all, simply
-		#'   don't name it. Requesting a \code{type} for a sentinel with no
-		#'   \code{type} axis (any sentinel not marked "typed" below) errors.
-		#'   Valid sentinels, each corresponding to one asymptotic/exact/
-		#'   randomization/resampling inference family a class may (or may not)
-		#'   implement:
-		#'   \describe{
-		#'     \item{\code{"wald"}}{Asymptotic Wald inference --
-		#'       \code{compute_asymp_confidence_interval()}/
-		#'       \code{compute_asymp_two_sided_pval()} (capability
-		#'       \code{"wald"}). The standard closed-form normal-approximation
-		#'       CI/test.}
-		#'     \item{\code{"exact"}}{Exact inference --
-		#'       \code{compute_exact_confidence_interval()}/
-		#'       \code{compute_exact_two_sided_pval_for_treatment_effect()}
-		#'       (capability \code{"exact_test"}). Finite-sample-exact methods
-		#'       (e.g. Fisher's exact test, exact binomial).}
-		#'     \item{\code{"rand"}}{Randomization inference --
-		#'       \code{compute_rand_confidence_interval()}/
-		#'       \code{compute_rand_two_sided_pval()} (capabilities
-		#'       \code{"randomization_ci"}/\code{"randomization_test"} --
-		#'       distinct capability names for the CI vs. p-value side, since a
-		#'       class can support one without the other). Design-based
-		#'       inference via re-randomizing the observed treatment
-		#'       assignment.}
-		#'     \item{\code{"rand_bootstrap"} (typed)}{Randomization-bootstrap
-		#'       inference -- \code{compute_rand_bootstrap_confidence_interval()}/
-		#'       \code{compute_rand_bootstrap_two_sided_pval()} (capabilities
-		#'       \code{"randomization_bootstrap_ci"}/\code{"randomization_bootstrap"} --
-		#'       distinct capability names for the CI vs. p-value side, since a
-		#'       class can support one without the other). Resamples under the
-		#'       randomization null rather than the usual iid-resampling
-		#'       bootstrap. \code{type} (both sides agree on the same four
-		#'       values, unlike \code{"bootstrap"}/\code{"bayes_boot"} below):
-		#'       \code{"percentile"}, \code{"studentized"},
-		#'       \code{"symmetric-percentile-t"}, \code{"smoothed"}.}
-		#'     \item{\code{"jackknife"}}{Jackknife-Wald inference --
-		#'       \code{compute_jackknife_wald_confidence_interval()}/
-		#'       \code{compute_jackknife_wald_two_sided_pval()} (capability
-		#'       \code{"jackknife"}). Leave-one-out variance estimate feeding a
-		#'       Wald-style CI/test.}
-		#'     \item{\code{"score"}}{Score (Rao) test -- \code{compute_score_confidence_interval()}/
-		#'       \code{compute_score_two_sided_pval()} (capability
-		#'       \code{"likelihood_tests"}, one of its three independent
-		#'       sub-procedures).}
-		#'     \item{\code{"lik_ratio"}}{Likelihood-ratio test --
-		#'       \code{compute_lik_ratio_confidence_interval()}/
-		#'       \code{compute_lik_ratio_two_sided_pval()} (capability
-		#'       \code{"likelihood_tests"}).}
-		#'     \item{\code{"gradient"}}{Gradient test --
-		#'       \code{compute_gradient_confidence_interval()}/
-		#'       \code{compute_gradient_two_sided_pval()} (capability
-		#'       \code{"likelihood_tests"}).}
-		#'     (The plain, "best available" auto-selecting
-		#'     \code{compute_lik_ratio_bartlett_two_sided_pval()}/
-		#'     \code{compute_lik_ratio_bartlett_confidence_interval()}
-		#'     dispatcher is deliberately not its own sentinel -- it only picks
-		#'     between the two explicit variants below depending on which this
-		#'     class implements, so it is never a distinct inference procedure.)
-		#'     \item{\code{"lik_ratio_bartlett_approx"}}{Bartlett-corrected
-		#'       likelihood-ratio test, Monte-Carlo-approximated correction factor
-		#'       pinned explicitly (for reproducibility) --
-		#'       \code{compute_lik_ratio_bartlett_approx_confidence_interval()}/
-		#'       \code{compute_lik_ratio_bartlett_approx_two_sided_pval()}
-		#'       (capability \code{"likelihood_tests"}; degrades to \code{NA} for
-		#'       classes without an approximate Bartlett factor).}
-		#'     \item{\code{"lik_ratio_bartlett_exact"}}{Bartlett-corrected
-		#'       likelihood-ratio test, closed-form analytic correction factor
-		#'       pinned explicitly -- \code{compute_lik_ratio_bartlett_exact_confidence_interval()}/
-		#'       \code{compute_lik_ratio_bartlett_exact_two_sided_pval()}
-		#'       (capability \code{"likelihood_tests"}; degrades to \code{NA} for
-		#'       classes without an exact Bartlett factor).}
-		#'     \item{\code{"param_boot"}}{Bootstrap-calibrated likelihood-ratio
-		#'       test -- \code{compute_lik_ratio_bootstrap_confidence_interval()}/
-		#'       \code{compute_lik_ratio_bootstrap_two_sided_pval()} (capability
-		#'       \code{"parametric_likelihood_bootstrap"}).}
-		#'     \item{\code{"param_boot_direct"}}{Direct parametric-bootstrap
-		#'       estimate/CI/pval for the treatment coefficient itself --
-		#'       \code{compute_param_bootstrap_confidence_interval()}/
-		#'       \code{compute_param_bootstrap_pval()} (capability
-		#'       \code{"parametric_likelihood_bootstrap"}; distinct from
-		#'       \code{"param_boot"} above, which is a bootstrap-calibrated
-		#'       likelihood-ratio \emph{test}, not a direct estimate).}
-		#'     \item{\code{"bayes_boot"} (typed)}{Bayesian bootstrap inference --
-		#'       \code{compute_bayesian_bootstrap_confidence_interval()}/
-		#'       \code{compute_bayesian_bootstrap_two_sided_pval()} (capability
-		#'       \code{"bayesian_bootstrap"}). CI-side \code{type}:
-		#'       \code{"percentile"}, \code{"basic"}, \code{"wald"},
-		#'       \code{"studentized"}, \code{"bootstrap-t"}, \code{"bca"};
-		#'       pval-side \code{type} swaps \code{"basic"} for
-		#'       \code{"symmetric"} (all others the same).}
-		#'     \item{\code{"bootstrap"} (typed)}{Nonparametric bootstrap
-		#'       inference -- \code{compute_bootstrap_confidence_interval()}/
-		#'       \code{compute_bootstrap_two_sided_pval()} (capability
-		#'       \code{"nonparametric_bootstrap"}). CI-side \code{type}:
-		#'       \code{"percentile"}, \code{"basic"}, \code{"studentized"},
-		#'       \code{"bootstrap-t"}, \code{"symmetric-percentile-t"},
-		#'       \code{"bca"}, \code{"prepivoted"}, \code{"double-bootstrap"},
-		#'       \code{"calibrated"}, \code{"smoothed"}; pval-side \code{type}
-		#'       is a smaller set -- \code{"percentile"}, \code{"symmetric"},
-		#'       \code{"studentized"}, \code{"bootstrap-t"}, \code{"bca"} --
-		#'       neither \code{"basic"} nor the other CI-only variants apply on
-		#'       the pval side.}
-		#'   }
-		#'   For the three "typed" sentinels above, an exhaustive \code{type}
-		#'   list is documented here for orientation only -- the actual set
-		#'   consulted at runtime always comes from that class's own accessor
-		#'   (see the top of this section), so a class need not support every
-		#'   value listed.
-		#'   For each class, only sentinels the class has \emph{any} CI or
-		#'   p-value capability for (among the requested \code{methods}) get a
-		#'   row; for a typed sentinel, one row per \code{type} that class
-		#'   actually supports (intersected with any requested type subset).
-		#'   A requested \code{type} that no inference class accepts for that
-		#'   sentinel (a typo such as \code{"percentil"}) is an error naming the
-		#'   valid types; a valid type this class lacks gives no row for it. A
-		#'   class with zero applicable sentinels still gets exactly one row with
-		#'   \code{method}/\code{type = NA_character_} and a \code{message}
-		#'   saying no requested procedure applies (mirrors the
-		#'   pre-\code{methods} "no capability" row) rather than being silently
-		#'   dropped. A class contributing more than one applicable-sentinel row
-		#'   is disambiguated in \code{results}/\code{results_table} by
-		#'   \code{"<class>{<method>}"} or \code{"<class>{<method>:<type>}"}
-		#'   (or with a \code{"[<formula>]"} tag too under simultaneous
-		#'   \code{formulas} fan-out) names. Unlike the removed cascade,
-		#'   \code{ci_method}/\code{pval_method} on a given row now always
-		#'   match that row's own \code{method}, or are \code{NA} when that
-		#'   side was not run: this class lacks or refuses that half of the
-		#'   sentinel's capability for this design, \strong{including} when
-		#'   \code{type} is valid on one side but not the other. Such a row's
-		#'   \code{message} says which side was not run and why. There is no
-		#'   fallback to a different sentinel within one row.
+		#' @param procedures \code{NULL} (default) or a list of procedure specs
+		#'   (v1.1.0-TODO-299): \code{\link{edi_wald}()}, \code{edi_asymp()},
+		#'   \code{edi_exact()}, \code{edi_randomization()},
+		#'   \code{edi_rand_bootstrap()}, \code{edi_bootstrap()} (ordinary or
+		#'   \code{weights = "bayesian"}), \code{edi_param_bootstrap()}, or
+		#'   \code{edi_wald(se = edi_jackknife())}; or a sentinel label (below:
+		#'   \code{"wald"}, \code{"rand"}, \code{"bootstrap"}, ...), which runs
+		#'   that sentinel's own spec for each class (its default type, and for
+		#'   \code{"wald"} the class's own asymptotic test where it has one); or
+		#'   another character shorthand \code{compute_ci()} accepts. Each spec is run through
+		#'   \code{compute_ci()} / \code{compute_pval()} on every class that
+		#'   offers it, one row per (class, spec); a class that lacks it gets no
+		#'   row for it. The spec's tuning is used as given (e.g.
+		#'   \code{edi_bootstrap(type = "bca", B = 1999)}); \code{r} / \code{B}
+		#'   fill a count the spec leaves \code{"auto"}, and a spec with
+		#'   \code{seed = "auto"} runs from the task's own seed (see
+		#'   \code{num_cores}). Each row is labelled by the spec's sentinel
+		#'   (\code{method} / \code{type} columns: \code{"wald"},
+		#'   \code{"exact"}, \code{"rand"}, \code{"rand_bootstrap"},
+		#'   \code{"jackknife"}, \code{"score"}, \code{"lik_ratio"},
+		#'   \code{"gradient"}, \code{"lik_ratio_bartlett_approx"},
+		#'   \code{"lik_ratio_bartlett_exact"}, \code{"param_boot"} (the
+		#'   bootstrap-calibrated likelihood-ratio test),
+		#'   \code{"param_boot_direct"} (\code{statistic = "estimate"}),
+		#'   \code{"bayes_boot"}, \code{"bootstrap"}) and records the resolved spec
+		#'   that ran (\code{format(procedure_used(result))}, every \code{"auto"}
+		#'   filled in) in \code{ci_procedure} / \code{pval_procedure}, so a row
+		#'   says which procedure ran even when defaults were used. Name list
+		#'   elements to tell two specs with the same sentinel apart (the name tags
+		#'   the row in \code{results}: \code{"<class>{<name>}"}). The m-out-of-n
+		#'   bootstrap and subsampling are not suite procedures.
+		#'
+		#'   \code{NULL} runs every sentinel above that a class offers, and for the
+		#'   typed sentinels (\code{"bootstrap"}, \code{"bayes_boot"},
+		#'   \code{"rand_bootstrap"}) every \code{type} the class registry lists for
+		#'   the class (one row per type, tagged \code{"<class>{<sentinel>:<type>}"}),
+		#'   except class/procedure/type combinations declared in
+		#'   \code{\link{EDI_COMPREHENSIVE_SLOW_PATHS}} (supplying
+		#'   \code{procedures} explicitly opts into those). The \code{"wald"}
+		#'   sentinel runs \code{edi_wald()}, or the class's own asymptotic test
+		#'   (\code{edi_asymp(test = "native")}) on classes that have one (as
+		#'   1.0.x \code{compute_asymp_*()} did). A class with no applicable
+		#'   procedure still gets one row with \code{method}/\code{type = NA} and a
+		#'   \code{message} saying so. \code{ci_procedure} / \code{pval_procedure}
+		#'   are \code{NA} when that side was not run (the class lacks or refuses
+		#'   that half of the procedure on this design, or a \code{type} has no CI
+		#'   or no p-value here), and the row's \code{message} says why; there is no
+		#'   fallback to another procedure within a row.
+		#' @param estimate_type \code{"auto"} (default: \code{"raw"}) or an
+		#'   estimate type (\code{"jackknife_bc"}, \code{"param_bootstrap"}, ...):
+		#'   the per-call \code{estimate_type} of every verb call (the estimate,
+		#'   its SE and every procedure that reads it). One string for every
+		#'   class, or a character vector named by class (unnamed classes get
+		#'   \code{"auto"}). A class that does not support it reports the verb's
+		#'   refusal in its rows. Replaces the 1.0.x constructor
+		#'   \code{estimate_type} in \code{inference_params}. The resolved value is
+		#'   the \code{estimate_type} column; under a non-raw type the \code{se}
+		#'   column is \code{NA} unless the type has an SE of its own.
+		#' @param estimand \code{"auto"} (default: \code{"conditional"}) or a
+		#'   marginal estimand a class registers (e.g. \code{"risk_difference"}),
+		#'   passed to every verb call; same shapes as \code{estimate_type}. A row
+		#'   under a marginal estimand reports it in the \code{estimand} column.
+		#' @param methods Removed in EDI 1.1.0 (v1.1.0-TODO-299, no deprecation
+		#'   period): passing it errors (class \code{edi_defunct_argument}) with
+		#'   the equivalent \code{procedures = list(...)} call.
 		#' @param basic_bootstrap \code{FALSE} (default). Convenience flag: when
 		#'   \code{TRUE}, restricts every typed sentinel (\code{"bootstrap"}/
 		#'   \code{"bayes_boot"}/\code{"rand_bootstrap"}) to just that class's
 		#'   first (i.e. default) \code{type} value instead of fitting every
 		#'   \code{type} it supports -- "just run the default bootstrap flavor
 		#'   for nonparametric/Bayesian/randomization resampling" without
-		#'   having to spell out \code{methods = list(bootstrap = ..., bayes_boot
-		#'   = ..., rand_bootstrap = ...)} by hand. Only takes effect for a
-		#'   typed sentinel the caller didn't already restrict via an explicit
-		#'   \code{methods} list entry -- an explicit \code{type} request there
-		#'   always wins over this flag. No effect on non-typed sentinels
+		#'   having to list the types by hand. Only takes effect with
+		#'   \code{procedures = NULL}: a spec in \code{procedures} fixes its own
+		#'   type. No effect on non-typed sentinels
 		#'   (\code{"param_boot"}/\code{"param_boot_direct"} included -- neither
 		#'   has a \code{type} axis, so they already run their one procedure).
 		#' @param compute_conf_intervals \code{FALSE} (default). When \code{FALSE},
 		#'   every task's confidence-interval side (\code{ci_a}/\code{ci_b}/
-		#'   \code{ci_method}) is skipped entirely -- only the p-value side runs.
+		#'   \code{ci_procedure}) is skipped entirely -- only the p-value side runs.
 		#'   Several sentinels' CI search (Bartlett-approx, \code{"rand"},
 		#'   \code{"rand_bootstrap"}, \code{"param_boot"}) re-invokes the same
 		#'   expensive machinery as its own p-value roughly 15-40 times per bound
 		#'   during root-finding, by far the dominant cost of a full
 		#'   \code{run_all_inference()} run for those sentinels; skipping it can
-		#'   cut total runtime dramatically. \code{ci_a}/\code{ci_b}/\code{ci_method}
+		#'   cut total runtime dramatically. \code{ci_a}/\code{ci_b}/\code{ci_procedure}
 		#'   stay present but always \code{NA} in \code{results_table} (stable
 		#'   schema either way) and are omitted entirely from the live/print/HTML
 		#'   display tables when \code{FALSE}. A sentinel, or a typed sentinel's
@@ -5260,16 +5255,16 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 		#'   of untracked file that can end up bundled into a source tarball
 		#'   (\code{R CMD build}) or committed by accident. Pass an explicit path
 		#'   (e.g. the current directory, or a temp directory) to write elsewhere.
-		#' @param r \code{NULL} (default: each method's own default, 501 today) or a
+		#' @param r \code{NULL} (default: each procedure's own default, 501 today) or a
 		#'   positive integer: the number of draws for every randomization
-		#'   procedure in the run -- the randomization test and CI
-		#'   (\code{"rand"}, passed as their \code{r}) and the
-		#'   randomization-bootstrap test and CI (\code{"rand_bootstrap"}, passed
-		#'   as their \code{B}).
+		#'   procedure in the run whose spec leaves it \code{"auto"} -- the
+		#'   randomization test and CI (\code{edi_randomization(r = )}) and the
+		#'   randomization-bootstrap test and CI (\code{edi_rand_bootstrap(B = )}).
 		#' @param B \code{NULL} (default: each method's own default -- 501 for the
 		#'   nonparametric and Bayesian bootstrap, 199 for the parametric
 		#'   bootstrap) or a positive integer: the number of replicates for every
-		#'   bootstrap procedure in the run -- nonparametric (\code{"bootstrap"}),
+		#'   bootstrap procedure in the run whose spec leaves \code{B = "auto"} --
+		#'   nonparametric (\code{"bootstrap"}),
 		#'   Bayesian (\code{"bayes_boot"}), parametric-bootstrap estimate
 		#'   (\code{"param_boot_direct"}) and parametric-bootstrap
 		#'   likelihood-ratio (\code{"param_boot"}) tests and CIs. The
@@ -5296,6 +5291,8 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 		#' @return Invisibly, an object of class \code{c("EDIInferenceSuiteResults", "list")}
 		#'   with elements \code{results} (one named sub-list per class, in computation
 		#'   order), \code{results_table} (the same rows as a flat \code{data.frame},
+		#'   whose \code{ci_procedure} / \code{pval_procedure} columns hold the resolved
+		#'   spec each side ran and \code{estimate_type} the resolved estimate type,
 		#'   sorted/grouped by \code{estimand} -- \code{NA_character_} last -- with a
 		#'   secondary sort by \code{inference_class}; includes the \code{weight}
 		#'   column driven by \code{combined_evidence_weighting}/
@@ -5340,11 +5337,16 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 		# box-and-whisker subplot of each CI forest (2026-08-21).
 		run_all_inference = function(screen = TRUE, html = FALSE, alpha = 0.05, save_results_as_JSON = FALSE, plots = screen, pdf = FALSE,
 				classes = NULL, exclude_classes = character(), max_secs_per_class = NULL, num_cores = 1L, formulas = NULL,
-				methods = NULL, basic_bootstrap = FALSE, compute_conf_intervals = FALSE, output_dir = "~",
-				r = NULL, B = NULL,
+				procedures = NULL, basic_bootstrap = FALSE, compute_conf_intervals = FALSE, output_dir = "~",
+				r = NULL, B = NULL, estimate_type = "auto", estimand = "auto",
 				combined_evidence_estimands = NULL,
 				combined_evidence_weighting = c("estimand_grouped", "equal", "custom"),
-				combined_evidence_weights = NULL) {
+				combined_evidence_weights = NULL, methods = NULL) {
+			# v1.1.0-TODO-299 (no deprecation period, DECISION-v1.1.0-TODO-299b): the
+			# 1.0.x sentinel-string `methods` argument is replaced by `procedures`.
+			if (!is.null(methods)) {
+				edi_stop_defunct_argument("InferenceSuite$run_all_inference()", "methods", run_all_inference_methods_replacement(methods))
+			}
 			if (should_run_asserts()) {
 				assertFlag(screen)
 				assertFlag(html)
@@ -5379,47 +5381,16 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 						}
 					}
 				}
-				# TODO-22: `methods` accepts either the legacy flat character
-				# vector of sentinels, or a named list `sentinel -> character
-				# vector of requested type values (or NULL)` for the three typed
-				# sentinels -- see run_all_inference_normalize_methods()'s docs.
-				if (!is.null(methods) && !is.list(methods)) {
-					assertCharacter(methods, min.len = 1L, any.missing = FALSE, unique = TRUE)
-				} else if (is.list(methods)) {
-					assertList(methods, names = "unique")
-					if (length(methods) == 0L || any(names(methods) == "")) {
-						stop(
-							"InferenceSuite$run_all_inference: a list-valued `methods` must have ",
-							"every element named by the sentinel it requests, e.g. ",
-							"methods = list(bootstrap = c(\"percentile\", \"bca\"), rand_bootstrap = NULL)."
-						)
-					}
-					for (s in names(methods)) {
-						if (!is.null(methods[[s]])) assertCharacter(methods[[s]], min.len = 1L, any.missing = FALSE, unique = TRUE)
-						if (!is.null(methods[[s]]) && !(s %in% EDI_INFERENCE_SUITE_TYPED_SENTINELS)) {
-							stop(sprintf(
-								"InferenceSuite$run_all_inference: `methods` requests type value(s) for sentinel '%s', which has no `type` axis -- only %s do. Use `methods = list(%s = NULL)` (or omit `type`) to request '%s' with no type restriction.",
-								s, paste(EDI_INFERENCE_SUITE_TYPED_SENTINELS, collapse = "/"), s, s
-							))
-						}
-					}
-				}
-				unknown_m = setdiff(run_all_inference_normalize_methods(methods)$sentinels, EDI_INFERENCE_SUITE_METHOD_SENTINELS)
-				if (length(unknown_m) > 0L) {
-					stop(sprintf(
-						"InferenceSuite$run_all_inference: unknown `methods` value(s): %s\n  Valid sentinels: %s",
-						paste(unknown_m, collapse = ", "), paste(EDI_INFERENCE_SUITE_METHOD_SENTINELS, collapse = ", ")
-					))
-				}
 				assertCharacter(combined_evidence_estimands, min.len = 1L, any.missing = FALSE, null.ok = TRUE)
 			}
-			use_default_method_selection = is.null(methods)
-			methods_norm = run_all_inference_normalize_methods(methods)
-			methods = methods_norm$sentinels
-			type_requests = methods_norm$type_requests
-			# v1.0.7-TODO-131: a misspelled type errors (always, not only under
-			# asserts: it used to run the default flavour silently as `ok`).
-			run_all_inference_check_known_types(type_requests)
+			# v1.1.0-TODO-299: `procedures` is NULL (every applicable sentinel and
+			# type, minus the comprehensive slow paths) or a list of specs; each spec
+			# becomes one task per applicable class.
+			use_default_method_selection = is.null(procedures)
+			resample_counts = list(r = if (is.null(r)) NULL else as.integer(r), B = if (is.null(B)) NULL else as.integer(B))
+			procedure_requests = if (is.null(procedures)) NULL else run_all_inference_normalize_procedures(procedures, resample_counts)
+			methods = if (is.null(procedure_requests)) EDI_INFERENCE_SUITE_METHOD_SENTINELS else unique(vapply(procedure_requests, `[[`, character(1L), "method"))
+			type_requests = list()
 			combined_evidence_weighting = match.arg(combined_evidence_weighting, c("estimand_grouped", "equal", "custom"))
 			formulas = run_all_inference_normalize_formulas(formulas)
 			if (!screen && !html) {
@@ -5489,15 +5460,17 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 					)
 				}
 			}
+			per_class_estimate_type = run_all_inference_per_class_arg(estimate_type, cls_names, "estimate_type")
+			per_class_estimand = run_all_inference_per_class_arg(estimand, cls_names, "estimand")
 			tasks = run_all_inference_build_tasks(
 				cls_names, formulas, methods, des_obj, private$inference_params,
 				type_requests, basic_bootstrap,
 				exclude_comprehensive_slow_paths = use_default_method_selection,
 				response_type = response_type,
-				compute_conf_intervals = compute_conf_intervals
+				compute_conf_intervals = compute_conf_intervals,
+				procedures = procedure_requests
 			)
-			resample_counts = list(r = if (is.null(r)) NULL else as.integer(r), B = if (is.null(B)) NULL else as.integer(B))
-			run_all_inference_check_param_boot_ci_B(tasks, alpha, compute_conf_intervals, resample_counts$B)
+			run_all_inference_check_param_boot_ci_B(tasks, alpha, compute_conf_intervals, resample_counts$B, des_obj)
 			run_all_inference_check_min_usable_B(tasks, resample_counts$B)
 			# v1.0.6-TODO-160: each task runs from its own seed (drawn once from the
 			# caller's stream), so a seeded run is reproducible and the sequential and
@@ -5554,7 +5527,7 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 					}
 					run_all_inference_with_task_seed(task$seed, function() run_all_inference_one_class(
 						task$cls_name, des_obj, params, alpha, design_family, response_type, max_secs_per_class, task$method, task$type, compute_conf_intervals,
-						resample_counts
+						resample_counts, task$procedure, task$seed, per_class_estimate_type[[task$cls_name]], per_class_estimand[[task$cls_name]]
 					), des_obj)
 				}
 				# Internal test-only escape hatch (parallel_fork_cluster_test_
@@ -5619,7 +5592,7 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 					}
 					results[[i]] = run_all_inference_with_task_seed(task$seed, function() run_all_inference_one_class(
 						task$cls_name, des_obj, params, alpha, design_family, response_type, max_secs_per_class, task$method, task$type, compute_conf_intervals,
-						resample_counts
+						resample_counts, task$procedure, task$seed, per_class_estimate_type[[task$cls_name]], per_class_estimand[[task$cls_name]]
 					), des_obj)
 					elapsed_secs_so_far[[i]] = results[[i]]$fit_secs
 					if (screen) {
@@ -5662,8 +5635,9 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 					response_type = one(r$response_type, NA_character_),
 					design_family = one(r$design_family, NA_character_), likelihood_tier = one(r$likelihood_tier, NA_character_),
 					estimate = one(r$estimate, NA_real_), se = one(r$se, NA_real_),
-					ci_a = one(r$ci_a, NA_real_), ci_b = one(r$ci_b, NA_real_), ci_method = one(r$ci_method, NA_character_),
-					pval = one(r$pval, NA_real_), pval_method = one(r$pval_method, NA_character_),
+					ci_a = one(r$ci_a, NA_real_), ci_b = one(r$ci_b, NA_real_), ci_procedure = one(r$ci_procedure, NA_character_),
+					pval = one(r$pval, NA_real_), pval_procedure = one(r$pval_procedure, NA_character_),
+					estimate_type = one(r$estimate_type, NA_character_),
 					estimand = one(r$estimand, NA_character_), tau = one(r$tau, NA_real_),
 					fit_secs = one(r$fit_secs, NA_real_), warnings = one(r$warnings, NA_character_),
 					status = one(r$status, NA_character_), message = one(r$message, NA_character_),
@@ -5677,8 +5651,8 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 					inference_class = character(), method = character(), type = character(),
 					cov_model = character(), response_type = character(), design_family = character(),
 					likelihood_tier = character(), estimate = numeric(), se = numeric(),
-					ci_a = numeric(), ci_b = numeric(), ci_method = character(),
-					pval = numeric(), pval_method = character(), estimand = character(), tau = numeric(),
+					ci_a = numeric(), ci_b = numeric(), ci_procedure = character(),
+					pval = numeric(), pval_procedure = character(), estimate_type = character(), estimand = character(), tau = numeric(),
 					fit_secs = numeric(), warnings = character(), status = character(),
 					message = character(), stringsAsFactors = FALSE
 				)
@@ -5716,7 +5690,7 @@ InferenceSuite = R6::R6Class("InferenceSuite",
 			# intervals` below) so every function that receives `results_table`
 			# on its own -- `run_all_inference_build_display_table()`, the HTML
 			# renderer, a user who pulls `res$results_table` out and re-prints
-			# it -- knows whether `ci_a`/`ci_b`/`ci_method` are real data or
+			# it -- knows whether `ci_a`/`ci_b`/`ci_procedure` are real data or
 			# were never computed, without needing the whole `out` object too.
 			attr(results_table, "compute_conf_intervals") = compute_conf_intervals
 			combined_usable = is.finite(results_table$weight) & results_table$weight > 0

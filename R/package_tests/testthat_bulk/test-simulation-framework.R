@@ -2,7 +2,8 @@ InferenceAlwaysFailsPval <- R6::R6Class(
 	"InferenceAlwaysFailsPval",
 	inherit = InferenceAllSimpleAverageDiff,
 	public = list(
-		compute_asymp_two_sided_pval = function(...) {
+		# v1.1.0-TODO-299: the simulation calls the compute_pval() verb.
+		compute_pval = function(...) {
 			stop("intentional p-value failure for testing")
 		}
 	)
@@ -38,7 +39,7 @@ test_that("SimulationFramework accepts merged design classes and params", {
 		results_filename = tempfile(fileext = ".csv"),
 		continue_from_last_result_row = FALSE,
 		verbose = FALSE,
-		inference_types_and_params = list(asymp_pval = list(delta = 0)),
+		inference_procedures = list(wald = edi_wald()), inference_quantities = "pval",
 		turn_off_asserts_for_speed = FALSE
 	)
 
@@ -51,8 +52,8 @@ test_that("SimulationFramework accepts merged design classes and params", {
 	expect_true("ci_hi" %in% names(raw))
 	expect_false("ci_a" %in% names(raw))
 	expect_false("ci_b" %in% names(raw))
-	expect_true("asymp_pval" %in% raw$inference_type)
-	expect_true("asymp_pval" %in% sm$inference_type)
+	expect_true("wald_pval" %in% raw$inference_type)
+	expect_true("wald_pval" %in% sm$inference_type)
 	expect_equal(sort(sm$design), sort(c(
 		"DesignFixedBernoulli",
 		"DesignFixedBlocking (B_target=2L)"
@@ -60,7 +61,7 @@ test_that("SimulationFramework accepts merged design classes and params", {
 	expect_true("design_params" %in% names(sm))
 	expect_true("B_target=2L" %in% sm$design_params)
 	expect_true("max_resample_attempts=10L" %in% sm$inference_params)
-	expect_true("asymp_pval(delta=0)" %in% sm$inference_type_params)
+	expect_true(format(edi_wald()) %in% sm$procedure)
 })
 
 test_that("SimulationFramework preserves DesignFixedBlocking NULL strata_cols semantics", {
@@ -71,7 +72,7 @@ test_that("SimulationFramework preserves DesignFixedBlocking NULL strata_cols se
 			DesignFixedBlocking = list(B_target = 4L, exact_num_blocks = TRUE)
 		),
 		inference_classes_and_params = list(InferenceIncidCMH),
-		inference_types_and_params = list(asymp_pval = list()),
+		inference_procedures = list(wald = edi_wald()), inference_quantities = "pval",
 		n = 8L,
 		p = 1L,
 		Nrep_W = 1L, Nrep_Y_w = 1L,
@@ -138,7 +139,7 @@ test_that("SimulationFramework supports X_mat with DesignFixedBlocking explicit 
 			)
 		),
 		inference_classes_and_params = list(InferenceIncidCMH),
-		inference_types_and_params = list(asymp_pval = list()),
+		inference_procedures = list(wald = edi_wald()), inference_quantities = "pval",
 		n = 8L,
 		p = 1L,
 		X_mat = X_mat,
@@ -183,7 +184,7 @@ test_that("SimulationFramework supports X_mat with DesignFixedBinaryMatch explic
 			)
 		),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_types_and_params = list(asymp_pval = list()),
+		inference_procedures = list(wald = edi_wald()), inference_quantities = "pval",
 		n = 8L,
 		p = 1L,
 		X_mat = X_mat,
@@ -228,22 +229,10 @@ test_that("SimulationFramework validates merged inference constructor params", {
 	)
 })
 
-test_that("SimulationFramework validates inference type params against function arguments", {
-	sim <- SimulationFramework$new(
-		response_type = "continuous",
-		design_classes_and_params = list(DesignFixedBernoulli),
-		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_types_and_params = list(asymp_pval = list(not_an_arg = TRUE)),
-		n = 8L,
-		p = 2L,
-		Nrep_W = 1L, Nrep_Y_w = 1L,
-		betaT = 0,
-		results_filename = tempfile(fileext = ".csv"),
-		continue_from_last_result_row = FALSE,
-		verbose = FALSE
-	)
-
-	expect_error(sim$run(), "not accepted by compute_asymp_two_sided_pval")
+test_that("SimulationFramework procedure specs are validated when built, before any run", {
+	# v1.1.0-TODO-299: method arguments live in the specs, which check them against the family schema.
+	expect_error(edi_bootstrap(type = "not_a_type"), class = "edi_invalid_argument")
+	expect_error(edi_randomization(r = -1L), class = "edi_invalid_argument")
 })
 
 test_that("SimulationFramework true mean-difference estimands match DGP scale", {
@@ -252,7 +241,7 @@ test_that("SimulationFramework true mean-difference estimands match DGP scale", 
 			response_type = response_type,
 			design_classes_and_params = list(DesignFixedBernoulli),
 			inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-			inference_types_and_params = list(asymp_pval = list(delta = 0)),
+			inference_procedures = list(wald = edi_wald()), inference_quantities = "pval",
 			n = length(y_linear_model),
 			p = 1L,
 			Nrep_W = 1L, Nrep_Y_w = 1L,
@@ -300,7 +289,7 @@ test_that("SimulationFramework accepts vector grids for n, p, betaT, and cond_ex
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_types_and_params = list(asymp_pval = list(delta = 0)),
+		inference_procedures = list(wald = edi_wald()), inference_quantities = "pval",
 		n = c(6L, 8L),
 		p = c(2L, 5L),
 		Nrep_W = 1L, Nrep_Y_w = 1L,
@@ -328,7 +317,7 @@ test_that("SimulationFramework can write and reload csv.bz2 results", {
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_types_and_params = list(asymp_pval = list(delta = 0)),
+		inference_procedures = list(wald = edi_wald()), inference_quantities = "pval",
 		n = 8L,
 		p = 2L,
 		Nrep_W = 1L, Nrep_Y_w = 1L,
@@ -351,7 +340,7 @@ test_that("SimulationFramework can write and reload csv.bz2 results", {
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_types_and_params = list(asymp_pval = list(delta = 0)),
+		inference_procedures = list(wald = edi_wald()), inference_quantities = "pval",
 		n = 8L,
 		p = 2L,
 		Nrep_W = 1L, Nrep_Y_w = 1L,
@@ -376,7 +365,7 @@ test_that("SimulationFramework persists and reuses pregenerated design cache obj
 			response_type = "continuous",
 			design_classes_and_params = list(DesignFixedBinaryMatch),
 			inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-			inference_types_and_params = list(asymp_pval = list(delta = 0)),
+			inference_procedures = list(wald = edi_wald()), inference_quantities = "pval",
 			n = 8L,
 			p = 2L,
 			Nrep_W = 2L, Nrep_Y_w = 1L,
@@ -414,10 +403,7 @@ test_that("SimulationFramework summarize preserves raw metric precision", {
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_types_and_params = list(
-			asymp_ci = list(),
-			asymp_pval = list(delta = 0)
-		),
+		inference_procedures = list(wald = edi_wald()), inference_quantities = c("pval", "ci"),
 		n = 4L,
 		p = 1L,
 		Nrep_W = 1L, Nrep_Y_w = 1L,
@@ -436,7 +422,7 @@ test_that("SimulationFramework summarize preserves raw metric precision", {
 		betaT = 0,
 		design = "DesignFixedBernoulli",
 		inference = "InferenceAllSimpleAverageDiff",
-		inference_type = "asymp_pval"
+		inference_type = "wald_pval"
 	))
 	priv$raw_results <- list(
 		list(
@@ -448,7 +434,7 @@ test_that("SimulationFramework summarize preserves raw metric precision", {
 			betaT = 0,
 			design = "DesignFixedBernoulli",
 			inference = "InferenceAllSimpleAverageDiff",
-			inference_type = "asymp_pval",
+			inference_type = "wald_pval",
 			estimate = 1.234567,
 			ci_lo = -0.5,
 			ci_hi = 1.5,
@@ -464,7 +450,7 @@ test_that("SimulationFramework summarize preserves raw metric precision", {
 			betaT = 0,
 			design = "DesignFixedBernoulli",
 			inference = "InferenceAllSimpleAverageDiff",
-			inference_type = "asymp_pval",
+			inference_type = "wald_pval",
 			estimate = 0.111111,
 			ci_lo = 0.6,
 			ci_hi = 1.0,
@@ -480,7 +466,7 @@ test_that("SimulationFramework summarize preserves raw metric precision", {
 			betaT = 0,
 			design = "DesignFixedBernoulli",
 			inference = "InferenceAllSimpleAverageDiff",
-			inference_type = "asymp_pval",
+			inference_type = "wald_pval",
 			estimate = 0.222222,
 			ci_lo = 0.0,
 			ci_hi = 1.2,
@@ -505,7 +491,7 @@ test_that("SimulationFramework stop_on_error TRUE fails fast on simulation path 
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAlwaysFailsPval),
-		inference_types_and_params = list(asymp_pval = list()),
+		inference_procedures = list(wald = edi_wald()), inference_quantities = "pval",
 		n = 8L,
 		p = 2L,
 		Nrep_W = 1L, Nrep_Y_w = 1L,
@@ -530,7 +516,7 @@ test_that("SimulationFramework get_errors captures structured runtime errors whe
 			InferenceAllSimpleAverageDiff,
 			InferenceAlwaysFailsPval
 		),
-		inference_types_and_params = list(asymp_pval = list(delta = 0)),
+		inference_procedures = list(wald = edi_wald()), inference_quantities = "pval",
 		n = 8L,
 		p = 2L,
 		Nrep_W = 1L, Nrep_Y_w = 1L,
@@ -552,8 +538,8 @@ test_that("SimulationFramework get_errors captures structured runtime errors whe
 	expect_equal(errs[[1L]]$rep, 1L)
 	expect_equal(errs[[1L]]$design, "DesignFixedBernoulli")
 	expect_equal(errs[[1L]]$inference, "InferenceAlwaysFailsPval")
-	expect_equal(errs[[1L]]$inference_type, "asymp_pval")
+	expect_equal(errs[[1L]]$inference_type, "wald_pval")
 	expect_match(errs[[1L]]$error_message, "intentional p-value failure for testing")
-	expect_equal(errs[[1L]]$inference_type_params$delta, 0)
+	expect_identical(errs[[1L]]$inference_type_params, format(edi_wald()))
 	expect_equal(sim$.__enclos_env__$private$stop_on_error, FALSE)
 })

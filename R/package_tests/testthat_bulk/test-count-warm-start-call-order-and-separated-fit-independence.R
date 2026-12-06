@@ -47,7 +47,7 @@ test_that("Poisson-family randomization refits are not frozen at a separated obs
 		# the separated full fit is not kept as a warm start
 		expect_null(inf$.__enclos_env__$private$fit_warm_start, label = cl)
 		set.seed(1)
-		p = inf$compute_rand_two_sided_pval(r = r)
+		p = inf$compute_pval(procedure = edi_randomization(r = r))
 		# every draw is a cold fit of a less extreme allocation, so the observed one is the most extreme
 		expect_true(is.finite(p), label = cl)
 		expect_lte(p, 2 / (r + 1) + 1e-12, label = cl)

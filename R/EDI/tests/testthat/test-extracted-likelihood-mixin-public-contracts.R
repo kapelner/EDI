@@ -89,8 +89,8 @@ test_that("public score CI falls back to the Wald interval when inversion cannot
 	inf = make_constant_score_pval_logit_inference(make_public_contract_logit_design(seed = 11L))
 
 	# TODO-115: the substitution is deliberate but no longer silent (value unchanged).
-	expect_warning(ci <- inf$compute_score_confidence_interval(alpha = 0.1), class = "edi_lik_test_wald_fallback")
-	wald_ci = inf$compute_wald_confidence_interval(alpha = 0.1)
+	expect_warning(ci <- inf$compute_ci(alpha = 0.1, procedure = edi_asymp(test = "score")), class = "edi_lik_test_wald_fallback")
+	wald_ci = inf$compute_ci(alpha = 0.1, procedure = edi_wald())
 
 	expect_true(all(is.finite(ci)))
 	expect_equal(as.numeric(ci), as.numeric(wald_ci), tolerance = 1e-12)
@@ -101,26 +101,25 @@ test_that("public information preferences select available score-test informatio
 	inf = make_public_contract_poisson_inference(seed = 12L)
 
 	inf$set_information_preference("observed")
-	p_observed = inf$compute_score_two_sided_pval(delta = 0)
+	p_observed = inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score", information = "observed"))
 	expect_true(is.finite(p_observed))
 	expect_equal(inf$get_information_source_used(), "observed")
 
 	inf$set_information_preference("auto")
-	p_auto = inf$compute_score_two_sided_pval(delta = 0.1)
+	p_auto = inf$compute_pval(delta = 0.1, procedure = edi_asymp(test = "score"))
 	expect_true(is.finite(p_auto))
 	expect_equal(inf$get_information_source_used(), "fisher")
 	# Poisson has Fisher information, so an explicit "fisher" preference is
 	# supported (previously only "auto" could reach it) and is the source used.
 	expect_true("fisher" %in% inf$get_supported_information_preferences())
 	inf$set_information_preference("fisher")
-	p_fisher = inf$compute_score_two_sided_pval(delta = 0.1)
+	p_fisher = inf$compute_pval(delta = 0.1, procedure = edi_asymp(test = "score", information = "fisher"))
 	expect_true(is.finite(p_fisher))
 	expect_equal(inf$get_information_source_used(), "fisher")
 	expect_error(inf$set_information_preference("invalid"), "information_preference must be one of")
 
 	no_fisher = make_no_fisher_poisson_inference(seed = 12L)
 	expect_false("fisher" %in% no_fisher$get_supported_information_preferences())
-	no_fisher$set_information_preference("observed")
 	expect_error(no_fisher$set_information_preference("fisher"), "does not support information_preference")
 })
 
@@ -128,14 +127,14 @@ test_that("public likelihood tests report an unavailable specification as non-es
 	inf = make_no_likelihood_spec_logit_inference(make_public_contract_logit_design(seed = 13L))
 
 	# TODO-115: the unexplained NA now comes with a classed warning (value unchanged).
-	expect_warning(p_value <- inf$compute_score_two_sided_pval(delta = 0), class = "edi_lik_test_unavailable_warning")
+	expect_warning(p_value <- inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score")), class = "edi_lik_test_unavailable_warning")
 
 	expect_true(is.na(p_value))
 	# 2026-10-22 (TODO-116 lik-test stage): a missing likelihood spec on a valid Wald fit is a
 	# failure of the score test, not of the primary fit -- the Wald state is kept and the reason
 	# is recorded under procedure_failure_reason$score.
 	expect_false(inf$is_nonestimable())
-	expect_true(all(is.finite(inf$compute_wald_confidence_interval(alpha = 0.05))))
+	expect_true(all(is.finite(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))))
 	expect_equal(inf$.__enclos_env__$private$cached_values$procedure_failure_reason$score, "likelihood_test_spec_unavailable")
 })
 
@@ -185,14 +184,14 @@ test_that("StandardModelCache likelihood tests report an unavailable specificati
 	inf = make_no_likelihood_spec_std_mod_cache_logit_inference(make_public_contract_logit_design(seed = 14L))
 
 	# TODO-115: the unexplained NA now comes with a classed warning (value unchanged).
-	expect_warning(p_value <- inf$compute_score_two_sided_pval(delta = 0), class = "edi_lik_test_unavailable_warning")
+	expect_warning(p_value <- inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score")), class = "edi_lik_test_unavailable_warning")
 
 	expect_true(is.na(p_value))
 	# 2026-10-22 (TODO-116 lik-test stage): a missing likelihood spec on a valid Wald fit is a
 	# failure of the score test, not of the primary fit -- the Wald state is kept and the reason
 	# is recorded under procedure_failure_reason$score.
 	expect_false(inf$is_nonestimable())
-	expect_true(all(is.finite(inf$compute_wald_confidence_interval(alpha = 0.05))))
+	expect_true(all(is.finite(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))))
 	expect_equal(inf$.__enclos_env__$private$cached_values$procedure_failure_reason$score, "likelihood_test_spec_unavailable")
 })
 
@@ -204,6 +203,6 @@ test_that("StandardModelCache likelihood tests refuse, with a classed error, whe
 	# edi_unsupported_procedure_error (a testing type the class never offers is a programming mistake).
 	inf = make_likelihood_tests_unsupported_logit_inference(make_public_contract_logit_design(seed = 15L))
 
-	expect_error(inf$compute_score_two_sided_pval(delta = 0), class = "edi_unsupported_procedure_error")
+	expect_error(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score")), class = "edi_unsupported_procedure_error")
 	expect_identical(inf$.__enclos_env__$private$cached_values$unsupported_procedure_reason, "score_test_not_supported")
 })

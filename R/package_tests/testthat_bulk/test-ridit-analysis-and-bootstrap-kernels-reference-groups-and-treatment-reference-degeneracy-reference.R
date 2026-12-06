@@ -135,10 +135,10 @@ test_that("class treatment reference reports the same non-degenerate effect orie
 	# p-value tracks wilcox.test(correct = FALSE) (observed ~0.051 here, was 0.011).
 	y_obs <- des$get_y()
 	p_wil <- suppressWarnings(wilcox.test(y_obs[w == 1], y_obs[w == 0], correct = FALSE)$p.value)
-	expect_lt(abs(ctrl$compute_asymp_two_sided_pval(0) - p_wil), 0.01)
-	expect_lt(ctrl$compute_asymp_two_sided_pval(0), 0.10)
+	expect_lt(abs(ctrl$compute_pval(delta = 0, procedure = edi_wald()) - p_wil), 0.01)
+	expect_lt(ctrl$compute_pval(delta = 0, procedure = edi_wald()), 0.10)
 	expect_equal(trt$compute_estimate(), ctrl$compute_estimate(), tolerance = 1e-12)
-	expect_equal(trt$compute_asymp_two_sided_pval(0), ctrl$compute_asymp_two_sided_pval(0), tolerance = 1e-10)
+	expect_equal(edi_result_strip(trt$compute_pval(delta = 0, procedure = edi_wald())), edi_result_strip(ctrl$compute_pval(delta = 0, procedure = edi_wald())), tolerance = 1e-10)
 	permutations <- ctrl$.__enclos_env__$private$generate_permutations(25L)
 	d_ctrl <- ctrl$.__enclos_env__$private$compute_fast_randomization_distr(
 		des$get_y(), permutations, delta = 0, transform_responses = "none"

@@ -86,7 +86,7 @@ test_that("compute_asymp_confidence_interval is self-consistent with the cached 
   se <- priv$cached_values$s_beta_hat_T
   expect_true(is.finite(se) && se > 0)
 
-  ci <- inf$compute_asymp_confidence_interval(alpha = 0.05)
+  ci <- edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
   mult <- stats::qnorm(0.975)
   expect_equal(unname(ci), c(est - mult * se, est + mult * se), tolerance = 1e-9)
 })

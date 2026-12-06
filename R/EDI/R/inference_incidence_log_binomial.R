@@ -656,6 +656,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 					is.finite(mod$ssq_b_j %||% mod$ssq_b_2)
 				}
 			)
+			# Keep a reasonable boundary point estimate even if variance is unavailable.
 			if (!isTRUE(private$is_log_binomial_fit_reasonable(attempt$fit, attempt$X, attempt$fit$j_treat %||% match(2L, attempt$keep)))) {
 				private$cache_nonestimable_estimate("log_binomial_fit_unavailable")
 				private$cached_values$likelihood_test_context = NULL

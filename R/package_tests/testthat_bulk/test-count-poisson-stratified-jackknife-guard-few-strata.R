@@ -83,20 +83,20 @@ for (design in "rbs") {
 		expect_equal(as.numeric(inf$compute_estimate()), hand$estimate, tolerance = 1e-8)
 
 		# The leave-one-block-out jackknife has only 4 units, so it is NA ...
-		expect_true(is.na(suppressWarnings(inf$compute_jackknife_wald_two_sided_pval())))
+		expect_true(is.na(suppressWarnings(inf$compute_pval(procedure = edi_wald(se = edi_jackknife())))))
 		# ... and the fallback is the stratified delete-1 (JKn) jackknife, unit "observation_within_block".
 		expect_true(p$use_within_block_jackknife_fallback())
 		jkn <- hand_jkn(f$y, f$w, f$strata)
-		expect_equal(inf$compute_jackknife_std_error(unit = "observation_within_block"), jkn$std_error, tolerance = 1e-6)
-		expect_equal(inf$compute_jackknife_estimate(unit = "observation_within_block"), jkn$jk_estimate, tolerance = 1e-8)
+		expect_equal(edi_result_strip(inf$compute_se(procedure = edi_jackknife(unit = "observation_within_block"))), jkn$std_error, tolerance = 1e-6)
+		expect_equal(edi_result_strip(inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife(unit = "observation_within_block"))), jkn$jk_estimate, tolerance = 1e-8)
 		expect_gt(jkn$std_error, hand$model_se)                # overdispersion: design SE > Poisson SE
 
 		p_model <- 2 * pnorm(-abs(hand$estimate / hand$model_se))
 		# v1.0.6-TODO-165: the stratified jackknife uses t with sum_h (n_h - 1) df.
 		df_jk <- length(f$strata) - length(unique(f$strata))
 		p_jk <- 2 * pt(-abs(jkn$jk_estimate / jkn$std_error), df_jk)
-		expect_equal(inf$compute_asymp_two_sided_pval(), max(p_model, p_jk), tolerance = 1e-6)
-		ci <- unname(inf$compute_asymp_confidence_interval(0.05))
+		expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald())), max(p_model, p_jk), tolerance = 1e-6)
+		ci <- unname(edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald())))
 		z <- qnorm(0.975)
 		ci_model <- hand$estimate + c(-1, 1) * z * hand$model_se
 		ci_jk <- jkn$jk_estimate + c(-1, 1) * qt(0.975, df_jk) * jkn$std_error
@@ -122,12 +122,12 @@ test_that("~1 Poisson on a 4-stratum FixedBlocking design uses the stratified ja
 	N <- length(loo)
 	se_jk <- sqrt(sum(vapply(unique(f$strata), function(h) { th <- loo[f$strata == h]; n_h <- length(th)
 		((N - 1) / N)^2 * n_h / (n_h - 1) * sum((th - mean(th))^2) }, numeric(1))))
-	expect_equal(inf$compute_jackknife_std_error(), se_jk, tolerance = 1e-6)
+	expect_equal(edi_result_strip(inf$compute_se(procedure = edi_jackknife())), se_jk, tolerance = 1e-6)
 	bias <- (N - 1) * (mean(loo) - hand$estimate)
-	expect_equal(inf$compute_jackknife_estimate(), hand$estimate - bias, tolerance = 1e-8)
+	expect_equal(edi_result_strip(inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())), hand$estimate - bias, tolerance = 1e-8)
 	p_model <- 2 * pnorm(-abs(hand$estimate / hand$model_se))
 	p_jk <- 2 * pt(-abs((hand$estimate - bias) / se_jk), N - length(unique(f$strata)))
-	expect_equal(inf$compute_asymp_two_sided_pval(), max(p_model, p_jk), tolerance = 1e-6)
+	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald())), max(p_model, p_jk), tolerance = 1e-6)
 })
 
 test_that("~1 Poisson on a 4-stratum SPBR design uses the permuted-block jackknife (v1.0.6-TODO-1)", {
@@ -137,7 +137,7 @@ test_that("~1 Poisson on a 4-stratum SPBR design uses the permuted-block jackkni
 	p <- inf$.__enclos_env__$private
 	expect_identical(p$resolve_jackknife_unit("auto"), "permuted_block")
 	expect_false(p$use_within_block_jackknife_fallback())
-	expect_true(is.finite(inf$compute_jackknife_wald_two_sided_pval()))
+	expect_true(is.finite(inf$compute_pval(procedure = edi_wald(se = edi_jackknife()))))
 })
 
 test_that("~1 Poisson on a 4-stratum RandomBlockSize design uses its recorded permuted blocks (v1.0.6-TODO-165)", {
@@ -149,7 +149,7 @@ test_that("~1 Poisson on a 4-stratum RandomBlockSize design uses its recorded pe
 	p <- inf$.__enclos_env__$private
 	expect_identical(p$resolve_jackknife_unit("auto"), "permuted_block")
 	expect_false(p$use_within_block_jackknife_fallback())
-	expect_true(is.finite(inf$compute_jackknife_wald_two_sided_pval()))
+	expect_true(is.finite(inf$compute_pval(procedure = edi_wald(se = edi_jackknife()))))
 	# v1.0.7-TODO-122: at n = 240 the smallest stratum has 8 permuted blocks, so
 	# the jackknife deletes one subject within its stratum instead.
 	f_small <- strat_fixture("rbs")
@@ -183,7 +183,7 @@ test_that("the stratified fallback stays off on unstratified designs and where t
 	inf <- InferenceCountPoisson$new(des, model_formula = ~1, verbose = FALSE)
 	inf$num_cores <- 1L
 	expect_false(inf$.__enclos_env__$private$use_within_block_jackknife_fallback())
-	expect_true(is.finite(suppressWarnings(inf$compute_jackknife_wald_two_sided_pval())))
+	expect_true(is.finite(suppressWarnings(inf$compute_pval(procedure = edi_wald(se = edi_jackknife())))))
 
 	# A marginal estimand: the shared jackknife refits under the active estimand, so the fallback applies too.
 	f <- strat_fixture("rbs")

@@ -68,11 +68,11 @@ test_that("KK count OneLik: the new type is the max p-value and the union interv
 	f = bdc_fixtures()
 	for (gen in list(InferenceCountKKCondPoissonOneLik, InferenceCountKKHurdlePoissonOneLik)) {
 		ref = bdc_new(gen, f$match)
-		ci_bartlett = suppressWarnings(ref$compute_lik_ratio_bartlett_approx_confidence_interval(alpha = 0.05))
-		p_bartlett = suppressWarnings(ref$compute_lik_ratio_bartlett_approx_two_sided_pval(delta = 0))
+		ci_bartlett = suppressWarnings(edi_result_strip(ref$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "lik_ratio_bartlett_approx"))))
+		p_bartlett = suppressWarnings(edi_result_strip(ref$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett_approx"))))
 		ref_w = bdc_new(gen, f$match)
-		ci_wald = suppressWarnings(ref_w$compute_wald_confidence_interval(alpha = 0.05))
-		p_wald = suppressWarnings(ref_w$compute_wald_two_sided_pval(delta = 0))
+		ci_wald = suppressWarnings(ref_w$compute_ci(alpha = 0.05, procedure = edi_wald()))
+		p_wald = suppressWarnings(ref_w$compute_pval(delta = 0, procedure = edi_wald()))
 		label = class(ref)[1]
 		expect_true(all(is.finite(ci_bartlett)) && all(is.finite(ci_wald)), info = label)
 		expect_true(is.finite(p_bartlett) && is.finite(p_wald), info = label)
@@ -105,10 +105,10 @@ test_that("InferenceCountPoisson: lik_ratio_bartlett_approx is model-only and th
 	expect_true(is.finite(p_model) && is.finite(p_design))
 
 	# the public Bartlett methods (and the best-available pair) are the model-only test
-	expect_equal(unname(ref$compute_lik_ratio_bartlett_approx_confidence_interval(alpha = 0.05)), unname(ci_model), tolerance = 1e-10)
-	expect_equal(ref$compute_lik_ratio_bartlett_approx_two_sided_pval(delta = 0), p_model, tolerance = 1e-10)
-	expect_equal(unname(ref$compute_lik_ratio_bartlett_confidence_interval(alpha = 0.05)), unname(ci_model), tolerance = 1e-10)
-	expect_equal(ref$compute_lik_ratio_bartlett_two_sided_pval(delta = 0), p_model, tolerance = 1e-10)
+	expect_equal(unname(edi_result_strip(ref$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "lik_ratio_bartlett_approx")))), unname(ci_model), tolerance = 1e-10)
+	expect_equal(edi_result_strip(ref$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett_approx"))), p_model, tolerance = 1e-10)
+	expect_equal(unname(edi_result_strip(ref$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "lik_ratio_bartlett")))), unname(ci_model), tolerance = 1e-10)
+	expect_equal(edi_result_strip(ref$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett"))), p_model, tolerance = 1e-10)
 	inf_b = bdc_new(InferenceCountPoisson, f$bern, "lik_ratio_bartlett_approx")
 	expect_equal(unname(inf_b$compute_asymp_confidence_interval(alpha = 0.05)), unname(ci_model), tolerance = 1e-10)
 	expect_equal(inf_b$compute_asymp_two_sided_pval(delta = 0), p_model, tolerance = 1e-10)

@@ -5,10 +5,11 @@
 # Phase 1 dispatch rule: each verb validates and resolves its arguments from the registry
 # (edi_validate_call()), then calls the old public method that names the same procedure, passing only
 # the tuning the caller gave explicitly (an "auto" value is left to the old method's own default,
-# which is exactly what edi_resolve_spec() records), with the per-call estimate_type / estimand /
-# information / testing type applied to the object for the duration of the call and restored after
-# (the stored switches still exist until Phase 4; Phase 2 / TODO-6 threads the per-call values into
-# the families' private implementations instead).
+# which is exactly what edi_resolve_spec() records). The per-call estimate_type and estimand run as
+# the call's estimate context (TODO-6, unified_api_family_estimate.R: never written to the stored
+# switches, caches partitioned by context); the per-call information / testing type are applied to
+# the object for the duration of the call and restored after (those stored switches still exist
+# until Phase 4).
 
 # ---- per-call object state ----------------------------------------------------------------------------
 
@@ -31,15 +32,11 @@ edi_unified_with_state = function(self, private, state, fn) {
 		if (!is.null(prev)) restore[[length(restore) + 1L]] <<- function() self[[setter]](prev)
 		invisible(NULL)
 	}
-	if (!is.null(state$estimand) && is.function(self$get_estimand) &&
-			!identical(tryCatch(self$get_estimand(), error = function(e) "conditional"), state$estimand)) {
-		set_scoped("get_estimand", "set_estimand", state$estimand)
-	}
-	if (!is.null(state$estimate_type) && !identical(private$estimate_type %||% "raw", state$estimate_type)) {
-		prev = private$estimate_type %||% "raw"
-		self$set_estimate_type(state$estimate_type)
-		restore[[length(restore) + 1L]] = function() self$set_estimate_type(prev)
-	}
+	# TODO-6: the call's estimate type and estimand are its estimate context, not the stored switches;
+	# a call in another context is isolated from the object (its fit and caches are restored after).
+	ctx_restore = edi_estimate_context_enter(private, state$estimate_type,
+		if (is.function(self$set_estimand)) state$estimand, self = self)
+	if (is.function(ctx_restore)) restore[[length(restore) + 1L]] = ctx_restore
 	if (!is.null(state$information_preference)) set_scoped("get_information_preference", "set_information_preference", state$information_preference)
 	if (!is.null(state$testing_type)) set_scoped("get_testing_type", "set_testing_type", state$testing_type)
 	if (!is.null(state$num_cores)) {
@@ -65,6 +62,8 @@ edi_unified_with_state = function(self, private, state, fn) {
 #' @keywords internal
 #' @noRd
 edi_unified_state_matches = function(self, private, state) {
+	if (!is.null(state$estimate_type) && !identical(edi_effective_estimate_type(private), state$estimate_type)) return(FALSE)
+	if (!is.null(state$estimand) && is.function(self$set_estimand) && !identical(edi_effective_estimand(private), state$estimand)) return(FALSE)
 	for (nm in names(EDI_UNIFIED_CONTEXT_SWITCHES)) {
 		target = state[[nm]]
 		if (is.null(target)) next
@@ -129,6 +128,10 @@ edi_unified_call_state = function(self, private, call) {
 	spec = call$spec
 	st = list(estimate_type = call$estimate_type, estimand = call$estimand, num_cores = if (is.numeric(call$control$num_cores)) call$control$num_cores)
 	if (is.null(spec)) return(st)
+	# TODO-6: a test that ignores the estimate type (the likelihood tests, DECISION-v1.1.0-TODO-5a
+	# addendum) runs under "raw", so nothing it computes (a search centre, a start value) reads the
+	# corrected estimate; its result still reports the requested type as ignored.
+	if (isTRUE(edi_unified_family_hook(spec$family, "ignores_estimate_type")(spec))) st$estimate_type = "raw"
 	seed = spec$args$seed
 	if (is.numeric(seed)) st$seed = seed
 	info = spec$args$information
@@ -232,9 +235,11 @@ edi_unified_draws_get = function(ref) {
 edi_unified_work_object = function(self) {
 	work = self$duplicate(verbose = isTRUE(self$.__enclos_env__$private$verbose))
 	wp = work$.__enclos_env__$private
-	wp$cached_values = list(rand_distr_cache = list(), m_cache = list(), likelihood_test_eval_cache = list())
+	edi_reset_fit_state(wp)
 	wp$unified_memo = NULL
 	wp$unified_pool = NULL
+	wp$estimate_context = NULL
+	wp$estimate_context_store = NULL
 	# A work object starts as a freshly constructed object would: no fit, no warm start (the caller's
 	# fit history would otherwise move iterative solvers to a slightly different optimum).
 	if (is.function(wp$clear_fit_warm_start)) wp$clear_fit_warm_start()
@@ -243,24 +248,25 @@ edi_unified_work_object = function(self) {
 }
 
 # The stored switches a call's context sets, in the order the golden snapshot applied its setters.
-EDI_UNIFIED_CONTEXT_SWITCHES = c(estimand = "estimand", estimate_type = "estimate_type",
-	information_preference = "information_preference", testing_type = "testing_type")
+# estimand and estimate_type are not among them since TODO-6: they are the call's estimate context.
+EDI_UNIFIED_CONTEXT_SWITCHES = c(information_preference = "information_preference", testing_type = "testing_type")
 
 edi_unified_current_switch = function(self, private, nm) {
-	if (identical(nm, "estimate_type")) return(private$estimate_type %||% "raw")
 	getter = self[[paste0("get_", nm)]]
 	if (!is.function(getter)) return(NULL)
 	tryCatch(getter(), error = function(e) NULL)
 }
 
 #' The object a call computes on (Phase 1 performance design, keeping the isolation guarantees).
-#'  * When the call's context (estimand, estimate type, information preference, testing type) is the
-#'    object's own stored context, the caller's object itself: exactly what the old method did, so its
-#'    fit and caches are reused across calls (a new alpha / delta does not refit).
-#'  * Otherwise a work object from a small per-object pool keyed by (context, data signature, the
-#'    subclass state key): built once by duplicate() with empty result caches, the switches set on it
-#'    permanently, then reused, so fits built under that context are reused but never reach the
-#'    caller's object or another context.
+#'  * When the call's information preference and testing type are the object's own stored ones, the
+#'    caller's object itself: exactly what the old method did, so its fit and caches are reused across
+#'    calls (a new alpha / delta does not refit). The call's estimate type and estimand never need
+#'    another object (TODO-6): they run as its estimate context on whichever object computes, with
+#'    the context-dependent caches partitioned by context.
+#'  * Otherwise a work object from a small per-object pool keyed by (those switches, the call's
+#'    estimand, data signature, the subclass state key): built once by duplicate() with empty result
+#'    caches, the switches set on it permanently, then reused, so fits built under that context are
+#'    reused but never reach the caller's object or another context.
 #' Seeded (resampling) calls are additionally isolated by edi_unified_run_isolated().
 #' @keywords internal
 #' @noRd
@@ -269,19 +275,20 @@ edi_unified_exec_object = function(self, private, state) {
 	for (nm in names(EDI_UNIFIED_CONTEXT_SWITCHES)) {
 		target = state[[nm]]
 		if (is.null(target)) next
-		if (identical(nm, "estimand") && identical(target, "conditional") && !is.function(self$set_estimand)) next
 		if (!identical(edi_unified_current_switch(self, private, nm), target)) need[[nm]] = target
 	}
 	if (!length(need)) return(self)
 	# The FULL context: switches the call does not name take the class defaults (wald testing, "auto"
-	# information, raw estimate, conditional estimand), never the caller's stored values, so the pool
-	# key and the work object do not depend on the caller's switches (Phase 1 review round 3).
+	# information), never the caller's stored values, so the pool key and the work object do not
+	# depend on the caller's switches (Phase 1 review round 3). The call's estimand is in the key
+	# because the testing type is set (and checked) under it.
 	ctx = list()
 	for (nm in names(EDI_UNIFIED_CONTEXT_SWITCHES)) {
 		if (is.null(edi_unified_current_switch(self, private, nm)) && is.null(state[[nm]])) next
 		ctx[[nm]] = state[[nm]] %||% EDI_UNIFIED_CONTEXT_DEFAULTS[[nm]]
 	}
-	key = digest::digest(list(ctx, edi_unified_data_signature(private), edi_unified_state_key(private),
+	call_estimand = if (is.function(self$set_estimand)) state$estimand
+	key = digest::digest(list(ctx, call_estimand, edi_unified_data_signature(private), edi_unified_state_key(private),
 		private$optimization_alg, private$likelihood_test_variance, private$harden), algo = "xxhash64")
 	pool = private$unified_pool %||% list(objects = list(), order = character())
 	work = pool$objects[[key]]
@@ -289,20 +296,21 @@ edi_unified_exec_object = function(self, private, state) {
 		work = edi_unified_work_object(self)
 		wp = work$.__enclos_env__$private
 		# Order matters: the testing type is first reset to "wald" (valid under every estimand), then
-		# the estimand, the information preference, the requested testing type and the estimate type.
-		steps = list(c("testing_type", "wald"), c("estimand", ctx$estimand), c("information_preference", ctx$information_preference),
-			c("testing_type", ctx$testing_type), c("estimate_type", ctx$estimate_type))
-		for (st in steps) {
+		# the information preference and the requested testing type, all under the call's estimand
+		# (its estimate context, so the stored estimand of the work object is not written).
+		steps = list(c("testing_type", "wald"), c("information_preference", ctx$information_preference),
+			c("testing_type", ctx$testing_type))
+		edi_with_estimate_context(wp, NULL, call_estimand, function() for (st in steps) {
 			nm = st[1L]; target = if (length(st) > 1L) st[2L] else NULL
 			if (is.null(target) || is.null(ctx[[nm]]) || identical(edi_unified_current_switch(work, wp, nm), target)) next
-			setter = if (identical(nm, "estimate_type")) work$set_estimate_type else work[[paste0("set_", nm)]]
+			setter = work[[paste0("set_", nm)]]
 			tryCatch(setter(target), error = function(e) {
 				if (inherits(e, c("edi_unsupported_procedure", "edi_estimand_not_supported", "edi_estimate_type_not_supported", "edi_invalid_argument"))) stop(e)
 				edi_unified_raise(self, nm, paste0(nm, "_context_not_supported"),
 					why = sprintf("%s = \"%s\" cannot be set for this call (%s)", nm, target, conditionMessage(e)),
 					label = paste0("this call's ", gsub("_", " ", nm)))
 			})
-		}
+		})
 		pool$objects[[key]] = work
 		pool$order = c(pool$order, key)
 		while (length(pool$order) > EDI_UNIFIED_POOL_LIMIT) {
@@ -314,7 +322,7 @@ edi_unified_exec_object = function(self, private, state) {
 	work
 }
 EDI_UNIFIED_POOL_LIMIT = 4L
-EDI_UNIFIED_CONTEXT_DEFAULTS = list(estimand = "conditional", estimate_type = "raw", information_preference = "auto", testing_type = "wald")
+EDI_UNIFIED_CONTEXT_DEFAULTS = list(information_preference = "auto", testing_type = "wald")
 
 #' Run `fn()` for a call on `obj`. A seeded (resampling) call runs on empty result caches and leaves
 #' the object's caches and warm starts as they were: today's resampling caches are not keyed by seed,
@@ -347,7 +355,8 @@ edi_unified_run_isolated = function(obj, state, fn) {
 			assign(nm, saved[[nm]], envir = op)
 		}
 	}, add = TRUE)
-	op$cached_values = list(rand_distr_cache = list(), m_cache = list(), likelihood_test_eval_cache = list())
+	# v1.1.0-TODO-299 (family e): the whole fit state, not only cached_values (edi_reset_fit_state()).
+	edi_reset_fit_state(op)
 	edi_unified_with_state(obj, op, state, fn)
 }
 
@@ -406,8 +415,10 @@ edi_unified_validate_cached = function(verb, self, private, args) {
 	# alpha and delta do not change the resolution: they are checked against the schema on every call
 	# and kept out of the key, so a warm call with a new alpha / delta is a cache hit.
 	keyed = args[setdiff(names(args), c("alpha", "delta"))]
+	# The data signature is in the per-object key (Phase 2, family (c)): a data-dependent predicate
+	# (the randomization shift domain) must not be served stale when the object's response changes.
 	key = digest::digest(list(verb, lapply(keyed, function(v) if (inherits(v, "edi_spec")) unclass(v) else v),
-		private$seed, private$unified_seed, sw, edi_unified_state_key(private)), algo = "xxhash64")
+		private$seed, private$unified_seed, sw, edi_unified_state_key(private), edi_unified_data_signature(private)), algo = "xxhash64")
 	cache = private$unified_call_cache %||% list()
 	hit = cache[[key]]
 	# Across objects (a simulation loop builds a new object per draw): a call whose resolution reads only
@@ -462,9 +473,12 @@ edi_unified_memo_key = function(self, private, call) {
 	spec_part = if (inherits(sp, "edi_spec")) list(sp$family, lapply(sp$args, function(v) if (inherits(v, "edi_spec")) unclass(v) else v)) else NULL
 	data_sig = edi_unified_data_signature(private)
 	ctrl = call$control[EDI_UNIFIED_RESULT_CHANGING_CONTROLS]
+	# A worker intentionally suppresses procedure-NA warnings. Its memo
+	# entries must not replace (or replay) a public call's warnings.
 	digest::digest(list(class(self)[1L], call$verb, spec_part, call$estimand, call$estimate_type,
 		call$alpha, call$delta, call$alternative, ctrl, data_sig,
-		private$optimization_alg, private$likelihood_test_variance, private$harden, edi_unified_state_key(private)), algo = "xxhash64")
+		private$optimization_alg, private$likelihood_test_variance, private$harden, edi_unified_state_key(private),
+		private$active_resampling_operation), algo = "xxhash64")
 }
 
 edi_unified_memo_get = function(private, key) {
@@ -532,12 +546,16 @@ edi_unified_verb = function(self, private, verb, procedure, estimate_type, estim
 	out = rec$value
 	spec = call$spec
 	lik_test = isTRUE(edi_unified_family_hook(spec$family, "ignores_estimate_type")(spec))
-	res = new_edi_result(out$value, quantity = verb, spec = spec, estimand = call$estimand,
+	# Phase 2 (families (b), (c)): a dispatch may report that another procedure produced the value
+	# (DECISION-v1.1.0-TODO-299o fallback), and may hand over its own draws and bias. Exact matching
+	# throughout: `out$draws` would partially match `draws_note`.
+	res = new_edi_result(out$value, quantity = verb, spec = out[["procedure_used", exact = TRUE]] %||% spec, estimand = call$estimand,
 		estimate_type = if (lik_test) paste0(call$estimate_type, " (ignored by this test)") else call$estimate_type,
 		seed = spec$args$seed, alpha = call$alpha, delta = call$delta, alternative = call$alternative,
 		control = call$control[EDI_UNIFIED_RESULT_CHANGING_CONTROLS],
-		nonestimable_reason = out$nonest,
-		diagnostics = out$diagnostics, draws = out$draws, statistic = out$statistic,
+		nonestimable_reason = out[["nonest", exact = TRUE]],
+		diagnostics = out[["diagnostics", exact = TRUE]], draws = out[["draws", exact = TRUE]],
+		statistic = out[["statistic", exact = TRUE]], bias = out[["bias", exact = TRUE]],
 		inference_class = class(self)[1L])
 	edi_unified_memo_put(private, key, res, call$control$cache_limit, rec$warnings)
 	res
@@ -559,10 +577,19 @@ edi_unified_verb_compute = function(self, private, work, wp, call, state, suppor
 	}
 	out = edi_unified_dispatch(work, wp, call, support, draws)
 	out$nonest = if (isTRUE(wp$cached_values$nonestimable)) wp$cached_values$nonestimable_reason else NULL
-	out$draws = if (!is.null(draws)) draws else if (!is.null(plan) && edi_unified_draws_shared(call))
-		edi_unified_draws_ref(self, private, call, plan, state, support)
-	if (!is.null(plan) && !edi_unified_draws_shared(call)) {
-		out$diagnostics$draws_note = "this procedure resamples studentized or second-level statistics; resampled_draws() is not offered for it yet"
+	if ("draws" %in% names(out)) {
+		# Phase 2 (families (b), (c)): the family's dispatch returned the draws its own computation
+		# used, so the result needs no reference to the inference object. NULL: it recorded none and
+		# says why in draws_note.
+		if (is.null(out[["draws", exact = TRUE]]) && !is.null(out[["draws_note", exact = TRUE]])) {
+			out$diagnostics$draws_note = out[["draws_note", exact = TRUE]]
+		}
+	} else {
+		out$draws = if (!is.null(draws)) draws else if (!is.null(plan) && edi_unified_draws_shared(call))
+			edi_unified_draws_ref(self, private, call, plan, state, support)
+		if (!is.null(plan) && !edi_unified_draws_shared(call)) {
+			out$diagnostics$draws_note = "this procedure resamples second-level statistics, or the class computes it without recording its draws; resampled_draws() is not offered for it yet"
+		}
 	}
 	out
 }
@@ -587,6 +614,12 @@ edi_unified_verb_estimate = function(self, private, estimate_type = "auto", esti
 	wp = work$.__enclos_env__$private
 	raw_fn = function() wp$compute_estimate_impl()
 	rec = edi_unified_record_warnings(function() edi_unified_run_isolated(work, list(seed = seed, num_cores = state$num_cores), function() {
+		# TODO-6: an estimate in another context (a corrected type, another estimand) is isolated from
+		# the object as a whole, including its raw-context pieces (the jackknife bias and the
+		# explicit-procedure path below refit the object), so no later call on it moves.
+		iso = if (edi_unified_state_matches(work, wp, state)) NULL else
+			edi_estimate_context_enter(wp, et, if (is.function(work$set_estimand)) call$estimand, self = work)
+		if (is.function(iso)) on.exit(iso(), add = TRUE)
 		value = if (identical(et, "raw") || !explicit) {
 			edi_unified_with_state(work, wp, state, raw_fn)
 		} else {
@@ -692,7 +725,8 @@ edi_unified_clear_cache = function(self, private) {
 	private$unified_pool = NULL
 	private$unified_sig_cache = NULL
 	private$unified_call_cache = NULL
-	private$cached_values = list(rand_distr_cache = list(), m_cache = list(), likelihood_test_eval_cache = list())
+	private$estimate_context_store = NULL
+	edi_reset_fit_state(private)
 	invisible(self)
 }
 

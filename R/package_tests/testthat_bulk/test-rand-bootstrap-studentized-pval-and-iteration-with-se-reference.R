@@ -82,9 +82,7 @@ test_that("unstudentized OLS warns for a large fitted model, but studentized OLS
 	full <- InferenceContinOLS$new(des, model_formula = ~ ., verbose = FALSE)
 	reduced <- InferenceContinOLS$new(des, model_formula = ~ 1, verbose = FALSE)
 	draws <- full$.__enclos_env__$private$generate_rand_bootstrap_draws(29L, materialize_w = TRUE)
-	pval <- function(inf, type) inf$compute_rand_bootstrap_two_sided_pval(
-		B = 29L, type = type, rand_bootstrap_draws = draws, show_progress = FALSE
-	)
+	pval <- function(inf, type) edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = 29L, type = type), control = edi_control(show_progress = FALSE)))
 	expect_warning(first <- pval(full, "percentile"), class = "edi_rand_bootstrap_high_dimension_warning")
 	expect_warning(second <- pval(full, "percentile"), NA)
 	expect_identical(first, second)

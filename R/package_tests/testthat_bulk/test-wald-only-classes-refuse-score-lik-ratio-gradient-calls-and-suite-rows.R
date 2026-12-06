@@ -8,6 +8,7 @@ library(EDI)
 # sandwich variance the class reports; FractionalLogit: an NA p-value next to a "score" CI equal
 # to the Wald one), and InferenceSuite$run_all_inference() reported those rows. Direct calls now
 # return NA with an edi_unsupported_procedure warning, and the suite plans no such task.
+# v1.1.0-TODO-299: through the verbs; the class registry lists the supported tests.
 
 wald_only_design <- function(response_type, n = 50L, seed = 1L) {
 	set.seed(seed)
@@ -33,24 +34,24 @@ test_that("direct score / lik_ratio / gradient calls on a Wald-only class raise 
 	for (case in wald_only_cases) {
 		des <- wald_only_design(case$response_type)
 		inf <- get(case$cls)$new(des, verbose = FALSE)
-		expect_identical(inf$get_supported_testing_types(), "wald", info = case$cls)
-		expect_true(is.finite(inf$compute_asymp_two_sided_pval()), info = case$cls)
+		expect_identical(EDI:::run_all_inference_object_tests(inf), "wald", info = case$cls)
+		expect_true(is.finite(inf$compute_pval(procedure = edi_wald())), info = case$cls)
 		for (tt in c("score", "lik_ratio", "gradient")) {
-			expect_error(inf[[paste0("compute_", tt, "_two_sided_pval")]](), class = "edi_unsupported_procedure_error",
+			expect_error(inf$compute_pval(procedure = edi_asymp(test = tt)), class = "edi_unsupported_procedure",
 				info = paste(case$cls, tt))
-			expect_error(inf[[paste0("compute_", tt, "_confidence_interval")]](), class = "edi_unsupported_procedure_error",
+			expect_error(inf$compute_ci(procedure = edi_asymp(test = tt)), class = "edi_unsupported_procedure",
 				info = paste(case$cls, tt))
 		}
 		# The fit is untouched: the Wald results are what they were.
 		expect_true(is.finite(inf$compute_estimate()), info = case$cls)
-		expect_true(all(is.finite(inf$compute_asymp_confidence_interval())), info = case$cls)
+		expect_true(all(is.finite(inf$compute_ci(procedure = edi_wald()))), info = case$cls)
 	}
 })
 
 test_that("a class that supports the likelihood tests still computes them directly", {
 	des <- wald_only_design("incidence")
 	inf <- InferenceIncidLogRegr$new(des, verbose = FALSE)
-	expect_no_warning(p <- inf$compute_score_two_sided_pval())
+	expect_no_warning(p <- inf$compute_pval(procedure = edi_asymp(test = "score")))
 	expect_true(is.finite(p))
 })
 
@@ -65,7 +66,7 @@ test_that("run_all_inference() plans no score / lik_ratio / gradient row for a W
 
 		res <- suppressMessages(utils::capture.output(out <- InferenceSuite$new(des)$run_all_inference(
 			screen = TRUE, plots = FALSE, classes = c(case$cls, case$control),
-			methods = c("wald", "score", "lik_ratio", "gradient"), compute_conf_intervals = TRUE,
+			procedures = list(edi_wald(), edi_asymp(test = "score"), edi_asymp(test = "lik_ratio"), edi_asymp(test = "gradient")), compute_conf_intervals = TRUE,
 			output_dir = tempdir())))
 		tab <- out$results_table
 		expect_identical(tab$method[tab$inference_class == case$cls], "wald", info = case$cls)

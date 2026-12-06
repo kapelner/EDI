@@ -20,12 +20,12 @@ identity_fixture <- function() {
 test_that("binomial identity: asymp p-value and CI follow testing_type (score, gradient, lik_ratio)", {
 	des <- identity_fixture()
 	wald <- InferenceIncidBinomialIdentityRiskDiff$new(des, verbose = FALSE)
-	p_wald <- wald$compute_asymp_two_sided_pval()
+	p_wald <- edi_result_strip(wald$compute_pval(procedure = edi_wald()))
 	for (tt in c("score", "gradient", "lik_ratio")) {
 		inf <- InferenceIncidBinomialIdentityRiskDiff$new(des, verbose = FALSE)
 		inf$set_testing_type(tt)
-		p <- inf$compute_asymp_two_sided_pval()
-		ci <- inf$compute_asymp_confidence_interval()
+		p <- edi_result_strip(inf$compute_pval(procedure = tt))
+		ci <- edi_result_strip(inf$compute_ci(procedure = tt))
 		expect_true(is.finite(p), info = tt)
 		expect_identical(p, inf[[paste0("compute_", tt, "_two_sided_pval")]](), info = tt)
 		expect_identical(ci, inf[[paste0("compute_", tt, "_confidence_interval")]](), info = tt)
@@ -36,7 +36,6 @@ test_that("binomial identity: asymp p-value and CI follow testing_type (score, g
 test_that("binomial identity: a marginal estimand allows only 'wald'", {
 	des <- identity_fixture()
 	inf <- InferenceIncidBinomialIdentityRiskDiff$new(des, verbose = FALSE)
-	inf$set_testing_type("score")
 	expect_error(inf$set_estimand("marginal_mean_diff"), "not supported under this estimand")
 
 	fresh <- InferenceIncidBinomialIdentityRiskDiff$new(des, verbose = FALSE)
@@ -45,5 +44,5 @@ test_that("binomial identity: a marginal estimand allows only 'wald'", {
 	expect_identical(fresh$get_supported_testing_types(), "wald")
 	expect_identical(fresh$get_testing_type(), "wald")
 	expect_error(fresh$set_testing_type("lik_ratio"), "does not support testing_type")
-	expect_true(is.finite(fresh$compute_asymp_two_sided_pval()))
+	expect_true(is.finite(fresh$compute_pval(estimand = "marginal_mean_diff", procedure = edi_wald())))
 })

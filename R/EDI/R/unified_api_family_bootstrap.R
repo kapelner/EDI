@@ -106,8 +106,8 @@ edi_unified_bootstrap_scheme_args = function(ctx, x, mode) {
 #' the test statistic the method's own computation used (edi_bootstrap_capture(); plan §6 / §8). The
 #' draws are never recomputed, so the old method's value is untouched (an earlier attempt that drew
 #' first and reused the draws moved iterative fits through their warm starts), and the result never
-#' needs a reference to the inference object. Returns list(value, draws, draws_note, statistic, bias,
-#' diagnostics); `draws` is always present (NULL with a draws_note when the computation records none).
+#' needs a reference to the inference object. Returns list(value, draws, statistic, bias, diagnostics);
+#' `draws` only when the computation recorded them.
 #' @keywords internal
 #' @noRd
 edi_unified_bootstrap_dispatch_captured = function(ctx) {
@@ -139,16 +139,12 @@ edi_unified_bootstrap_dispatch_captured = function(ctx) {
 		fin = draws[is.finite(draws)]
 		if (length(fin)) bias = mean(fin) - estimate
 	}
-	note = NULL
-	if (is.null(draws)) {
-		type = ctx$spec$args$type
-		note = if (isTRUE(type %in% EDI_UNIFIED_BOOTSTRAP_TYPE_ARG$second_level)) {
-			sprintf("the \"%s\" interval calibrates or smooths with further resampling, so it has no single set of draws", type)
-		} else {
-			sprintf("%s's own %s() does not record the draws it used", class(ctx$self)[1L], method)
-		}
-	}
-	list(value = value, draws = draws, draws_note = note, statistic = statistic, bias = bias, diagnostics = diagnostics)
+	out = list(value = value, statistic = statistic, bias = bias, diagnostics = diagnostics)
+	# Without recorded draws (a class's own implementation, or a second-level interval) the `draws`
+	# element is left out, so the core keeps its 1.0.x-equivalent path for this result: a lazy
+	# recomputation where the plan is shared, else its draws_note.
+	if (!is.null(draws)) out["draws"] = list(draws)
+	out
 }
 
 # ---- edi_bootstrap() ----------------------------------------------------------------------------------

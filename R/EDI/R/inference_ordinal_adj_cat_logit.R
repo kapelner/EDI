@@ -159,6 +159,15 @@ InferenceOrdinalAdjCatLogitRegr = R6::R6Class("InferenceOrdinalAdjCatLogitRegr",
 					is.finite(mod$ssq_b_j) && mod$ssq_b_j > 0
 				}
 			)
+			# A rejected variance can leave a usable point estimate. A rejected
+			# treatment coefficient cannot seed the model or its likelihood tests.
+			if (isFALSE(attempt$fit_accepted) && !is.null(attempt$fit)) {
+				beta = as.numeric(attempt$fit$b)[1L]
+				if (!is.finite(beta) || abs(beta) > private$max_abs_reasonable_coef) {
+					private$cached_values$generate_mod_nonestimable_reason = "ordinal_adj_cat_logit_coefficient_unusable"
+					attempt["fit"] = list(NULL)
+				}
+			}
 			if (!is.null(attempt$fit)){
 				private$set_fit_warm_start(attempt$fit$params, "params", fisher = attempt$fit$fisher_information)
 				private$best_Xmm_colnames = setdiff(colnames(attempt$X), "treatment")

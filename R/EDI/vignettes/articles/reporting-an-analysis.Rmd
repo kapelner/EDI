@@ -69,7 +69,7 @@ suite = InferenceSuite$new(des)
 res = suite$run_all_inference(
   screen = TRUE, plots = FALSE, num_cores = 1L,
   classes = c("InferenceAllSimpleAverageDiff", "InferenceContinOLS", "InferenceContinLin"),
-  methods = list(wald = NULL, rand = NULL, bootstrap = "percentile"),
+  procedures = list(edi_wald(), edi_randomization(), edi_bootstrap(type = "percentile")),
   compute_conf_intervals = TRUE
 )
 ```
@@ -106,9 +106,9 @@ default 501 randomization or bootstrap draws can give (more on this below).
 
 More often a paper reports one pre-specified analysis, with one or two others as
 sensitivity checks. Then it is simpler to fit that class directly and call the
-procedures you will report. Each `compute_*_confidence_interval()` returns a
-length-2 numeric vector and each `compute_*_two_sided_pval()` a single number, so
-a table is a few lines:
+procedures you will report. Each `compute_ci()` returns a
+length-2 interval and each `compute_pval()` a single p-value, both usable as plain
+numbers, so a table is a few lines:
 
 ```{r one-class}
 inf = InferenceContinOLS$new(des, verbose = FALSE)
@@ -121,14 +121,12 @@ r = 1000   # randomization draws
 B = 501    # bootstrap draws
 
 est = inf$compute_estimate()
-ci_wald = inf$compute_asymp_confidence_interval(alpha = alpha)
-p_wald  = inf$compute_asymp_two_sided_pval()
-ci_rand = inf$compute_rand_confidence_interval(alpha = alpha, r = r, show_progress = FALSE)
-p_rand  = inf$compute_rand_two_sided_pval(r = r, show_progress = FALSE)
-ci_boot = inf$compute_bootstrap_confidence_interval(alpha = alpha, B = B, type = "bca",
-                                                    show_progress = FALSE)
-p_boot  = inf$compute_bootstrap_two_sided_pval(B = B, type = "bca",
-                                               show_progress = FALSE)
+ci_wald = inf$compute_ci(alpha = alpha)
+p_wald  = inf$compute_pval()
+ci_rand = inf$compute_ci(alpha = alpha, procedure = edi_randomization(r = r))
+p_rand  = inf$compute_pval(procedure = edi_randomization(r = r))
+ci_boot = inf$compute_ci(alpha = alpha, procedure = edi_bootstrap(B = B, type = "bca"))
+p_boot  = inf$compute_pval(procedure = edi_bootstrap(B = B, type = "bca"))
 
 results = data.frame(
   procedure = c("Wald (t)", "Randomization", "Bootstrap"),
@@ -304,7 +302,7 @@ identical(des_reloaded$get_w(), des$get_w())
 inf_reloaded = InferenceContinOLS$new(des_reloaded, verbose = FALSE)
 inf_reloaded$num_cores = 1L
 inf_reloaded$set_seed(inf_seed)
-all.equal(inf_reloaded$compute_rand_two_sided_pval(r = r, show_progress = FALSE), p_rand)
+all.equal(inf_reloaded$compute_pval(procedure = edi_randomization(r = r)), p_rand)
 ```
 
 In a real project, write the file next to the data rather than to a temporary

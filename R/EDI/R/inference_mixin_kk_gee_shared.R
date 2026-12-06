@@ -575,6 +575,15 @@ InferenceMixinKKGEEShared = list(
 			if (is_edi_control_condition(e)) stop(e)
 			NULL
 		},
+		# v1.1.0-TODO-302: geepack::geeglm (1.3.13) can loop forever inside its compiled solver, and no
+		# `maxit` bounds it. On a response with one value (e.g. an incidence outcome with no events, which the
+		# calibration stress study hit at n = 30) the C++ fit has already failed and there is nothing to fit,
+		# so the geepack fallback is skipped and the fit returns NULL (NA estimate) instead of hanging.
+		gee_response_is_constant = function(y){
+			y = as.numeric(y)
+			y = y[is.finite(y)]
+			length(y) == 0L || all(y == y[1L])
+		},
 		fit_gee_rcpp = function(fit_data, estimate_only = FALSE){
 			family_str = private$gee_family_str()
 			X_rcpp = cbind(`(Intercept)` = 1, as.matrix(fit_data$dat))
@@ -647,6 +656,7 @@ InferenceMixinKKGEEShared = list(
 				}
 			}
 			# Fallback to geepack
+			if (private$gee_response_is_constant(fit_data$y_sorted)) return(NULL)
 			std_err_arg = if (is.character(std_err)) std_err[1] else "san.se"
 			tryCatch({
 				dat_geepack = data.frame(y = fit_data$y_sorted, fit_data$dat)
@@ -700,6 +710,7 @@ InferenceMixinKKGEEShared = list(
 				}, error = private$kk_gee_error_to_null))
 			}
 			if (!requireNamespace("geepack", quietly = TRUE)) return(NULL)
+			if (private$gee_response_is_constant(y_kept)) return(NULL)
 			dat_geepack = data.frame(y = y_kept, dat_kept, check.names = FALSE)
 			# No `start =` here either: see fit_gee_on_data (geeglm model.frame bug).
 			tryCatch({

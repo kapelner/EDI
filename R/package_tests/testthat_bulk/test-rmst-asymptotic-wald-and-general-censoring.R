@@ -87,7 +87,7 @@ test_that("unweighted compute_estimate matches an independent KM restricted-mean
 test_that("compute_asymp_confidence_interval uses the Greenwood-based Wald interval when SE is finite", {
   f <- rmst_wald_fixture()
   for (alpha in c(0.05, 0.2)) {
-    ci <- f$inf$compute_asymp_confidence_interval(alpha = alpha)
+    ci <- edi_result_strip(f$inf$compute_ci(alpha = alpha, procedure = "auto"))
     mult <- stats::qnorm(1 - alpha / 2)
     expect_equal(unname(ci), c(f$rmst_diff - mult * f$se_diff, f$rmst_diff + mult * f$se_diff), tolerance = 1e-9)
   }
@@ -96,13 +96,13 @@ test_that("compute_asymp_confidence_interval uses the Greenwood-based Wald inter
 test_that("compute_asymp_two_sided_pval at delta = 0 matches the two-sided z-test and rejects a nonzero null", {
   f <- rmst_wald_fixture()
   f$inf$compute_estimate()
-  pval <- f$inf$compute_asymp_two_sided_pval()
+  pval <- edi_result_strip(f$inf$compute_pval(procedure = "auto"))
   z <- f$rmst_diff / f$se_diff
   expect_equal(pval, 2 * min(stats::pnorm(z), 1 - stats::pnorm(z)), tolerance = 1e-9)
 
   f2 <- rmst_wald_fixture()
   f2$inf$compute_estimate()
-  expect_error(f2$inf$compute_asymp_two_sided_pval(delta = 0.5), "TO-DO")
+  expect_error(f2$inf$compute_pval(delta = 0.5, procedure = "auto"), "TO-DO")
 })
 
 test_that("compute_asymp_two_sided_pval no longer returns a silent Inf when called before compute_estimate() (bug fixed)", {
@@ -116,7 +116,7 @@ test_that("compute_asymp_two_sided_pval no longer returns a silent Inf when call
   # `if (is.null(private$cached_values$beta_hat_T)) self$compute_estimate()`
   # guard used by compute_asymp_confidence_interval().
   f <- rmst_wald_fixture()
-  pval <- f$inf$compute_asymp_two_sided_pval()
+  pval <- edi_result_strip(f$inf$compute_pval(procedure = "auto"))
   z <- f$rmst_diff / f$se_diff
   expect_equal(pval, 2 * min(stats::pnorm(z), 1 - stats::pnorm(z)), tolerance = 1e-9)
   expect_true(is.finite(pval))
@@ -125,7 +125,7 @@ test_that("compute_asymp_two_sided_pval no longer returns a silent Inf when call
 test_that("compute_rand_confidence_interval always errors with the units-mismatch message", {
   f <- rmst_wald_fixture()
   expect_error(
-    f$inf$compute_rand_confidence_interval(),
+    f$inf$compute_ci(procedure = edi_randomization()),
     "Randomization confidence intervals are not supported.*inconsistent estimator units"
   )
 })
@@ -183,9 +183,9 @@ test_that("general censoring rejects Bayesian-bootstrap weighted estimation and 
       }
     ), private = list(fallback_calls = list()))
   inf2 <- generator$new(des, verbose = FALSE)
-  ci <- inf2$compute_asymp_confidence_interval(alpha = 0.1)
+  ci <- edi_result_strip(inf2$compute_ci(alpha = 0.1, procedure = edi_wald()))
   expect_identical(ci, c(-9, 9))
-  expect_identical(inf2$compute_asymp_two_sided_pval(), 0.5)
+  expect_identical(edi_result_strip(inf2$compute_pval(procedure = edi_wald())), 0.5)
   expect_true(is.na(inf2$.__enclos_env__$private$cached_values$s_beta_hat_T))
 })
 

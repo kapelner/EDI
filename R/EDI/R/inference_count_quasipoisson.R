@@ -334,7 +334,13 @@ InferenceCountQuasiPoisson = define_inference_class(
 					is.finite(mod$ssq_b_j) && mod$ssq_b_j > .Machine$double.eps
 				}
 			)
+			# Keep a converged point estimate if the suitability check failed only on variance.
+			if (isFALSE(attempt$fit_accepted) && !is.null(attempt$fit) && (!fit_has_finite_treatment_coefficient(attempt$fit) || isFALSE(attempt$fit$converged))) {
+				private$cache_nonestimable_estimate("quasipoisson_irls_fit_unusable")
+				attempt["fit"] = list(NULL)
+			}
 			if (!is.null(attempt$fit)){
+				if (isFALSE(attempt$fit_accepted)) attempt$fit$ssq_b_j = NA_real_
 				# Stash the fitting design and the dispersion-scaled coefficient covariance so the marginal-estimand path is a
 				# post-fit transform (the with_var kernel returns dispersion and mu but no information matrix).
 				attempt$fit$X = attempt$X

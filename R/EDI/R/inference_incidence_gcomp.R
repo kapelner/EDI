@@ -57,36 +57,38 @@ incidence_gcomp_generic_alias_overrides = list(
 	},
 	# Computes a bootstrap confidence interval for the treatment effect.
 	# Documented via @R6method (see gcomp-bootstrap-confidence-interval template).
-	compute_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE){
+	compute_bootstrap_confidence_interval = function(alpha = 0.05, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, reimpute_missing_vals_each_resample = FALSE, bootstrap_type = NULL){
 		edi_estimate_type_gate(self, private, "other", "compute_bootstrap_confidence_interval")
 		reimpute = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
 		type_resolved = tolower(type %||% "percentile")
 		if (identical(private$get_estimand_type(), "RR") && identical(type_resolved, "basic")) {
+			# v1.1.0-TODO-299: the resampling scheme (`resample`) reaches the log-scale interval too.
+			if (!is.null(bootstrap_type)) private$assert_valid_bootstrap_type(bootstrap_type)
 			return(private$compute_rr_bootstrap_basic_confidence_interval(alpha = alpha, B = B, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples,
-				reimpute_missing_vals_each_resample = reimpute))
+				reimpute_missing_vals_each_resample = reimpute, bootstrap_type = bootstrap_type))
 		}
 		private$compute_bootstrap_confidence_interval_generic(alpha = alpha, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples,
-			reimpute_missing_vals_each_resample = reimpute)
+			reimpute_missing_vals_each_resample = reimpute, bootstrap_type = bootstrap_type)
 	},
 	# Computes a bootstrap two-sided p-value for the treatment effect.
 	# Documented via @R6method (see gcomp-bootstrap-two-sided-pval template).
-	compute_bootstrap_two_sided_pval = function(delta = NULL, B = 501, type = "symmetric", na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE){
+	compute_bootstrap_two_sided_pval = function(delta = NULL, B = 501, type = "symmetric", na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, min_fraction_usable_samples = 0.95, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided", bootstrap_type = NULL){
 		edi_estimate_type_gate(self, private, "other", "compute_bootstrap_two_sided_pval")
 		reimpute = edi_bootstrap_reimpute_forward(reimpute_missing_vals_each_resample, missing(reimpute_missing_vals_each_resample))
 		if (is.null(delta)){
 			delta = private$default_null_value()
 		}
 		private$compute_bootstrap_two_sided_pval_generic(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, min_fraction_usable_samples = min_fraction_usable_samples,
-			reimpute_missing_vals_each_resample = reimpute)
+			reimpute_missing_vals_each_resample = reimpute, alternative = alternative, bootstrap_type = bootstrap_type)
 	},
 	# Computes a Bayesian-bootstrap two-sided p-value for the treatment effect.
 	# Documented via @R6method (see gcomp-bayesian-bootstrap-two-sided-pval template).
-	compute_bayesian_bootstrap_two_sided_pval = function(delta = NULL, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95){
+	compute_bayesian_bootstrap_two_sided_pval = function(delta = NULL, B = 501, type = NULL, na.rm = FALSE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"){
 		edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_two_sided_pval")
 		if (is.null(delta)){
 			delta = private$default_null_value()
 		}
-		private$compute_bayesian_bootstrap_two_sided_pval_generic(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type, min_fraction_usable_samples = min_fraction_usable_samples)
+		private$compute_bayesian_bootstrap_two_sided_pval_generic(delta = delta, B = B, type = type, na.rm = na.rm, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, weighting_unit_type = weighting_unit_type, min_fraction_usable_samples = min_fraction_usable_samples, alternative = alternative)
 	},
 	# Computes a Bayesian-bootstrap confidence interval for the treatment effect.
 	# Documented via @R6method (see gcomp-bayesian-bootstrap-confidence-interval template).
@@ -125,7 +127,7 @@ incidence_gcomp_generic_alias_overrides = list(
 	},
 	# Computes a PRW subsampling two-sided p-value for the treatment effect.
 	# Documented via @R6method (see gcomp-subsampling-two-sided-pval template).
-	compute_subsampling_two_sided_pval = function(delta = NULL, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE){
+	compute_subsampling_two_sided_pval = function(delta = NULL, B = 501, b = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, subsampling_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"){
 		edi_estimate_type_gate(self, private, "other", "compute_subsampling_two_sided_pval")
 		# v1.0.7-TODO-190: both branches reach the base resampling methods, which inherit this.
 		prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
@@ -137,9 +139,11 @@ incidence_gcomp_generic_alias_overrides = list(
 			delta = private$default_null_value()
 		}
 		if (identical(private$get_estimand_type(), "RR")) {
+			# v1.1.0-TODO-299 (plan §4b): the log(RR) pivot's p-value is symmetric (v1.0.6-TODO-164), so no one-sided version.
+			edi_bootstrap_refuse_one_sided(self, alternative, "the subsampling p-value of a ratio estimand (symmetric, v1.0.6-TODO-164)")
 			return(private$compute_rr_subsampling_two_sided_pval(delta = delta, B = B, b = b, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, subsampling_type = subsampling_type, min_fraction_usable_samples = min_fraction_usable_samples))
 		}
-		private$compute_subsampling_two_sided_pval_generic(delta = delta, B = B, b = b, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, subsampling_type = subsampling_type)
+		private$compute_subsampling_two_sided_pval_generic(delta = delta, B = B, b = b, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, subsampling_type = subsampling_type, alternative = alternative)
 	},
 	# Computes a PRW subsampling confidence interval for the treatment effect.
 	# Documented via @R6method (see gcomp-subsampling-confidence-interval template).
@@ -158,7 +162,7 @@ incidence_gcomp_generic_alias_overrides = list(
 	},
 	# Computes an m-out-of-n bootstrap two-sided p-value for the treatment effect.
 	# Documented via @R6method (see gcomp-m-out-of-n-bootstrap-two-sided-pval template).
-	compute_m_out_of_n_bootstrap_two_sided_pval = function(delta = NULL, B = 501, m = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE){
+	compute_m_out_of_n_bootstrap_two_sided_pval = function(delta = NULL, B = 501, m = NULL, type = "centered", show_progress = TRUE, min_number_usable_samples = 5L, bootstrap_type = NULL, min_fraction_usable_samples = 0.8, reimpute_missing_vals_each_resample = FALSE, alternative = "two.sided"){
 		edi_estimate_type_gate(self, private, "other", "compute_m_out_of_n_bootstrap_two_sided_pval")
 		# v1.0.7-TODO-190: both branches reach the base resampling methods, which inherit this.
 		prev_reimpute = edi_bootstrap_reimpute_enter(private, reimpute_missing_vals_each_resample, !missing(reimpute_missing_vals_each_resample))
@@ -170,9 +174,11 @@ incidence_gcomp_generic_alias_overrides = list(
 			delta = private$default_null_value()
 		}
 		if (identical(private$get_estimand_type(), "RR")) {
+			# v1.1.0-TODO-299 (plan §4b): the log(RR) pivot's p-value is symmetric (v1.0.6-TODO-164), so no one-sided version.
+			edi_bootstrap_refuse_one_sided(self, alternative, "the m-out-of-n bootstrap p-value of a ratio estimand (symmetric, v1.0.6-TODO-164)")
 			return(private$compute_rr_m_out_of_n_bootstrap_two_sided_pval(delta = delta, B = B, m = m, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, bootstrap_type = bootstrap_type, min_fraction_usable_samples = min_fraction_usable_samples))
 		}
-		private$compute_m_out_of_n_bootstrap_two_sided_pval_generic(delta = delta, B = B, m = m, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, bootstrap_type = bootstrap_type)
+		private$compute_m_out_of_n_bootstrap_two_sided_pval_generic(delta = delta, B = B, m = m, type = type, show_progress = show_progress, min_number_usable_samples = min_number_usable_samples, bootstrap_type = bootstrap_type, alternative = alternative)
 	},
 	# Computes an m-out-of-n bootstrap confidence interval for the treatment effect.
 	# Documented via @R6method (see gcomp-m-out-of-n-bootstrap-confidence-interval template).
@@ -555,7 +561,7 @@ InferenceIncidGCompRiskRatio = define_inference_class(
 		},
 		get_estimand_type = function() "RR",
 		# v1.0.6-TODO-116 (a): adds the log(RR) symmetric studentized interval.
-		bayesian_bootstrap_ci_types = c("percentile", "basic", "wald", "studentized", "bootstrap-t", "bca", "symmetric-percentile-t")
+		bayesian_bootstrap_ci_types = gcomp_rr_bayesian_bootstrap_ci_types
 	)),
 	overrides = list(
 		public = incidence_gcomp_overrides$public,

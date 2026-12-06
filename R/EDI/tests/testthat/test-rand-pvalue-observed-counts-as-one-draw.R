@@ -105,9 +105,9 @@ test_that("compute_rand_two_sided_pval on real draws matches the rule and is nev
 	inf = InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
 	inf$set_seed(7)
 	r = 99L
-	p_two = inf$compute_rand_two_sided_pval(r = r, show_progress = FALSE)
-	p_gt = inf$compute_rand_two_sided_pval(r = r, show_progress = FALSE, alternative = "greater")
-	p_lt = inf$compute_rand_two_sided_pval(r = r, show_progress = FALSE, alternative = "less")
+	p_two = edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = r), control = edi_control(show_progress = FALSE)))
+	p_gt = edi_result_strip(inf$compute_pval(alternative = "greater", procedure = edi_randomization(r = r), control = edi_control(show_progress = FALSE)))
+	p_lt = edi_result_strip(inf$compute_pval(alternative = "less", procedure = edi_randomization(r = r), control = edi_control(show_progress = FALSE)))
 	expect_equal(p_two, 2 / (r + 1))
 	expect_equal(p_gt, 1 / (r + 1))
 	expect_equal(p_lt, 1)

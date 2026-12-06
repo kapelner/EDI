@@ -73,8 +73,8 @@ test_that("custom-statistic source lines are joined before compilation and store
 	expect_identical(seen, rep(source, 2L))
 	expect_identical(a$.__enclos_env__$private$compiled_cpp_stat_src, source)
 	perms <- list(w_mat = replicate(25L, sample(des$get_w())))
-	expect_identical(a$compute_rand_two_sided_pval(r = 25L, permutations = perms, show_progress = FALSE),
-		b$compute_rand_two_sided_pval(r = 25L, permutations = perms, show_progress = FALSE))
+	expect_identical(edi_result_strip(a$compute_pval(procedure = edi_randomization(r = 25L, permutations = perms), control = edi_control(show_progress = FALSE))),
+		edi_result_strip(b$compute_pval(procedure = edi_randomization(r = 25L, permutations = perms), control = edi_control(show_progress = FALSE))))
 	expect_error(InferenceRandCustom$new(des, custom_randomization_statistic_cpp = character()), "nonempty")
 	expect_error(InferenceRandCustom$new(des, custom_randomization_statistic_cpp = c(lines, NA_character_)), "without NA")
 })

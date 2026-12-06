@@ -319,3 +319,103 @@ test_that("the cache partition: slots move per context, nothing is dropped, a st
 	set.seed(3); b2 <- inf$approximate_bootstrap_distribution_beta_hat_T(B = 20, show_progress = FALSE)
 	expect_identical(b2, b1)
 })
+
+test_that("a per-call estimand or estimate type never changes what later calls on the object return", {
+	# Phase 1 review HIGH 1 (a marginal call leaked into the next conditional Wald CI on
+	# InferenceCountPoisson: [-0.0308, 1.6944] instead of [-0.0403, 0.7280]), rechecked for TODO-6 by
+	# the coordinator: the conditional results after a call in another context equal a clean object's,
+	# with the conditional fit cached first or not. Before the isolation in the TODO-6 diff a per-call
+	# jackknife_bc estimate on a fresh InferencePropZeroOneInflatedBetaRegr moved its later raw
+	# estimate and Wald CI by ~2e-5.
+	skip_on_cran()
+	num <- function(x) {
+		v <- tryCatch(suppressWarnings(x), error = function(e) NA_real_)
+		if (is.list(v)) v <- unlist(Filter(is.numeric, unclass(v)))
+		as.numeric(unlist(v))
+	}
+	measure <- function(o) {
+		out <- list(
+			ci = num(o$compute_ci(procedure = edi_wald())),
+			asymp_ci = num(o$compute_asymp_confidence_interval()),
+			wald_p = num(o$compute_wald_two_sided_pval()),
+			est = num(o$compute_estimate()))
+		utils::capture.output(out$summary <- num(o$get_summary()))
+		out
+	}
+	perturb <- list(
+		marginal_ci = function(o) o$compute_ci(estimand = "marginal_mean_diff", procedure = edi_wald()),
+		marginal_estimate = function(o) o$compute_estimate(estimand = "marginal_mean_diff"),
+		jackknife_bc = function(o) o$compute_estimate(estimate_type = "jackknife_bc"))
+	for (cl in c("InferenceCountPoisson", "InferenceIncidLogRegr", "InferencePropZeroOneInflatedBetaRegr")) {
+		base <- suppressWarnings(unified_api_fixture_object(cl))
+		if (is.null(base)) next
+		clean <- function() { o <- base$duplicate(); o$clear_cache(); o }
+		ref <- measure(clean())
+		if (identical(cl, "InferenceCountPoisson")) expect_equal(ref$ci, c(-0.0403, 0.7280), tolerance = 1e-3)
+		for (pn in names(perturb)) for (conditional_first in c(TRUE, FALSE)) {
+			o <- clean()
+			if (conditional_first) invisible(num(o$compute_ci(procedure = edi_wald())))
+			invisible(num(perturb[[pn]](o)))
+			expect_identical(measure(o), ref, info = paste(cl, pn, if (conditional_first) "conditional first" else "perturb first"))
+			expect_identical(o$get_estimand(), "conditional")
+			expect_identical(o$get_estimate_type(), "raw")
+		}
+	}
+})
+
+test_that("a per-call jackknife_bc estimate and its bias never depend on the caller's history", {
+	# The isolated context starts from a fresh fit state (every cached_* fit field cleared, the raw fit
+	# first), and the bias reads the same jackknife as the estimate: InferenceContinKKGLMM's bias moved
+	# from 0.0181 to 0.0069 after a prior compute_estimate() (its cached_vc_params warm start), and
+	# InferenceOrdinalKKGEE's by rel 1.6e-4 without the raw fit first.
+	skip_on_cran()
+	for (cl in c("InferenceContinKKGLMM", "InferenceOrdinalKKGEE")) {
+		base <- suppressWarnings(unified_api_fixture_object(cl))
+		if (is.null(base)) next
+		clean <- function() { o <- base$duplicate(); o$clear_cache(); o }
+		fresh <- suppressWarnings(clean()$compute_estimate(estimate_type = "jackknife_bc"))
+		warm <- clean()
+		invisible(suppressWarnings(warm$compute_estimate()))
+		invisible(suppressWarnings(warm$compute_ci(procedure = edi_wald())))
+		after <- suppressWarnings(warm$compute_estimate(estimate_type = "jackknife_bc"))
+		# (Equality with the old methods on freshly constructed objects is the golden gate's job: the
+		# fixture objects here already carry a fit, which the old methods, unlike the verb, reuse.)
+		expect_true(is.finite(estimated_bias(fresh)), info = cl)
+		expect_identical(estimated_bias(after), estimated_bias(fresh), info = cl)
+		expect_identical(as.numeric(after), as.numeric(fresh), info = cl)
+	}
+})
+
+test_that("a seeded call after compute_estimate() starts from a consistent fresh fit state", {
+	# Phase 3 finding: a seeded verb call emptied cached_values but kept cached_mod, so
+	# InferenceContinKKGLMM's get_likelihood_test_spec() found a fit and no likelihood-test context and
+	# the parametric-bootstrap interval was NA ("param_bootstrap_estimate_spec_unavailable"). The
+	# seeded-call isolation, the isolated estimate context, work objects and clear_cache() now reset
+	# the whole fit state together (edi_reset_fit_state()).
+	skip_on_cran()
+	set.seed(20261118)
+	n <- 60
+	X <- data.frame(age = round(rnorm(n, 55, 10)), severity = round(rnorm(n), 2))
+	y0 <- 0.05 * (X$age - 55) + 1.2 * X$severity + rnorm(n)
+	d <- DesignSeqOneByOneKK14$new(response_type = "continuous", n = n, seed = 7041, verbose = FALSE)
+	for (i in 1:n) {
+		w <- d$add_one_subject_to_experiment_and_assign(X[i, , drop = FALSE])
+		d$add_one_subject_response(i, y0[i] + 0.6 * w)
+	}
+	spec <- edi_param_bootstrap(statistic = "estimate", B = 49L)
+	ctl <- edi_control(show_progress = FALSE)
+	fresh <- InferenceContinKKGLMM$new(d, verbose = FALSE)
+	fresh$set_seed(1)
+	ci_fresh <- fresh$compute_ci(procedure = spec, control = ctl)
+	warm <- InferenceContinKKGLMM$new(d, verbose = FALSE)
+	warm$set_seed(1)
+	invisible(warm$compute_estimate())
+	ci_warm <- warm$compute_ci(procedure = spec, control = ctl)
+	expect_true(all(is.finite(as.numeric(ci_warm))))
+	expect_identical(as.numeric(ci_warm), as.numeric(ci_fresh))
+	# clear_cache() leaves a consistent state too
+	warm$clear_cache()
+	expect_identical(as.numeric(warm$compute_ci(procedure = spec, control = ctl)), as.numeric(ci_fresh))
+	# and the stored fit of the caller survives the seeded call
+	expect_identical(warm$compute_estimate(), fresh$compute_estimate())
+})

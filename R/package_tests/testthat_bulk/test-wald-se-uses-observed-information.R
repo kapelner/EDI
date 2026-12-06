@@ -37,12 +37,11 @@ test_that("ordinal cumulative-link Wald inference uses the observed information 
 		inf_f = gen$new(des, verbose = FALSE)
 		inf_f$set_information_preference("fisher")
 		inf_o = gen$new(des, verbose = FALSE)
-		inf_o$set_information_preference("observed")
 		priv_f = inf_f$.__enclos_env__$private
 
-		expect_identical(inf_f$compute_asymp_confidence_interval(), inf_o$compute_asymp_confidence_interval(), info = cls)
-		expect_identical(inf_f$compute_asymp_two_sided_pval(), inf_o$compute_asymp_two_sided_pval(), info = cls)
-		expect_identical(inf_f$compute_asymp_two_sided_pval(delta = 0.2), inf_o$compute_asymp_two_sided_pval(delta = 0.2), info = cls)
+		expect_identical(edi_result_strip(inf_f$compute_ci(procedure = edi_wald(information = "fisher"))), edi_result_strip(inf_o$compute_ci(procedure = edi_wald(information = "observed"))), info = cls)
+		expect_identical(edi_result_strip(inf_f$compute_pval(procedure = edi_wald(information = "fisher"))), edi_result_strip(inf_o$compute_pval(procedure = edi_wald(information = "observed"))), info = cls)
+		expect_identical(edi_result_strip(inf_f$compute_pval(delta = 0.2, procedure = edi_wald(information = "fisher"))), edi_result_strip(inf_o$compute_pval(delta = 0.2, procedure = edi_wald(information = "observed"))), info = cls)
 
 		se_obs = wald_obs_se_from(inf_f, "observed")
 		se_fisher = wald_obs_se_from(inf_f, "fisher")
@@ -71,11 +70,11 @@ test_that("the Wald fallback used when ssq_b_j is not finite uses the observed i
 		se_fisher = wald_obs_se_from(inf, "fisher")
 		# Simulate a fit whose own treatment variance is unavailable.
 		priv$cached_values$s_beta_hat_T = NA_real_
-		ci = inf$compute_asymp_confidence_interval(alpha = 0.05)
+		ci = inf$compute_ci(alpha = 0.05, procedure = edi_wald(information = "fisher"))
 		half_width = unname(diff(ci)) / 2 / stats::qnorm(0.975)
 		expect_equal(half_width, se_obs, tolerance = 1e-8, info = cls)
 		expect_false(isTRUE(all.equal(half_width, se_fisher, tolerance = 1e-6)), info = cls)
-		expect_equal(inf$compute_asymp_two_sided_pval(), 2 * stats::pnorm(-abs(est / se_obs)), tolerance = 1e-8, info = cls)
+		expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald(information = "fisher"))), 2 * stats::pnorm(-abs(est / se_obs)), tolerance = 1e-8, info = cls)
 	}
 })
 
@@ -85,16 +84,16 @@ test_that("the score test still follows the information preference, and Wald cal
 	inf_o = InferenceOrdinalCauchitRegr$new(des, verbose = FALSE)
 	inf_o$set_information_preference("observed")
 	expect_identical(inf_f$get_information_preference(), "auto")
-	p_f = inf_f$compute_score_two_sided_pval()
+	p_f = edi_result_strip(inf_f$compute_pval(procedure = edi_asymp(test = "score")))
 	expect_identical(inf_f$get_information_source_used(), "fisher")
-	p_o = inf_o$compute_score_two_sided_pval()
+	p_o = edi_result_strip(inf_o$compute_pval(procedure = edi_asymp(test = "score", information = "observed")))
 	expect_identical(inf_o$get_information_source_used(), "observed")
 	expect_false(isTRUE(all.equal(p_f, p_o)))
 
 	# A Wald SE computed after the score test leaves the reported source alone.
 	priv = inf_f$.__enclos_env__$private
 	invisible(priv$get_standard_error())
-	invisible(inf_f$compute_asymp_confidence_interval())
+	invisible(inf_f$compute_ci(procedure = edi_wald()))
 	expect_identical(inf_f$get_information_source_used(), "fisher")
 
 	fresh = InferenceOrdinalCauchitRegr$new(des, verbose = FALSE)

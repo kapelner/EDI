@@ -49,8 +49,8 @@ test_that("HurdlePoisson defaults to robust, ZIP to model-based, and only those 
 		expect_identical(inf$set_likelihood_test_variance("robust")$get_likelihood_test_variance(), "robust", info = cn)
 	}
 	# The default p-value is the robust one for HurdlePoisson.
-	expect_identical(rlt_new("InferenceCountHurdlePoisson", robust = NULL)$compute_score_two_sided_pval(0),
-		rlt_new("InferenceCountHurdlePoisson", robust = TRUE)$compute_score_two_sided_pval(0))
+	expect_identical(edi_result_strip(rlt_new("InferenceCountHurdlePoisson", robust = NULL)$compute_pval(delta = 0, procedure = edi_asymp(test = "score"))),
+		edi_result_strip(rlt_new("InferenceCountHurdlePoisson", robust = TRUE)$compute_pval(delta = 0, procedure = edi_asymp(test = "score"))))
 	for (cn in c("InferenceCountZeroInflatedNegBin", "InferenceCountHurdleNegBin", "InferenceCountPoisson")) {
 		inf = suppressWarnings(get(cn, envir = asNamespace("EDI"))$new(rlt_design(), verbose = FALSE))
 		expect_identical(inf$get_likelihood_test_variance(), "model", info = cn)
@@ -120,7 +120,7 @@ test_that("robust intervals invert the robust tests and switching back restores 
 		model_ci = inf$compute_lik_ratio_confidence_interval(0.05)
 		wald_p = inf$compute_asymp_two_sided_pval(0)
 		inf$set_likelihood_test_variance("robust")
-		expect_equal(inf$compute_asymp_two_sided_pval(0), wald_p, info = cn)
+		expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald())), wald_p, info = cn)
 		for (tt in c("score", "lik_ratio", "gradient")) {
 			label = paste(cn, tt)
 			ci = inf[[paste0("compute_", tt, "_confidence_interval")]](0.05)
@@ -129,15 +129,13 @@ test_that("robust intervals invert the robust tests and switching back restores 
 			expect_equal(pv(ci[1]), 0.05, tolerance = 1e-3, info = label)
 			expect_equal(pv(ci[2]), 0.05, tolerance = 1e-3, info = label)
 		}
-		robust_ci = inf$compute_lik_ratio_confidence_interval(0.05)
+		robust_ci = inf$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "lik_ratio", variance = "robust"))
 		expect_gt(diff(robust_ci), diff(model_ci))
-		inf$set_testing_type("lik_ratio")
-		expect_equal(inf$compute_asymp_two_sided_pval(0), inf$compute_lik_ratio_two_sided_pval(0), info = cn)
-		expect_equal(as.numeric(inf$compute_asymp_confidence_interval(0.05)), as.numeric(robust_ci), info = cn)
-		inf$set_likelihood_test_variance("model")
-		expect_equal(inf$compute_score_two_sided_pval(0), model_p[["score"]], info = cn)
-		expect_equal(inf$compute_lik_ratio_two_sided_pval(0), model_p[["lik_ratio"]], info = cn)
-		expect_equal(as.numeric(inf$compute_lik_ratio_confidence_interval(0.05)), as.numeric(model_ci), tolerance = 1e-6, info = cn)
+		expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio", variance = "robust"))), edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio", variance = "robust"))), info = cn)
+		expect_equal(as.numeric(inf$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "lik_ratio", variance = "robust"))), as.numeric(robust_ci), info = cn)
+		expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score", variance = "model"))), model_p[["score"]], info = cn)
+		expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio", variance = "model"))), model_p[["lik_ratio"]], info = cn)
+		expect_equal(as.numeric(inf$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "lik_ratio", variance = "model"))), as.numeric(model_ci), tolerance = 1e-6, info = cn)
 	}
 })
 

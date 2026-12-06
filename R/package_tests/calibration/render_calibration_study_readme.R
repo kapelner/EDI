@@ -120,7 +120,7 @@ about <- c(
 	"  replicate is above a threshold (the planner's opt-in slow-unit cap); its README then says which units.",
 	"* **Procedures:** Wald, score, likelihood ratio, gradient and exact tests and CIs, and the randomization test,",
 	"  monthly. For the four `InferenceOrdinalKKCLMM*` links the randomization test also runs with the score statistic",
-	"  at the null fit (`rand_score`: `compute_rand_two_sided_pval(type = \"score\")`, same draws as `rand`; p-value only,",
+	"  at the null fit (`rand_score`: `compute_pval(procedure = edi_randomization(statistic = \"score\"))`, same draws as `rand`; p-value only,",
 	"  finite-sample like `rand`), in campaigns whose EDI commit has it.",
 	"  Bootstrap, jackknife, Bartlett-corrected and randomization CIs run in slower tiers (see",
 	sprintf("  [the plan](https://github.com/%s/blob/main/R/package_metadata/future_release_plans/release_v1_2_0.md)).", repo),

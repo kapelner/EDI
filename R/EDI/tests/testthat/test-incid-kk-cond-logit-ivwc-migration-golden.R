@@ -72,7 +72,7 @@ test_that("InferenceIncidKKCondLogitIVWC migration produces identical outputs", 
 				legacy_value = as.numeric(legacy_result$value)
 				legacy$set_seed(20260817L)
 				legacy_wald_ci = inference_migration_with_seed(20260817L,
-					as.numeric(legacy$compute_wald_confidence_interval(alpha = 0.2)))
+					as.numeric(legacy$compute_ci(alpha = 0.2, procedure = edi_wald())))
 				degenerate = all(is.na(legacy_value))
 				# Collapsed-onto-estimate degenerate form (see the Bai golden).
 				if (!degenerate && length(legacy_value) == 2L && all(is.finite(legacy_value)) &&

@@ -22,7 +22,9 @@ source(file.path(script_dir, "calibration_common.R"))
 
 files <- list.files(file.path(out_dir, "rows"), pattern = "\\.csv\\.gz$", full.names = TRUE)
 if (!length(files)) stop("no unit files under ", file.path(out_dir, "rows"))
-d <- do.call(rbind, lapply(files, function(f) { x <- utils::read.csv(f, stringsAsFactors = FALSE); x$unit <- sub("\\.csv\\.gz$", "", basename(f)); x }))
+d <- lapply(files, function(f) { x <- utils::read.csv(f, stringsAsFactors = FALSE); x$unit <- sub("\\.csv\\.gz$", "", basename(f)); x })
+all_cols <- unique(unlist(lapply(d, names)))  # units saved before a column existed (e.g. cpu_secs) get it as NA
+d <- do.call(rbind, lapply(d, function(x) { for (k in setdiff(all_cols, names(x))) x[[k]] <- NA; x[all_cols] }))
 d$formula[is.na(d$formula)] <- ""
 sdir <- file.path(out_dir, "summary"); dir.create(sdir, showWarnings = FALSE, recursive = TRUE)
 ukey <- c("unit", "scenario", "response_type", "design", "prob_T", "n")

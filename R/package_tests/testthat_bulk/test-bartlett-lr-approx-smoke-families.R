@@ -25,13 +25,13 @@ assert_bartlett_approx_smoke <- function(inf, B = 15L, alpha = 0.25, seed = 3100
 	expect_true(is.finite(est))
 
 	inf$set_seed(seed)
-	pval <- inf$compute_lik_ratio_bartlett_approx_two_sided_pval(delta = 0, B = B)
+	pval <- inf$compute_pval(delta = 0, procedure = edi_asymp(test = "lik_ratio_bartlett_approx", B = B))
 	expect_true(is.finite(pval))
 	expect_gte(pval, 0)
 	expect_lte(pval, 1)
 
 	inf$set_seed(seed)
-	ci <- inf$compute_lik_ratio_bartlett_approx_confidence_interval(alpha = alpha, B = B)
+	ci <- inf$compute_ci(alpha = alpha, procedure = edi_asymp(test = "lik_ratio_bartlett_approx", B = B))
 	expect_length(ci, 2)
 	expect_true(all(is.finite(ci)))
 	expect_true(ci[[1]] <= est && est <= ci[[2]])

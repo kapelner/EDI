@@ -704,7 +704,7 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 #' seq_des$add_all_subject_responses(rbinom(30, 1, 0.5))
 #' inf = InferenceIncidKKCondLogitOneLik$new(seq_des)
 #' inf$compute_estimate()
-#' inf$compute_asymp_confidence_interval()
+#' inf$compute_ci()
 #' }
 #' @export
 # Migrated 2026-08-19 (fix_inference_hierarchy.md "Full-Likelihood

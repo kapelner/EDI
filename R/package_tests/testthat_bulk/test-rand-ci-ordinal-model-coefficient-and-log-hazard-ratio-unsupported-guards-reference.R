@@ -30,7 +30,7 @@ test_that("an ordinal model-coefficient class refuses with the documented 'not i
 	inf <- InferenceOrdinalCauchitRegr$new(des, verbose = FALSE)
 
 	expect_error(
-		inf$compute_rand_confidence_interval(r = 21L, show_progress = FALSE),
+		inf$compute_ci(procedure = edi_randomization(r = 21L), control = edi_control(show_progress = FALSE)),
 		"Randomization confidence intervals are not implemented for ordinal model-coefficient estimands.",
 		fixed = TRUE
 	)
@@ -47,7 +47,7 @@ test_that("a log-hazard-ratio class (plain Cox PH, not the stratified sibling) r
 	inf <- InferenceSurvivalCoxPHRegr$new(des, verbose = FALSE)
 
 	expect_error(
-		inf$compute_rand_confidence_interval(r = 21L, show_progress = FALSE),
+		inf$compute_ci(procedure = edi_randomization(r = 21L), control = edi_control(show_progress = FALSE)),
 		"Randomization confidence intervals are not supported for InferenceSurvivalCoxPHRegr because the estimator units (Log-Hazard Ratio) are inconsistent",
 		fixed = TRUE
 	)

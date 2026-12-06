@@ -46,7 +46,7 @@ test_that("fit_vgam with no nonparallel covariate matches polr's sign", {
 
 test_that("the parallel spec frees only the nonparallel covariates (non-degenerate CI)", {
 	f <- ppo107_fixture(np = "x1")
-	ci <- suppressWarnings(f$inf$compute_asymp_confidence_interval())
+	ci <- suppressWarnings(f$inf$compute_ci(procedure = edi_wald()))
 	expect_gt(diff(ci), 0.1)
 	spec <- f$priv$vgam_parallel_spec("x1")
 	expect_true(inherits(spec, "formula"))

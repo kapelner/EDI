@@ -6,16 +6,20 @@ name: cpp-tests
 #   build      gcc. Configures with -DEDI_FULL_CORE=ON, which also compiles every kernel in the list
 #              shared with the Python wheel (python/cmake/edi_core_sources.cmake), so a kernel that
 #              stops building without R fails here even when no test uses it. Then runs ctest.
-#   sanitize   clang with -DEDI_SANITIZE=address,undefined: the same tests, then each libFuzzer harness
-#              in cpp_tests/fuzz/ for FUZZ_SECONDS. The run first replays the committed seeds and past
-#              crashes in cpp_tests/fuzz/corpus/<name>/, so a fixed crash that comes back fails here.
-# The long search for new crashes is nightly.yml's `fuzz` job (25 min per harness); this one only checks a
-# change.
+#   sanitize   clang with -DEDI_SANITIZE=address,undefined: the same tests, then a replay of every
+#              committed seed and past crash in cpp_tests/fuzz/corpus/<name>/ through its harness, each
+#              input run once. Deterministic: it fails only when the change breaks one of those inputs,
+#              e.g. a fixed crash that comes back.
+#   fuzz-search  each harness searches for new crashes for FUZZ_SECONDS. Random (each run tries different
+#              inputs), so it can fail on a PR that didn't cause the bug it finds: never make it a required
+#              check (owner ruling 2026-12-06). A finding is still a real bug; the input is in the
+#              crash-inputs artifact. The long search is nightly.yml's `fuzz` job (25 min per harness).
 #
 # Known defects are pinned as Catch2 [!shouldfail] cases: they pass while the defect exists and fail once
 # it is fixed, so the fix must drop the tag (cpp_tests/README.md).
 #
-# Not a required check yet: promote it after a few weeks green (plan TODO-6). Before promoting, drop the
+# Not a required check yet: promote `build` and `sanitize` (never `fuzz-search`) after a few weeks green
+# (plan TODO-6). Before promoting, drop the
 # path filter or add an always-run gate: a required check that a path filter skips stays "Expected" forever
 # and blocks the merge (see test-coverage-python.yml).
 #
@@ -71,7 +75,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      FUZZ_SECONDS: 60
       ASAN_OPTIONS: detect_leaks=1:abort_on_error=1
       UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
     steps:
@@ -87,6 +90,44 @@ jobs:
         run: cmake --build "$RUNNER_TEMP/build" -j4
       - name: Test
         run: ctest --test-dir "$RUNNER_TEMP/build" --output-on-failure --no-tests=error
+      # Listing the input files (not the directory) makes libFuzzer run each one once and stop: no search.
+      - name: Replay the committed fuzz inputs
+        run: |
+          status=0
+          for src in cpp_tests/fuzz/*.cpp; do
+            name="$(basename "$src" .cpp)"
+            bin="$RUNNER_TEMP/build/fuzz/fuzz_$name"
+            [ -x "$bin" ] || { echo "::error title=Fuzz harness not built::fuzz_$name (every fuzz/*.cpp needs an edi_add_fuzzer line)"; status=1; continue; }
+            mapfile -t inputs < <(find "cpp_tests/fuzz/corpus/$name" -type f 2>/dev/null | sort)
+            [ "${#inputs[@]}" -gt 0 ] || { echo "::error title=No committed fuzz inputs::cpp_tests/fuzz/corpus/$name is empty or missing"; status=1; continue; }
+            echo "::group::fuzz_$name: ${#inputs[@]} inputs"
+            if ! "$bin" -timeout=30 -rss_limit_mb=4096 "${inputs[@]}"; then
+              echo "::error title=Fuzz regression::fuzz_$name fails on a committed input (named in the log above)"
+              status=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "$status"
+
+  fuzz-search:
+    name: fuzz search, not a required check (clang)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      FUZZ_SECONDS: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install dependencies
+        run: sudo apt-get update -y && sudo apt-get install -y clang cmake ninja-build libeigen3-dev libomp-dev
+      - name: Configure
+        run: |
+          cmake -S cpp_tests -B "$RUNNER_TEMP/build" -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DEDI_FUZZ=ON
+      - name: Build the harnesses
+        run: |
+          targets=()
+          for src in cpp_tests/fuzz/*.cpp; do targets+=("fuzz_$(basename "$src" .cpp)"); done
+          cmake --build "$RUNNER_TEMP/build" -j4 --target "${targets[@]}"
       - name: Fuzz each harness for ${{ env.FUZZ_SECONDS }} s
         run: |
           mkdir -p "$RUNNER_TEMP/crashes"
@@ -94,7 +135,6 @@ jobs:
           for src in cpp_tests/fuzz/*.cpp; do
             name="$(basename "$src" .cpp)"
             bin="$RUNNER_TEMP/build/fuzz/fuzz_$name"
-            [ -x "$bin" ] || { echo "::error title=Fuzz harness not built::fuzz_$name (every fuzz/*.cpp needs an edi_add_fuzzer line)"; status=1; continue; }
             work="$RUNNER_TEMP/corpus/$name"
             mkdir -p "$work"
             seeds=()

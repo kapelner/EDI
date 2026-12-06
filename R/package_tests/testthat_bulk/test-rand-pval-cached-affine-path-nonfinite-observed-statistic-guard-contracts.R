@@ -24,7 +24,7 @@ test_that("cached affine randomization path returns NA with the documented reaso
 	perms = priv$generate_permutations(r)
 
 	# First call (delta = 0, explicit permutations) fills the affine cache used by the guarded branch.
-	p_first = inf$compute_rand_two_sided_pval(r = r, permutations = perms, show_progress = FALSE)
+	p_first = inf$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(p_first))
 	W = perms$w_mat
 	t0_ref = vapply(seq_len(r), function(b) mean(y[W[, b] == 1]) - mean(y[W[, b] == 0]), numeric(1))
@@ -35,7 +35,7 @@ test_that("cached affine randomization path returns NA with the documented reaso
 	# Defensive guard (contract section 5): stub the observed statistic to a non-finite value.
 	unlockBinding("compute_treatment_estimate_during_randomization_inference", priv)
 	priv$compute_treatment_estimate_during_randomization_inference = function(estimate_only = TRUE) Inf
-	p_second = inf$compute_rand_two_sided_pval(r = r, permutations = perms, show_progress = FALSE)
+	p_second = edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = r, permutations = perms), control = edi_control(show_progress = FALSE)))
 	expect_identical(p_second, NA_real_)
 	reasons = c(unlist(priv$cached_values$procedure_failure_reason), inf$get_nonestimable_reason())
 	expect_true("randomization_observed_statistic_unavailable" %in% reasons)

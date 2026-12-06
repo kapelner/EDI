@@ -371,14 +371,14 @@ test_that("exact incidence migration baseline pins current golden outputs", {
 		spec = specs[[class_name]]
 		inf = spec$generator$new(spec$design, verbose = FALSE)
 		ci = if (is.null(spec$pval_epsilon)) {
-			inf$compute_exact_confidence_interval(alpha = spec$alpha)
+			edi_result_strip(inf$compute_ci(alpha = spec$alpha, procedure = edi_exact()))
 		} else {
-			inf$compute_exact_confidence_interval(alpha = spec$alpha, pval_epsilon = spec$pval_epsilon)
+			edi_result_strip(inf$compute_ci(alpha = spec$alpha, procedure = edi_exact(pval_epsilon = spec$pval_epsilon)))
 		}
 
 		expect_equal(inf$compute_estimate(), spec$estimate, tolerance = 1e-12, info = class_name)
 		expect_equal(
-			inf$compute_exact_two_sided_pval_for_treatment_effect(delta = 0),
+			edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_exact())),
 			spec$pval,
 			tolerance = 1e-12,
 			info = class_name
@@ -445,7 +445,7 @@ test_that("exact Zhang migration matches legacy outputs across supported fixture
 		inf = EDI:::InferenceIncidExactZhang$new(spec$design, verbose = FALSE)
 		expect_equal(inf$compute_estimate(), spec$estimate, tolerance = 1e-12, info = fixture_name)
 		expect_equal(
-			inf$compute_exact_two_sided_pval_for_treatment_effect(delta = 0),
+			edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_exact())),
 			spec$pval,
 			tolerance = 1e-12,
 			info = fixture_name
@@ -454,7 +454,7 @@ test_that("exact Zhang migration matches legacy outputs across supported fixture
 		# above: 1e-12 asked for bit-for-bit search reproducibility the
 		# function makes no guarantee of.
 		expect_equal(
-			as.numeric(inf$compute_exact_confidence_interval(alpha = spec$alpha, pval_epsilon = spec$pval_epsilon)),
+			as.numeric(inf$compute_ci(alpha = spec$alpha, procedure = edi_exact(pval_epsilon = spec$pval_epsilon))),
 			spec$ci,
 			tolerance = 1e-4,
 			info = fixture_name
@@ -512,13 +512,13 @@ test_that("exact Fisher migration matches legacy outputs across supported fixtur
 		inf = EDI:::InferenceIncidExactFisher$new(spec$design, verbose = FALSE)
 		expect_equal(inf$compute_estimate(), spec$estimate, tolerance = 1e-12, info = fixture_name)
 		expect_equal(
-			inf$compute_exact_two_sided_pval_for_treatment_effect(delta = 0),
+			edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_exact())),
 			spec$pval,
 			tolerance = 1e-12,
 			info = fixture_name
 		)
 		expect_equal(
-			as.numeric(inf$compute_exact_confidence_interval(alpha = spec$alpha)),
+			as.numeric(inf$compute_ci(alpha = spec$alpha, procedure = edi_exact())),
 			spec$ci,
 			tolerance = 1e-12,
 			info = fixture_name

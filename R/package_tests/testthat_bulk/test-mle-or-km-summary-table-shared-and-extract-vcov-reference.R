@@ -136,7 +136,7 @@ test_that("shared(): the summary table's z-value and two-sided p-value match an 
 	expect_equal(tbl["treatment", "z value"], z_treat)
 	expect_equal(tbl["treatment", "Pr(>|z|)"], 2 * pnorm(-abs(z_treat)))
 	expect_equal(priv$get_standard_error(), se_treat)
-	expect_equal(inf$compute_asymp_two_sided_pval(0), 2 * pnorm(-abs(z_treat)))
+	expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald())), 2 * pnorm(-abs(z_treat)))
 })
 
 test_that("shared()'s two explicit stop() guards fire with a message naming the class", {
@@ -175,5 +175,5 @@ test_that("compute_asymp_two_sided_pval(delta != 0) is a documented TO-DO stub t
 		coefficients = c(a = 1, treatment = 2),
 		vcov = matrix(c(0.1, 0, 0, 0.2), 2, 2, dimnames = list(c("a", "treatment"), c("a", "treatment")))
 	)
-	expect_error(inf$compute_asymp_two_sided_pval(1), "TO-DO")
+	expect_error(inf$compute_pval(delta = 1, procedure = edi_wald()), "TO-DO")
 })

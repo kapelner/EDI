@@ -231,4 +231,8 @@ compare the allocations bit for bit (allowed under D3: same binary).
   - Left: the first run green on GitHub (the full-core build has never been compiled locally, by the compile
     rule), then promotion to a required check after a few weeks green. Promotion needs the path filter dropped
     or an always-run gate first, or the required check stays "Expected" on PRs it skips.
+  - Decided 2026-12-06 (owner): the required check replays the committed fuzz inputs only; see
+    [DECISION-v1.0.7-TODO-12](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-12). Done:
+    `sanitize` now replays each committed input once, and a new `fuzz-search` job (never required) runs the 60 s
+    search. Promote `build` and `sanitize` only.
 - [x] TODO-7: File Phase 2 (design-draw thread determinism, `RNG.h` vectors) as a v1.1.0 TODO next to TODO-48. Done 2026-11-10: `release_v1_1_0.md` TODO-193, target 1 of `../v1_1_0/native_cpp_tests_v1_1_0.md`.

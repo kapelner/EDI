@@ -87,7 +87,7 @@ for (cn in names(rand_alt_overrides)) {
 			if (is.null(inf)) skip(paste(cn, "cannot be built here (a Suggests package may be missing)"))
 			p = vapply(c("two.sided", "greater", "less"), function(alt) {
 				set.seed(1)
-				suppressWarnings(inf$compute_rand_two_sided_pval(r = 99, show_progress = FALSE, alternative = alt))
+				suppressWarnings(edi_result_strip(inf$compute_pval(alternative = alt, procedure = edi_randomization(r = 99), control = edi_control(show_progress = FALSE))))
 			}, numeric(1))
 			expect_true(all(is.finite(p)), info = paste(names(p), p, collapse = "; "))
 			expect_true(all(p > 0 & p <= 1))
@@ -96,8 +96,8 @@ for (cn in names(rand_alt_overrides)) {
 			expect_gte(p[["greater"]] + p[["less"]], 1 - 1e-12)
 			# the default is unchanged by the new formal
 			set.seed(1)
-			expect_identical(suppressWarnings(inf$compute_rand_two_sided_pval(r = 99, show_progress = FALSE)), p[["two.sided"]])
-			expect_error(inf$compute_rand_two_sided_pval(r = 99, show_progress = FALSE, alternative = "sideways"))
+			expect_identical(suppressWarnings(edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 99), control = edi_control(show_progress = FALSE)))), p[["two.sided"]])
+			expect_error(inf$compute_pval(alternative = "sideways", procedure = edi_randomization(r = 99), control = edi_control(show_progress = FALSE)))
 		})
 	})
 }
@@ -109,10 +109,10 @@ test_that("InferenceIncidKKGEE: compute_rand_two_sided_pval() accepts `alternati
 	if (is.null(inf)) skip("InferenceIncidKKGEE cannot be built here")
 	for (alt in c("two.sided", "greater", "less")) {
 		set.seed(1)
-		p = suppressWarnings(inf$compute_rand_two_sided_pval(r = 99, show_progress = FALSE, alternative = alt))
+		p = suppressWarnings(inf$compute_pval(alternative = alt, procedure = edi_randomization(r = 99), control = edi_control(show_progress = FALSE)))
 		expect_true(is.numeric(p) && length(p) == 1L && (is.na(p) || (p >= 0 && p <= 1)), info = alt)
 	}
-	expect_error(inf$compute_rand_two_sided_pval(alternative = "sideways"), "should be one of")
+	expect_error(inf$compute_pval(alternative = "sideways", procedure = edi_randomization()), "should be one of")
 })
 
 test_that("InferenceSurvivalDepCensTransformRegr: compute_rand_two_sided_pval() accepts `alternative` and stays unsupported", {
@@ -120,8 +120,8 @@ test_that("InferenceSurvivalDepCensTransformRegr: compute_rand_two_sided_pval() 
 	expect_false(is.null(inf))
 	for (alt in c("two.sided", "greater", "less")) {
 		# unsupported: the registry declares it, so the call raises the classed error (owner ruling 2026-12-03)
-		expect_error(inf$compute_rand_two_sided_pval(r = 99, show_progress = FALSE, alternative = alt),
+		expect_error(inf$compute_pval(alternative = alt, procedure = edi_randomization(r = 99), control = edi_control(show_progress = FALSE)),
 			class = "edi_unsupported_procedure_error", info = alt)
 	}
-	expect_error(inf$compute_rand_two_sided_pval(alternative = "sideways"))
+	expect_error(inf$compute_pval(alternative = "sideways", procedure = edi_randomization()))
 })

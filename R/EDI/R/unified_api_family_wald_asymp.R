@@ -115,6 +115,23 @@ edi_unified_lik_variance_support = function(inf, support) {
 	c(EDI_LIKELIHOOD_TEST_VARIANCES[1L], if (robust) "robust")
 }
 
+#' Diagnostics of a parametric-bootstrap LR interval: how each bound was found. The inversion first
+#' evaluates the bootstrap p-value at the Wald bound and accepts that bound when the p-value is within
+#' Monte Carlo tolerance of alpha (max(1 / (B + 1), sqrt(alpha (1 - alpha) / B)), at or below alpha), so
+#' a bound equal to the Wald bound is a checked bootstrap root, not a fallback; `bound_note` says so.
+#' @keywords internal
+#' @noRd
+edi_unified_lik_ratio_bootstrap_ci_diagnostics = function(private) {
+	srch = private$cached_values$last_lik_ratio_bootstrap_ci_search
+	if (is.null(srch)) return(list())
+	src = srch$bound_source
+	seeded = names(src)[!is.na(src) & startsWith(src, "wald_seed")]
+	list(ci_bound_source = src,
+		bound_note = if (length(seeded)) sprintf(paste0("the %s %s the Wald %s: the bootstrap p-value there was within Monte Carlo ",
+			"tolerance (%.3g) of alpha, so the search accepted it without refining it"), paste(seeded, collapse = " and "),
+			if (length(seeded) > 1L) "bounds are" else "bound is", if (length(seeded) > 1L) "bounds" else "bound", srch$pval_mc_tolerance))
+}
+
 #' The class's default likelihood-test variance, which variance = "auto" resolves to (DECISION-v1.1.0-TODO-174:
 #' "robust" for InferenceCountHurdlePoisson, "model" elsewhere): the class-support table's
 #' `likelihood_test_variance_default` when the generator records it, else the R6 class default of the
@@ -197,6 +214,81 @@ edi_unified_wald_statistic = function(self, private, jk, a, delta, run, p_two = 
 		reference = if (finite_df) "t" else "normal")
 }
 
+# ---- analytic procedures that need a data condition (plan §4c named predicates, §5) -------------------
+# EDI_INFERENCE_ANALYTIC_DATA_REQUIREMENTS (inference_class_registry.R): the Wald test and the class's own
+# asymptotic test of InferenceSurvivalKMDiff / InferenceSurvivalRestrictedMeanDiff need right-censored
+# data. On left- or interval-censored data their 1.0.x compute_asymp_*() returned the nonparametric
+# bootstrap: procedure = "auto" resolves to edi_bootstrap() there (procedure_used() says so), and an
+# explicit edi_wald() (class SE) or edi_asymp(test = "native") is refused here.
+
+#' Named predicate no_interval_censoring: the object's response has no left- or interval-censored rows.
+#' @keywords internal
+#' @noRd
+edi_unified_predicate_no_interval_censoring = list(
+	doc = "a response with no left- or interval-censored rows (a Turnbull NPMLE contrast has no analytic standard error)",
+	fn = function(inf, value) !isTRUE(inf$.__enclos_env__$private$has_general_censoring))
+
+#' The class's analytic-procedure requirement: the registry entry of the class or of its nearest
+#' registered ancestor (user and test subclasses). NULL when the class has none.
+#' @keywords internal
+#' @noRd
+edi_unified_analytic_requirement = function(inf, support = NULL) {
+	for (cl in class(inf)) {
+		e = EDI_INFERENCE_ANALYTIC_DATA_REQUIREMENTS[[cl]]
+		if (!is.null(e)) return(e)
+	}
+	NULL
+}
+
+#' The data-dependent default procedure of a verb (plan §5: "auto" reproduces the 1.0.x default): when
+#' the class's analytic requirement fails on this object's data, list(spec, control) with the procedure
+#' the 1.0.x compute_asymp_*() returned and the edi_control() values it passed; else NULL (the
+#' class-support table's default_procedure / default_se_procedure applies). Called by
+#' edi_unified_default_procedure() (unified_api_registry.R).
+#' @keywords internal
+#' @noRd
+edi_unified_data_default_procedure = function(inf, verb, support = NULL) {
+	unmet = edi_unified_analytic_requirement_unmet(inf, support)
+	if (is.null(unmet)) return(NULL)
+	list(spec = edi_as_spec(unmet$otherwise), control = unmet$control %||% list())
+}
+
+#' The unmet requirement of an analytic call on this object (its data), or NULL when it is met or the
+#' class has none.
+#' @keywords internal
+#' @noRd
+edi_unified_analytic_requirement_unmet = function(inf, support) {
+	req = edi_unified_analytic_requirement(inf, support)
+	if (is.null(req)) return(NULL)
+	pred = get(req$requires, envir = EDI_UNIFIED_PREDICATES, inherits = FALSE)
+	if (isTRUE(pred$fn(inf, NULL))) NULL else c(req, list(doc = pred$doc))
+}
+
+#' Refuse an explicit analytic call whose data requirement fails, naming the supported alternatives:
+#' the procedure "auto" resolves to there (the 1.0.x compute_asymp_*() result) and, where the class has
+#' the jackknife, the jackknife-Wald.
+#' @keywords internal
+#' @noRd
+edi_unified_refuse_analytic_unmet = function(inf, family, verb, spec, unmet, support) {
+	alt = paste0(EDI_UNIFIED_FAMILY_SCHEMA[[edi_as_spec(unmet$otherwise)$family]]$constructor, "()")
+	jk = if (identical(family, "wald") && edi_unified_has_capability(inf, "jackknife")) "edi_wald(se = edi_jackknife())"
+	edi_unified_raise(inf, family, paste0(unmet$requires, "_not_met"),
+		why = sprintf("%s for compute_%s() on this object's data: it needs %s. Supported here: %s (what procedure = \"auto\" resolves to on these data, the 1.0.x compute_asymp_*() result)%s",
+			format(spec), verb, unmet$doc, alt, if (!is.null(jk)) paste0(", ", jk) else ""),
+		label = paste0("this ", EDI_UNIFIED_FAMILY_SCHEMA[[family]]$label %||% family, " procedure"))
+}
+
+#' Mark resolved arguments as depending on the object's data (a class with an analytic data
+#' requirement), so the family's design_free hook keeps the resolution out of the cross-object cache
+#' (edi_unified_validate_cached(): that cache is keyed on the class, design class and response type,
+#' not on the censoring type).
+#' @keywords internal
+#' @noRd
+edi_unified_mark_data_dependent = function(a, inf, support) {
+	if (!is.null(edi_unified_analytic_requirement(inf, support))) attr(a, "edi_data_dependent") = TRUE
+	a
+}
+
 edi_unified_info_source = function(self) {
 	if (!is.function(self$get_information_source_used)) return(list())
 	list(information_source_used = tryCatch(self$get_information_source_used(), error = function(e) NULL))
@@ -233,8 +325,15 @@ edi_register_unified_family("wald",
 			if (inherits(a$se, "edi_spec")) a$se = edi_resolve_spec(ctx$inf, a$se, "se", ctx$support, ctx$estimand)
 			if (is_auto(a$df)) a$df = "class_default"
 			if (is_auto(a$information)) a$information = ctx$info_default()
-			list(args = a, seed_needed = FALSE,
+			list(args = edi_unified_mark_data_dependent(a, ctx$inf, ctx$support), seed_needed = FALSE,
 				method = if (identical(ctx$verb, "ci")) "compute_wald_confidence_interval" else "compute_wald_two_sided_pval")
+		},
+		# The class SE needs the class's analytic data requirement (EDI_INFERENCE_ANALYTIC_DATA_REQUIREMENTS);
+		# the jackknife-Wald does not.
+		post_validate = function(inf, spec, verb, support) {
+			if (inherits(spec$args$se, "edi_spec")) return(invisible(NULL))
+			unmet = edi_unified_analytic_requirement_unmet(inf, support)
+			if (!is.null(unmet)) edi_unified_refuse_analytic_unmet(inf, "wald", verb, spec, unmet, support)
 		},
 		# plan §4b: every Wald test (every SE type, the jackknife-Wald) has the signed z / t statistic.
 		one_sided = function(spec, support, ...) TRUE,
@@ -293,9 +392,10 @@ edi_register_unified_family("wald",
 			a = call$spec$args
 			if (inherits(a$se, "edi_spec")) list("approximate_jackknife_distribution_beta_hat_T", list(unit = a$se$args$unit))
 		},
-		design_free = function(spec) !inherits(spec$args$se, "edi_spec")
+		design_free = function(spec) !inherits(spec$args$se, "edi_spec") && !isTRUE(attr(spec$args, "edi_data_dependent", exact = TRUE))
 	),
-	shorthands = list(wald = list("wald"))
+	shorthands = list(wald = list("wald")),
+	predicates = list(no_interval_censoring = edi_unified_predicate_no_interval_censoring)
 )
 
 #' Procedure specifications for the unified inference verbs
@@ -370,10 +470,16 @@ edi_register_unified_family("asymp",
 			} else {
 				a$B = "not_applicable"; a$seed = "not_applicable"; seed_needed = FALSE
 			}
-			list(args = a, seed_needed = seed_needed, method = method)
+			list(args = edi_unified_mark_data_dependent(a, ctx$inf, ctx$support), seed_needed = seed_needed, method = method)
 		},
 		post_validate = function(inf, spec, verb, support) {
 			if (identical(spec$args$test, "unresolved")) edi_unified_refuse(inf, "asymp", verb, "test", "auto", character(), "asymp_no_test_available")
+			# The class's own asymptotic test needs the class's analytic data requirement (registry
+			# EDI_INFERENCE_ANALYTIC_DATA_REQUIREMENTS), as the Wald test does.
+			if (identical(spec$args$test, "native")) {
+				unmet = edi_unified_analytic_requirement_unmet(inf, support)
+				if (!is.null(unmet)) edi_unified_refuse_analytic_unmet(inf, "asymp", verb, spec, unmet, support)
+			}
 			if (identical(spec$args$variance, "robust") && !(spec$args$test %in% EDI_LIKELIHOOD_SIGNED_ROOT_TESTING_TYPES)) {
 				edi_unified_refuse(inf, "asymp", verb, "variance", "robust", EDI_LIKELIHOOD_TEST_VARIANCES[1L], "asymp_variance_not_supported")
 			}
@@ -400,6 +506,14 @@ edi_register_unified_family("asymp",
 		old_args = function(ctx) {
 			x = ctx$scalar
 			if (ctx$a$test %in% EDI_UNIFIED_BARTLETT_MC_TESTS) x = ctx$add(x, "B", ctx$a$B, ctx$ex("B"))
+			# edi_numerics(root_tolerance) (DECISION-v1.1.0-TODO-299k): the root tolerance of a class's own
+			# asymptotic interval whose 1.0.x method takes one as `pval_epsilon` (today
+			# InferenceIncidMiettinenNurminenRiskDiff: the score-test inversion of mn_ci_cpp(), default 1e-7).
+			# "auto" leaves the method's own default.
+			if (identical(ctx$verb, "ci") && identical(ctx$a$test, "native") &&
+					"pval_epsilon" %in% names(ctx$support$method_defaults[[ctx$method]] %||% list())) {
+				x = ctx$add(x, "pval_epsilon", ctx$numerics$root_tolerance, !is.null(ctx$numerics$root_tolerance))
+			}
 			x
 		},
 		dispatch = function(ctx) {
@@ -442,7 +556,7 @@ edi_register_unified_family("asymp",
 			}
 			list(value = value, statistic = statistic, diagnostics = edi_unified_info_source(self))
 		},
-		design_free = function(spec) !(spec$args$test %in% EDI_UNIFIED_BARTLETT_MC_TESTS)
+		design_free = function(spec) !(spec$args$test %in% EDI_UNIFIED_BARTLETT_MC_TESTS) && !isTRUE(attr(spec$args, "edi_data_dependent", exact = TRUE))
 	),
 	shorthands = list(asymp = list("asymp"), score = list("asymp", test = "score"), gradient = list("asymp", test = "gradient"),
 		lik_ratio = list("asymp", test = "lik_ratio"), lik_ratio_bartlett = list("asymp", test = "lik_ratio_bartlett"),
@@ -523,13 +637,37 @@ edi_register_unified_family("param_bootstrap",
 		dispatch = function(ctx) {
 			private = ctx$private; call = ctx$call
 			alt = call$alternative %||% "two.sided"
-			if (!identical(ctx$verb, "pval")) return(list(value = ctx$old()))
+			if (identical(ctx$verb, "ci") && identical(ctx$a$statistic, "lik_ratio")) {
+				private$cached_values$last_lik_ratio_bootstrap_ci_search = NULL
+				value = ctx$old()
+				return(list(value = value, diagnostics = edi_unified_lik_ratio_bootstrap_ci_diagnostics(private)))
+			}
+			# statistic = "estimate": the result carries the replicate estimates the interval / p-value
+			# used (the finite, non-extreme ones of the batch; DECISION-v1.1.0-TODO-299s), read from the
+			# run's diagnostics before the call's isolation restores the object (family (e), 2026-12-06).
+			est_stat = identical(ctx$a$statistic, "estimate")
+			if (est_stat) private$cached_values$last_param_bootstrap_estimate_diagnostics = NULL
+			est_draws = function() {
+				if (!est_stat) return(NULL)
+				reps = private$cached_values$last_param_bootstrap_estimate_diagnostics$replicate_estimates
+				if (is.null(reps)) NULL else as.numeric(reps[is.finite(reps)])
+			}
+			if (!identical(ctx$verb, "pval")) {
+				value = ctx$old()
+				return(if (est_stat) list(value = value, draws = est_draws(),
+					draws_note = "no parametric-bootstrap replicates were recorded") else list(value = value))
+			}
 			private$cached_values$last_param_bootstrap_statistic = NULL
 			value = if (identical(alt, "two.sided")) ctx$old() else {
 				if (identical(ctx$a$statistic, "lik_ratio")) edi_unified_refuse_one_sided_combined(ctx$self, private, call$spec, alt)
 				edi_param_boot_with_alternative(private, alt, ctx$old)
 			}
-			list(value = value, statistic = private$cached_values$last_param_bootstrap_statistic)
+			out = list(value = value, statistic = private$cached_values$last_param_bootstrap_statistic)
+			if (est_stat) {
+				out["draws"] = list(est_draws())
+				out$draws_note = "no parametric-bootstrap replicates were recorded"
+			}
+			out
 		}
 	),
 	shorthands = list(param_bootstrap = list("param_bootstrap"))

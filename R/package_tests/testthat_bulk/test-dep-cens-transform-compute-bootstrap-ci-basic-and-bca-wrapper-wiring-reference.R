@@ -33,9 +33,9 @@ set_state <- function(f, est, se, df = Inf) {
 test_that("compute_bootstrap_confidence_interval_basic(), the usable case: equals the validated type='basic' generic interval", {
 	f <- dc_fx(); set.seed(1); d <- rnorm(300, -0.4, 0.3)
 	f <- stub_draws(f, d); f <- set_state(f, est = -0.4, se = 0.3)
-	direct <- f$inf$compute_bootstrap_confidence_interval(alpha = 0.05, B = 300, type = "basic", min_number_usable_samples = 10, show_progress = FALSE)
+	direct <- edi_result_strip(f$inf$compute_ci(alpha = 0.05, procedure = edi_bootstrap(B = 300, type = "basic"), control = edi_control(min_number_usable_samples = 10, show_progress = FALSE)))
 	ref <- f$p$dep_cens_validate_bootstrap_ci(direct, alpha = 0.05)
-	out <- f$inf$compute_bootstrap_confidence_interval_basic(alpha = 0.05, B = 300, min_number_usable_samples = 10, show_progress = FALSE)
+	out <- f$inf$compute_ci(alpha = 0.05, procedure = edi_bootstrap(type = "basic", B = 300), control = edi_control(min_number_usable_samples = 10, show_progress = FALSE))
 	expect_equal(as.numeric(out), as.numeric(ref))
 	expect_false(anyNA(out))
 })
@@ -48,10 +48,10 @@ test_that("compute_bootstrap_confidence_interval_basic() retains a finite basic 
 	# reports a log time ratio). est = 5 gave about [9.4, 10.5], which the cap now rejects
 	# as extreme, so the class fell back to a percentile interval (v1.0.6-TODO-122).
 	f <- set_state(f, est = 3, se = NA_real_)
-	direct <- f$inf$compute_bootstrap_confidence_interval(alpha = 0.05, B = 300, type = "basic", min_number_usable_samples = 10, show_progress = FALSE)
+	direct <- edi_result_strip(f$inf$compute_ci(alpha = 0.05, procedure = edi_bootstrap(B = 300, type = "basic"), control = edi_control(min_number_usable_samples = 10, show_progress = FALSE)))
 	expect_false(direct[1] <= 3 && 3 <= direct[2])                                      # sanity: direct interval genuinely excludes est = 3
 	expect_equal(f$p$dep_cens_validate_bootstrap_ci(direct, alpha = 0.05), direct)
-	out <- f$inf$compute_bootstrap_confidence_interval_basic(alpha = 0.05, B = 300, min_number_usable_samples = 10, show_progress = FALSE)
+	out <- f$inf$compute_ci(alpha = 0.05, procedure = edi_bootstrap(type = "basic", B = 300), control = edi_control(min_number_usable_samples = 10, show_progress = FALSE))
 	expect_equal(as.numeric(out), as.numeric(direct))
 })
 
@@ -69,13 +69,13 @@ stub_generic <- function(f, val) {
 test_that("compute_bootstrap_confidence_interval_bca() calls the generic method with type='bca' and pipes the result through validation unchanged when it is usable", {
 	f <- dc_fx(); f <- set_state(f, est = -0.4, se = 0.3); f <- stub_generic(f, c(-0.7, 0.1))   # contains zero -> kept as-is
 	ref <- f$p$dep_cens_validate_bootstrap_ci(c(-0.7, 0.1), alpha = 0.05)
-	out <- f$inf$compute_bootstrap_confidence_interval_bca(alpha = 0.05, B = 300, min_number_usable_samples = 10, show_progress = FALSE)
+	out <- f$inf$compute_ci(alpha = 0.05, procedure = edi_bootstrap(type = "bca", B = 300), control = edi_control(min_number_usable_samples = 10, show_progress = FALSE))
 	expect_equal(as.numeric(out), as.numeric(ref))
 	expect_equal(as.numeric(out), c(-0.7, 0.1))
 })
 
 test_that("compute_bootstrap_confidence_interval_bca() retains a finite generic interval that misses the estimate", {
 	f <- dc_fx(); f <- set_state(f, est = 1.0, se = 0.3); f <- stub_generic(f, c(-0.7, -0.1))   # doesn't contain est = 1.0
-	out <- f$inf$compute_bootstrap_confidence_interval_bca(alpha = 0.05, B = 300, min_number_usable_samples = 10, show_progress = FALSE)
+	out <- f$inf$compute_ci(alpha = 0.05, procedure = edi_bootstrap(type = "bca", B = 300), control = edi_control(min_number_usable_samples = 10, show_progress = FALSE))
 	expect_equal(as.numeric(out), c(-0.7, -0.1))
 })

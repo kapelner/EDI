@@ -32,23 +32,23 @@ test_that("jackknife log-RR SE, Wald CI and p-value equal the leave-one-out refe
 	th <- vapply(seq_len(f$n), function(i) log(gc_rr(f, setdiff(seq_len(f$n), i))), numeric(1))
 	se <- sqrt((f$n - 1) / f$n * sum((th - mean(th))^2))
 	expect_equal(f$p$compute_rr_jackknife_log_se(unit = "auto"), se, tolerance = 1e-5)
-	ci <- f$inf$compute_jackknife_wald_confidence_interval(0.1)
+	ci <- f$inf$compute_ci(alpha = 0.1, procedure = edi_wald(se = edi_jackknife()))
 	expect_equal(as.numeric(ci), exp(log(est) + c(-1, 1) * qnorm(0.95) * se), tolerance = 1e-5)
 	expect_equal(names(ci), c("5%", "95%"))
-	expect_equal(f$inf$compute_jackknife_wald_two_sided_pval(1), 2 * pnorm(-abs(log(est) / se)), tolerance = 1e-5)
-	expect_equal(f$inf$compute_jackknife_wald_two_sided_pval(1.5), 2 * pnorm(-abs((log(est) - log(1.5)) / se)), tolerance = 1e-5)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 1, procedure = edi_wald(se = edi_jackknife()))), 2 * pnorm(-abs(log(est) / se)), tolerance = 1e-5)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 1.5, procedure = edi_wald(se = edi_jackknife()))), 2 * pnorm(-abs((log(est) - log(1.5)) / se)), tolerance = 1e-5)
 })
 
 test_that("jackknife RR: a null value <= 0 is unavailable, an unusable original estimate gives NA and a nonestimable flag", {
 	f <- rr_fx()
 	for (d in c(0, -1, NA)) {
 		g <- rr_fx()
-		expect_true(is.na(g$inf$compute_jackknife_wald_two_sided_pval(d)))
+		expect_true(is.na(g$inf$compute_pval(delta = d, procedure = edi_wald(se = edi_jackknife()))))
 		expect_false(g$inf$is_nonestimable("any")); expect_identical(g$inf$.__enclos_env__$private$cached_values$procedure_failure_reason[["jackknife"]], "jackknife_log_risk_ratio_null_unavailable")   # TODO-116: procedure failure, Wald intact
 	}
 	h <- rr_fx()
 	unlockBinding("compute_estimate", h$inf); h$inf$compute_estimate <- function(estimate_only = FALSE) -0.2
-	ci <- h$inf$compute_jackknife_wald_confidence_interval(0.05)
+	ci <- h$inf$compute_ci(alpha = 0.05, procedure = edi_wald(se = edi_jackknife()))
 	expect_true(all(is.na(ci))); expect_equal(names(ci), c("2.5%", "97.5%"))
 	expect_identical(h$inf$get_nonestimable_reason(), "jackknife_original_risk_ratio_unavailable")
 	expect_true(h$inf$is_nonestimable("estimate"))

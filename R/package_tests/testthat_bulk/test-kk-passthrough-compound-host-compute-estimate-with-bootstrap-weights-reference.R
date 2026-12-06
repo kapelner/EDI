@@ -43,7 +43,7 @@ fx <- function(seed, n = 40L, cls = "InferenceKKPassThroughCompoundNoParamBootst
 	generator <- if (identical(cls, "InferenceKKPassThroughCompoundNoParamBootstrap")) {
 		legacy_kk_passthrough_compound_no_param_bootstrap_generator()
 	} else {
-		get(cls, envir = asNamespace("EDI"), inherits = FALSE)
+		legacy_kk_passthrough_compound_generator()
 	}
 	inf <- generator$new(des, verbose = FALSE)
 	priv <- inf$.__enclos_env__$private

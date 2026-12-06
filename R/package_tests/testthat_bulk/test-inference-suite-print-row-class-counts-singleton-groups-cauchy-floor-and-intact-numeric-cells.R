@@ -80,8 +80,8 @@ mk_results <- function() {
 		cov_model = c(NA, NA, NA),
 		estimand = c("mean_difference", "mean_difference", "log_odds_ratio_marginal"),
 		tau = NA_real_, estimate = c(-4.22e-06, 0.5, -0.5), se = c(1e-6, 0.3, 0.1),
-		ci_a = c(-6.18e-06, -0.1, -0.7), ci_b = c(-2.26e-06, 1.1, -0.3), ci_method = "wald",
-		pval = c(1e-5, 0.2, 0.01), pval_method = "wald", type = NA_character_,
+		ci_a = c(-6.18e-06, -0.1, -0.7), ci_b = c(-2.26e-06, 1.1, -0.3), method = "wald", ci_procedure = "edi_wald()",
+		pval = c(1e-5, 0.2, 0.01), pval_procedure = "edi_wald()", type = NA_character_,
 		weight = c(0.25, 0.25, 0.5), status = "ok", stringsAsFactors = FALSE
 	)
 	structure(list(
@@ -132,7 +132,7 @@ test_that("run_all_inference(): rows vs classes in the header and summary, n_cla
 	des$add_all_subject_responses(1 + 0.5 * w + rnorm(n))
 	suite <- InferenceSuite$new(des)
 	capture.output(res <- suite$run_all_inference(screen = TRUE, plots = FALSE,
-		classes = c("InferenceContinOLS", "InferenceAllSimpleMeanDiffPooledVar"), methods = c("wald", "rand"), r = 51,
+		classes = c("InferenceContinOLS", "InferenceAllSimpleMeanDiffPooledVar"), procedures = list(edi_wald(), edi_randomization()), r = 51,
 		combined_evidence_weighting = "custom", combined_evidence_weights = c(InferenceContinOLS = 1)))
 	tbl <- res$results_table
 	n_rows <- nrow(tbl); n_cls <- length(unique(tbl$inference_class))

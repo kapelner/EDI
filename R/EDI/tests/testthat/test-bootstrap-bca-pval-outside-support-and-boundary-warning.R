@@ -16,11 +16,11 @@ bca_pval_ols_fx = function(){
 
 test_that("BCa p-value is the 2 / B floor, with no warning, when 0 is outside the bootstrap distribution", {
 	inf = bca_pval_ols_fx()
-	expect_no_warning(p <- inf$compute_bootstrap_two_sided_pval(B = 501, show_progress = FALSE))
+	expect_no_warning(p <- edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = 501), control = edi_control(show_progress = FALSE))))
 	expect_equal(p, 2 / 501)
-	expect_equal(inf$compute_bootstrap_two_sided_pval(B = 501, type = "percentile", show_progress = FALSE), 2 / 501)
+	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = 501, type = "percentile"), control = edi_control(show_progress = FALSE))), 2 / 501)
 	# a null value inside the distribution still goes through the BCa formula
-	p1 = inf$compute_bootstrap_two_sided_pval(B = 501, delta = 1, show_progress = FALSE)
+	p1 = inf$compute_pval(delta = 1, procedure = edi_bootstrap(B = 501), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(p1) && p1 > 2 / 501 && p1 < 1)
 })
 
@@ -62,7 +62,7 @@ test_that("BCa p-value NA on the adjustment boundary warns once, like the CI, an
 	inf = fx_bca_boundary_114(1)  # BCa boundary at B = 101 (see test-bootstrap-bca-boundary-reason-and-warning.R)
 	got = list()
 	h = function(w) { got[[length(got) + 1L]] <<- w; invokeRestart("muffleWarning") }
-	p = withCallingHandlers(inf$compute_bootstrap_two_sided_pval(B = 101, show_progress = FALSE),
+	p = withCallingHandlers(inf$compute_pval(procedure = edi_bootstrap(B = 101), control = edi_control(show_progress = FALSE)),
 		edi_bootstrap_bca_boundary_warning = h)
 	expect_true(is.na(p))
 	expect_length(got, 1L)
@@ -70,12 +70,12 @@ test_that("BCa p-value NA on the adjustment boundary warns once, like the CI, an
 	expect_identical(got[[1]]$reason, "bootstrap_bca_adjustment_on_boundary")
 	expect_match(conditionMessage(got[[1]]), "The returned p-value is NA")
 	# DECISION-v1.0.7-TODO-182 (a): a repeated p-value call warns again, once
-	withCallingHandlers(inf$compute_bootstrap_two_sided_pval(B = 101, show_progress = FALSE),
+	withCallingHandlers(inf$compute_pval(procedure = edi_bootstrap(B = 101), control = edi_control(show_progress = FALSE)),
 		edi_bootstrap_bca_boundary_warning = h)
 	expect_length(got, 2L)
 	expect_identical(got[[2]]$what, "p-value")
 	# the CI has its own warning
-	ci = withCallingHandlers(inf$compute_bootstrap_confidence_interval(B = 101, show_progress = FALSE),
+	ci = withCallingHandlers(inf$compute_ci(procedure = edi_bootstrap(B = 101), control = edi_control(show_progress = FALSE)),
 		edi_bootstrap_bca_boundary_warning = h)
 	expect_true(all(is.na(ci)))
 	expect_length(got, 3L)

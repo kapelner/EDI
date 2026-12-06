@@ -128,3 +128,18 @@ test_that("registry completeness for the Wald, asymptotic and parametric-bootstr
 		}
 	}
 })
+
+test_that("a parametric-bootstrap LR interval records how each bound was found (a Wald bound is a checked bootstrap root)", {
+	skip_on_cran()
+	logit = unified_api_fixture_object("InferenceIncidLogRegr")
+	ci = logit$compute_ci(procedure = edi_param_bootstrap(statistic = "lik_ratio", B = 39L, seed = 3L))
+	d = attr(ci, "diagnostics")
+	expect_named(d$ci_bound_source, c("lower", "upper"))
+	expect_true(all(d$ci_bound_source %in% c("wald_seed_pval_at_alpha", "wald_seed_within_mc_tolerance", "expansion_point_pval_at_alpha",
+		"expansion_point_within_mc_tolerance", "estimate", "outer_bracket", "bisection_root_tolerance", "bisection_within_mc_tolerance",
+		"bisection_max_iterations")))
+	wald = as.numeric(logit$compute_ci(procedure = edi_wald()))
+	seeded = startsWith(d$ci_bound_source, "wald_seed")
+	expect_equal(as.numeric(ci)[seeded], wald[seeded])
+	expect_identical(!is.null(d$bound_note), any(seeded))
+})

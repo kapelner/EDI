@@ -34,7 +34,7 @@ test_that("CoxPH warns, naming the column, when the treatment coefficient diverg
 	expect_identical(w_caught$reason, "coxph_extreme_coefficients")
 	expect_match(conditionMessage(w_caught), "treatment", fixed = TRUE)
 	expect_true(inf$is_nonestimable("estimate"))
-	ci = suppressWarnings(inf$compute_asymp_confidence_interval())
+	ci = suppressWarnings(inf$compute_ci(procedure = edi_wald()))
 	expect_true(all(is.na(ci)))
 })
 
@@ -55,6 +55,6 @@ test_that("CoxPH stays quiet when no coefficient diverges", {
 	)
 	inf = InferenceSurvivalCoxPHRegr$new(des)
 	expect_no_warning(est <- inf$compute_estimate(), class = "edi_procedure_na_warning")
-	expect_no_warning(inf$compute_asymp_confidence_interval(), class = "edi_coxph_nuisance_diverged_warning")
+	expect_no_warning(inf$compute_ci(procedure = edi_wald()), class = "edi_coxph_nuisance_diverged_warning")
 	expect_true(is.finite(est))
 })

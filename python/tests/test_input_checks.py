@@ -47,6 +47,18 @@ REPO = PY_DIR.parent
 STUB = PY_DIR / "src" / "edi_kernels" / "_core.pyi"
 RCPP_EXPORTS = REPO / "R" / "EDI" / "R" / "RcppExports.R"
 CONTRACTS = REPO / "R" / "package_tests" / "checkmate_argument_contracts.csv"
+# v1.1.0-TODO-299: the unified procedure API checks verb and spec arguments against its family schema, not
+# with checkmate calls in a method body, so those rules are read from a schema-derived CSV with the same
+# columns (class_name "": a verb or spec argument is the same for every class). Proposed for
+# R/package_tests/extract_checkmate_argument_contracts.R; until it exists, the 1.0.x method row below stands in.
+SCHEMA_CONTRACTS = REPO / "R" / "package_tests" / "unified_api_schema_contracts.csv"
+# Unified verb / spec -> the 1.0.x method whose checkmate row stated the same rule. Drop once the old methods
+# are removed (Phase 4) and SCHEMA_CONTRACTS is generated.
+LEGACY_CONTRACT_METHOD = {
+    "compute_ci": "compute_asymp_confidence_interval",
+    "compute_pval": "compute_asymp_two_sided_pval",
+    "edi_randomization": "compute_rand_confidence_interval",
+}
 
 
 @pytest.fixture(autouse=True)
@@ -197,6 +209,23 @@ def _num_or_none(s):
     return float(s) if s not in ("", "NA") else None
 
 
+def _rows(path, cls, method, arg):
+    if not path.is_file():
+        return []
+    with path.open(newline="") as fh:
+        return [r for r in csv.DictReader(fh)
+                if r["class_name"] == cls and r["method_name"] == method and r["arg"] == arg]
+
+
+def _r_contract_rows(cls, where, arg):
+    """The R contract rows for (class, where, arg): the class's own checkmate row, else the unified API's
+    schema row for a verb / spec argument, else (until Phase 4) the 1.0.x method's checkmate row."""
+    rows = _rows(CONTRACTS, cls, where, arg) or _rows(SCHEMA_CONTRACTS, "", where, arg)
+    if not rows and where in LEGACY_CONTRACT_METHOD:
+        rows = _rows(CONTRACTS, cls, LEGACY_CONTRACT_METHOD[where], arg)
+    return rows
+
+
 @pytest.mark.skipif(not CONTRACTS.is_file(), reason="needs R/package_tests/checkmate_argument_contracts.csv")
 @pytest.mark.parametrize("kernel,rule", R_RULES, ids=[f"{k}.{r.arg}" for k, r in R_RULES])
 def test_rule_matches_r_checkmate_contract(kernel, rule):
@@ -205,10 +234,7 @@ def test_rule_matches_r_checkmate_contract(kernel, rule):
     The CSV holds R6 public-method contracts only (no *_cpp rows), so a rule is
     compared with the R class argument that feeds the same kernel argument.
     """
-    cls, method, arg = rule.r_contract
-    with CONTRACTS.open(newline="") as fh:
-        rows = [r for r in csv.DictReader(fh)
-                if r["class_name"] == cls and r["method_name"] == method and r["arg"] == arg]
+    rows = _r_contract_rows(*rule.r_contract)
     assert rows, f"no R contract row for {rule.r_contract}"
     row = rows[0]
     expected_kind = {"choice": "assertChoice", "count": "assertCount", "numeric": "assertNumeric"}[rule.kind]

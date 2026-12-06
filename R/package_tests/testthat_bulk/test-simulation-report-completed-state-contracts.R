@@ -7,7 +7,7 @@ completed_report_fixture <- function(rows = list(), combos = list(), errors = li
   sim <- SimulationFramework$new(
     response_type = "continuous", design_classes_and_params = list(DesignFixedBernoulli),
     inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-    inference_types_and_params = list(asymp_ci = list(), asymp_pval = list()),
+    inference_procedures = "wald", inference_quantities = c("pval", "ci"),
     n = 20L, p = 1L, Nrep_W = 1L, Nrep_Y_w = 1L, betaT = 0,
     results_filename = tempfile(fileext = ".csv"), continue_from_last_result_row = FALSE,
     verbose = FALSE, turn_off_asserts_for_speed = FALSE)
@@ -18,16 +18,17 @@ completed_report_fixture <- function(rows = list(), combos = list(), errors = li
   p$valid_combos <- combos
   p$error_log <- errors
   p$alpha <- .1
-  p$inf_types <- c("asymp_ci", "asymp_pval")
+  p$inf_types <- c("wald_ci", "wald_pval")
   p$design_labels <- c("balanced", "unobserved")
   p$design_params <- list(list(prob_T = .5, strata_cols = c("site", "age")), list())
   p$inference_labels <- "mean"
   p$inference_constructor_params <- list(list(covariate_formula = ~ x))
-  p$inference_type_params <- list(asymp_ci = list(), asymp_pval = list(delta = 0))
+  # v1.1.0-TODO-299: procedure requests keyed "<id>_<quantity>"; only the p-value one is configured here.
+  p$inference_type_params <- list(wald_pval = list(key = "wald_pval", id = "wald", quantity = "pval", spec = edi_wald(df = 10)))
   sim
 }
 
-completed_report_combo <- function(design = "balanced", type = "asymp_pval", rep = NULL) {
+completed_report_combo <- function(design = "balanced", type = "wald_pval", rep = NULL) {
   combo <- list(response_type = "continuous", cond_exp_func_model = "linear", n = 20L,
     p = 1L, betaT = 0, design = design, inference = "mean", inference_type = type,
     simulation_mode = "standard")
@@ -49,11 +50,11 @@ test_that("completed frameworks with no valid cells retain errors and an empty t
 })
 
 test_that("completed frameworks with no successful results report every valid cell without invented observations", {
-  combos <- list(completed_report_combo(type = "asymp_ci"), completed_report_combo(type = "asymp_pval"))
+  combos <- list(completed_report_combo(type = "wald_ci"), completed_report_combo(type = "wald_pval"))
   report <- SimulationFrameworkReport$new(completed_report_fixture(combos = combos))
   summary <- report$summarize()
   expect_equal(nrow(summary), 2L)
-  expect_setequal(summary$inference_type, c("asymp_ci", "asymp_pval"))
+  expect_setequal(summary$inference_type, c("wald_ci", "wald_pval"))
   expect_equal(summary$n_est, c(0L, 0L))
   expect_equal(summary$n_cov, c(0L, 0L))
   expect_equal(summary$n_pow, c(0L, 0L))
@@ -67,7 +68,7 @@ test_that("completed frameworks with no successful results report every valid ce
 
 test_that("completed framework reports preserve unobserved cells and annotate supplied parameters", {
   combos <- list(completed_report_combo(rep = 1L), completed_report_combo(rep = 2L),
-    completed_report_combo("unobserved", "asymp_ci"))
+    completed_report_combo("unobserved", "wald_ci"))
   rows <- lapply(1:2, function(rep) c(completed_report_combo(rep = rep),
     list(estimate = c(1, 3)[rep], ci_lo = NA_real_, ci_hi = NA_real_,
       pval = c(.08, .2)[rep], true_estimand = 2)))
@@ -83,9 +84,9 @@ test_that("completed framework reports preserve unobserved cells and annotate su
   expect_equal(observed$n_size, 2L)
   expect_identical(observed$design_params, 'prob_T=0.5, strata_cols=c("site", "age")')
   expect_identical(observed$inference_params, "covariate_formula=~x")
-  expect_identical(observed$inference_type_params, "asymp_pval(delta=0)")
+  expect_identical(observed$procedure, format(edi_wald(df = 10)))
   expect_identical(missing$design_params, "")
-  expect_identical(missing$inference_type_params, "")
+  expect_identical(missing$procedure, "")
   expect_equal(missing$n_est, 0L)
   expect_equal(missing$n_cov, 0L)
   expect_equal(missing$n_size, 0L)

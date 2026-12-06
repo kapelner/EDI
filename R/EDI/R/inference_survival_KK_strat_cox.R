@@ -696,7 +696,10 @@ SurvivalKKStratCoxOneLikPartialLikelihoodSource = list(
 				}
 			)
 			res = attempt$fit
-			if (!is.null(res)){
+			# Keep a converged, bounded estimate when only variance failed.
+			beta = as.numeric(res$coefficients)[1L]
+			if (!is.null(res) && (!isFALSE(attempt$fit_accepted) ||
+					(isTRUE(res$converged) && is.finite(beta) && abs(beta) <= private$max_abs_reasonable_coef))){
 				private$best_X_colnames = setdiff(colnames(attempt$X), "w")
 				private$cached_mod = res
 				private$cached_values$likelihood_test_context = list(
@@ -708,8 +711,11 @@ SurvivalKKStratCoxOneLikPartialLikelihoodSource = list(
 				)
 				private$cached_values$beta_hat_T = as.numeric(res$coefficients[1L])
 				if (!estimate_only){
-					se = sqrt(res$vcov[1L, 1L])
-					private$cached_values$s_beta_hat_T = if (is.finite(se) && se > 0) se else NA_real_
+					if (isFALSE(attempt$fit_accepted)) {
+						private$cache_nonestimable_se("kk_strat_cox_combined_variance_unusable")
+					} else {
+						private$cached_values$s_beta_hat_T = sqrt(res$vcov[1L, 1L])
+					}
 				}
 				return(invisible(NULL))
 			}

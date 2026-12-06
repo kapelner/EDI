@@ -128,7 +128,7 @@ test_that("InferenceSurvivalWeibullRegr keeps every colon covariate and matches 
 
 	inf = expect_no_warning(InferenceSurvivalWeibullRegr$new(des), class = "edi_covariate_dropped_warning")
 	est = expect_no_warning(inf$compute_estimate(), class = "edi_covariate_dropped_warning")
-	ci = inf$compute_asymp_confidence_interval(0.05)
+	ci = inf$compute_ci(alpha = 0.05, procedure = edi_wald())
 
 	X = inf$.__enclos_env__$private$build_design_matrix()
 	expect_equal(ncol(X), 2L + ncol(dat$Z))

@@ -18,24 +18,20 @@ test_that("zero-augmented bootstrap p-value overrides forward min_fraction_usabl
 	for (m in c("compute_bootstrap_two_sided_pval", "compute_bayesian_bootstrap_two_sided_pval")) {
 		expect_identical(formals(inf[[m]])$min_fraction_usable_samples, 0.95, info = m)
 	}
-	expect_error(inf$compute_bootstrap_two_sided_pval(B = 20, min_fraction_usable_samples = 2, show_progress = FALSE))
+	expect_error(inf$compute_pval(procedure = edi_bootstrap(B = 20), control = edi_control(min_fraction_usable_samples = 2, show_progress = FALSE)))
 	set.seed(1)
-	strict = suppressWarnings(inf$compute_bootstrap_two_sided_pval(B = 40, na.rm = TRUE, show_progress = FALSE,
-		min_fraction_usable_samples = 1))
+	strict = suppressWarnings(inf$compute_pval(procedure = edi_bootstrap(B = 40), control = edi_control(na.rm = TRUE, show_progress = FALSE, min_fraction_usable_samples = 1)))
 	set.seed(1)
-	loose = suppressWarnings(inf$compute_bootstrap_two_sided_pval(B = 40, na.rm = TRUE, show_progress = FALSE,
-		min_fraction_usable_samples = 0))
+	loose = suppressWarnings(inf$compute_pval(procedure = edi_bootstrap(B = 40), control = edi_control(na.rm = TRUE, show_progress = FALSE, min_fraction_usable_samples = 0)))
 	expect_true(is.na(strict))
 	expect_true(is.finite(loose))
 	# The weighted (Bayesian-bootstrap) refit needs glmmTMB (a Suggests package, absent on the
 	# hard-dependency-only valgrind / ASAN legs).
 	skip_if_not_installed("glmmTMB")
 	set.seed(2)
-	strict_bb = suppressWarnings(inf$compute_bayesian_bootstrap_two_sided_pval(B = 40, na.rm = TRUE, show_progress = FALSE,
-		min_fraction_usable_samples = 1))
+	strict_bb = suppressWarnings(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 40), control = edi_control(na.rm = TRUE, show_progress = FALSE, min_fraction_usable_samples = 1))))
 	set.seed(2)
-	loose_bb = suppressWarnings(inf$compute_bayesian_bootstrap_two_sided_pval(B = 40, na.rm = TRUE, show_progress = FALSE,
-		min_fraction_usable_samples = 0))
+	loose_bb = suppressWarnings(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 40), control = edi_control(na.rm = TRUE, show_progress = FALSE, min_fraction_usable_samples = 0))))
 	expect_true(is.finite(loose_bb))
 	expect_true(is.na(strict_bb) || identical(strict_bb, loose_bb))
 })

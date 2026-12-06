@@ -48,7 +48,7 @@ test_that("only the risk-ratio classes advertise and accept symmetric-percentile
 	for (cls in c("InferenceIncidGCompRiskDiff", "InferenceIncidKKGCompRiskDiff")) {
 		inf = get(cls)$new(rr_sym_design(grepl("KK", cls)), verbose = FALSE)
 		expect_false("symmetric-percentile-t" %in% inf$get_supported_bayesian_bootstrap_ci_types(), info = cls)
-		expect_error(inf$compute_bayesian_bootstrap_confidence_interval(type = "symmetric-percentile-t", B = 21, show_progress = FALSE),
+		expect_error(inf$compute_ci(procedure = edi_bootstrap(weights = "bayesian", type = "symmetric-percentile-t", B = 21), control = edi_control(show_progress = FALSE)),
 			info = cls)
 	}
 })
@@ -59,7 +59,7 @@ test_that("the interval is the symmetric log(RR) percentile-t formula and is sym
 		inf$num_cores = 1L
 		B = 199L
 		set.seed(11)
-		ci = inf$compute_bayesian_bootstrap_confidence_interval(type = "symmetric-percentile-t", B = B, show_progress = FALSE)
+		ci = edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(weights = "bayesian", type = "symmetric-percentile-t", B = B), control = edi_control(show_progress = FALSE)))
 		expect_identical(names(ci), c("2.5%", "97.5%"), info = cs$cls)
 		est = as.numeric(inf$compute_estimate())
 		se = as.numeric(inf$get_standard_error())
@@ -73,7 +73,7 @@ test_that("the interval is the symmetric log(RR) percentile-t formula and is sym
 		q = stats::quantile(t_abs, 0.95, names = FALSE, type = 8)
 		expect_equal(unname(ci), exp(log(est) + c(-1, 1) * q * se / est), tolerance = 1e-10, info = cs$cls)
 		# The raw-scale studentized type is unchanged (still built on the raw scale).
-		ci_st = inf$compute_bayesian_bootstrap_confidence_interval(type = "studentized", B = B, show_progress = FALSE)
+		ci_st = edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(weights = "bayesian", type = "studentized", B = B), control = edi_control(show_progress = FALSE)))
 		expect_equal(unname(ci_st), EDI:::bootstrap_ci_studentized(st, 0.05, est, se, 5L), tolerance = 1e-10, info = cs$cls)
 	}
 })
@@ -82,8 +82,8 @@ test_that("alpha changes the quantile and the interval narrows as alpha grows", 
 	inf = InferenceIncidGCompRiskRatio$new(rr_sym_design(), verbose = FALSE)
 	inf$num_cores = 1L
 	set.seed(3)
-	ci05 = inf$compute_bayesian_bootstrap_confidence_interval(alpha = 0.05, type = "symmetric-percentile-t", B = 199, show_progress = FALSE)
-	ci20 = inf$compute_bayesian_bootstrap_confidence_interval(alpha = 0.2, type = "symmetric-percentile-t", B = 199, show_progress = FALSE)
+	ci05 = inf$compute_ci(alpha = 0.05, procedure = edi_bootstrap(weights = "bayesian", type = "symmetric-percentile-t", B = 199), control = edi_control(show_progress = FALSE))
+	ci20 = inf$compute_ci(alpha = 0.2, procedure = edi_bootstrap(weights = "bayesian", type = "symmetric-percentile-t", B = 199), control = edi_control(show_progress = FALSE))
 	expect_identical(names(ci20), c("10%", "90%"))
 	expect_true(ci20[[1]] > ci05[[1]] && ci20[[2]] < ci05[[2]])
 })
@@ -95,7 +95,7 @@ test_that("the replicate guard and the extreme-interval check run for the new ty
 		priv = inf$.__enclos_env__$private
 		rr_sym_override_private(priv, "bootstrap_confidence_interval_extreme", function(ci, est = NA_real_, max_abs = NULL, theta = NULL) TRUE)
 		set.seed(5)
-		r = rr_sym_ci_and_reason(function() inf$compute_bayesian_bootstrap_confidence_interval(type = "symmetric-percentile-t", B = 101, show_progress = FALSE))
+		r = rr_sym_ci_and_reason(function() edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(weights = "bayesian", type = "symmetric-percentile-t", B = 101), control = edi_control(show_progress = FALSE))))
 		expect_true(all(is.na(r$ci)), info = cs$cls)
 		expect_identical(r$reason, "bayesian_bootstrap_extreme_confidence_interval", info = cs$cls)
 
@@ -104,7 +104,7 @@ test_that("the replicate guard and the extreme-interval check run for the new ty
 		priv = inf$.__enclos_env__$private
 		rr_sym_override_private(priv, "bootstrap_ci_estimates_extreme", function(theta, est = NA_real_) TRUE)
 		set.seed(5)
-		r = rr_sym_ci_and_reason(function() inf$compute_bayesian_bootstrap_confidence_interval(type = "symmetric-percentile-t", B = 101, show_progress = FALSE))
+		r = rr_sym_ci_and_reason(function() edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(weights = "bayesian", type = "symmetric-percentile-t", B = 101), control = edi_control(show_progress = FALSE))))
 		expect_true(all(is.na(r$ci)), info = cs$cls)
 		expect_identical(r$reason, "bayesian_bootstrap_extreme_finite_estimates", info = cs$cls)
 	}
@@ -114,8 +114,7 @@ test_that("too few usable replicates gives NA with a reason, not an error", {
 	inf = InferenceIncidGCompRiskRatio$new(rr_sym_design(), verbose = FALSE)
 	inf$num_cores = 1L
 	set.seed(2)
-	r = rr_sym_ci_and_reason(function() inf$compute_bayesian_bootstrap_confidence_interval(type = "symmetric-percentile-t", B = 9,
-		min_number_usable_samples = 50L, show_progress = FALSE))
+	r = rr_sym_ci_and_reason(function() edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(weights = "bayesian", type = "symmetric-percentile-t", B = 9), control = edi_control(min_number_usable_samples = 50L, show_progress = FALSE))))
 	expect_true(all(is.na(r$ci)))
 	expect_identical(r$reason, "bayesian_bootstrap_too_few_finite_standard_errors")
 })

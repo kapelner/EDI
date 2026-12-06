@@ -179,16 +179,16 @@ for (class_name in count_focused_full_tier_classes) {
 			expect_true(is.numeric(est) && length(est) == 1L && is.finite(est), info = class_name)
 			expect_false(isTRUE(inf$is_nonestimable()), info = class_name)
 
-			ci = inf$compute_asymp_confidence_interval(alpha = 0.05)
+			ci = edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
 			expect_well_formed_ci(ci, est, paste(class_name, "asymp CI"))
-			p = inf$compute_asymp_two_sided_pval(delta = 0)
+			p = edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald()))
 			expect_pval(p, paste(class_name, "asymp p"))
 
 			# The default testing type is Wald, so the asymptotic methods must be
 			# the Wald methods.
 			expect_identical(inf$get_testing_type(), "wald", info = class_name)
-			expect_equal(inf$compute_wald_confidence_interval(alpha = 0.05), ci, tolerance = 1e-12, info = class_name)
-			expect_equal(inf$compute_wald_two_sided_pval(delta = 0), p, tolerance = 1e-12, info = class_name)
+			expect_equal(edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald())), ci, tolerance = 1e-12, info = class_name)
+			expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald())), p, tolerance = 1e-12, info = class_name)
 
 			# Model-based Wald pieces: half-width == z_{0.975} * SE (df is Inf for
 			# every class here; fall back to t if a class ever reports finite df),
@@ -224,12 +224,12 @@ for (class_name in count_focused_full_tier_classes) {
 			# A class the registry says never supports the jackknife refuses it with an error (owner ruling
 			# 2026-12-03), so only ask for it where it is offered.
 			ci_jk = if (isTRUE(inf$supports("jackknife"))) {
-				suppressWarnings(as.numeric(inf$compute_jackknife_wald_confidence_interval(alpha = 0.05)))
+				suppressWarnings(as.numeric(inf$compute_ci(alpha = 0.05, procedure = edi_wald(se = edi_jackknife()))))
 			} else {
 				c(NA_real_, NA_real_)
 			}
 			if (length(ci_jk) >= 2L && all(is.finite(ci_jk[1:2]))) {
-				p_jk = inf$compute_jackknife_wald_two_sided_pval(delta = 0)
+				p_jk = inf$compute_pval(delta = 0, procedure = edi_wald(se = edi_jackknife()))
 				expect_equal(as.numeric(ci), c(min(ci_model[1L], ci_jk[1L]), max(ci_model[2L], ci_jk[2L])), tolerance = 1e-10, info = class_name)
 				expect_equal(p, max(p_model, p_jk), tolerance = 1e-10, info = class_name)
 			} else {
@@ -252,10 +252,10 @@ for (class_name in count_focused_full_tier_classes) {
 			expect_true(all(c("wald", "score", "gradient", "lik_ratio") %in% inf$get_supported_testing_types()), info = class_name)
 
 			est = inf$compute_estimate()
-			p_wald = inf$compute_wald_two_sided_pval(delta = 0)
+			p_wald = edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald()))
 			expect_pval(p_wald, paste(class_name, "wald p"))
 
-			ci_wald = as.numeric(inf$compute_wald_confidence_interval(alpha = 0.05))
+			ci_wald = as.numeric(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
 			expect_well_formed_ci(ci_wald, est, paste(class_name, "wald CI"))
 
 			# Each family member is exercised with its own testing type configured
@@ -285,26 +285,23 @@ for (class_name in count_focused_full_tier_classes) {
 				expect_gt(width_ratio, 0.5, label = paste(class_name, nm, "CI width / Wald CI width"))
 				expect_lt(width_ratio, 2, label = paste(class_name, nm, "CI width / Wald CI width"))
 
-				p_asymp = inf$compute_asymp_two_sided_pval(delta = 0)
-				ci_asymp = as.numeric(inf$compute_asymp_confidence_interval(alpha = 0.05))
+				p_asymp = edi_result_strip(inf$compute_pval(delta = 0, procedure = nm))
+				ci_asymp = as.numeric(inf$compute_ci(alpha = 0.05, procedure = nm))
 				# Generic asymptotic entry points dispatch on the configured
 				# testing type (v1.0.6-TODO-230 for the zero-augmented classes).
 				expect_equal(p_asymp, p_family, tolerance = 1e-8, info = paste(class_name, nm, "asymp p dispatch"))
 				expect_equal(ci_asymp, ci_family, tolerance = 1e-8, info = paste(class_name, nm, "asymp CI dispatch"))
 			}
 			inf$set_testing_type("wald")
-			expect_equal(inf$compute_asymp_two_sided_pval(delta = 0), p_wald, tolerance = 1e-8, info = class_name)
-			expect_equal(as.numeric(inf$compute_asymp_confidence_interval(alpha = 0.05)), ci_wald, tolerance = 1e-8, info = class_name)
+			expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald())), p_wald, tolerance = 1e-8, info = class_name)
+			expect_equal(as.numeric(inf$compute_ci(alpha = 0.05, procedure = edi_wald())), ci_wald, tolerance = 1e-8, info = class_name)
 
 			# Parametric-likelihood-bootstrap-calibrated LR test with a tiny B.
 			priv = inf$.__enclos_env__$private
 			expect_true(isTRUE(priv$supports_lik_ratio_param_bootstrap()), info = class_name)
 			inf$set_seed(20260823L)
 			inf$num_cores = 1L
-			p_boot_lr = inf$compute_lik_ratio_bootstrap_two_sided_pval(
-				delta = 0, B = 5L, show_progress = FALSE,
-				min_number_usable_samples = 1L, max_attempts_per_replicate = 3L
-			)
+			p_boot_lr = edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(B = 5L, max_attempts_per_replicate = 3L), control = edi_control(show_progress = FALSE, min_number_usable_samples = 1L)))
 			expect_pval(p_boot_lr, paste(class_name, "parametric-bootstrap LR p"))
 			diagnostics = inf$get_last_param_bootstrap_diagnostics()
 			expect_true(is.list(diagnostics), info = class_name)
@@ -324,9 +321,9 @@ for (class_name in count_focused_full_tier_classes) {
 			r = 15L
 
 			inf$set_seed(99L)
-			boot_1 = inf$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE)
+			boot_1 = resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = B), control = edi_control(show_progress = FALSE)))
 			inf$set_seed(99L)
-			boot_2 = inf$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE)
+			boot_2 = resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = B), control = edi_control(show_progress = FALSE)))
 			expect_true(is.numeric(boot_1), info = class_name)
 			expect_length(boot_1, B)
 			# A resample or two may legitimately fail to fit for the two-part
@@ -336,20 +333,20 @@ for (class_name in count_focused_full_tier_classes) {
 			expect_gt(stats::sd(boot_1[is.finite(boot_1)]), 0, label = paste(class_name, "bootstrap draws vary"))
 
 			inf$set_seed(99L)
-			ci_boot = inf$compute_bootstrap_confidence_interval(alpha = 0.05, B = B, show_progress = FALSE)
+			ci_boot = edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_bootstrap(B = B), control = edi_control(show_progress = FALSE)))
 			expect_well_formed_ci(as.numeric(ci_boot), est, paste(class_name, "bootstrap CI"))
 
 			inf$set_seed(5L)
-			rand_1 = inf$approximate_randomization_distribution_beta_hat_T(r = r, show_progress = FALSE)
+			rand_1 = resampled_draws(inf$compute_pval(procedure = edi_randomization(r = r), control = edi_control(show_progress = FALSE)))
 			inf$set_seed(5L)
-			rand_2 = inf$approximate_randomization_distribution_beta_hat_T(r = r, show_progress = FALSE)
+			rand_2 = resampled_draws(inf$compute_pval(procedure = edi_randomization(r = r), control = edi_control(show_progress = FALSE)))
 			expect_true(is.numeric(rand_1), info = class_name)
 			expect_length(rand_1, r)
 			expect_gte(sum(is.finite(rand_1)), r - 3L, label = paste(class_name, "finite randomization draws"))
 			expect_identical(rand_1, rand_2, info = paste(class_name, "randomization distribution is seed-deterministic"))
 
 			inf$set_seed(5L)
-			p_rand = inf$compute_rand_two_sided_pval(r = r, show_progress = FALSE)
+			p_rand = edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = r), control = edi_control(show_progress = FALSE)))
 			expect_pval(p_rand, paste(class_name, "randomization p"))
 		})
 	})
@@ -602,12 +599,12 @@ for (class_name in count_focused_quasi_tier_classes) {
 
 			se = priv$get_standard_error()
 			expect_true(is.finite(se) && se > 0, info = class_name)
-			ci = as.numeric(inf$compute_asymp_confidence_interval(alpha = 0.05))
+			ci = as.numeric(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
 			expect_well_formed_ci(ci, est, paste(class_name, "asymp CI"))
-			p = inf$compute_asymp_two_sided_pval(delta = 0)
+			p = edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald()))
 			expect_pval(p, paste(class_name, "asymp p"))
-			expect_equal(as.numeric(inf$compute_wald_confidence_interval(alpha = 0.05)), ci, tolerance = 1e-12, info = class_name)
-			expect_equal(inf$compute_wald_two_sided_pval(delta = 0), p, tolerance = 1e-12, info = class_name)
+			expect_equal(as.numeric(inf$compute_ci(alpha = 0.05, procedure = edi_wald())), ci, tolerance = 1e-12, info = class_name)
+			expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald())), p, tolerance = 1e-12, info = class_name)
 			df = priv$get_degrees_of_freedom()
 			crit = if (is.finite(df)) stats::qt(0.975, df = df) else stats::qnorm(0.975)
 			expect_rel_close((ci[2L] - ci[1L]) / 2, crit * se, 1e-6, paste(class_name, "Wald half-width"))
@@ -617,17 +614,17 @@ for (class_name in count_focused_quasi_tier_classes) {
 
 			inf$num_cores = 1L
 			inf$set_seed(99L)
-			boot_1 = inf$approximate_bootstrap_distribution_beta_hat_T(B = 20L, show_progress = FALSE)
+			boot_1 = resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 20L), control = edi_control(show_progress = FALSE)))
 			inf$set_seed(99L)
-			boot_2 = inf$approximate_bootstrap_distribution_beta_hat_T(B = 20L, show_progress = FALSE)
+			boot_2 = resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 20L), control = edi_control(show_progress = FALSE)))
 			expect_length(boot_1, 20L)
 			expect_gte(sum(is.finite(boot_1)), 17L, label = paste(class_name, "finite bootstrap draws"))
 			expect_identical(boot_1, boot_2, info = paste(class_name, "bootstrap is seed-deterministic"))
 			inf$set_seed(99L)
-			ci_boot = as.numeric(inf$compute_bootstrap_confidence_interval(alpha = 0.05, B = 20L, show_progress = FALSE))
+			ci_boot = as.numeric(inf$compute_ci(alpha = 0.05, procedure = edi_bootstrap(B = 20L), control = edi_control(show_progress = FALSE)))
 			expect_well_formed_ci(ci_boot, est, paste(class_name, "bootstrap CI"))
 			inf$set_seed(5L)
-			p_rand = inf$compute_rand_two_sided_pval(r = 15L, show_progress = FALSE)
+			p_rand = edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 15L), control = edi_control(show_progress = FALSE)))
 			expect_pval(p_rand, paste(class_name, "randomization p"))
 		})
 	})

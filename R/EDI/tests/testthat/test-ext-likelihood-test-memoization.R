@@ -29,7 +29,7 @@ test_that("likelihood-test memoization mixin is composed into likelihood inferen
 	priv = inf$.__enclos_env__$private
 	expect_true(all(names(EDI:::InferenceExtLikelihoodTestMemoization$private) %in% names(priv)))
 
-	pval = inf$compute_score_two_sided_pval(0)
+	pval = inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score"))
 	cache_key = priv$likelihood_test_delta_key("score", 0)
 	expect_true(is.finite(pval))
 	expect_true(!is.null(priv$cached_values$likelihood_test_eval_cache[[cache_key]]))

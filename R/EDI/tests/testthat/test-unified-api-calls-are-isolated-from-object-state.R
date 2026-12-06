@@ -27,7 +27,7 @@ test_that("a per-call estimand does not leak into later calls or bare methods (I
 	expect_equal(suppressWarnings(as.numeric(o2$compute_ci(estimand = "marginal_mean_diff", procedure = edi_wald()))), ref_marg)
 })
 
-test_that("set_estimand() drops the old estimand's fit (1.0.x setter path)", {
+test_that("a set_estimand() round trip never reads the other estimand's caches (1.0.x setter path)", {
 	skip_on_cran()
 	base = unified_api_fixture_object("InferenceCountPoisson")
 	skip_if(is.null(base), "InferenceCountPoisson fixture unavailable")
@@ -85,8 +85,12 @@ test_that("resampled_draws() are the draws the procedure used (same seed as a fr
 	r = ols$duplicate()$compute_pval(procedure = edi_bootstrap(B = 49, seed = 5L, type = "percentile"))
 	o = fresh_caches(ols$duplicate()); o$set_seed(5L); set.seed(5L)
 	expect_identical(resampled_draws(r), o$approximate_bootstrap_distribution_beta_hat_T(B = 49, show_progress = FALSE))
+	# Phase 2 (family (b)): a studentized type records its first-level replicate estimates, the same
+	# draws as the percentile type at that seed; a second-level (nested) type still records none.
 	st = ols$duplicate()$compute_ci(procedure = edi_bootstrap(B = 49, seed = 5L, type = "studentized"))
-	expect_error(resampled_draws(st), class = "edi_no_draws")
+	expect_identical(as.numeric(resampled_draws(st)), as.numeric(resampled_draws(r)))
+	nested = suppressWarnings(ols$duplicate()$compute_ci(procedure = edi_bootstrap(B = 19, seed = 5L, type = "double-bootstrap")))
+	expect_error(resampled_draws(nested), class = "edi_no_draws")
 })
 
 test_that("a memo hit re-raises the warnings of the original computation", {

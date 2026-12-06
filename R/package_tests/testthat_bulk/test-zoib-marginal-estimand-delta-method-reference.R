@@ -77,7 +77,7 @@ test_that("marginal_mean_diff joint-MLE point estimate and delta-method SE agree
 	seq_des = simulate_zoib_design(11L)
 	inf = InferencePropZeroOneInflatedBetaRegr$new(seq_des)
 	inf$set_estimand("marginal_mean_diff")
-	est = inf$compute_estimate()
+	est = edi_result_strip(inf$compute_estimate(estimand = "marginal_mean_diff"))
 
 	priv = inf$.__enclos_env__$private
 	mod = priv$cached_mod
@@ -98,10 +98,10 @@ test_that("marginal_mean_diff joint-MLE point estimate and delta-method SE agree
 
 	# Wald CI/p-value consistency with the (now independently verified) point/SE.
 	alpha = 0.05
-	ci = inf$compute_asymp_confidence_interval(alpha = alpha)
+	ci = edi_result_strip(inf$compute_ci(alpha = alpha, estimand = "marginal_mean_diff", procedure = edi_wald()))
 	z = qnorm(1 - alpha / 2)
 	expect_equal(unname(ci), est + c(-1, 1) * z * se_pkg, tolerance = 1e-6)
-	pv = inf$compute_asymp_two_sided_pval()
+	pv = edi_result_strip(inf$compute_pval(estimand = "marginal_mean_diff", procedure = edi_wald()))
 	expect_equal(pv, 2 * pnorm(-abs(est / se_pkg)), tolerance = 1e-6)
 })
 
@@ -109,12 +109,10 @@ test_that("marginal_mean_diff estimate is invariant to conditional/marginal esti
 	seq_des = simulate_zoib_design(12L)
 	inf = InferencePropZeroOneInflatedBetaRegr$new(seq_des)
 	inf$compute_estimate()  # conditional first
-	inf$set_estimand("marginal_mean_diff")
-	est_after_switch = inf$compute_estimate()
+	est_after_switch = edi_result_strip(inf$compute_estimate(estimand = "marginal_mean_diff"))
 
 	inf_direct = InferencePropZeroOneInflatedBetaRegr$new(seq_des)
-	inf_direct$set_estimand("marginal_mean_diff")
-	est_direct = inf_direct$compute_estimate()
+	est_direct = edi_result_strip(inf_direct$compute_estimate(estimand = "marginal_mean_diff"))
 
 	expect_equal(est_after_switch, est_direct, tolerance = 1e-10)
 })

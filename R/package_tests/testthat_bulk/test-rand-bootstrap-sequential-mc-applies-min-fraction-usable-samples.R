@@ -73,17 +73,16 @@ test_that("the cached full distribution gets the same check", {
 test_that("the public p-value records and warns like the one-shot path", {
 	fx = brt_frac_fixture()
 	fx$priv$brt_mc_control = brt_frac_smc_control()
-	expect_warning(p <- fx$o$compute_rand_bootstrap_two_sided_pval(B = fx$B, show_progress = FALSE),
+	expect_warning(p <- edi_result_strip(fx$o$compute_pval(procedure = edi_rand_bootstrap(B = fx$B), control = edi_control(show_progress = FALSE))),
 		"rand_bootstrap_too_few_valid_replicates_fraction", class = "edi_procedure_na_warning")
 	expect_identical(p, NA_real_)
-	expect_no_warning(p_08 <- fx$o$compute_rand_bootstrap_two_sided_pval(B = fx$B, show_progress = FALSE,
-		min_fraction_usable_samples = 0.8))
+	expect_no_warning(p_08 <- fx$o$compute_pval(procedure = edi_rand_bootstrap(B = fx$B), control = edi_control(show_progress = FALSE, min_fraction_usable_samples = 0.8)))
 	expect_true(is.finite(p_08))
 	# Without sequential MC the one-shot path gives the same NA for the same draws.
 	fx$priv$brt_mc_control = NULL
 	unlockBinding("approximate_rand_bootstrap_distribution_beta_hat_T", fx$o)
 	fx$o$approximate_rand_bootstrap_distribution_beta_hat_T = function(...) fx$null_vals
-	expect_warning(p_one <- fx$o$compute_rand_bootstrap_two_sided_pval(B = fx$B, show_progress = FALSE),
+	expect_warning(p_one <- edi_result_strip(fx$o$compute_pval(procedure = edi_rand_bootstrap(B = fx$B), control = edi_control(show_progress = FALSE))),
 		"rand_bootstrap_too_few_valid_replicates_fraction", class = "edi_procedure_na_warning")
 	expect_identical(p_one, NA_real_)
 })

@@ -31,6 +31,6 @@ test_that("Newcombe risk difference on a KK14 matched design equals the unpaired
 		         pt - pc + sqrt((lt[2] - pt)^2 + (pc - lc[1])^2))
 		inf <- InferenceIncidNewcombeRiskDiff$new(des, verbose = FALSE)
 		expect_equal(inf$compute_estimate(), pt - pc, tolerance = 1e-12)
-		expect_equal(unname(inf$compute_asymp_confidence_interval(alpha = alpha)), ref, tolerance = 1e-8)
+		expect_equal(unname(edi_result_strip(inf$compute_ci(alpha = alpha, procedure = edi_asymp(test = "native")))), ref, tolerance = 1e-8)
 	}
 })

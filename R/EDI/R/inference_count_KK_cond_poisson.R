@@ -1,17 +1,107 @@
+# Wald SE floor of InferenceCountKKGLMM, InferenceCountKKHurdlePoissonOneLik and
+# InferenceCountKKCondPoissonOneLik: Wald SE = max(model SE, pair-clustered robust SE).
+# v1.2.0-TODO-269 step 1a (DECISION-v1.2.0-TODO-269a / -269b, owner 2026-12-02 / 2026-12-03):
+# the robust SE is the CR3-type one-step delete-one-unit jackknife computed in C++ from
+# per-unit scores and Hessian blocks at the MLE (kk_cluster_sandwich.cpp), with no refits.
+# It replaces the refitted delete-one-unit jackknife (compute_jackknife_summary(unit = "auto"),
+# one multistart refit per KK pair and reservoir subject), which it matches to a median ratio
+# of 0.996 on calibration data. The jackknife is still used where the CR3 kernel does not
+# apply (.kk_count_cluster_cr3_standard_error() returns NULL): InferenceCountKKGLMM's glmmTMB
+# fallback fit, and callers without a class object. The function keeps its old name.
 .inflate_kk_onelik_standard_error_with_jackknife = function(private_env, self_obj){
 	if (!is.null(private_env$active_resampling_operation)) return(invisible(NULL))
 	theta_hat = as.numeric(private_env$cached_values$beta_hat_T %||% NA_real_)[1L]
 	if (!is.finite(theta_hat)) return(invisible(NULL))
 	se_model = as.numeric(private_env$cached_values$s_beta_hat_T %||% NA_real_)[1L]
-	jack_summary = tryCatch(private_env$compute_jackknife_summary(unit = "auto"), error = function(e) NULL)
-	se_jack = as.numeric(jack_summary$std_error %||% NA_real_)[1L]
-	if (!is.finite(se_jack) || se_jack <= 0) return(invisible(NULL))
-	if (!is.finite(se_model) || se_jack > se_model * (1 + sqrt(.Machine$double.eps))) {
+	cr3 = tryCatch(.kk_count_cluster_cr3_standard_error(private_env, self_obj), error = function(e) {
+		if (is_edi_control_condition(e)) stop(e)
+		list(se = NA_real_)
+	})
+	if (!is.null(cr3)) {
+		private_env$cached_values$cluster_cr3 = cr3
+		se_robust = as.numeric(cr3$se %||% NA_real_)[1L]
+		source = "cluster_cr3"
+	} else {
+		jack_summary = tryCatch(private_env$compute_jackknife_summary(unit = "auto"), error = function(e) NULL)
+		se_robust = as.numeric(jack_summary$std_error %||% NA_real_)[1L]
+		source = "jackknife"
+	}
+	if (!is.finite(se_robust) || se_robust <= 0) return(invisible(NULL))
+	if (!is.finite(se_model) || se_robust > se_model * (1 + sqrt(.Machine$double.eps))) {
 		private_env$cached_values$s_beta_hat_T_model = se_model
-		private_env$cached_values$s_beta_hat_T = se_jack
-		private_env$cached_values$s_beta_hat_T_source = "jackknife"
+		private_env$cached_values$s_beta_hat_T = se_robust
+		private_env$cached_values$s_beta_hat_T_source = source
 	}
 	invisible(NULL)
+}
+
+# v1.2.0-TODO-269 step 1a: the CR3 pair-clustered SE of the treatment coefficient for the three
+# KK count classes, from the fit's likelihood context (C++: kk_glmm_cluster_cr3_se_cpp() /
+# kk_glm_cluster_cr3_se_cpp()). Units are the jackknife's "matched_set" units: one per KK pair
+# (including pairs that add nothing to the likelihood) and one per reservoir subject. Returns
+# NULL when the kernel does not apply (no class object, no native likelihood context: the
+# glmmTMB fallback of InferenceCountKKGLMM), else the kernel's list (se NA when unavailable:
+# fewer than EDI_JACKKNIFE_MIN_DELETION_UNITS units or a non-positive-definite information
+# even with log_sigma held fixed).
+.kk_count_cluster_cr3_standard_error = function(private_env, self_obj){
+	if (is.null(self_obj)) return(NULL)
+	ctx = private_env$cached_values$likelihood_test_context
+	fit = private_env$cached_mod
+	if (is.null(ctx) || is.null(fit)) return(NULL)
+	min_units = EDI_JACKKNIFE_MIN_DELETION_UNITS
+	no_rows = function(p) matrix(0, nrow = 0L, ncol = p)
+	if (inherits(self_obj, "InferenceCountKKGLMM")) {
+		# Native random-intercept GLMM (60 Gauss-Hermite nodes, as in fast_poisson_glmm_cpp()):
+		# its random-intercept groups (kk_glmm_group_ids()) are exactly the deletion units.
+		if (!is.list(fit) || is.null(fit$log_sigma) || is.null(ctx$X)) return(NULL)
+		gid = as.integer(ctx$group_id)
+		X = as.matrix(ctx$X)
+		return(kk_glmm_cluster_cr3_se_cpp(X, as.numeric(ctx$y), gid, gid, as.numeric(c(fit$b, fit$log_sigma)),
+			as.integer(ctx$j_treat), 60L, 0L, length(unique(gid)), no_rows(ncol(X)), numeric(0), integer(0), min_units))
+	}
+	if (inherits(self_obj, "InferenceCountKKHurdlePoissonOneLik")) {
+		# Zero-truncated Poisson GLMM on the matched positive counts (7 Gauss-Hermite nodes, the
+		# default of the get_hurdle_poisson_glmm_*_cpp() calls in combined_hurdle_*()) plus Poisson
+		# reservoir rows; the matched part is dropped when it has no more positive rows than
+		# coefficients, as in kk_hurdle_matched_contribution().
+		if (is.null(ctx$X_fit) || is.null(fit$params)) return(NULL)
+		p = ncol(ctx$X_fit)
+		pos = as.numeric(ctx$y_matched) > 0
+		use_matched = length(ctx$matched_idx) > 0L && sum(pos) > p
+		n_res = length(ctx$reservoir_idx)
+		n_units = length(unique(as.integer(ctx$group_id))) + n_res
+		X_m = if (use_matched) as.matrix(ctx$X_matched)[pos, , drop = FALSE] else no_rows(p)
+		y_m = if (use_matched) as.numeric(ctx$y_matched)[pos] else numeric(0)
+		g_m = if (use_matched) as.integer(ctx$group_id)[pos] else integer(0)
+		return(kk_glmm_cluster_cr3_se_cpp(X_m, y_m, g_m, g_m, as.numeric(fit$params), as.integer(ctx$j_treat), 7L, 1L,
+			n_units, as.matrix(ctx$X_reservoir), as.numeric(ctx$y_reservoir), -seq_len(n_res), min_units))
+	}
+	if (inherits(self_obj, "InferenceCountKKCondPoissonOneLik")) {
+		# Conditional-Poisson pairs (binomial logit in yT | n_k; pairs with n_k = 0 are not in the
+		# context but are still units) plus Poisson reservoir rows, or one of the pairs-only /
+		# reservoir-only fallback fits.
+		KKstats = private_env$cached_values$KKstats
+		n_units = as.integer(KKstats$m %||% 0L) + as.integer(KKstats$nRT %||% 0L) + as.integer(KKstats$nRC %||% 0L)
+		fallback = ctx$fallback %||% "combined"
+		if (identical(fallback, "pairs_only") || identical(fallback, "reservoir_only")) {
+			if (is.null(ctx$beta)) return(NULL)
+			nr = length(ctx$y)
+			binom = identical(fallback, "pairs_only")
+			return(kk_glm_cluster_cr3_se_cpp(as.matrix(ctx$Z), as.numeric(ctx$y), as.numeric(ctx$size %||% rep(1, nr)),
+				rep(binom, nr), if (binom) seq_len(nr) else -seq_len(nr), as.numeric(ctx$beta), as.integer(ctx$j_treat),
+				n_units, min_units))
+		}
+		params = as.numeric(fit$params %||% fit$b)
+		X_d = as.matrix(ctx$X_diff_v)
+		X_r = as.matrix(ctx$X_r)
+		n_p = length(ctx$yT_v)
+		n_r = length(ctx$y_r)
+		Z = rbind(cbind(rep(0, n_p), rep(1, n_p), X_d), cbind(rep(1, n_r), as.numeric(ctx$w_r), X_r))
+		return(kk_glm_cluster_cr3_se_cpp(Z, c(as.numeric(ctx$yT_v), as.numeric(ctx$y_r)), c(as.numeric(ctx$n_k_v), rep(1, n_r)),
+			c(rep(TRUE, n_p), rep(FALSE, n_r)), c(seq_len(n_p), -seq_len(n_r)), params, as.integer(ctx$j_treat %||% 2L),
+			n_units, min_units))
+	}
+	NULL
 }
 
 # TODO-121: the conservative rule returns max(model, design). When the model
@@ -2145,7 +2235,8 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 			private$cached_values$s_beta_hat_T = se
 			private$cached_values$df = NA_real_
 			private$cached_values$likelihood_test_context = list(
-				fallback = "pairs_only", Z = X, y = as.numeric(yT_v), size = as.numeric(n_k_v), j_treat = 1L
+				fallback = "pairs_only", Z = X, y = as.numeric(yT_v), size = as.numeric(n_k_v), j_treat = 1L,
+				beta = as.numeric(mod$b)  # v1.2.0-TODO-269: for the CR3 SE floor
 			)
 			TRUE
 		},
@@ -2177,7 +2268,8 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 			if (!estimate_only) private$cached_values$s_beta_hat_T = sqrt(as.numeric(mod$ssq_b_j))
 			private$cached_values$df = NA_real_
 			private$cached_values$likelihood_test_context = list(
-				fallback = "reservoir_only", Z = as.matrix(X_fit), y = as.numeric(y_r_v), size = NULL, j_treat = as.integer(j_treat)
+				fallback = "reservoir_only", Z = as.matrix(X_fit), y = as.numeric(y_r_v), size = NULL, j_treat = as.integer(j_treat),
+				beta = as.numeric(mod$b)  # v1.2.0-TODO-269: for the CR3 SE floor
 			)
 			TRUE
 		},

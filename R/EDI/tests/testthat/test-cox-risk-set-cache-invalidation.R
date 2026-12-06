@@ -130,24 +130,15 @@ test_that("Cox slow randomization fits agree across deltas on a reused worker", 
 	priv$begin_rand_worker_reuse_session()
 	on.exit(priv$end_rand_worker_reuse_session(), add = TRUE)
 	# A nonzero delta with the additive transform selects the public slow path.
-	reused$approximate_randomization_distribution_beta_hat_T(
-		r = 3L, delta = 0.01, transform_responses = "none",
-		permutations = permutations, show_progress = FALSE
-	)
+	resampled_draws(reused$compute_pval(delta = 0.01, procedure = edi_randomization(r = 3L, shift = "additive", permutations = permutations), control = edi_control(show_progress = FALSE)))
 	worker <- priv$cached_values$reusable_rand_worker$state$worker_priv
 	expect_false(is.null(worker))
-	got <- reused$approximate_randomization_distribution_beta_hat_T(
-		r = 3L, delta = 0.02, transform_responses = "none",
-		permutations = permutations, show_progress = FALSE
-	)
+	got <- resampled_draws(reused$compute_pval(delta = 0.02, procedure = edi_randomization(r = 3L, shift = "additive", permutations = permutations), control = edi_control(show_progress = FALSE)))
 	expect_identical(priv$cached_values$reusable_rand_worker$state$worker_priv, worker)
 
 	fresh <- make_cox_cache_fixture()$inf
 	fresh$num_cores <- 1L
-	ref <- fresh$approximate_randomization_distribution_beta_hat_T(
-		r = 3L, delta = 0.02, transform_responses = "none",
-		permutations = permutations, show_progress = FALSE
-	)
+	ref <- resampled_draws(fresh$compute_pval(delta = 0.02, procedure = edi_randomization(r = 3L, shift = "additive", permutations = permutations), control = edi_control(show_progress = FALSE)))
 	expect_true(all(is.finite(got)))
 	expect_equal(got, ref, tolerance = 1e-5)
 })
@@ -162,8 +153,8 @@ test_that("Cox likelihood-ratio bootstrap agrees with fresh workers across simul
 		fresh$num_cores <- 1L
 		fresh$.__enclos_env__$private$reusable_bootstrap_worker_enabled <- FALSE
 
-		p_reused <- reused$compute_lik_ratio_bootstrap_two_sided_pval(B = 9L, show_progress = FALSE)
-		p_fresh <- fresh$compute_lik_ratio_bootstrap_two_sided_pval(B = 9L, show_progress = FALSE)
+		p_reused <- edi_result_strip(reused$compute_pval(procedure = edi_param_bootstrap(B = 9L), control = edi_control(show_progress = FALSE)))
+		p_fresh <- edi_result_strip(fresh$compute_pval(procedure = edi_param_bootstrap(B = 9L), control = edi_control(show_progress = FALSE)))
 		diag_reused <- reused$get_last_param_bootstrap_diagnostics()
 		diag_fresh <- fresh$get_last_param_bootstrap_diagnostics()
 		expect_true(isTRUE(diag_reused$used_reusable_worker))

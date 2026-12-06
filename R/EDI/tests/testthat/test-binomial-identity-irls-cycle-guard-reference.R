@@ -54,7 +54,7 @@ test_that("rep 5 `~.`: the null refit at delta = 0 converges at an interior MLE 
 
 test_that("rep 5 `~.`: the score p-value at 0 is finite on a fresh object (was NA)", {
 	o <- InferenceIncidBinomialIdentityRiskDiff$new(todo181_incidence_calibration_rep(5L))
-	p <- o$compute_score_two_sided_pval(0)
+	p <- edi_result_strip(o$compute_pval(delta = 0, procedure = edi_asymp(test = "score")))
 	expect_true(is.finite(p))
 	expect_equal(p, 0.5732743, tolerance = 1e-4)
 })

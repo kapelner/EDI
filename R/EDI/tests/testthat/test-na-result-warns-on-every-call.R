@@ -136,9 +136,9 @@ test_that("the NAs v1.0.7-TODO-183 found silent name their cause", {
 	# no variation within either arm: every variance-based standard error is zero
 	for (rt in c("incidence", "count", "ordinal")) {
 		inf = InferenceAllSimpleAverageDiff$new(na_every_call_design(rt), verbose = FALSE)
-		expect_identical(reason_of(inf$compute_asymp_confidence_interval()), "no_outcome_variation_within_arms", info = rt)
+		expect_identical(reason_of(edi_result_strip(inf$compute_ci(procedure = edi_wald()))), "no_outcome_variation_within_arms", info = rt)
 	}
-	expect_identical(reason_of(InferenceIncidWald$new(na_every_call_design("incidence"), verbose = FALSE)$compute_asymp_two_sided_pval()),
+	expect_identical(reason_of(edi_result_strip(InferenceIncidWald$new(na_every_call_design("incidence"), verbose = FALSE)$compute_pval(procedure = "auto"))),
 		"no_outcome_variation_within_arms")
 	# every control count is 0, so the positive counts do not identify the count-part treatment effect
 	expect_identical(reason_of(InferenceCountHurdleNegBin$new(na_every_call_design("count"), verbose = FALSE)$compute_estimate()),
@@ -153,7 +153,7 @@ test_that("the NAs v1.0.7-TODO-183 found silent name their cause", {
 	des$add_all_subjects_to_experiment(data.frame(x1 = 1:6))
 	des$assign_w_to_all_subjects(w_precomputed = c(1, 0, 0, 0, 0, 0))
 	des$add_all_subject_responses(ys = c(2.1, 1.3, 0.4, 1.9, 1.1, 0.7))
-	expect_identical(reason_of(InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)$compute_asymp_two_sided_pval()),
+	expect_identical(reason_of(edi_result_strip(InferenceAllSimpleMeanDiffPooledVar$new(des, verbose = FALSE)$compute_pval(procedure = "auto"))),
 		"fewer_than_two_subjects_in_an_arm")
 })
 
@@ -166,9 +166,9 @@ test_that("finite Wald results stay silent", {
 	des$add_all_subject_responses(ys = rnorm(n))
 	for (klass in list(InferenceAllSimpleAverageDiff, InferenceAllSimpleMeanDiffPooledVar)) {
 		inf = klass$new(des, verbose = FALSE)
-		expect_no_warning(ci <- inf$compute_asymp_confidence_interval())
+		expect_no_warning(ci <- inf$compute_ci(procedure = edi_wald()))
 		expect_true(all(is.finite(ci)))
-		expect_no_warning(p <- inf$compute_asymp_two_sided_pval())
+		expect_no_warning(p <- inf$compute_pval(procedure = edi_wald()))
 		expect_true(is.finite(p))
 	}
 })
@@ -176,8 +176,8 @@ test_that("finite Wald results stay silent", {
 test_that("the Wald, estimate and nonestimable NA warnings fire on every call in any order", {
 	inf = InferenceContinLin$new(na_every_call_design("continuous"), verbose = FALSE)
 	for (k in 1:3) {
-		expect_warning(inf$compute_asymp_confidence_interval(), class = "edi_wald_unavailable_warning")
-		expect_warning(inf$compute_asymp_two_sided_pval(), class = "edi_wald_unavailable_warning")
+		expect_warning(inf$compute_ci(procedure = edi_wald()), class = "edi_wald_unavailable_warning")
+		expect_warning(inf$compute_pval(procedure = edi_wald()), class = "edi_wald_unavailable_warning")
 		expect_warning(inf$compute_estimate(), class = "edi_estimate_unavailable_warning")
 	}
 	# a cached non-estimable fit (shared() short-circuits) still says why on every call
@@ -186,8 +186,8 @@ test_that("the Wald, estimate and nonestimable NA warnings fire on every call in
 		expect_warning(est <- inf$compute_estimate(), class = "edi_nonestimable_estimate_warning")
 		expect_true(is.na(est))
 	}
-	expect_warning(inf$compute_asymp_confidence_interval(), class = "edi_nonestimable_estimate_warning")
-	expect_warning(inf$compute_asymp_two_sided_pval(), class = "edi_nonestimable_estimate_warning")
+	expect_warning(inf$compute_ci(procedure = edi_wald()), class = "edi_nonestimable_estimate_warning")
+	expect_warning(inf$compute_pval(procedure = edi_wald()), class = "edi_nonestimable_estimate_warning")
 })
 
 test_that("a bootstrap or randomization call on an NA fit warns at most once per warning, never per draw, and again on the next call", {
@@ -202,9 +202,9 @@ test_that("a bootstrap or randomization call on an NA fit warns at most once per
 		inf$num_cores = 1L
 		inf$set_seed(1)
 		calls = list(
-			boot_ci = function() inf$compute_bootstrap_confidence_interval(B = 31, show_progress = FALSE),
-			boot_pval = function() inf$compute_bootstrap_two_sided_pval(B = 31, show_progress = FALSE),
-			rand_pval = function() inf$compute_rand_two_sided_pval(r = 31, show_progress = FALSE)
+			boot_ci = function() edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(B = 31), control = edi_control(show_progress = FALSE))),
+			boot_pval = function() edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = 31), control = edi_control(show_progress = FALSE))),
+			rand_pval = function() edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 31), control = edi_control(show_progress = FALSE)))
 		)
 		for (nm in names(calls)) {
 			for (k in 1:2) {
@@ -226,8 +226,8 @@ test_that("the NA warnings stay silent inside a resampling operation", {
 	inf$.__enclos_env__$private$active_resampling_operation = "non_param_boot"
 	r = na_every_call_run(function() {
 		inf$compute_estimate()
-		inf$compute_asymp_confidence_interval()
-		inf$compute_asymp_two_sided_pval()
+		inf$compute_ci(procedure = "auto")
+		edi_result_strip(inf$compute_pval(procedure = "auto"))
 	})
 	expect_length(r$na_classes, 0L)
 })

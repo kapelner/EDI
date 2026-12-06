@@ -41,7 +41,7 @@ test_that("bootstrap BCa CI and p-value NA from an unstable acceleration each wa
 	inf = fx_bca_unstable()
 	stub_draws_above_estimate(inf, "approximate_bootstrap_distribution_beta_hat_T")
 
-	r = collect_unstable(function() inf$compute_bootstrap_confidence_interval(B = 201, show_progress = FALSE))
+	r = collect_unstable(function() edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(B = 201), control = edi_control(show_progress = FALSE))))
 	expect_true(all(is.na(r$value)))
 	expect_length(r$warnings, 1L)
 	expect_identical(r$warnings[[1]]$what, "interval")
@@ -49,20 +49,20 @@ test_that("bootstrap BCa CI and p-value NA from an unstable acceleration each wa
 	expect_match(conditionMessage(r$warnings[[1]]), "type = \"percentile\"", fixed = TRUE)
 	expect_match(conditionMessage(r$warnings[[1]]), "The returned interval is NA", fixed = TRUE)
 
-	r = collect_unstable(function() inf$compute_bootstrap_two_sided_pval(B = 201, show_progress = FALSE))
+	r = collect_unstable(function() edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = 201), control = edi_control(show_progress = FALSE))))
 	expect_true(is.na(r$value))
 	expect_length(r$warnings, 1L)
 	expect_identical(r$warnings[[1]]$what, "p-value")
 	expect_match(conditionMessage(r$warnings[[1]]), "The returned p-value is NA", fixed = TRUE)
 
 	# DECISION-v1.0.7-TODO-182 (a): repeating either call warns again, once per call
-	r = collect_unstable(function() inf$compute_bootstrap_confidence_interval(B = 201, show_progress = FALSE))
+	r = collect_unstable(function() edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(B = 201), control = edi_control(show_progress = FALSE))))
 	expect_length(r$warnings, 1L)
-	r = collect_unstable(function() inf$compute_bootstrap_two_sided_pval(B = 201, show_progress = FALSE))
+	r = collect_unstable(function() edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(B = 201), control = edi_control(show_progress = FALSE))))
 	expect_length(r$warnings, 1L)
 
 	# the percentile type is unaffected and silent
-	expect_no_warning(ci <- inf$compute_bootstrap_confidence_interval(B = 201, type = "percentile", show_progress = FALSE))
+	expect_no_warning(ci <- inf$compute_ci(procedure = edi_bootstrap(B = 201, type = "percentile"), control = edi_control(show_progress = FALSE)))
 	expect_true(all(is.finite(ci)))
 })
 
@@ -70,19 +70,19 @@ test_that("Bayesian bootstrap BCa CI and p-value NA from an unstable acceleratio
 	inf = fx_bca_unstable()
 	stub_draws_above_estimate(inf, "approximate_bayesian_bootstrap_distribution_beta_hat_T")
 
-	r = collect_unstable(function() inf$compute_bayesian_bootstrap_confidence_interval(B = 201, type = "bca", show_progress = FALSE))
+	r = collect_unstable(function() edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 201, type = "bca"), control = edi_control(show_progress = FALSE))))
 	expect_true(all(is.na(r$value)))
 	expect_length(r$warnings, 1L)
 	expect_identical(r$warnings[[1]]$what, "interval")
 	expect_identical(r$warnings[[1]]$reason, "bayesian_bootstrap_bca_unstable_bias_or_acceleration")
 
-	r = collect_unstable(function() inf$compute_bayesian_bootstrap_two_sided_pval(B = 201, type = "bca", show_progress = FALSE))
+	r = collect_unstable(function() edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 201, type = "bca"), control = edi_control(show_progress = FALSE))))
 	expect_true(is.na(r$value))
 	expect_length(r$warnings, 1L)
 	expect_identical(r$warnings[[1]]$what, "p-value")
 
 	# repeating the call warns again, once (DECISION-v1.0.7-TODO-182 (a))
-	r = collect_unstable(function() inf$compute_bayesian_bootstrap_two_sided_pval(B = 201, type = "bca", show_progress = FALSE))
+	r = collect_unstable(function() edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 201, type = "bca"), control = edi_control(show_progress = FALSE))))
 	expect_length(r$warnings, 1L)
 })
 

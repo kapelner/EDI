@@ -21,7 +21,7 @@ test_that("DepCensTransform zero-covariate bootstrap replicates are (almost) all
 	est = inf$compute_estimate()
 	expect_true(is.finite(est))
 	set.seed(111)
-	d = suppressWarnings(inf$approximate_bootstrap_distribution_beta_hat_T(B = 41, show_progress = FALSE))
+	d = suppressWarnings(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 41), control = edi_control(show_progress = FALSE))))
 	expect_length(d, 41L)
 	# before the fix ~40-49% of replicates were NA; allow a couple of honest failures
 	expect_lte(sum(!is.finite(d)), 2L)

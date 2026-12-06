@@ -68,7 +68,7 @@ run_bai_migration_golden = function(legacy, migrated) {
 				legacy_value = as.numeric(legacy_result$value)
 				legacy$set_seed(20260817L)
 				legacy_wald_ci = inference_migration_with_seed(20260817L,
-					as.numeric(legacy$compute_wald_confidence_interval(alpha = 0.2)))
+					as.numeric(legacy$compute_ci(alpha = 0.2, procedure = edi_wald())))
 				degenerate = all(is.na(legacy_value))
 				# For this class the legacy score_ci comes back as a zero-width
 				# interval collapsed onto the point estimate (both endpoints

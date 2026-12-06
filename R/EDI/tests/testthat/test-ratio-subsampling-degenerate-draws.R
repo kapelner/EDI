@@ -67,10 +67,10 @@ test_that("logistic subsampling marks degenerate draws NaN and keeps a finite p-
 	inf = InferenceIncidLogRegr$new(make_ratio_design(1005, 80), verbose = FALSE)
 	inf$num_cores = 1L
 	set.seed(2)
-	draws = inf$approximate_subsampling_distribution_beta_hat_T(B = 199, show_progress = FALSE)
+	draws = resampled_draws(inf$compute_pval(procedure = edi_subsampling(B = 199), control = edi_control(show_progress = FALSE)))
 	expect_gt(sum(is.nan(draws)), 0L)
 	expect_lt(mean(is.nan(draws)), 0.2)
-	res = collect_na_warnings(inf$compute_subsampling_two_sided_pval(B = 199, show_progress = FALSE))
+	res = collect_na_warnings(edi_result_strip(inf$compute_pval(procedure = edi_subsampling(B = 199), control = edi_control(show_progress = FALSE))))
 	expect_true(is.finite(res$value))
 	expect_length(res$na, 0L)
 })
@@ -81,7 +81,7 @@ test_that("debug = TRUE marks the same draws as the reused worker (logistic and 
 		inf = get(cls)$new(des, verbose = FALSE)
 		inf$num_cores = 1L
 		set.seed(3)
-		plain = inf$approximate_subsampling_distribution_beta_hat_T(B = 100, show_progress = FALSE)
+		plain = resampled_draws(inf$compute_pval(procedure = edi_subsampling(B = 100), control = edi_control(show_progress = FALSE)))
 		set.seed(3)
 		dbg = inf$approximate_subsampling_distribution_beta_hat_T(B = 100, show_progress = FALSE, debug = TRUE)
 		expect_gt(sum(is.nan(plain)), 0L, label = cls)
@@ -95,18 +95,18 @@ test_that("too few usable draws: NA with a recorded reason and one warning (p-va
 	inf = InferenceIncidLogRegr$new(make_ratio_design(1, 40, p = 0.15), verbose = FALSE)
 	inf$num_cores = 1L
 	set.seed(1)
-	res = collect_na_warnings(inf$compute_m_out_of_n_bootstrap_two_sided_pval(B = 100, show_progress = FALSE))
+	res = collect_na_warnings(edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(m = "auto", B = 100), control = edi_control(show_progress = FALSE))))
 	expect_true(is.na(res$value))
 	expect_length(res$na, 1L)
 	expect_identical(res$na[[1L]]$reason, "m_out_of_n_too_few_usable_draws_fraction")
 	expect_match(conditionMessage(res$na[[1L]]), "degenerate")
 	expect_identical(inf$.__enclos_env__$private$cached_values$procedure_failure_reason[["m_out_of_n"]],
 		"m_out_of_n_too_few_usable_draws_fraction")
-	res_ci = collect_na_warnings(inf$compute_m_out_of_n_bootstrap_confidence_interval(B = 100, show_progress = FALSE))
+	res_ci = collect_na_warnings(edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(m = "auto", B = 100), control = edi_control(show_progress = FALSE))))
 	expect_true(all(is.na(res_ci$value)))
 	expect_length(res_ci$na, 1L)
 	set.seed(1)
-	res_sub = collect_na_warnings(inf$compute_subsampling_two_sided_pval(B = 100, show_progress = FALSE))
+	res_sub = collect_na_warnings(edi_result_strip(inf$compute_pval(procedure = edi_subsampling(B = 100), control = edi_control(show_progress = FALSE))))
 	expect_true(is.na(res_sub$value))
 	expect_identical(res_sub$na[[1L]]$reason, "subsampling_too_few_usable_draws_fraction")
 	# The estimate survives a procedure failure.
@@ -118,12 +118,11 @@ test_that("the ordinary bootstrap and additive estimands keep every draw", {
 	inf = InferenceIncidLogRegr$new(des, verbose = FALSE)
 	inf$num_cores = 1L
 	set.seed(1)
-	expect_false(any(is.nan(inf$approximate_bootstrap_distribution_beta_hat_T(B = 40, show_progress = FALSE))))
+	expect_false(any(is.nan(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 40), control = edi_control(show_progress = FALSE))))))
 	inf_md = InferenceIncidLogRegr$new(des, verbose = FALSE)
 	inf_md$num_cores = 1L
-	inf_md$set_estimand("marginal_mean_diff")
 	set.seed(1)
-	expect_false(any(is.nan(inf_md$approximate_subsampling_distribution_beta_hat_T(B = 40, show_progress = FALSE))))
+	expect_false(any(is.nan(resampled_draws(inf_md$compute_pval(estimand = "marginal_mean_diff", procedure = edi_subsampling(B = 40), control = edi_control(show_progress = FALSE))))))
 })
 
 # v1.0.6-TODO-164 (owner decision 2026-11-20): ratio subsampling / m-out-of-n p-values are
@@ -140,9 +139,9 @@ test_that("symmetric centered p-value: formula, floor, and which classes use it"
 	expect_identical(priv$resampling_centered_pval(cs, est = 10, delta = 0, n_units = 16, symmetric = TRUE), 1 / 8)
 	# End to end on the logistic regression's own draws (cached distribution reused).
 	set.seed(2)
-	p_sub = inf$compute_subsampling_two_sided_pval(B = 199, show_progress = FALSE)
+	p_sub = edi_result_strip(inf$compute_pval(procedure = edi_subsampling(B = 199), control = edi_control(show_progress = FALSE)))
 	set.seed(2)
-	d = inf$approximate_subsampling_distribution_beta_hat_T(B = 199, show_progress = FALSE)
+	d = resampled_draws(inf$compute_pval(procedure = edi_subsampling(B = 199), control = edi_control(show_progress = FALSE)))
 	est = inf$compute_estimate()
 	n_units = priv$get_exchangeable_units(unit = "auto", resampling_type = NULL)$n_units
 	b = priv$resolve_resampling_size(NULL, n_units, "b")
@@ -153,9 +152,9 @@ test_that("symmetric centered p-value: formula, floor, and which classes use it"
 	inf_rd$num_cores = 1L
 	p_rd = inf_rd$.__enclos_env__$private
 	set.seed(2)
-	pv_rd = inf_rd$compute_subsampling_two_sided_pval(B = 99, show_progress = FALSE)
+	pv_rd = edi_result_strip(inf_rd$compute_pval(procedure = edi_subsampling(B = 99), control = edi_control(show_progress = FALSE)))
 	set.seed(2)
-	d_rd = inf_rd$approximate_subsampling_distribution_beta_hat_T(B = 99, show_progress = FALSE)
+	d_rd = resampled_draws(inf_rd$compute_pval(procedure = edi_subsampling(B = 99), control = edi_control(show_progress = FALSE)))
 	est_rd = inf_rd$compute_estimate()
 	n_rd = p_rd$get_exchangeable_units(unit = "auto", resampling_type = NULL)$n_units
 	b_rd = p_rd$resolve_resampling_size(NULL, n_rd, "b")

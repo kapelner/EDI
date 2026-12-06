@@ -23,9 +23,9 @@ test_that("smoothed CI: fast-kernel result matches the forced-slow-fallback resu
 	slow_inf = SlowInferenceAllSimpleWilcox$new(des)
 
 	set.seed(99)
-	fast_ci = fast_inf$compute_rand_bootstrap_confidence_interval(B = 51, type = "smoothed", show_progress = FALSE)
+	fast_ci = fast_inf$compute_ci(procedure = edi_rand_bootstrap(B = 51, type = "smoothed"), control = edi_control(show_progress = FALSE))
 	set.seed(99)
-	slow_ci = slow_inf$compute_rand_bootstrap_confidence_interval(B = 51, type = "smoothed", show_progress = FALSE)
+	slow_ci = slow_inf$compute_ci(procedure = edi_rand_bootstrap(B = 51, type = "smoothed"), control = edi_control(show_progress = FALSE))
 
 	expect_equal(as.numeric(fast_ci), as.numeric(slow_ci), tolerance = 1e-6)
 })
@@ -65,10 +65,10 @@ test_that("smoothed CI: fast kernel is dramatically faster than the forced-slow 
 		}, numeric(1)))
 	}
 	t_fast = time_best_of_3(function()
-		fast_ci <<- fast_inf$compute_rand_bootstrap_confidence_interval(B = 51, type = "smoothed", show_progress = FALSE)
+		fast_ci <<- fast_inf$compute_ci(procedure = edi_rand_bootstrap(B = 51, type = "smoothed"), control = edi_control(show_progress = FALSE))
 	)
 	t_slow = time_best_of_3(function()
-		slow_ci <<- slow_inf$compute_rand_bootstrap_confidence_interval(B = 51, type = "smoothed", show_progress = FALSE)
+		slow_ci <<- slow_inf$compute_ci(procedure = edi_rand_bootstrap(B = 51, type = "smoothed"), control = edi_control(show_progress = FALSE))
 	)
 
 	expect_equal(as.numeric(fast_ci), as.numeric(slow_ci), tolerance = 1e-6)

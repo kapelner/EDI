@@ -79,9 +79,9 @@ test_that("likelihood-test p-values memoize null fits and score-side components 
 	inf <- InferenceIncidLogRegr$new(des, verbose = FALSE, smart_cold_start_default = TRUE)
 	wrapped <- wrap_likelihood_spec_with_counters(inf)
 
-	p1 <- inf$compute_score_two_sided_pval(0.1)
+	p1 <- edi_result_strip(inf$compute_pval(delta = 0.1, procedure = edi_asymp(test = "score")))
 	counts_after_first <- as.list.environment(wrapped$counts, all.names = TRUE)
-	p2 <- inf$compute_score_two_sided_pval(0.1)
+	p2 <- edi_result_strip(inf$compute_pval(delta = 0.1, procedure = edi_asymp(test = "score")))
 	counts_after_second <- as.list.environment(wrapped$counts, all.names = TRUE)
 
 	expect_true(is.finite(p1))
@@ -114,9 +114,9 @@ test_that("likelihood-ratio CI inversion reuses memoized null fits and neg-logli
 	inf <- InferenceIncidLogRegr$new(des, verbose = FALSE, smart_cold_start_default = TRUE)
 	wrapped <- wrap_likelihood_spec_with_counters(inf)
 
-	ci1 <- inf$compute_lik_ratio_confidence_interval(alpha = 0.2)
+	ci1 <- edi_result_strip(inf$compute_ci(alpha = 0.2, procedure = edi_asymp(test = "lik_ratio")))
 	counts_after_first <- as.list.environment(wrapped$counts, all.names = TRUE)
-	ci2 <- inf$compute_lik_ratio_confidence_interval(alpha = 0.2)
+	ci2 <- edi_result_strip(inf$compute_ci(alpha = 0.2, procedure = edi_asymp(test = "lik_ratio")))
 	counts_after_second <- as.list.environment(wrapped$counts, all.names = TRUE)
 
 	expect_true(all(is.finite(ci1)))
@@ -140,9 +140,9 @@ test_that("KK OLS gradient CI reuses memoized null fits on repeated evaluation",
 	inf <- InferenceContinKKOLSOneLik$new(des, verbose = FALSE)
 	wrapped <- wrap_likelihood_spec_with_counters(inf)
 
-	ci1 <- inf$compute_gradient_confidence_interval(alpha = 0.2)
+	ci1 <- edi_result_strip(inf$compute_ci(alpha = 0.2, procedure = edi_asymp(test = "gradient")))
 	counts_after_first <- as.list.environment(wrapped$counts, all.names = TRUE)
-	ci2 <- inf$compute_gradient_confidence_interval(alpha = 0.2)
+	ci2 <- edi_result_strip(inf$compute_ci(alpha = 0.2, procedure = edi_asymp(test = "gradient")))
 	counts_after_second <- as.list.environment(wrapped$counts, all.names = TRUE)
 
 	expect_true(all(is.finite(ci1)))

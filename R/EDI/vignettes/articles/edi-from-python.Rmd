@@ -184,8 +184,8 @@ des_cont = analysis_design("continuous")
 des_cont$add_all_subject_responses(ys = trial$y)
 ols = InferenceContinOLS$new(des_cont)
 ols$compute_estimate()
-ols$compute_asymp_confidence_interval()
-ols$compute_asymp_two_sided_pval()
+ols$compute_ci()
+ols$compute_pval()
 ```
 
 In Python, `fast_ols` returns the coefficients and, with `estimate_only=False`, the
@@ -224,8 +224,8 @@ des_bin = analysis_design("incidence")
 des_bin$add_all_subject_responses(ys = trial$event)
 mn = InferenceIncidMiettinenNurminenRiskDiff$new(des_bin)
 mn$compute_estimate()
-mn$compute_asymp_confidence_interval()
-mn$compute_asymp_two_sided_pval()
+mn$compute_ci()
+mn$compute_pval()
 ```
 
 In Python, `mn_ci` and `mn_pvalue` take the event counts and arm sizes:
@@ -251,8 +251,8 @@ treatment:
 ```{r logistic}
 logit_inf = InferenceIncidLogRegr$new(des_bin)
 logit_inf$compute_estimate()
-logit_inf$compute_asymp_confidence_interval()
-logit_inf$compute_asymp_two_sided_pval()
+logit_inf$compute_ci()
+logit_inf$compute_pval()
 ```
 
 In Python, `fast_logistic_regression` returns the coefficients `b` and the Fisher
@@ -292,8 +292,8 @@ for (i in 1 : n) {
 }
 cox = InferenceSurvivalCoxPHRegr$new(des_surv, verbose = FALSE)
 cox$compute_estimate()
-cox$compute_asymp_confidence_interval()
-cox$compute_asymp_two_sided_pval()
+cox$compute_ci()
+cox$compute_pval()
 ```
 
 The Python kernels use the older time-plus-event-indicator coding: `y` is the
@@ -349,7 +349,7 @@ with a random intercept per pair:
 ```{r kk-glmm}
 kk_inf = InferenceContinKKGLMM$new(des_kk)
 kk_inf$compute_estimate()
-kk_inf$compute_asymp_confidence_interval()
+kk_inf$compute_ci()
 write.csv(data.frame(X_kk, w = w_kk, y = y_kk, pair = pair),
           file.path(csv_dir, "trial_kk.csv"), row.names = FALSE)
 ```

@@ -1683,6 +1683,28 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
          is not positive definite (sigma at the barrier), unit ids stored in the cond-Poisson likelihood context,
          per-unit versions of the cond-Poisson pairs-only / reservoir-only fallback fits, and a decision for the
          `glmmTMB` fallback path (evaluate the kernel at its estimates, or keep the jackknife there).
+       - Step (iii) wired 2026-12-05 (agent, uncommitted; needs the owner's build: compileAttributes / roxygen and a
+         full install were not run). `R/EDI/src/kk_cluster_sandwich.cpp` (`EDI_CORE_ONLY` core + Rcpp shims
+         `kk_glmm_cluster_cr3_se_cpp`, `kk_glm_cluster_cr3_se_cpp`, diagnostic `kk_glmm_cluster_scores_cpp`; entries
+         added by hand to `RcppExports.cpp` / `RcppExports.R`). In `inference_count_KK_cond_poisson.R` the floor
+         `.inflate_kk_onelik_standard_error_with_jackknife()` (name kept) now takes the robust SE from the new
+         `.kk_count_cluster_cr3_standard_error()` (source `"cluster_cr3"`, kernel result in
+         `cached_values$cluster_cr3`); it calls `compute_jackknife_summary()` only when that returns NULL. Sigma-fixed
+         fallback in C++ (full or any leave-one-unit-out information not positive definite: log_sigma held fixed);
+         fewer than `EDI_JACKKNIFE_MIN_DELETION_UNITS` units, or still not positive definite: NA, no floor.
+         Cond-Poisson: each context row is its own unit and n_units = `KKstats$m + nRT + nRC` (n_k = 0 pairs count as
+         empty units), so no unit ids were needed in the context; the pairs-only / reservoir-only fallback contexts now
+         carry `beta` and use the GLM kernel. `glmmTMB` fallback of `InferenceCountKKGLMM`: kept the jackknife there
+         (no native context, and the kernel at glmmTMB's Laplace estimates would not sit at a stationary point of the
+         60-node likelihood). The jackknife function itself is unchanged (owner: hold removal / laziness until
+         `hc_sandwich_standard_errors_all_classes.md`). Verified under `load_all(compile = FALSE)` with the new file
+         `sourceCpp`'d into the namespace: wired SEs equal the prototype's CR3 exactly (KK21 n = 50 reps 1-2, n = 200
+         rep 1, all three classes; e.g. GLMM n = 50 rep 1: model 0.1873, CR3 0.2122, old jackknife 0.2141); the SE
+         call including the fit takes 0.05-0.17 s (was 1-33 s). Tests:
+         `testthat_bulk/test-kk-count-cluster-cr3-standard-error-floor.R` (per-unit scores / Hessians vs numerical
+         derivatives of a reference quadrature likelihood; CR3 vs a reference R implementation for all three classes;
+         floor >= model SE; one native fit and no jackknife call per object; sigma-fixed fallback on a constructed
+         barrier case; jackknife kept for the glmmTMB path). NEWS entry under "Changes that alter results".
     2. Adaptive Gauss-Hermite quadrature (`performance_profiling_and_upgrades.md` TODO-153, already the scheduled
        accuracy fix): per-group mode-centred nodes should reach the 60-node accuracy with far fewer nodes. Keep its
        `glmer(nAGQ = 25)` / `ordinal::clmm` before/after gate.
@@ -1731,3 +1753,126 @@ default `"bisection"`) until its own A/B report clears a wider default. TODO-22'
     likelihood-test machinery).
   - Done when: the plan's TODO-1..8 are landed or closed with a measured reason, and every class's gradient test has a
     recorded `variance = "auto"` resolution.
+
+- [ ] TODO-273 (added 2026-12-04, Claude, owner request; robust counterparts of the model-free class tests, see
+  [DECISION-v1.1.0-TODO-294d](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294d)): **Brunner–Munzel test for the
+  Wilcoxon-type classes.**
+  - What: the classical rank-sum variance is valid only when the two arms have the same distribution; the
+    Brunner–Munzel statistic (Brunner & Munzel 2000; small-sample studentized permutation version, Neubert & Brunner
+    2007) tests the relative effect P(Y₁ > Y₀) + ½P(Y₁ = Y₀) = ½ with a variance that does not assume equal
+    distributions. Offer it as an `edi_asymp(test = "native", variance = "robust")` value (or a named test value,
+    settled with the registry schema) on `InferenceAllSimpleWilcox`, `InferenceOrdinalRidit` and
+    `InferenceOrdinalJonckheereTerpstraTest` (two arms), with a CI for the relative effect.
+  - Shares the statistic with the studentized randomization plan (`../new_feature_plans/v1_1_0/studentized_randomization_test_weak_null.md`
+    §2 group C), which already names Brunner–Munzel as these classes' studentized statistic; build it once (C++).
+  - Note: the Hodges–Lehmann shift estimate and its CI are a different estimand; Brunner–Munzel's CI is for the
+    relative effect.
+  - Default: the tested null changes (distributional → relative effect), so flipping `variance = "auto"` to it needs
+    an owner decision after the calibration check (n = 50, unequal allocation, unequal arm spreads).
+  - Done when: parity with `brunnermunzel::brunnermunzel.test` / `lawstat::brunner.munzel.test` to 1e-8, size check
+    recorded, default decided.
+
+- [ ] TODO-274 (added 2026-12-04, Claude, owner request; see DECISION-v1.1.0-TODO-294d): **Robust log-rank test (Lin–Wei
+  robust score test of the treatment-only Cox model).**
+  - What: the log-rank statistic is the score test of a Cox model with treatment only; its hypergeometric variance
+    is valid under equal survival distributions. The Lin & Wei (1989) robust variance of that score (sum of squared
+    score residuals) keeps it valid when proportional hazards fails or prognostic covariates are omitted, a known
+    issue for tests "of no randomized treatment effect" (DiRienzo & Lagakos 2001). Offer it on
+    `InferenceSurvivalLogRank` (right-censored; interval-censored dispatches to `interval::ictest`, out of scope
+    unless a robust variance exists there) and consider the weighted (Gehan–Wilcoxon) analogue for
+    `InferenceSurvivalGehanWilcox`.
+  - Per-unit score residuals in C++ (shares the HC plan's Cox scores, `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md`
+    TODO-20). Parity: `survival::coxph(Surv ~ w, robust = TRUE)` robust score test.
+  - Default: switch `variance = "auto"` per DECISION-v1.1.0-TODO-294d only after the n = 50 calibration check
+    (unequal allocation, crossing hazards, omitted covariates).
+  - Done when: parity, size check and the default rule are recorded.
+
+- [ ] TODO-275 (added 2026-12-04, Claude, owner request; see DECISION-v1.1.0-TODO-294d): **Robust (dually consistent)
+  variance for the stratified incidence classes: Robins–Breslow–Greenland and its risk-difference analogue.**
+  - What: `InferenceIncidCMH` (legacy class) estimates a risk difference with a randomization variance built from the
+    block margins, which assumes no effect (sharp null). The Robins–Breslow–Greenland (1986) variance is the robust,
+    dually consistent (sparse and large strata) variance of the Mantel–Haenszel **odds ratio**; for the **risk
+    difference** the analogous estimators are Greenland & Robins (1985) and Sato (1989). So: add the Sato /
+    Greenland–Robins variance for the class's stratified risk difference, and the RBG variance wherever EDI estimates
+    a Mantel–Haenszel common odds ratio (none today; add with such an estimand). Check first whether any other
+    blocked incidence class uses a margin-only variance.
+  - Parity: `epitools` / `exact2x2` / hand-coded references from the papers, to 1e-8.
+  - Default: per DECISION-v1.1.0-TODO-294d after a calibration check on blocked designs with heterogeneous strata.
+  - Done when: parity, size check and default rule recorded; the class roxygen states which variance it uses.
+
+- [ ] TODO-276 (added 2026-12-06, Claude, owner request; robust counterpart of the parametric-bootstrap LR, see
+  [DECISION-v1.1.0-TODO-294d](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294d)): **Nonparametric bootstrap of the
+  likelihood-ratio statistic.**
+  - Why: `edi_param_bootstrap(statistic = "lik_ratio")` simulates from the fitted model, so it inherits any
+    misspecification (omitted covariates make LR's limit λχ²₁, not χ²₁). Resampling units instead estimates LR's actual
+    null distribution, λ included, without a sandwich, so it is robust by construction. EDI's nonparametric bootstrap
+    (`edi_bootstrap()`) today resamples only the estimate (percentile / BCa) or the Wald pivot (studentized); no
+    family bootstraps the LR statistic, because that needs the null imposed in the resampling world, and no
+    null-imposing scheme exists in EDI.
+  - Null-imposing schemes to compare (pick one default, keep the others only if they earn it):
+    1. **Recentring** (Hall & Wilson 1991): resample units from the observed data and compute LR* for H0*: β = β̂
+       (the bootstrap world's true value), compare the observed LR for H0: β = δ with the LR* distribution. Two fits
+       per replicate (unrestricted, and restricted at β̂). No model assumption; the standard choice.
+    2. **Tilting** (Hall & Presnell 1999, intentionally biased bootstrap; empirical-likelihood weights): reweight the
+       units so the null holds exactly in the resampling distribution, then resample with those weights.
+    3. **Restricted residual / wild resampling from the null fit** (Davidson & MacKinnon 1999): for models with
+       residuals; ties into the wild (cluster) bootstrap if that is added.
+  - Design: resampling respects the design through the existing `resample` argument (within blocks, KK pairs as
+    units, clusters), so the matched-pair and cluster cases are covered the same way as `edi_bootstrap()`.
+  - API (unified, v1.1.0-TODO-299): a `statistic = "estimate" | "lik_ratio"` argument on `edi_bootstrap()` (default
+    `"estimate"`, today's behaviour), with the signed root sign(β̂ − δ)√LR for one-sided p-values (DECISION-v1.1.0-TODO-299a);
+    CIs by inverting over δ with the draws memoized on (spec minus δ, seed) (unified plan §8). Fits through the
+    existing C++ likelihood kernels; any new resampling or tilting numerics in C++ (owner rule).
+  - Tests: under a correct model it agrees with `edi_param_bootstrap(statistic = "lik_ratio")` within Monte Carlo
+    error; on the `~1` cells that are oversized model-based (ZIP, HurdlePoisson, Weibull; DECISION-v1.1.0-TODO-216,
+    DECISION-v1.0.7-TODO-159) its size is near nominal at n = 200 and 1000, and is reported at n = 50; KK and blocked
+    designs; one-sided duality checks.
+  - Default: opt-in. Whether it should replace the parametric-bootstrap LR anywhere by default is an owner decision
+    after the size study.
+  - References: Hall, P. and Wilson, S. R. (1991), Two guidelines for bootstrap hypothesis testing, *Biometrics* 47,
+    757–762; Hall, P. and Presnell, B. (1999), Intentionally biased bootstrap methods, *JRSS-B* 61(1), 143–158,
+    doi:10.1111/1467-9868.00168; Davidson, R. and MacKinnon, J. G. (1999), The size distortion of bootstrap tests,
+    *Econometric Theory* 15(3), 361–376 (all three checked against bibliographic records 2026-12-06); Efron, B. and Tibshirani, R. (1993), *An Introduction to the Bootstrap*, ch. 16.
+  - Done when: the schemes are compared and one is shipped behind `edi_bootstrap(statistic = "lik_ratio")` for every
+    class with a likelihood, with parity to a hand-coded R reference on fixed seeds and the size study recorded.
+
+- [ ] TODO-277 (added 2026-12-06, Claude, owner request): **Wild bootstrap and wild cluster bootstrap,
+  `edi_bootstrap(weights = "wild")`.**
+  - Why: EDI has no wild bootstrap (grep, 2026-12-04). Its main use is few clusters: with a small number of clusters
+    (G below about 30) the cluster-robust CR2 + Bell–McCaffrey df of v1.1.0-TODO-294 can itself be unreliable, and the
+    wild cluster bootstrap is the standard fix (Cameron, Gelbach & Miller 2008; MacKinnon & Webb 2017). It also keeps
+    the design fixed (same assignment and covariates in every replicate), which suits randomized experiments.
+  - API (unified, v1.1.0-TODO-299): a third value of `edi_bootstrap()`'s `weights` argument next to `"multinomial"`
+    and `"bayesian"`, with `wild_weights = "rademacher" | "mammen" | "webb"` (Webb's six-point weights for very small
+    G); cluster-level flips through the existing `resample` argument (all residuals of a cluster or KK pair share one
+    weight). The existing types (percentile, studentized, bootstrap-t) apply on top. p-values use the **restricted**
+    version (residuals from the fit under H0, the null-imposing scheme shared with v1.2.0-TODO-276); CIs by inverting
+    the restricted test over δ (Roodman, MacKinnon, Nielsen & Webb 2019, `boottest`), with draws memoized on
+    (spec minus δ, seed) (unified plan §8).
+  - Scope, in order: (1) linear classes (`InferenceContinOLS`, `InferenceContinLin`, LPM / `InferenceIncidRiskDiff`,
+    the KK OLS classes): residual wild bootstrap, no refit per replicate; (2) GLM and other likelihood classes through
+    the **score** wild bootstrap (Kline & Santos 2012), which perturbs the per-unit scores from the HC plan's C++
+    machinery (v1.1.0-TODO-294 plan TODO-13 to TODO-22) instead of refitting; censored survival and ordinal fits only
+    this way. All numerics in C++ (owner rule).
+  - Registry: per class, whether `weights = "wild"` is supported (residual or score form) and which `wild_weights`;
+    refusals with reasons from the registry (unified plan §4c).
+  - Tests: parity with `fwildclusterboot` (Fischer & Roodman) on fixed seeds for OLS, restricted and unrestricted,
+    Rademacher and Webb; a size study on cluster-randomized designs with G = 6, 10, 20, 50 against CR2 + Bell–McCaffrey
+    and CR1 + t(G − 1); KK pair designs; one-sided duality checks (DECISION-v1.1.0-TODO-299a).
+  - Default: opt-in. Whether it becomes `"auto"` for few-cluster designs is an owner decision after the size study.
+  - References: Wu, C. F. J. (1986), *Annals of Statistics* 14, 1261–1295; Liu, R. Y. (1988), *Annals of Statistics*
+    16, 1696–1708; Mammen, E. (1993), *Annals of Statistics* 21, 255–285; Cameron, A. C., Gelbach, J. B. and Miller,
+    D. L. (2008), Bootstrap-based improvements for inference with clustered errors, *Review of Economics and
+    Statistics* 90(3), 414–427, doi:10.1162/rest.90.3.414; Davidson, R. and Flachaire, E. (2008), The wild bootstrap,
+    tamed at last, *Journal of Econometrics* 146(1), 162–169, doi:10.1016/j.jeconom.2008.08.003; Kline, P. and
+    Santos, A. (2012), A score based approach to wild bootstrap inference, *Journal of Econometric Methods* 1(1),
+    23–41, doi:10.1515/2156-6674.1006; Webb, M. D. (2023), Reworking wild bootstrap-based inference for clustered
+    errors, *Canadian Journal of Economics* 56(3), 839–858; MacKinnon, J. G. and Webb, M. D. (2017), Wild bootstrap
+    inference for wildly different cluster sizes, *Journal of Applied Econometrics* 32(2), 233–254,
+    doi:10.1002/jae.2508; MacKinnon, J. G. and Webb, M. D. (2018), The wild bootstrap for few (treated) clusters,
+    *Econometrics Journal* 21(2), 114–135; Roodman, D., MacKinnon, J. G., Nielsen, M. Ø. and Webb, M. D. (2019), Fast
+    and wild: bootstrap inference in Stata using boottest, *Stata Journal* 19(1), 4–60, doi:10.1177/1536867X19830877.
+    (Checked against bibliographic records 2026-12-06, except Wu 1986, Liu 1988 and Mammen 1993, whose volumes and
+    pages are the standard citations but were not matched to a journal record.)
+  - Done when: the linear and score forms ship behind `edi_bootstrap(weights = "wild")` with parity and the size
+    study recorded, and the default question is ruled.

@@ -543,7 +543,10 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 				}
 			)
 			res = attempt$fit
-			if (!is.null(res)){
+			# Keep a converged, bounded estimate when only variance failed.
+			beta = as.numeric(res$b)[1L]
+			if (!is.null(res) && (!isFALSE(attempt$fit_accepted) ||
+					(isTRUE(res$converged) && is.finite(beta) && abs(beta) <= private$max_abs_reasonable_coef))){
 				private$cached_values$best_X_colnames = setdiff(colnames(attempt$X), c("w", "(Intercept)"))
 				private$cached_mod = res
 				if (!is.null(res$log_sigma_eps) && !is.null(res$log_sigma_u))
@@ -557,8 +560,11 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 				)
 				private$cached_values$beta_hat_T = as.numeric(res$b[1L])
 				if (!estimate_only){
-					se = sqrt(as.numeric(res$ssq_b_T))
-					private$cached_values$s_beta_hat_T = if (is.finite(se) && se > 0) se else NA_real_
+					if (isFALSE(attempt$fit_accepted)) {
+						private$cache_nonestimable_se("kk_weibull_frailty_combined_variance_unusable")
+					} else {
+						private$cached_values$s_beta_hat_T = sqrt(as.numeric(res$ssq_b_T))
+					}
 				}
 				return(invisible(NULL))
 			}

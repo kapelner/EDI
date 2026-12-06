@@ -31,7 +31,7 @@ test_that("compute_score_two_sided_pval flags disagreement with the asymptotic t
 	unlockBinding("compute_asymp_two_sided_pval", inf)
 	inf$compute_asymp_two_sided_pval <- function(delta) 0.9       # asymptotic test: not significant at all
 
-	res <- inf$compute_score_two_sided_pval(0)
+	res <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score")))
 	expect_true(is.na(res))
 	# 2026-10-22 (TODO-116 lik-test stage): a score-test failure, not a primary-fit failure --
 	# recorded under procedure_failure_reason$score; the object stays estimable.
@@ -47,7 +47,7 @@ test_that("compute_score_two_sided_pval passes through a score p-value that agre
 	unlockBinding("compute_asymp_two_sided_pval", inf)
 	inf$compute_asymp_two_sided_pval <- function(delta) 0.03
 
-	res <- inf$compute_score_two_sided_pval(0)
+	res <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "score")))
 	expect_equal(res, 0.02)
 })
 
@@ -59,7 +59,7 @@ test_that("compute_lik_ratio_confidence_interval catches the documented '\"names
 		stop("'names' attribute [3] must be the same length as the vector [2]")
 	}
 
-	ci <- inf$compute_lik_ratio_confidence_interval(0.05)
+	ci <- inf$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "lik_ratio"))
 	expect_true(all(is.na(ci)))
 	# 2026-10-22 (TODO-116 lik-test stage): a lik_ratio-test failure, not a primary-fit failure --
 	# recorded under procedure_failure_reason$lik_ratio; the object stays estimable.
@@ -73,7 +73,7 @@ test_that("compute_lik_ratio_confidence_interval also rejects a malformed/non-fi
 	unlockBinding("compute_lik_ratio_confidence_interval_impl", p)
 	p$compute_lik_ratio_confidence_interval_impl <- function(alpha) c(NA_real_, NA_real_)
 
-	ci <- inf$compute_lik_ratio_confidence_interval(0.05)
+	ci <- inf$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "lik_ratio"))
 	expect_true(all(is.na(ci)))
 	# 2026-10-22 (TODO-116 lik-test stage): a lik_ratio-test failure, not a primary-fit failure --
 	# recorded under procedure_failure_reason$lik_ratio; the object stays estimable.

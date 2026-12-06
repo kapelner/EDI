@@ -160,7 +160,7 @@ for (i in 1:20) {
 }
 seq_des$add_all_subject_responses(rnorm(20))
 seq_des_inf = InferenceAllSimpleAverageDiff$new(seq_des)
-seq_des_inf$compute_rand_bootstrap_two_sided_pval(B = 101)
+seq_des_inf$compute_pval(procedure = edi_rand_bootstrap(B = 101))
 }
 \references{
 Kallus, N. (2018), "Optimal a priori balance in the design of controlled

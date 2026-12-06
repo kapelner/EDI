@@ -66,7 +66,7 @@ test_that("every public method of a declared-unsupported capability raises the c
 			}
 		}
 		if (!is.null(reasons[[cls]]$bca_bootstrap)) {
-			err = tryCatch(inf$compute_bootstrap_confidence_interval(type = "bca", B = 21, show_progress = FALSE),
+			err = tryCatch(edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(type = "bca", B = 21), control = edi_control(show_progress = FALSE))),
 				error = function(e) e)
 			expect_s3_class(err, "edi_unsupported_procedure_error")
 		}
@@ -89,7 +89,7 @@ test_that("a Wald-only class refuses score / LR / gradient and Bartlett calls wi
 			"compute_lik_ratio_bartlett_approx_two_sided_pval", "compute_lik_ratio_bartlett_approx_confidence_interval")) {
 		expect_error(inf[[m]](), class = "edi_unsupported_procedure_error", info = m)
 	}
-	expect_true(is.finite(inf$compute_asymp_two_sided_pval()))
+	expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
 })
 
 test_that("the gate refuses to run for a procedure the registry does not declare", {
@@ -129,7 +129,7 @@ test_that("nonzero-delta refusals come from the registry and do not depend on th
 		list(inf = InferenceSurvivalLogRank$new(surv), call = function(i) i$compute_asymp_log_rank_two_sided_pval_for_treatment_effect(delta = 0.3)),
 		list(inf = InferenceSurvivalGehanWilcox$new(surv), call = function(i) i$compute_asymp_two_sided_pval(delta = 0.3)),
 		list(inf = InferenceIncidLogRegr$new(mk("incidence", rbinom(n, 1, 0.5))),
-			call = function(i) i$compute_rand_two_sided_pval(r = 21, delta = 0.3, show_progress = FALSE))
+			call = function(i) edi_result_strip(i$compute_pval(delta = 0.3, procedure = edi_randomization(r = 21), control = edi_control(show_progress = FALSE))))
 	)
 	for (cs in cases) {
 		for (asserts in c(TRUE, FALSE)) {
@@ -141,7 +141,7 @@ test_that("nonzero-delta refusals come from the registry and do not depend on th
 		}
 	}
 	# delta = 0 still runs
-	expect_true(is.finite(InferenceSurvivalLogRank$new(surv)$compute_asymp_log_rank_two_sided_pval_for_treatment_effect()))
+	expect_true(is.finite(InferenceSurvivalLogRank$new(surv)$compute_pval(procedure = edi_asymp(test = "log_rank"))))
 })
 
 test_that("class-level refusals of the randomization CI, exact and asymptotic inference use the classed error", {

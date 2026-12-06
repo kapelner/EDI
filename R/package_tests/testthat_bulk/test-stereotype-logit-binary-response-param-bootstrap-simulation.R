@@ -33,6 +33,6 @@ test_that("stereotype logit parametric LR bootstrap simulates a binary (K = 2) r
 	# a binary logistic null (phi_2 = 1) simulates both categories at n = 200
 	expect_false(is.null(boot))
 	inf$set_seed(3)
-	pval = inf$compute_lik_ratio_bootstrap_two_sided_pval(delta = 0, B = 19, show_progress = FALSE)
+	pval = inf$compute_pval(procedure = edi_param_bootstrap(B = 19L), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(pval) && pval >= 0 && pval <= 1)
 })

@@ -44,9 +44,9 @@ comprehensive_rand_pvalue_attempted_functions <- function(
 		!isTRUE(skip_rand_slow)
 	if (!run_plain_rand_pval) return(character())
 
-	functions <- "compute_rand_two_sided_pval"
+	functions <- "compute_pval:randomization"
 	if (!isTRUE(skip_rand_delta_pval_slow)) {
-		functions <- c(functions, "compute_rand_two_sided_pval(delta=0.5)")
+		functions <- c(functions, "compute_pval:randomization(delta=0.5)")
 	}
 	functions
 }
@@ -110,13 +110,13 @@ comprehensive_rand_pvalue_source_guard <- function(script_path) {
 	walk(impl[[3L]], function(expr) {
 		if (!identical(expr[[1L]], as.name("if")) || length(expr) < 3L) return(invisible(NULL))
 		if (!setequal(condition_atoms(expr[[2L]]), condition) || length(condition_atoms(expr[[2L]])) != length(condition)) return(invisible(NULL))
-		if (count_safe_call(expr[[3L]], "compute_rand_two_sided_pval") != 1L ||
-			count_safe_call(expr[[3L]], "compute_rand_two_sided_pval(delta=0.5)") != 1L) return(invisible(NULL))
+		if (count_safe_call(expr[[3L]], "compute_pval:randomization") != 1L ||
+			count_safe_call(expr[[3L]], "compute_pval:randomization(delta=0.5)") != 1L) return(invisible(NULL))
 		delta_guards <- list()
 		walk(expr[[3L]], function(inner) {
 			if (identical(inner[[1L]], as.name("if")) && length(inner) >= 3L &&
 				identical(paste(deparse(inner[[2L]], width.cutoff = 500L), collapse = " "), "!skip_rand_delta_pval_slow") &&
-				count_safe_call(inner[[3L]], "compute_rand_two_sided_pval(delta=0.5)") == 1L) {
+				count_safe_call(inner[[3L]], "compute_pval:randomization(delta=0.5)") == 1L) {
 				delta_guards[[length(delta_guards) + 1L]] <<- inner
 			}
 		})

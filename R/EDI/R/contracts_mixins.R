@@ -85,25 +85,9 @@ EDI_MIXIN_CONTRACTS = list(
 	)
 )
 
-EDI_MIXIN_COMPOSITIONS = list(
-	InferenceKKPassThroughCompound = c(
-		"InferenceMixinKKPassThrough", "InferenceMixinKKPassThroughCompound"
-	)
-)
-
-EDI_MIXIN_ALLOWED_COLLISIONS = list(
-	InferenceKKPassThroughCompound = list(
-		private = "compute_basic_match_data",
-		public = character()
-	)
-)
-
-EDI_MIXIN_ALLOWED_OVERRIDES = list(
-	InferenceKKPassThroughCompound = list(
-		private = character(),
-		public = c("approximate_bootstrap_distribution_beta_hat_T", "compute_estimate_with_bootstrap_weights")
-	)
-)
+EDI_MIXIN_COMPOSITIONS = list()
+EDI_MIXIN_ALLOWED_COLLISIONS = list()
+EDI_MIXIN_ALLOWED_OVERRIDES = list()
 
 EDI_MIXIN_DEPENDENCIES = list(
 	InferenceMixinKKPassThroughCompound = "InferenceMixinKKPassThrough"
@@ -1256,7 +1240,10 @@ EDI_COMPONENT_SPECS = list(
 		# InferenceParamBootstrap. Fits one joint combined logistic likelihood
 		# directly (no KKCompound-style variance-weighted combination).
 		dependencies = c("KKPassThrough", "ParametricLikelihoodBootstrap"),
-		owns_state = c("cached_mod", "max_abs_reasonable_coef"),
+		# The treatment-coefficient cap (max_abs_reasonable_treatment_coef,
+		# DECISION-v1.0.7-TODO-145) is a class-level private field, not Source
+		# state: component private members are locked bindings.
+		owns_state = "cached_mod",
 		provides_public_methods = c(
 			"initialize",
 			"compute_estimate", "compute_estimate_with_bootstrap_weights",

@@ -54,7 +54,9 @@ EDI_UNIFIED_PREDICATES = new.env(parent = emptyenv())
 #'   resolve(ctx)                                 list(args, seed_needed, method): every "auto" made concrete
 #'   post_validate(inf, spec, verb, support)      refusals after resolution
 #'   value_predicates                             list(list(arg, values, requires)) evaluated by the validator
-#'   one_sided(spec, support)                     TRUE when alternative = "less" / "greater" is wired
+#'   one_sided(spec, support, inf)                TRUE when alternative = "less" / "greater" is wired
+#'                                                (`inf`, the inference object, is passed when the hook
+#'                                                takes `...` or an `inf` argument)
 #'   estimate_type_rule(inf, spec, verb, et, info) NULL (allowed) or a condition to raise
 #'   call_state(self, call, state)                the stored switches the call needs (e.g. testing type)
 #'   old_args(ctx)                                arguments for the old public method
@@ -131,7 +133,7 @@ EDI_UNIFIED_RESULT_CHANGING_CONTROLS = c("min_number_usable_samples", "min_fract
 EDI_UNIFIED_NUMERICS_SCHEMA = list(
 	zero_one_logit_clamp = edi_schema_arg("number", lower = 0, upper = 0.5, doc = "clamp of exact 0 / 1 responses on the logit scale"),
 	root_tolerance = edi_schema_arg("number", lower = 0, doc = "root-finding tolerance of the parametric-bootstrap LR interval"),
-	max_root_iterations = edi_schema_arg("count", lower = 1, doc = "root-finding iterations of the parametric-bootstrap LR interval"),
+	max_root_iterations = edi_schema_arg("count", lower = 0, doc = "root-finding iterations of the parametric-bootstrap LR interval (0 = outer bracket only, as in 1.0.x)"),
 	max_expansions = edi_schema_arg("count", lower = 1, doc = "bracket expansions of a CI search (randomization and bootstrap-randomization)"),
 	ci_search_seed = edi_schema_arg("choice", c("asymp_then_boot", "boot_then_asymp", "asymp_only", "boot_only", "none"),
 		doc = "starting bracket of the randomization CI search (ci_search_control$seed)"),

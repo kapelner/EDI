@@ -20,7 +20,7 @@
 #     design_classes_and_params = designs,
 #     inference_classes_and_params = inf_cls,
 #     n = 100, p = 5, cond_exp_func_model = "linear", Nrep_W = 50L, betaT = 1,
-#     inference_types_and_params = list(asymp_pval = list(delta = 0))
+#     inference_procedures = list(wald = edi_wald()), inference_quantities = "pval"
 #   )
 #   sim$run()
 #   SimulationFrameworkReport$new(sim)$summarize()
@@ -243,6 +243,158 @@ edi_sim_inference_scores_mean_diff = function(inf_obj) {
 	any(vapply(EDI_SIM_MEAN_DIFF_INFERENCE_CLASSES, function(cl) methods::is(inf_obj, cl), logical(1)))
 }
 
+# ---- procedure requests (v1.1.0-TODO-299, unified_procedure_api.md TODO-9) ----------------------
+# SimulationFramework runs the unified verbs (compute_pval() / compute_ci()) with procedure specs.
+# Each request is one (procedure, quantity) pair keyed "<procedure_id>_<quantity>", the value of the
+# results' `inference_type` column. The procedure ids and default specs are InferenceSuite's sentinels
+# (EDI_INFERENCE_SUITE_SENTINEL_SPECS), so a simulation row and a suite row of the same procedure carry
+# the same label.
+
+#' The procedure ids `SimulationFramework` runs when `inference_procedures = NULL`, in run order (the
+#' 1.0.x asymp / exact / boot / rand types).
+#' @keywords internal
+#' @noRd
+EDI_SIM_DEFAULT_PROCEDURE_IDS = c("wald", "exact", "bootstrap", "rand")
+
+#' The quantities a simulation computes per procedure.
+#' @keywords internal
+#' @noRd
+EDI_SIM_QUANTITIES = c("pval", "ci")
+
+#' Parse `SimulationFramework$new(inference_procedures = , inference_quantities = )` into the
+#' procedure requests: a list named by key "<id>_<quantity>", each `list(key, id, quantity, spec)`;
+#' `spec` is `NULL` for a default id (built per inference object from the suite sentinel, so "wald"
+#' runs the class's own asymptotic test where its registry `asymp_native` is TRUE, as 1.0.x
+#' `compute_asymp_*()` did). Keys are ordered procedure-major, CI before p-value (the 1.0.x type
+#' order); the worker runs each procedure's p-value first.
+#' @keywords internal
+#' @noRd
+sim_parse_inference_procedures = function(procedures, quantities = EDI_SIM_QUANTITIES) {
+	where = "SimulationFramework$new()"
+	if (!is.character(quantities) || !length(quantities) || anyNA(quantities) || !all(quantities %in% EDI_SIM_QUANTITIES) ||
+			anyDuplicated(quantities)) {
+		edi_stop_invalid_argument(where, "inference_quantities", quantities, EDI_SIM_QUANTITIES)
+	}
+	quantities = intersect(c("ci", "pval"), quantities)
+	if (is.null(procedures)) {
+		ids = EDI_SIM_DEFAULT_PROCEDURE_IDS
+		specs = rep(list(NULL), length(ids))
+	} else {
+		if (inherits(procedures, "edi_spec") || is.character(procedures)) procedures = if (is.character(procedures)) as.list(procedures) else list(procedures)
+		if (!is.list(procedures) || !length(procedures)) {
+			edi_stop_invalid_argument(where, "inference_procedures", procedures, c("NULL", "a list of edi_*() specs"))
+		}
+		nms = names(procedures) %||% rep("", length(procedures))
+		specs = vector("list", length(procedures))
+		ids = character(length(procedures))
+		for (i in seq_along(procedures)) {
+			# A suite sentinel label ("wald", "exact", "bootstrap", "rand", "score", ...) asks for that
+			# sentinel's own spec, built per object (spec NULL), as the default list does.
+			p_i = procedures[[i]]
+			if (is.character(p_i) && length(p_i) == 1L && !is.na(p_i) && p_i %in% names(EDI_INFERENCE_SUITE_SENTINEL_SPECS)) {
+				specs[i] = list(NULL)
+				ids[[i]] = if (nzchar(nms[[i]])) nms[[i]] else p_i
+				next
+			}
+			spec = edi_as_spec(p_i, where = where)
+			if (identical(spec, "auto")) {
+				edi_stop_invalid_argument(where, "inference_procedures", "auto", "an edi_*() spec or a procedure shorthand")
+			}
+			specs[[i]] = spec
+			lab = run_all_inference_spec_label(spec)
+			ids[[i]] = if (nzchar(nms[[i]])) nms[[i]] else if (!is.null(lab)) {
+				if (!is.na(lab$type)) paste0(lab$method, "_", gsub("[^A-Za-z0-9]+", "_", lab$type)) else lab$method
+			} else if (identical(spec$family, "bootstrap")) "m_out_of_n_bootstrap" else spec$family
+		}
+		if (any(!grepl("^[A-Za-z][A-Za-z0-9_.]*$", ids))) {
+			edi_stop_invalid_argument(where, "inference_procedures", ids, "names made of letters, digits, '_' and '.'")
+		}
+		if (anyDuplicated(ids)) {
+			edi_stop_invalid_argument(where, "inference_procedures", ids[duplicated(ids)], "distinct procedure ids",
+				"Two procedures share an id; name the list elements apart.")
+		}
+	}
+	out = list()
+	for (i in seq_along(ids)) for (q in quantities) {
+		key = paste0(ids[[i]], "_", q)
+		out[[key]] = list(key = key, id = ids[[i]], quantity = q, spec = specs[[i]])
+	}
+	out
+}
+
+#' The spec one simulation request runs on `inf_obj`: the request's own spec, else the suite
+#' sentinel's for this class; an `"auto"` count is filled from `B_boot` (bootstraps) / `r_rand`
+#' (randomization; `B` of the bootstrap-randomization), and the randomization CI's
+#' `pval_epsilon = "auto"` from `pval_epsilon` (the 1.0.x simulation defaults).
+#' @keywords internal
+#' @noRd
+sim_request_spec = function(req, inf_obj, B_boot, r_rand, pval_epsilon) {
+	counts = list(r = r_rand, B = B_boot)
+	spec = req$spec
+	if (is.null(spec)) {
+		spec = EDI_INFERENCE_SUITE_SENTINEL_SPECS[[req$id]]$build(NA_character_, counts, run_all_inference_object_support(inf_obj) %||% list())
+	}
+	spec = run_all_inference_fill_spec_counts(spec, counts)
+	if (identical(spec$family, "randomization") && identical(req$quantity, "ci") && !is.null(pval_epsilon) &&
+			identical(spec$args$pval_epsilon, "auto")) {
+		a = spec$args
+		a["pval_epsilon"] = list(pval_epsilon)
+		spec = edi_new_spec(spec$family, a)
+	}
+	spec
+}
+
+#' The `edi_control()` of one simulation request: no progress bars, and `na.rm = TRUE` where the
+#' 1.0.x simulation passed it (the bootstrap, and the randomization p-value).
+#' @keywords internal
+#' @noRd
+sim_request_control = function(req, spec) {
+	na_rm = identical(spec$family, "bootstrap") || (identical(spec$family, "randomization") && identical(req$quantity, "pval"))
+	if (na_rm) edi_control(show_progress = FALSE, na.rm = TRUE) else edi_control(show_progress = FALSE)
+}
+
+#' Whether `inf_obj` offers the capability one simulation request needs (the family's capability for
+#' the verb; the asymptotic / exact families also accept an `InferenceAsymp` / `InferenceExact`
+#' object, as 1.0.x did). The randomization CI also needs a continuous, proportion or count response
+#' and the randomization test (the 1.0.x rule).
+#' @keywords internal
+#' @noRd
+sim_request_supported = function(req, spec, inf_obj, response_type) {
+	has = function(cap) isTRUE(tryCatch(inf_obj$supports(cap)[[cap]], error = function(e) FALSE))
+	cap = tryCatch(edi_unified_family_capability(spec$family, req$quantity, edi_unified_spec_mode(spec), spec), error = function(e) NA_character_)
+	ok = !is.na(cap) && has(cap)
+	if (!ok && identical(cap, "wald")) ok = methods::is(inf_obj, "InferenceAsymp")
+	if (!ok && identical(cap, "exact_test")) ok = methods::is(inf_obj, "InferenceExact")
+	if (ok && identical(spec$family, "randomization") && identical(req$quantity, "ci")) {
+		ok = has("randomization_test") && response_type %in% c("continuous", "proportion", "count")
+	}
+	ok
+}
+
+#' The `inference_procedures = ` call replacing a 1.0.x `inference_types_and_params` value, for the
+#' defunct-argument message.
+#' @keywords internal
+#' @noRd
+sim_inference_types_replacement = function(x) {
+	types = if (is.list(x)) names(x) else as.character(x)
+	types = types[!is.na(types) & nzchar(types)]
+	map = c(asymp = "wald = edi_wald()", exact = "exact = edi_exact()", boot = "bootstrap = edi_bootstrap()", rand = "rand = edi_randomization()")
+	fam = unique(sub("_(ci|pval)$", "", types))
+	q = unique(sub("^.*_", "", types))
+	procs = unname(map[intersect(names(map), fam)])
+	sprintf("`inference_procedures = list(%s), inference_quantities = c(%s)` (method arguments go into the specs, e.g. edi_bootstrap(B = 99, type = \"bca\"))",
+		paste(procs, collapse = ", "), paste0("\"", intersect(c("pval", "ci"), q), "\"", collapse = ", "))
+}
+
+#' Run one simulation request on `inf_obj` through the unified verbs. Returns the edi_result.
+#' @keywords internal
+#' @noRd
+sim_run_request = function(req, spec, inf_obj, alpha) {
+	control = sim_request_control(req, spec)
+	if (identical(req$quantity, "ci")) inf_obj$compute_ci(alpha = alpha, procedure = spec, control = control)
+	else inf_obj$compute_pval(procedure = spec, control = control)
+}
+
 #' Simulation Framework for Experimental Designs and Inference Methods
 #'
 #' @description An R6 class for benchmarking experimental designs and inference methods by
@@ -268,9 +420,10 @@ edi_sim_inference_scores_mean_diff = function(inf_obj) {
 #' following are supported by the inference class:
 #' \itemize{
 #'   \item \strong{asymptotic} (\code{InferenceAsymp} subclasses): Wald CI and
-#'     p-value.
-#'   \item \strong{bootstrap} (\code{InferenceNonParamBootstrap} subclasses): percentile CI
-#'     and p-value.
+#'     p-value (\code{edi_wald()}, or the class's own asymptotic test).
+#'   \item \strong{exact} (\code{edi_exact()}): exact CI and p-value.
+#'   \item \strong{bootstrap} (\code{InferenceNonParamBootstrap} subclasses): CI
+#'     and p-value of the class's default bootstrap type (\code{edi_bootstrap()}).
 #'   \item \strong{randomisation} (\code{InferenceRand} subclasses): p-value;
 #'     additionally a test-inversion CI for \code{continuous},
 #'     \code{proportion}, and \code{count} response types
@@ -311,12 +464,10 @@ edi_sim_inference_scores_mean_diff = function(inf_obj) {
 #'     InferenceContinOLS = list(),
 #'     InferenceContinKKOLSOneLik = list()
 #'   ),
-#'   inference_types_and_params = list(
-#'     asymp_ci = list(),
-#'     asymp_pval = list(),
-#'     boot_ci = list(type = "percentile"),
-#'     boot_pval = list(type = "percentile"),
-#'     rand_pval = list()
+#'   inference_procedures = list(
+#'     wald = edi_wald(),
+#'     bootstrap = edi_bootstrap(type = "percentile"),
+#'     rand = edi_randomization()
 #'   ),
 #'   n = 20, p = 3, Nrep_W = 2L, betaT = 1, B_boot = 50L, r_rand = 101L,
 #'   results_filename = tempfile(fileext = ".csv.bz2"),
@@ -434,14 +585,19 @@ SimulationFramework = R6::R6Class("SimulationFramework",
     #'   Default \code{0.05}.
     #'
     #' @param B_boot Positive integer.  Bootstrap resamples per CI / p-value
-    #'   call.  Default \code{201}.
+    #'   call: the \code{B} of every bootstrap spec in \code{inference_procedures}
+    #'   that leaves it \code{"auto"}.  Default \code{201}.
     #'
     #' @param r_rand Positive integer.  Randomisation draws per rand p-value
-    #'   call, and per bisection step of the rand CI.  Default \code{201}.
+    #'   call, and per bisection step of the rand CI: the \code{r} of every
+    #'   \code{edi_randomization()} spec (and the \code{B} of every
+    #'   \code{edi_rand_bootstrap()} spec) that leaves it \code{"auto"}.
+    #'   Default \code{201}.
     #'
     #' @param pval_epsilon Numeric.  Bisection convergence tolerance for
-    #'   randomisation-based CIs (\code{compute_rand_confidence_interval}).
-    #'   Default \code{0.02}.
+    #'   randomisation-based CIs: the \code{pval_epsilon} of an
+    #'   \code{edi_randomization()} spec that leaves it \code{"auto"}, for
+    #'   \code{compute_ci()}.  Default \code{0.02}.
     #'
     #' @param sd_noise Numeric \eqn{\ge 0}. Standard deviation of independent
     #'   Gaussian noise added to each subject's outcome.  Default \code{1}.
@@ -665,24 +821,45 @@ SimulationFramework = R6::R6Class("SimulationFramework",
     #'   }
     #'   Default \code{TRUE}.
     #'
-    #' @param inference_types_and_params \code{NULL} (default) or a named list
-    #'   from inference type to a named list of arguments for that type's function
-    #'   invocation.  The list names control which inference outputs are computed.
-    #'   Valid names are \code{"asymp_ci"}, \code{"asymp_pval"},
-    #'   \code{"exact_ci"}, \code{"exact_pval"}, \code{"boot_ci"},
-    #'   \code{"boot_pval"}, \code{"rand_ci"}, and \code{"rand_pval"}.
-    #'   Each value must be a named list whose names are accepted by the
-    #'   corresponding inference function.  \code{NULL} runs all eight types with
-    #'   default invocation arguments.
+    #' @param inference_procedures \code{NULL} (default) or a list of procedure
+    #'   specs (\code{\link{edi_wald}()}, \code{edi_exact()},
+    #'   \code{edi_bootstrap()}, \code{edi_randomization()}, ...; or an
+    #'   \code{InferenceSuite} sentinel label such as \code{"wald"},
+    #'   \code{"exact"}, \code{"bootstrap"}, \code{"rand"}, which runs that
+    #'   sentinel's own spec for each class -- \code{"wald"} is the class's own
+    #'   asymptotic test where it has one, as 1.0.x \code{asymp_*} was; or another
+    #'   character shorthand \code{compute_ci()} accepts) run on every
+    #'   \code{(design, inference)} pair whose class offers them, through
+    #'   \code{compute_pval()} / \code{compute_ci()}.  A spec's tuning (e.g.
+    #'   \code{edi_bootstrap(B = 99, type = "bca")}) replaces the 1.0.x
+    #'   per-type argument lists; \code{B_boot}, \code{r_rand} and
+    #'   \code{pval_epsilon} fill the counts a spec leaves \code{"auto"}.  The
+    #'   list names are the procedure ids (default: the spec's
+    #'   \code{InferenceSuite} sentinel label, e.g. \code{"wald"},
+    #'   \code{"bootstrap"}, \code{"rand"}); each result row's
+    #'   \code{inference_type} is \code{"<id>_<quantity>"} (e.g.
+    #'   \code{"wald_pval"}, \code{"bootstrap_ci"}) and its \code{procedure}
+    #'   column the resolved spec (\code{format(procedure_used(result))}, double quotes written as single quotes), so the
+    #'   row says which procedure ran even when defaults were used.  \code{NULL}
+    #'   runs \code{wald}, \code{exact}, \code{bootstrap} and \code{rand}
+    #'   (\code{"wald"} runs the class's own asymptotic test where it has one,
+    #'   as 1.0.x \code{asymp_*} did).  Resampling procedures use each inference
+    #'   object's seed (\code{seed = "auto"}), so a replication's p-value and CI
+    #'   share their draws.
     #'   Example:
-    #'   \preformatted{inference_types_and_params = list(
-    #'   asymp_pval = list(delta = 0),
-    #'   boot_ci    = list(B = 99, type = "perc"),
-    #'   rand_pval  = list(r = 999, transform_responses = TRUE)
+    #'   \preformatted{inference_procedures = list(
+    #'   wald      = edi_wald(),
+    #'   bootstrap = edi_bootstrap(B = 99, type = "percentile"),
+    #'   rand      = edi_randomization(r = 999)
     #' )}
-    #'   When no \code{*_ci} type is requested, \code{coverage} is omitted from
-    #'   \code{SimulationFrameworkReport$summarize()}.  When no \code{*_pval}
-    #'   type is requested, \code{power} is omitted.
+    #' @param inference_quantities Which quantities to compute for every
+    #'   procedure: any of \code{"pval"} and \code{"ci"} (default both).  When
+    #'   no CI is requested, \code{coverage} is omitted from
+    #'   \code{SimulationFrameworkReport$summarize()}; when no p-value is
+    #'   requested, \code{power} is omitted.
+    #' @param inference_types_and_params Removed in EDI 1.1.0 (v1.1.0-TODO-299);
+    #'   passing it errors (class \code{edi_defunct_argument}) naming the
+    #'   \code{inference_procedures} / \code{inference_quantities} replacement.
     #' @template return-new
     initialize = function(
       response_type,
@@ -726,14 +903,22 @@ SimulationFramework = R6::R6Class("SimulationFramework",
       verbose                    = TRUE,
       keep_all_intermediate_data = FALSE,
       turn_off_asserts_for_speed = TRUE,
-      inference_types_and_params = NULL,
+      inference_procedures  = NULL,
+      inference_quantities  = c("pval", "ci"),
       results_filename      = "simulation_framework_results.csv.bz2",
       continue_from_last_result_row = TRUE,
 	      reuse_cache           = TRUE,
 	      stop_on_error         = TRUE,
 	      save_to_disk_every_n_rep = 25L,
-	      save_model_control_fits = TRUE
+	      save_model_control_fits = TRUE,
+	      inference_types_and_params = NULL
 	    ) {
+      # v1.1.0-TODO-299 (no deprecation period, DECISION-v1.1.0-TODO-299b): procedure specs replace the
+      # 1.0.x inference-type names and their method arguments.
+      if (!is.null(inference_types_and_params)) {
+        edi_stop_defunct_argument("SimulationFramework$new()", "inference_types_and_params",
+          sim_inference_types_replacement(inference_types_and_params))
+      }
       valid_rt = c("continuous", "incidence", "proportion",
                    "count", "survival", "ordinal")
       if (any(!response_type %in% valid_rt))
@@ -779,12 +964,7 @@ SimulationFramework = R6::R6Class("SimulationFramework",
 	        stop("count_clamp must be finite and > 0")
 	      if (!is.finite(survival_clamp) || survival_clamp <= 0)
 	        stop("survival_clamp must be finite and > 0")
-      valid_inf_types = c("asymp_ci", "asymp_pval", "exact_ci", "exact_pval",
-                          "boot_ci",  "boot_pval",  "rand_ci",  "rand_pval")
-      inf_type_spec = private$.parse_inference_types_and_params(
-        inference_types_and_params,
-        valid_inf_types
-      )
+      inf_type_spec = sim_parse_inference_procedures(inference_procedures, inference_quantities)
       inf_types = names(inf_type_spec)
       private$response_type_values = unique(as.character(response_type))
       private$n_values         = n_values
@@ -857,7 +1037,12 @@ SimulationFramework = R6::R6Class("SimulationFramework",
       private$save_to_disk_every_n_rep = as.integer(save_to_disk_every_n_rep)
       private$save_model_control_fits = isTRUE(save_model_control_fits)
       private$inf_types        = inf_types
-      private$inference_type_params = inf_type_spec
+      # The requested specs with B_boot / r_rand / pval_epsilon filled in where they leave "auto", so
+      # the report shows what each procedure id asks for (default ids are built per object).
+      private$inference_type_params = lapply(inf_type_spec, function(req) {
+        if (!is.null(req$spec)) req$spec = sim_request_spec(req, NULL, private$B_boot, private$r_rand, private$pval_epsilon)
+        req
+      })
       private$param_grid       = private$.build_param_grid(
         n_values,
         p_values,
@@ -2242,77 +2427,18 @@ SimulationFramework = R6::R6Class("SimulationFramework",
       invisible(TRUE)
     },
     # ── Inference type parsing and invocation args ────────────────────────────
-    .parse_inference_types_and_params = function(spec, valid_inf_types) {
-      if (is.null(spec)) {
-        return(stats::setNames(lapply(valid_inf_types, function(...) list()),
-                               valid_inf_types))
-      }
-      if (!is.list(spec) || is.null(names(spec)) || any(!nzchar(names(spec)))) {
-        stop("inference_types_and_params must be NULL or a named list")
-      }
-      bad = setdiff(names(spec), valid_inf_types)
-      if (length(bad)) {
-        stop("Invalid inference_types_and_params names: ", paste(bad, collapse = ", "),
-             ".  Valid values: ", paste(valid_inf_types, collapse = ", "))
-      }
-      spec = spec[!duplicated(names(spec))]
-      for (inf_type in names(spec)) {
-        if (is.null(spec[[inf_type]])) {
-          spec[[inf_type]] = list()
-        } else if (!is.list(spec[[inf_type]])) {
-          stop("inference_types_and_params[['", inf_type, "']] must be a named list")
-        } else if (length(spec[[inf_type]]) > 0L &&
-                   (is.null(names(spec[[inf_type]])) || any(!nzchar(names(spec[[inf_type]]))))) {
-          stop("inference_types_and_params[['", inf_type, "']] must be a named list")
-        }
-      }
-      spec
-    },
     .has_inf_type = function(inf_type) {
       inf_type %in% private$inf_types
     },
     .any_inf_type = function(inf_types) {
       any(inf_types %in% private$inf_types)
     },
-    .inf_type_method_name = function(inf_type) {
-      switch(inf_type,
-        asymp_ci   = "compute_asymp_confidence_interval",
-        asymp_pval = "compute_asymp_two_sided_pval",
-        exact_ci   = "compute_exact_confidence_interval",
-        exact_pval = "compute_exact_two_sided_pval_for_treatment_effect",
-        boot_ci    = "compute_bootstrap_confidence_interval",
-        boot_pval  = "compute_bootstrap_two_sided_pval",
-        rand_ci    = "compute_rand_confidence_interval",
-        rand_pval  = "compute_rand_two_sided_pval",
-        stop("Unknown inference type: ", inf_type)
-      )
-    },
-    .args_for_inf_type = function(inf_obj, inf_type, defaults = list()) {
-      user_args = private$inference_type_params[[inf_type]]
-      if (is.null(user_args)) user_args = list()
-      method_name = private$.inf_type_method_name(inf_type)
-      private$.validate_method_args(inf_obj, method_name, user_args, inf_type)
-      modifyList(defaults, user_args)
-    },
-    .validate_method_args = function(inf_obj, method_name, args, inf_type) {
-      if (length(args) == 0L) return(invisible(TRUE))
-      fn = tryCatch(inf_obj[[method_name]], error = function(e) NULL)
-      if (!is.function(fn)) {
-        stop("Cannot validate parameters for ", inf_type, ": function ",
-             method_name, "() is not available on ", class(inf_obj)[1L])
-      }
-      fn_formals = names(formals(fn))
-      if ("..." %in% fn_formals) return(invisible(TRUE))
-      bad = setdiff(names(args), fn_formals)
-      if (length(bad)) {
-        stop("inference_types_and_params[['", inf_type, "']] contains argument(s) ",
-             "not accepted by ", method_name, "(): ", paste(bad, collapse = ", "))
-      }
-      invisible(TRUE)
-    },
+    # v1.1.0-TODO-299: the requested spec of one procedure key ("<id>_<quantity>"), as text: the
+    # report's annotation of each row (the default ids say which sentinel spec they run).
     .params_for_inference_type_to_str = function(inference_type) {
-      ps = private$.params_to_str(private$inference_type_params[[inference_type]])
-      if (nchar(ps) > 0L) paste0(inference_type, "(", ps, ")") else ""
+      req = private$inference_type_params[[inference_type]]
+      if (is.null(req)) return("")
+      if (is.null(req$spec)) sprintf("%s (suite sentinel \"%s\")", inference_type, req$id) else paste0(inference_type, ": ", format(req$spec))
     },
     # ── R6 formals helpers ────────────────────────────────────────────────────
     # Filter an arg list to only those accepted by r6gen's initialize().
@@ -2369,7 +2495,8 @@ SimulationFramework = R6::R6Class("SimulationFramework",
         ci_hi = numeric(),
         pval = numeric(),
         true_estimand = numeric(),
-        simulation_mode = character()
+        simulation_mode = character(),
+        procedure = character()
       )
       if (!isTRUE(private$continue_from_last_result_row) || !file.exists(private$results_filename))
         return(private$.load_existing_results_from_staging_or_empty(empty_dt))
@@ -2387,6 +2514,8 @@ SimulationFramework = R6::R6Class("SimulationFramework",
           private$custom_dgp, private$custom_replication_data_generator,
           private$custom_apply_treatment_and_noise, private$make_estimand_fn)]
       }
+      # v1.1.0-TODO-299: a results file written before the procedure column existed.
+      if (!"procedure" %in% names(dt)) dt[, procedure := rep(NA_character_, .N)]
       for (nm in names(empty_dt)) {
         if (!nm %in% names(dt))
           dt[, (nm) := empty_dt[[nm]]]
@@ -2406,6 +2535,7 @@ SimulationFramework = R6::R6Class("SimulationFramework",
       dt[, pval := as.numeric(pval)]
       dt[, true_estimand := as.numeric(true_estimand)]
       dt[, simulation_mode := as.character(simulation_mode)]
+      dt[, procedure := as.character(procedure)]
       dt[, names(empty_dt), with = FALSE]
     },
     .load_existing_results_from_staging_or_empty = function(empty_dt) {
@@ -2791,40 +2921,15 @@ SimulationFramework = R6::R6Class("SimulationFramework",
     .supports_nonparam_bootstrap_inference = function(inf_obj) {
       private$.supports_inference_capability(inf_obj, "nonparametric_bootstrap")
     },
+    # v1.1.0-TODO-299: the procedure keys this inference object supports (its registry capability for
+    # each request's spec; sim_request_supported()), in run order.
     .valid_inference_types = function(inf_obj) {
-      valid_inference_types = character(0L)
-      if (private$.supports_asymp_inference(inf_obj)) {
-        valid_inference_types = c(
-          valid_inference_types,
-          intersect(private$inf_types, c("asymp_ci", "asymp_pval"))
-        )
-      }
-      if (private$.supports_exact_inference(inf_obj)) {
-        valid_inference_types = c(
-          valid_inference_types,
-          intersect(private$inf_types, c("exact_ci", "exact_pval"))
-        )
-      }
-      if (private$.supports_nonparam_bootstrap_inference(inf_obj)) {
-        valid_inference_types = c(
-          valid_inference_types,
-          intersect(private$inf_types, c("boot_ci", "boot_pval"))
-        )
-      }
-      if (private$.supports_inference_capability(inf_obj, "randomization_test")) {
-        valid_inference_types = c(
-          valid_inference_types,
-          intersect(private$inf_types, "rand_pval")
-        )
-        if (private$.supports_inference_capability(inf_obj, "randomization_ci") &&
-            private$current_response_type %in% c("continuous", "proportion", "count")) {
-          valid_inference_types = c(
-            valid_inference_types,
-            intersect(private$inf_types, "rand_ci")
-          )
-        }
-      }
-      valid_inference_types
+      keep = vapply(private$inf_types, function(key) {
+        req = private$inference_type_params[[key]]
+        spec = tryCatch(sim_request_spec(req, inf_obj, private$B_boot, private$r_rand, private$pval_epsilon), error = function(e) NULL)
+        !is.null(spec) && sim_request_supported(req, spec, inf_obj, private$current_response_type)
+      }, logical(1L))
+      private$inf_types[keep]
     },
     .build_valid_combos_for_current_cell = function(rep_data) {
       X = rep_data$X
@@ -2880,9 +2985,6 @@ SimulationFramework = R6::R6Class("SimulationFramework",
           valid_inference_types = private$.valid_inference_types(inf_obj)
           if (length(valid_inference_types) == 0L) next
           for (it in valid_inference_types) {
-            # Validate user-supplied params for this inference type early
-            private$.args_for_inf_type(inf_obj, it)
-            
             combos[[length(combos) + 1L]] = list(
               response_type = private$current_response_type,
               cond_exp_func_model = private$current_cond_exp_func_model,
@@ -2975,21 +3077,6 @@ SimulationFramework = R6::R6Class("SimulationFramework",
           ))
         }
         NULL
-      }
-      supports_inference_capability = function(inf_obj, capability, fallback_class = NULL) {
-        isTRUE(tryCatch(
-          inf_obj$supports(capability)[[capability]],
-          error = function(e) FALSE
-        )) || (!is.null(fallback_class) && is(inf_obj, fallback_class))
-      }
-      supports_exact_inference = function(inf_obj) {
-        supports_inference_capability(inf_obj, "exact_test", "InferenceExact")
-      }
-      supports_asymp_inference = function(inf_obj) {
-        supports_inference_capability(inf_obj, "wald", "InferenceAsymp")
-      }
-      supports_nonparam_bootstrap_inference = function(inf_obj) {
-        supports_inference_capability(inf_obj, "nonparametric_bootstrap")
       }
       state_for_rep = function() {
         state$rep = current_rep_i
@@ -3291,19 +3378,15 @@ SimulationFramework = R6::R6Class("SimulationFramework",
           } else {
             state$betaT
           }
-          # .valid_inference_types logic (extracted)
-          valid_inference_types = character(0)
-          if (supports_asymp_inference(inf_obj))
-            valid_inference_types = c(valid_inference_types, intersect(state$inf_types, c("asymp_ci", "asymp_pval")))
-          if (supports_exact_inference(inf_obj))
-            valid_inference_types = c(valid_inference_types, intersect(state$inf_types, c("exact_ci", "exact_pval")))
-          if (supports_nonparam_bootstrap_inference(inf_obj))
-            valid_inference_types = c(valid_inference_types, intersect(state$inf_types, c("boot_ci", "boot_pval")))
-          if (supports_inference_capability(inf_obj, "randomization_test")) {
-            valid_inference_types = c(valid_inference_types, intersect(state$inf_types, "rand_pval"))
-            if (supports_inference_capability(inf_obj, "randomization_ci") && state$response_type %in% c("continuous", "proportion", "count"))
-              valid_inference_types = c(valid_inference_types, intersect(state$inf_types, "rand_ci"))
+          # v1.1.0-TODO-299: the procedure requests this object supports (.valid_inference_types logic),
+          # each with its spec for this object.
+          request_specs = list()
+          for (key in state$inf_types) {
+            req = state$inference_type_params[[key]]
+            spec = tryCatch(sim_request_spec(req, inf_obj, state$B_boot, state$r_rand, state$pval_epsilon), error = function(e) NULL)
+            if (!is.null(spec) && sim_request_supported(req, spec, inf_obj, state$response_type)) request_specs[[key]] = spec
           }
+          valid_inference_types = names(request_specs) %||% character(0)
           # Result key and pending check
           pending_inference_types = valid_inference_types[!check_in_result_key_store_cpp(
             rep(state$response_type, length(valid_inference_types)),
@@ -3347,14 +3430,8 @@ SimulationFramework = R6::R6Class("SimulationFramework",
             NA_real_
           })
           if (is.list(est) && !is.null(est$fatal_error)) return(est)
-          # Helper to merge user-supplied params with defaults
-          get_args = function(type, defaults = list()) {
-            user_args = state$inference_type_params[[type]]
-            if (is.null(user_args)) user_args = list()
-            modifyList(defaults, user_args)
-          }
           # helper for recording in worker
-          local_record = function(type, ci, pval) {
+          local_record = function(type, ci, pval, procedure = NA_character_) {
             ci2 = if (length(ci) >= 2L) as.numeric(ci[1:2]) else c(NA_real_, NA_real_)
             if (all(is.finite(ci2)) && ci2[1L] > ci2[2L]) ci2 = rev(ci2)
             sim_mode = compute_simulation_mode(
@@ -3377,15 +3454,18 @@ SimulationFramework = R6::R6Class("SimulationFramework",
               pval          = if (is.null(pval) || length(pval) == 0L || !is.finite(pval[1L]))
                                 NA_real_ else as.numeric(pval[1L]),
               true_estimand = as.numeric(te),
-              simulation_mode = sim_mode
+              simulation_mode = sim_mode,
+              # single quotes: the results CSV reader does not round-trip embedded double quotes
+              procedure     = gsub("\"", "'", as.character(procedure)[1L], fixed = TRUE)
             )
             if (!is.null(progress_cb)) progress_cb()
           }
-          # One inference call of the given type: errors become an error record
+          # One inference call of the given procedure key: errors become an error record
           # (handle_error() returns a fatal result to propagate when the run
           # stops on error) or the type's NA fallback (v1.0.7-TODO-54).
-          call_inference = function(type, method, args, na_value) {
-            tryCatch(do.call(inf_obj[[method]], args), error = function(e) {
+          call_inference = function(type, spec, na_value) {
+            req = state$inference_type_params[[type]]
+            tryCatch(sim_run_request(req, spec, inf_obj, state$alpha), error = function(e) {
               fatal = handle_error(make_error(
                 stage = "inference_call",
                 design = design_name,
@@ -3393,10 +3473,10 @@ SimulationFramework = R6::R6Class("SimulationFramework",
                 inference = inf_name,
                 inference_params = inf_ctor_extra,
                 inference_type = type,
-                inference_type_params = args,
+                inference_type_params = format(spec),
                 message = conditionMessage(e),
                 metadata = list(
-                  method = method,
+                  procedure = format(spec),
                   design_class = design_gen$classname,
                   inference_class = inf_gen$classname,
                   condition_class = class(e)
@@ -3411,66 +3491,20 @@ SimulationFramework = R6::R6Class("SimulationFramework",
              already_done = length(valid_inference_types) - length(pending_inference_types)
              for (k in seq_len(already_done)) progress_cb()
           }
-          # Inference execution logic
-          if (supports_asymp_inference(inf_obj) && any(c("asymp_ci", "asymp_pval") %in% pending_inference_types)) {
-            if ("asymp_pval" %in% pending_inference_types) {
-              args = get_args("asymp_pval")
-              pval_a = call_inference("asymp_pval", "compute_asymp_two_sided_pval", args, NA_real_)
-              if (is.list(pval_a) && !is.null(pval_a$fatal_error)) return(pval_a)
-              local_record("asymp_pval", c(NA_real_, NA_real_), pval_a)
-            }
-            if ("asymp_ci" %in% pending_inference_types) {
-              args = get_args("asymp_ci", list(alpha = state$alpha))
-              ci_a = call_inference("asymp_ci", "compute_asymp_confidence_interval", args, c(NA_real_, NA_real_))
-              if (is.list(ci_a) && !is.null(ci_a$fatal_error)) return(ci_a)
-              local_record("asymp_ci", ci_a, NA_real_)
-            }
-          }
-          
-          if (supports_exact_inference(inf_obj) && any(c("exact_ci", "exact_pval") %in% pending_inference_types)) {
-            if ("exact_pval" %in% pending_inference_types) {
-              args = get_args("exact_pval")
-              pval_e = call_inference("exact_pval", "compute_exact_two_sided_pval_for_treatment_effect", args, NA_real_)
-              if (is.list(pval_e) && !is.null(pval_e$fatal_error)) return(pval_e)
-              local_record("exact_pval", c(NA_real_, NA_real_), pval_e)
-            }
-            if ("exact_ci" %in% pending_inference_types) {
-              args = get_args("exact_ci", list(alpha = state$alpha))
-              ci_e = call_inference("exact_ci", "compute_exact_confidence_interval", args, c(NA_real_, NA_real_))
-              if (is.list(ci_e) && !is.null(ci_e$fatal_error)) return(ci_e)
-              local_record("exact_ci", ci_e, NA_real_)
-            }
-          }
-          
-          if (supports_nonparam_bootstrap_inference(inf_obj) && any(c("boot_ci", "boot_pval") %in% pending_inference_types)) {
-            if ("boot_pval" %in% pending_inference_types) {
-              args = get_args("boot_pval", list(B = state$B_boot, na.rm = TRUE))
-              pval_b = call_inference("boot_pval", "compute_bootstrap_two_sided_pval", args, NA_real_)
-              if (is.list(pval_b) && !is.null(pval_b$fatal_error)) return(pval_b)
-              local_record("boot_pval", c(NA_real_, NA_real_), pval_b)
-            }
-            if ("boot_ci" %in% pending_inference_types) {
-              args = get_args("boot_ci", list(B = state$B_boot, alpha = state$alpha, na.rm = TRUE, show_progress = FALSE))
-              ci_b = call_inference("boot_ci", "compute_bootstrap_confidence_interval", args, c(NA_real_, NA_real_))
-              if (is.list(ci_b) && !is.null(ci_b$fatal_error)) return(ci_b)
-              local_record("boot_ci", ci_b, NA_real_)
-            }
-          }
-          
-          if (supports_inference_capability(inf_obj, "randomization_test") && any(c("rand_ci", "rand_pval") %in% pending_inference_types)) {
-            if ("rand_pval" %in% pending_inference_types) {
-              args = get_args("rand_pval", list(r = state$r_rand, na.rm = TRUE, show_progress = FALSE))
-              pval_r = call_inference("rand_pval", "compute_rand_two_sided_pval", args, NA_real_)
-              if (is.list(pval_r) && !is.null(pval_r$fatal_error)) return(pval_r)
-              local_record("rand_pval", c(NA_real_, NA_real_), pval_r)
-            }
-            if ("rand_ci" %in% pending_inference_types &&
-                supports_inference_capability(inf_obj, "randomization_ci") &&
-                state$response_type %in% c("continuous", "proportion", "count")) {
-              args = get_args("rand_ci", list(r = state$r_rand, alpha = state$alpha, pval_epsilon = state$pval_epsilon, show_progress = FALSE))
-              ci_r = call_inference("rand_ci", "compute_rand_confidence_interval", args, c(NA_real_, NA_real_))
-              if (is.list(ci_r) && !is.null(ci_r$fatal_error)) return(ci_r)
-              local_record("rand_ci", ci_r, NA_real_)
+          # Inference execution (v1.1.0-TODO-299): each procedure's p-value, then its CI (the 1.0.x order),
+          # through the verbs; the row records the resolved spec.
+          run_ids = unique(vapply(state$inference_type_params[valid_inference_types], `[[`, character(1L), "id"))
+          for (pid in run_ids) {
+            for (q in c("pval", "ci")) {
+              key = paste0(pid, "_", q)
+              if (!(key %in% pending_inference_types)) next
+              spec = request_specs[[key]]
+              na_value = if (identical(q, "ci")) c(NA_real_, NA_real_) else NA_real_
+              res = call_inference(key, spec, na_value)
+              if (is.list(res) && !is.null(res$fatal_error)) return(res)
+              used = if (inherits(res, "edi_result")) tryCatch(format(procedure_used(res)), error = function(e) format(spec)) else format(spec)
+              if (identical(q, "ci")) local_record(key, as.numeric(res), NA_real_, used)
+              else local_record(key, c(NA_real_, NA_real_), as.numeric(res), used)
             }
           }
         }

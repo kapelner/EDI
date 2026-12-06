@@ -122,9 +122,9 @@ test_that("InferenceSurvivalCoxPHRegr likelihood tests are estimable with an int
 	est <- inf$compute_estimate()
 	expect_true(is.finite(est))
 
-	p_lr <- inf$compute_lik_ratio_two_sided_pval()
-	p_score <- inf$compute_score_two_sided_pval()
-	p_gradient <- inf$compute_gradient_two_sided_pval()
+	p_lr <- inf$compute_pval(procedure = edi_asymp(test = "lik_ratio"))
+	p_score <- inf$compute_pval(procedure = edi_asymp(test = "score"))
+	p_gradient <- inf$compute_pval(procedure = edi_asymp(test = "gradient"))
 
 	expect_true(is.finite(p_lr) && p_lr >= 0 && p_lr <= 1)
 	expect_true(is.finite(p_score) && p_score >= 0 && p_score <= 1)
@@ -150,8 +150,8 @@ test_that("InferenceSurvivalStratCoxPHRegr score test returns a finite p-value a
 
 	for (form in list(~1, ~x1)) {
 		inf <- suppressWarnings(InferenceSurvivalStratCoxPHRegr$new(des, model_formula = form, verbose = FALSE))  # TODO-110 matched-design warning
-		p <- inf$compute_score_two_sided_pval()
-		ci <- inf$compute_score_confidence_interval()
+		p <- inf$compute_pval(procedure = edi_asymp(test = "score"))
+		ci <- inf$compute_ci(procedure = edi_asymp(test = "score"))
 
 		expect_true(is.finite(p) && p >= 0 && p <= 1)
 		expect_true(all(is.finite(ci)))

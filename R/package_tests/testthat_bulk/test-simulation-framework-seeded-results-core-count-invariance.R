@@ -24,7 +24,7 @@ test_that("SimulationFramework seeded estimates do not depend on num_cores", {
 				response_type = "continuous",
 				design_classes_and_params = list(DesignFixedBernoulli),
 				inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-				inference_types_and_params = list(asymp_pval = list()),
+				inference_procedures = "wald", inference_quantities = "pval",
 				n = 20L, p = 2L, Nrep_W = 4L, Nrep_Y_w = 1L, betaT = 1,
 				seed = 4242,
 				num_cores = nc,

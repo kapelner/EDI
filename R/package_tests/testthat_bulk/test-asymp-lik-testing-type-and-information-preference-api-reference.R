@@ -116,7 +116,6 @@ test_that("'fisher' can be selected for a class that exposes Fisher information,
 	unlockBinding("supports_fisher_information", f$priv)
 	f$priv$supports_fisher_information <- function() FALSE
 	expect_error(f$inf$set_information_preference("observed"), NA)
-	f$inf$set_information_preference("auto")
 	expect_error(f$inf$set_information_preference("fisher"),
 		"does not support information_preference = \"fisher\". Supported values are: auto, observed")
 })

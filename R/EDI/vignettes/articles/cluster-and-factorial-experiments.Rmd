@@ -106,22 +106,21 @@ On a cluster design, EDI's procedures fall into two groups.
 
 **Cluster-aware on every inference class that offers them:**
 
-* **Randomization test and interval** (`compute_rand_two_sided_pval()`,
-  `compute_rand_confidence_interval()`). The reference distribution is built from
+* **Randomization test and interval** (`compute_pval()` and `compute_ci()` with
+  `procedure = edi_randomization()`). The reference distribution is built from
   `draw_ws_according_to_design()`, so it re-randomizes whole schools, exactly as the
   trial did. A few classes do not offer a randomization interval (for example
   `InferenceSurvivalRestrictedMeanDiff` and the log-rank tests); check
   `inf$supports("randomization_ci")`.
-* **Nonparametric bootstrap** (`compute_bootstrap_confidence_interval()`,
-  `compute_bootstrap_two_sided_pval()`). The design resamples whole schools with
+* **Nonparametric bootstrap** (`procedure = edi_bootstrap()`). The design resamples whole schools with
   replacement, not students. A cluster bootstrap behaves like an asymptotic method
   whose sample size is the number of clusters, not subjects, so it needs enough
   clusters. With fewer than about 30 clusters its intervals tend to be too narrow and
   its tests reject too often; with 10 clusters, an RMST percentile interval rejected
   a true null about 11 to 13% of the time at a nominal 5%. With few clusters prefer
   the randomization test.
-* **Jackknife** (`compute_jackknife_wald_confidence_interval()`,
-  `compute_jackknife_wald_two_sided_pval()`, `compute_jackknife_std_error()`). On a
+* **Jackknife** (`compute_se(procedure = edi_jackknife())`, and the jackknife-Wald
+  interval and p-value with `procedure = edi_wald(se = edi_jackknife())`). On a
   cluster design the default `unit = "auto"` drops one cluster at a time; you can
   also say `unit = "cluster"` explicitly.
 
@@ -151,9 +150,9 @@ inf = InferenceContinOLS$new(des, verbose = FALSE)
 inf$num_cores = 1L
 
 est = inf$compute_estimate()
-ci_wald = inf$compute_asymp_confidence_interval(alpha = 0.05)
+ci_wald = inf$compute_ci(alpha = 0.05)
 est; ci_wald
-inf$compute_asymp_two_sided_pval()
+inf$compute_pval()
 ```
 
 The estimate is `r round(est, 2)` points against a true effect of `r true_effect`.
@@ -165,9 +164,9 @@ the argument `r` (the number of redraws) to 500 keeps this page fast; use more i
 
 ```{r cluster-rand}
 inf$set_seed(1)
-inf$compute_rand_two_sided_pval(r = 500, show_progress = FALSE)
+inf$compute_pval(procedure = edi_randomization(r = 500))
 inf$set_seed(1)
-inf$compute_rand_confidence_interval(alpha = 0.05, r = 500, show_progress = FALSE)
+inf$compute_ci(alpha = 0.05, procedure = edi_randomization(r = 500))
 ```
 
 The cluster bootstrap resamples schools. The percentile interval is used here; a BCa
@@ -175,15 +174,14 @@ interval also works but needs `B` of about 501 or more.
 
 ```{r cluster-boot}
 inf$set_seed(1)
-inf$compute_bootstrap_confidence_interval(alpha = 0.05, B = 501, type = "percentile",
-                                          show_progress = FALSE)
+inf$compute_ci(alpha = 0.05, procedure = edi_bootstrap(B = 501, type = "percentile"))
 ```
 
 The delete-one-school jackknife:
 
 ```{r cluster-jack}
-inf$compute_jackknife_std_error(unit = "cluster")
-inf$compute_jackknife_wald_confidence_interval(alpha = 0.05, unit = "cluster")
+inf$compute_se(procedure = edi_jackknife(unit = "cluster"))
+inf$compute_ci(alpha = 0.05, procedure = edi_wald(se = edi_jackknife(unit = "cluster")))
 ```
 
 All four agree roughly, and all are about as wide as you would expect from 32
@@ -196,9 +194,9 @@ warning.
 ```{r cluster-warning, strict_expect_warning = TRUE}
 inf_diff = InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
 inf_diff$num_cores = 1L
-inf_diff$compute_asymp_confidence_interval()      # warns: SE treats students as independent
+inf_diff$compute_ci()      # warns: SE treats students as independent
 inf_diff$set_seed(1)
-inf_diff$compute_rand_two_sided_pval(r = 500, show_progress = FALSE)   # no warning
+inf_diff$compute_pval(procedure = edi_randomization(r = 500))   # no warning
 ```
 
 If you have read the warning and only want the cluster-aware procedures to print, wrap
@@ -219,10 +217,10 @@ des_naive$add_all_subject_responses(y)
 
 inf_naive = InferenceContinOLS$new(des_naive, verbose = FALSE)
 inf_naive$num_cores = 1L
-inf_naive$compute_asymp_confidence_interval(alpha = 0.05)
-inf_naive$compute_asymp_two_sided_pval()
+inf_naive$compute_ci(alpha = 0.05)
+inf_naive$compute_pval()
 inf_naive$set_seed(1)
-inf_naive$compute_rand_two_sided_pval(r = 500, show_progress = FALSE)
+inf_naive$compute_pval(procedure = edi_randomization(r = 500))
 ```
 
 The point estimate is the same, but the interval is much narrower and both p-values
@@ -259,8 +257,8 @@ sim_once = function(G = 20, m = 20, beta = 0.5, sd_school = 0.5, sd_student = 1)
   d0$assign_w_to_all_subjects(w_precomputed = w)
   d0$add_all_subject_responses(y)
 
-  ci_cluster = InferenceContinOLS$new(d, verbose = FALSE)$compute_asymp_confidence_interval()
-  ci_naive = InferenceContinOLS$new(d0, verbose = FALSE)$compute_asymp_confidence_interval()
+  ci_cluster = InferenceContinOLS$new(d, verbose = FALSE)$compute_ci()
+  ci_naive = InferenceContinOLS$new(d0, verbose = FALSE)$compute_ci()
   c(cover_cluster = unname(ci_cluster[1] <= beta & beta <= ci_cluster[2]),
     cover_naive   = unname(ci_naive[1] <= beta & beta <= ci_naive[2]),
     width_cluster = unname(diff(ci_cluster)),
@@ -323,16 +321,15 @@ des_b$add_all_subject_responses(yb)
 inf_b = InferenceContinOLS$new(des_b, verbose = FALSE)
 inf_b$num_cores = 1L
 inf_b$compute_estimate()
-inf_b$compute_asymp_confidence_interval()
+inf_b$compute_ci()
 inf_b$set_seed(1)
-inf_b$compute_rand_two_sided_pval(r = 500, show_progress = FALSE)
+inf_b$compute_pval(procedure = edi_randomization(r = 500))
 inf_b$set_seed(1)
-inf_b$compute_bootstrap_confidence_interval(B = 501, type = "percentile",
-                                            show_progress = FALSE)
+inf_b$compute_ci(procedure = edi_bootstrap(B = 501, type = "percentile"))
 ```
 
 The cluster jackknife is not available on this design: on a blocked design,
-`compute_jackknife_wald_confidence_interval()` returns `NA` with a warning for
+`compute_ci(procedure = edi_wald(se = edi_jackknife(unit = )))` returns `NA` with a warning for
 `unit = "auto"`, `"cluster"` and `"observation"`. `unit = "block"` drops a whole
 district at a time, and with four districts that is too few deletion units: EDI
 returns `NA` with a warning for any jackknife with fewer than five. Use the
@@ -420,9 +417,9 @@ des_f$add_all_subject_responses(y_f)
 inf_f = InferenceContinOLS$new(des_f, verbose = FALSE)
 inf_f$num_cores = 1L
 inf_f$compute_estimate()
-inf_f$compute_asymp_confidence_interval()
+inf_f$compute_ci()
 inf_f$set_seed(1)
-inf_f$compute_rand_two_sided_pval(r = 500, show_progress = FALSE)
+inf_f$compute_pval(procedure = edi_randomization(r = 500))
 ```
 
 The randomization test redraws balanced allocations, as the design did. The
@@ -494,9 +491,9 @@ des_mA$add_all_subject_responses(y_ff)
 inf_A = InferenceContinOLS$new(des_mA, verbose = FALSE)
 inf_A$num_cores = 1L
 inf_A$compute_estimate()
-inf_A$compute_asymp_confidence_interval()
+inf_A$compute_ci()
 inf_A$set_seed(1)
-inf_A$compute_rand_two_sided_pval(r = 500, show_progress = FALSE)
+inf_A$compute_pval(procedure = edi_randomization(r = 500))
 ```
 
 The main effect of B is the same analysis with the roles swapped:
@@ -512,9 +509,9 @@ des_mB$add_all_subject_responses(y_ff)
 inf_B = InferenceContinOLS$new(des_mB, verbose = FALSE)
 inf_B$num_cores = 1L
 inf_B$compute_estimate()
-inf_B$compute_asymp_confidence_interval()
+inf_B$compute_ci()
 inf_B$set_seed(1)
-inf_B$compute_rand_two_sided_pval(r = 500, show_progress = FALSE)
+inf_B$compute_pval(procedure = edi_randomization(r = 500))
 ```
 
 Each estimate should be read as "the effect of this factor, averaged over the two

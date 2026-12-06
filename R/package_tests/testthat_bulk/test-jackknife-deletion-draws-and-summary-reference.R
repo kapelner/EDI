@@ -85,13 +85,13 @@ test_that("compute_jackknife_summary matches the delete-1 jackknife formulas and
 	expect_equal(s$estimate, theta - bias, tolerance = 1e-10)
 	expect_equal(s$std_error, sqrt(((n - 1) / n) * sum((jack - mean(jack))^2)), tolerance = 1e-10)
 
-	expect_equal(f$inf$compute_jackknife_estimate(), s$estimate, tolerance = 1e-10)
-	expect_equal(f$inf$compute_jackknife_bias_estimate(), s$bias, tolerance = 1e-10)
-	expect_equal(f$inf$compute_jackknife_std_error(), s$std_error, tolerance = 1e-10)
+	expect_equal(edi_result_strip(f$inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())), s$estimate, tolerance = 1e-10)
+	expect_equal(estimated_bias(f$inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())), s$bias, tolerance = 1e-10)
+	expect_equal(edi_result_strip(f$inf$compute_se(procedure = edi_jackknife())), s$std_error, tolerance = 1e-10)
 	z <- (s$estimate - 0.1) / s$std_error
-	expect_equal(f$inf$compute_jackknife_wald_two_sided_pval(delta = 0.1), 2 * pnorm(-abs(z)), tolerance = 1e-10)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.1, procedure = edi_wald(se = edi_jackknife()))), 2 * pnorm(-abs(z)), tolerance = 1e-10)
 	expect_equal(
-		unname(f$inf$compute_jackknife_wald_confidence_interval(alpha = 0.05)),
+		unname(edi_result_strip(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald(se = edi_jackknife())))),
 		s$estimate + c(-1, 1) * qnorm(0.975) * s$std_error,
 		tolerance = 1e-10
 	)

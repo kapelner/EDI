@@ -43,9 +43,9 @@ test_that("Wald inference warns exactly once per object on a cluster design (log
 		skip_if(is.null(cls_gen), paste("class not found:", spec[2]))
 		inf = cls_gen$new(make_cluster_des_rt(spec[1]))
 		n1 = count_cluster_warnings({
-			inf$compute_asymp_confidence_interval()
-			inf$compute_asymp_two_sided_pval()
-			inf$compute_asymp_confidence_interval(alpha = 0.1)
+			inf$compute_ci(procedure = edi_wald())
+			inf$compute_pval(procedure = edi_wald())
+			edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = edi_wald()))
 		})
 		expect_equal(n1, 1L, info = spec[2])
 	}
@@ -53,40 +53,39 @@ test_that("Wald inference warns exactly once per object on a cluster design (log
 
 test_that("the cluster-independence warning names the cluster-aware routes and is suppressible by class", {
 	inf = InferenceIncidLogRegr$new(make_cluster_des_rt("incidence"))
-	w = tryCatch(inf$compute_asymp_two_sided_pval(), warning = function(w) w)
+	w = tryCatch(edi_result_strip(inf$compute_pval(procedure = edi_wald())), warning = function(w) w)
 	expect_s3_class(w, cls)
 	expect_match(conditionMessage(w), "compute_rand_two_sided_pval", fixed = TRUE)
 	expect_match(conditionMessage(w), "compute_bootstrap_confidence_interval", fixed = TRUE)
 	expect_match(conditionMessage(w), "unit = \"cluster\"", fixed = TRUE)
 	inf2 = InferenceIncidLogRegr$new(make_cluster_des_rt("incidence"))
-	expect_no_warning(suppressWarnings(inf2$compute_asymp_two_sided_pval(), classes = cls))
+	expect_no_warning(suppressWarnings(inf2$compute_pval(procedure = edi_wald()), classes = cls))
 })
 
 test_that("OLS and Lin Wald inference stay silent on a cluster design", {
 	for (gen in list(InferenceContinOLS, InferenceContinLin)) {
 		inf = gen$new(make_cluster_des_rt("continuous"))
 		expect_equal(count_cluster_warnings({
-			inf$compute_asymp_confidence_interval()
-			inf$compute_asymp_two_sided_pval()
+			inf$compute_ci(procedure = edi_wald())
+			edi_result_strip(inf$compute_pval(procedure = edi_wald()))
 		}), 0L)
 	}
 })
 
 test_that("a likelihood-based path warns once, including for OLS and Lin (CR2 covers Wald only)", {
 	inf = InferenceIncidLogRegr$new(make_cluster_des_rt("incidence"))
-	inf$set_testing_type("lik_ratio")
 	expect_equal(count_cluster_warnings({
-		inf$compute_asymp_two_sided_pval()
-		inf$compute_asymp_two_sided_pval(delta = 0.1)
+		inf$compute_pval(procedure = edi_asymp(test = "lik_ratio"))
+		edi_result_strip(inf$compute_pval(delta = 0.1, procedure = edi_asymp(test = "lik_ratio")))
 	}), 1L)
 	for (gen in list(InferenceContinOLS, InferenceContinLin)) {
 		inf = gen$new(make_cluster_des_rt("continuous"))
 		expect_equal(count_cluster_warnings({
-			try(suppressWarnings(inf$compute_lik_ratio_bootstrap_two_sided_pval(0, B = 5, show_progress = FALSE), classes = "simpleWarning"), silent = TRUE)
-			try(suppressWarnings(inf$compute_lik_ratio_bootstrap_two_sided_pval(0, B = 5, show_progress = FALSE), classes = "simpleWarning"), silent = TRUE)
+			try(suppressWarnings(inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(B = 5), control = edi_control(show_progress = FALSE)), classes = "simpleWarning"), silent = TRUE)
+			try(suppressWarnings(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(B = 5), control = edi_control(show_progress = FALSE))), classes = "simpleWarning"), silent = TRUE)
 		}), 1L, info = class(inf)[1])
 		# Wald after the likelihood-family warning: still silent (CR2 SE)
-		expect_equal(count_cluster_warnings(inf$compute_asymp_two_sided_pval()), 0L, info = class(inf)[1])
+		expect_equal(count_cluster_warnings(edi_result_strip(inf$compute_pval(procedure = edi_wald()))), 0L, info = class(inf)[1])
 	}
 })
 
@@ -94,8 +93,8 @@ test_that("parametric bootstrap warns once on a cluster design", {
 	inf = InferenceIncidLogRegr$new(make_cluster_des_rt("incidence"))
 	skip_if_not(isTRUE(inf$.__enclos_env__$private$is_a_param_bootstrap()), "class has no param bootstrap")
 	expect_equal(count_cluster_warnings({
-		suppressWarnings(inf$compute_param_bootstrap_pval(0, B = 10, show_progress = FALSE), classes = "simpleWarning")
-		suppressWarnings(inf$compute_param_bootstrap_pval(0, B = 10, show_progress = FALSE), classes = "simpleWarning")
+		suppressWarnings(inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(statistic = "estimate", B = 10), control = edi_control(show_progress = FALSE)), classes = "simpleWarning")
+		suppressWarnings(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(statistic = "estimate", B = 10), control = edi_control(show_progress = FALSE))), classes = "simpleWarning")
 	}), 1L)
 })
 
@@ -108,18 +107,17 @@ test_that("no warning on a non-cluster design", {
 	des$add_all_subject_responses(rbinom(n, 1, 0.4))
 	inf = InferenceIncidLogRegr$new(des)
 	expect_equal(count_cluster_warnings({
-		inf$compute_asymp_two_sided_pval()
-		inf$set_testing_type("lik_ratio")
-		inf$compute_asymp_two_sided_pval()
+		inf$compute_pval(procedure = edi_wald())
+		edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = "lik_ratio")))
 	}), 0L)
 })
 
 test_that("randomization and bootstrap routes do not trigger the warning", {
 	inf = InferenceCountPoisson$new(make_cluster_des_rt("count"))
 	expect_equal(count_cluster_warnings({
-		inf$compute_rand_two_sided_pval(r = 21, show_progress = FALSE)
-		inf$compute_bootstrap_two_sided_pval(B = 21, show_progress = FALSE)
-		inf$compute_bootstrap_confidence_interval(B = 21, show_progress = FALSE)
+		inf$compute_pval(procedure = edi_randomization(r = 21), control = edi_control(show_progress = FALSE))
+		inf$compute_pval(procedure = edi_bootstrap(B = 21), control = edi_control(show_progress = FALSE))
+		edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(B = 21), control = edi_control(show_progress = FALSE)))
 	}), 0L)
 })
 
@@ -136,9 +134,9 @@ test_that("custom-Wald classes (pooled t, Wilcox, Newcombe, Miettinen-Nurminen, 
 		des = make_cluster_des_rt(spec[1])
 		inf = gen$new(des)
 		n1 = count_cluster_warnings({
-			inf$compute_asymp_confidence_interval()
-			inf$compute_asymp_two_sided_pval()
-			inf$compute_asymp_confidence_interval(alpha = 0.1)
+			inf$compute_ci(procedure = edi_wald())
+			inf$compute_pval(procedure = edi_wald())
+			edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = edi_wald()))
 		})
 		expect_equal(n1, 1L, info = spec[2])
 	}

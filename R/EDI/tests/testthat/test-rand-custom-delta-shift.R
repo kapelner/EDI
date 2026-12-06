@@ -27,7 +27,7 @@ test_that("custom-statistic randomization p-value responds to delta (small at a 
 	pv = function(delta) {
 		set.seed(1)
 		o = InferenceRandCustom$new(d, custom_randomization_statistic_function = mdiff_stat, verbose = FALSE)
-		suppressMessages(suppressWarnings(o$compute_rand_two_sided_pval(r = 999, delta = delta, show_progress = FALSE)))
+		suppressMessages(suppressWarnings(edi_result_strip(o$compute_pval(delta = delta, procedure = edi_randomization(r = 999), control = edi_control(show_progress = FALSE)))))
 	}
 	expect_gt(pv(0.73), 0.5)
 	expect_lt(pv(2.2), 0.05)
@@ -38,10 +38,10 @@ test_that("custom difference-in-means randomization CI agrees with the built-in 
 	d = custom_delta_fixture()
 	set.seed(1)
 	custom = InferenceRandCustom$new(d, custom_randomization_statistic_function = mdiff_stat, verbose = FALSE)
-	ci_custom = as.numeric(suppressMessages(suppressWarnings(custom$compute_rand_confidence_interval(r = 499, pval_epsilon = 0.005, show_progress = FALSE))))
+	ci_custom = as.numeric(suppressMessages(suppressWarnings(custom$compute_ci(procedure = edi_randomization(r = 499, pval_epsilon = 0.005), control = edi_control(show_progress = FALSE)))))
 	set.seed(1)
 	builtin = InferenceAllSimpleAverageDiff$new(d)
-	ci_builtin = as.numeric(suppressMessages(suppressWarnings(builtin$compute_rand_confidence_interval(r = 499, pval_epsilon = 0.005, show_progress = FALSE))))
+	ci_builtin = as.numeric(suppressMessages(suppressWarnings(builtin$compute_ci(procedure = edi_randomization(r = 499, pval_epsilon = 0.005), control = edi_control(show_progress = FALSE)))))
 	expect_equal(ci_custom, ci_builtin, tolerance = 0.15)
 	expect_lt(diff(ci_custom), 3)
 })
@@ -74,7 +74,7 @@ test_that("custom-statistic randomization CI is on the delta scale whatever the 
 	ci_of = function(fn) {
 		set.seed(1)
 		o = InferenceRandCustom$new(d, custom_randomization_statistic_function = fn, verbose = FALSE)
-		as.numeric(suppressMessages(suppressWarnings(o$compute_rand_confidence_interval(r = 499, pval_epsilon = 0.005, show_progress = FALSE))))
+		as.numeric(suppressMessages(suppressWarnings(o$compute_ci(procedure = edi_randomization(r = 499, pval_epsilon = 0.005), control = edi_control(show_progress = FALSE)))))
 	}
 	ci_mean = ci_of(mdiff_stat)
 	ci_t = ci_of(welch_t_stat)
@@ -97,7 +97,7 @@ test_that("custom-statistic randomization CI errors rather than returning a band
 	assign("w_obs", d$get_w(), envir = globalenv())
 	on.exit(rm("w_obs", envir = globalenv()), add = TRUE)
 	o = InferenceRandCustom$new(d, custom_randomization_statistic_function = always_extreme, verbose = FALSE)
-	res = tryCatch(suppressMessages(suppressWarnings(o$compute_rand_confidence_interval(r = 199, show_progress = FALSE))), error = function(e) e)
+	res = tryCatch(suppressMessages(suppressWarnings(edi_result_strip(o$compute_ci(procedure = edi_randomization(r = 199), control = edi_control(show_progress = FALSE))))), error = function(e) e)
 	expect_true(inherits(res, "error") || all(is.na(as.numeric(res))))
 })
 
@@ -121,7 +121,7 @@ test_that("Welch-t custom randomization CI on the rerandomization fixture covers
 	ci_of = function(fn) {
 		set.seed(1)
 		o = InferenceRandCustom$new(d, custom_randomization_statistic_function = fn, verbose = FALSE)
-		as.numeric(suppressMessages(suppressWarnings(o$compute_rand_confidence_interval(r = 499, pval_epsilon = 0.005, show_progress = FALSE))))
+		as.numeric(suppressMessages(suppressWarnings(o$compute_ci(procedure = edi_randomization(r = 499, pval_epsilon = 0.005), control = edi_control(show_progress = FALSE)))))
 	}
 	ci_mean = ci_of(mdiff_stat)
 	ci_t = ci_of(welch_t_stat)
@@ -140,7 +140,7 @@ test_that("custom_randomization_statistic_cpp with a scaled, sign-flipped statis
 		return -10.0 * (s1 / n1 - s0 / n0); }"
 	set.seed(1)
 	o = InferenceRandCustom$new(d, custom_randomization_statistic_cpp = src, verbose = FALSE)
-	ci = as.numeric(suppressMessages(suppressWarnings(o$compute_rand_confidence_interval(r = 499, pval_epsilon = 0.005, show_progress = FALSE))))
+	ci = as.numeric(suppressMessages(suppressWarnings(o$compute_ci(procedure = edi_randomization(r = 499, pval_epsilon = 0.005), control = edi_control(show_progress = FALSE)))))
 	expect_true(all(is.finite(ci)))
 	expect_lt(ci[1], 0)
 	expect_gt(ci[2], 0)

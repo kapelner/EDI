@@ -46,10 +46,10 @@ test_that("KK Wilcox IVWC on a fixed matched design: m-out-of-n, subsampling and
 	inf = kk_wilcox_fixed_match_inference()
 	est = inf$compute_estimate()
 	set.seed(2)
-	mn = suppressWarnings(inf$approximate_m_out_of_n_bootstrap_distribution_beta_hat_T(B = 50, show_progress = FALSE))
+	mn = suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_bootstrap(m = "auto", B = 50), control = edi_control(show_progress = FALSE))))
 	set.seed(2)
-	ss = suppressWarnings(inf$approximate_subsampling_distribution_beta_hat_T(B = 50, show_progress = FALSE))
-	jk = suppressWarnings(inf$approximate_jackknife_distribution_beta_hat_T())
+	ss = suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_subsampling(B = 50), control = edi_control(show_progress = FALSE))))
+	jk = suppressWarnings(resampled_draws(inf$compute_se(procedure = edi_jackknife())))
 	# W-scale replicates averaged 1.47, 1.52 and 2.44 here.
 	expect_lt(abs(mean(mn, na.rm = TRUE) - est), 0.3)
 	expect_lt(abs(mean(ss, na.rm = TRUE) - est), 0.3)

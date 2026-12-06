@@ -67,8 +67,35 @@ edi_lib_user = Sys.getenv("R_LIBS_USER", unset = "")
 if (nzchar(edi_lib_user)) {
 	.libPaths(unique(c(edi_lib_user, .libPaths())))
 }
-suppressPackageStartupMessages(library(EDI))
-comprehensive_slow_path_rules = EDI::EDI_COMPREHENSIVE_SLOW_PATHS
+# EDI_COMPREHENSIVE_LOAD_ALL=<path to R/EDI>: load the working tree with
+# pkgload::load_all(compile = FALSE) instead of the installed package (for
+# checking a harness edit against uncommitted package code; never compiles).
+edi_load_all_path = Sys.getenv("EDI_COMPREHENSIVE_LOAD_ALL", unset = "")
+if (nzchar(edi_load_all_path)) {
+	suppressPackageStartupMessages(pkgload::load_all(edi_load_all_path, compile = FALSE, quiet = TRUE))
+} else {
+	suppressPackageStartupMessages(library(EDI))
+}
+# Procedure labels (v1.1.0-TODO-299): function_run is `<verb>[:<family>[:<arg>=<value>,...]]`
+# (comprehensive_procedure_labels.R); the package's slow-path keys are renamed to match.
+source(file.path(script_dir, "comprehensive_procedure_labels.R"), local = TRUE)
+comprehensive_slow_path_rules = comprehensive_slow_paths_relabeled(EDI::EDI_COMPREHENSIVE_SLOW_PATHS)
+# Verb-call helpers (v1.1.0-TODO-299): every procedure is a verb with an explicit spec.
+ct_quiet = edi_control(show_progress = FALSE)
+ct_quiet_na = edi_control(show_progress = FALSE, na.rm = TRUE)
+ct_support = function(inf) EDI:::edi_unified_class_support(inf)
+# The class's default asymptotic test (1.0.x compute_asymp_*() at the default testing type):
+# Wald, or the class's own test where the registry marks it asymp_native.
+ct_asymp_default = function(inf) if (isTRUE(ct_support(inf)$asymp_native)) edi_asymp(test = "native") else edi_wald()
+# 1.0.x transform_responses -> the spec's shift (migration map value map).
+ct_shift = function(transform) switch(transform, none = "auto", log = "multiplicative", logit = "logit", transform)
+# COMPREHENSIVE_DEBUG_RESAMPLING: the draws of a resampling result, summarized as 1.0.x debug = TRUE did
+# (only the share of non-finite draws is still available; the error / warning shares are NA).
+ct_debug_draws = function(res) {
+	d = suppressWarnings(as.numeric(resampled_draws(res)))
+	list(prop_illegal_values = if (length(d)) mean(!is.finite(d)) else NA_real_,
+		prop_iterations_with_errors = NA_real_, prop_iterations_with_warnings = NA_real_)
+}
 getFromNamespace("validate_comprehensive_slow_path_rules", "EDI")(
 	comprehensive_slow_path_rules
 )
@@ -123,8 +150,8 @@ getFromNamespace("validate_comprehensive_slow_path_rules", "EDI")(
 # `bootstrap` too, after a 10x force-run + error_message breakdown showed
 # this was never a *slow* path -- everything resolves near-instantly, one
 # way or another. Initial per-method split (10 attempts each) found
-# compute_bootstrap_confidence_interval/_basic/_bca and
-# compute_bootstrap_two_sided_pval/_bca/_symmetric hitting a real,
+# compute_ci:bootstrap/_basic/_bca and
+# compute_pval:bootstrap/_bca/_symmetric hitting a real,
 # unconditional stop() ("Bootstrap inference is not supported for
 # InferenceOrdinalPairedSignTest because subject-level resampling violates
 # the matched-pair design constraint"), while _studentized, both
@@ -143,17 +170,17 @@ getFromNamespace("validate_comprehensive_slow_path_rules", "EDI")(
 # is too sparse -- no crashes, no degenerate output. So the stop() text's
 # premise doesn't hold against the current resampling implementation; the
 # override was removed from InferenceOrdinalPairedSignTest's own
-# approximate_bootstrap_distribution_beta_hat_T (R/EDI/R/
+# resampled_draws(compute_se(procedure = edi_bootstrap())) (R/EDI/R/
 # inference_ordinal_paired_sign_test.R) rather than worked around here.
 # All 12 bootstrap methods for this class are now genuinely unblocked, not
 # just ungated in the test harness. The class's separate jackknife stop()
-# (approximate_jackknife_distribution_beta_hat_T, a different public method
+# (resampled_draws(compute_se(procedure = edi_jackknife())), a different public method
 # -- its own doc comment claimed "subject-level deletion violates the
 # matched-pair design constraint") turned out to be the same story: the
 # public method is a thin wrapper around a private jackknife machinery
 # already exercised successfully via BCa above, and a from-scratch probe of
-# the full public API (approximate_jackknife_distribution_beta_hat_T,
-# compute_jackknife_estimate/_bias_estimate/_std_error/
+# the full public API (resampled_draws(compute_se(procedure = edi_jackknife())),
+# compute_estimate:estimate_type=jackknife_bc/_bias_estimate/_std_error/
 # _wald_two_sided_pval/_wald_confidence_interval) across the same
 # well-powered + small-n/coarse-category scenarios came back well-behaved
 # throughout (sane near-zero bias correction, sensible SE, graceful
@@ -299,7 +326,7 @@ ADDITIONAL_TEST_SLOW_PATHS = list(
 		# distinguished anything in practice.
 		"InferenceCountHurdlePoisson",
 		# Added 2026-09-14 from a full post-fix comprehensive-suite audit:
-		# compute_lik_ratio_bartlett_approx_two_sided_pval averages 114s
+		# compute_pval:asymp:test=lik_ratio_bartlett_approx averages 114s
 		# mean, n=62 -- a well-populated, non-marginal finding. Existing
 		# ||~1 entry above (from the 2026-09-09 audit) is unrelated: the ~.
 		# side just wasn't tested with enough volume back then to surface.
@@ -309,9 +336,9 @@ ADDITIONAL_TEST_SLOW_PATHS = list(
 	# above, for the CI side (the old skip_hurdle_poisson_bartlett flag
 	# gated both). Consumed via is_any_inference_class_for_formula(),
 	# OR'd into skip_pboot_ci_slow. This single entry gates FOUR call
-	# families at once (compute_lik_ratio_bartlett_confidence_interval,
+	# families at once (compute_ci:asymp:test=lik_ratio_bartlett,
 	# _approx_confidence_interval, compute_param_bootstrap_confidence_
-	# interval, compute_lik_ratio_bootstrap_confidence_interval -- see
+	# interval, compute_ci:param_bootstrap:statistic=lik_ratio -- see
 	# comprehensive_tests.R's skip_pboot_ci_slow usage sites), so one
 	# missing entry here silently lets a class burn real time (often the
 	# full 120s FUNCTION_TIMEOUT_SEC) on all four every rep.
@@ -437,7 +464,7 @@ ADDITIONAL_TEST_SLOW_PATHS = list(
 	# describes for other classes.
 	# InferenceSurvivalKKStratCoxPHOneLik||~. and InferenceCountKKGLMM||~.
 	# added 2026-09-15 from the post-migration audit re-run: base
-	# compute_rand_bootstrap_confidence_interval() means 76.2s (n=15) and
+	# compute_ci:rand_bootstrap means 76.2s (n=15) and
 	# 49.3s (n=9) respectively. Neither has ~1 evidence either way.
 	brt_ci_all = c(
 		"InferenceContinQuantileRegr||~.",
@@ -487,7 +514,7 @@ ADDITIONAL_TEST_SLOW_PATHS = list(
 		"InferenceSurvivalKKLWACoxPHOneLik||~."
 	),
 	# Whole-pval-block gate: the base (non-typed, non-smoothed)
-	# compute_rand_bootstrap_two_sided_pval/(delta=0.5) calls have no
+	# compute_pval:rand_bootstrap/(delta=0.5) calls have no
 	# per-variant skip lever of their own -- unlike CI, where brt_ci_all
 	# above already plays this "skip everything" role, pval had no
 	# equivalent until this key was added 2026-09-10 (removed alongside
@@ -531,7 +558,7 @@ ADDITIONAL_TEST_SLOW_PATHS = list(
 	# smoke test (COMPREHENSIVE_FORCE_SLOW_PATHS=1, family=rand,
 	# response=count, 2 reps x every design x both formulas, run to
 	# completion at a 60-min per-class cap; ~300-hundreds of
-	# compute_rand_confidence_interval() calls per class per formula) --
+	# compute_ci:randomization calls per class per formula) --
 	# every count class/formula combination tested shows *some* rare tail
 	# risk of hitting the CI search's internal ~120s safety deadline
 	# (check_randomization_ci_deadline()), 0-4 out of ~50-300+ calls
@@ -629,7 +656,7 @@ ADDITIONAL_TEST_SLOW_PATHS = list(
 	# covers the Bartlett confidence-interval variants at all (only
 	# bartlett_pval, for the two_sided_pval operation, gates anything
 	# Bartlett-shaped) -- these are the first entries anywhere for
-	# compute_lik_ratio_bartlett_confidence_interval / compute_lik_ratio_
+	# compute_ci:asymp:test=lik_ratio_bartlett / compute_lik_ratio_
 	# bartlett_approx_confidence_interval. Two of these (InferenceCountKKGLMM's
 	# rand_bootstrap_confidence_interval_studentized/_symmetric-percentile-t)
 	# already have partial coverage via brt_ci_typed above (unrestricted
@@ -637,26 +664,26 @@ ADDITIONAL_TEST_SLOW_PATHS = list(
 	# independent and redundant coverage is harmless; worth reconciling
 	# alongside the general revisit these two lists are due for.
 	exact_operations = c(
-		"count||InferenceCountKKGLMM||compute_lik_ratio_bartlett_confidence_interval",
-		"count||InferenceCountKKGLMM||compute_lik_ratio_bartlett_approx_confidence_interval",
-		"count||InferenceCountKKGLMM||compute_rand_confidence_interval",
-		"count||InferenceCountKKGLMM||compute_rand_bootstrap_confidence_interval",
-		"count||InferenceCountKKGLMM||compute_rand_bootstrap_confidence_interval_studentized",
-		"count||InferenceCountKKGLMM||compute_rand_bootstrap_confidence_interval_symmetric-percentile-t",
+		"count||InferenceCountKKGLMM||compute_ci:asymp:test=lik_ratio_bartlett",
+		"count||InferenceCountKKGLMM||compute_ci:asymp:test=lik_ratio_bartlett_approx",
+		"count||InferenceCountKKGLMM||compute_ci:randomization",
+		"count||InferenceCountKKGLMM||compute_ci:rand_bootstrap",
+		"count||InferenceCountKKGLMM||compute_ci:rand_bootstrap:type=studentized",
+		"count||InferenceCountKKGLMM||compute_ci:rand_bootstrap:type=symmetric-percentile-t",
 		# ~1 aggregate 18.0s (fast), ~. aggregate 32.7s (slow) -- formula-restricted.
-		"count||InferenceCountKKGLMM||compute_lik_ratio_bootstrap_confidence_interval||~.",
+		"count||InferenceCountKKGLMM||compute_ci:param_bootstrap:statistic=lik_ratio||~.",
 		# ~1 aggregate 26.1s (fast), ~. aggregate 113.5s (pegged at timeout) -- formula-restricted.
-		"count||InferenceCountKKGLMM||compute_rand_bootstrap_confidence_interval_smoothed||~.",
+		"count||InferenceCountKKGLMM||compute_ci:rand_bootstrap:type=smoothed||~.",
 		# Only ~1 model_formula observed in the 2026-09-16 data; mean 33.1s over 194 runs.
-		"count||InferenceCountHurdlePoisson||compute_rand_bootstrap_confidence_interval_smoothed",
+		"count||InferenceCountHurdlePoisson||compute_ci:rand_bootstrap:type=smoothed",
 		# ~1 aggregate 13.8-13.5s (fast), ~. aggregate 42.1s (slow) -- formula-restricted.
-		"count||InferenceCountZeroInflatedPoisson||compute_lik_ratio_bartlett_confidence_interval||~.",
-		"count||InferenceCountZeroInflatedPoisson||compute_lik_ratio_bartlett_approx_confidence_interval||~.",
+		"count||InferenceCountZeroInflatedPoisson||compute_ci:asymp:test=lik_ratio_bartlett||~.",
+		"count||InferenceCountZeroInflatedPoisson||compute_ci:asymp:test=lik_ratio_bartlett_approx||~.",
 		# ~1 aggregate 36.2-36.6s (slow), ~. aggregate 24.0s (fast) -- formula-restricted (opposite direction from ZeroInflatedPoisson above).
-		"count||InferenceCountZeroInflatedNegBin||compute_lik_ratio_bartlett_confidence_interval||~1",
-		"count||InferenceCountZeroInflatedNegBin||compute_lik_ratio_bartlett_approx_confidence_interval||~1",
-		"proportion||InferencePropKKGLMM||compute_lik_ratio_bartlett_confidence_interval",
-		"proportion||InferencePropKKGLMM||compute_lik_ratio_bartlett_approx_confidence_interval"
+		"count||InferenceCountZeroInflatedNegBin||compute_ci:asymp:test=lik_ratio_bartlett||~1",
+		"count||InferenceCountZeroInflatedNegBin||compute_ci:asymp:test=lik_ratio_bartlett_approx||~1",
+		"proportion||InferencePropKKGLMM||compute_ci:asymp:test=lik_ratio_bartlett",
+		"proportion||InferencePropKKGLMM||compute_ci:asymp:test=lik_ratio_bartlett_approx"
 		# Same audit also looked at survival/InferenceSurvivalKKLWACoxPHOneLik
 		# (both Bartlett CI variants and compute_rand_bootstrap_confidence_
 		# interval_symmetric-percentile-t) but left them out: the Bartlett CI
@@ -967,7 +994,7 @@ run_debug_resampling = Sys.getenv("COMPREHENSIVE_DEBUG_RESAMPLING", "0") %in% c(
 # default, for every parametric-bootstrap-capable class at once, with only
 # InferenceIncidLogBinomial hardcoded exempt -- these never got a real
 # comprehensive-suite run and always showed "unknown" in path_audits.html.
-# Live-timed compute_lik_ratio_bootstrap_confidence_interval (B=151, n=60)
+# Live-timed compute_ci:param_bootstrap:statistic=lik_ratio (B=151, n=60)
 # across one representative class per response type before removing this:
 # ContinOLS 2.7s, IncidLogRegr 13.7s, CountNegBin 4.0s, SurvivalWeibullRegr
 # 11.4s, OrdinalCauchitRegr 11.1s, PropBetaRegr 2.6s -- all well under this
@@ -1067,6 +1094,9 @@ run_provenance_started_at = Sys.time()
 run_provenance_before = capture_comprehensive_run_provenance(repo_root, script_path)
 run_results_file_before = comprehensive_result_file_identity(results_file, include_sha256 = FALSE)
 existing_results_dt = if (file.exists(results_file)) fread_unescaped(results_file) else data.table::data.table()
+watchdog_initial_rows = if (!SAFE_CALL_FORK && nzchar(WATCHDOG_MARKER)) {
+	comprehensive_watchdog_initial_result_rows(WATCHDOG_MARKER, nrow(existing_results_dt))
+} else NULL
 run_row_id = if ("run_row_id" %in% colnames(existing_results_dt) && nrow(existing_results_dt) > 0L) {
 	as.integer(max(existing_results_dt$run_row_id, na.rm = TRUE))
 } else {
@@ -1166,8 +1196,9 @@ build_comprehensive_case_id = function(dataset_val, response_val, design_val, in
 method_family_for_function_run = function(function_run){
 	label = as.character(function_run)
 	if (grepl("_debug$", label)) return("debug_distribution")
-	if (grepl("bayesian_bootstrap", label, fixed = TRUE)) return("bayesian_bootstrap")
-	if (grepl("parametric_bootstrap|lik_ratio_bootstrap", label)) return("parametric_bootstrap")
+	if (grepl("bayesian_bootstrap|weights=bayesian", label)) return("bayesian_bootstrap")
+	# 1.0.x classified the statistic = "estimate" parametric bootstrap as "bootstrap"; kept so stored rows match.
+	if (grepl("parametric_bootstrap|lik_ratio_bootstrap|param_bootstrap:statistic=lik_ratio", label)) return("parametric_bootstrap")
 	if (grepl("bootstrap", label, fixed = TRUE)) return("bootstrap")
 	if (grepl("jackknife", label, fixed = TRUE)) return("jackknife")
 	if (grepl("bartlett", label, fixed = TRUE)) return("bartlett")
@@ -1178,7 +1209,7 @@ method_family_for_function_run = function(function_run){
 	if (grepl("lik_ratio", label, fixed = TRUE)) return("lik_ratio")
 	if (grepl("gradient", label, fixed = TRUE)) return("gradient")
 	if (grepl("asymp", label, fixed = TRUE)) return("asymp")
-	if (grepl("confidence_interval", label, fixed = TRUE)) return("confidence_interval")
+	if (grepl("compute_ci", label, fixed = TRUE)) return("confidence_interval")
 	if (grepl("pval", label, fixed = TRUE)) return("p_value")
 	if (grepl("estimate", label, fixed = TRUE)) return("estimate")
 	"other"
@@ -1459,7 +1490,7 @@ is_confirmed_timeout = function(dataset_val, response_val, design_val, inference
 }
 
 if (nrow(existing_results_dt) > 0L) {
-	existing_row_classes = classify_comprehensive_existing_result_rows(existing_results_dt)
+	existing_row_classes = classify_comprehensive_existing_result_rows(existing_results_dt, watchdog_initial_rows)
 	# Seed timeout knowledge first, before excluding these rows from the
 	# completed-row cache. This preserves the opt-in cross-replicate skip after a
 	# resumed run while leaving the same row eligible for timeout-cache logic.
@@ -1722,7 +1753,7 @@ record_result = function(dataset_name, dataset_n_rows, dataset_n_cols, response_
 			if (grepl("pval", function_run, fixed = TRUE)) {
 				is_truth_anomaly_for_record = length(result_num_for_truth) >= 1L &&
 					is.finite(result_num_for_truth[1L]) && result_num_for_truth[1L] < 1e-6
-			} else if (grepl("confidence_interval", function_run, fixed = TRUE)) {
+			} else if (grepl("compute_ci", function_run, fixed = TRUE)) {
 				is_truth_anomaly_for_record = length(result_num_for_truth) < 2L ||
 					!all(is.finite(result_num_for_truth[1:2])) ||
 					result_num_for_truth[1L] > result_num_for_truth[2L] ||
@@ -1760,7 +1791,7 @@ record_result = function(dataset_name, dataset_n_rows, dataset_n_cols, response_
 	}
 	result_1 = if (length(result_vec) >= 1) round_result_field(result_vec[1]) else NA_character_
 	is_debug_distribution = grepl("_debug$", function_run)
-	result_2 = if ((grepl("confidence_interval", function_run, fixed = TRUE) || is_debug_distribution) && length(result_vec) >= 2) round_result_field(result_vec[2]) else NA_character_
+	result_2 = if ((grepl("compute_ci", function_run, fixed = TRUE) || is_debug_distribution) && length(result_vec) >= 2) round_result_field(result_vec[2]) else NA_character_
 	beta_T_in_confidence_interval = NA
 	# No truth away from the null (see get_coverage_truth()).
 	coverage_truth = if (isTRUE(as.numeric(beta_T) == 0)) 0 else NA_real_
@@ -1775,10 +1806,10 @@ record_result = function(dataset_name, dataset_n_rows, dataset_n_cols, response_
 		)
 	has_mc_spec_coverage_truth =
 		exists("COVERAGE_MC_SPEC", inherits = TRUE) && !is.null(COVERAGE_MC_SPEC[[base_inference_class]])
-	if (has_closed_form_coverage_truth || has_mc_spec_coverage_truth || grepl("confidence_interval", function_run, fixed = TRUE)){
+	if (has_closed_form_coverage_truth || has_mc_spec_coverage_truth || grepl("compute_ci", function_run, fixed = TRUE)){
 		coverage_truth = get_coverage_truth(inference_class, dataset_name, beta_T, response_type_hint = response_type)
 	}
-	if (grepl("confidence_interval", function_run, fixed = TRUE)){
+	if (grepl("compute_ci", function_run, fixed = TRUE)){
 		result_num_ci = suppressWarnings(as.numeric(result))
 		if (length(result_num_ci) >= 2 && all(is.finite(result_num_ci[1:2]))){
 			ci_lo = min(result_num_ci[1:2])
@@ -1798,7 +1829,7 @@ record_result = function(dataset_name, dataset_n_rows, dataset_n_cols, response_
 	# single row (not intermittently -- confirmed 2026-09-14: 100% of a
 	# fresh run's newly-appended rows in comprehensive_tests_results_nc_1_
 	# continuous.csv were shifted by exactly one column, e.g. a real
-	# compute_param_bootstrap_estimate() call for InferenceContinLin showing
+	# compute_estimate:estimate_type=param_bootstrap call for InferenceContinLin showing
 	# up under "inference_class" instead of "function_run"). This was
 	# previously misdiagnosed as a torn/concurrent-write race (which the
 	# file-lock fix earlier this session addressed but did not -- and could
@@ -2105,7 +2136,7 @@ run_inference_checks_impl = function(seq_des_inf, response_type, design_type, da
 	# bootstrap variant -- conflating them here reproduced the exact same bug
 	# just fixed above for supports_randomization_ci. Confirmed live 2026-09-14
 	# for InferenceSurvivalKKStratCoxPHOneLik (in EDI_COMPREHENSIVE_SLOW_PATHS
-	# $rand_ci): compute_rand_bootstrap_confidence_interval() returns a real
+	# $rand_ci): compute_ci:rand_bootstrap returns a real
 	# result (-11.48, 9.99), not slow at all. That registry entry's own
 	# comment (comprehensive_slow_paths.R) even says its removal was left
 	# "unverified, not confirmed-fast" because a 2026-09-08 recheck "produced
@@ -2138,7 +2169,7 @@ run_inference_checks_impl = function(seq_des_inf, response_type, design_type, da
 	# InferenceParamBootstrap to its R6 class vector -- so is() was FALSE for
 	# all of them even though the methods are real and callable. Confirmed live
 	# 2026-09-13: is(InferenceContinOLS$new(...), "InferenceParamBootstrap") is
-	# FALSE, but $compute_param_bootstrap_estimate() returns a real result. The
+	# FALSE, but $compute_estimate:estimate_type=param_bootstrap returns a real result. The
 	# is() check added nothing the tryCatch below doesn't already provide --
 	# a class that truly lacks this capability either defines the private flag
 	# as FALSE (seen explicitly in inference_all_average_diff.R,
@@ -2154,7 +2185,7 @@ run_inference_checks_impl = function(seq_des_inf, response_type, design_type, da
 	# Root cause confirmed via R6 generator introspection (no live object
 	# needed): both classes' private supports_lik_ratio_param_bootstrap()
 	# returns TRUE, but neither actually defines the public
-	# compute_lik_ratio_bootstrap_two_sided_pval() method -- so the harness
+	# compute_pval:param_bootstrap:statistic=lik_ratio method -- so the harness
 	# dispatches a call that doesn't exist on the object. Their KK-family
 	# siblings (InferenceSurvivalKKLWACoxPHOneLik, KKStratCoxPHOneLik) do NOT
 	# have this mismatch: both the flag and the public method are present.
@@ -2187,14 +2218,14 @@ run_inference_checks_impl = function(seq_des_inf, response_type, design_type, da
 	# of those.
 	supports_parametric_bootstrap =
 		("parametric_likelihood_bootstrap" %in% EDI:::get_effective_capabilities(seq_des_inf)) &&
-		is.function(seq_des_inf$compute_lik_ratio_bootstrap_two_sided_pval)
+		"parametric_likelihood_bootstrap" %in% (ct_support(seq_des_inf)$capabilities %||% character())
 	supports_parametric_bootstrap_ci =
 		supports_parametric_bootstrap &&
 		isTRUE(tryCatch({
 			ci_support_fn = seq_des_inf$.__enclos_env__$private$supports_lik_ratio_param_bootstrap_confidence_interval
 			if (is.function(ci_support_fn)) ci_support_fn() else TRUE
 		}, error = function(e) TRUE))
-	# compute_param_bootstrap_estimate()/_pval()/_confidence_interval(): the
+	# compute_estimate:estimate_type=param_bootstrap/_pval()/_confidence_interval(): the
 	# Monte-Carlo bias-correction trio, gated by their own supports_param_bootstrap_estimate()
 	# (defaults to isTRUE(supports_lik_ratio_param_bootstrap()), so this tracks
 	# supports_parametric_bootstrap for every family unless one overrides it separately).
@@ -2235,7 +2266,7 @@ run_inference_checks_impl = function(seq_des_inf, response_type, design_type, da
 	# standalone InferenceRandCustom (its own dedicated fast kernel), not as a
 	# method call on seq_des_inf, so seq_des_inf's own slow-path status is not
 	# relevant to its cost. Since v1.0.6-TODO-42 / v1.0.6-TODO-64 it also runs on incidence:
-	# compute_rand_two_sided_pval() accepts delta = 0 on incidence for every
+	# compute_pval:randomization accepts delta = 0 on incidence for every
 	# statistic form (built-in, custom R function, custom C++) and refuses a
 	# nonzero delta for every form, so the incidence-only exclusion that used to
 	# live here (skip_custom_rand_pval) is gone. See the rand_custom block in
@@ -2284,7 +2315,7 @@ run_inference_checks_impl = function(seq_des_inf, response_type, design_type, da
 
 	is_rejected_zero_zero_confidence_interval = function(label, result){
 		if (inherits(seq_des_inf, "InferenceAllSimpleWilcox")) return(FALSE)
-		if (!grepl("confidence_interval", label, fixed = TRUE)) return(FALSE)
+		if (!grepl("compute_ci", label, fixed = TRUE)) return(FALSE)
 		if (!(is.atomic(result) && is.numeric(result))) return(FALSE)
 		length(result) >= 2L && isTRUE(all(result[1:2] == 0))
 	}
@@ -2299,7 +2330,7 @@ run_inference_checks_impl = function(seq_des_inf, response_type, design_type, da
 			if (!identical(as.numeric(beta_T), 0)) return(FALSE)
 			return(length(result_num) >= 1L && is.finite(result_num[1L]) && result_num[1L] < 1e-6)
 		}
-		if (grepl("confidence_interval", label, fixed = TRUE)) {
+		if (grepl("compute_ci", label, fixed = TRUE)) {
 			if (length(result_num) < 2L || !all(is.finite(result_num[1:2]))) return(TRUE)
 			if (result_num[1L] > result_num[2L]) return(TRUE)
 			# A nominal confidence interval is expected to miss its estimand at the
@@ -2316,7 +2347,7 @@ run_inference_checks_impl = function(seq_des_inf, response_type, design_type, da
 	is_allowed_missing_output = function(label, result){
 		if (!has_invalid_numeric(result)) return(FALSE)
 		identical(response_type, "ordinal") &&
-			identical(label, "compute_asymp_two_sided_pval")
+			identical(label, "compute_pval:asymp_default")
 	}
 
 is_explicitly_nonestimable = function(obj){
@@ -2324,10 +2355,14 @@ is_explicitly_nonestimable = function(obj){
 	isTRUE(tryCatch(obj$is_nonestimable(), error = function(e) FALSE))
 }
 
+# The asymptotic tests this instance supports, from the class registry (v1.1.0-TODO-299): "wald" from the
+# class's testing types, the likelihood tests from the edi_asymp(test = ) values it supports.
 supports_direct_testing_type = function(testing_type){
-	if (is.null(seq_des_inf) || !is.function(seq_des_inf$get_supported_testing_types)) return(FALSE)
-	supported = tryCatch(seq_des_inf$get_supported_testing_types(), error = function(e) character())
-	testing_type %in% supported
+	support = if (is.null(seq_des_inf)) NULL else ct_support(seq_des_inf)
+	if (is.null(support)) return(FALSE)
+	if (identical(testing_type, "wald")) return("wald" %in% (support$testing_types %||% character()))
+	testing_type %in% tryCatch(EDI:::edi_unified_supported_values(seq_des_inf, support, edi_asymp(), "test", "pval"),
+		error = function(e) character())
 }
 
 	should_record_nonestimable_as_missing = function(obj, label, result = NULL){
@@ -2353,10 +2388,10 @@ supports_direct_testing_type = function(testing_type){
 			return(
 				grepl("studentized", label, fixed = TRUE) ||
 				grepl("bca", label, fixed = TRUE) ||
-				identical(label, "compute_bootstrap_confidence_interval") ||
-				identical(label, "compute_bootstrap_two_sided_pval") ||
-				identical(label, "compute_bayesian_bootstrap_confidence_interval") ||
-				identical(label, "compute_bayesian_bootstrap_two_sided_pval") ||
+				identical(label, "compute_ci:bootstrap") ||
+				identical(label, "compute_pval:bootstrap") ||
+				identical(label, "compute_ci:bootstrap:weights=bayesian") ||
+				identical(label, "compute_pval:bootstrap:weights=bayesian") ||
 				grepl("bootstrap", label, fixed = TRUE) ||
 				grepl("subsampling", label, fixed = TRUE) ||
 				grepl("jackknife", label, fixed = TRUE) ||
@@ -2965,21 +3000,22 @@ ensure_estimate_setup_for_filtered_family = function(){
 	}))
 }
 
-call_direct_asymp = function(method_name, testing_type, ...){
+# v1.1.0-TODO-299: `label` is the result label, `verb` "compute_pval" or "compute_ci"; the spec is
+# edi_wald() for testing_type "wald", else edi_asymp(test = testing_type).
+call_direct_asymp = function(label, testing_type, verb, ...){
 	if (!should_run_test_family(testing_type)) return(invisible(NULL))
-	method_fn = tryCatch(seq_des_inf[[method_name]], error = function(e) NULL)
-	if (!is.function(method_fn)) return(invisible(NULL))
 	if (!supports_direct_testing_type(testing_type)) {
-		message("          Skipping ", method_name, " (not implemented for testing_type = ", testing_type, ")")
+		message("          Skipping ", label, " (not implemented for testing_type = ", testing_type, ")")
 		return(invisible(NULL))
 	}
-	safe_call(method_name, do.call(method_fn, list(...)))
+	procedure = if (identical(testing_type, "wald")) edi_wald() else edi_asymp(test = testing_type)
+	safe_call(label, seq_des_inf[[verb]](..., procedure = procedure))
 }
 
 	if (!ensure_estimate_setup_for_filtered_family()) return(invisible(NULL))
 
 	if (inherits(seq_des_inf, "InferenceOrdinalJonckheereTerpstraTest")){
-		safe_call_family("exact", "compute_exact_two_sided_pval_for_treatment_effect", seq_des_inf$compute_exact_two_sided_pval_for_treatment_effect())
+		safe_call_family("exact", "compute_pval:exact", seq_des_inf$compute_pval(procedure = edi_exact()))
 		safe_call_family("estimate", "compute_estimate", seq_des_inf$compute_estimate())
 		return(invisible(NULL))
 	}
@@ -3003,11 +3039,11 @@ call_direct_asymp = function(method_name, testing_type, ...){
 		design_supports_zhang_incidence(des_obj_for_exact)
 	has_exact_inference = if (is_zhang_inference) zhang_valid_design else supports_exact_inference(seq_des_inf)
 	if (should_run_test_family("exact") && response_type == "incidence" && has_exact_inference){
-		safe_call_family("exact", "compute_exact_two_sided_pval_for_treatment_effect", seq_des_inf$compute_exact_two_sided_pval_for_treatment_effect())
+		safe_call_family("exact", "compute_pval:exact", seq_des_inf$compute_pval(procedure = edi_exact()))
 		if (is_zhang_inference) {
-			safe_call_family("exact", "compute_exact_confidence_interval", seq_des_inf$compute_exact_confidence_interval(args_for_type = list(Zhang = list(combination_method = "Fisher", pval_epsilon = pval_epsilon))))
+			safe_call_family("exact", "compute_ci:exact", seq_des_inf$compute_ci(procedure = edi_exact(combination = "Fisher", pval_epsilon = pval_epsilon)))
 		} else {
-			safe_call_family("exact", "compute_exact_confidence_interval", seq_des_inf$compute_exact_confidence_interval(pval_epsilon = pval_epsilon))
+			safe_call_family("exact", "compute_ci:exact", seq_des_inf$compute_ci(procedure = edi_exact(pval_epsilon = pval_epsilon)))
 		}
 	}
 	skip_asymp = supports_exact_inference(seq_des_inf) &&
@@ -3016,35 +3052,35 @@ call_direct_asymp = function(method_name, testing_type, ...){
 
 	safe_call_family("estimate", "compute_estimate", seq_des_inf$compute_estimate())
 	if (should_run_test_family("asymp") && !skip_asymp){
-		if ("compute_asymp_log_rank_two_sided_pval_for_treatment_effect" %in% names(seq_des_inf)) {
-			safe_call_family("asymp", "compute_asymp_log_rank_two_sided_pval_for_treatment_effect", seq_des_inf$compute_asymp_log_rank_two_sided_pval_for_treatment_effect())
+		if (isTRUE(ct_support(seq_des_inf)$has_log_rank_test)) {
+			safe_call_family("asymp", "compute_pval:asymp:test=log_rank", seq_des_inf$compute_pval(procedure = edi_asymp(test = "log_rank")))
 		}
-		if ("compute_asymp_two_sided_pval" %in% names(seq_des_inf)) {
-			safe_call_family("asymp", "compute_asymp_two_sided_pval", seq_des_inf$compute_asymp_two_sided_pval())
+		if (TRUE) {
+			safe_call_family("asymp", "compute_pval:asymp_default", seq_des_inf$compute_pval(procedure = ct_asymp_default(seq_des_inf)))
 		}
 	}
 	if (should_run_test_family("asymp") && !skip_asymp){
-		safe_call_family("asymp", "compute_asymp_confidence_interval", seq_des_inf$compute_asymp_confidence_interval(0.05))
+		safe_call_family("asymp", "compute_ci:asymp_default", seq_des_inf$compute_ci(alpha = 0.05, procedure = ct_asymp_default(seq_des_inf)))
 	}
 	if (!skip_asymp){
-			call_direct_asymp("compute_wald_two_sided_pval", "wald")
-			call_direct_asymp("compute_score_two_sided_pval", "score")
-			call_direct_asymp("compute_lik_ratio_two_sided_pval", "lik_ratio")
-			call_direct_asymp("compute_gradient_two_sided_pval", "gradient")
+			call_direct_asymp("compute_pval:wald", "wald", "compute_pval")
+			call_direct_asymp("compute_pval:asymp:test=score", "score", "compute_pval")
+			call_direct_asymp("compute_pval:asymp:test=lik_ratio", "lik_ratio", "compute_pval")
+			call_direct_asymp("compute_pval:asymp:test=gradient", "gradient", "compute_pval")
 		}
 	if (!skip_asymp){
-		call_direct_asymp("compute_wald_confidence_interval", "wald", 0.05)
+		call_direct_asymp("compute_ci:wald", "wald", "compute_ci", alpha = 0.05)
 		if (!skip_score_ci_slow) {
-			call_direct_asymp("compute_score_confidence_interval", "score", 0.05)
-		} else if ("compute_score_confidence_interval" %in% names(seq_des_inf) && supports_direct_testing_type("score")) {
-			message("          Skipping compute_score_confidence_interval (too slow)")
+			call_direct_asymp("compute_ci:asymp:test=score", "score", "compute_ci", alpha = 0.05)
+		} else if (supports_direct_testing_type("score")) {
+			message("          Skipping compute_ci:asymp:test=score (too slow)")
 		}
 		if (!skip_lik_ratio_ci_slow) {
-			call_direct_asymp("compute_lik_ratio_confidence_interval", "lik_ratio", 0.05)
-		} else if ("compute_lik_ratio_confidence_interval" %in% names(seq_des_inf) && supports_direct_testing_type("lik_ratio")) {
-			message("          Skipping compute_lik_ratio_confidence_interval (too slow)")
+			call_direct_asymp("compute_ci:asymp:test=lik_ratio", "lik_ratio", "compute_ci", alpha = 0.05)
+		} else if (supports_direct_testing_type("lik_ratio")) {
+			message("          Skipping compute_ci:asymp:test=lik_ratio (too slow)")
 		}
-		call_direct_asymp("compute_gradient_confidence_interval", "gradient", 0.05)
+		call_direct_asymp("compute_ci:asymp:test=gradient", "gradient", "compute_ci", alpha = 0.05)
 	}
 	safe_call_debug = function(label, expr) {
 		if (is_row_completed(rep_curr, beta_T, dataset_name, response_type, design_type, inference_result_label, label)) {
@@ -3075,7 +3111,7 @@ call_direct_asymp = function(method_name, testing_type, ...){
 		})
 		if (is.null(debug_result)) return(invisible(NULL))
 		duration_time_sec = unname(proc.time()[["elapsed"]]) - start_elapsed
-		if (identical(label, "approximate_bootstrap_distribution_beta_hat_T_debug")) {
+		if (identical(label, "resampled_draws:bootstrap_debug")) {
 			stats_vec = c(
 				debug_result$prop_illegal_values,
 				debug_result$prop_iterations_with_errors,
@@ -3099,12 +3135,12 @@ call_direct_asymp = function(method_name, testing_type, ...){
 	}
 
 	if (should_run_test_family("bootstrap") && run_debug_resampling && !skip_slow && !skip_bootstrap && !skip_bootstrap_slow){
-		safe_call_debug("approximate_bootstrap_distribution_beta_hat_T_debug",
-						seq_des_inf$approximate_bootstrap_distribution_beta_hat_T(B = B_debug, debug = TRUE))
+		safe_call_debug("resampled_draws:bootstrap_debug",
+						ct_debug_draws(seq_des_inf$compute_se(procedure = edi_bootstrap(B = B_debug), control = ct_quiet)))
 	}
 	if (should_run_test_family("bayesian_bootstrap") && run_debug_resampling && !skip_slow && !skip_bayesian_bootstrap){
-		safe_call_debug("approximate_bayesian_bootstrap_distribution_beta_hat_T_debug",
-						seq_des_inf$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = B_debug, debug = TRUE, show_progress = FALSE))
+		safe_call_debug("resampled_draws:bootstrap:weights=bayesian_debug",
+						ct_debug_draws(seq_des_inf$compute_se(procedure = edi_bootstrap(B = B_debug, weights = "bayesian"), control = ct_quiet)))
 	}
 	default_small_resampling_size = function(){
 		unit_info = tryCatch(
@@ -3127,44 +3163,44 @@ call_direct_asymp = function(method_name, testing_type, ...){
 	# Nonparametric bootstrap CI — default type first (warms the distribution cache), then extra types reuse it
 	if (should_run_test_family("bootstrap") && !skip_slow && !skip_bootstrap && !skip_bootstrap_slow && !skip_boot_ci_slow){
 		if (!skip_boot_ci_default_slow) {
-			safe_call("compute_bootstrap_confidence_interval", seq_des_inf$compute_bootstrap_confidence_interval(B = r, na.rm = TRUE, show_progress = FALSE))
+			safe_call("compute_ci:bootstrap", seq_des_inf$compute_ci(procedure = edi_bootstrap(B = r), control = ct_quiet_na))
 		} else {
-			message("          Skipping compute_bootstrap_confidence_interval (too slow)")
+			message("          Skipping compute_ci:bootstrap (too slow)")
 		}
 		for (boot_ci_type in c("basic", "bca", "studentized")) {
 			if (boot_ci_type == "bca" && skip_boot_ci_bca_slow) {
-				message("          Skipping compute_bootstrap_confidence_interval_bca (too slow)")
+				message("          Skipping compute_ci:bootstrap:type=bca (too slow)")
 				next
 			}
 			if (boot_ci_type == "studentized" && skip_boot_stud_slow) {
-				message("          Skipping compute_bootstrap_confidence_interval_studentized (too slow)")
+				message("          Skipping compute_ci:bootstrap:type=studentized (too slow)")
 				next
 			}
-			safe_call(paste0("compute_bootstrap_confidence_interval_", boot_ci_type),
-					  seq_des_inf$compute_bootstrap_confidence_interval(B = r, type = boot_ci_type, na.rm = TRUE, show_progress = FALSE))
+			safe_call(paste0("compute_ci:bootstrap:type=", boot_ci_type),
+					  seq_des_inf$compute_ci(procedure = edi_bootstrap(B = r, type = boot_ci_type), control = ct_quiet_na))
 		}
 	}
 	if (should_run_test_family("bootstrap") && !skip_slow && !skip_bootstrap && !skip_bootstrap_slow){
 		if (is.na(small_resampling_size)) {
-			message("          Skipping compute_m_out_of_n_bootstrap_confidence_interval / compute_subsampling_confidence_interval (too few exchangeable units)")
+			message("          Skipping compute_ci:bootstrap:m_out_of_n / compute_ci:subsampling (too few exchangeable units)")
 		} else {
 			if (!skip_m_out_of_n_ci_slow) {
-				safe_call("compute_m_out_of_n_bootstrap_confidence_interval",
-						  seq_des_inf$compute_m_out_of_n_bootstrap_confidence_interval(B = r, m = small_resampling_size, show_progress = FALSE))
+				safe_call("compute_ci:bootstrap:m_out_of_n",
+						  seq_des_inf$compute_ci(procedure = edi_bootstrap(B = r, m = small_resampling_size), control = ct_quiet))
 			} else {
-				message("          Skipping compute_m_out_of_n_bootstrap_confidence_interval (too slow)")
+				message("          Skipping compute_ci:bootstrap:m_out_of_n (too slow)")
 			}
 			if (!skip_subsampling_slow) {
-				safe_call("compute_subsampling_confidence_interval",
-						  seq_des_inf$compute_subsampling_confidence_interval(B = r, b = small_resampling_size, show_progress = FALSE))
+				safe_call("compute_ci:subsampling",
+						  seq_des_inf$compute_ci(procedure = edi_subsampling(B = r, b = small_resampling_size), control = ct_quiet))
 			} else {
-				message("          Skipping compute_subsampling_confidence_interval (too slow)")
+				message("          Skipping compute_ci:subsampling (too slow)")
 			}
 		}
 		}
 	# Bayesian bootstrap CI — default type first (warms the distribution cache), then extra types reuse it
 	if (should_run_test_family("bayesian_bootstrap") && !skip_slow && !skip_bayesian_bootstrap && !skip_bbt_ci_slow){
-		safe_call("compute_bayesian_bootstrap_confidence_interval", seq_des_inf$compute_bayesian_bootstrap_confidence_interval(B = r, na.rm = TRUE, show_progress = FALSE))
+		safe_call("compute_ci:bootstrap:weights=bayesian", seq_des_inf$compute_ci(procedure = edi_bootstrap(B = r, weights = "bayesian"), control = ct_quiet_na))
 		for (bayes_ci_type in c("basic", "wald", "bca", "studentized")) {
 			if (bayes_ci_type == "bca" && skip_bbt_ci_bca_slow) {
 				message("          Skipping compute_bayesian_bootstrap_confidence_interval_bca (too slow)")
@@ -3174,13 +3210,13 @@ call_direct_asymp = function(method_name, testing_type, ...){
 				message("          Skipping compute_bayesian_bootstrap_confidence_interval_studentized (too slow)")
 				next
 			}
-			safe_call(paste0("compute_bayesian_bootstrap_confidence_interval_", bayes_ci_type),
-					  seq_des_inf$compute_bayesian_bootstrap_confidence_interval(B = r, type = bayes_ci_type, na.rm = TRUE, show_progress = FALSE))
+			safe_call(paste0("compute_ci:bootstrap:weights=bayesian,type=", bayes_ci_type),
+					  seq_des_inf$compute_ci(procedure = edi_bootstrap(B = r, type = bayes_ci_type, weights = "bayesian"), control = ct_quiet_na))
 		}
 	}
 	# Nonparametric bootstrap p-val — default first, extra types reuse distribution cache
 	if (should_run_test_family("bootstrap") && !skip_slow && !skip_bootstrap && !skip_bootstrap_slow){
-		safe_call("compute_bootstrap_two_sided_pval", seq_des_inf$compute_bootstrap_two_sided_pval(B = r, na.rm = TRUE, show_progress = FALSE))
+		safe_call("compute_pval:bootstrap", seq_des_inf$compute_pval(procedure = edi_bootstrap(B = r), control = ct_quiet_na))
 		for (boot_pval_type in c("symmetric", "bca", "studentized")) {
 			if (boot_pval_type == "symmetric" && skip_boot_pval_symmetric_slow) {
 				message("          Skipping compute_bootstrap_two_sided_pval_symmetric (too slow)")
@@ -3194,34 +3230,34 @@ call_direct_asymp = function(method_name, testing_type, ...){
 				message("          Skipping compute_bootstrap_two_sided_pval_studentized (too slow)")
 				next
 			}
-			safe_call(paste0("compute_bootstrap_two_sided_pval_", boot_pval_type),
-					  seq_des_inf$compute_bootstrap_two_sided_pval(B = r, type = boot_pval_type, na.rm = TRUE, show_progress = FALSE))
+			safe_call(paste0("compute_pval:bootstrap:type=", boot_pval_type),
+					  seq_des_inf$compute_pval(procedure = edi_bootstrap(B = r, type = boot_pval_type), control = ct_quiet_na))
 		}
 	}
 	if (should_run_test_family("bootstrap") && !skip_slow && !skip_bootstrap && !skip_bootstrap_slow){
 		if (is.na(small_resampling_size)) {
-			message("          Skipping compute_m_out_of_n_bootstrap_two_sided_pval / compute_subsampling_two_sided_pval (too few exchangeable units)")
+			message("          Skipping compute_pval:bootstrap:m_out_of_n / compute_pval:subsampling (too few exchangeable units)")
 		} else {
 			if (!skip_m_out_of_n_slow) {
-				safe_call("compute_m_out_of_n_bootstrap_two_sided_pval",
-						  seq_des_inf$compute_m_out_of_n_bootstrap_two_sided_pval(B = r, m = small_resampling_size, show_progress = FALSE))
+				safe_call("compute_pval:bootstrap:m_out_of_n",
+						  seq_des_inf$compute_pval(procedure = edi_bootstrap(B = r, m = small_resampling_size), control = ct_quiet))
 			} else {
-				message("          Skipping compute_m_out_of_n_bootstrap_two_sided_pval (too slow)")
+				message("          Skipping compute_pval:bootstrap:m_out_of_n (too slow)")
 			}
 			if (!skip_subsampling_slow) {
-				safe_call("compute_subsampling_two_sided_pval",
-						  seq_des_inf$compute_subsampling_two_sided_pval(B = r, b = small_resampling_size, show_progress = FALSE))
+				safe_call("compute_pval:subsampling",
+						  seq_des_inf$compute_pval(procedure = edi_subsampling(B = r, b = small_resampling_size), control = ct_quiet))
 			} else {
-				message("          Skipping compute_subsampling_two_sided_pval (too slow)")
+				message("          Skipping compute_pval:subsampling (too slow)")
 			}
 		}
 	}
 	# Bayesian bootstrap p-val — default first, extra types reuse distribution cache
 	if (should_run_test_family("bayesian_bootstrap") && !skip_slow && !skip_bayesian_bootstrap){
 		if (!skip_bbt_pval_slow) {
-			safe_call("compute_bayesian_bootstrap_two_sided_pval", seq_des_inf$compute_bayesian_bootstrap_two_sided_pval(B = r, na.rm = TRUE, show_progress = FALSE))
+			safe_call("compute_pval:bootstrap:weights=bayesian", seq_des_inf$compute_pval(procedure = edi_bootstrap(B = r, weights = "bayesian"), control = ct_quiet_na))
 		} else {
-			message("          Skipping compute_bayesian_bootstrap_two_sided_pval (too slow)")
+			message("          Skipping compute_pval:bootstrap:weights=bayesian (too slow)")
 		}
 		for (bayes_pval_type in c("symmetric", "wald", "bca", "studentized")) {
 			if (bayes_pval_type == "symmetric" && skip_bbt_pval_symmetric_slow) {
@@ -3240,49 +3276,49 @@ call_direct_asymp = function(method_name, testing_type, ...){
 				message("          Skipping compute_bayesian_bootstrap_two_sided_pval_studentized (too slow)")
 				next
 			}
-			safe_call(paste0("compute_bayesian_bootstrap_two_sided_pval_", bayes_pval_type),
-					  seq_des_inf$compute_bayesian_bootstrap_two_sided_pval(B = r, type = bayes_pval_type, na.rm = TRUE, show_progress = FALSE))
+			safe_call(paste0("compute_pval:bootstrap:weights=bayesian,type=", bayes_pval_type),
+					  seq_des_inf$compute_pval(procedure = edi_bootstrap(B = r, type = bayes_pval_type, weights = "bayesian"), control = ct_quiet_na))
 		}
 	}
 	if (should_run_test_family("parametric_bootstrap") && !skip_slow && supports_parametric_bootstrap && !skip_lik_ratio_bootstrap_pval_slow){
-		safe_call("compute_lik_ratio_bootstrap_two_sided_pval", seq_des_inf$compute_lik_ratio_bootstrap_two_sided_pval(B = r, show_progress = FALSE))
+		safe_call("compute_pval:param_bootstrap:statistic=lik_ratio", seq_des_inf$compute_pval(procedure = edi_param_bootstrap(statistic = "lik_ratio", B = r), control = ct_quiet))
 	} else if (should_run_test_family("parametric_bootstrap") && supports_parametric_bootstrap && skip_lik_ratio_bootstrap_pval_slow) {
-		message("          Skipping compute_lik_ratio_bootstrap_two_sided_pval (too slow)")
+		message("          Skipping compute_pval:param_bootstrap:statistic=lik_ratio (too slow)")
 	}
 	if (should_run_test_family("parametric_bootstrap") && !skip_slow && supports_parametric_bootstrap_estimate && !skip_param_bootstrap_estimate_slow){
-		safe_call("compute_param_bootstrap_estimate", seq_des_inf$compute_param_bootstrap_estimate(B = r, show_progress = FALSE))
+		safe_call("compute_estimate:estimate_type=param_bootstrap", seq_des_inf$compute_estimate(estimate_type = "param_bootstrap", procedure = edi_param_bootstrap(statistic = "estimate", B = r), control = ct_quiet))
 	} else if (should_run_test_family("parametric_bootstrap") && supports_parametric_bootstrap_estimate && skip_param_bootstrap_estimate_slow) {
-		message("          Skipping compute_param_bootstrap_estimate (too slow)")
+		message("          Skipping compute_estimate:estimate_type=param_bootstrap (too slow)")
 	}
 	if (should_run_test_family("parametric_bootstrap") && !skip_slow && supports_parametric_bootstrap_estimate && !skip_param_bootstrap_pval_slow){
-		safe_call("compute_param_bootstrap_pval", seq_des_inf$compute_param_bootstrap_pval(delta = 0, B = r, show_progress = FALSE))
+		safe_call("compute_pval:param_bootstrap:statistic=estimate", seq_des_inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(statistic = "estimate", B = r), control = ct_quiet))
 	} else if (should_run_test_family("parametric_bootstrap") && supports_parametric_bootstrap_estimate && skip_param_bootstrap_pval_slow) {
-		message("          Skipping compute_param_bootstrap_pval (too slow)")
+		message("          Skipping compute_pval:param_bootstrap:statistic=estimate (too slow)")
 	}
 	if (should_run_test_family("parametric_bootstrap") && !skip_slow && supports_parametric_bootstrap_estimate && !skip_param_bootstrap_ci_slow){
-		safe_call("compute_param_bootstrap_confidence_interval", seq_des_inf$compute_param_bootstrap_confidence_interval(B = r, show_progress = FALSE))
+		safe_call("compute_ci:param_bootstrap:statistic=estimate", seq_des_inf$compute_ci(procedure = edi_param_bootstrap(statistic = "estimate", B = r), control = ct_quiet))
 	} else if (should_run_test_family("parametric_bootstrap") && supports_parametric_bootstrap_estimate && skip_param_bootstrap_ci_slow) {
-		message("          Skipping compute_param_bootstrap_confidence_interval (too slow)")
+		message("          Skipping compute_ci:param_bootstrap:statistic=estimate (too slow)")
 	}
 	if (should_run_test_family("parametric_bootstrap") && !skip_slow && supports_parametric_bootstrap_ci && !skip_pboot_ci_slow){
-		safe_call("compute_lik_ratio_bootstrap_confidence_interval",
-			seq_des_inf$compute_lik_ratio_bootstrap_confidence_interval(
-				B = r,
-				show_progress = FALSE,
-				max_root_iterations = param_boot_ci_max_root_iterations
+		safe_call("compute_ci:param_bootstrap:statistic=lik_ratio",
+			seq_des_inf$compute_ci(
+				procedure = edi_param_bootstrap(statistic = "lik_ratio", B = r),
+				control = edi_control(show_progress = FALSE,
+					numerics = edi_numerics(max_root_iterations = param_boot_ci_max_root_iterations))
 			)
 		)
 	}
 	if (should_run_test_family("bartlett") && !skip_slow && supports_bartlett &&
 		!skip_bartlett_pval_slow){
-		safe_call("compute_lik_ratio_bartlett_two_sided_pval", seq_des_inf$compute_lik_ratio_bartlett_two_sided_pval(B = r))
+		safe_call("compute_pval:asymp:test=lik_ratio_bartlett", seq_des_inf$compute_pval(procedure = edi_asymp(test = "lik_ratio_bartlett", B = r)))
 	} else if (should_run_test_family("bartlett") && supports_bartlett &&
 		skip_bartlett_pval_slow) {
-		message("          Skipping compute_lik_ratio_bartlett_two_sided_pval (too slow)")
+		message("          Skipping compute_pval:asymp:test=lik_ratio_bartlett (too slow)")
 	}
 	# Explicit approx/exact variants, tested alongside the "best available"
 	# generic wrapper above: the wrapper's own doc comment
-	# (compute_lik_ratio_bartlett_confidence_interval()) directs callers who
+	# (compute_ci:asymp:test=lik_ratio_bartlett) directs callers who
 	# need version-to-version reproducibility to these instead, and
 	# path_audits.html's separate "LR-Bart-app"/"LR-Bart-ex" columns were,
 	# until 2026-09-06, both silently keyed to the generic wrapper's result --
@@ -3296,29 +3332,29 @@ call_direct_asymp = function(method_name, testing_type, ...){
 	# (ci side below) rather than a standalone hand-rolled flag.
 	if (should_run_test_family("bartlett") && !skip_slow && supports_bartlett_approx_variant &&
 		!skip_bartlett_pval_slow){
-		safe_call("compute_lik_ratio_bartlett_approx_two_sided_pval", seq_des_inf$compute_lik_ratio_bartlett_approx_two_sided_pval(B = r))
+		safe_call("compute_pval:asymp:test=lik_ratio_bartlett_approx", seq_des_inf$compute_pval(procedure = edi_asymp(test = "lik_ratio_bartlett_approx", B = r)))
 	} else if (should_run_test_family("bartlett") && supports_bartlett_approx_variant &&
 		skip_bartlett_pval_slow) {
-		message("          Skipping compute_lik_ratio_bartlett_approx_two_sided_pval (too slow)")
+		message("          Skipping compute_pval:asymp:test=lik_ratio_bartlett_approx (too slow)")
 	}
 	if (should_run_test_family("bartlett") && !skip_slow && supports_bartlett_exact_variant &&
 		!skip_bartlett_pval_slow){
-		safe_call("compute_lik_ratio_bartlett_exact_two_sided_pval", seq_des_inf$compute_lik_ratio_bartlett_exact_two_sided_pval())
+		safe_call("compute_pval:asymp:test=lik_ratio_bartlett_exact", seq_des_inf$compute_pval(procedure = edi_asymp(test = "lik_ratio_bartlett_exact")))
 	} else if (should_run_test_family("bartlett") && supports_bartlett_exact_variant &&
 		skip_bartlett_pval_slow) {
-		message("          Skipping compute_lik_ratio_bartlett_exact_two_sided_pval (too slow)")
+		message("          Skipping compute_pval:asymp:test=lik_ratio_bartlett_exact (too slow)")
 	}
 	if (should_run_test_family("bartlett") && !skip_slow && supports_bartlett_ci &&
 		!skip_pboot_ci_slow){
-		safe_call("compute_lik_ratio_bartlett_confidence_interval", seq_des_inf$compute_lik_ratio_bartlett_confidence_interval(B = r))
+		safe_call("compute_ci:asymp:test=lik_ratio_bartlett", seq_des_inf$compute_ci(procedure = edi_asymp(test = "lik_ratio_bartlett", B = r)))
 	}
 	if (should_run_test_family("bartlett") && !skip_slow && supports_bartlett_approx_variant &&
 		!skip_pboot_ci_slow){
-		safe_call("compute_lik_ratio_bartlett_approx_confidence_interval", seq_des_inf$compute_lik_ratio_bartlett_approx_confidence_interval(B = r))
+		safe_call("compute_ci:asymp:test=lik_ratio_bartlett_approx", seq_des_inf$compute_ci(procedure = edi_asymp(test = "lik_ratio_bartlett_approx", B = r)))
 	}
 	if (should_run_test_family("bartlett") && !skip_slow && supports_bartlett_exact_variant &&
 		!skip_pboot_ci_slow){
-		safe_call("compute_lik_ratio_bartlett_exact_confidence_interval", seq_des_inf$compute_lik_ratio_bartlett_exact_confidence_interval())
+		safe_call("compute_ci:asymp:test=lik_ratio_bartlett_exact", seq_des_inf$compute_ci(procedure = edi_asymp(test = "lik_ratio_bartlett_exact")))
 	}
 	if (should_run_test_family("jackknife") && !skip_slow && supports_jackknife && !skip_jack_slow){
 		# No more blanket response_type == "count" skip here -- removed
@@ -3327,18 +3363,18 @@ call_direct_asymp = function(method_name, testing_type, ...){
 		# 0/30 errors, jackknife estimate exactly matched compute_estimate() as
 		# expected for a linear statistic) verified support for those two
 		# classes. The capability gate handles class-specific restrictions.
-		safe_call("compute_jackknife_estimate", seq_des_inf$compute_jackknife_estimate())
-		safe_call("compute_jackknife_wald_two_sided_pval", seq_des_inf$compute_jackknife_wald_two_sided_pval())
+		safe_call("compute_estimate:estimate_type=jackknife_bc", seq_des_inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife()))
+		safe_call("compute_pval:wald:se=jackknife", seq_des_inf$compute_pval(procedure = edi_wald(se = edi_jackknife())))
 	}
 	if (should_run_test_family("jackknife") && !skip_slow && supports_jackknife && !skip_jack_slow){
-		safe_call("compute_jackknife_wald_confidence_interval", seq_des_inf$compute_jackknife_wald_confidence_interval())
+		safe_call("compute_ci:wald:se=jackknife", seq_des_inf$compute_ci(procedure = edi_wald(se = edi_jackknife())))
 	}
 	if (supports_randomization_test && should_run_test_family("rand") && !skip_slow && !skip_rand && !skip_regular_rand_pval && !skip_rand_slow && response_type %in% c("continuous", "survival", "proportion", "incidence", "count", "ordinal")){
 		if (run_debug_resampling) {
-			safe_call_debug("approximate_randomization_distribution_beta_hat_T_debug",
-						seq_des_inf$approximate_randomization_distribution_beta_hat_T(r = r_debug, debug = TRUE))
+			safe_call_debug("resampled_draws:randomization_debug",
+						ct_debug_draws(seq_des_inf$compute_pval(procedure = edi_randomization(r = r_debug), control = ct_quiet)))
 		}
-		safe_call("compute_rand_two_sided_pval", seq_des_inf$compute_rand_two_sided_pval(r = r, show_progress = FALSE))
+		safe_call("compute_pval:randomization", seq_des_inf$compute_pval(procedure = edi_randomization(r = r), control = ct_quiet))
 		transform_for_rand = switch(
 			response_type,
 			continuous = "none",
@@ -3349,8 +3385,8 @@ call_direct_asymp = function(method_name, testing_type, ...){
 		)
 		delta_for_rand = 0.5
 		if (!skip_rand_delta_pval_slow) {
-			safe_call("compute_rand_two_sided_pval(delta=0.5)",
-					seq_des_inf$compute_rand_two_sided_pval(r = r, delta = delta_for_rand, transform_responses = transform_for_rand, show_progress = FALSE))
+			safe_call("compute_pval:randomization(delta=0.5)",
+					seq_des_inf$compute_pval(delta = delta_for_rand, procedure = edi_randomization(r = r, shift = ct_shift(transform_for_rand)), control = ct_quiet))
 		}
 	}
 
@@ -3365,7 +3401,7 @@ call_direct_asymp = function(method_name, testing_type, ...){
 			seq_des_inf$.__enclos_env__$private$y
 		)
 	if (rand_ci_exact_zero_one_refused) {
-		message("    Skipping compute_rand_confidence_interval (TODO-119: exact 0/1 proportion response with a logit-shift class is refused)")
+		message("    Skipping compute_ci:randomization (TODO-119: exact 0/1 proportion response with a logit-shift class is refused)")
 	}
 	rand_ci_attempts = comprehensive_rand_ci_attempted_functions(
 		response_type = response_type,
@@ -3384,16 +3420,16 @@ call_direct_asymp = function(method_name, testing_type, ...){
 		skip_brt_ci_typed_slow = skip_brt_ci_typed_slow,
 		test_compute_confidence_interval_rand = test_compute_confidence_interval_rand
 	)
-	if ("compute_rand_confidence_interval" %in% rand_ci_attempts){
-		safe_call("compute_rand_confidence_interval", seq_des_inf$compute_rand_confidence_interval(r = r, pval_epsilon = pval_epsilon, show_progress = FALSE))
+	if ("compute_ci:randomization" %in% rand_ci_attempts){
+		safe_call("compute_ci:randomization", seq_des_inf$compute_ci(procedure = edi_randomization(r = r, pval_epsilon = pval_epsilon), control = ct_quiet))
 	}
 	# Bootstrap randomization test (BRT): row bootstrap + fresh assignment draw from the design
 	if (supports_randomization_bootstrap && should_run_test_family("rand_bootstrap") && !skip_slow && !skip_brt_pval && !skip_rand && !skip_rand_pval && response_type %in% c("continuous", "survival", "proportion", "incidence", "count", "ordinal")){
 		if (run_debug_resampling) {
-			safe_call_debug("approximate_rand_bootstrap_distribution_beta_hat_T_debug",
-						seq_des_inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = B_debug, debug = TRUE, show_progress = FALSE))
+			safe_call_debug("resampled_draws:rand_bootstrap_debug",
+						ct_debug_draws(seq_des_inf$compute_pval(procedure = edi_rand_bootstrap(B = B_debug), control = ct_quiet)))
 		}
-		safe_call("compute_rand_bootstrap_two_sided_pval", seq_des_inf$compute_rand_bootstrap_two_sided_pval(B = r, show_progress = FALSE))
+		safe_call("compute_pval:rand_bootstrap", seq_des_inf$compute_pval(procedure = edi_rand_bootstrap(B = r), control = ct_quiet))
 		transform_for_rand_bootstrap = switch(
 			response_type,
 			continuous = "none",
@@ -3402,23 +3438,23 @@ call_direct_asymp = function(method_name, testing_type, ...){
 			survival = "log",
 			"none"
 		)
-		safe_call("compute_rand_bootstrap_two_sided_pval(delta=0.5)",
-				seq_des_inf$compute_rand_bootstrap_two_sided_pval(B = r, delta = 0.5, transform_responses = transform_for_rand_bootstrap, show_progress = FALSE))
+		safe_call("compute_pval:rand_bootstrap(delta=0.5)",
+				seq_des_inf$compute_pval(delta = 0.5, procedure = edi_rand_bootstrap(B = r, shift = ct_shift(transform_for_rand_bootstrap)), control = ct_quiet))
 		for (brt_pval_type in c("studentized", "symmetric-percentile-t", "smoothed")) {
 			if (brt_pval_type == "smoothed" && skip_brt_pval_smoothed_slow) next
 			if (brt_pval_type %in% c("studentized", "symmetric-percentile-t") && skip_brt_pval_typed_slow) next
-			safe_call(paste0("compute_rand_bootstrap_two_sided_pval_", brt_pval_type),
-					  seq_des_inf$compute_rand_bootstrap_two_sided_pval(B = r, type = brt_pval_type, show_progress = FALSE))
+			safe_call(paste0("compute_pval:rand_bootstrap:type=", brt_pval_type),
+					  seq_des_inf$compute_pval(procedure = edi_rand_bootstrap(B = r, type = brt_pval_type), control = ct_quiet))
 		}
 	}
 	# Deliberately NOT gated on supports_randomization_ci -- that's the PLAIN
-	# compute_rand_confidence_interval()'s capability, not this bootstrap
+	# compute_ci:randomization's capability, not this bootstrap
 	# variant's. Confirmed live 2026-09-14: InferenceSurvivalKKLWACoxPHOneLik/
 	# KKStratCoxPHOneLik/CoxPHRegr/StratCoxPHRegr all have
 	# randomization_ci=FALSE (their plain rand-CI genuinely errors -- log-
 	# hazard-ratio estimand units are incompatible with the generic epsilon-
 	# search machinery) but randomization_bootstrap=TRUE, and
-	# compute_rand_bootstrap_confidence_interval() works fine for them (real
+	# compute_ci:rand_bootstrap works fine for them (real
 	# results, not errors) -- the package's own error message for the plain
 	# method even says so explicitly: "The randomization p-value and the
 	# randomization-bootstrap CI remain available." Requiring
@@ -3431,13 +3467,13 @@ call_direct_asymp = function(method_name, testing_type, ...){
 	# response_type's own filter already excludes incidence (BRT-CI's other
 	# structural-failure case) from this block entirely, so that message
 	# never reaches here regardless.
-	if ("compute_rand_bootstrap_confidence_interval" %in% rand_ci_attempts){
-		safe_call("compute_rand_bootstrap_confidence_interval", seq_des_inf$compute_rand_bootstrap_confidence_interval(B = r, pval_epsilon = pval_epsilon, show_progress = FALSE))
+	if ("compute_ci:rand_bootstrap" %in% rand_ci_attempts){
+		safe_call("compute_ci:rand_bootstrap", seq_des_inf$compute_ci(procedure = edi_rand_bootstrap(B = r, pval_epsilon = pval_epsilon), control = ct_quiet))
 		for (brt_ci_type in c("studentized", "symmetric-percentile-t", "smoothed")) {
-			brt_ci_function = paste0("compute_rand_bootstrap_confidence_interval_", brt_ci_type)
+			brt_ci_function = paste0("compute_ci:rand_bootstrap:type=", brt_ci_type)
 			if (!(brt_ci_function %in% rand_ci_attempts)) next
-			safe_call(paste0("compute_rand_bootstrap_confidence_interval_", brt_ci_type),
-					  seq_des_inf$compute_rand_bootstrap_confidence_interval(B = r, type = brt_ci_type, pval_epsilon = pval_epsilon, show_progress = FALSE))
+			safe_call(paste0("compute_ci:rand_bootstrap:type=", brt_ci_type),
+					  seq_des_inf$compute_ci(procedure = edi_rand_bootstrap(B = r, type = brt_ci_type, pval_epsilon = pval_epsilon), control = ct_quiet))
 		}
 	}
 	if (supports_randomization_test && should_run_test_family("rand_custom")){
@@ -3452,17 +3488,17 @@ call_direct_asymp = function(method_name, testing_type, ...){
 			verbose = FALSE
 		)
 		if (!skip_slow){
-			safe_call("compute_rand_two_sided_pval(custom)", custom_inf$compute_rand_two_sided_pval(r = r, show_progress = FALSE))
+			safe_call("compute_pval:randomization(custom)", custom_inf$compute_pval(procedure = edi_randomization(r = r), control = ct_quiet))
 			# v1.0.6-TODO-42 / v1.0.6-TODO-64: on incidence a nonzero delta is refused for every
 			# statistic form ("randomization tests with delta nonzero not supported
 			# for incidence"). This call pins that refusal: it is expected to be
 			# recorded as status = "error", like the plain
-			# compute_rand_two_sided_pval(delta=0.5) row on incidence (see
+			# compute_pval:randomization(delta=0.5) row on incidence (see
 			# comprehensive_incidence_rand_pvalue_attempt_manifest.R). Other
 			# response types do not run a custom nonzero-delta call.
 			if (response_type == "incidence") {
-				safe_call("compute_rand_two_sided_pval(custom)(delta=0.5)",
-					custom_inf$compute_rand_two_sided_pval(r = r, delta = 0.5, show_progress = FALSE))
+				safe_call("compute_pval:randomization(custom)(delta=0.5)",
+					custom_inf$compute_pval(delta = 0.5, procedure = edi_randomization(r = r), control = ct_quiet))
 			}
 		}
 		# The custom interval inverts the mean difference on the design's response
@@ -3478,7 +3514,7 @@ call_direct_asymp = function(method_name, testing_type, ...){
 				verbose = FALSE
 			)
 			if (supports_inference_capability(custom_inf_ci, "randomization_ci")) {
-				safe_call("compute_rand_confidence_interval(custom)", custom_inf_ci$compute_rand_confidence_interval(r = r, pval_epsilon = pval_epsilon, show_progress = FALSE))
+				safe_call("compute_ci:randomization(custom)", custom_inf_ci$compute_ci(procedure = edi_randomization(r = r, pval_epsilon = pval_epsilon), control = ct_quiet))
 			}
 		}
 	}
@@ -3602,7 +3638,6 @@ run_exhaustive_remaining_inference_classes = function(des_obj, response_type, de
 		"InferenceRand",
 		"InferenceExact",
 		"InferenceKKPassThrough",
-		"InferenceKKPassThroughCompound",
 		"InferenceMLEorKMforGLMs",
 		"InferenceMLEorKMSummaryTable",
 		"InferenceMarginalEstimand",
@@ -3875,8 +3910,15 @@ compute_mc_coverage_truth_simframe = function(class_gen, design_gen, response_ty
 		# and a <stem>__cache/ dir next to results_filename; remove all of them.
 		results_filename = tempfile(fileext = ".csv")
 		on.exit(unlink(Sys.glob(paste0(sub("\\.csv$", "", results_filename), "*")), recursive = TRUE, force = TRUE), add = TRUE)
-		inference_types_and_params = list(list())
-		names(inference_types_and_params) = inf_type
+		# v1.1.0-TODO-299: SimulationFramework takes procedure specs (inference_procedures). "rand_pval" is the
+		# randomization p-value; "asymp_pval" the class's default asymptotic test (Wald, or its own test
+		# where the registry marks it asymp_native, as 1.0.x asymp_pval ran).
+		inference_procedures = if (identical(inf_type, "rand_pval")) {
+			list(rand = edi_randomization())
+		} else {
+			native = isTRUE(EDI:::EDI_UNIFIED_CLASS_SUPPORT[[class_gen$classname]]$asymp_native)
+			list(wald = if (native) edi_asymp(test = "native") else edi_wald())
+		}
 		# `inference_params` (TODO-10): constructor arguments for the class,
 		# e.g. the capped model_formula; passed by class name.
 		inference_spec = if (length(inference_params)) {
@@ -3888,7 +3930,8 @@ compute_mc_coverage_truth_simframe = function(class_gen, design_gen, response_ty
 			response_type = response_type,
 			design_classes_and_params = list(design_gen),
 			inference_classes_and_params = inference_spec,
-			inference_types_and_params = inference_types_and_params,
+			inference_procedures = inference_procedures,
+			inference_quantities = "pval",
 			n = mc_n, p = p_mc, Nrep_W = 1L, Nrep_Y_w = 1L,
 			betaT = beta_T_val,
 			custom_replication_data_generator = custom_data,

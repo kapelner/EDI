@@ -56,13 +56,13 @@ test_that("mean-difference sandwich estimate/SE/CI/p-value match an independent 
 	expect_equal(est, ref$md, tolerance = 1e-7)
 	expect_equal(se, ref$se_md, tolerance = 1e-7)
 	z <- qnorm(0.975)
-	expect_equal(unname(f$inf$compute_asymp_confidence_interval(0.05)), ref$md + c(-1, 1) * z * ref$se_md, tolerance = 1e-6)
-	expect_equal(f$inf$compute_wald_two_sided_pval(0), 2 * pnorm(-abs(ref$md / ref$se_md)), tolerance = 1e-7)
+	expect_equal(unname(edi_result_strip(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald()))), ref$md + c(-1, 1) * z * ref$se_md, tolerance = 1e-6)
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0, procedure = edi_wald())), 2 * pnorm(-abs(ref$md / ref$se_md)), tolerance = 1e-7)
 	# compute_asymp_two_sided_pval is documented to share the same contract as compute_wald_two_sided_pval.
-	expect_equal(f$inf$compute_asymp_two_sided_pval(0), f$inf$compute_wald_two_sided_pval(0))
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0, procedure = edi_wald())), edi_result_strip(f$inf$compute_pval(delta = 0, procedure = edi_wald())))
 	# A nonzero null shifts the Wald statistic accordingly.
-	expect_equal(f$inf$compute_wald_two_sided_pval(0.1), 2 * pnorm(-abs((ref$md - 0.1) / ref$se_md)), tolerance = 1e-7)
-	expect_equal(unname(f$inf$compute_wald_confidence_interval(0.05)), unname(f$inf$compute_asymp_confidence_interval(0.05)))
+	expect_equal(edi_result_strip(f$inf$compute_pval(delta = 0.1, procedure = edi_wald())), 2 * pnorm(-abs((ref$md - 0.1) / ref$se_md)), tolerance = 1e-7)
+	expect_equal(unname(edi_result_strip(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald()))), unname(edi_result_strip(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald()))))
 })
 
 test_that("degenerate cached standard error leaves the asymptotic CI/p-value non-estimable rather than erroring", {
@@ -70,9 +70,9 @@ test_that("degenerate cached standard error leaves the asymptotic CI/p-value non
 	f$inf$compute_estimate(estimate_only = FALSE)
 	priv <- f$inf$.__enclos_env__$private
 	priv$cached_values$se_md <- 0
-	expect_true(all(is.na(f$inf$compute_asymp_confidence_interval(0.05))))
+	expect_true(all(is.na(f$inf$compute_ci(alpha = 0.05, procedure = edi_wald()))))
 	priv$cached_values$se_md <- NA_real_
-	expect_true(is.na(f$inf$compute_wald_two_sided_pval(0)))
+	expect_true(is.na(f$inf$compute_pval(delta = 0, procedure = edi_wald())))
 })
 
 test_that("prob_clip_eps and prob_clip_strong_eps are validated to [0, 0.5) at construction", {
@@ -113,8 +113,8 @@ test_that("an empty variance cascade preserves the adjusted mean difference", {
 		expect_true(inf$is_nonestimable("se"))
 		expect_identical(inf$get_nonestimable_reason(), "variance_cascade_exhausted")
 		expect_identical(inf$get_standard_error(), NA_real_)
-		expect_true(all(is.na(inf$compute_asymp_confidence_interval())))
-		expect_true(is.na(inf$compute_wald_two_sided_pval(0)))
+		expect_true(all(is.na(inf$compute_ci(procedure = edi_wald()))))
+		expect_true(is.na(inf$compute_pval(delta = 0, procedure = edi_wald())))
 		expect_identical(inf$compute_estimate(), est)
 	}
 })

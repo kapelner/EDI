@@ -60,7 +60,7 @@ test_that("SimulationFramework restores num_cores_override", {
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		# Restricted to asymp_pval: the default (NULL) runs every inf type
+		# Restricted to the Wald p-value: the default (NULL) runs every inf type
 		# InferenceAllSimpleAverageDiff supports, including boot_pval, which reads
 		# num_cores via get_num_cores() -- and since num_cores_override is
 		# forced to 5L above (bypassing set_num_cores()'s validation), that
@@ -69,7 +69,7 @@ test_that("SimulationFramework restores num_cores_override", {
 		# port-contention flakiness (fork clusters bind to a port) under
 		# already-slow sanitizer/valgrind CI. This test only cares about the
 		# override's persistence, not about exercising parallel bootstrap.
-		inference_types_and_params = list(asymp_pval = list()),
+		inference_procedures = "wald", inference_quantities = "pval",
 		n = 10,
 		Nrep_W = 1, Nrep_Y_w = 1L,
 		num_cores = 1,
@@ -141,7 +141,7 @@ test_that("a simulation no larger than the mirai pool reuses it instead of rebui
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_types_and_params = list(asymp_pval = list()),
+		inference_procedures = "wald", inference_quantities = "pval",
 		n = 20L,
 		Nrep_W = 6L, Nrep_Y_w = 1L,
 		num_cores = 2L,
@@ -177,7 +177,7 @@ test_that("a simulation larger than the mirai pool grows it and restores the ori
 		response_type = "continuous",
 		design_classes_and_params = list(DesignFixedBernoulli),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_types_and_params = list(asymp_pval = list()),
+		inference_procedures = "wald", inference_quantities = "pval",
 		n = 20L,
 		Nrep_W = 6L, Nrep_Y_w = 1L,
 		num_cores = 3L,
@@ -217,7 +217,7 @@ expect_stall_stops_simulation = function(design, wedged_method) {
 		response_type = "continuous",
 		design_classes_and_params = list(design),
 		inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-		inference_types_and_params = list(asymp_pval = list()),
+		inference_procedures = "wald", inference_quantities = "pval",
 		n = 20L,
 		Nrep_W = 6L, Nrep_Y_w = 1L,
 		num_cores = 2L,

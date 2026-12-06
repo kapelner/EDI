@@ -30,16 +30,16 @@ test_that("every randomization-bootstrap CI type is refused with the classed sca
 	inf = InferenceSurvivalRestrictedMeanDiff$new(make_rmst_design(), verbose = FALSE)
 	for (type in c("percentile", "studentized", "symmetric-percentile-t", "smoothed")) {
 		expect_error(
-			inf$compute_rand_bootstrap_confidence_interval(B = 19L, show_progress = FALSE, type = type),
+			inf$compute_ci(procedure = edi_rand_bootstrap(B = 19L, type = type), control = edi_control(show_progress = FALSE)),
 			class = "edi_rand_bootstrap_ci_scale_mismatch_refused",
 			info = type
 		)
 	}
-	expect_error(inf$compute_rand_bootstrap_confidence_interval(B = 19L, show_progress = FALSE), "log-time ratio")
+	expect_error(inf$compute_ci(procedure = edi_rand_bootstrap(B = 19L), control = edi_control(show_progress = FALSE)), "log-time ratio")
 })
 
 test_that("the randomization-bootstrap p-value at delta = 0 still runs", {
 	inf = InferenceSurvivalRestrictedMeanDiff$new(make_rmst_design(seed = 4L), verbose = FALSE)
-	p = inf$compute_rand_bootstrap_two_sided_pval(B = 39L, show_progress = FALSE)
+	p = inf$compute_pval(procedure = edi_rand_bootstrap(B = 39L), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(p) && p >= 0 && p <= 1)
 })

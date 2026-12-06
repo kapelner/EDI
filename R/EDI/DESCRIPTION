@@ -185,7 +185,7 @@ Collate:
     'inference_ext_sequential_mc_pval.R'
     'inference_all_abstract_rand.R'
     'inference_all_abstract.R'
-    'inference_all_abstract_KK_passthrough_compound.R'
+    'helper_kk_stacked_linear.R'
     'inference_all_KK_mean_diff_IVWC.R'
     'inference_all_KK_quantile_regr_ivwc_abstract.R'
     'inference_all_KK_quantile_regr_one_lik_abstract.R'

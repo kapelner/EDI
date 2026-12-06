@@ -20,8 +20,8 @@ mk_results <- function() {
 		estimand = c("mean_difference", "mean_difference", "log_odds_ratio_marginal"),
 		tau = c(NA_real_, NA_real_, NA_real_),
 		estimate = c(1.2345, 2.5, -0.5), se = c(0.2, 0.3, 0.1),
-		ci_a = c(0.8, 2.0, -0.7), ci_b = c(1.7, 3.0, -0.3), ci_method = c("wald", "wald", "wald"),
-		pval = c(0.045, 0.2, 0.01), pval_method = c("wald", "wald", "wald"), type = c(NA_character_, NA_character_, NA_character_),
+		ci_a = c(0.8, 2.0, -0.7), ci_b = c(1.7, 3.0, -0.3), method = "wald", ci_procedure = "edi_wald()",
+		pval = c(0.045, 0.2, 0.01), pval_procedure = "edi_wald()", type = c(NA_character_, NA_character_, NA_character_),
 		weight = c(0.5, 0.5, 1), status = c("ok", "error", "ok"), stringsAsFactors = FALSE
 	)
 	structure(list(

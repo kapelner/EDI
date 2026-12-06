@@ -44,8 +44,8 @@ test_that("randomization p-value is finite and in the ballpark of the Wald p-val
 	for (cl in kk_estimate_only_classes) {
 		inf = get(cl)$new(des)
 		inf$set_seed(1L)
-		p_rand = inf$compute_rand_two_sided_pval(r = 201L, show_progress = FALSE)
-		p_wald = get(cl)$new(des)$compute_asymp_two_sided_pval()
+		p_rand = inf$compute_pval(procedure = edi_randomization(r = 201L), control = edi_control(show_progress = FALSE))
+		p_wald = get(cl)$new(des)$compute_pval(procedure = edi_wald())
 		expect_true(is.finite(p_rand), info = cl)
 		expect_gt(p_rand, 0)
 		expect_lt(abs(p_rand - p_wald), 0.15, label = paste(cl, "|p_rand - p_wald|"))
@@ -57,7 +57,7 @@ test_that("randomization distribution is entirely finite for the four KK continu
 	for (cl in kk_estimate_only_classes) {
 		inf = get(cl)$new(des)
 		inf$set_seed(1L)
-		d = inf$approximate_randomization_distribution_beta_hat_T(r = 21L, show_progress = FALSE)
+		d = resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 21L), control = edi_control(show_progress = FALSE)))
 		expect_equal(sum(is.finite(d)), 21L, info = cl)
 	}
 })

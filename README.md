@@ -164,8 +164,8 @@ des$add_all_subject_responses(ys = y)
 
 inf = InferenceContinOLS$new(des)
 inf$compute_estimate()                     # covariate-adjusted treatment effect
-inf$compute_asymp_confidence_interval()    # asymptotic 95% CI
-inf$compute_rand_two_sided_pval()          # exact randomization (design-based) test
+inf$compute_ci()                           # asymptotic 95% CI (the class's default procedure)
+inf$compute_pval(procedure = edi_randomization())  # exact randomization (design-based) test
 ```
 
 Every design and inference class follows this same shape; the examples below
@@ -218,24 +218,24 @@ des$add_all_subject_responses(
 
 inf = InferenceSurvivalWeibullRegr$new(des)
 inf$compute_estimate()
-inf$compute_asymp_two_sided_pval()
+inf$compute_pval()
 
 # Likelihood-score p-value and confidence interval (asymptotic, no resampling)
-inf$compute_score_two_sided_pval()
-inf$compute_score_confidence_interval()
+inf$compute_pval(procedure = edi_asymp(test = "score"))
+inf$compute_ci(procedure = edi_asymp(test = "score"))
 
 # Nonparametric bootstrap p-value and confidence interval
 inf$set_seed(42)
-inf$compute_bootstrap_two_sided_pval(type = "percentile") # the default (BCa) is NA with 2 blocks
-inf$compute_bootstrap_confidence_interval()
+inf$compute_pval(procedure = edi_bootstrap(type = "percentile")) # the default (BCa) is NA with 2 blocks
+inf$compute_ci(procedure = edi_bootstrap())
 
 # Randomization (design-based) test and its inverted confidence interval
-inf$compute_rand_two_sided_pval()
-inf$compute_rand_confidence_interval()
+inf$compute_pval(procedure = edi_randomization())
+inf$compute_ci(procedure = edi_randomization())
 
 # Parametric bootstrap likelihood-ratio p-value and confidence interval
-inf$compute_lik_ratio_bootstrap_two_sided_pval()
-inf$compute_lik_ratio_bootstrap_confidence_interval()
+inf$compute_pval(procedure = edi_param_bootstrap())
+inf$compute_ci(procedure = edi_param_bootstrap())
 ```
 
 ##### Real data
@@ -281,12 +281,12 @@ des$add_all_subject_responses(
 
 inf = InferenceSurvivalWeibullRegr$new(des)
 inf$compute_estimate()                   # log time-ratio, adjusted for the covariates
-inf$compute_asymp_two_sided_pval()
-inf$compute_score_confidence_interval()
+inf$compute_pval()
+inf$compute_ci(procedure = edi_asymp(test = "score"))
 
 # Randomization test that re-randomizes within center, as the trial did
 inf$set_seed(42)
-inf$compute_rand_two_sided_pval()
+inf$compute_pval(procedure = edi_randomization())
 ```
 
 The estimate equals `survival::survreg()`'s Weibull fit with the same
@@ -317,7 +317,7 @@ des$add_all_subject_responses(rbinom(n, 1, 0.5))
 
 inf = InferenceIncidProbitRegr$new(des)
 inf$compute_estimate()
-inf$compute_asymp_two_sided_pval()
+inf$compute_pval()
 ```
 
 ##### Real data
@@ -369,7 +369,7 @@ des$add_all_subject_responses(y)
 
 inf = InferenceIncidProbitRegr$new(des)
 inf$compute_estimate()
-inf$compute_asymp_two_sided_pval()
+inf$compute_pval()
 ```
 
 Summed over the seven factor levels, minimization leaves an imbalance of 9
@@ -466,7 +466,7 @@ sim = SimulationFramework$new(
         DesignSeqOneByOneKK21stepwise
     ),
     inference_classes_and_params = list(InferencePropBetaRegr),
-    inference_types_and_params = list(asymp_pval = list(delta = 0)),
+    inference_procedures = list(wald = edi_wald()), inference_quantities = "pval",
     n = 60L, p = 4L, betaT = 0.15, Nrep_W = 40L,
     results_filename = tempfile(fileext = ".csv"),
     continue_from_last_result_row = FALSE,
@@ -505,7 +505,7 @@ sim0 = SimulationFramework$new(
         DesignSeqOneByOneKK21stepwise
     ),
     inference_classes_and_params = list(InferencePropBetaRegr),
-    inference_types_and_params = list(asymp_pval = list(delta = 0)),
+    inference_procedures = list(wald = edi_wald()), inference_quantities = "pval",
     n = 60L, p = 4L, betaT = 0, Nrep_W = 40L,
     results_filename = tempfile(fileext = ".csv"),
     continue_from_last_result_row = FALSE,
@@ -543,15 +543,15 @@ identical(des$draw_ws_according_to_design(r = 500), des$draw_ws_according_to_des
 # Inference: call $set_seed() after construction
 inf = InferenceAllSimpleAverageDiff$new(des)
 inf$set_seed(42)
-inf$compute_rand_two_sided_pval(r = 999, show_progress = FALSE)
-inf$compute_bootstrap_confidence_interval(B = 999, show_progress = FALSE)
+inf$compute_pval(procedure = edi_randomization(r = 999))
+inf$compute_ci(procedure = edi_bootstrap(B = 999))
 
 # SimulationFramework: pass seed to $new()
 sim = SimulationFramework$new(
     response_type = "continuous",
     design_classes_and_params = list(DesignFixedBernoulli),
     inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-    inference_types_and_params = list(asymp_pval = list(delta = 0)),
+    inference_procedures = list(wald = edi_wald()), inference_quantities = "pval",
     n = 50L, Nrep_W = 200L, seed = 321
 )
 sim$run()

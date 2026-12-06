@@ -36,7 +36,7 @@ test_that("harden = TRUE: a flagged-extreme interval caches 'bootstrap_extreme_c
 	unlockBinding("bootstrap_confidence_interval_extreme", priv)
 	priv$bootstrap_confidence_interval_extreme <- function(...) TRUE
 
-	ci <- inf$compute_bootstrap_confidence_interval(type = "percentile", B = 50L, show_progress = FALSE)
+	ci <- inf$compute_ci(procedure = edi_bootstrap(type = "percentile", B = 50L), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.na(ci)))
 	expect_false(inf$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
 	expect_identical(unname(unlist(inf$.__enclos_env__$private$cached_values$procedure_failure_reason)), "bootstrap_extreme_confidence_interval")
@@ -51,7 +51,7 @@ test_that("harden = FALSE: the same flagged-extreme interval raises the raw erro
 	priv$harden <- FALSE
 
 	expect_error(
-		inf$compute_bootstrap_confidence_interval(type = "percentile", B = 50L, show_progress = FALSE),
+		inf$compute_ci(procedure = edi_bootstrap(type = "percentile", B = 50L), control = edi_control(show_progress = FALSE)),
 		"Bootstrap confidence interval is numerically unstable.",
 		fixed = TRUE
 	)
@@ -59,7 +59,7 @@ test_that("harden = FALSE: the same flagged-extreme interval raises the raw erro
 
 test_that("a genuinely well-behaved interval does not trigger the guard", {
 	inf <- InferenceAllSimpleAverageDiff$new(fx(3L), verbose = FALSE)
-	ci <- inf$compute_bootstrap_confidence_interval(type = "percentile", B = 100L, show_progress = FALSE)
+	ci <- inf$compute_ci(procedure = edi_bootstrap(type = "percentile", B = 100L), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.finite(ci)))
 	expect_false(isTRUE(identical(inf$get_nonestimable_reason(), "bootstrap_extreme_confidence_interval")))
 })

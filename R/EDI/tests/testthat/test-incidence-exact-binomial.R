@@ -32,8 +32,8 @@ test_that("InferenceIncidExactBinomial matches binom.test for DesignFixedBinaryM
 	ref <- stats::binom.test(3L, 4L, p = 0.5)
 
 	expect_equal(inf$compute_estimate(), log((3 + 0.5) / (1 + 0.5)), tolerance = 1e-12)
-	expect_equal(inf$compute_exact_two_sided_pval_for_treatment_effect(delta = 0), ref$p.value, tolerance = 1e-12)
-	expect_equal(unname(inf$compute_exact_confidence_interval(alpha = 0.05)), stats::qlogis(ref$conf.int), tolerance = 1e-12)
+	expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_exact())), ref$p.value, tolerance = 1e-12)
+	expect_equal(unname(edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_exact()))), stats::qlogis(ref$conf.int), tolerance = 1e-12)
 })
 
 test_that("InferenceIncidExactBinomial ignores KK reservoir data", {
@@ -74,8 +74,8 @@ test_that("InferenceIncidExactBinomial ignores KK reservoir data", {
 
 	expect_equal(inf_a$compute_estimate(), inf_b$compute_estimate(), tolerance = 1e-12)
 	expect_equal(
-		inf_a$compute_exact_two_sided_pval_for_treatment_effect(delta = 0),
-		inf_b$compute_exact_two_sided_pval_for_treatment_effect(delta = 0),
+		edi_result_strip(inf_a$compute_pval(delta = 0, procedure = edi_exact())),
+		edi_result_strip(inf_b$compute_pval(delta = 0, procedure = edi_exact())),
 		tolerance = 1e-12
 	)
 })

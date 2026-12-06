@@ -60,8 +60,17 @@ edi_estimate_context_slots = function() {
 	c(vapply(EDI_RESAMPLING_DRAW_CONTRACTS, function(x) x$cache_name, character(1)),
 		"t0s_rand", "t0s_rand_slopes", "t0s_rand_permutation_signature",
 		"reusable_rand_worker", "reusable_bootstrap_worker",
-		"jackknife_summary", "jack_distr_cache", "bayes_jack_distr_cache", "typed_estimate")
+		EDI_ESTIMAND_ONLY_CONTEXT_SLOTS, "typed_estimate")
 }
+
+#' The context slots that depend on the estimand only: the jackknife is always built from the raw
+#' estimate (set_estimate_type() kept them before TODO-6, set_estimand() dropped them), so a switch of
+#' estimate type alone leaves them in place. The bias of a jackknife_bc estimate is then read from the
+#' same jackknife as the estimate (InferenceContinKKGLMM golden case d7af44231c775f64: a second,
+#' separate jackknife gave bias 0.0069 instead of 0.0181).
+#' @keywords internal
+#' @noRd
+EDI_ESTIMAND_ONLY_CONTEXT_SLOTS = c("jackknife_summary", "jack_distr_cache", "bayes_jack_distr_cache")
 
 #' The estimate type in effect: the running call's, else the stored switch.
 #' @keywords internal
@@ -99,7 +108,10 @@ edi_estimate_context_swap = function(private, from_key, to_key, stamp = NULL) {
 	if (identical(from_key, to_key)) return(invisible(NULL))
 	cv = private$cached_values
 	if (!is.list(cv)) cv = list()
-	held = cv[intersect(edi_estimate_context_slots(), names(cv))]
+	slots = edi_estimate_context_slots()
+	same_estimand = identical(sub("^[^|]*\\|", "", from_key), sub("^[^|]*\\|", "", to_key))
+	if (same_estimand) slots = setdiff(slots, EDI_ESTIMAND_ONLY_CONTEXT_SLOTS)
+	held = cv[intersect(slots, names(cv))]
 	held = held[!vapply(held, function(v) is.null(v) || (is.list(v) && !length(v)), logical(1))]
 	store = private$estimate_context_store
 	if (!length(held) && is.null(store)) return(invisible(NULL))
@@ -119,22 +131,90 @@ edi_estimate_context_swap = function(private, from_key, to_key, stamp = NULL) {
 #' Enter a call's estimate context (NULL keeps the effective value of that axis). Returns the
 #' restore function, or NULL when the call's context is already the effective one. The values are
 #' validated by the caller (edi_validate_call() for the verbs).
+#'
+#' `self` given (a verb call): the call is isolated from the caller's object. Every data field of the
+#' object (its fit, warm starts and result caches; not the verbs' own unified_* memo) is restored on
+#' exit, so what a later call on the object returns never depends on a call in another context (a
+#' jackknife_bc estimate refits the caller and moved its later raw fit by ~2e-5 on
+#' InferencePropZeroOneInflatedBetaRegr; the coordinator's Phase 2 check of Phase 1 review HIGH 1).
+#' Without `self` (the internal pool setup) only the context and its cache partition are switched.
 #' @keywords internal
 #' @noRd
-edi_estimate_context_enter = function(private, estimate_type = NULL, estimand = NULL) {
+edi_estimate_context_enter = function(private, estimate_type = NULL, estimand = NULL, self = NULL) {
 	cur_et = edi_effective_estimate_type(private)
 	cur_es = edi_effective_estimand(private)
 	et = estimate_type %||% cur_et
 	es = estimand %||% cur_es
 	if (identical(et, cur_et) && identical(es, cur_es)) return(NULL)
+	# A call inside an isolated call (the raw-context pieces of a jackknife_bc estimate) is already
+	# isolated by the outer one, which restores everything; it only switches the partition, so it
+	# shares the outer call's estimand-only caches (its jackknife).
+	if (!is.null(self) && !isTRUE(private$estimate_context$isolated)) return(edi_estimate_context_enter_isolated(self, private, et, es))
 	from = edi_estimate_context_key(cur_et, cur_es)
 	to = edi_estimate_context_key(et, es)
 	prev = private$estimate_context
 	edi_estimate_context_swap(private, from, to)
-	private$estimate_context = list(estimate_type = et, estimand = es)
+	private$estimate_context = list(estimate_type = et, estimand = es, isolated = prev$isolated)
 	function() {
 		edi_estimate_context_swap(private, to, from)
 		private$estimate_context = prev
+	}
+}
+
+#' Reset an object's fit state to what a freshly constructed object has: empty result caches
+#' (cached_values), no warm start, and every other private `cached_*` fit field (cached_mod, the GLMM
+#' variance-component starts cached_vc_params*, the cached design matrices, ...) at its fresh value,
+#' NULL. The pieces must go together: a class refits only when cached_mod is missing, while what it
+#' derives from the fit (e.g. cached_values$likelihood_test_context, read by
+#' get_likelihood_test_spec()) lives in cached_values. Emptying cached_values alone after a
+#' compute_estimate() made InferenceContinKKGLMM's parametric-bootstrap interval NA
+#' ("param_bootstrap_estimate_spec_unavailable"); clearing the fit alone left cached_vc_params, which
+#' moved its jackknife bias from 0.0181 to 0.0069. Used by the isolated estimate context, the seeded-call
+#' isolation, the verbs' work objects and clear_cache().
+#' @keywords internal
+#' @noRd
+edi_reset_fit_state = function(private) {
+	private$cached_values = list(rand_distr_cache = list(), m_cache = list(), likelihood_test_eval_cache = list())
+	if (is.function(private$clear_fit_warm_start)) private$clear_fit_warm_start()
+	for (nm in setdiff(grep("^cached_", ls(private, all.names = TRUE), value = TRUE), "cached_values")) {
+		if (bindingIsLocked(nm, private) || is.function(get(nm, envir = private, inherits = FALSE))) next
+		assign(nm, NULL, envir = private)
+	}
+	invisible(NULL)
+}
+
+#' The isolated form of edi_estimate_context_enter(): the same snapshot of the object's data fields
+#' as edi_unified_run_isolated() (lazy components installed first, so a restore cannot undo an
+#' install), the call's context entered on a fresh object state (the raw fit computed first under
+#' jackknife_bc), and everything restored on exit.
+#' @keywords internal
+#' @noRd
+edi_estimate_context_enter_isolated = function(self, private, et, es) {
+	edi_unified_install_lazy_components(self)
+	keep = function(nm) !startsWith(nm, "unified_") && !startsWith(nm, ".__") && !identical(nm, "compute_estimate_impl")
+	names0 = Filter(keep, ls(private, all.names = TRUE))
+	names0 = names0[!vapply(names0, function(nm) is.function(get(nm, envir = private, inherits = FALSE)), logical(1))]
+	saved = mget(names0, envir = private)
+	# The call starts as a freshly constructed object would (empty result caches, no fit, no warm
+	# start), so its result never depends on the caller's history. Under jackknife_bc the raw estimate
+	# is then fitted first, the order of the old jackknife methods (their leave-one-out refits
+	# warm-start from that fit: InferenceOrdinalKKGEE's jackknife bias moved by rel 1.6e-4 without it,
+	# golden case 219195d6c2ee2c8f). Other contexts are not pre-fitted: their old methods fit in
+	# their own order (a pre-fit moved the parametric-bootstrap estimates and the ZOIB marginal Wald
+	# results by up to rel 5.5e-3).
+	edi_reset_fit_state(private)
+	private$estimate_context_store = NULL
+	private$estimate_context = list(estimate_type = et, estimand = es, isolated = TRUE)
+	if (identical(et, "jackknife_bc")) tryCatch(private$compute_raw_estimate(estimate_only = TRUE), error = function(e) NULL)
+	function() {
+		for (nm in setdiff(Filter(keep, ls(private, all.names = TRUE)), names0)) {
+			v = get(nm, envir = private, inherits = FALSE)
+			if (!is.function(v) && !bindingIsLocked(nm, private)) assign(nm, NULL, envir = private)
+		}
+		for (nm in names0) {
+			if (bindingIsLocked(nm, private)) next
+			assign(nm, saved[[nm]], envir = private)
+		}
 	}
 }
 

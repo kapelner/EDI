@@ -46,10 +46,10 @@ expect_near_uniform_replicate_is_estimate = function(inf, tolerance = 1e-5){
 # standard errors of the estimate, with spread comparable to the asymptotic SE.
 expect_bb_replicates_on_estimate_scale = function(inf, B = 60L){
 	est = quiet_bb(inf$compute_estimate())
-	ci = quiet_bb(inf$compute_asymp_confidence_interval())
+	ci = quiet_bb(edi_result_strip(inf$compute_ci(procedure = edi_wald())))
 	se = (ci[2] - ci[1]) / (2 * qnorm(0.975))
 	set.seed(5)
-	bb = quiet_bb(inf$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE))
+	bb = quiet_bb(resampled_draws(inf$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = B), control = edi_control(show_progress = FALSE))))
 	expect_true(all(is.finite(bb)))
 	expect_gt(sd(bb), 0.25 * se)
 	expect_lt(sd(bb), 4 * se)
@@ -95,10 +95,10 @@ test_that("KK StratCox IVWC: the Bayesian-bootstrap CI is no longer [0, 0]", {
 	inf = InferenceSurvivalKKStratCoxPHIVWC$new(kk_bb_design("survival", seed = 1L), verbose = FALSE)
 	inf$num_cores = 1L
 	set.seed(3)
-	bb = quiet_bb(inf$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 40, show_progress = FALSE))
+	bb = quiet_bb(resampled_draws(inf$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 40), control = edi_control(show_progress = FALSE))))
 	expect_false(any(bb == 0))
 	set.seed(3)
-	ci = quiet_bb(inf$compute_bayesian_bootstrap_confidence_interval(B = 40, type = "percentile", show_progress = FALSE))
+	ci = quiet_bb(edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 40, type = "percentile"), control = edi_control(show_progress = FALSE))))
 	expect_true(all(is.finite(ci)))
 	expect_lt(ci[1], quiet_bb(inf$compute_estimate()))
 	expect_gt(ci[2], quiet_bb(inf$compute_estimate()))
@@ -113,7 +113,7 @@ test_that("KK RankRegr IVWC: Bayesian-bootstrap replicates are weighted aftsrr r
 	expect_near_uniform_replicate_is_estimate(inf, tolerance = 0.05)
 	est = quiet_bb(inf$compute_estimate())
 	set.seed(5)
-	bb = quiet_bb(inf$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 8, show_progress = FALSE))
+	bb = quiet_bb(resampled_draws(inf$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 8), control = edi_control(show_progress = FALSE))))
 	expect_true(all(is.finite(bb)))
 	# The old fallback averaged raw survival-time differences (around 2.3 on this fixture).
 	expect_lt(abs(mean(bb) - est), 0.6)
@@ -146,7 +146,7 @@ test_that("KK compound classes without a weighted refit refuse the Bayesian boot
 		} else kk_bb_design(refused[[nm]], seed = 1L, n = 40L)
 		inf = get(nm)$new(des, verbose = FALSE)
 		expect_false(inf$.__enclos_env__$private$supports_bayesian_bootstrap(), info = nm)
-		expect_error(inf$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 5, show_progress = FALSE),
+		expect_error(resampled_draws(inf$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 5), control = edi_control(show_progress = FALSE))),
 			class = "edi_unsupported_procedure_error", info = nm)
 		# A direct call of the weighted hook no longer returns a raw mean difference.
 		p = inf$.__enclos_env__$private

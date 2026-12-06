@@ -32,8 +32,8 @@ binid_rand_pval <- function(des, use_worker, estimand = "conditional") {
 test_that("two seeded rand p-values on one object are identical", {
 	inf <- InferenceIncidBinomialIdentityRiskDiff$new(binid_rand_fixture(1L), verbose = FALSE)
 	inf$num_cores <- 1L
-	set.seed(11L); pv1 <- inf$compute_rand_two_sided_pval(show_progress = FALSE)
-	set.seed(11L); pv2 <- inf$compute_rand_two_sided_pval(show_progress = FALSE)
+	set.seed(11L); pv1 <- edi_result_strip(inf$compute_pval(procedure = edi_randomization(), control = edi_control(show_progress = FALSE)))
+	set.seed(11L); pv2 <- edi_result_strip(inf$compute_pval(procedure = edi_randomization(), control = edi_control(show_progress = FALSE)))
 	expect_identical(pv1, pv2)
 	expect_true(is.finite(pv1) && pv1 > 0 && pv1 < 1)
 })

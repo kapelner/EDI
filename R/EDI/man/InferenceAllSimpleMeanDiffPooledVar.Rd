@@ -85,8 +85,8 @@ for (i in 1:20) {
 seq_des$add_all_subject_responses(rnorm(20))
 inf = InferenceAllSimpleMeanDiffPooledVar$new(seq_des)
 inf$compute_estimate()
-inf$compute_asymp_confidence_interval()
-inf$compute_asymp_two_sided_pval()
+inf$compute_ci()
+inf$compute_pval()
 }
 \references{
 Student [Gosset, W. S.] (1908). "The Probable Error of a Mean."

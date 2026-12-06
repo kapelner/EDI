@@ -63,8 +63,7 @@ test_that("g-computation classes report standardized mean differences", {
 		std_diff(function(nd) predict(g, nd, type = "response"), f$x), tolerance = 1e-4)
 	br <- betareg::betareg(y ~ w + x, data = f$d)
 	inf <- K("InferencePropBetaRegr")$new(f$des, verbose = FALSE)
-	inf$set_estimand("marginal_mean_diff")
-	expect_equal(unname(inf$compute_estimate()), std_diff(function(nd) predict(br, nd, type = "response"), f$x), tolerance = 1e-4)
+	expect_equal(unname(edi_result_strip(inf$compute_estimate(estimand = "marginal_mean_diff"))), std_diff(function(nd) predict(br, nd, type = "response"), f$x), tolerance = 1e-4)
 })
 
 test_that("quantile-regression class works on the logit scale", {

@@ -48,8 +48,8 @@ test_that("Wald CI / p-value are beta_hat +/- z * SE from the cached fit and mat
 	b <- inf$compute_estimate()
 	se <- p$cached_values$s_beta_hat_T
 	expect_identical(p$cached_values$df, Inf)
-	expect_equal(unname(inf$compute_asymp_confidence_interval(0.1)), b + c(-1, 1) * qnorm(0.95) * se, tolerance = 1e-10)
-	expect_equal(inf$compute_asymp_two_sided_pval(0.3), 2 * pnorm(-abs((b - 0.3) / se)), tolerance = 1e-10)
+	expect_equal(unname(edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = edi_wald()))), b + c(-1, 1) * qnorm(0.95) * se, tolerance = 1e-10)
+	expect_equal(edi_result_strip(inf$compute_pval(delta = 0.3, procedure = edi_wald())), 2 * pnorm(-abs((b - 0.3) / se)), tolerance = 1e-10)
 	ref <- summary(ref_clmm)$coefficients["w", ]
 	expect_equal(b, unname(ref["Estimate"]), tolerance = 1e-4)
 	expect_equal(se, unname(ref["Std. Error"]), tolerance = 1e-3)
@@ -58,7 +58,7 @@ test_that("Wald CI / p-value are beta_hat +/- z * SE from the cached fit and mat
 test_that("LR, score and gradient p-values are available and finite for a converged use_rcpp = TRUE fit", {
 	f <- f0; inf <- inf0; p <- p0
 	expect_true(inf$.__enclos_env__$private$supports_likelihood_tests())
-	p_wald <- inf$compute_asymp_two_sided_pval()
+	p_wald <- inf$compute_pval(procedure = edi_wald())
 	for (nm in c("compute_lik_ratio_two_sided_pval", "compute_score_two_sided_pval", "compute_gradient_two_sided_pval")) {
 		pv <- inf[[nm]]()
 		expect_true(is.finite(pv) && pv >= 0 && pv <= 1, info = nm)
@@ -110,6 +110,6 @@ test_that("use_rcpp = FALSE fits via ordinal::clmm and supports Wald inference",
 	expect_null(p$cached_values$s_beta_hat_T)
 	expect_equal(inf$compute_estimate(), unname(coef(ref_clmm)["w"]), tolerance = 1e-8)
 	expect_equal(p$cached_values$s_beta_hat_T, sqrt(vcov(ref_clmm)["w", "w"]), tolerance = 1e-8)
-	expect_true(all(is.finite(inf$compute_asymp_confidence_interval())))
-	expect_true(is.finite(inf$compute_asymp_two_sided_pval()))
+	expect_true(all(is.finite(inf$compute_ci(procedure = edi_wald()))))
+	expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
 })

@@ -29,8 +29,8 @@ fx_lin_116 = function(seed = 1L, n = 40L){
 
 wald_bf_116 = function(f){
 	list(
-		ci = unname(f$inf$compute_asymp_confidence_interval()),
-		pval = f$inf$compute_asymp_two_sided_pval(),
+		ci = unname(edi_result_strip(f$inf$compute_ci(procedure = edi_wald()))),
+		pval = edi_result_strip(f$inf$compute_pval(procedure = edi_wald())),
 		se = f$p$cached_values$s_beta_hat_T,
 		est = f$p$cached_values$beta_hat_T
 	)
@@ -51,7 +51,7 @@ test_that("nonparametric bootstrap p-value failure leaves the Wald state intact"
 	expect_true(is.finite(before$se))
 	unlockBinding("bootstrap_estimates_extreme", f$p)
 	f$p$bootstrap_estimates_extreme = function(...) TRUE
-	expect_true(is.na(f$inf$compute_bootstrap_two_sided_pval(B = 21L, show_progress = FALSE)))
+	expect_true(is.na(f$inf$compute_pval(procedure = edi_bootstrap(B = 21L), control = edi_control(show_progress = FALSE))))
 	expect_wald_intact_bf_116(f, before, "bootstrap", "bootstrap_extreme_finite_estimates")
 })
 
@@ -83,7 +83,7 @@ test_that("Bayesian bootstrap p-value failure leaves the Wald state intact", {
 	before = wald_bf_116(f)
 	unlockBinding("bootstrap_estimates_extreme", f$p)
 	f$p$bootstrap_estimates_extreme = function(...) TRUE
-	expect_true(is.na(f$inf$compute_bayesian_bootstrap_two_sided_pval(B = 21L, show_progress = FALSE)))
+	expect_true(is.na(f$inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 21L), control = edi_control(show_progress = FALSE))))
 	expect_wald_intact_bf_116(f, before, "bayesian_bootstrap", "bayesian_bootstrap_extreme_finite_estimates")
 })
 
@@ -99,11 +99,11 @@ test_that("parametric bootstrap estimate / CI / p-value failures leave the Wald 
 	before = wald_bf_116(f)
 	unlockBinding("run_param_bootstrap_estimate_batch", f$p)
 	f$p$run_param_bootstrap_estimate_batch = function(...) list(n_success = 2L, raw_estimate = 0.5, finite_reps = c(0.4, 0.6))
-	expect_true(is.na(f$inf$compute_param_bootstrap_estimate(B = 20L, min_number_usable_samples = 5L, show_progress = FALSE)))
+	expect_true(is.na(f$inf$compute_estimate(estimate_type = "param_bootstrap", procedure = edi_param_bootstrap(statistic = "estimate", B = 20L), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))))
 	expect_wald_intact_bf_116(f, before, "param_bootstrap", "param_bootstrap_estimate_too_few_usable_replicates")
-	expect_true(all(is.na(f$inf$compute_param_bootstrap_confidence_interval(B = 20L, min_number_usable_samples = 5L, show_progress = FALSE))))
+	expect_true(all(is.na(f$inf$compute_ci(procedure = edi_param_bootstrap(statistic = "estimate", B = 20L), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE)))))
 	expect_wald_intact_bf_116(f, before, "param_bootstrap", "param_bootstrap_estimate_too_few_usable_replicates")
-	expect_true(is.na(f$inf$compute_param_bootstrap_pval(delta = 0, B = 20L, min_number_usable_samples = 5L, show_progress = FALSE)))
+	expect_true(is.na(f$inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(statistic = "estimate", B = 20L), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))))
 	expect_wald_intact_bf_116(f, before, "param_bootstrap", "param_bootstrap_estimate_too_few_usable_replicates")
 })
 
@@ -112,7 +112,7 @@ test_that("LR-calibrated bootstrap p-value failure leaves the Wald state intact"
 	before = wald_bf_116(f)
 	unlockBinding("get_likelihood_test_spec", f$p)
 	f$p$get_likelihood_test_spec = function(...) NULL
-	expect_true(is.na(f$inf$compute_lik_ratio_bootstrap_two_sided_pval(B = 20L, min_number_usable_samples = 5L, show_progress = FALSE)))
+	expect_true(is.na(f$inf$compute_pval(procedure = edi_param_bootstrap(B = 20L), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))))
 	expect_wald_intact_bf_116(f, before, "lik_ratio_bootstrap", "lik_ratio_bootstrap_spec_unavailable")
 })
 
@@ -121,7 +121,7 @@ test_that("randomization-bootstrap p-value failure leaves the Wald state intact"
 	before = wald_bf_116(f)
 	unlockBinding("compute_treatment_estimate_during_randomization_inference", f$p)
 	f$p$compute_treatment_estimate_during_randomization_inference = function(...) NA_real_
-	expect_true(is.na(f$inf$compute_rand_bootstrap_two_sided_pval(B = 25L, show_progress = FALSE)))
+	expect_true(is.na(f$inf$compute_pval(procedure = edi_rand_bootstrap(B = 25L), control = edi_control(show_progress = FALSE))))
 	expect_wald_intact_bf_116(f, before, "rand_bootstrap", "rand_bootstrap_observed_statistic_unavailable")
 })
 
@@ -179,7 +179,7 @@ test_that("randomization-bootstrap CI failures leave the Wald state intact", {
 	before = wald_bf_116(f)
 	unlockBinding("closed_form_ci_from_affine_null_draws", f$p)
 	f$p$closed_form_ci_from_affine_null_draws = function(...) numeric(1)
-	expect_true(all(is.na(f$inf$compute_rand_bootstrap_confidence_interval(B = 25L, show_progress = FALSE, type = "percentile"))))
+	expect_true(all(is.na(f$inf$compute_ci(procedure = edi_rand_bootstrap(B = 25L, type = "percentile"), control = edi_control(show_progress = FALSE)))))
 	expect_wald_intact_bf_116(f, before, "rand_bootstrap_ci", "rand_bootstrap_ci_closed_form_unavailable")
 
 	g = fx_bf_116(seed = 12L)
@@ -190,7 +190,7 @@ test_that("randomization-bootstrap CI failures leave the Wald state intact", {
 	g$p$expand_rand_bootstrap_bound = function(bound, est, ...) bound
 	unlockBinding("invert_rand_bootstrap_test_bisection", g$p)
 	g$p$invert_rand_bootstrap_test_bisection = function(...) NA_real_
-	expect_true(all(is.na(g$inf$compute_rand_bootstrap_confidence_interval(B = 25L, show_progress = FALSE, type = "percentile"))))
+	expect_true(all(is.na(g$inf$compute_ci(procedure = edi_rand_bootstrap(B = 25L, type = "percentile"), control = edi_control(show_progress = FALSE)))))
 	expect_wald_intact_bf_116(g, beforeg, "rand_bootstrap_ci", "rand_bootstrap_ci_bisection_failed")
 })
 
@@ -198,11 +198,11 @@ test_that("a procedure failure on a fresh object (Wald not yet computed) still d
 	f = fx_lin_116(seed = 3L)
 	unlockBinding("run_param_bootstrap_estimate_batch", f$p)
 	f$p$run_param_bootstrap_estimate_batch = function(...) list(n_success = 2L, raw_estimate = 0.5, finite_reps = c(0.4, 0.6))
-	expect_true(is.na(f$inf$compute_param_bootstrap_estimate(B = 20L, min_number_usable_samples = 5L, show_progress = FALSE)))
+	expect_true(is.na(f$inf$compute_estimate(estimate_type = "param_bootstrap", procedure = edi_param_bootstrap(statistic = "estimate", B = 20L), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE))))
 	expect_false(f$inf$is_nonestimable("any"))
 	expect_identical(f$p$cached_values$procedure_failure_reason$param_bootstrap,
 		"param_bootstrap_estimate_too_few_usable_replicates")
-	expect_true(is.finite(f$inf$compute_asymp_confidence_interval()[1L]))
+	expect_true(is.finite(f$inf$compute_ci(procedure = edi_wald())[1L]))
 })
 
 test_that("randomization-CI procedure failures (rand_ci_*) keep the Wald state", {

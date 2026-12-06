@@ -29,7 +29,7 @@ test_that("seeded randomization distribution of a warm-started GLM is identical 
 			inf$set_seed(3L)
 			set.seed(1000L + cores)
 			invisible(runif(7L * cores))
-			t0 = inf$approximate_randomization_distribution_beta_hat_T(r = 200L, show_progress = FALSE)
+			t0 = resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 200L), control = edi_control(show_progress = FALSE)))
 			list(cores = EDI:::get_num_cores(), inf_cores = as.integer(inf$num_cores), t0 = as.numeric(t0))
 		}
 		run = function(cores) callr::r(

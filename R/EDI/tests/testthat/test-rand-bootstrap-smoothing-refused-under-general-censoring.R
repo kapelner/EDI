@@ -39,7 +39,7 @@ test_that("smoothed BRT p-value and CI are refused under left/interval censoring
 			expect_false("smoothed" %in% inf$get_supported_rand_bootstrap_pval_types(), info = info)
 			expect_true("percentile" %in% inf$get_supported_rand_bootstrap_pval_types(), info = info)
 			expect_error(
-				inf$compute_rand_bootstrap_two_sided_pval(B = 11, type = "smoothed", show_progress = FALSE),
+				inf$compute_pval(procedure = edi_rand_bootstrap(B = 11, type = "smoothed"), control = edi_control(show_progress = FALSE)),
 				class = "edi_unsupported_procedure_error", info = info
 			)
 			ci_types = if (is.function(inf$get_supported_rand_bootstrap_ci_types)) inf$get_supported_rand_bootstrap_ci_types() else character()
@@ -47,7 +47,7 @@ test_that("smoothed BRT p-value and CI are refused under left/interval censoring
 			# RMST disables the BRT CI altogether (log-time scale mismatch); skip it here.
 			if (length(ci_types) > 0L && cls != "InferenceSurvivalRestrictedMeanDiff") {
 				expect_error(
-					inf$compute_rand_bootstrap_confidence_interval(B = 11, type = "smoothed", show_progress = FALSE),
+					inf$compute_ci(procedure = edi_rand_bootstrap(B = 11, type = "smoothed"), control = edi_control(show_progress = FALSE)),
 					class = "edi_unsupported_procedure_error", info = info
 				)
 			}
@@ -74,13 +74,13 @@ test_that("right-censored survival data still smooth, and unsmoothed BRT under i
 		inf = suppressWarnings(get(cls)$new(des_r, verbose = FALSE))
 		expect_true("smoothed" %in% inf$get_supported_rand_bootstrap_pval_types(), info = cls)
 		set.seed(1)
-		pv = suppressWarnings(inf$compute_rand_bootstrap_two_sided_pval(B = 11, type = "smoothed", show_progress = FALSE))
+		pv = suppressWarnings(inf$compute_pval(procedure = edi_rand_bootstrap(B = 11, type = "smoothed"), control = edi_control(show_progress = FALSE)))
 		expect_true(is.numeric(pv) && length(pv) == 1L, info = cls)
 	}
 	des_i = brt_smooth_censoring_design(kind = "mixed")
 	skip_if_not_installed("interval")  # LogRank's interval-censored fit (v1.0.6-TODO-126)
 	inf = suppressWarnings(InferenceSurvivalLogRank$new(des_i, verbose = FALSE))
 	set.seed(1)
-	pv = suppressWarnings(inf$compute_rand_bootstrap_two_sided_pval(B = 11, type = "percentile", show_progress = FALSE))
+	pv = suppressWarnings(inf$compute_pval(procedure = edi_rand_bootstrap(B = 11, type = "percentile"), control = edi_control(show_progress = FALSE)))
 	expect_true(is.finite(pv))
 })

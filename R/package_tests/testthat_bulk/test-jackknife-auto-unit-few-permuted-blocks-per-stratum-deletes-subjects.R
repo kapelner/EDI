@@ -60,8 +60,8 @@ test_that("SPBR: 10 full blocks in the smallest stratum keeps the permuted block
 	p <- inf$.__enclos_env__$private
 	expect_identical(min_blocks_per_stratum(inf), 10L)
 	expect_identical(p$resolve_jackknife_unit("auto"), "permuted_block")
-	expect_length(inf$approximate_jackknife_distribution_beta_hat_T(), 21L)
-	expect_identical(inf$compute_jackknife_std_error(), inf$compute_jackknife_std_error(unit = "permuted_block"))
+	expect_length(resampled_draws(inf$compute_se(procedure = edi_jackknife())), 21L)
+	expect_identical(edi_result_strip(inf$compute_se(procedure = edi_jackknife())), edi_result_strip(inf$compute_se(procedure = edi_jackknife(unit = "permuted_block"))))
 })
 
 test_that("SPBR: 9 blocks (one with a merged partial block) in a stratum switches to one subject within its stratum", {
@@ -72,15 +72,15 @@ test_that("SPBR: 9 blocks (one with a merged partial block) in a stratum switche
 	lay <- p$jackknife_stratified_layout("auto")
 	expect_identical(lay, p$jackknife_stratified_layout("observation_within_block"))
 	expect_length(lay$delete, 83L)
-	expect_length(inf$approximate_jackknife_distribution_beta_hat_T(), 83L)
-	se_auto <- inf$compute_jackknife_std_error()
-	expect_identical(se_auto, inf$compute_jackknife_std_error(unit = "observation_within_block"))
-	expect_identical(inf$compute_jackknife_wald_two_sided_pval(), inf$compute_jackknife_wald_two_sided_pval(unit = "observation_within_block"))
+	expect_length(resampled_draws(inf$compute_se(procedure = edi_jackknife())), 83L)
+	se_auto <- edi_result_strip(inf$compute_se(procedure = edi_jackknife()))
+	expect_identical(se_auto, edi_result_strip(inf$compute_se(procedure = edi_jackknife(unit = "observation_within_block"))))
+	expect_identical(edi_result_strip(inf$compute_pval(procedure = edi_wald(se = edi_jackknife()))), edi_result_strip(inf$compute_pval(procedure = edi_wald(se = edi_jackknife(unit = "observation_within_block")))))
 	# t reference df = sum_h (n_h - 1) with subjects as units: 38 + 43.
 	expect_equal(p$compute_jackknife_summary("auto")$df, 81)
 	# The explicit permuted-block unit is unchanged, and the summaries are cached under the resolved unit.
-	expect_length(inf$approximate_jackknife_distribution_beta_hat_T(unit = "permuted_block"), 20L)
-	se_pb <- inf$compute_jackknife_std_error(unit = "permuted_block")
+	expect_length(resampled_draws(inf$compute_se(procedure = edi_jackknife(unit = "permuted_block"))), 20L)
+	se_pb <- edi_result_strip(inf$compute_se(procedure = edi_jackknife(unit = "permuted_block")))
 	expect_false(isTRUE(all.equal(se_auto, se_pb)))
 	expect_identical(p$jackknife_cache_key("auto"), "observation_within_block")
 	expect_setequal(names(p$cached_values$jackknife_summary), c("observation_within_block", "permuted_block"))
@@ -96,14 +96,14 @@ test_that("RandomBlockSize: 10 recorded blocks in the smallest stratum keeps the
 	at <- jk_inf(rbs_des(40L, 44L))
 	expect_identical(min_blocks_per_stratum(at), 10L)
 	expect_identical(at$.__enclos_env__$private$resolve_jackknife_unit("auto"), "permuted_block")
-	expect_length(at$approximate_jackknife_distribution_beta_hat_T(), 21L)
+	expect_length(resampled_draws(at$compute_se(procedure = edi_jackknife())), 21L)
 	below <- jk_inf(rbs_des(39L, 44L))
 	p <- below$.__enclos_env__$private
 	expect_identical(min_blocks_per_stratum(below), 9L)
 	expect_identical(p$resolve_jackknife_unit("auto"), "observation_within_block")
-	expect_length(below$approximate_jackknife_distribution_beta_hat_T(), 83L)
-	expect_identical(below$compute_jackknife_std_error(), below$compute_jackknife_std_error(unit = "observation_within_block"))
-	expect_length(below$approximate_jackknife_distribution_beta_hat_T(unit = "permuted_block"), 20L)
+	expect_length(resampled_draws(below$compute_se(procedure = edi_jackknife())), 83L)
+	expect_identical(edi_result_strip(below$compute_se(procedure = edi_jackknife())), edi_result_strip(below$compute_se(procedure = edi_jackknife(unit = "observation_within_block"))))
+	expect_length(resampled_draws(below$compute_se(procedure = edi_jackknife(unit = "permuted_block"))), 20L)
 })
 
 test_that("RandomBlockSize with random block sizes: the switch follows the recorded block count", {
@@ -121,18 +121,18 @@ test_that("RandomBlockSize with random block sizes: the switch follows the recor
 test_that("RandomBlockSize without strata: one stratum, so the switch looks at the total block count", {
 	many <- jk_inf(rbs_des(20L, 20L, strata = FALSE))
 	expect_identical(many$.__enclos_env__$private$resolve_jackknife_unit("auto"), "permuted_block")
-	expect_length(many$approximate_jackknife_distribution_beta_hat_T(), 10L)
+	expect_length(resampled_draws(many$compute_se(procedure = edi_jackknife())), 10L)
 	few <- jk_inf(rbs_des(8L, 8L, strata = FALSE))
 	p <- few$.__enclos_env__$private
 	expect_identical(p$resolve_jackknife_unit("auto"), "observation_within_block")
-	expect_length(few$approximate_jackknife_distribution_beta_hat_T(), 16L)
+	expect_length(resampled_draws(few$compute_se(procedure = edi_jackknife())), 16L)
 	# get_block_ids() is unavailable without strata_cols, so the layout puts every subject in one stratum.
 	expect_identical(unique(p$jackknife_replicate_strata("auto")), 1L)
-	expect_true(is.finite(few$compute_jackknife_std_error()))
+	expect_true(is.finite(few$compute_se(procedure = edi_jackknife())))
 	expect_equal(p$compute_jackknife_summary("auto")$df, 15)
 	# One stratum: the ordinary delete-1 formula.
-	loo <- few$approximate_jackknife_distribution_beta_hat_T()
-	expect_equal(few$compute_jackknife_std_error(), sqrt(15 / 16 * sum((loo - mean(loo))^2)), tolerance = 1e-12)
+	loo <- resampled_draws(few$compute_se(procedure = edi_jackknife()))
+	expect_equal(edi_result_strip(few$compute_se(procedure = edi_jackknife())), sqrt(15 / 16 * sum((loo - mean(loo))^2)), tolerance = 1e-12)
 })
 
 test_that("InferenceCountPoisson: the automatic unit already deletes subjects, so its block fallback does not fire", {
@@ -142,7 +142,7 @@ test_that("InferenceCountPoisson: the automatic unit already deletes subjects, s
 	p <- inf$.__enclos_env__$private
 	expect_identical(p$resolve_jackknife_unit("auto"), "observation_within_block")
 	expect_false(p$use_within_block_jackknife_fallback())
-	pj <- suppressWarnings(inf$compute_jackknife_wald_two_sided_pval(unit = "observation_within_block"))
+	pj <- suppressWarnings(edi_result_strip(inf$compute_pval(procedure = edi_wald(se = edi_jackknife(unit = "observation_within_block")))))
 	expect_true(is.finite(pj))
 	expect_identical(p$design_jackknife_pval(), pj)
 })

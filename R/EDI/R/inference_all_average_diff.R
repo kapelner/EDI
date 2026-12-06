@@ -354,8 +354,8 @@ SimpleMeanDifferenceSource = list(
 #'
 #' seq_des_inf = InferenceAllSimpleAverageDiff$new(seq_des)
 #' seq_des_inf$compute_estimate()
-#' seq_des_inf$compute_asymp_confidence_interval()
-#' seq_des_inf$compute_asymp_two_sided_pval()
+#' seq_des_inf$compute_ci()
+#' seq_des_inf$compute_pval()
 #' @name InferenceAllSimpleAverageDiff
 #' @eval rd_small_sample_section("InferenceAllSimpleAverageDiff")
 #' @export

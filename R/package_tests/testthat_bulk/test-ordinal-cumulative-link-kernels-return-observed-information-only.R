@@ -75,7 +75,7 @@ test_that("the observed information still reaches the warm start of every cumula
 		expect_warm_fisher(priv, cls)
 	}
 	inf = InferenceOrdinalPartialProportionalOddsRegr$new(des, verbose = FALSE)
-	expect_true(is.finite(inf$compute_asymp_two_sided_pval()))
+	expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
 	expect_warm_fisher(inf$.__enclos_env__$private, "PartialPO")
 	inf = InferenceOrdinalGCompMeanDiff$new(des, verbose = FALSE)
 	expect_true(is.finite(inf$compute_estimate(estimate_only = TRUE)))

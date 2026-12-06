@@ -30,16 +30,16 @@ test_that("KMDiff asymptotic CI and p-value fall back to a real bootstrap on int
 
 	# The fallback draws B resamples: all finite and not a single repeated value.
 	set.seed(1)
-	distr = inf$approximate_bootstrap_distribution_beta_hat_T(B = 101, show_progress = FALSE)
+	distr = resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 101), control = edi_control(show_progress = FALSE)))
 	expect_length(distr, 101L)
 	expect_true(all(is.finite(distr)))
 	expect_gt(length(unique(distr)), 1L)
 
 	expect_no_warning({
-		set.seed(1); ci_asymp = InferenceSurvivalKMDiff$new(des)$compute_asymp_confidence_interval()
+		set.seed(1); ci_asymp = edi_result_strip(InferenceSurvivalKMDiff$new(des)$compute_ci(procedure = "auto"))
 	})
 	set.seed(1)
-	ci_boot = InferenceSurvivalKMDiff$new(des)$compute_bootstrap_confidence_interval(show_progress = FALSE)
+	ci_boot = edi_result_strip(InferenceSurvivalKMDiff$new(des)$compute_ci(procedure = edi_bootstrap(), control = edi_control(show_progress = FALSE)))
 	expect_true(all(is.finite(ci_asymp)))
 	expect_equal(ci_asymp, ci_boot)
 	expect_lte(ci_asymp[1], est)
@@ -47,7 +47,7 @@ test_that("KMDiff asymptotic CI and p-value fall back to a real bootstrap on int
 	expect_gt(ci_asymp[2], ci_asymp[1])
 
 	expect_no_warning({
-		set.seed(1); p_asymp = InferenceSurvivalKMDiff$new(des)$compute_asymp_two_sided_pval()
+		set.seed(1); p_asymp = InferenceSurvivalKMDiff$new(des)$compute_pval(procedure = "auto")
 	})
 	expect_true(is.finite(p_asymp))
 	expect_gte(p_asymp, 0)
@@ -59,14 +59,14 @@ test_that("KMDiff percentile/basic bootstrap and randomization results are finit
 	des = make_km_visit_schedule_design()
 	for (type in c("percentile", "basic")) {
 		set.seed(1)
-		ci = InferenceSurvivalKMDiff$new(des)$compute_bootstrap_confidence_interval(B = 101, type = type, show_progress = FALSE)
+		ci = InferenceSurvivalKMDiff$new(des)$compute_ci(procedure = edi_bootstrap(B = 101, type = type), control = edi_control(show_progress = FALSE))
 		expect_true(all(is.finite(ci)), info = type)
 	}
 	set.seed(1)
-	p = InferenceSurvivalKMDiff$new(des)$compute_bootstrap_two_sided_pval(B = 101, type = "percentile", show_progress = FALSE)
+	p = InferenceSurvivalKMDiff$new(des)$compute_pval(procedure = edi_bootstrap(B = 101, type = "percentile"), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(p))
 	set.seed(1)
-	p_rand = InferenceSurvivalKMDiff$new(des)$compute_rand_two_sided_pval(r = 51, show_progress = FALSE)
+	p_rand = InferenceSurvivalKMDiff$new(des)$compute_pval(procedure = edi_randomization(r = 51), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(p_rand))
 })
 
@@ -76,26 +76,26 @@ test_that("KMDiff results without a usable interval-censored method warn or stop
 	# No per-replicate standard error on the Turnbull path.
 	set.seed(1)
 	expect_warning(
-		{ci = InferenceSurvivalKMDiff$new(des)$compute_bootstrap_confidence_interval(B = 51, type = "studentized", show_progress = FALSE)},
+		{ci = InferenceSurvivalKMDiff$new(des)$compute_ci(procedure = edi_bootstrap(B = 51, type = "studentized"), control = edi_control(show_progress = FALSE))},
 		class = "edi_procedure_na_warning"
 	)
 	expect_true(all(is.na(ci)))
 	# Jackknife of a median: NA with the class's own reason.
 	expect_warning(
-		{ci_jk = InferenceSurvivalKMDiff$new(des)$compute_jackknife_wald_confidence_interval()},
+		{ci_jk = InferenceSurvivalKMDiff$new(des)$compute_ci(procedure = edi_wald(se = edi_jackknife()))},
 		class = "edi_km_jackknife_na_warning"
 	)
 	expect_true(all(is.na(ci_jk)))
 	# Bayesian bootstrap cannot weight interval::icfit(): stop up front (was a silent NA p-value).
 	inf = InferenceSurvivalKMDiff$new(des)
-	expect_error(inf$compute_bayesian_bootstrap_two_sided_pval(B = 21, show_progress = FALSE), "Bayesian bootstrap is not supported")
+	expect_error(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 21), control = edi_control(show_progress = FALSE)), "Bayesian bootstrap is not supported")
 	# The inherited CI also stops up front now (v1.0.6-TODO-94; was an NA with the misleading
 	# "bayesian_bootstrap_too_few_finite_estimates" reason).
 	expect_error(
-		InferenceSurvivalKMDiff$new(des)$compute_bayesian_bootstrap_confidence_interval(B = 21, show_progress = FALSE),
+		InferenceSurvivalKMDiff$new(des)$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 21), control = edi_control(show_progress = FALSE)),
 		"Bayesian bootstrap is not supported"
 	)
-	expect_error(inf$compute_rand_confidence_interval(), class = "edi_unsupported_procedure_error")
+	expect_error(inf$compute_ci(procedure = edi_randomization()), class = "edi_unsupported_procedure_error")
 })
 
 test_that("KMDiff Bayesian bootstrap is still available on right-censored data", {
@@ -107,6 +107,6 @@ test_that("KMDiff Bayesian bootstrap is still available on right-censored data",
 	des$add_all_subject_responses(ys = ifelse(dead, t, NA), y_Ls = ifelse(dead, NA, t), y_Rs = ifelse(dead, NA, Inf))
 	inf = InferenceSurvivalKMDiff$new(des)
 	set.seed(1)
-	p = inf$compute_bayesian_bootstrap_two_sided_pval(B = 51, show_progress = FALSE)
+	p = inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 51), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(p))
 })

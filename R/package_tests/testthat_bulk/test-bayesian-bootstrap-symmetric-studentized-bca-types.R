@@ -22,7 +22,7 @@ test_that("symmetric two-sided p-value matches an independent recomputation from
 	obj1 = InferenceAllSimpleAverageDiff$new(des)
 	obj1$num_cores = 1L
 	obj1$set_seed(555L)
-	boot_distr = as.numeric(obj1$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 41L, show_progress = FALSE))
+	boot_distr = as.numeric(resampled_draws(obj1$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 41L), control = edi_control(show_progress = FALSE))))
 	est = as.numeric(obj1$compute_estimate())[1L]
 
 	D_obs = abs(est - 0)
@@ -33,7 +33,7 @@ test_that("symmetric two-sided p-value matches an independent recomputation from
 	obj2 = InferenceAllSimpleAverageDiff$new(des)
 	obj2$num_cores = 1L
 	obj2$set_seed(555L)
-	actual_symmetric = obj2$compute_bayesian_bootstrap_two_sided_pval(B = 41L, type = "symmetric", show_progress = FALSE)
+	actual_symmetric = edi_result_strip(obj2$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 41L, type = "symmetric"), control = edi_control(show_progress = FALSE)))
 	expect_equal(actual_symmetric, ref_symmetric, tolerance = 1e-12)
 })
 
@@ -42,7 +42,7 @@ test_that("the type='wald' p-value falls through to the normal-approximation for
 	obj1 = InferenceAllSimpleAverageDiff$new(des)
 	obj1$num_cores = 1L
 	obj1$set_seed(555L)
-	boot_distr = as.numeric(obj1$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 41L, show_progress = FALSE))
+	boot_distr = as.numeric(resampled_draws(obj1$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 41L), control = edi_control(show_progress = FALSE))))
 	est = as.numeric(obj1$compute_estimate())[1L]
 
 	se_boot = sd(boot_distr)
@@ -52,7 +52,7 @@ test_that("the type='wald' p-value falls through to the normal-approximation for
 	obj2 = InferenceAllSimpleAverageDiff$new(des)
 	obj2$num_cores = 1L
 	obj2$set_seed(555L)
-	actual_wald = obj2$compute_bayesian_bootstrap_two_sided_pval(B = 41L, type = "wald", show_progress = FALSE)
+	actual_wald = edi_result_strip(obj2$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 41L, type = "wald"), control = edi_control(show_progress = FALSE)))
 	expect_equal(actual_wald, ref_wald, tolerance = 1e-12)
 })
 
@@ -75,14 +75,14 @@ test_that("studentized/bootstrap-t dispatch matches manually assembling the same
 	obj2 = InferenceAllSimpleAverageDiff$new(des)
 	obj2$num_cores = 1L
 	obj2$set_seed(777L)
-	actual_studentized = obj2$compute_bayesian_bootstrap_two_sided_pval(B = 41L, type = "studentized", show_progress = FALSE)
+	actual_studentized = edi_result_strip(obj2$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 41L, type = "studentized"), control = edi_control(show_progress = FALSE)))
 	expect_equal(actual_studentized, ref_studentized, tolerance = 1e-12)
 
 	# "studentized" and its "bootstrap-t" alias must be exactly the same code path.
 	obj3 = InferenceAllSimpleAverageDiff$new(des)
 	obj3$num_cores = 1L
 	obj3$set_seed(777L)
-	actual_bootstrap_t = obj3$compute_bayesian_bootstrap_two_sided_pval(B = 41L, type = "bootstrap-t", show_progress = FALSE)
+	actual_bootstrap_t = edi_result_strip(obj3$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 41L, type = "bootstrap-t"), control = edi_control(show_progress = FALSE)))
 	expect_identical(actual_bootstrap_t, actual_studentized)
 })
 
@@ -91,18 +91,18 @@ test_that("studentized/bootstrap-t confidence intervals are seed-reproducible, a
 	obj1 = InferenceAllSimpleAverageDiff$new(des)
 	obj1$num_cores = 1L
 	obj1$set_seed(321L)
-	ci_studentized = obj1$compute_bayesian_bootstrap_confidence_interval(alpha = 0.05, B = 41L, type = "studentized", show_progress = FALSE)
+	ci_studentized = edi_result_strip(obj1$compute_ci(alpha = 0.05, procedure = edi_bootstrap(weights = "bayesian", B = 41L, type = "studentized"), control = edi_control(show_progress = FALSE)))
 
 	obj2 = InferenceAllSimpleAverageDiff$new(des)
 	obj2$num_cores = 1L
 	obj2$set_seed(321L)
-	ci_bootstrap_t = obj2$compute_bayesian_bootstrap_confidence_interval(alpha = 0.05, B = 41L, type = "bootstrap-t", show_progress = FALSE)
+	ci_bootstrap_t = edi_result_strip(obj2$compute_ci(alpha = 0.05, procedure = edi_bootstrap(weights = "bayesian", B = 41L, type = "bootstrap-t"), control = edi_control(show_progress = FALSE)))
 	expect_identical(ci_bootstrap_t, ci_studentized)
 
 	obj3 = InferenceAllSimpleAverageDiff$new(des)
 	obj3$num_cores = 1L
 	obj3$set_seed(321L)
-	ci_percentile = obj3$compute_bayesian_bootstrap_confidence_interval(alpha = 0.05, B = 41L, type = "percentile", show_progress = FALSE)
+	ci_percentile = obj3$compute_ci(alpha = 0.05, procedure = edi_bootstrap(weights = "bayesian", B = 41L, type = "percentile"), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.finite(ci_studentized)))
 	expect_true(any(abs(ci_studentized - ci_percentile) > 1e-8))
 })
@@ -112,7 +112,7 @@ test_that("bca dispatch gates cleanly to a documented nonestimable reason on thi
 	obj1 = InferenceAllSimpleAverageDiff$new(des)
 	obj1$num_cores = 1L
 	obj1$set_seed(111L)
-	pv_bca = obj1$compute_bayesian_bootstrap_two_sided_pval(B = 61L, type = "bca", show_progress = FALSE)
+	pv_bca = obj1$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 61L, type = "bca"), control = edi_control(show_progress = FALSE))
 	expect_true(is.na(pv_bca))
 	expect_false(obj1$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
 	expect_identical(unname(unlist(obj1$.__enclos_env__$private$cached_values$procedure_failure_reason)), "bayesian_bootstrap_bca_adjustment_on_boundary")
@@ -120,7 +120,7 @@ test_that("bca dispatch gates cleanly to a documented nonestimable reason on thi
 	obj2 = InferenceAllSimpleAverageDiff$new(des)
 	obj2$num_cores = 1L
 	obj2$set_seed(321L)
-	ci_bca = suppressWarnings(obj2$compute_bayesian_bootstrap_confidence_interval(alpha = 0.05, B = 41L, type = "bca", show_progress = FALSE), classes = "edi_bootstrap_bca_boundary_warning")
+	ci_bca = suppressWarnings(obj2$compute_ci(alpha = 0.05, procedure = edi_bootstrap(weights = "bayesian", B = 41L, type = "bca"), control = edi_control(show_progress = FALSE)), classes = "edi_bootstrap_bca_boundary_warning")
 	expect_true(all(is.na(ci_bca)))
 	expect_false(obj2$is_nonestimable("any"))  # TODO-116: procedure failure keeps the Wald state
 	expect_identical(unname(unlist(obj2$.__enclos_env__$private$cached_values$procedure_failure_reason)), "bayesian_bootstrap_bca_adjustment_on_boundary")  # TODO-101: specific reason survives the generic fallback

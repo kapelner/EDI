@@ -99,7 +99,7 @@ test_that("fencing: randomization test refused, model-based estimation available
 	des$assign_w_to_all_subjects()
 	des$add_all_subject_responses(rnorm(10))
 	inf = EDI:::InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
-	expect_error(inf$compute_rand_two_sided_pval(r = 50), "no randomization mechanism")
+	expect_error(inf$compute_pval(procedure = edi_randomization(r = 50)), "no randomization mechanism")
 	expect_true(is.finite(inf$compute_estimate()))
 })
 
@@ -167,7 +167,7 @@ test_that("fencing: randomization CI is refused like the randomization test (tes
 	des$assign_w_to_all_subjects()
 	des$add_all_subject_responses(rnorm(10))
 	inf = EDI:::InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
-	expect_error(inf$compute_rand_confidence_interval(r = 50), "no randomization mechanism")
+	expect_error(inf$compute_ci(procedure = edi_randomization(r = 50)), "no randomization mechanism")
 })
 
 test_that("A/'all' labeling is objective-determined: the coin never fires (mirror not co-optimal)", {

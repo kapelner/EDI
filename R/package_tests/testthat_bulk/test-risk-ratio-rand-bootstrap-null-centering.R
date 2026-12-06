@@ -25,7 +25,7 @@ brt_pval_and_manual = function(inf, center, type = "studentized", B = 39L) {
 	priv = inf$.__enclos_env__$private
 	set.seed(5)
 	draws = priv$generate_rand_bootstrap_draws(B, materialize_w = TRUE)
-	p = suppressWarnings(inf$compute_rand_bootstrap_two_sided_pval(B = B, type = type, show_progress = FALSE, rand_bootstrap_draws = draws))
+	p = suppressWarnings(edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = B, type = type), control = edi_control(show_progress = FALSE))))
 	t = as.numeric(inf$compute_estimate())[1L]
 	stats = priv$compute_brt_null_statistics_with_se(draws, 0, "none", priv$y, .Machine$double.eps)
 	se = priv$infer_original_se()
@@ -48,7 +48,7 @@ for (cl in c("InferenceIncidGCompRiskRatio", "InferenceIncidKKGCompRiskRatio")) 
 	})
 	test_that(paste(cl, "BRT refuses a nonzero delta on incidence"), {
 		inf = rr_null_fixture(cl)
-		expect_error(inf$compute_rand_bootstrap_two_sided_pval(B = 19, delta = 0.2, show_progress = FALSE),
+		expect_error(inf$compute_pval(delta = 0.2, procedure = edi_rand_bootstrap(B = 19), control = edi_control(show_progress = FALSE)),
 			class = "edi_unsupported_procedure_error")
 	})
 }

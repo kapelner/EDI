@@ -46,7 +46,7 @@ test_that("InferenceSurvivalLogRank interval-censored estimate is treatment minu
 		# treated have the higher hazard, so they score higher (earlier events)
 		expect_gt(est, 0)
 		expect_equal(
-			inf$compute_asymp_log_rank_two_sided_pval_for_treatment_effect(),
+			edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = "log_rank"))),
 			as.numeric(fit$p.value)
 		)
 	}
@@ -58,7 +58,7 @@ test_that("InferenceSurvivalLogRank interval-censored bootstrap draws keep the e
 	inf = InferenceSurvivalLogRank$new(setup$des, verbose = FALSE)
 	est = inf$compute_estimate()
 	set.seed(1)
-	bd = inf$approximate_bootstrap_distribution_beta_hat_T(B = 60)
+	bd = resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 60)))
 	bd = bd[is.finite(bd)]
 	expect_gt(length(bd), 50L)
 	# before the fix about half the draws had the wrong sign

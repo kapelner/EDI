@@ -108,7 +108,7 @@ test_that("simulate_under_lik_null: NULL for a short parameter vector, otherwise
 test_that("weighted Rcpp estimate: unit weights reproduce the unweighted fit (estimate and SE); estimate_only returns a bare number", {
 	f <- lmm_fx()
 	est <- f$inf$compute_estimate()
-	f$inf$compute_asymp_confidence_interval()
+	f$inf$compute_ci(procedure = edi_wald())
 	se <- f$p$cached_values$s_beta_hat_T
 	ones <- rep(1, f$n)
 	expect_equal(f$p$weighted_rcpp_estimate(ones, TRUE), est, tolerance = 1e-3)

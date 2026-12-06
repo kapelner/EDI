@@ -123,7 +123,7 @@ inf_med = InferenceRandCustom$new(des, custom_randomization_statistic_function =
 inf_med$compute_estimate()
 
 inf_med$set_seed(1)
-inf_med$compute_rand_two_sided_pval(r = 1000, show_progress = FALSE)
+inf_med$compute_pval(procedure = edi_randomization(r = 1000))
 ```
 
 `set_seed()` fixes the randomization draws so the p-value is reproducible (see
@@ -145,7 +145,7 @@ recording_stat = function(y, w, dead) {
 }
 inf_check = InferenceRandCustom$new(des, custom_randomization_statistic_function = recording_stat)
 inf_check$set_seed(1)
-invisible(inf_check$compute_rand_two_sided_pval(r = 200, show_progress = FALSE))
+invisible(inf_check$compute_pval(procedure = edi_randomization(r = 200)))
 
 length(seen)                     # the observed assignment plus 200 draws
 all(vapply(seen, function(w) all(tapply(w, pair_id, sum) == 1), logical(1)))
@@ -156,13 +156,13 @@ labels freely, would have split many pairs into two treated or two control
 subjects, which this design can never do.
 
 You can also look at the reference distribution itself.
-`approximate_randomization_distribution_beta_hat_T()` returns the `r` values of the
+`resampled_draws()` on a randomization p-value returns the `r` values of the
 statistic under $H_0$; with the same seed, they are the draws the p-value above
 was computed from:
 
 ```{r null-hist}
 inf_med$set_seed(1)
-t0 = inf_med$approximate_randomization_distribution_beta_hat_T(r = 1000, show_progress = FALSE)
+t0 = resampled_draws(inf_med$compute_pval(procedure = edi_randomization(r = 1000)))
 hist(t0, breaks = 40, main = "Difference in medians under the sharp null",
      xlab = "statistic", col = "grey85", border = "white")
 abline(v = inf_med$compute_estimate(), col = "firebrick", lwd = 2)
@@ -180,18 +180,18 @@ computes your statistic on that:
 deltas = c(-2, -1, -0.5, 0, 0.5)
 pvals = vapply(deltas, function(d) {
   inf_med$set_seed(1)
-  inf_med$compute_rand_two_sided_pval(r = 1000, delta = d, show_progress = FALSE)
+  inf_med$compute_pval(delta = d, procedure = edi_randomization(r = 1000))
 }, numeric(1))
 data.frame(delta = deltas, p_value = pvals)
 ```
 
 The set of $\delta$ values that are not rejected at level $\alpha$ is a
 $1 - \alpha$ confidence interval for the additive effect.
-`compute_rand_confidence_interval()` finds its endpoints by bisection:
+`compute_ci(procedure = edi_randomization())` finds its endpoints by bisection:
 
 ```{r median-ci}
 inf_med$set_seed(1)
-inf_med$compute_rand_confidence_interval(alpha = 0.05, r = 1000, show_progress = FALSE)
+inf_med$compute_ci(alpha = 0.05, procedure = edi_randomization(r = 1000))
 ```
 
 Three things to know about this interval:
@@ -256,8 +256,8 @@ inf_res = InferenceRandCustom$new(des_rr, custom_randomization_statistic_functio
 inf_raw = InferenceRandCustom$new(des_rr, custom_randomization_statistic_function = mean_diff)
 
 ci = rbind(
-  residualized = { inf_res$set_seed(1); inf_res$compute_rand_confidence_interval(r = 500, show_progress = FALSE) },
-  unadjusted   = { inf_raw$set_seed(1); inf_raw$compute_rand_confidence_interval(r = 500, show_progress = FALSE) }
+  residualized = { inf_res$set_seed(1); inf_res$compute_ci(procedure = edi_randomization(r = 500)) },
+  unadjusted   = { inf_raw$set_seed(1); inf_raw$compute_ci(procedure = edi_randomization(r = 500)) }
 )
 cbind(ci, width = ci[, 2] - ci[, 1])
 ```
@@ -310,11 +310,11 @@ inf_ks = InferenceRandCustom$new(des_ks, custom_randomization_statistic_function
 inf_ks$compute_estimate()
 
 inf_ks$set_seed(1)
-inf_ks$compute_rand_two_sided_pval(r = 1000, alternative = "greater", show_progress = FALSE)
+inf_ks$compute_pval(alternative = "greater", procedure = edi_randomization(r = 1000))
 
 inf_mean = InferenceRandCustom$new(des_ks, custom_randomization_statistic_function = mean_diff)
 inf_mean$set_seed(1)
-inf_mean$compute_rand_two_sided_pval(r = 1000, show_progress = FALSE)
+inf_mean$compute_pval(procedure = edi_randomization(r = 1000))
 ```
 
 The distribution statistic detects the change; the mean difference, which looks
@@ -362,8 +362,8 @@ inf_pair = InferenceRandCustom$new(des_kk, custom_randomization_statistic_functi
 inf_naive = InferenceRandCustom$new(des_kk, custom_randomization_statistic_function = mean_diff)
 
 ci_kk = rbind(
-  pair_differences = { inf_pair$set_seed(1); inf_pair$compute_rand_confidence_interval(r = 500, show_progress = FALSE) },
-  mean_difference  = { inf_naive$set_seed(1); inf_naive$compute_rand_confidence_interval(r = 500, show_progress = FALSE) }
+  pair_differences = { inf_pair$set_seed(1); inf_pair$compute_ci(procedure = edi_randomization(r = 500)) },
+  mean_difference  = { inf_naive$set_seed(1); inf_naive$compute_ci(procedure = edi_randomization(r = 500)) }
 )
 cbind(ci_kk, width = ci_kk[, 2] - ci_kk[, 1])
 ```
@@ -406,7 +406,7 @@ rate_diff = function(y, w, dead) {
 inf_surv = InferenceRandCustom$new(des_surv, custom_randomization_statistic_function = rate_diff)
 inf_surv$compute_estimate()
 inf_surv$set_seed(1)
-inf_surv$compute_rand_two_sided_pval(r = 1000, show_progress = FALSE)
+inf_surv$compute_pval(procedure = edi_randomization(r = 1000))
 ```
 
 A nonzero `delta` shifts the treated responses on a scale that depends on the
@@ -418,7 +418,7 @@ own scale:
 - **continuous**: additive, $y_i(1) = y_i(0) + \delta$ (the section above);
 - **survival**: $\delta$ is a log time ratio, $y_i(1) = y_i(0)\,e^{\delta}$, with
   censoring times scaled alike and `dead` unchanged.
-  `compute_rand_confidence_interval()` returns an interval for $\delta$;
+  `compute_ci(procedure = edi_randomization())` returns an interval for $\delta$;
   exponentiate its bounds for an interval for the time ratio $e^{\delta}$;
 - **count**: $\delta$ is a log rate ratio (treated counts multiplied by
   $e^{\delta}$, then rounded);
@@ -471,9 +471,9 @@ double mean_diff(Rcpp::NumericVector y, Rcpp::IntegerVector w) {
 }"
 inf_cpp = InferenceRandCustom$new(des_rr, custom_randomization_statistic_cpp = mean_diff_cpp)
 inf_cpp$set_seed(1)
-inf_cpp$compute_rand_two_sided_pval(r = 1000, show_progress = FALSE)
+inf_cpp$compute_pval(procedure = edi_randomization(r = 1000))
 inf_raw$set_seed(1)
-inf_raw$compute_rand_two_sided_pval(r = 1000, show_progress = FALSE)
+inf_raw$compute_pval(procedure = edi_randomization(r = 1000))
 ```
 
 The two versions agree. Supply either `custom_randomization_statistic_function`
@@ -509,7 +509,7 @@ subgroup_diff = function(y, w, dead) {
 }
 inf_sub = InferenceRandCustom$new(des_sub, custom_randomization_statistic_function = subgroup_diff)
 inf_sub$set_seed(1)
-t0 = inf_sub$approximate_randomization_distribution_beta_hat_T(r = 1000, show_progress = FALSE)
+t0 = resampled_draws(inf_sub$compute_pval(procedure = edi_randomization(r = 1000)))
 mean(!is.finite(t0))                             # share of draws dropped
 ```
 

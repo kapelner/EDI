@@ -188,7 +188,7 @@ comprehensive_ordinal_coverage_attempt_manifest <- function(case_grid, runner_pa
 		stop("expected one compute_estimate attempt in estimate-only runner path", call. = FALSE)
 	}
 	wald_labels <- ordinal_attempt_direct_testing_labels(runner_path, "wald")
-	if (!identical(wald_labels, c("compute_wald_two_sided_pval", "compute_wald_confidence_interval"))) {
+	if (!identical(wald_labels, c("compute_pval:wald", "compute_ci:wald"))) {
 		stop("unexpected direct Wald attempt labels in runner", call. = FALSE)
 	}
 	function_runs <- character()

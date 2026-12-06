@@ -35,7 +35,7 @@ test_that("BCa CI on the boundary with some non-finite bootstrap draws is NA wit
 	inf$num_cores = 1L
 	inf$set_seed(3L)
 	# Precondition: this case really has non-finite draws (a resample missing an arm).
-	draws = inf$approximate_bootstrap_distribution_beta_hat_T(B = 201, show_progress = FALSE)
+	draws = resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 201), control = edi_control(show_progress = FALSE)))
 	expect_true(any(!is.finite(draws)))
 
 	inf = InferenceAllSimpleAverageDiff$new(des)
@@ -43,7 +43,7 @@ test_that("BCa CI on the boundary with some non-finite bootstrap draws is NA wit
 	inf$set_seed(3L)
 	warns = list()
 	ci = withCallingHandlers(
-		inf$compute_bootstrap_confidence_interval(B = 201, type = "bca", show_progress = FALSE),
+		inf$compute_ci(procedure = edi_bootstrap(B = 201, type = "bca"), control = edi_control(show_progress = FALSE)),
 		warning = function(w) { warns[[length(warns) + 1L]] <<- w; invokeRestart("muffleWarning") }
 	)
 	# On macOS this seed's BCa adjustment is not on the boundary (R-CMD-check macos-latest,

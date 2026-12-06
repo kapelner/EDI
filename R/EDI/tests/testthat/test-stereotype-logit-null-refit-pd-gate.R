@@ -32,7 +32,7 @@ test_that("InferenceOrdinalStereotypeLogitRegr LR test does not spuriously retur
 		est <- inf$compute_estimate()
 		if (is.na(est)) next
 		fit_ok_count <- fit_ok_count + 1L
-		p <- inf$compute_lik_ratio_two_sided_pval()
+		p <- inf$compute_pval(procedure = edi_asymp(test = "lik_ratio"))
 		if (is.na(p)) na_count <- na_count + 1L
 	}
 	expect_gt(fit_ok_count, 0L)

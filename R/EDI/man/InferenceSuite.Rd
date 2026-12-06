@@ -166,7 +166,7 @@ suite$applicable_design_classes
 # Compare Wald tests for two applicable estimators.
 results = suite$run_all_inference(
   classes = c("InferenceAllSimpleAverageDiff", "InferenceContinOLS"),
-  methods = "wald", plots = FALSE
+  procedures = list(edi_wald()), plots = FALSE
 )
 results$results_table
 }
@@ -300,15 +300,18 @@ Defaults to an empty list (no extra arguments for any class).}
   max_secs_per_class = NULL,
   num_cores = 1L,
   formulas = NULL,
-  methods = NULL,
+  procedures = NULL,
   basic_bootstrap = FALSE,
   compute_conf_intervals = FALSE,
   output_dir = "~",
   r = NULL,
   B = NULL,
+  estimate_type = "auto",
+  estimand = "auto",
   combined_evidence_estimands = NULL,
   combined_evidence_weighting = c("estimand_grouped", "equal", "custom"),
-  combined_evidence_weights = NULL
+  combined_evidence_weights = NULL,
+  methods = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -327,7 +330,7 @@ sentinel in the run, the parametric-bootstrap likelihood-ratio CI runs
 at \code{B} (default 199), whose smallest attainable p-value is
 \eqn{2/(B+1)}; when \eqn{B < 2/\alpha - 1} the run errors before any
 fitting, naming the minimum \code{B} (pass a larger \code{B}, leave
-\code{"param_boot"} out of \code{methods}, or turn CIs off).}
+the parametric-bootstrap LR spec out of \code{procedures}, or turn CIs off).}
       \item{\code{save_results_as_JSON}}{If \code{TRUE}, serialize the return object
 (excluding plot objects) to a timestamped JSON file in \code{output_dir}.
 Requires the optional \pkg{jsonlite} package; if it is not
@@ -409,187 +412,74 @@ once, ignoring \code{formulas}. Note this is a syntactic check
 (does the constructor accept one), not a semantic one (does the fit
 actually use it) -- some classes accept-and-ignore \code{model_formula}
 (e.g. \code{InferenceAllSimpleAverageDiff}'s unadjusted Welch's t-test).}
-      \item{\code{methods}}{\code{NULL} (default), a character vector of method
-sentinel strings, or a named list mapping each \code{sentinel} to a
-character vector of requested \code{type} values, or \code{NULL},
-restricting which inference method(s) -- and, for the three
-resampling sentinels marked "typed" below, which resampling/CI-
-construction \code{type} flavor(s) -- get fit and reported per
-class. \code{NULL} considers every sentinel listed under
-\dQuote{Valid sentinels} below, and for each typed
-sentinel, every \code{type} value that class supports
-(queried at runtime via its own \code{get_supported_bootstrap_
-{pval,ci}_types()} / \code{get_supported_bayesian_bootstrap_
-{pval,ci}_types()} / \code{get_supported_rand_bootstrap_
-{pval,ci}_types()} accessor -- never a hardcoded type table in this
-package), except class/method/type combinations declared in
-\code{\link{EDI_COMPREHENSIVE_SLOW_PATHS}}. Those implemented but
-prohibitively slow paths are omitted only from this default
-selection. Supplying \code{methods} explicitly opts into the named
-sentinel/type combinations even when the registry marks them slow.
-Thus the default remains broad without allowing known multi-minute
-paths to dominate a routine report; it is not a single
-"best available" cascade.
-List-shaped example: \code{methods = list(bootstrap = c("percentile",
-"bca"), rand_bootstrap = NULL)} fits only \code{"bootstrap"}
-(restricted to the \code{"percentile"}/\code{"bca"} types that class
-actually supports) and \code{"rand_bootstrap"} (every type that
-class supports); a sentinel present as a list name with value
-\code{NULL} still means "every valid type" for it, exactly like the
-flat-vector shape -- to \emph{not} fit a sentinel at all, simply
-don't name it. Requesting a \code{type} for a sentinel with no
-\code{type} axis (any sentinel not marked "typed" below) errors.
-Valid sentinels, each corresponding to one asymptotic/exact/
-randomization/resampling inference family a class may (or may not)
-implement:
-\describe{
-  \item{\code{"wald"}}{Asymptotic Wald inference --
-    \code{compute_asymp_confidence_interval()}/
-    \code{compute_asymp_two_sided_pval()} (capability
-    \code{"wald"}). The standard closed-form normal-approximation
-    CI/test.}
-  \item{\code{"exact"}}{Exact inference --
-    \code{compute_exact_confidence_interval()}/
-    \code{compute_exact_two_sided_pval_for_treatment_effect()}
-    (capability \code{"exact_test"}). Finite-sample-exact methods
-    (e.g. Fisher's exact test, exact binomial).}
-  \item{\code{"rand"}}{Randomization inference --
-    \code{compute_rand_confidence_interval()}/
-    \code{compute_rand_two_sided_pval()} (capabilities
-    \code{"randomization_ci"}/\code{"randomization_test"} --
-    distinct capability names for the CI vs. p-value side, since a
-    class can support one without the other). Design-based
-    inference via re-randomizing the observed treatment
-    assignment.}
-  \item{\code{"rand_bootstrap"} (typed)}{Randomization-bootstrap
-    inference -- \code{compute_rand_bootstrap_confidence_interval()}/
-    \code{compute_rand_bootstrap_two_sided_pval()} (capabilities
-    \code{"randomization_bootstrap_ci"}/\code{"randomization_bootstrap"} --
-    distinct capability names for the CI vs. p-value side, since a
-    class can support one without the other). Resamples under the
-    randomization null rather than the usual iid-resampling
-    bootstrap. \code{type} (both sides agree on the same four
-    values, unlike \code{"bootstrap"}/\code{"bayes_boot"} below):
-    \code{"percentile"}, \code{"studentized"},
-    \code{"symmetric-percentile-t"}, \code{"smoothed"}.}
-  \item{\code{"jackknife"}}{Jackknife-Wald inference --
-    \code{compute_jackknife_wald_confidence_interval()}/
-    \code{compute_jackknife_wald_two_sided_pval()} (capability
-    \code{"jackknife"}). Leave-one-out variance estimate feeding a
-    Wald-style CI/test.}
-  \item{\code{"score"}}{Score (Rao) test -- \code{compute_score_confidence_interval()}/
-    \code{compute_score_two_sided_pval()} (capability
-    \code{"likelihood_tests"}, one of its three independent
-    sub-procedures).}
-  \item{\code{"lik_ratio"}}{Likelihood-ratio test --
-    \code{compute_lik_ratio_confidence_interval()}/
-    \code{compute_lik_ratio_two_sided_pval()} (capability
-    \code{"likelihood_tests"}).}
-  \item{\code{"gradient"}}{Gradient test --
-    \code{compute_gradient_confidence_interval()}/
-    \code{compute_gradient_two_sided_pval()} (capability
-    \code{"likelihood_tests"}).}
-  (The plain, "best available" auto-selecting
-  \code{compute_lik_ratio_bartlett_two_sided_pval()}/
-  \code{compute_lik_ratio_bartlett_confidence_interval()}
-  dispatcher is deliberately not its own sentinel -- it only picks
-  between the two explicit variants below depending on which this
-  class implements, so it is never a distinct inference procedure.)
-  \item{\code{"lik_ratio_bartlett_approx"}}{Bartlett-corrected
-    likelihood-ratio test, Monte-Carlo-approximated correction factor
-    pinned explicitly (for reproducibility) --
-    \code{compute_lik_ratio_bartlett_approx_confidence_interval()}/
-    \code{compute_lik_ratio_bartlett_approx_two_sided_pval()}
-    (capability \code{"likelihood_tests"}; degrades to \code{NA} for
-    classes without an approximate Bartlett factor).}
-  \item{\code{"lik_ratio_bartlett_exact"}}{Bartlett-corrected
-    likelihood-ratio test, closed-form analytic correction factor
-    pinned explicitly -- \code{compute_lik_ratio_bartlett_exact_confidence_interval()}/
-    \code{compute_lik_ratio_bartlett_exact_two_sided_pval()}
-    (capability \code{"likelihood_tests"}; degrades to \code{NA} for
-    classes without an exact Bartlett factor).}
-  \item{\code{"param_boot"}}{Bootstrap-calibrated likelihood-ratio
-    test -- \code{compute_lik_ratio_bootstrap_confidence_interval()}/
-    \code{compute_lik_ratio_bootstrap_two_sided_pval()} (capability
-    \code{"parametric_likelihood_bootstrap"}).}
-  \item{\code{"param_boot_direct"}}{Direct parametric-bootstrap
-    estimate/CI/pval for the treatment coefficient itself --
-    \code{compute_param_bootstrap_confidence_interval()}/
-    \code{compute_param_bootstrap_pval()} (capability
-    \code{"parametric_likelihood_bootstrap"}; distinct from
-    \code{"param_boot"} above, which is a bootstrap-calibrated
-    likelihood-ratio \emph{test}, not a direct estimate).}
-  \item{\code{"bayes_boot"} (typed)}{Bayesian bootstrap inference --
-    \code{compute_bayesian_bootstrap_confidence_interval()}/
-    \code{compute_bayesian_bootstrap_two_sided_pval()} (capability
-    \code{"bayesian_bootstrap"}). CI-side \code{type}:
-    \code{"percentile"}, \code{"basic"}, \code{"wald"},
-    \code{"studentized"}, \code{"bootstrap-t"}, \code{"bca"};
-    pval-side \code{type} swaps \code{"basic"} for
-    \code{"symmetric"} (all others the same).}
-  \item{\code{"bootstrap"} (typed)}{Nonparametric bootstrap
-    inference -- \code{compute_bootstrap_confidence_interval()}/
-    \code{compute_bootstrap_two_sided_pval()} (capability
-    \code{"nonparametric_bootstrap"}). CI-side \code{type}:
-    \code{"percentile"}, \code{"basic"}, \code{"studentized"},
-    \code{"bootstrap-t"}, \code{"symmetric-percentile-t"},
-    \code{"bca"}, \code{"prepivoted"}, \code{"double-bootstrap"},
-    \code{"calibrated"}, \code{"smoothed"}; pval-side \code{type}
-    is a smaller set -- \code{"percentile"}, \code{"symmetric"},
-    \code{"studentized"}, \code{"bootstrap-t"}, \code{"bca"} --
-    neither \code{"basic"} nor the other CI-only variants apply on
-    the pval side.}
-}
-For the three "typed" sentinels above, an exhaustive \code{type}
-list is documented here for orientation only -- the actual set
-consulted at runtime always comes from that class's own accessor
-(see the top of this section), so a class need not support every
-value listed.
-For each class, only sentinels the class has \emph{any} CI or
-p-value capability for (among the requested \code{methods}) get a
-row; for a typed sentinel, one row per \code{type} that class
-actually supports (intersected with any requested type subset).
-A requested \code{type} that no inference class accepts for that
-sentinel (a typo such as \code{"percentil"}) is an error naming the
-valid types; a valid type this class lacks gives no row for it. A
-class with zero applicable sentinels still gets exactly one row with
-\code{method}/\code{type = NA_character_} and a \code{message}
-saying no requested procedure applies (mirrors the
-pre-\code{methods} "no capability" row) rather than being silently
-dropped. A class contributing more than one applicable-sentinel row
-is disambiguated in \code{results}/\code{results_table} by
-\code{"<class>{<method>}"} or \code{"<class>{<method>:<type>}"}
-(or with a \code{"[<formula>]"} tag too under simultaneous
-\code{formulas} fan-out) names. Unlike the removed cascade,
-\code{ci_method}/\code{pval_method} on a given row now always
-match that row's own \code{method}, or are \code{NA} when that
-side was not run: this class lacks or refuses that half of the
-sentinel's capability for this design, \strong{including} when
-\code{type} is valid on one side but not the other. Such a row's
-\code{message} says which side was not run and why. There is no
-fallback to a different sentinel within one row.}
+      \item{\code{procedures}}{\code{NULL} (default) or a list of procedure specs
+  (v1.1.0-TODO-299): \code{\link{edi_wald}()}, \code{edi_asymp()},
+  \code{edi_exact()}, \code{edi_randomization()},
+  \code{edi_rand_bootstrap()}, \code{edi_bootstrap()} (ordinary or
+  \code{weights = "bayesian"}), \code{edi_param_bootstrap()}, or
+  \code{edi_wald(se = edi_jackknife())}; or a sentinel label (below:
+  \code{"wald"}, \code{"rand"}, \code{"bootstrap"}, ...), which runs
+  that sentinel's own spec for each class (its default type, and for
+  \code{"wald"} the class's own asymptotic test where it has one); or
+  another character shorthand \code{compute_ci()} accepts. Each spec is run through
+  \code{compute_ci()} / \code{compute_pval()} on every class that
+  offers it, one row per (class, spec); a class that lacks it gets no
+  row for it. The spec's tuning is used as given (e.g.
+  \code{edi_bootstrap(type = "bca", B = 1999)}); \code{r} / \code{B}
+  fill a count the spec leaves \code{"auto"}, and a spec with
+  \code{seed = "auto"} runs from the task's own seed (see
+  \code{num_cores}). Each row is labelled by the spec's sentinel
+  (\code{method} / \code{type} columns: \code{"wald"},
+  \code{"exact"}, \code{"rand"}, \code{"rand_bootstrap"},
+  \code{"jackknife"}, \code{"score"}, \code{"lik_ratio"},
+  \code{"gradient"}, \code{"lik_ratio_bartlett_approx"},
+  \code{"lik_ratio_bartlett_exact"}, \code{"param_boot"} (the
+  bootstrap-calibrated likelihood-ratio test),
+  \code{"param_boot_direct"} (\code{statistic = "estimate"}),
+  \code{"bayes_boot"}, \code{"bootstrap"}) and records the resolved spec
+  that ran (\code{format(procedure_used(result))}, every \code{"auto"}
+  filled in) in \code{ci_procedure} / \code{pval_procedure}, so a row
+  says which procedure ran even when defaults were used. Name list
+  elements to tell two specs with the same sentinel apart (the name tags
+  the row in \code{results}: \code{"<class>{<name>}"}). The m-out-of-n
+  bootstrap and subsampling are not suite procedures.
+
+  \code{NULL} runs every sentinel above that a class offers, and for the
+  typed sentinels (\code{"bootstrap"}, \code{"bayes_boot"},
+  \code{"rand_bootstrap"}) every \code{type} the class registry lists for
+  the class (one row per type, tagged \code{"<class>{<sentinel>:<type>}"}),
+  except class/procedure/type combinations declared in
+  \code{\link{EDI_COMPREHENSIVE_SLOW_PATHS}} (supplying
+  \code{procedures} explicitly opts into those). The \code{"wald"}
+  sentinel runs \code{edi_wald()}, or the class's own asymptotic test
+  (\code{edi_asymp(test = "native")}) on classes that have one (as
+  1.0.x \code{compute_asymp_*()} did). A class with no applicable
+  procedure still gets one row with \code{method}/\code{type = NA} and a
+  \code{message} saying so. \code{ci_procedure} / \code{pval_procedure}
+  are \code{NA} when that side was not run (the class lacks or refuses
+  that half of the procedure on this design, or a \code{type} has no CI
+  or no p-value here), and the row's \code{message} says why; there is no
+  fallback to another procedure within a row.}
       \item{\code{basic_bootstrap}}{\code{FALSE} (default). Convenience flag: when
 \code{TRUE}, restricts every typed sentinel (\code{"bootstrap"}/
 \code{"bayes_boot"}/\code{"rand_bootstrap"}) to just that class's
 first (i.e. default) \code{type} value instead of fitting every
 \code{type} it supports -- "just run the default bootstrap flavor
 for nonparametric/Bayesian/randomization resampling" without
-having to spell out \code{methods = list(bootstrap = ..., bayes_boot
-= ..., rand_bootstrap = ...)} by hand. Only takes effect for a
-typed sentinel the caller didn't already restrict via an explicit
-\code{methods} list entry -- an explicit \code{type} request there
-always wins over this flag. No effect on non-typed sentinels
+having to list the types by hand. Only takes effect with
+\code{procedures = NULL}: a spec in \code{procedures} fixes its own
+type. No effect on non-typed sentinels
 (\code{"param_boot"}/\code{"param_boot_direct"} included -- neither
 has a \code{type} axis, so they already run their one procedure).}
       \item{\code{compute_conf_intervals}}{\code{FALSE} (default). When \code{FALSE},
 every task's confidence-interval side (\code{ci_a}/\code{ci_b}/
-\code{ci_method}) is skipped entirely -- only the p-value side runs.
+\code{ci_procedure}) is skipped entirely -- only the p-value side runs.
 Several sentinels' CI search (Bartlett-approx, \code{"rand"},
 \code{"rand_bootstrap"}, \code{"param_boot"}) re-invokes the same
 expensive machinery as its own p-value roughly 15-40 times per bound
 during root-finding, by far the dominant cost of a full
 \code{run_all_inference()} run for those sentinels; skipping it can
-cut total runtime dramatically. \code{ci_a}/\code{ci_b}/\code{ci_method}
+cut total runtime dramatically. \code{ci_a}/\code{ci_b}/\code{ci_procedure}
 stay present but always \code{NA} in \code{results_table} (stable
 schema either way) and are omitted entirely from the live/print/HTML
 display tables when \code{FALSE}. A sentinel, or a typed sentinel's
@@ -604,16 +494,16 @@ timestamped report left in \code{getwd()} there is exactly the kind
 of untracked file that can end up bundled into a source tarball
 (\code{R CMD build}) or committed by accident. Pass an explicit path
 (e.g. the current directory, or a temp directory) to write elsewhere.}
-      \item{\code{r}}{\code{NULL} (default: each method's own default, 501 today) or a
+      \item{\code{r}}{\code{NULL} (default: each procedure's own default, 501 today) or a
 positive integer: the number of draws for every randomization
-procedure in the run -- the randomization test and CI
-(\code{"rand"}, passed as their \code{r}) and the
-randomization-bootstrap test and CI (\code{"rand_bootstrap"}, passed
-as their \code{B}).}
+procedure in the run whose spec leaves it \code{"auto"} -- the
+randomization test and CI (\code{edi_randomization(r = )}) and the
+randomization-bootstrap test and CI (\code{edi_rand_bootstrap(B = )}).}
       \item{\code{B}}{\code{NULL} (default: each method's own default -- 501 for the
 nonparametric and Bayesian bootstrap, 199 for the parametric
 bootstrap) or a positive integer: the number of replicates for every
-bootstrap procedure in the run -- nonparametric (\code{"bootstrap"}),
+bootstrap procedure in the run whose spec leaves \code{B = "auto"} --
+nonparametric (\code{"bootstrap"}),
 Bayesian (\code{"bayes_boot"}), parametric-bootstrap estimate
 (\code{"param_boot_direct"}) and parametric-bootstrap
 likelihood-ratio (\code{"param_boot"}) tests and CIs. The
@@ -622,6 +512,20 @@ its own default. See \code{alpha} for the minimum \code{B} of the
 \code{"param_boot"} CI. A \code{B} below 5 (the bootstrap methods'
 \code{min_number_usable_samples}) errors before any fitting when the
 run includes one of these methods.}
+      \item{\code{estimate_type}}{\code{"auto"} (default: \code{"raw"}) or an
+estimate type (\code{"jackknife_bc"}, \code{"param_bootstrap"}, ...):
+the per-call \code{estimate_type} of every verb call (the estimate,
+its SE and every procedure that reads it). One string for every
+class, or a character vector named by class (unnamed classes get
+\code{"auto"}). A class that does not support it reports the verb's
+refusal in its rows. Replaces the 1.0.x constructor
+\code{estimate_type} in \code{inference_params}. The resolved value is
+the \code{estimate_type} column; under a non-raw type the \code{se}
+column is \code{NA} unless the type has an SE of its own.}
+      \item{\code{estimand}}{\code{"auto"} (default: \code{"conditional"}) or a
+marginal estimand a class registers (e.g. \code{"risk_difference"}),
+passed to every verb call; same shapes as \code{estimate_type}. A row
+under a marginal estimand reports it in the \code{estimand} column.}
       \item{\code{combined_evidence_estimands}}{\code{NULL} (default: include every
 declared \code{estimand}), or a character vector of \code{estimand}
 values to restrict the Combined Evidence p-value/weights to.
@@ -637,6 +541,9 @@ candidates.}
 when \code{combined_evidence_weighting = "custom"}. Names must be a
 subset of the classes being fit; an unnamed usable class defaults to
 weight \code{0} (excluded). Need not pre-sum to 1.}
+      \item{\code{methods}}{Removed in EDI 1.1.0 (v1.1.0-TODO-299, no deprecation
+period): passing it errors (class \code{edi_defunct_argument}) with
+the equivalent \code{procedures = list(...)} call.}
     }
     \if{html}{\out{</div>}}
   }
@@ -644,6 +551,8 @@ weight \code{0} (excluded). Need not pre-sum to 1.}
     Invisibly, an object of class \code{c("EDIInferenceSuiteResults", "list")}
   with elements \code{results} (one named sub-list per class, in computation
   order), \code{results_table} (the same rows as a flat \code{data.frame},
+  whose \code{ci_procedure} / \code{pval_procedure} columns hold the resolved
+  spec each side ran and \code{estimate_type} the resolved estimate type,
   sorted/grouped by \code{estimand} -- \code{NA_character_} last -- with a
   secondary sort by \code{inference_class}; includes the \code{weight}
   column driven by \code{combined_evidence_weighting}/

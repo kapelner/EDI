@@ -109,13 +109,30 @@ test_that("shared BCa helpers return finite inference and report unstable adjust
 	expect_match(tail(failures, 1), "probe_unstable_bias_or_acceleration")
 })
 
-test_that("bootstrap-family introspection exposes distinct supported type sets", {
+test_that("bootstrap-family type sets come from the class-support registry", {
+	# v1.1.0-TODO-299: the registry replaces the removed get_supported_*_types() getters.
 	inf = make_bootstrap_helper_probe()
-	expect_setequal(inf$get_supported_bootstrap_pval_types(), c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"))
-	expect_true(all(c("percentile", "basic", "bca", "studentized") %in% inf$get_supported_bootstrap_ci_types()))
-	expect_true(all(c("percentile", "studentized", "symmetric-percentile-t", "smoothed") %in%
-		inf$get_supported_rand_bootstrap_pval_types()))
-	expect_identical(inf$get_supported_rand_bootstrap_ci_types(), inf$get_supported_rand_bootstrap_pval_types())
-	expect_true(all(c("percentile", "basic", "bca", "studentized") %in%
-		inf$get_supported_bayesian_bootstrap_ci_types()))
+	s = EDI:::run_all_inference_object_support(inf)
+	expect_setequal(s$bootstrap_pval_types, c("percentile", "symmetric", "studentized", "bootstrap-t", "bca"))
+	expect_true(all(c("percentile", "basic", "bca", "studentized") %in% s$bootstrap_ci_types))
+	expect_true(all(c("percentile", "studentized", "symmetric-percentile-t", "smoothed") %in% s$rand_bootstrap_pval_types))
+	expect_identical(s$rand_bootstrap_ci_types, s$rand_bootstrap_pval_types)
+	expect_true(all(c("percentile", "basic", "bca", "studentized") %in% s$bayesian_bootstrap_ci_types))
+})
+
+test_that("a procedure spec maps to its sentinel label and type", {
+	lab = function(sp, support = NULL) unlist(EDI:::run_all_inference_spec_label(sp, support))
+	expect_identical(lab(edi_wald()), c(method = "wald", type = NA_character_))
+	expect_identical(lab(edi_wald(se = edi_jackknife()))[["method"]], "jackknife")
+	expect_identical(lab(edi_asymp(test = "native"))[["method"]], "wald")
+	expect_identical(lab(edi_asymp(test = "score"))[["method"]], "score")
+	expect_identical(lab(edi_asymp(), list(testing_types = c("wald", "score")))[["method"]], "score")
+	expect_identical(lab(edi_asymp(), list(testing_types = c("wald", "score", "lik_ratio")))[["method"]], "lik_ratio")
+	expect_identical(lab(edi_bootstrap(type = "bca")), c(method = "bootstrap", type = "bca"))
+	expect_identical(lab(edi_bootstrap(weights = "bayesian"))[["method"]], "bayes_boot")
+	expect_identical(lab(edi_param_bootstrap(statistic = "estimate"))[["method"]], "param_boot_direct")
+	expect_identical(lab(edi_randomization())[["method"]], "rand")
+	expect_identical(lab(edi_rand_bootstrap(type = "smoothed")), c(method = "rand_bootstrap", type = "smoothed"))
+	expect_null(EDI:::run_all_inference_spec_label(edi_subsampling()))
+	expect_null(EDI:::run_all_inference_spec_label(edi_bootstrap(m = "auto")))
 })

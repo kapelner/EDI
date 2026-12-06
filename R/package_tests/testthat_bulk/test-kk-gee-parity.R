@@ -44,8 +44,8 @@ compare_kk_gee_wrapper_paths <- function(class_name, des, use_rcpp_tolerance_est
 
 	est_fast <- inf_fast$compute_estimate()
 	est_ref  <- inf_ref$compute_estimate()
-	p_fast <- inf_fast$compute_asymp_two_sided_pval()
-	p_ref  <- inf_ref$compute_asymp_two_sided_pval()
+	p_fast <- edi_result_strip(inf_fast$compute_pval(procedure = edi_wald()))
+	p_ref  <- edi_result_strip(inf_ref$compute_pval(procedure = edi_wald()))
 	se_fast <- inf_fast$.__enclos_env__$private$cached_values$s_beta_hat_T
 	se_ref  <- inf_ref$.__enclos_env__$private$cached_values$s_beta_hat_T
 
@@ -189,7 +189,7 @@ test_that("ordinal KK GEE wrapper sign-adjusts the direct multgee backend fit", 
 
 	inf <- InferenceOrdinalKKGEE$new(des, verbose = FALSE)
 	est <- inf$compute_estimate()
-	inf$compute_asymp_two_sided_pval()
+	inf$compute_pval(procedure = edi_wald())
 	se <- inf$.__enclos_env__$private$cached_values$s_beta_hat_T
 
 	priv <- inf$.__enclos_env__$private
@@ -226,7 +226,7 @@ test_that("ordinal KK GEE randomization p-value is estimable for >2-level respon
 	des$add_all_subject_responses(simulate_kk_response_for_gee_test(des, "ordinal"))
 
 	inf <- InferenceOrdinalKKGEE$new(des, verbose = FALSE)
-	pval <- inf$compute_rand_two_sided_pval(r = 11, show_progress = FALSE)
+	pval <- inf$compute_pval(procedure = edi_randomization(r = 11), control = edi_control(show_progress = FALSE))
 
 	expect_true(is.finite(pval))
 	expect_true(pval >= 0 && pval <= 1)
@@ -243,7 +243,7 @@ test_that("geepack (use_rcpp = FALSE) refits survive a cached warm start (2026-1
 	des$add_all_subject_responses(simulate_kk_response_for_gee_test(des, "poisson"))
 	inf <- InferenceCountPoissonKKGEE$new(des, use_rcpp = FALSE, verbose = FALSE)
 	expect_true(is.finite(inf$compute_estimate()))
-	p <- inf$compute_asymp_two_sided_pval()
+	p <- inf$compute_pval(procedure = edi_wald())
 	expect_true(is.finite(p))
 	expect_null(inf$.__enclos_env__$private$cached_values$procedure_failure_reason$jackknife)
 	jk <- inf$.__enclos_env__$private$cached_values$jackknife_summary$matched_set$distribution

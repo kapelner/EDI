@@ -56,8 +56,8 @@ test_that("InferenceSurvivalWeibullRegr recovers the true treatment effect under
 	expect_true(is.finite(est))
 	expect_equal(est, setup$beta_true, tolerance = 0.3)
 
-	ci = inf$compute_asymp_confidence_interval()
-	pv = inf$compute_asymp_two_sided_pval()
+	ci = inf$compute_ci(procedure = edi_wald())
+	pv = inf$compute_pval(procedure = edi_wald())
 	expect_true(all(is.finite(ci)))
 	expect_true(ci[1] < est && est < ci[2])
 	expect_true(is.finite(pv) && pv >= 0 && pv <= 1)
@@ -125,8 +125,8 @@ test_that("InferenceSurvivalWeibullRegr's estimate/CI/pval match the general ker
 	expect_false(isTRUE(priv$has_general_censoring))
 
 	est = as.numeric(inf$compute_estimate())[1L]
-	ci = inf$compute_asymp_confidence_interval()
-	pv = inf$compute_asymp_two_sided_pval()
+	ci = inf$compute_ci(procedure = edi_wald())
+	pv = inf$compute_pval(procedure = edi_wald())
 
 	X_full = priv$build_design_matrix()
 	# priv$y here is get_effective_time() (exact value, or y_L for a censored
@@ -144,9 +144,9 @@ test_that("InferenceSurvivalWeibullRegr's estimate/CI/pval match the general ker
 test_that("guards fire with a clear message under general censoring and are absent for exact/right-censored data", {
 	setup_gen = make_interval_censored_design(seed = 2005L, n = 150L)
 	inf_gen = InferenceSurvivalWeibullRegr$new(setup_gen$des, verbose = FALSE)
-	expect_error(inf_gen$compute_bayesian_bootstrap_two_sided_pval(B = 11, show_progress = FALSE), "not yet supported")
-	expect_error(inf_gen$compute_lik_ratio_bartlett_approx_two_sided_pval(), "not yet supported|Bartlett")
+	expect_error(inf_gen$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 11), control = edi_control(show_progress = FALSE)), "not yet supported")
+	expect_error(inf_gen$compute_pval(procedure = edi_asymp(test = "lik_ratio_bartlett_approx")), "not yet supported|Bartlett")
 	# v1.0.6-TODO-95 follow-up: a nonzero delta now shifts y_L / y_R with y instead of erroring.
-	expect_true(is.finite(inf_gen$compute_rand_two_sided_pval(r = 11, delta = 0.1, show_progress = FALSE)))
-	expect_no_error(inf_gen$compute_rand_two_sided_pval(r = 11, delta = 0, show_progress = FALSE))
+	expect_true(is.finite(inf_gen$compute_pval(delta = 0.1, procedure = edi_randomization(r = 11), control = edi_control(show_progress = FALSE))))
+	expect_no_error(inf_gen$compute_pval(delta = 0, procedure = edi_randomization(r = 11), control = edi_control(show_progress = FALSE)))
 })

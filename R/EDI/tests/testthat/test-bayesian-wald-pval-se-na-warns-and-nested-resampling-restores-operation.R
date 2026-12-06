@@ -34,7 +34,7 @@ collect_na_warnings = function(expr){
 	list(value = val, na = Filter(function(w) inherits(w, "edi_procedure_na_warning"), warns))
 }
 
-bayes_wald_pval = function(inf) inf$compute_bayesian_bootstrap_two_sided_pval(B = 21, type = "wald", show_progress = FALSE)
+bayes_wald_pval = function(inf) edi_result_strip(inf$compute_pval(procedure = edi_bootstrap(weights = "bayesian", B = 21, type = "wald"), control = edi_control(show_progress = FALSE)))
 
 test_that("Bayesian wald p-value with zero-spread draws warns once (stubbed draws)", {
 	inf = InferenceAllSimpleAverageDiff$new(make_cont_design())
@@ -75,10 +75,10 @@ test_that("Bayesian wald p-value is unchanged when the draws have spread", {
 test_that("resampling entry points restore the caller's active_resampling_operation", {
 	des = make_cont_design()
 	calls = list(
-		rand_null_draws = function(inf) inf$approximate_randomization_distribution_beta_hat_T(r = 21, show_progress = FALSE),
-		rand_bootstrap_null_draws = function(inf) inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = 21, show_progress = FALSE),
-		bayesian_bootstrap = function(inf) inf$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 21, show_progress = FALSE),
-		nonparametric_bootstrap = function(inf) inf$approximate_bootstrap_distribution_beta_hat_T(B = 21, show_progress = FALSE),
+		rand_null_draws = function(inf) resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 21), control = edi_control(show_progress = FALSE))),
+		rand_bootstrap_null_draws = function(inf) resampled_draws(inf$compute_pval(procedure = edi_rand_bootstrap(B = 21), control = edi_control(show_progress = FALSE))),
+		bayesian_bootstrap = function(inf) resampled_draws(inf$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 21), control = edi_control(show_progress = FALSE))),
+		nonparametric_bootstrap = function(inf) resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 21), control = edi_control(show_progress = FALSE))),
 		bootstrap_statistics = function(inf) inf$.__enclos_env__$private$approximate_bootstrap_statistics_beta_hat_T(B = 21, show_progress = FALSE),
 		bayesian_statistics = function(inf) inf$.__enclos_env__$private$approximate_bayesian_bootstrap_statistics_beta_hat_T(B = 21, show_progress = FALSE),
 		bayesian_jackknife = function(inf) inf$.__enclos_env__$private$approximate_bayesian_jackknife_distribution_beta_hat_T()
@@ -106,11 +106,11 @@ test_that("an outer operation stays silent after nested null draws", {
 		NA_real_
 	})
 	priv$active_resampling_operation = "outer_operation"
-	res = collect_na_warnings(inf$compute_rand_bootstrap_two_sided_pval(B = 21, show_progress = FALSE))
+	res = collect_na_warnings(edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = 21), control = edi_control(show_progress = FALSE))))
 	expect_length(res$na, 0L)
 	expect_identical(priv$active_resampling_operation, "outer_operation")
 	# Top level (no outer operation) still warns.
 	priv$active_resampling_operation = NULL
-	res = collect_na_warnings(inf$compute_rand_bootstrap_two_sided_pval(B = 21, show_progress = FALSE))
+	res = collect_na_warnings(edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = 21), control = edi_control(show_progress = FALSE))))
 	expect_length(res$na, 1L)
 })

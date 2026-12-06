@@ -32,9 +32,7 @@ make_null_construction_fixture = function(seed = 20260905L, n = 40L, r = 25L, ta
 
 null_draws = function(inf, fx, delta) {
 	if ("num_cores" %in% names(inf)) try(inf$num_cores <- 1L, silent = TRUE)
-	d = inf$approximate_randomization_distribution_beta_hat_T(
-		r = fx$r, delta = delta, permutations = list(w_mat = fx$w_mat, m_mat = NULL), show_progress = FALSE
-	)
+	d = resampled_draws(inf$compute_pval(delta = delta, procedure = edi_randomization(r = fx$r, permutations = list(w_mat = fx$w_mat, m_mat = NULL)), control = edi_control(show_progress = FALSE)))
 	as.numeric(unlist(d))
 }
 

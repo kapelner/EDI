@@ -251,8 +251,8 @@ and the merged `DesignFixedGreedyDOptimal` class inherits that behavior:
 **repeated calls with the same `seed` return identical allocations**
 (verified empirically in `test-greedy-d-optimal-merged.R`, and reflected in
 the `seed_reproducible_draw` registry field). Because randomization-based
-inference (`compute_rand_two_sided_pval()`,
-`compute_rand_confidence_interval()`) generates its reference distribution by
+inference (`compute_pval()` and `compute_ci()` with
+`procedure = edi_randomization()`) generates its reference distribution by
 calling the design's own `draw_ws_according_to_design()` (see below),
 randomization p-values/CIs against this design are exactly reproducible with
 `seed` set, like every other design's.
@@ -327,9 +327,8 @@ distribution on later calls with the same `B` instead of drawing again.
 saved$design$add_all_subject_responses(rnorm(n))
 inf = InferenceAllSimpleMeanDiffPooledVar$new(saved$design, verbose = FALSE)
 inf$set_seed(3)
-p_first = inf$compute_rand_two_sided_pval(r = 199, show_progress = FALSE)
-ci_first = inf$compute_bootstrap_confidence_interval(B = 499, type = "percentile",
-                                                     show_progress = FALSE)
+p_first = inf$compute_pval(procedure = edi_randomization(r = 199))
+ci_first = inf$compute_ci(procedure = edi_bootstrap(B = 499, type = "percentile"))
 
 # A fresh object with the same seed, after unrelated random-number use.
 invisible(runif(10))
@@ -337,9 +336,8 @@ stream_before = .Random.seed
 inf2 = InferenceAllSimpleMeanDiffPooledVar$new(saved$design, verbose = FALSE)
 inf2$set_seed(3)
 inf2$clear_randomization_cache()       # force a fresh draw of the permutations
-identical(p_first, inf2$compute_rand_two_sided_pval(r = 199, show_progress = FALSE))
-identical(ci_first, inf2$compute_bootstrap_confidence_interval(B = 499, type = "percentile",
-                                                               show_progress = FALSE))
+identical(p_first, inf2$compute_pval(procedure = edi_randomization(r = 199)))
+identical(ci_first, inf2$compute_ci(procedure = edi_bootstrap(B = 499, type = "percentile")))
 identical(stream_before, .Random.seed) # the caller's stream was not touched
 ```
 

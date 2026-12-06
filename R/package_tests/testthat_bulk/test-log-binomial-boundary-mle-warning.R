@@ -55,12 +55,12 @@ test_that("log-binomial warns once when the full-data MLE is on the boundary (TO
 	# Once per object: SE/CI, jackknife, bootstrap and randomization refits
 	# (resampling workers) add no further boundary warnings.
 	n_more = count_boundary_warnings({
-		inf$compute_asymp_confidence_interval()
-		inf$compute_jackknife_estimate()
+		inf$compute_ci(procedure = edi_wald())
+		inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())
 		set.seed(1)
-		suppressWarnings(inf$compute_bootstrap_confidence_interval(type = "percentile", B = 21, show_progress = FALSE),
+		suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(type = "percentile", B = 21), control = edi_control(show_progress = FALSE)),
 			classes = "edi_bootstrap_bca_boundary_warning")
-		inf$compute_rand_two_sided_pval(r = 21, show_progress = FALSE)
+		edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = 21), control = edi_control(show_progress = FALSE)))
 	})
 	expect_identical(n_more, 0L)
 
@@ -69,8 +69,8 @@ test_that("log-binomial warns once when the full-data MLE is on the boundary (TO
 	fresh$num_cores = 1L
 	n_fresh = count_boundary_warnings({
 		fresh$compute_estimate()
-		fresh$compute_asymp_confidence_interval()
-		fresh$compute_jackknife_estimate()
+		fresh$compute_ci(procedure = edi_wald())
+		edi_result_strip(fresh$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife()))
 	})
 	expect_identical(n_fresh, 1L)
 
@@ -91,8 +91,8 @@ test_that("log-binomial is silent when the MLE is interior (TODO-128)", {
 	inf$num_cores = 1L
 	expect_identical(count_boundary_warnings({
 		inf$compute_estimate()
-		inf$compute_asymp_confidence_interval()
-		inf$compute_jackknife_estimate()
+		inf$compute_ci(procedure = edi_wald())
+		edi_result_strip(inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife()))
 	}), 0L)
 	priv = inf$.__enclos_env__$private
 	expect_lt(max(priv$build_design_matrix() %*% priv$cached_mod$b), -1e-3)
@@ -143,17 +143,17 @@ test_that("binomial identity: a boundary MLE (fitted probability 0) warns exactl
 	expect_equal(est, mean(y[w == 1]) - mean(y[w == 0]), tolerance = 1e-5)
 	n_more <- count_boundary_warnings({
 		inf$compute_estimate()
-		inf$compute_asymp_confidence_interval()
-		inf$compute_jackknife_estimate()
+		inf$compute_ci(procedure = edi_wald())
+		inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())
 		set.seed(1)
-		inf$compute_bootstrap_confidence_interval(type = "percentile", B = 21, show_progress = FALSE)
+		edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(type = "percentile", B = 21), control = edi_control(show_progress = FALSE)))
 	})
 	expect_identical(n_more, 0L)
 	fresh <- InferenceIncidBinomialIdentityRiskDiff$new(des, model_formula = ~ 1, verbose = FALSE)
 	fresh$num_cores <- 1L
 	expect_identical(count_boundary_warnings({
 		fresh$compute_estimate()
-		fresh$compute_asymp_confidence_interval()
-		fresh$compute_jackknife_estimate()
+		fresh$compute_ci(procedure = edi_wald())
+		edi_result_strip(fresh$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife()))
 	}), 1L)
 })

@@ -32,7 +32,7 @@ test_that("an error from compute_effect_confidence_interval() is caught, warned 
 	priv$compute_effect_confidence_interval <- function(alpha) stop("forced failure")
 
 	expect_warning(
-		ci <- inf$compute_asymp_confidence_interval(),
+		ci <- inf$compute_ci(procedure = edi_wald()),
 		"G-computation mean difference: forced failure",
 		fixed = TRUE
 	)
@@ -46,7 +46,7 @@ test_that("an error from compute_effect_pvalue() is caught, warned about with th
 	priv$compute_effect_pvalue <- function(delta) stop("forced failure2")
 
 	expect_warning(
-		pv <- inf$compute_asymp_two_sided_pval(),
+		pv <- inf$compute_pval(procedure = edi_wald()),
 		"G-computation mean difference: forced failure2",
 		fixed = TRUE
 	)
@@ -55,6 +55,6 @@ test_that("an error from compute_effect_pvalue() is caught, warned about with th
 
 test_that("a well-behaved fit never triggers either warning", {
 	inf <- prop_gcomp_fixture(3L)
-	expect_no_warning(inf$compute_asymp_confidence_interval())
-	expect_no_warning(inf$compute_asymp_two_sided_pval())
+	expect_no_warning(inf$compute_ci(procedure = edi_wald()))
+	expect_no_warning(inf$compute_pval(procedure = edi_wald()))
 })

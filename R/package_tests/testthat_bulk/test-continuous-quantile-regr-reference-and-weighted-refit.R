@@ -30,8 +30,8 @@ test_that("compute_estimate/SE/CI/p-value match an independent quantreg::rq fit 
 	inf <- InferenceContinQuantileRegr$new(f$des, model_formula = ~x1, tau = 0.5, verbose = FALSE)
 
 	est <- inf$compute_estimate()
-	ci <- inf$compute_asymp_confidence_interval(alpha = 0.1)
-	pval <- inf$compute_asymp_two_sided_pval()
+	ci <- inf$compute_ci(alpha = 0.1, procedure = edi_wald())
+	pval <- edi_result_strip(inf$compute_pval(procedure = edi_wald()))
 
 	y <- f$y; w <- f$w; x1 <- f$x1
 	ref <- suppressWarnings(quantreg::rq(y ~ w + x1, tau = 0.5))
@@ -106,8 +106,8 @@ test_that("too few residual degrees of freedom is reported as a clean NA, not an
 	des$add_all_subject_responses(c(1, 2, 3))
 	inf <- InferenceContinQuantileRegr$new(des, model_formula = ~x1, tau = 0.5, verbose = FALSE)
 	expect_true(is.na(inf$compute_estimate()))
-	expect_true(all(is.na(inf$compute_asymp_confidence_interval())))
-	expect_true(is.na(inf$compute_asymp_two_sided_pval()))
+	expect_true(all(is.na(inf$compute_ci(procedure = edi_wald()))))
+	expect_true(is.na(inf$compute_pval(procedure = edi_wald())))
 })
 
 test_that("tau must lie strictly inside (0, 1)", {

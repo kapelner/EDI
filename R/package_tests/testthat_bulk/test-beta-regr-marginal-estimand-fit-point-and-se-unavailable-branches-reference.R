@@ -46,7 +46,7 @@ test_that("a non-finite marginal functional value is nonestimable ('beta_regr_ma
 	inf <- InferencePropBetaRegr$new(des)
 	inf$set_estimand("marginal_mean_diff")
 	p <- inf$.__enclos_env__$private
-	inf$compute_estimate()  # populate cached_mod with a real, successful fit
+	inf$compute_estimate(estimand = "marginal_mean_diff")  # populate cached_mod with a real, successful fit
 	expect_true(!is.null(p$cached_mod))
 
 	unlockBinding("beta_regr_marginal_functional", p)
@@ -62,7 +62,7 @@ test_that("an available vcov but a non-finite delta-method SE is nonestimable ('
 	inf <- InferencePropBetaRegr$new(des)
 	inf$set_estimand("marginal_mean_diff")
 	p <- inf$.__enclos_env__$private
-	pt_ref <- inf$compute_estimate()
+	pt_ref <- edi_result_strip(inf$compute_estimate(estimand = "marginal_mean_diff"))
 	expect_true(!is.null(p$cached_mod$vcov))
 
 	local_mocked_bindings(marginal_estimand_delta_se = function(...) list(se = NA_real_), .package = "EDI")

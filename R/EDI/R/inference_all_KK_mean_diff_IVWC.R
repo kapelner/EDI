@@ -330,6 +330,11 @@ KKMeanDifferenceIVWCSource$public = Filter(Negate(is.null), KKMeanDifferenceIVWC
 #' Wald, randomization, and bootstrap (including Bayesian bootstrap) confidence
 #' intervals and p-values, but no score/likelihood-ratio/gradient tests.
 #'
+#' Seeded resampling draws are reproducible. Statistics should be compared
+#' using a numerical tolerance across builds or between the vectorized and
+#' reusable-worker paths, since floating-point calculations can differ in the
+#' last few bits.
+#'
 #' @references Kapelner, A., and Krieger, A. M. (2014). "Matching on-the-fly:
 #'   Sequential allocation with higher power and efficiency." \emph{Biometrics},
 #'   70(2), 378-388, \doi{10.1111/biom.12148}, for the KK matching-on-the-fly
@@ -356,8 +361,8 @@ KKMeanDifferenceIVWCSource$public = Filter(Negate(is.null), KKMeanDifferenceIVWC
 #' seq_des_inf = InferenceAllKKMeanDiffIVWC$
 #'   new(seq_des)
 #' seq_des_inf$compute_estimate()
-#' seq_des_inf$compute_asymp_confidence_interval()
-#' seq_des_inf$compute_asymp_two_sided_pval()
+#' seq_des_inf$compute_ci()
+#' seq_des_inf$compute_pval()
 #' @name InferenceAllKKMeanDiffIVWC
 InferenceAllKKMeanDiffIVWC = define_inference_class(
 	classname = "InferenceAllKKMeanDiffIVWC",

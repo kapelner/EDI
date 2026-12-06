@@ -85,8 +85,8 @@ inf = InferenceContinOLS$new(des, verbose = FALSE)
 inf$num_cores = 1L
 
 inf$compute_estimate()
-inf$compute_asymp_confidence_interval(alpha = 0.05)
-inf$compute_asymp_two_sided_pval()
+inf$compute_ci(alpha = 0.05)
+inf$compute_pval()
 ```
 
 The randomization test uses no distributional assumption: it re-draws
@@ -96,7 +96,7 @@ reproducible (see `vignette("reproducibility")`).
 
 ```{r ols-rand}
 inf$set_seed(1)
-inf$compute_rand_two_sided_pval(r = 200, show_progress = FALSE)
+inf$compute_pval(procedure = edi_randomization(r = 200))
 ```
 
 Bootstrap intervals resample subjects (the design's own resampling
@@ -108,7 +108,7 @@ small B, pass `type = "percentile"` instead.
 
 ```{r ols-boot}
 inf$set_seed(1)
-inf$compute_bootstrap_confidence_interval(alpha = 0.05, B = 501, show_progress = FALSE)
+inf$compute_ci(alpha = 0.05, procedure = edi_bootstrap(B = 501))
 ```
 
 ## Everything at once: `InferenceSuite`
@@ -124,15 +124,17 @@ By default it runs *every* method each class supports, including the
 resampling ones (randomization, bootstrap, Bayesian bootstrap, jackknife)
 at their full default replicate counts — a few minutes per class, which is
 exactly what you want for a real analysis but not inside a vignette that
-rebuilds on every `R CMD check`. So this chunk restricts `methods` to the
-asymptotic procedures (`"wald"`, `"score"`, `"lik_ratio"`; classes that
-don't support one simply skip it) and sets a per-class time guard. Drop
-the `methods` argument to get the complete report.
+rebuilds on every `R CMD check`. So this chunk restricts `procedures` to the
+asymptotic ones (`edi_wald()` and the score and likelihood-ratio tests of
+`edi_asymp()`; classes that don't support one simply skip it) and sets a
+per-class time guard. Drop the `procedures` argument to get the complete report.
 
 ```{r suite}
 suite = InferenceSuite$new(des)
 res = suite$run_all_inference(screen = TRUE, plots = FALSE, num_cores = 1L,
-                              methods = c("wald", "score", "lik_ratio"), max_secs_per_class = 15)
+                              procedures = list(edi_wald(), edi_asymp(test = "score"),
+                                                edi_asymp(test = "lik_ratio")),
+                              max_secs_per_class = 15)
 ```
 
 ## A sequential design: subjects arrive one at a time
@@ -164,9 +166,9 @@ replays the design's actual mechanism, is the right tool here.
 inf_seq = InferenceContinKKOLSOneLik$new(des_seq, verbose = FALSE)
 inf_seq$num_cores = 1L
 inf_seq$compute_estimate()
-inf_seq$compute_asymp_confidence_interval(alpha = 0.05)
+inf_seq$compute_ci(alpha = 0.05)
 inf_seq$set_seed(1)
-inf_seq$compute_rand_two_sided_pval(r = 200, show_progress = FALSE)
+inf_seq$compute_pval(procedure = edi_randomization(r = 200))
 ```
 
 ## Where to go next

@@ -117,16 +117,15 @@ test_that("tau, acc, delta_0 and root_tolerance reject NA", {
 	expect_error(fisher_priv$get_exact_fisher_htest(alpha = NA_real_), "missing values")
 
 	pois = InferenceCountPoisson$new(fx$bern_count, verbose = FALSE)
-	expect_error(pois$compute_lik_ratio_bootstrap_confidence_interval(B = 39L, root_tolerance = NA_real_), "missing values")
+	expect_error(pois$compute_ci(procedure = edi_param_bootstrap(B = 39L), control = edi_control(numerics = edi_numerics(root_tolerance = NA_real_))), "missing values")
 })
 
 test_that("open unit interval guards name the invalid probability", {
 	fx = na_arg_fixtures()
 	for (inf in list(InferenceContinOLS$new(fx$bern_continuous),
 		InferenceOrdinalPropOddsRegr$new(fx$bern_ordinal), InferenceOrdinalRidit$new(fx$bern_ordinal))) {
-		inf$set_testing_type("wald")
 		for (alpha in c(0, 1, 1.5)) {
-			expect_error(inf$compute_asymp_confidence_interval(alpha),
+			expect_error(inf$compute_ci(alpha = alpha, procedure = edi_wald()),
 				paste0("alpha must be strictly between 0 and 1 (got ", alpha, ")."), fixed = TRUE)
 		}
 	}

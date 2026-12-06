@@ -219,7 +219,7 @@ InferenceSurvivalKMDiff = define_inference_class(
 		#'   \code{InferenceBayesianBootstrap$compute_bayesian_bootstrap_two_sided_pval}.
 		#' @return A numeric two-sided p-value, or \code{NA_real_} when too few
 		#'   finite draws remain.
-		compute_bayesian_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95){
+		compute_bayesian_bootstrap_two_sided_pval = function(delta = 0, B = 501, type = NULL, na.rm = TRUE, show_progress = TRUE, min_number_usable_samples = 5L, weighting_unit_type = NULL, min_fraction_usable_samples = 0.95, alternative = "two.sided"){
 			edi_estimate_type_gate(self, private, "other", "compute_bayesian_bootstrap_two_sided_pval")
 			# v1.0.6-TODO-49: under left-/interval-censoring every weighted draw stops (see
 			# compute_estimate_with_bootstrap_weights()), the draw loop turns those errors into NA
@@ -238,7 +238,8 @@ InferenceSurvivalKMDiff = define_inference_class(
 				show_progress = show_progress,
 				min_number_usable_samples = min_number_usable_samples,
 				weighting_unit_type = weighting_unit_type,
-				min_fraction_usable_samples = min_fraction_usable_samples
+				min_fraction_usable_samples = min_fraction_usable_samples,
+				alternative = alternative
 			)
 		},
 		#' @description Computes a (1 - alpha)-level confidence interval for the difference in Kaplan-Meier

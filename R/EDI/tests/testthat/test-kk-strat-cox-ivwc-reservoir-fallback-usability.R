@@ -91,7 +91,7 @@ test_that("KK StratCox IVWC full-data fit with a usable reservoir is unchanged a
 	inf$num_cores = 1L
 	seen = character(0)
 	withCallingHandlers(
-		jack <- inf$approximate_jackknife_distribution_beta_hat_T(),
+		jack <- resampled_draws(inf$compute_se(procedure = edi_jackknife())),
 		warning = function(w) {
 			if (inherits(w, "edi_kk_strat_cox_ivwc_reservoir_dropped_warning")) seen <<- c(seen, conditionMessage(w))
 			invokeRestart("muffleWarning")

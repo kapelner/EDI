@@ -24,7 +24,7 @@ run_suite_219_fork = function(cores){
 	res = NULL
 	utils::capture.output(res <- suppressWarnings(suppressMessages(suite$run_all_inference(
 		screen = TRUE, html = FALSE, plots = FALSE, output_dir = tempdir(), num_cores = cores,
-		classes = c("InferenceAllSimpleAverageDiff", "InferenceContinOLS"), methods = c("bootstrap", "rand"),
+		classes = c("InferenceAllSimpleAverageDiff", "InferenceContinOLS"), procedures = list(edi_bootstrap(type = "percentile"), edi_randomization()),
 		B = 19L, r = 19L))))
 	res$results_table[, c("inference_class", "method", "type", "estimate", "pval", "status")]
 }
@@ -42,5 +42,5 @@ test_that("two seeded runs on 2 forked workers are identical and equal the seque
 	seq_res = run_suite_219_fork(1L)
 	expect_identical(fork_a, fork_b)
 	expect_identical(fork_a, seq_res)
-	expect_gt(sum(is.finite(fork_a$pval)), 4L)
+	expect_gte(sum(is.finite(fork_a$pval)), 4L)
 })

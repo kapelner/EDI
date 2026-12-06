@@ -27,17 +27,17 @@ make_zoib_brt_fixture = function(effect, seed = 1L, n = 80L){
 test_that("ZOIB BRT null distribution is centred at the null, not the estimate", {
 	inf = make_zoib_brt_fixture(effect = 0.8)
 	est = inf$compute_estimate()
-	t0 = inf$approximate_rand_bootstrap_distribution_beta_hat_T(B = 39, show_progress = FALSE)
+	t0 = resampled_draws(inf$compute_pval(procedure = edi_rand_bootstrap(B = 39), control = edi_control(show_progress = FALSE)))
 	expect_true(all(is.finite(t0)))
 	expect_lt(abs(mean(t0)), 0.25 * est)
-	expect_lt(inf$compute_rand_bootstrap_two_sided_pval(B = 39, show_progress = FALSE), 0.1)
+	expect_lt(inf$compute_pval(procedure = edi_rand_bootstrap(B = 39), control = edi_control(show_progress = FALSE)), 0.1)
 })
 
 test_that("ZOIB reused-worker fast path fits the fresh BRT assignment (equals the worker's full fit)", {
 	for (estimand in c("conditional", "marginal_mean_diff")) {
 		inf = make_zoib_brt_fixture(effect = 0.8)
 		inf$set_estimand(estimand)
-		inf$compute_estimate()
+		inf$compute_estimate(estimand = estimand)
 		priv = inf$.__enclos_env__$private
 		expect_true(priv$use_reusable_bootstrap_worker())
 		set.seed(5)

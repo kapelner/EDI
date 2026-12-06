@@ -25,8 +25,8 @@ wald_snapshot <- function(inf) {
 	list(
 		est = inf$compute_estimate(),
 		se = inf$.__enclos_env__$private$cached_values$s_beta_hat_T,
-		p = inf$compute_wald_two_sided_pval(0),
-		ci = inf$compute_wald_confidence_interval(alpha = 0.05)
+		p = edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald())),
+		ci = edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
 	)
 }
 

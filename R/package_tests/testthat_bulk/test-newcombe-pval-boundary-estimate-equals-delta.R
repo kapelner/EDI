@@ -9,9 +9,9 @@ test_that("Newcombe p-values are one at both boundary estimates", {
 		des$add_all_subject_responses(if (delta == 1) w else 1 - w)
 		inf = InferenceIncidNewcombeRiskDiff$new(des)
 		expect_equal(inf$compute_estimate(), delta)
-		ci = inf$compute_asymp_confidence_interval(alpha = 0.05)
+		ci = inf$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "native"))
 		expect_lte(ci[1L], delta)
 		expect_gte(ci[2L], delta)
-		expect_equal(inf$compute_asymp_two_sided_pval(delta = delta), 1)
+		expect_equal(edi_result_strip(inf$compute_pval(delta = delta, procedure = edi_asymp(test = "native"))), 1)
 	}
 })

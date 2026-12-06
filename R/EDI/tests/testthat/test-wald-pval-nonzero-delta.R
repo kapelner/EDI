@@ -53,14 +53,14 @@ test_that("Wald p-values test a nonzero delta, the same way with assertions on o
 	)
 	for (nm in names(cases)) {
 		inf = suppressWarnings(cases[[nm]]())
-		p0 = suppressWarnings(inf$compute_asymp_two_sided_pval(delta = 0))
+		p0 = suppressWarnings(inf$compute_pval(delta = 0, procedure = edi_wald()))
 		skip_case = !is.finite(p0)
 		expect_false(skip_case, info = paste(nm, "delta = 0 p-value is not finite on the test data"))
 		if (skip_case) next
 		delta = 0.3
-		p_on = suppressWarnings(inf$compute_asymp_two_sided_pval(delta = delta))
+		p_on = suppressWarnings(edi_result_strip(inf$compute_pval(delta = delta, procedure = edi_wald())))
 		old = options(edi.run_asserts = FALSE)
-		p_off = suppressWarnings(inf$compute_asymp_two_sided_pval(delta = delta))
+		p_off = suppressWarnings(edi_result_strip(inf$compute_pval(delta = delta, procedure = edi_wald())))
 		options(old)
 		expect_true(is.finite(p_on) && p_on >= 0 && p_on <= 1, info = nm)
 		expect_identical(p_on, p_off, info = nm)
@@ -76,7 +76,7 @@ test_that("Wald p-values test a nonzero delta, the same way with assertions on o
 		}
 		# testing at the estimate itself gives p = 1
 		est = inf$.__enclos_env__$private$cached_values$beta_hat_T
-		expect_equal(suppressWarnings(inf$compute_asymp_two_sided_pval(delta = est)), 1, tolerance = 1e-12, info = nm)
+		expect_equal(suppressWarnings(edi_result_strip(inf$compute_pval(delta = est, procedure = edi_wald()))), 1, tolerance = 1e-12, info = nm)
 	}
 })
 

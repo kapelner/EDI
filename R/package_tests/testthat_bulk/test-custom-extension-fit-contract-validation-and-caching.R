@@ -70,7 +70,7 @@ test_that("a finite estimate with a non-finite or non-positive se is recorded se
 	inf_zero_se = make_custom_asymp_fixture(function(estimate_only) {
 		list(estimate = 3, se = 0, df = 5)
 	})
-	suppressWarnings(inf_zero_se$compute_asymp_confidence_interval())
+	suppressWarnings(inf_zero_se$compute_ci(procedure = edi_wald()))
 	expect_true(inf_zero_se$is_nonestimable())
 	expect_equal(inf_zero_se$get_nonestimable_reason(), "custom_standard_error_unavailable")
 })
@@ -91,10 +91,10 @@ test_that("run_custom_fit()'s caching short-circuit skips re-invoking fit() once
 
 	# The first full (estimate_only=FALSE) fit is a genuinely new call since
 	# s_beta_hat_T was never populated by the estimate_only path.
-	expect_true(is.finite(inf$compute_asymp_two_sided_pval()))
+	expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
 	expect_equal(call_count, 2L)
 	# Once s_beta_hat_T is cached, a further full-fit-requiring call is also
 	# short-circuited.
-	expect_true(is.finite(inf$compute_asymp_two_sided_pval()))
+	expect_true(is.finite(inf$compute_pval(procedure = edi_wald())))
 	expect_equal(call_count, 2L)
 })

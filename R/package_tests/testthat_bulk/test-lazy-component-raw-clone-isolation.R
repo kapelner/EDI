@@ -175,7 +175,7 @@ TODO125_CASES = list(
 	cl_priv$cached_values = list()
 	set.seed(1)
 	cl_est = cl$compute_estimate()
-	invisible(suppressWarnings(tryCatch(cl$compute_bootstrap_confidence_interval(B = 21), error = function(e) NULL)))
+	invisible(suppressWarnings(tryCatch(cl$compute_ci(procedure = edi_bootstrap(B = 21)), error = function(e) NULL)))
 	expect_identical(priv$cached_values, snap_values, info = paste(label, "clone's methods wrote into the original's cached_values"))
 	expect_true(length(cl_priv$cached_values) > 0L, info = paste(label, "clone's own cached_values were not written"))
 	expect_equal(cl_est, inf$compute_estimate(), tolerance = 1e-5, info = label)
@@ -201,7 +201,7 @@ test_that("TODO-125: raw clone() of a lazy-component inference object is fully i
 		inf = gen$new(des, verbose = FALSE)
 		set.seed(2)
 		inf$compute_estimate()
-		invisible(suppressWarnings(tryCatch(inf$compute_bootstrap_confidence_interval(B = 21), error = function(e) NULL)))
+		invisible(suppressWarnings(tryCatch(inf$compute_ci(procedure = edi_bootstrap(B = 21)), error = function(e) NULL)))
 		.todo125_check_clone(inf, case$cls)
 	}
 })
@@ -214,7 +214,7 @@ test_that("TODO-125: a plain R6 user subclass (locked private env, attribute mar
 	expect_true(environmentIsLocked(inf$.__enclos_env__$private))
 	set.seed(2)
 	inf$compute_estimate()
-	invisible(suppressWarnings(inf$compute_bootstrap_confidence_interval(B = 21)))
+	invisible(suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(B = 21))))
 	priv = inf$.__enclos_env__$private
 	# The marker lives on the attribute fallback, which clone() does not copy.
 	expect_false(exists(".__loaded_lazy_components", envir = priv, inherits = FALSE))
@@ -241,7 +241,7 @@ test_that("TODO-125: a plain R6 user subclass (locked private env, attribute mar
 	expect_null(attr(cl$.__enclos_env__$private, ".__loaded_lazy_components", exact = TRUE))
 	# A clone that lost the marker still installs further components cleanly
 	# (the installer re-runs as a no-op for already-real methods).
-	expect_no_error(suppressWarnings(cl$compute_bayesian_bootstrap_confidence_interval(B = 21)))
+	expect_no_error(suppressWarnings(cl$compute_ci(procedure = edi_bootstrap(weights = "bayesian", B = 21))))
 	expect_identical(.todo125_functions(cl) |> Filter(f = function(f) .todo125_reaches(f, .todo125_enclos_chain(inf))) |> names(),
 		character(0))
 })

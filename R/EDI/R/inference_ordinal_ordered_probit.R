@@ -72,7 +72,7 @@ OrdinalOrderedProbitLikelihoodSource = list(
 						estimate_only = TRUE
 					)
 					if (is.null(res) || length(res) == 0) return(NULL)
-					list(b = res$b, ssq_b_j = NA_real_, params = res$params, observed_information = ws_fisher)
+					list(converged = res$converged, b = res$b, ssq_b_j = NA_real_, params = res$params, observed_information = ws_fisher)
 				} else {
 					res = ordinal_fit_scaled(fast_ordinal_probit_regression_with_var_cpp,
 						X_fit, private$y,
@@ -81,9 +81,9 @@ OrdinalOrderedProbitLikelihoodSource = list(
 						smart_cold_start = private$smart_cold_start_default
 					)
 					if (is.null(res) || length(res$b) == 0 || is.na(res$b[1])) return(NULL)
-					list(b = res$b, ssq_b_j = res$ssq_b_j, params = res$params, neg_loglik = res$neg_loglik, observed_information = res$observed_information)
+					list(converged = res$converged, b = res$b, ssq_b_j = res$ssq_b_j, params = res$params, neg_loglik = res$neg_loglik, observed_information = res$observed_information)
 				}
-			}, link = "probit")
+			}, require_convergence = TRUE, link = "probit")
 		},
 		build_design_matrix = function(){
 			ordinal_cumlink_design_matrix(private)
@@ -553,6 +553,12 @@ ordinal_cumlink_generate_mod = function(self, private, estimate_only, fit_fun, n
 			!is.null(ssq) && is.finite(ssq) && ssq > 0
 		}
 	)
+	# Keep a converged point estimate if the suitability check failed only on variance.
+	if (isFALSE(attempt$fit_accepted) && !is.null(attempt$fit) && (!is.finite(as.numeric(attempt$fit$b)[1L]) ||
+			(require_convergence && !is.null(attempt$fit$converged) && !isTRUE(attempt$fit$converged)))) {
+		private$cached_values$generate_mod_nonestimable_reason = "ordinal_cumulative_fit_unusable"
+		attempt["fit"] = list(NULL)
+	}
 	if (!is.null(attempt$fit)){
 		private$set_fit_warm_start(attempt$fit$params, "params", fisher = attempt$fit$observed_information)
 		private$best_X_colnames = setdiff(colnames(attempt$X), "treatment")

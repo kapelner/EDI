@@ -32,7 +32,7 @@ test_that("legacy hook arities bind custom estimands to each grid effect", {
   sim <- SimulationFramework$new(response_type = "continuous",
     design_classes_and_params = list(DesignFixedBernoulli),
     inference_classes_and_params = list(InferenceAllSimpleAverageDiff),
-    inference_types_and_params = list(asymp_pval = list(), asymp_ci = list()),
+    inference_procedures = "wald", inference_quantities = c("pval", "ci"),
     n = c(16L, 20L), p = 1L, betaT = c(-.5, 0, .75),
     Nrep_W = 1L, Nrep_Y_w = 1L, num_cores = 1L, seed = 13257L,
     dgp_params = list(shift = .5, scale = 1.25),
@@ -61,16 +61,16 @@ test_that("legacy hook arities bind custom estimands to each grid effect", {
     expect_equal(rows$true_estimand, rep(effect, 2L), tolerance = 1e-12)
     estimate <- mean(record$y[record$w == 1]) - mean(record$y[record$w == 0])
     reference <- stats::t.test(record$y[record$w == 1], record$y[record$w == 0])
-    pval <- rows$pval[rows$inference_type == "asymp_pval"]
-    ci_row <- rows[rows$inference_type == "asymp_ci"]
+    pval <- rows$pval[rows$inference_type == "wald_pval"]
+    ci_row <- rows[rows$inference_type == "wald_ci"]
     expect_equal(rows$estimate, rep(estimate, 2L), tolerance = 1e-12)
     expect_equal(pval, reference$p.value, tolerance = 1e-12)
     expect_equal(c(ci_row$ci_lo, ci_row$ci_hi), as.numeric(reference$conf.int),
       tolerance = 1e-12)
     expect_equal(cell$MSE, rep((estimate - effect)^2, 2L), tolerance = 1e-12)
     expect_equal(cell$n_est, c(1L, 1L))
-    pv_cell <- cell[cell$inference_type == "asymp_pval"]
-    ci_cell <- cell[cell$inference_type == "asymp_ci"]
+    pv_cell <- cell[cell$inference_type == "wald_pval"]
+    ci_cell <- cell[cell$inference_type == "wald_ci"]
     covered <- ci_row$ci_lo <= effect && effect <= ci_row$ci_hi
     expect_equal(ci_cell$coverage, as.numeric(covered))
     expect_equal(ci_cell$coverage_pval, stats::binom.test(as.integer(covered), 1L, p = .95)$p.value)

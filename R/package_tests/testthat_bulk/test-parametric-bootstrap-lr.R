@@ -28,10 +28,10 @@ test_that("parametric bootstrap LR reusable worker path matches generic path", {
 	inf_generic$num_cores <- 1L
 	inf_generic$.__enclos_env__$private$reusable_bootstrap_worker_enabled <- FALSE
 
-	p_worker <- inf_worker$compute_lik_ratio_bootstrap_two_sided_pval(B = 21L, show_progress = FALSE)
-	p_generic <- inf_generic$compute_lik_ratio_bootstrap_two_sided_pval(B = 21L, show_progress = FALSE)
-	ci_worker <- inf_worker$compute_lik_ratio_bootstrap_confidence_interval(alpha = 0.2, B = 9L, show_progress = FALSE)
-	ci_generic <- inf_generic$compute_lik_ratio_bootstrap_confidence_interval(alpha = 0.2, B = 9L, show_progress = FALSE)
+	p_worker <- edi_result_strip(inf_worker$compute_pval(procedure = edi_param_bootstrap(B = 21L), control = edi_control(show_progress = FALSE)))
+	p_generic <- edi_result_strip(inf_generic$compute_pval(procedure = edi_param_bootstrap(B = 21L), control = edi_control(show_progress = FALSE)))
+	ci_worker <- edi_result_strip(inf_worker$compute_ci(alpha = 0.2, procedure = edi_param_bootstrap(B = 9L), control = edi_control(show_progress = FALSE)))
+	ci_generic <- edi_result_strip(inf_generic$compute_ci(alpha = 0.2, procedure = edi_param_bootstrap(B = 9L), control = edi_control(show_progress = FALSE)))
 
 	expect_equal(p_worker, p_generic, tolerance = 1e-12)
 	expect_equal(ci_worker, ci_generic, tolerance = 1e-12)
@@ -55,7 +55,7 @@ test_that("parametric bootstrap LR enforces a minimum usable replicate threshold
 	inf$set_seed(99)
 
 	expect_error(
-		inf$compute_lik_ratio_bootstrap_two_sided_pval(B = 4L, min_number_usable_samples = 5L, show_progress = FALSE),
+		inf$compute_pval(procedure = edi_param_bootstrap(B = 4L), control = edi_control(min_number_usable_samples = 5L, show_progress = FALSE)),
 		"B must be at least min_number_usable_samples"
 	)
 })
@@ -111,10 +111,10 @@ test_that("generic parametric bootstrap LR is serial-parallel deterministic unde
 	inf_parallel$num_cores <- 2L
 	inf_parallel$.__enclos_env__$private$reusable_bootstrap_worker_enabled <- FALSE
 
-	p_serial <- inf_serial$compute_lik_ratio_bootstrap_two_sided_pval(B = 21L, show_progress = FALSE)
-	p_parallel <- inf_parallel$compute_lik_ratio_bootstrap_two_sided_pval(B = 21L, show_progress = FALSE)
-	ci_serial <- inf_serial$compute_lik_ratio_bootstrap_confidence_interval(alpha = 0.2, B = 9L, show_progress = FALSE)
-	ci_parallel <- inf_parallel$compute_lik_ratio_bootstrap_confidence_interval(alpha = 0.2, B = 9L, show_progress = FALSE)
+	p_serial <- edi_result_strip(inf_serial$compute_pval(procedure = edi_param_bootstrap(B = 21L), control = edi_control(show_progress = FALSE)))
+	p_parallel <- edi_result_strip(inf_parallel$compute_pval(procedure = edi_param_bootstrap(B = 21L), control = edi_control(show_progress = FALSE)))
+	ci_serial <- edi_result_strip(inf_serial$compute_ci(alpha = 0.2, procedure = edi_param_bootstrap(B = 9L), control = edi_control(show_progress = FALSE)))
+	ci_parallel <- edi_result_strip(inf_parallel$compute_ci(alpha = 0.2, procedure = edi_param_bootstrap(B = 9L), control = edi_control(show_progress = FALSE)))
 
 	expect_equal(p_serial, p_parallel, tolerance = 0)
 	expect_equal(ci_serial, ci_parallel, tolerance = 0)
@@ -144,7 +144,7 @@ test_that("parametric bootstrap LR keeps deterministic mode off when no seed is 
 	inf$num_cores <- 2L
 	inf$.__enclos_env__$private$reusable_bootstrap_worker_enabled <- FALSE
 
-	p <- inf$compute_lik_ratio_bootstrap_two_sided_pval(B = 9L, show_progress = FALSE)
+	p <- inf$compute_pval(procedure = edi_param_bootstrap(B = 9L), control = edi_control(show_progress = FALSE))
 	diag <- inf$get_last_param_bootstrap_diagnostics()
 
 	expect_true(is.finite(p))

@@ -19,7 +19,7 @@ build_design = function(response_type, design_cls, X, y_fun) {
 	for (i in seq_len(nrow(X))) {
 		w_i = des$add_one_subject_to_experiment_and_assign(X[i, , drop = FALSE])
 		y_i = y_fun(i, w_i)
-		des$add_one_subject_response(i, y_i, dead = 1)
+		des$add_one_subject_response(i, y_i)
 	}
 	des
 }
@@ -30,14 +30,21 @@ p = 3
 X = as.data.frame(matrix(rnorm(n * p), n, p))
 names(X) = paste0("x", seq_len(p))
 
-# Wald-only path should reject both non-auto preferences.
+# v1.1.0-TODO-299: the information preference is the per-call edi_wald(information = ) argument;
+# what a class supports comes from the class registry ("adaptive" is 1.0.x "auto").
+supported_information = function(inf) {
+	EDI:::edi_unified_supported_values(inf, EDI:::edi_unified_class_support(inf), edi_wald(), "information", "pval")
+}
+wald_pval = function(inf, information) inf$compute_pval(procedure = edi_wald(information = information))
+
+# Wald-only path has no information choice: it rejects both explicit preferences.
 des_cont = build_design("continuous", DesignSeqOneByOneBernoulli, X, function(i, w_i) {
 	0.4 * w_i + X$x1[i] + rnorm(1, sd = 0.2)
 })
 inf_cont = InferenceAllSimpleAverageDiff$new(des_cont)
-stopifnot(identical(inf_cont$get_supported_information_preferences(), "auto"))
-expect_error_contains(inf_cont$set_information_preference("observed"), "does not support information_preference")
-expect_error_contains(inf_cont$set_information_preference("fisher"), "does not support information_preference")
+stopifnot(identical(as.character(supported_information(inf_cont)), "not_applicable"))
+expect_error_contains(wald_pval(inf_cont, "observed"), "information")
+expect_error_contains(wald_pval(inf_cont, "fisher"), "information")
 
 # Observed-only likelihood-backed path should reject Fisher but allow observed.
 des_kk = build_design("incidence", DesignSeqOneByOneKK14, X, function(i, w_i) {
@@ -45,11 +52,10 @@ des_kk = build_design("incidence", DesignSeqOneByOneKK14, X, function(i, w_i) {
 	rbinom(1, 1, plogis(eta))
 })
 inf_kk = InferenceIncidKKCondLogitGLMMOneLik$new(des_kk, model_formula = ~ .)
-stopifnot(identical(inf_kk$get_supported_information_preferences(), c("auto", "observed")))
-expect_error_contains(inf_kk$set_information_preference("fisher"), "does not support information_preference")
-inf_kk$set_information_preference("observed")
-stopifnot(identical(inf_kk$get_information_preference(), "observed"))
-stopifnot(is.null(inf_kk$get_information_source_used()))
+stopifnot(setequal(supported_information(inf_kk), c("adaptive", "observed")))
+expect_error_contains(wald_pval(inf_kk, "fisher"), "information")
+p_obs = wald_pval(inf_kk, "observed")
+stopifnot(identical(procedure_used(p_obs)$args$information, "observed"))
 
 # Fisher-capable path should allow all three preferences.
 des_logit = build_design("incidence", DesignSeqOneByOneBernoulli, X, function(i, w_i) {
@@ -57,12 +63,10 @@ des_logit = build_design("incidence", DesignSeqOneByOneBernoulli, X, function(i,
 	rbinom(1, 1, plogis(eta))
 })
 inf_logit = InferenceIncidLogRegr$new(des_logit, model_formula = ~ .)
-stopifnot(identical(inf_logit$get_supported_information_preferences(), c("auto", "observed", "fisher")))
-inf_logit$set_information_preference("fisher")
-stopifnot(identical(inf_logit$get_information_preference(), "fisher"))
-stopifnot(is.null(inf_logit$get_information_source_used()))
-inf_logit$set_information_preference("observed")
-stopifnot(identical(inf_logit$get_information_preference(), "observed"))
-stopifnot(is.null(inf_logit$get_information_source_used()))
+stopifnot(setequal(supported_information(inf_logit), c("adaptive", "observed", "fisher")))
+for (info in c("fisher", "observed")) {
+	p_info = wald_pval(inf_logit, info)
+	stopifnot(identical(procedure_used(p_info)$args$information, info), is.finite(p_info))
+}
 
 cat("information_preference_tests: ok\n")

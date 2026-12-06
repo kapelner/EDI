@@ -121,8 +121,8 @@ inf = InferenceContinOLS$new(des, verbose = FALSE)
 inf$num_cores = 1L
 
 est = inf$compute_estimate()
-ci = inf$compute_asymp_confidence_interval(alpha = 0.05)
-p_wald = inf$compute_asymp_two_sided_pval()
+ci = inf$compute_ci(alpha = 0.05)
+p_wald = inf$compute_pval()
 est; ci; p_wald
 ```
 
@@ -138,7 +138,7 @@ analysis would use a larger `r`.
 
 ```{r rand}
 inf$set_seed(1)
-p_rand = inf$compute_rand_two_sided_pval(r = 500, show_progress = FALSE)
+p_rand = inf$compute_pval(procedure = edi_randomization(r = 500))
 p_rand
 ```
 
@@ -150,21 +150,21 @@ four sites too and gives a finite interval close to the percentile one.
 
 ```{r boot}
 inf$set_seed(1)
-inf$compute_bootstrap_confidence_interval(alpha = 0.05, B = 501, type = "percentile",
-                                          show_progress = FALSE)
+inf$compute_ci(alpha = 0.05, procedure = edi_bootstrap(B = 501, type = "percentile"))
 ```
 
 ## Every applicable analysis
 
 `InferenceSuite` runs every inference class that applies to this design and
 response type. As in the cookbooks, the call below runs only the asymptotic methods
-and gives each class at most 15 seconds; drop `methods` for the full report,
+and gives each class at most 15 seconds; drop `procedures` for the full report,
 including the randomization and bootstrap procedures, which takes minutes.
 
 ```{r suite}
 suite = InferenceSuite$new(des)
 res = suite$run_all_inference(screen = TRUE, plots = FALSE, num_cores = 1L,
-                              methods = c("wald", "score", "lik_ratio"),
+                              procedures = list(edi_wald(), edi_asymp(test = "score"),
+                                                edi_asymp(test = "lik_ratio")),
                               max_secs_per_class = 15)
 ```
 
@@ -188,7 +188,7 @@ below), and the treatment term is added for you.
 inf_age_site = InferenceContinOLS$new(des, model_formula = ~ age + site, verbose = FALSE)
 inf_age_site$num_cores = 1L
 inf_age_site$compute_estimate()
-inf_age_site$compute_asymp_confidence_interval(alpha = 0.05)
+inf_age_site$compute_ci(alpha = 0.05)
 ```
 
 Choose the adjustment set before looking at the results, ideally from the
@@ -275,12 +275,12 @@ test regimen, a likelihood-ratio interval and p-value, and a randomization test.
 inf_vet = InferenceSurvivalCoxPHRegr$new(des_vet, verbose = FALSE)
 inf_vet$num_cores = 1L
 log_hr = inf_vet$compute_estimate()
-ci_vet = inf_vet$compute_lik_ratio_confidence_interval(alpha = 0.05)
+ci_vet = inf_vet$compute_ci(alpha = 0.05, procedure = edi_asymp(test = "lik_ratio"))
 log_hr; ci_vet
-inf_vet$compute_lik_ratio_two_sided_pval()
+inf_vet$compute_pval(procedure = edi_asymp(test = "lik_ratio"))
 
 inf_vet$set_seed(1)
-inf_vet$compute_rand_two_sided_pval(r = 500, show_progress = FALSE)
+inf_vet$compute_pval(procedure = edi_randomization(r = 500))
 ```
 
 The estimated hazard ratio is `r round(exp(log_hr), 2)`, with a 95% interval from
@@ -309,7 +309,7 @@ rand_p = function(d) {
   i = InferenceAllSimpleAverageDiff$new(d, verbose = FALSE)
   i$num_cores = 1L
   i$set_seed(1)
-  i$compute_rand_two_sided_pval(r = 1000, show_progress = FALSE)
+  i$compute_pval(procedure = edi_randomization(r = 1000))
 }
 p_right = rand_p(des)
 p_wrong = rand_p(des_wrong)

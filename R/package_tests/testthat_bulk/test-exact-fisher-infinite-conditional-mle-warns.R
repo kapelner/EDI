@@ -39,9 +39,9 @@ test_that("an arm with no events gives one classed warning naming it; exact CI a
 			n_warn <<- n_warn + 1L; invokeRestart("muffleWarning")
 		})
 		expect_identical(n_warn, 0L, info = design)
-		p = fe$compute_exact_two_sided_pval_for_treatment_effect()
+		p = fe$compute_pval(procedure = edi_exact())
 		expect_true(is.finite(p) && p < 0.05, info = design)
-		ci = fe$compute_exact_confidence_interval()
+		ci = fe$compute_ci(procedure = edi_exact())
 		expect_true(is.finite(ci[1]) && is.infinite(ci[2]), info = design)
 	}
 })

@@ -25,7 +25,7 @@ stub_failed_selection <- function(inf, b_optimal = NA_real_) {
 test_that("under harden = TRUE (the default), a failed b selection makes the p-value NA with the shared reason", {
 	inf <- fx(); expect_true(inf$.__enclos_env__$private$harden)
 	stub_failed_selection(inf)
-	pv <- inf$compute_subsampling_two_sided_pval(delta = 0, B = 10, b = list(), show_progress = FALSE)
+	pv <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_subsampling(B = 10, b = list()), control = edi_control(show_progress = FALSE)))
 	expect_true(is.na(pv))
 	expect_identical(inf$.__enclos_env__$private$cached_values$procedure_failure_reason[["subsampling"]], "subsampling_b_selection_failed")   # TODO-116: procedure failure, Wald intact
 })
@@ -33,7 +33,7 @@ test_that("under harden = TRUE (the default), a failed b selection makes the p-v
 test_that("under harden = TRUE, a failed b selection makes the CI all-NA with the same reason, correctly-labelled alpha percentages", {
 	inf <- fx()
 	stub_failed_selection(inf)
-	ci <- inf$compute_subsampling_confidence_interval(alpha = 0.1, B = 10, b = list(), show_progress = FALSE)
+	ci <- inf$compute_ci(alpha = 0.1, procedure = edi_subsampling(B = 10, b = list()), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.na(ci)))
 	expect_identical(names(ci), c("5%", "95%"))
 	expect_identical(inf$.__enclos_env__$private$cached_values$procedure_failure_reason[["subsampling"]], "subsampling_b_selection_failed")   # TODO-116: procedure failure, Wald intact
@@ -44,7 +44,7 @@ test_that("under harden = FALSE, both methods return typed nonestimable results"
 	p <- inf$.__enclos_env__$private
 	unlockBinding("harden", p); p$harden <- FALSE
 	stub_failed_selection(inf)
-	pv <- inf$compute_subsampling_two_sided_pval(delta = 0, B = 10, b = list(), show_progress = FALSE)
+	pv <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_subsampling(B = 10, b = list()), control = edi_control(show_progress = FALSE)))
 	expect_identical(pv, NA_real_)
 	expect_identical(inf$.__enclos_env__$private$cached_values$procedure_failure_reason[["subsampling"]], "subsampling_b_selection_failed")   # TODO-116: procedure failure, Wald intact
 	expect_false(isTRUE(inf$is_nonestimable("estimate")))
@@ -53,7 +53,7 @@ test_that("under harden = FALSE, both methods return typed nonestimable results"
 	p2 <- inf2$.__enclos_env__$private
 	unlockBinding("harden", p2); p2$harden <- FALSE
 	stub_failed_selection(inf2)
-	ci <- inf2$compute_subsampling_confidence_interval(alpha = 0.1, B = 10, b = list(), show_progress = FALSE)
+	ci <- inf2$compute_ci(alpha = 0.1, procedure = edi_subsampling(B = 10, b = list()), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.na(ci)))
 	expect_identical(names(ci), c("5%", "95%"))
 	expect_identical(inf2$.__enclos_env__$private$cached_values$procedure_failure_reason[["subsampling"]], "subsampling_b_selection_failed")   # TODO-116: procedure failure, Wald intact
@@ -68,17 +68,17 @@ test_that("an empty selector result uses the same typed failure instead of an if
 			unlockBinding("harden", p); p$harden <- FALSE
 		}
 		stub_failed_selection(inf, numeric(0))
-		expect_identical(inf$compute_subsampling_two_sided_pval(B = 10, b = list(), show_progress = FALSE), NA_real_)
+		expect_identical(edi_result_strip(inf$compute_pval(procedure = edi_subsampling(B = 10, b = list()), control = edi_control(show_progress = FALSE))), NA_real_)
 		expect_identical(inf$.__enclos_env__$private$cached_values$procedure_failure_reason[["subsampling"]], "subsampling_b_selection_failed")   # TODO-116: procedure failure, Wald intact
 	}
 })
 
 test_that("a real (unstubbed) list-b call succeeds end to end for both methods", {
 	inf <- fx()
-	pv <- inf$compute_subsampling_two_sided_pval(delta = 0, B = 30, b = list(B = 30, alpha = 0.1), show_progress = FALSE)
+	pv <- inf$compute_pval(delta = 0, procedure = edi_subsampling(B = 30, b = list(B = 30, alpha = 0.1)), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(pv) && pv >= 0 && pv <= 1)
 
 	inf2 <- fx()
-	ci <- inf2$compute_subsampling_confidence_interval(alpha = 0.1, B = 30, b = list(B = 30, alpha = 0.1), show_progress = FALSE)
+	ci <- inf2$compute_ci(alpha = 0.1, procedure = edi_subsampling(B = 30, b = list(B = 30, alpha = 0.1)), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.finite(ci)))
 })

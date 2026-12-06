@@ -49,11 +49,11 @@ test_that("leave-one-block-out and leave-one-pair-out jackknives are finite", {
 	for (kind in c("blocking", "kk")) {
 		for (fm in list(~ ., ~ 1)) {
 			inf = InferencePropGCompMeanDiff$new(prop_gcomp_list_draw_design(kind), model_formula = fm)
-			jk = inf$approximate_jackknife_distribution_beta_hat_T()
+			jk = resampled_draws(inf$compute_se(procedure = edi_jackknife()))
 			expect_gt(length(jk), 2L)
 			expect_true(all(is.finite(jk)), info = paste(kind, deparse(fm)))
-			expect_true(is.finite(inf$compute_jackknife_estimate()), info = paste(kind, deparse(fm)))
-			expect_true(all(is.finite(inf$compute_jackknife_wald_confidence_interval())), info = paste(kind, deparse(fm)))
+			expect_true(is.finite(inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())), info = paste(kind, deparse(fm)))
+			expect_true(all(is.finite(inf$compute_ci(procedure = edi_wald(se = edi_jackknife())))), info = paste(kind, deparse(fm)))
 		}
 	}
 })
@@ -63,12 +63,12 @@ test_that("subsampling and m-out-of-n intervals are finite on Bernoulli and bloc
 		des = prop_gcomp_list_draw_design(kind)
 		inf = InferencePropGCompMeanDiff$new(des, model_formula = ~ .)
 		set.seed(2)
-		expect_true(all(is.finite(inf$compute_subsampling_confidence_interval(B = 61, show_progress = FALSE))), info = kind)
+		expect_true(all(is.finite(inf$compute_ci(procedure = edi_subsampling(B = 61), control = edi_control(show_progress = FALSE)))), info = kind)
 		set.seed(2)
-		expect_true(is.finite(inf$compute_subsampling_two_sided_pval(B = 61, show_progress = FALSE)), info = kind)
+		expect_true(is.finite(inf$compute_pval(procedure = edi_subsampling(B = 61), control = edi_control(show_progress = FALSE))), info = kind)
 		set.seed(2)
-		expect_true(all(is.finite(inf$compute_m_out_of_n_bootstrap_confidence_interval(B = 61, show_progress = FALSE))), info = kind)
+		expect_true(all(is.finite(inf$compute_ci(procedure = edi_bootstrap(m = "auto", B = 61), control = edi_control(show_progress = FALSE)))), info = kind)
 		set.seed(2)
-		expect_true(is.finite(inf$compute_m_out_of_n_bootstrap_two_sided_pval(B = 61, show_progress = FALSE)), info = kind)
+		expect_true(is.finite(inf$compute_pval(procedure = edi_bootstrap(m = "auto", B = 61), control = edi_control(show_progress = FALSE))), info = kind)
 	}
 })

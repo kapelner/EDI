@@ -32,9 +32,9 @@ compare_bootstrap_fast_slow <- function(fast_inf, slow_inf, B = 3L, seed = 1L, t
 	fast_inf$num_cores = 1L
 	slow_inf$num_cores = 1L
 	set.seed(seed)
-	fast_boot = fast_inf$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE)
+	fast_boot = resampled_draws(fast_inf$compute_se(procedure = edi_bootstrap(B = B), control = edi_control(show_progress = FALSE)))
 	set.seed(seed)
-	slow_boot = slow_inf$approximate_bootstrap_distribution_beta_hat_T(B = B, show_progress = FALSE)
+	slow_boot = resampled_draws(slow_inf$compute_se(procedure = edi_bootstrap(B = B), control = edi_control(show_progress = FALSE)))
 	expect_equal(unname(fast_boot), unname(slow_boot), tolerance = tolerance)
 }
 

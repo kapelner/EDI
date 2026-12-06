@@ -104,6 +104,11 @@ edi_resolve_spec = function(inf, spec, verb, support = edi_unified_class_support
 #' @keywords internal
 #' @noRd
 edi_unified_default_procedure = function(inf, verb, support) {
+	# §5 / §4c: a data-dependent default first (edi_unified_data_default_procedure(),
+	# unified_api_family_wald_asymp.R: e.g. RMST / KM difference on interval-censored data, whose 1.0.x
+	# compute_asymp_*() returned the bootstrap), with the edi_control() values the 1.0.x call passed.
+	dd = edi_unified_data_default_procedure(inf, verb, support)
+	if (!is.null(dd)) return(structure(dd$spec, edi_default_control = dd$control))
 	key = if (identical(verb, "se")) support$default_se_procedure else support$default_procedure
 	if (is.null(key) || is.na(key)) {
 		edi_unified_raise(inf, paste0("compute_", verb), paste0(verb, "_no_default_procedure"),
@@ -218,7 +223,14 @@ edi_validate_call = function(verb, inf, args) {
 		return(out)
 	}
 	spec = edi_as_spec(proc, where)
-	if (identical(spec, "auto")) spec = edi_unified_default_procedure(inf, verb, support)
+	if (identical(spec, "auto")) {
+		spec = edi_unified_default_procedure(inf, verb, support)
+		# The edi_control() values the data-dependent default's 1.0.x call passed (na.rm = TRUE for the
+		# bootstrap p-value), where the caller left them "auto".
+		dc = attr(spec, "edi_default_control", exact = TRUE)
+		for (nm in names(dc)) if (identical(out$control[[nm]], "auto")) out$control[nm] = list(dc[[nm]])
+		attr(spec, "edi_default_control") = NULL
+	}
 	family = spec$family
 	if (!(verb %in% EDI_UNIFIED_FAMILY_SCHEMA[[family]]$verbs)) {
 		edi_unified_refuse(inf, family, verb, NULL, NULL, NULL, paste0(family, "_not_for_compute_", verb))
@@ -271,7 +283,12 @@ edi_validate_call = function(verb, inf, args) {
 	}
 	# one-sided p-values (§4b): each family's `one_sided` hook says where they are wired
 	if (identical(verb, "pval") && !identical(out$alternative %||% "two.sided", "two.sided")) {
-		if (!isTRUE(edi_unified_family_hook(family, "one_sided")(spec, support))) {
+		# Phase 2 (families (a), (d)): the hook also receives the inference object as `inf` when it
+		# takes it (a `...` or an `inf` formal), for one-sided support that depends on the class or
+		# the object (e.g. a signed statistic); a hook with only (spec, support) is called as before.
+		os_hook = edi_unified_family_hook(family, "one_sided")
+		os_ok = if (any(c("...", "inf") %in% names(formals(os_hook)))) os_hook(spec, support, inf = inf) else os_hook(spec, support)
+		if (!isTRUE(os_ok)) {
 			edi_unified_raise(inf, family, "one_sided_not_supported",
 				why = sprintf("alternative = \"%s\" with %s: the class registry does not offer a one-sided p-value for this procedure",
 					out$alternative, format(spec)), label = "a one-sided p-value")

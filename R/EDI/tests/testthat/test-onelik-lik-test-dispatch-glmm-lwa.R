@@ -37,8 +37,7 @@ make_t121b = function(response_type, formula, kk14 = FALSE, n = 40L, seed = 2L) 
 
 pvals_by_type = function(inf, delta = 0, types = c("wald", "score", "lik_ratio", "gradient")) {
 	vapply(types, function(tt) {
-		inf$set_testing_type(tt)
-		suppressWarnings(inf$compute_asymp_two_sided_pval(delta))
+		suppressWarnings(edi_result_strip(inf$compute_pval(delta = delta, procedure = tt)))
 	}, numeric(1))
 }
 
@@ -71,13 +70,12 @@ test_that("KKLWACoxPHOneLik honors score / lik_ratio / gradient and matches coxp
 			cx0 = coxph(Surv(y, rep(1, length(y))) ~ x1 + offset(0 * w), data = s$d, ties = "breslow")
 			expect_equal(p[["lik_ratio"]], pchisq(2 * (cx$loglik[2] - tail(cx0$loglik, 1L)), 1, lower.tail = FALSE), tolerance = 1e-4)
 		}
-		inf$set_testing_type("wald"); ci_w = inf$compute_asymp_confidence_interval()
-		inf$set_testing_type("lik_ratio"); ci_l = inf$compute_asymp_confidence_interval()
+		ci_w = inf$compute_ci(procedure = edi_wald())
+		ci_l = inf$compute_ci(procedure = edi_asymp(test = "lik_ratio"))
 		expect_true(all(is.finite(ci_l)))
 		expect_gt(max(abs(ci_l - ci_w)), 1e-4)
 		expect_lt(ci_l[[1L]], inf$compute_estimate()); expect_gt(ci_l[[2L]], inf$compute_estimate())
-		inf$set_testing_type("wald")
-		expect_equal(inf$compute_asymp_two_sided_pval(0), p[["wald"]])
+		expect_equal(edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_wald())), p[["wald"]])
 	}
 })
 
@@ -102,8 +100,8 @@ test_that("ContinKKGLMM honors score / lik_ratio / gradient; LR matches glmmTMB 
 	lr = as.numeric(2 * (logLik(m1) - logLik(m0)))
 	expect_equal(p[["lik_ratio"]], pchisq(lr, 1, lower.tail = FALSE), tolerance = 0.05)
 	expect_equal(p[["score"]], pchisq(lr, 1, lower.tail = FALSE), tolerance = 0.25)
-	inf$set_testing_type("wald"); ci_w = inf$compute_asymp_confidence_interval()
-	inf$set_testing_type("lik_ratio"); ci_l = inf$compute_asymp_confidence_interval()
+	ci_w = inf$compute_ci(procedure = edi_wald())
+	ci_l = inf$compute_ci(procedure = edi_asymp(test = "lik_ratio"))
 	expect_true(all(is.finite(ci_l)))
 	expect_gt(max(abs(ci_l - ci_w)), 1e-5)
 	# pairs + reservoir
@@ -141,8 +139,7 @@ test_that("CountKKGLMM: score / gradient dispatch to the model test; Poisson-GLM
 	for (tt in c("score", "lik_ratio", "gradient")) expect_equal(p[[tt]], pm[[tt]], tolerance = 1e-8)
 	expect_false(isTRUE(all.equal(p[["lik_ratio"]], p[["wald"]], tolerance = 1e-8)))
 	# score CI no longer silently Wald-identical bookkeeping: it must be a valid interval
-	inf$set_testing_type("score")
-	ci = suppressWarnings(inf$compute_asymp_confidence_interval())
+	ci = suppressWarnings(inf$compute_ci(procedure = edi_asymp(test = "score")))
 	expect_true(all(is.finite(ci)))
 	expect_lt(ci[[1L]], inf$compute_estimate()); expect_gt(ci[[2L]], inf$compute_estimate())
 })

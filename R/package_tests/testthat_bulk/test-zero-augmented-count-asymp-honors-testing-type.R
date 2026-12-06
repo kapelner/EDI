@@ -59,7 +59,7 @@ test_that("each zero-augmented count class lists the four likelihood types besid
 test_that("compute_asymp_*() equals the direct compute_<type>_*() method for every supported type", {
 	n_checked = 0L
 	for (cn in za_tt_classes) {
-		wald_pv = suppressWarnings(za_tt_new(cn, "wald")$compute_asymp_two_sided_pval())
+		wald_pv = suppressWarnings(edi_result_strip(za_tt_new(cn, "wald")$compute_pval(procedure = edi_wald())))
 		for (tt in setdiff(za_tt_new(cn)$get_supported_testing_types(), "wald")) {
 			label = paste(cn, tt)
 			asymp = za_tt_new(cn, tt)
@@ -97,7 +97,7 @@ test_that("Wald results are unchanged and equal the direct Wald methods", {
 		expect_equal(as.numeric(got), expected[[cn]], tolerance = 1e-5, info = cn)
 		direct = za_tt_new(cn)
 		expect_equal(as.numeric(got),
-			as.numeric(suppressWarnings(c(direct$compute_wald_two_sided_pval(), direct$compute_wald_confidence_interval()))),
+			as.numeric(suppressWarnings(c(direct$compute_pval(procedure = edi_wald()), direct$compute_ci(procedure = edi_wald())))),
 			tolerance = 1e-10, info = cn)
 	}
 })
@@ -116,9 +116,9 @@ test_that("an unknown testing type stops instead of returning Wald", {
 test_that("hurdle NegBin's direct gradient CI inverts the gradient test, not the configured Wald", {
 	inf = za_tt_new("InferenceCountHurdleNegBin")
 	expect_identical(inf$get_testing_type(), "wald")
-	ci_grad = suppressWarnings(inf$compute_gradient_confidence_interval())
-	ci_wald = suppressWarnings(za_tt_new("InferenceCountHurdleNegBin")$compute_wald_confidence_interval())
+	ci_grad = suppressWarnings(inf$compute_ci(procedure = edi_asymp(test = "gradient")))
+	ci_wald = suppressWarnings(za_tt_new("InferenceCountHurdleNegBin")$compute_ci(procedure = edi_wald()))
 	expect_false(isTRUE(all.equal(as.numeric(ci_grad), as.numeric(ci_wald), tolerance = 1e-6)))
-	expect_equal(suppressWarnings(inf$compute_gradient_two_sided_pval(delta = ci_grad[1])), 0.05, tolerance = 1e-2)
-	expect_equal(suppressWarnings(inf$compute_gradient_two_sided_pval(delta = ci_grad[2])), 0.05, tolerance = 1e-2)
+	expect_equal(suppressWarnings(edi_result_strip(inf$compute_pval(delta = ci_grad[1], procedure = edi_asymp(test = "gradient")))), 0.05, tolerance = 1e-2)
+	expect_equal(suppressWarnings(edi_result_strip(inf$compute_pval(delta = ci_grad[2], procedure = edi_asymp(test = "gradient")))), 0.05, tolerance = 1e-2)
 })

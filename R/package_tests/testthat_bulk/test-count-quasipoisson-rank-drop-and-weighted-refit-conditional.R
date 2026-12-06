@@ -38,7 +38,7 @@ test_that("under a marginal estimand the weighted refit still returns the weight
 	q <- InferenceCountQuasiPoisson$new(f$des, verbose = FALSE)
 	q$set_estimand("marginal_mean_diff")
 	p <- q$.__enclos_env__$private
-	marg <- q$compute_estimate()
+	marg <- edi_result_strip(q$compute_estimate(estimand = "marginal_mean_diff"))
 	p$current_bayesian_bootstrap_context <- p$build_bayesian_bootstrap_context()
 	set.seed(2); wt <- rexp(nrow(f$dat))
 	est <- q$compute_estimate_with_bootstrap_weights(wt)
@@ -47,5 +47,5 @@ test_that("under a marginal estimand the weighted refit still returns the weight
 	expect_gt(abs(est - marg), 0.01)
 	# the unweighted state is restored afterwards: still the marginal estimand and value
 	expect_identical(q$get_estimand(), "marginal_mean_diff")
-	expect_equal(q$compute_estimate(), marg, tolerance = 1e-10)
+	expect_equal(edi_result_strip(q$compute_estimate(estimand = "marginal_mean_diff")), marg, tolerance = 1e-10)
 })

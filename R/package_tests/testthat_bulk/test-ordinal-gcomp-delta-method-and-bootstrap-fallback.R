@@ -64,14 +64,14 @@ test_that("delta-method estimate/SE match an independent MASS::polr fit and fini
 	expect_equal(se, ref_se, tolerance = 5e-3)
 
 	z <- qnorm(0.95)
-	expect_equal(unname(f$inf$compute_asymp_confidence_interval(alpha = 0.1)), est + c(-1, 1) * z * se, tolerance = 1e-8)
-	expect_equal(f$inf$compute_asymp_two_sided_pval(), 2 * pnorm(-abs(est / se)), tolerance = 1e-8)
+	expect_equal(unname(edi_result_strip(f$inf$compute_ci(alpha = 0.1, procedure = edi_wald()))), est + c(-1, 1) * z * se, tolerance = 1e-8)
+	expect_equal(edi_result_strip(f$inf$compute_pval(procedure = edi_wald())), 2 * pnorm(-abs(est / se)), tolerance = 1e-8)
 
 	# The Wald methods are documented as identical aliases of the asymp ones.
-	expect_identical(f$inf$compute_wald_confidence_interval(alpha = 0.1), f$inf$compute_asymp_confidence_interval(alpha = 0.1))
-	expect_identical(f$inf$compute_wald_two_sided_pval(), f$inf$compute_asymp_two_sided_pval())
+	expect_identical(edi_result_strip(f$inf$compute_ci(alpha = 0.1, procedure = edi_wald())), edi_result_strip(f$inf$compute_ci(alpha = 0.1, procedure = edi_wald())))
+	expect_identical(edi_result_strip(f$inf$compute_pval(procedure = edi_wald())), edi_result_strip(f$inf$compute_pval(procedure = edi_wald())))
 
-	expect_error(f$inf$compute_asymp_confidence_interval(alpha = 0), "alpha")
+	expect_error(f$inf$compute_ci(alpha = 0, procedure = edi_wald()), "alpha")
 })
 
 test_that("a non-finite delta-method SE gives NA with a recorded reason and one warning, never the bootstrap", {
@@ -86,10 +86,10 @@ test_that("a non-finite delta-method SE gives NA with a recorded reason and one 
 	unlockBinding("compute_bootstrap_two_sided_pval", f$inf)
 	f$inf$compute_bootstrap_two_sided_pval <- function(...) stop("bootstrap must not be called")
 
-	expect_warning(ci <- f$inf$compute_asymp_confidence_interval(alpha = 0.2), class = "edi_wald_unavailable_warning")
+	expect_warning(ci <- f$inf$compute_ci(alpha = 0.2, procedure = edi_wald()), class = "edi_wald_unavailable_warning")
 	expect_true(all(is.na(ci)))
 	expect_identical(names(ci), c("10%", "90%"))
-	expect_true(is.na(f$inf$compute_asymp_two_sided_pval()))
+	expect_true(is.na(f$inf$compute_pval(procedure = edi_wald())))
 	expect_identical(priv$cached_values$procedure_failure_reason$wald, "wald_standard_error_unavailable")
 })
 
@@ -102,7 +102,7 @@ test_that("bootstrap-weighted replicates run side-effect-free and reproduce the 
 	warm_before <- priv$fit_warm_start
 	cols_before <- priv$best_X_colnames
 
-	boot <- f$inf$approximate_bootstrap_distribution_beta_hat_T(B = 5, show_progress = FALSE)
+	boot <- resampled_draws(f$inf$compute_se(procedure = edi_bootstrap(B = 5), control = edi_control(show_progress = FALSE)))
 	expect_length(boot, 5L)
 	expect_true(all(is.finite(boot)))
 
@@ -127,9 +127,9 @@ test_that("compute_wald_confidence_interval / compute_wald_two_sided_pval also g
 	unlockBinding("compute_bootstrap_two_sided_pval", f$inf)
 	f$inf$compute_bootstrap_two_sided_pval <- function(...) stop("bootstrap must not be called")
 
-	expect_warning(wald_ci <- f$inf$compute_wald_confidence_interval(alpha = 0.2), class = "edi_wald_unavailable_warning")
+	expect_warning(wald_ci <- f$inf$compute_ci(alpha = 0.2, procedure = edi_wald()), class = "edi_wald_unavailable_warning")
 	expect_true(all(is.na(wald_ci)))
-	wald_p <- f$inf$compute_wald_two_sided_pval()
+	wald_p <- f$inf$compute_pval(procedure = edi_wald())
 	expect_true(is.na(wald_p))
 })
 

@@ -136,13 +136,13 @@ test_that("InferenceIncidWald asymptotic CI and p-value are the documented unpoo
 	se = sqrt(p_t * (1 - p_t) / sum(w == 1) + p_c * (1 - p_c) / sum(w == 0))
 	inf = InferenceIncidWald$new(des)
 	expect_equal(
-		unname(inf$compute_asymp_confidence_interval(alpha = 0.2)),
+		unname(edi_result_strip(inf$compute_ci(alpha = 0.2, procedure = edi_wald()))),
 		estimate + c(-1, 1) * stats::qnorm(0.9) * se,
 		tolerance = 1e-9
 	)
 	# Log scale: the p-value here is ~1e-17, below any absolute tolerance.
 	expect_equal(
-		log(unname(inf$compute_asymp_two_sided_pval(delta = 0))),
+		log(unname(inf$compute_pval(delta = 0, procedure = edi_wald()))),
 		log(2 * stats::pnorm(-abs(estimate / se))),
 		tolerance = 1e-9
 	)

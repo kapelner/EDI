@@ -69,13 +69,13 @@ test_that("studentized results carry the replicate estimates with their standard
 	}
 })
 
-test_that("second-level types say why they have no single set of draws", {
+test_that("second-level types have no single set of draws, and say so", {
 	skip_if_not(bs3_core_keeps_family_draws(), "needs the coordinator's verbs change keeping a family's returned draws")
 	inf = bs3_object()
 	res = suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(type = "double-bootstrap", B = 19L)))
 	err = tryCatch(resampled_draws(res), error = function(e) e)
 	expect_s3_class(err, "edi_no_draws")
-	expect_match(conditionMessage(err), "double-bootstrap", fixed = TRUE)
+	expect_match(conditionMessage(err), "second-level", fixed = TRUE)
 })
 
 test_that("p-values carry their signed test statistic and the n-out-of-n schemes the bootstrap bias", {

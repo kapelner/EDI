@@ -2698,6 +2698,9 @@ ticked in their **owning plans**; this list is the release index.
   - Verdicts split by `EDI_INFERENCE_PROCEDURE_REGIME`: a confirmed `finite_sample` failure (rand on any design; exact on the design(s) it is tied to) is a bug and gets a TODO; an `asymptotic` failure becomes a documented small-n threshold ("below n ~ X, use exact or rand"), not a red X.
   - Why: at 1,000 replicates a true size of 6% at alpha = 5% fails a single binomial test only 36% of the time; at 10,000, 99.7%.
   - Step 1 (measure cost, yield and early finite-sample failures on 200 replicates) is reported to the owner before the campaign is built.
+  - Decided 2026-12-06 (owner): (d) cut the cost first (profile the two costliest classes, land v1.1.0-TODO-302 / v1.1.0-TODO-304), re-measure, then tier; see [DECISION-v1.1.0-TODO-288c](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-288c).
+  - Step 1 pilot 2026-12-04 (3 reps, 546 units): rand size 0.040 pooled; hangs and slow rand filed as v1.1.0-TODO-302 / v1.1.0-TODO-304; cost and options in DECISION-v1.1.0-TODO-288c.
+  - Pilot cost re-cut 2026-12-06: two simultaneous ~10,590 s "fits" (`InferenceAllSimpleMeanDiffPooledVar`, `InferenceCountKKCondPoissonOneLik`) and two ~4,700 s ones (ordinal KK CLMM Probit, OrderedProbit) were the laptop suspending mid-run (heartbeats on both workers jump 11:44 to 14:41), not cost. Without them: ~16,000 s per replicate over the 546 units, ~275,000 core-hours at 10,000 reps; `rand` is 85% of it, mostly KK mixed-model refits (v1.1.0-TODO-304). The runner now also records the child's CPU time (`cpu_secs`), which a suspend does not inflate.
   - Decided 2026-12-02 (owner): keep `hetero_arm` as a report-only weak-null cell on the studentized-default classes (v1.1.0-TODO-289), plain statistic alongside; see [DECISION-v1.1.0-TODO-288a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-288a).
   - Decided 2026-12-01 (owner): (a) an `exact` failure is a bug only on the design(s) the test is tied to; see [DECISION-v1.1.0-TODO-288b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-288b).
 
@@ -3767,6 +3770,16 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
   - Decided 2026-12-04 (owner): (a) `edi_result` is a classed numeric with attributes; see [DECISION-v1.1.0-TODO-299h](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299h).
   - Decided 2026-12-04 (owner): remove the old methods and setters in v1.1.0, no deprecation period; see [DECISION-v1.1.0-TODO-299b](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299b).
   - Decided 2026-12-04 (owner): one-sided p-values on every family that can support it (signed statistics; Bartlett variants and symmetric types refused); see [DECISION-v1.1.0-TODO-299a](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299a).
+  - Decided 2026-12-06 (owner): Suite / SimulationFramework results in long format, one row per call; see [DECISION-v1.1.0-TODO-299y](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299y).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-299aa](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299aa) (Suite / SimulationFramework: confirm per-class estimate_type, quantities, seeds, refused families).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-299x](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299x) (RMST / KM difference on interval-censored data: "auto" falls back to the bootstrap or the jackknife).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-299w](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299w) (public-argument-combination harness: rebuild contracts from the spec schema, or restrict to non-inference methods).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-299v](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299v) (`InferencePropGCompMeanDiff`: add block resampling or keep refusing `resample`).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-299u](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299u) (one-sided p-values on `InferenceCountPoisson`: refuse, halve, or combine one-sided tails).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-299r](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299r) (randomization CI fallback at level 1 − 2α: fix or document).
+  - Decided 2026-12-06 (owner): estimand as a spec `edi_estimand(name, ...)`, strings as shorthand; see [DECISION-v1.1.0-TODO-299z](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299z).
+  - Decided 2026-12-06 (owner): (a) accept the 53 draws cases as golden exceptions; see [DECISION-v1.1.0-TODO-299s](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299s).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-299t](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299t) (randomization CIs: auto shift only, or any shift).
   - Decided 2026-12-04 (owner): (a) refuse one-sided Zhang with Stouffer; see [DECISION-v1.1.0-TODO-299p](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299p).
   - Decided 2026-12-04 (owner): (a) add exact type `"Jonckheere_Terpstra"`; see [DECISION-v1.1.0-TODO-299q](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299q).
   - Decided 2026-12-04 (owner): (a) `edi_randomization(on_search_failure = )`, default `"fallback"`, `procedure_used()` names the fallback; see [DECISION-v1.1.0-TODO-299o](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299o).
@@ -3811,6 +3824,15 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
   `InferenceIncidGCompRiskDiff` `compute_subsampling_sensitivity(B = 49)` case that does not reproduce its own value
   on a fresh object (golden case `fc5d5086f5ee0ce8`, `n_finite` 47 vs 46), now flagged nondeterministic.
   Test: same seed, same draws on a fresh object and on an object that has already run every other procedure.
+  - Size (2026-12-04, Phase 2 families (b) and (c)): m-out-of-n / subsampling draws move by up to 207% relative
+    (`InferenceOrdinalCauchitRegr`; PropOdds 21%, NegBin 3%) and randomization draws by up to 0.07 (`InferenceContinRobustRegr`)
+    depending on earlier fits; 53 golden draws cases differ for this reason (DECISION-v1.1.0-TODO-299s).
+  - Also (2026-12-04, Phase 2 family (e)): `InferenceContinKKGLMM`'s jackknife bias is 0.0181 on a fresh object but
+    0.0069 after a prior `compute_estimate()`, from the leftover `cached_vc_params` warm start (golden case
+    `d7af44231c775f64`). The verbs now start isolated calls from a fresh fit state; the old method is still history-dependent.
+  - Also (2026-12-04, Phase 2 family (e)): the bare old `compute_jackknife_estimate()` leaves refits in
+    `fit_warm_start` / `cached_mod`, so the next `compute_estimate()` on `InferencePropZeroOneInflatedBetaRegr` moves by
+    about 2e-5. The unified verbs isolate per-call contexts, so only the old methods show it.
 
 - [ ] TODO-302 (added 2026-12-04, Claude, owner request): **KK GEE classes hang on sparse matched data.** The
   calibration stress pilot (v1.1.0-TODO-288, Step 1) found two KK GEE fits that ran about 9.5 h at ~70% CPU without
@@ -3836,6 +3858,36 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
   reason) on every GEE loop, in C++; check the other KK GEE classes (Prop, Ordinal, ...) on the same path. The stress
   pilot's `timeouts.csv` lists any further hanging cells; add them here. Test: each reproduction above returns
   (a value or NA with a reason) within seconds.
+  - Full Step 1 pilot, 2026-12-04 (546 units, 3 reps, 300 s per-fit limit): 16 KK GEE fits killed, all on the two
+    matched designs (BinaryMatch, KK14), none elsewhere. Args to `cal_stress_run_rep(scenario, response_type, design,
+    n, rep, class)`; seed = `cal_stress_seed(scenario, response_type, n, rep)`. The same seed on both designs (common
+    random numbers) times out on both, so the data, not the design, triggers it.
+    - `InferenceCountPoissonKKGEE` (14): zero_heavy BinaryMatch n10 rep3 (1866276935), n30 rep1 (1866261359); zero_heavy
+      KK14 n10 reps 1/2/3 (1866261097 / 1866269016 / 1866276935), n30 rep1 (1866261359); overdispersed BinaryMatch n10
+      rep3 (390031946); overdispersed KK14 n10 rep2 (390024027), n30 rep2 (390024289); wide_X BinaryMatch n10 rep2
+      (874106399); wide_X KK14 n10 reps 2/3 (874106399 / 874114318); skewed_X KK14 n10 rep2 (1058229725); leverage_X
+      KK14 n10 rep1 (1515505653).
+    - `InferenceIncidKKGEE` (1): rare_events_02 KK14 n30 rep1 (62722066), the reproduction above.
+  - Diagnosis 2026-12-06 (Claude): the hang is not EDI's C++ but the `geepack::geeglm` fallback in
+    `fit_gee_on_data()` / `fit_weighted_gee_on_data()`, reached after the C++ GEE fails to converge. geepack 1.3.13
+    loops forever inside its compiled solver (`.Call` in `geese.fit`, 85% of profile samples); no `maxit` bounds it.
+    - rare_events_02 cell: all 30 outcomes are 0, and the observed-data estimate itself hung. FIXED (uncommitted):
+      `gee_response_is_constant()` skips geepack on a one-valued response (NA estimate, reason `kk_gee_fit_failed`);
+      test `test-kk-gee-constant-response-skips-geepack.R` (fails without the guard, passes with it). The 19 KK GEE
+      test files pass, except `test-kk-gee-rand-pval-nonfinite-observed-statistic-guard-contracts.R`, which fails
+      identically without this change.
+    - overdispersed KK14 n30 rep2 (390024289): hangs in a randomization-draw refit on near-separated data (control
+      arm 1 nonzero of 13). Open: [DECISION-v1.1.0-TODO-302](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-302).
+    - Re-run on the 2026-12-06 install: zero_heavy BinaryMatch n10 rep3, zero_heavy KK14 n10 rep1 and wide_X KK14
+      n10 rep3 now finish in ~10 s (all procedures); their pilot timeouts were not reproduced.
+    - Side finding, unchanged by the fix: on an all-zero count response the C++ Poisson GEE converges to a treatment
+      coefficient of ~0 (5.9e-16) instead of NA (rate ratio 0/0 is undefined). Also: on zero_heavy BinaryMatch n10
+      rep3 the `~.` Wald test gives p = 0 with estimate -14.2 and CI [-14.52, -14.14] (near-separation reported as a
+      tight finite estimate under the sharp null); check the KK GEE separation guard covers Poisson.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-302](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-302) (geepack fallback hangs on near-separated randomization draws; how to stop it reaching geepack?).
+    - `InferenceOrdinalKKGEE` (1): rare_category BinaryMatch n10 rep3 (1798682248). Not a hang: rerun alone
+      2026-12-04 with a 1 h limit it finished in 111 s (101 s in one rand call), so slow under load, as in
+      v1.1.0-TODO-304. Hangs confirmed so far: IncidKKGEE (reran, hung again) and CountPoissonKKGEE (9.5 h).
 
 <a id="todo-303"></a>
 
@@ -3850,3 +3902,34 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
   - Decided 2026-12-04 (owner): implement real Newcombe intervals, keep the class name; see [DECISION-v1.0.7-TODO-64](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-64). Next: a short plan for combining the paired and reservoir Wilson-score intervals. Release: v1.1.0 (owner, 2026-12-04).
   - Plan 2026-12-04 (Claude, owner request): [`kk_newcombe_risk_diff_intervals.md`](../new_feature_plans/v1_1_0/kk_newcombe_risk_diff_intervals.md). Recommends combining the paired and independent Method 10 intervals by MOVER (Zou and Donner 2008), with weights from the Wilson-derived variances, and an inverted p-value. Open for the owner: combination option and whether DECISION-v1.0.7-TODO-22 waits for the plan's calibration step.
   - Owner decision pending: [DECISION-v1.0.7-TODO-64b](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-64b) (combination method, and whether DECISION-v1.0.7-TODO-22 waits).
+
+<a id="todo-304"></a>
+- [ ] TODO-304 (added 2026-12-04, Claude, owner request; sibling of v1.1.0-TODO-302): **Randomization test takes
+  minutes per call for KK GLMM and Weibull-frailty classes on small matched designs.** The calibration stress pilot
+  (v1.1.0-TODO-288, Step 1; 546 units, 3 reps, 300 s per-fit limit) killed 15 fits of these classes, all at n = 10 on
+  `DesignFixedBinaryMatch` / `DesignSeqOneByOneKK14`. Rerun alone with a 1 h limit, they finish: not hangs, but one
+  `rand` call takes nearly all the time while every other procedure takes 0-2 s:
+  - `InferenceContinKKGLMM`: `cal_stress_run_rep("hetero_arm", "continuous", "DesignSeqOneByOneKK14", 10L, 2L,
+    "InferenceContinKKGLMM")` (seed 929547078): 526 s, of which one rand call 525 s. Also timed out: outliers KK14 n10
+    rep3 (1875299429).
+  - `InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik`: `cal_stress_run_rep("heavy_censoring_80", "survival",
+    "DesignFixedBinaryMatch", 10L, 1L, "InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik")` (seed 1780034949):
+    1,103 s, of which one rand call 1,092 s. Also timed out (n = 10, seed in brackets): heavy_censoring_80 BinaryMatch
+    rep2 (1780042868), KK14 reps 1/2 (1780034949 / 1780042868); heavy_censoring_90 BinaryMatch reps 1/3 (538648840 /
+    538664678), KK14 rep3 (538664678); leverage_X BinaryMatch and KK14 rep3 (1651609270); rare_level_X KK14 rep3
+    (1993676500); skewed_X BinaryMatch rep1 (1404911784); tied_times KK14 rep2 (1730028773); wide_X KK14 rep1
+    (738316721).
+  - `InferenceOrdinalKKGEE` showed the same pattern once (111 s, 101 s in rand; see v1.1.0-TODO-302).
+  Run from `R/package_tests/calibration` after `library(EDI); script_dir <- getwd(); source("calibration_stress_common.R")`.
+  Find why: each randomization draw refits a mixed model whose optimizer, at n = 10 with heavy censoring or a
+  heteroskedastic arm, likely runs to its iteration limit, or restarts, on many draws (time per draw, iterations,
+  convergence codes). Then bound it: a per-draw iteration cap with non-converged draws counted and reported, a warm
+  start from the observed fit, or the 2^(pairs) exact enumeration where it is smaller than the draw count. Test: both
+  reproductions run their rand call in under 30 s, with p-values unchanged up to Monte Carlo error.
+  - Cost, not just timeouts (pilot re-cut 2026-12-06, suspend artifacts removed): `rand` is 85% of the pilot's whole
+    compute (asymptotic procedures together 15%), and its top consumers are the KK mixed-model classes:
+    `InferenceOrdinalKKGEE` 10%, `InferenceOrdinalKKCLMMCloglog` 8%, `InferenceOrdinalKKCLMM` 6%,
+    `InferenceOrdinalKKCLMMCauchit` 6%, `InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik` 6%,
+    `InferenceOrdinalKKCLMMProbit` 6%, `InferenceCountKKGLMM` 4%, `InferenceOrdinalKKGLMM` 3%. The same fix (bounded,
+    warm-started per-draw refits) is the main lever on the stress campaign's cost (DECISION-v1.1.0-TODO-288c); include
+    the ordinal KK CLMM family in scope.

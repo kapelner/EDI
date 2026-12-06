@@ -70,12 +70,12 @@ test_that("BRT end-to-end: p-value computes, is valid, and is seed-deterministic
 
 	inf1 = EDI:::InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
 	set.seed(71)
-	p1 = inf1$compute_rand_bootstrap_two_sided_pval(B = 30, show_progress = FALSE)
+	p1 = edi_result_strip(inf1$compute_pval(procedure = edi_rand_bootstrap(B = 30), control = edi_control(show_progress = FALSE)))
 	expect_true(is.finite(p1) && p1 >= 0 && p1 <= 1)
 
 	inf2 = EDI:::InferenceAllSimpleAverageDiff$new(des, verbose = FALSE)
 	set.seed(71)
-	p2 = inf2$compute_rand_bootstrap_two_sided_pval(B = 30, show_progress = FALSE)
+	p2 = edi_result_strip(inf2$compute_pval(procedure = edi_rand_bootstrap(B = 30), control = edi_control(show_progress = FALSE)))
 	expect_identical(p1, p2)
 })
 

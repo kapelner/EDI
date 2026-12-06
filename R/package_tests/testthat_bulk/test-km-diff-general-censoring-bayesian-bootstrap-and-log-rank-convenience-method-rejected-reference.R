@@ -34,11 +34,11 @@ test_that("under general censoring, compute_asymp_log_rank_two_sided_pval_for_tr
 	des <- ic_fx()
 	inf <- InferenceSurvivalKMDiff$new(des, verbose = FALSE)
 	expect_error(
-		inf$compute_asymp_log_rank_two_sided_pval_for_treatment_effect(0),
+		inf$compute_pval(delta = 0, procedure = edi_asymp(test = "log_rank")),
 		"InferenceSurvivalLogRank"
 	)
 	expect_error(
-		inf$compute_asymp_log_rank_two_sided_pval_for_treatment_effect(0),
+		inf$compute_pval(delta = 0, procedure = edi_asymp(test = "log_rank")),
 		"The log-rank p-value convenience method is not supported for left-/interval-censored"
 	)
 })
@@ -47,7 +47,7 @@ test_that("the nonzero-delta guard is checked before the general-censoring guard
 	des <- ic_fx()
 	inf <- InferenceSurvivalKMDiff$new(des, verbose = FALSE)
 	expect_error(
-		inf$compute_asymp_log_rank_two_sided_pval_for_treatment_effect(0.5),
+		inf$compute_pval(delta = 0.5, procedure = edi_asymp(test = "log_rank")),
 		"not yet implemented"
 	)
 })
@@ -61,11 +61,11 @@ test_that("on an ordinary right-censored design, neither guard fires: compute_as
 	des$add_all_subject_responses(rexp(n, exp(0.3 * w)))
 	inf <- InferenceSurvivalKMDiff$new(des, verbose = FALSE)
 	expect_false(inf$.__enclos_env__$private$has_general_censoring)
-	pv <- inf$compute_asymp_log_rank_two_sided_pval_for_treatment_effect(0)
+	pv <- edi_result_strip(inf$compute_pval(delta = 0, procedure = edi_asymp(test = "log_rank")))
 	ref <- survival::survdiff(survival::Surv(des$get_y(), des$get_effective_dead()) ~ w)
 	ref_pv <- 1 - pchisq(ref$chisq, 1)
 	expect_equal(pv, ref_pv, tolerance = 1e-8)
-	expect_error(inf$compute_asymp_log_rank_two_sided_pval_for_treatment_effect(0.3), "not yet implemented")
+	expect_error(inf$compute_pval(delta = 0.3, procedure = edi_asymp(test = "log_rank")), "not yet implemented")
 
 	p <- inf$.__enclos_env__$private
 	p$current_bayesian_bootstrap_context <- p$build_bayesian_bootstrap_context()

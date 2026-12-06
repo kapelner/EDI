@@ -23,12 +23,12 @@ test_that("blocked incidence inference works for CMH and Extended Robins", {
 		tolerance = 1e-12
 	)
 
-	expect_equal(length(inf_cmh$compute_asymp_confidence_interval()), 2L)
-	expect_equal(length(inf_robins$compute_asymp_confidence_interval()), 2L)
-	expect_true(all(is.finite(inf_cmh$compute_asymp_confidence_interval())))
-	expect_true(all(is.finite(inf_robins$compute_asymp_confidence_interval())))
-	expect_true(is.finite(inf_cmh$compute_asymp_two_sided_pval()))
-	expect_true(is.finite(inf_robins$compute_asymp_two_sided_pval()))
+	expect_equal(length(inf_cmh$compute_ci(procedure = edi_wald())), 2L)
+	expect_equal(length(inf_robins$compute_ci(procedure = edi_wald())), 2L)
+	expect_true(all(is.finite(inf_cmh$compute_ci(procedure = edi_wald()))))
+	expect_true(all(is.finite(inf_robins$compute_ci(procedure = edi_wald()))))
+	expect_true(is.finite(inf_cmh$compute_pval(procedure = edi_wald())))
+	expect_true(is.finite(inf_robins$compute_pval(procedure = edi_wald())))
 })
 
 test_that("jackknife for blocking designs uses leave-one-block-out resampling", {
@@ -73,13 +73,13 @@ test_that("jackknife for blocking designs uses leave-one-block-out resampling", 
 
 	# v1.0.6-TODO-1 (5bdb9dfb): the automatic unit on DesignFixedBlocking is now one subject within
 	# its stratum, so leave-one-block-out is asked for explicitly.
-	expect_equal(inf_cmh$compute_jackknife_estimate(unit = "block"), manual_est, tolerance = 1e-12)
-	expect_equal(inf_cmh$compute_jackknife_std_error(unit = "block"), manual_se, tolerance = 1e-12)
-	expect_true(is.finite(inf_cmh$compute_jackknife_wald_two_sided_pval(unit = "block")))
-	expect_true(all(is.finite(inf_cmh$compute_jackknife_wald_confidence_interval(unit = "block"))))
+	expect_equal(edi_result_strip(inf_cmh$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife(unit = "block"))), manual_est, tolerance = 1e-12)
+	expect_equal(edi_result_strip(inf_cmh$compute_se(procedure = edi_jackknife(unit = "block"))), manual_se, tolerance = 1e-12)
+	expect_true(is.finite(inf_cmh$compute_pval(procedure = edi_wald(se = edi_jackknife(unit = "block")))))
+	expect_true(all(is.finite(inf_cmh$compute_ci(procedure = edi_wald(se = edi_jackknife(unit = "block"))))))
 
-	expect_equal(inf_robins$compute_jackknife_estimate(unit = "block"), manual_est, tolerance = 1e-12)
-	expect_equal(inf_robins$compute_jackknife_std_error(unit = "block"), manual_se, tolerance = 1e-12)
-	expect_true(is.finite(inf_robins$compute_jackknife_wald_two_sided_pval(unit = "block")))
-	expect_true(all(is.finite(inf_robins$compute_jackknife_wald_confidence_interval(unit = "block"))))
+	expect_equal(edi_result_strip(inf_robins$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife(unit = "block"))), manual_est, tolerance = 1e-12)
+	expect_equal(edi_result_strip(inf_robins$compute_se(procedure = edi_jackknife(unit = "block"))), manual_se, tolerance = 1e-12)
+	expect_true(is.finite(inf_robins$compute_pval(procedure = edi_wald(se = edi_jackknife(unit = "block")))))
+	expect_true(all(is.finite(inf_robins$compute_ci(procedure = edi_wald(se = edi_jackknife(unit = "block"))))))
 })

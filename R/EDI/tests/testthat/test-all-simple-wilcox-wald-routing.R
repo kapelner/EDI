@@ -26,13 +26,13 @@ test_that("InferenceAllSimpleWilcox's Wald methods delegate to the rank-based te
 		des$add_all_subject_responses(y)
 		inf <- InferenceAllSimpleWilcox$new(des, verbose = FALSE)
 
-		p_wald <- inf$compute_wald_two_sided_pval()
-		p_asymp <- inf$compute_asymp_two_sided_pval()
+		p_wald <- edi_result_strip(inf$compute_pval(procedure = edi_wald()))
+		p_asymp <- edi_result_strip(inf$compute_pval(procedure = edi_wald()))
 		expect_equal(p_wald, p_asymp)
 		if (is.finite(p_wald) && p_wald == 1) p_eq_1 <- p_eq_1 + 1L
 
-		ci_wald <- inf$compute_wald_confidence_interval()
-		ci_asymp <- inf$compute_asymp_confidence_interval()
+		ci_wald <- edi_result_strip(inf$compute_ci(procedure = edi_wald()))
+		ci_asymp <- edi_result_strip(inf$compute_ci(procedure = edi_wald()))
 		expect_equal(ci_wald, ci_asymp)
 		if (all(is.finite(ci_wald)) && diff(ci_wald) < 1e-3) ci_degenerate <- ci_degenerate + 1L
 	}

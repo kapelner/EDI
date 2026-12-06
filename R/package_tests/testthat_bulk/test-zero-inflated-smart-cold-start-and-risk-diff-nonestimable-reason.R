@@ -50,7 +50,7 @@ test_that("InferenceIncidRiskDiff: an all-zero response keeps the estimate and m
 	# kept and only the SE is non-estimable.
 	seq_des = simulate_incid_design(3L, y = rep(0, 40L))
 	inf = InferenceIncidRiskDiff$new(seq_des)
-	ci = suppressWarnings(inf$compute_asymp_confidence_interval())
+	ci = suppressWarnings(inf$compute_ci(procedure = edi_wald()))
 	expect_true(all(is.na(ci)))
 	expect_identical(inf$get_nonestimable_reason(), "model_standard_error_unavailable")
 	expect_equal(as.numeric(inf$compute_estimate()), 0)

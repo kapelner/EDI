@@ -60,23 +60,20 @@ test_that("ZIP: conditional estimate/CI are unchanged across set_estimand() roun
 	seq_des = simulate_zip_design(2L)
 	inf_a = InferenceCountZeroInflatedPoisson$new(seq_des)
 	est_a = inf_a$compute_estimate()
-	ci_a = inf_a$compute_asymp_confidence_interval()
+	ci_a = edi_result_strip(inf_a$compute_ci(procedure = edi_wald()))
 
 	# Direct CI call with no prior compute_estimate() -- exercises the
 	# compute_asymp_*-bypass fix, not just compute_estimate().
 	inf_b = InferenceCountZeroInflatedPoisson$new(seq_des)
-	ci_b = inf_b$compute_asymp_confidence_interval()
+	ci_b = edi_result_strip(inf_b$compute_ci(procedure = edi_wald()))
 	expect_equal(ci_b, ci_a, tolerance = 1e-8)
 
 	inf_c = InferenceCountZeroInflatedPoisson$new(seq_des)
 	inf_c$compute_estimate()
-	inf_c$set_estimand("marginal_mean_diff")
-	inf_c$compute_estimate()
-	inf_c$set_estimand("marginal_ratio")
-	inf_c$compute_estimate()
-	inf_c$set_estimand("conditional")
+	inf_c$compute_estimate(estimand = "marginal_mean_diff")
+	inf_c$compute_estimate(estimand = "marginal_ratio")
 	est_c = inf_c$compute_estimate()
-	ci_c = inf_c$compute_asymp_confidence_interval()
+	ci_c = edi_result_strip(inf_c$compute_ci(procedure = edi_wald()))
 	expect_equal(est_c, est_a, tolerance = 1e-8)
 	expect_equal(ci_c, ci_a, tolerance = 1e-8)
 })
@@ -85,15 +82,13 @@ test_that("Hurdle: conditional estimate/CI are unchanged across set_estimand() r
 	seq_des = simulate_hurdle_design(2L)
 	inf_a = InferenceCountHurdlePoisson$new(seq_des)
 	est_a = inf_a$compute_estimate()
-	ci_a = inf_a$compute_asymp_confidence_interval()
+	ci_a = edi_result_strip(inf_a$compute_ci(procedure = edi_wald()))
 
 	inf_c = InferenceCountHurdlePoisson$new(seq_des)
 	inf_c$compute_estimate()
-	inf_c$set_estimand("marginal_ratio")
-	inf_c$compute_estimate()
-	inf_c$set_estimand("conditional")
+	inf_c$compute_estimate(estimand = "marginal_ratio")
 	est_c = inf_c$compute_estimate()
-	ci_c = inf_c$compute_asymp_confidence_interval()
+	ci_c = edi_result_strip(inf_c$compute_ci(procedure = edi_wald()))
 	expect_equal(est_c, est_a, tolerance = 1e-8)
 	expect_equal(ci_c, ci_a, tolerance = 1e-8)
 })
@@ -123,10 +118,8 @@ test_that("ZIP: marginal_mean_diff/marginal_ratio point estimates match a hand-c
 	hand_diff = mean1 - mean0
 	hand_ratio = log(mean1 / mean0)
 
-	inf$set_estimand("marginal_mean_diff")
-	expect_equal(inf$compute_estimate(), hand_diff, tolerance = 1e-8)
-	inf$set_estimand("marginal_ratio")
-	expect_equal(inf$compute_estimate(), hand_ratio, tolerance = 1e-8)
+	expect_equal(edi_result_strip(inf$compute_estimate(estimand = "marginal_mean_diff")), hand_diff, tolerance = 1e-8)
+	expect_equal(edi_result_strip(inf$compute_estimate(estimand = "marginal_ratio")), hand_ratio, tolerance = 1e-8)
 })
 
 test_that("Hurdle: marginal_mean_diff matches a hand-computed g-computation average using the zero-truncated Poisson mean", {
@@ -151,8 +144,7 @@ test_that("Hurdle: marginal_mean_diff matches a hand-computed g-computation aver
 	Xz0 = raw$Xzi_fit; Xz0[, 2L] = 0
 	hand_diff = mean(mean_fn(X1, Xz1)) - mean(mean_fn(X0, Xz0))
 
-	inf$set_estimand("marginal_mean_diff")
-	expect_equal(inf$compute_estimate(), hand_diff, tolerance = 1e-8)
+	expect_equal(edi_result_strip(inf$compute_estimate(estimand = "marginal_mean_diff")), hand_diff, tolerance = 1e-8)
 })
 
 test_that("Zero-truncated Poisson mean formula matches its empirical value at known parameters", {
@@ -169,19 +161,16 @@ test_that("Zero-truncated Poisson mean formula matches its empirical value at kn
 test_that("ZIP: marginal delta-method SEs are positive and finite", {
 	seq_des = simulate_zip_design(4L)
 	inf = InferenceCountZeroInflatedPoisson$new(seq_des)
-	inf$set_estimand("marginal_mean_diff")
-	ci = inf$compute_asymp_confidence_interval()
+	ci = inf$compute_ci(estimand = "marginal_mean_diff", procedure = edi_wald())
 	expect_true(all(is.finite(ci)))
-	inf$set_estimand("marginal_ratio")
-	ci2 = inf$compute_asymp_confidence_interval()
+	ci2 = inf$compute_ci(estimand = "marginal_ratio", procedure = edi_wald())
 	expect_true(all(is.finite(ci2)))
 })
 
 test_that("Hurdle: marginal delta-method SEs are positive and finite", {
 	seq_des = simulate_hurdle_design(4L)
 	inf = InferenceCountHurdlePoisson$new(seq_des)
-	inf$set_estimand("marginal_mean_diff")
-	ci = inf$compute_asymp_confidence_interval()
+	ci = inf$compute_ci(estimand = "marginal_mean_diff", procedure = edi_wald())
 	expect_true(all(is.finite(ci)))
 })
 

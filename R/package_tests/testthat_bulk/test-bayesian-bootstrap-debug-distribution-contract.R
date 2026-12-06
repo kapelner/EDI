@@ -19,7 +19,7 @@ test_that("debug = TRUE reproduces the non-debug distribution and its full summa
 	obj = InferenceAllSimpleAverageDiff$new(des)
 	obj$num_cores = 1L
 	obj$set_seed(999L)
-	plain = as.numeric(obj$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 9L, show_progress = FALSE))
+	plain = as.numeric(resampled_draws(obj$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 9L), control = edi_control(show_progress = FALSE))))
 
 	obj2 = InferenceAllSimpleAverageDiff$new(des)
 	obj2$num_cores = 1L
@@ -87,9 +87,7 @@ test_that("non-debug public distribution uses the reusable worker and preserves 
 	}
 
 	production = make_traced()
-	values = as.numeric(production$obj$approximate_bayesian_bootstrap_distribution_beta_hat_T(
-		B = 9L, show_progress = FALSE
-	))
+	values = as.numeric(resampled_draws(production$obj$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 9L), control = edi_control(show_progress = FALSE))))
 	expect_gt(production$trace$created, 0L)
 
 	debug_serial = make_traced()
@@ -106,9 +104,7 @@ test_that("non-debug public distribution uses the reusable worker and preserves 
 	on.exit(unset_num_cores(), add = TRUE)
 	set_num_cores(2L)
 	two_core_request = make_traced(num_cores = 2L, trace_dispatch = TRUE)
-	two_core_values = as.numeric(two_core_request$obj$approximate_bayesian_bootstrap_distribution_beta_hat_T(
-		B = 9L, show_progress = FALSE
-	))
+	two_core_values = as.numeric(resampled_draws(two_core_request$obj$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 9L), control = edi_control(show_progress = FALSE))))
 	expect_identical(two_core_request$obj$num_cores, 2L)
 	expect_identical(two_core_request$trace$actual_cores, 2L)
 	expect_identical(two_core_values, debug_values$values)
@@ -148,7 +144,7 @@ test_that("supports_bayesian_bootstrap() = FALSE stops before any draw is genera
 	obj = InferenceOrdinalStereotypeLogitRegr$new(des)
 	expect_false(obj$.__enclos_env__$private$supports_bayesian_bootstrap())
 	expect_error(
-		obj$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 3L, show_progress = FALSE),
+		resampled_draws(obj$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 3L), control = edi_control(show_progress = FALSE))),
 		class = "edi_unsupported_procedure_error"
 	)
 	expect_error(
@@ -161,7 +157,7 @@ test_that("a non-blocking design rejects an explicit weighting_unit_type with th
 	des = bbdebug_design()
 	obj = InferenceAllSimpleAverageDiff$new(des)
 	expect_error(
-		obj$approximate_bayesian_bootstrap_distribution_beta_hat_T(B = 3L, show_progress = FALSE, weighting_unit_type = "within_blocks"),
+		resampled_draws(obj$compute_se(procedure = edi_bootstrap(weights = "bayesian", B = 3L, resample = "within_blocks"), control = edi_control(show_progress = FALSE))),
 		"bootstrap_type can only be set for blocking designs"
 	)
 	expect_error(

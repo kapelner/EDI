@@ -41,7 +41,7 @@ test_that("each replay draw carries its own well-formed pairs and a seed", {
 		expect_length(perms$draw_seeds, 20L)
 		expect_null(attr(perms$w_mat, "m_mat"))
 		expect_well_formed_pairs(perms)
-		t0 = inf$approximate_randomization_distribution_beta_hat_T(r = 20L, delta = 0, permutations = perms, show_progress = FALSE)
+		t0 = resampled_draws(inf$compute_pval(delta = 0, procedure = edi_randomization(r = 20L, permutations = perms), control = edi_control(show_progress = FALSE)))
 		expect_true(all(is.finite(t0)))
 	}
 })
@@ -93,7 +93,7 @@ test_that("at a nonzero delta the replay draws are regenerated under the null re
 	# delta = 0 passes the draws through unchanged.
 	expect_identical(priv$permutations_for_delta(perms, 0, "none", NULL), perms)
 	# The distribution at delta uses the regenerated draws.
-	t1 = inf$approximate_randomization_distribution_beta_hat_T(r = 20L, delta = 1, permutations = perms, show_progress = FALSE)
+	t1 = resampled_draws(inf$compute_pval(delta = 1, procedure = edi_randomization(r = 20L, permutations = perms), control = edi_control(show_progress = FALSE)))
 	expect_true(all(is.finite(t1)))
 })
 
@@ -106,8 +106,8 @@ test_that("the state-based worker path uses each replay draw's pairs", {
 	# permutations$m_mat) and the reusable worker states at a tiny delta see the same
 	# draws and must agree up to the tiny shift.
 	perms$draw_seeds = NULL
-	t_fast = inf$approximate_randomization_distribution_beta_hat_T(r = 20L, delta = 0, permutations = perms, show_progress = FALSE)
-	t_worker = inf$approximate_randomization_distribution_beta_hat_T(r = 20L, delta = 1e-9, permutations = perms, show_progress = FALSE)
+	t_fast = resampled_draws(inf$compute_pval(delta = 0, procedure = edi_randomization(r = 20L, permutations = perms), control = edi_control(show_progress = FALSE)))
+	t_worker = resampled_draws(inf$compute_pval(delta = 1e-9, procedure = edi_randomization(r = 20L, permutations = perms), control = edi_control(show_progress = FALSE)))
 	expect_true(all(is.finite(t_fast)))
 	expect_equal(t_worker, t_fast, tolerance = 1e-6)
 })

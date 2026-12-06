@@ -46,7 +46,7 @@ test_that("'rand_ci_search_bounds_failed' fires when the search fails to bracket
 		list(l = NA_real_, u = NA_real_, est = 0.3, fallback_ci = NULL)
 	}
 
-	ci <- f$inf$compute_rand_confidence_interval(r = 21L, show_progress = FALSE, ci_search_control = list(fallback = "na"))
+	ci <- f$inf$compute_ci(procedure = edi_randomization(r = 21L, on_search_failure = "na"), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.na(ci)))
 	expect_rand_ci_procedure_failure(f, "rand_ci_search_bounds_failed")
 })
@@ -60,7 +60,7 @@ test_that("'rand_ci_bisection_failed' fires when both bounds are finite but both
 	unlockBinding("compute_ci_by_inverting_the_randomization_test_iteratively", f$priv)
 	f$priv$compute_ci_by_inverting_the_randomization_test_iteratively <- function(...) NA_real_
 
-	ci <- f$inf$compute_rand_confidence_interval(r = 21L, show_progress = FALSE)
+	ci <- f$inf$compute_ci(procedure = edi_randomization(r = 21L), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.na(ci)))
 	expect_rand_ci_procedure_failure(f, "rand_ci_bisection_failed")
 })

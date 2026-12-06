@@ -64,7 +64,7 @@ test_that("a direct compute_rand_confidence_interval() call on a Cox class refus
 	for (class_name in c("InferenceSurvivalCoxPHRegr", "InferenceSurvivalStratCoxPHRegr")) {
 		inf = get(class_name)$new(des, verbose = FALSE)
 		expect_error(
-			inf$compute_rand_confidence_interval(alpha = 0.05, r = 51, show_progress = FALSE),
+			inf$compute_ci(alpha = 0.05, procedure = edi_randomization(r = 51), control = edi_control(show_progress = FALSE)),
 			class = "edi_unsupported_procedure_error",
 			info = class_name
 		)
@@ -76,9 +76,9 @@ test_that("a direct compute_rand_confidence_interval() call on a Cox class refus
 test_that("the refusal does not touch the Cox randomization p-value or rand-bootstrap CI", {
 	des = make_survival_bernoulli_fixture()
 	inf = InferenceSurvivalCoxPHRegr$new(des, verbose = FALSE)
-	p = inf$compute_rand_two_sided_pval(r = 51, show_progress = FALSE)
+	p = inf$compute_pval(procedure = edi_randomization(r = 51), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(p) && p >= 0 && p <= 1)
-	brt = suppressMessages(inf$compute_rand_bootstrap_confidence_interval(alpha = 0.05, B = 51, pval_epsilon = 0.05, show_progress = FALSE))
+	brt = suppressMessages(inf$compute_ci(alpha = 0.05, procedure = edi_rand_bootstrap(B = 51, pval_epsilon = 0.05), control = edi_control(show_progress = FALSE)))
 	expect_length(brt, 2L)
 	expect_true(all(is.finite(brt)))
 	est = inf$compute_estimate()
@@ -89,7 +89,7 @@ test_that("an AFT-scale survival class still advertises and computes the randomi
 	expect_true("randomization_ci" %in% EDI:::get_effective_capabilities("InferenceSurvivalWeibullRegr"))
 	des = make_survival_bernoulli_fixture()
 	inf = InferenceSurvivalWeibullRegr$new(des, verbose = FALSE)
-	ci = suppressMessages(inf$compute_rand_confidence_interval(alpha = 0.05, r = 51, pval_epsilon = 0.05, show_progress = FALSE))
+	ci = suppressMessages(inf$compute_ci(alpha = 0.05, procedure = edi_randomization(r = 51, pval_epsilon = 0.05), control = edi_control(show_progress = FALSE)))
 	expect_length(ci, 2L)
 	expect_true(all(is.finite(ci)))
 	est = inf$compute_estimate()

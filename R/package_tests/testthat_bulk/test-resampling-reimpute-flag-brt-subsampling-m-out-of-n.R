@@ -113,17 +113,16 @@ test_that("the BRT confidence interval imputes each draw once, not once per delt
 	B = 19L
 	# The default keeps the original imputation: nothing is imputed.
 	expect_identical(reimpute_ext_count_imputations(suppressMessages(suppressWarnings(
-		inf$compute_rand_bootstrap_confidence_interval(B = B, alpha = 0.2, show_progress = FALSE)))), 0L)
+		edi_result_strip(inf$compute_ci(alpha = 0.2, procedure = edi_rand_bootstrap(B = B), control = edi_control(show_progress = FALSE)))))), 0L)
 	# TRUE: the inversion evaluates many deltas on the same draws; each draw is imputed at most
 	# once (a resample with no missing cell needs none), so the count stays at or below B.
 	n_ci = reimpute_ext_count_imputations(suppressMessages(suppressWarnings(
-		inf$compute_rand_bootstrap_confidence_interval(B = B, alpha = 0.2, show_progress = FALSE,
-			reimpute_missing_vals_each_resample = TRUE))))
+		edi_result_strip(inf$compute_ci(alpha = 0.2, procedure = edi_rand_bootstrap(B = B), control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE))))))
 	expect_gt(n_ci, 0L)
 	expect_lte(n_ci, B)
 	# A single TRUE p-value on fresh draws imputes about as often as the whole CI.
 	n_pval = reimpute_ext_count_imputations(suppressWarnings(
-		inf$compute_rand_bootstrap_two_sided_pval(B = B, show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE)))
+		edi_result_strip(inf$compute_pval(procedure = edi_rand_bootstrap(B = B), control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE)))))
 	expect_gt(n_pval, 0L)
 	expect_lte(n_pval, B)
 })
@@ -163,7 +162,7 @@ test_that("DepCens basic / bca / studentized CIs pass the flag through", {
 	inf = InferenceSurvivalDepCensTransformRegr$new(des)
 	invisible(suppressWarnings(inf$compute_estimate()))
 	expect_identical(reimpute_ext_count_imputations(suppressWarnings(
-		inf$compute_bootstrap_confidence_interval_basic(B = 12, show_progress = FALSE))), 0L)
+		edi_result_strip(inf$compute_ci(procedure = edi_bootstrap(type = "basic", B = 12), control = edi_control(show_progress = FALSE))))), 0L)
 	expect_gt(reimpute_ext_count_imputations(suppressWarnings(
 		inf$compute_bootstrap_confidence_interval_basic(B = 12, show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE))), 0L)
 	for (method in c("compute_bootstrap_confidence_interval_bca", "compute_bootstrap_confidence_interval_studentized")) {
@@ -184,11 +183,10 @@ test_that("a reimputing BCa does not leak its jackknife into a later default jac
 		d$add_all_subject_responses(rnorm(n) + 0.5 * d$get_w())
 		InferenceContinOLS$new(d)
 	}
-	se_fresh = mk()$compute_jackknife_std_error()
+	se_fresh = edi_result_strip(mk()$compute_se(procedure = edi_jackknife()))
 	used = mk()
 	set.seed(9)
-	suppressWarnings(used$compute_bootstrap_confidence_interval(B = 199, type = "bca", show_progress = FALSE,
-		reimpute_missing_vals_each_resample = TRUE))
+	suppressWarnings(used$compute_ci(procedure = edi_bootstrap(B = 199, type = "bca"), control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE)))
 	expect_true(any(grepl("::reimpute$", names(used$.__enclos_env__$private$cached_values$jack_distr_cache))))
-	expect_identical(used$compute_jackknife_std_error(), se_fresh)
+	expect_identical(edi_result_strip(used$compute_se(procedure = edi_jackknife())), se_fresh)
 })

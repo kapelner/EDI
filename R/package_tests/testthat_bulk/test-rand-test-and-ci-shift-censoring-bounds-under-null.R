@@ -37,8 +37,7 @@ rand_bounds_null_draws = function(cls, des, delta, worker, r = 12L){
 	inf$num_cores = 1L
 	inf$.__enclos_env__$private$reusable_bootstrap_worker_enabled = worker
 	inf$set_seed(4)
-	suppressWarnings(inf$approximate_randomization_distribution_beta_hat_T(
-		r = r, delta = delta, transform_responses = "log", show_progress = FALSE))
+	suppressWarnings(resampled_draws(inf$compute_pval(delta = delta, procedure = edi_randomization(r = r, shift = "multiplicative"), control = edi_control(show_progress = FALSE))))
 }
 
 test_that("the plain-rand null bounds remove delta at the observed w and re-impose it at the draw's w", {
@@ -97,7 +96,7 @@ test_that("a worker reused across deltas does not keep the previous delta's boun
 	inf = suppressWarnings(InferenceSurvivalWeibullRegr$new(des, verbose = FALSE))
 	inf$num_cores = 1L
 	p = inf$.__enclos_env__$private
-	draws = function(d) { inf$set_seed(4); inf$approximate_randomization_distribution_beta_hat_T(r = 12L, delta = d, transform_responses = "log", show_progress = FALSE) }
+	draws = function(d) { inf$set_seed(4); resampled_draws(inf$compute_pval(delta = d, procedure = edi_randomization(r = 12L, shift = "multiplicative"), control = edi_control(show_progress = FALSE))) }
 	fresh0 = draws(0)
 	p$begin_rand_worker_reuse_session()
 	draws(1)
@@ -111,10 +110,10 @@ test_that("the rand p-value and the Weibull rand CI run at nonzero delta on inte
 	inf = suppressWarnings(InferenceSurvivalWeibullRegr$new(des, verbose = FALSE))
 	inf$num_cores = 1L
 	inf$set_seed(1)
-	p = inf$compute_rand_two_sided_pval(r = 50L, delta = 0.5, show_progress = FALSE)
+	p = inf$compute_pval(delta = 0.5, procedure = edi_randomization(r = 50L), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(p) && p >= 0 && p <= 1)
 	inf$set_seed(1)
-	ci = suppressMessages(inf$compute_rand_confidence_interval(r = 50L, show_progress = FALSE))
+	ci = suppressMessages(inf$compute_ci(procedure = edi_randomization(r = 50L), control = edi_control(show_progress = FALSE)))
 	expect_length(ci, 2L)
 	expect_true(all(is.finite(ci)) && ci[1L] < ci[2L])
 	est = inf$compute_estimate()
@@ -123,5 +122,5 @@ test_that("the rand p-value and the Weibull rand CI run at nonzero delta on inte
 	km = suppressWarnings(InferenceSurvivalKMDiff$new(des, verbose = FALSE))
 	km$num_cores = 1L
 	km$set_seed(1)
-	expect_true(is.finite(suppressWarnings(km$compute_rand_two_sided_pval(r = 50L, delta = -0.4, show_progress = FALSE))))
+	expect_true(is.finite(suppressWarnings(km$compute_pval(delta = -0.4, procedure = edi_randomization(r = 50L), control = edi_control(show_progress = FALSE)))))
 })

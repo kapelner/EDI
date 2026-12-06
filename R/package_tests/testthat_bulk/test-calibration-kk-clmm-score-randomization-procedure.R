@@ -178,5 +178,5 @@ test_that("a real replicate runs rand_score with rand's draws and writes a p-val
 	cache = des$.__enclos_env__$private$permutations_cache
 	expect_identical(length(cache), 1L)
 	inf = EDI::InferenceOrdinalKKCLMM$new(des, model_formula = ~ 1)   # the row's formula (CAL_FORMULAS above)
-	expect_equal(inf$compute_rand_two_sided_pval(type = "score", show_progress = FALSE), rs$pval)
+	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_randomization(statistic = "score"), control = edi_control(show_progress = FALSE))), rs$pval)
 })

@@ -103,7 +103,6 @@ test_that("supported testing types without a dispatch branch fail explicitly", {
 			compute_asymp_confidence_interval = base$compute_asymp_confidence_interval
 		), private = list(get_supported_testing_types_with_bartlett = function() unhandled))
 	inf <- cls$new(d, verbose = FALSE)
-	inf$set_testing_type(unhandled)
-	expect_error(inf$compute_asymp_two_sided_pval(), paste("Unsupported testing_type:", unhandled), fixed = TRUE)
-	expect_error(inf$compute_asymp_confidence_interval(), paste("Unsupported testing_type:", unhandled), fixed = TRUE)
+	expect_error(inf$compute_pval(procedure = unhandled), paste("Unsupported testing_type:", unhandled), fixed = TRUE)
+	expect_error(inf$compute_ci(procedure = unhandled), paste("Unsupported testing_type:", unhandled), fixed = TRUE)
 })

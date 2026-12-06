@@ -25,15 +25,18 @@ new_edi_result = function(value, quantity, spec = NULL, estimand = "conditional"
 #'
 #' \code{procedure_used()} returns the resolved procedure specification (every \code{"auto"} filled in);
 #' \code{resampled_draws()} the resampling draws the result was computed from (drawn first with the result's
-#' seed and reused by the procedure; not offered yet for studentized and second-level bootstrap
-#' types); \code{test_statistic()} the test
+#' seed and reused by the procedure; for a studentized bootstrap type, the first-level replicate estimates;
+#' not offered yet for second-level bootstrap types or where a class's own implementation records none); \code{test_statistic()} the test
 #' statistic of a p-value result where the procedure has one; \code{estimated_bias()} the bias estimate (raw
 #' minus corrected) of an estimate computed with a bias-correcting \code{estimate_type}.
 #' (unified_procedure_api.md §6, v1.1.0-TODO-299.)
 #'
-#' A resampling result keeps a reference to its inference object until \code{resampled_draws()} is first called
-#' (the draws are computed from it on demand), so \code{saveRDS()} of such a result also saves the
-#' object; call \code{resampled_draws()} first, or keep \code{as.numeric(result)}, to store only the numbers.
+#' A randomization, randomization-bootstrap or bootstrap result whose procedure recorded its draws carries
+#' them itself (no reference to the inference object, so \code{saveRDS()} stays small). A resampling
+#' result from a procedure that does not record them yet keeps a reference to its inference object until
+#' \code{resampled_draws()} is first called (the draws are computed from it on demand), so \code{saveRDS()}
+#' of such a result also saves the object; call \code{resampled_draws()} first, or keep
+#' \code{as.numeric(result)}, to store only the numbers.
 #'
 #' @param x An \code{edi_result}.
 #' @param ... Unused.
@@ -112,6 +115,9 @@ format.edi_result = function(x, digits = 4L, ...) {
 	out = c(head_line, proc_line)
 	nr = attr(x, "nonestimable_reason", exact = TRUE)
 	if (!is.null(nr)) out = c(out, paste0("non-estimable: ", nr))
+	# DECISION-v1.1.0-TODO-299o: a CI search that fell back to another interval says so.
+	fb = attr(x, "diagnostics", exact = TRUE)$ci_search_fallback
+	if (!is.null(fb)) out = c(out, paste0("note: ", fb))
 	out
 }
 

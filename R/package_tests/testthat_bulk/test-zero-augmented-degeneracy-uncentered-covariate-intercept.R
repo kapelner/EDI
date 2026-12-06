@@ -23,12 +23,10 @@ test_that("ZIP marginal CI is finite and invariant to shifting an uncentered cov
 		des$add_all_subject_responses(y)
 
 		inf_ctr = InferenceCountZeroInflatedPoisson$new(des, model_formula = ~ I(x1 - 80))
-		inf_ctr$set_estimand("marginal_mean_diff")
-		ci_ctr = inf_ctr$compute_asymp_confidence_interval()
+		ci_ctr = inf_ctr$compute_ci(estimand = "marginal_mean_diff", procedure = edi_wald())
 
 		inf_raw = InferenceCountZeroInflatedPoisson$new(des, model_formula = ~ x1)
-		inf_raw$set_estimand("marginal_mean_diff")
-		ci_raw = inf_raw$compute_asymp_confidence_interval()
+		ci_raw = inf_raw$compute_ci(estimand = "marginal_mean_diff", procedure = edi_wald())
 
 		expect_true(all(is.finite(ci_ctr)))
 		expect_true(all(is.finite(ci_raw)))

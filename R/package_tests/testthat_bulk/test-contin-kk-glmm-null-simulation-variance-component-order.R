@@ -53,8 +53,10 @@ test_that("KK GLMM parametric-bootstrap replicates spread like the estimator (v1
 	g = InferenceContinKKGLMM$new(d, verbose = FALSE)
 	g$set_seed(1)
 	est = g$compute_estimate()
-	ci = g$compute_param_bootstrap_confidence_interval(alpha = 0.05, B = 99)
-	reps = g$get_last_param_bootstrap_estimate_diagnostics()$replicate_estimates
+	ci = g$compute_ci(alpha = 0.05, procedure = edi_param_bootstrap(statistic = "estimate", B = 99L), control = edi_control(show_progress = FALSE))
+	# the replicate estimates the interval used ride on the result (v1.1.0-TODO-299; the object's
+	# diagnostics belong to the call's isolated state and are not kept)
+	reps = resampled_draws(ci)
 	# the fitted pair SD is ~0 here, so the OLS SE is the right scale (lmer REML = FALSE gives 0.233)
 	ols_se = summary(lm(y ~ w + age + severity, data.frame(y = d$get_y(), w = d$get_w(), X)))$coef["w", 2]
 	# before the fix: sd(reps) ~ 0.005 and the CI ~ [0.81, 0.83]

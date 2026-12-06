@@ -127,8 +127,8 @@ test_that("compute_asymp_confidence_interval() and compute_asymp_two_sided_pval(
 				n_bartlett = n_bartlett + 1L
 			}
 			label = paste0(cn, " [", first$fixture, "] testing_type = ", tt)
-			ci = asymp_tt_eval(inf$compute_asymp_confidence_interval(alpha = 0.05))
-			pv = asymp_tt_eval(inf$compute_asymp_two_sided_pval(delta = 0))
+			ci = asymp_tt_eval(edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = tt)))
+			pv = asymp_tt_eval(edi_result_strip(inf$compute_pval(delta = 0, procedure = tt)))
 			n_checked = n_checked + 1L
 			expect_false(inherits(ci$val, "error"), info = paste(label, "CI:", if (inherits(ci$val, "error")) conditionMessage(ci$val)))
 			expect_false(inherits(pv$val, "error"), info = paste(label, "p-value:", if (inherits(pv$val, "error")) conditionMessage(pv$val)))

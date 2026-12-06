@@ -25,8 +25,8 @@ test_that("use_rcpp = FALSE estimate/CI/p-value match an independent ordinal::cl
 	f <- kk_clmm_rcpp_false_fixture()
 	inf <- InferenceOrdinalKKCLMM$new(f$des, model_formula = ~ 1, use_rcpp = FALSE, verbose = FALSE)
 	est <- suppressWarnings(inf$compute_estimate(estimate_only = FALSE))
-	ci <- suppressWarnings(inf$compute_asymp_confidence_interval())
-	pval <- suppressWarnings(inf$compute_asymp_two_sided_pval())
+	ci <- suppressWarnings(edi_result_strip(inf$compute_ci(procedure = edi_wald())))
+	pval <- suppressWarnings(edi_result_strip(inf$compute_pval(procedure = edi_wald())))
 
 	# The reference clmm fit's Std. Error is non-finite for this fixture (an
 	# already-observed, genuine ordinal::clmm numerical-Hessian limitation),
@@ -61,7 +61,7 @@ test_that("the non-rcpp randomization-inference private path reproduces the same
 test_that("compute_asymp_two_sided_pval refuses a nonzero delta with an explicit stop under assertions", {
 	f <- kk_clmm_rcpp_false_fixture()
 	inf <- InferenceOrdinalKKCLMM$new(f$des, model_formula = ~ 1, verbose = FALSE)
-	expect_error(inf$compute_asymp_two_sided_pval(delta = 0.5), "TO-DO")
+	expect_error(inf$compute_pval(delta = 0.5, procedure = edi_wald()), "TO-DO")
 })
 
 test_that("effectively-constant nonzero bootstrap weights take the fast identical-to-direct-estimate path", {

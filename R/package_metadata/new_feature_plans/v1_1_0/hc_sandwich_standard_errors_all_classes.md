@@ -603,6 +603,9 @@ against the existing total `get_*_score_cpp`, to 1e-8.
     LR rescaled by V_model / V_robust for the one tested parameter; the robust gradient (Lemonte 2013,
     doi:10.1016/j.spl.2012.10.008) is slated for v1.2.0 (v1.2.0-TODO-272, `../v1_2_0/robust_gradient_test.md`), so in
     v1.1.0 the gradient test stays `"model"` by default on every class.
+  - The Bartlett-corrected LR variants have no robust form and stay model-based on every class
+    (`likrat_correction_bartlett.md` TODO-8); so will the planned modified score / gradient and r* unless a robust
+    version is established.
   - Calibration gate per class and statistic: null size at n = 50 and 200, `~1` and `~.`, on the calibration-study
     DGPs; a statistic that passes gets `"robust"` as its `variance = "auto"` resolution in the registry (a new
     per-class, per-test field, e.g. `likelihood_variance_default`), one that fails stays `"model"` with the reason

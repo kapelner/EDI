@@ -41,13 +41,6 @@ test_that("KK pass-through hosts retain the directly composed bootstrap implemen
 		EDI:::InferenceAbstractKKMarginalIncid,
 		EDI:::InferenceAbstractKKOrdinalCLMM,
 		EDI:::InferenceOrdinalKKCondAdjCatLogitRegr,
-		# The two retained KK compound bases are assembled through
-		# define_inference_class() since 2026-08-23 (fix_inference_hierarchy.md
-		# "Static Cleanup" / "Ban raw component splicing"); same flattened
-		# $public_methods resolution as every other composed class here.
-		EDI:::InferenceKKPassThroughCompound,
-		# v1.1.0-TODO-272: the deleted sibling, rebuilt verbatim by
-		# helper-legacy-kk-passthrough-compound-no-param-bootstrap.R.
 		legacy_kk_passthrough_compound_no_param_bootstrap_generator()
 	)) {
 		method = generator$public_methods[[method_name]]

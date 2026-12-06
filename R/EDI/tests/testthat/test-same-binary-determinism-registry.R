@@ -121,9 +121,9 @@ same_binary_procedures = list(
 	estimate = function(inf) inf$compute_estimate(),
 	# get_summary() also prints the table; only the returned value is compared
 	summary = function(inf) { out = NULL; utils::capture.output(out <- inf$get_summary()); out },
-	asymp_ci = function(inf) inf$compute_asymp_confidence_interval(),
-	asymp_pval = function(inf) inf$compute_asymp_two_sided_pval(),
-	rand_pval = function(inf) inf$compute_rand_two_sided_pval(r = SAME_BINARY_RAND_R, show_progress = FALSE)
+	asymp_ci = function(inf) edi_result_strip(inf$compute_ci(procedure = edi_wald())),
+	asymp_pval = function(inf) edi_result_strip(inf$compute_pval(procedure = edi_wald())),
+	rand_pval = function(inf) edi_result_strip(inf$compute_pval(procedure = edi_randomization(r = SAME_BINARY_RAND_R), control = edi_control(show_progress = FALSE)))
 )
 
 same_binary_cases = function() {

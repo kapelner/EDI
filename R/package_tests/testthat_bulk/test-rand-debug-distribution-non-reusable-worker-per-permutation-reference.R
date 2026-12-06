@@ -35,12 +35,7 @@ test_that("debug randomization distribution without a reusable worker returns pe
 		expect_false(isTRUE(inf$.__enclos_env__$private$use_reusable_bootstrap_worker()))
 		set.seed(20261125)
 		w_mat = vapply(seq_len(r), function(j) sample(w), numeric(n))
-		out = inf$approximate_randomization_distribution_beta_hat_T(
-			r = r,
-			permutations = list(w_mat = w_mat),
-			debug = TRUE,
-			show_progress = FALSE
-		)
+		out = resampled_draws(inf$compute_pval(procedure = edi_randomization(r = r, permutations = list(w_mat = w_mat)), control = edi_control(show_progress = FALSE)))
 		# Plain-R definition: the treated-minus-control mean under each permuted allocation (delta = 0).
 		ref = apply(w_mat, 2, function(wp) mean(y[wp == 1]) - mean(y[wp == 0]))
 		# Closed-form arithmetic on the same data: only floating-point rounding differs.

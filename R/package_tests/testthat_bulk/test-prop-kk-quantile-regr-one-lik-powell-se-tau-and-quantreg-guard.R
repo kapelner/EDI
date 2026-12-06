@@ -38,8 +38,8 @@ test_that("SE, asymptotic CI and p-value use the Powell 'nid' sandwich SE of the
 	ref <- suppressWarnings(summary(fit, se = "nid"))$coefficients[2, ]
 	inf <- InferencePropKKQuantileRegrOneLik$new(f$des)
 	est <- inf$compute_estimate()
-	ci <- inf$compute_asymp_confidence_interval(alpha = 0.1)
-	pval <- inf$compute_asymp_two_sided_pval()
+	ci <- edi_result_strip(inf$compute_ci(alpha = 0.1, procedure = edi_wald()))
+	pval <- edi_result_strip(inf$compute_pval(procedure = edi_wald()))
 	se <- inf$.__enclos_env__$private$cached_values$s_beta_hat_T
 	expect_equal(est, unname(ref[1]), tolerance = 1e-6)
 	expect_equal(se, unname(ref[2]), tolerance = 1e-6)

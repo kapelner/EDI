@@ -189,7 +189,7 @@ OrdinalProportionalOddsLikelihoodSource = inference_component_source_parts(Infer
 #' }
 #' \donttest{
 #' inf$set_seed(1)
-#' inf$compute_lik_ratio_bootstrap_two_sided_pval(delta = 0, B = 9, show_progress = FALSE)
+#' inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(B = 9))
 #' }
 #' @concept proportional odds
 #' @concept ordinal logistic regression

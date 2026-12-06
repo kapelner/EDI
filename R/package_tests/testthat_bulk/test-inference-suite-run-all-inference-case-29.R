@@ -14,8 +14,8 @@ test_that("run_all_inference_fork_dispatch: max_secs_per_class = NULL never kill
 		list(
 			inference_class = task$cls_name, method = NA_character_, type = NA_character_,
 			response_type = "continuous", design_family = "iid", likelihood_tier = "full", cov_model = NA_character_,
-			estimate = 2.0, se = 0.1, ci_a = 1.8, ci_b = 2.2, ci_method = "wald",
-			pval = 0.01, pval_method = "wald", estimand = "conditional",
+			estimate = 2.0, se = 0.1, ci_a = 1.8, ci_b = 2.2, ci_procedure = "edi_wald()",
+			pval = 0.01, pval_procedure = "edi_wald()", estimand = "conditional",
 			fit_secs = 1.5, warnings = NA_character_, status = "ok", message = NA_character_,
 			diagnostics = list(converged = TRUE, hit_iteration_cap = FALSE, iterations = 5L, optimizer = "lbfgs")
 		)

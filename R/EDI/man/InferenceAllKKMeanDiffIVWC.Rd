@@ -25,6 +25,12 @@ likelihood tier (\code{likelihood_tier = "none"}) and provides asymptotic
 Wald, randomization, and bootstrap (including Bayesian bootstrap) confidence
 intervals and p-values, but no score/likelihood-ratio/gradient tests.
 }
+\details{
+Seeded resampling draws are reproducible. Statistics should be compared
+using a numerical tolerance across builds or between the vectorized and
+reusable-worker paths, since floating-point calculations can differ in the
+last few bits.
+}
 \section{Legacy status}{
  \strong{Legacy class.} Not fully tested in
   \code{comprehensive_tests.R}; prefer a more actively maintained KK
@@ -47,8 +53,8 @@ seq_des$add_all_subject_responses(c(4.71, 1.23, 4.78, 6.11, 5.95, 8.43))
 seq_des_inf = InferenceAllKKMeanDiffIVWC$
   new(seq_des)
 seq_des_inf$compute_estimate()
-seq_des_inf$compute_asymp_confidence_interval()
-seq_des_inf$compute_asymp_two_sided_pval()
+seq_des_inf$compute_ci()
+seq_des_inf$compute_pval()
 }
 \references{
 Kapelner, A., and Krieger, A. M. (2014). "Matching on-the-fly:

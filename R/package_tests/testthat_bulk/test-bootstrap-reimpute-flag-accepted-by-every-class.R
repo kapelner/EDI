@@ -91,11 +91,11 @@ test_that("every class's bootstrap methods accept reimpute_missing_vals_each_res
 test_that("an override with its own resampler refuses TRUE with missing covariates, and runs FALSE", {
 	des = reimpute_flag_design("bernoulli", "proportion", with_missing = TRUE, seed = 5L)
 	inf = InferencePropGCompMeanDiff$new(des)
-	expect_error(inf$compute_bootstrap_confidence_interval(B = 6, show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE),
+	expect_error(inf$compute_ci(procedure = edi_bootstrap(B = 6), control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE)),
 		"reimpute_missing_vals_each_resample = FALSE")
-	expect_error(inf$approximate_bootstrap_distribution_beta_hat_T(B = 6, show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE),
+	expect_error(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 6), control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE))),
 		"reimpute_missing_vals_each_resample = FALSE")
-	expect_length(inf$approximate_bootstrap_distribution_beta_hat_T(B = 6, show_progress = FALSE), 6L)
+	expect_length(resampled_draws(inf$compute_se(procedure = edi_bootstrap(B = 6), control = edi_control(show_progress = FALSE))), 6L)
 })
 
 test_that("a pass-through override forwards TRUE: g-computation re-imputes each resample", {
@@ -104,9 +104,8 @@ test_that("a pass-through override forwards TRUE: g-computation re-imputes each 
 	calls = 0L
 	real = getFromNamespace("missRanger", "missRanger")
 	testthat::local_mocked_bindings(missRanger = function(...) { calls <<- calls + 1L; real(...) }, .package = "EDI")
-	invisible(suppressWarnings(inf$compute_bootstrap_confidence_interval(B = 6, type = "percentile", show_progress = FALSE)))
+	invisible(suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(B = 6, type = "percentile"), control = edi_control(show_progress = FALSE))))
 	expect_identical(calls, 0L)
-	invisible(suppressWarnings(inf$compute_bootstrap_confidence_interval(B = 6, type = "percentile", show_progress = FALSE,
-		reimpute_missing_vals_each_resample = TRUE)))
+	invisible(suppressWarnings(inf$compute_ci(procedure = edi_bootstrap(B = 6, type = "percentile"), control = edi_control(show_progress = FALSE, reimpute_missing_vals_each_resample = TRUE))))
 	expect_gte(calls, 6L)
 })

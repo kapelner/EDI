@@ -63,8 +63,8 @@ test_that("public exact JT inference warns and falls back to its asymptotic p-va
   inf <- InferenceOrdinalJonckheereTerpstraTest$new(des, verbose = FALSE)
 
   p_exact <- expect_warning(
-    inf$compute_exact_two_sided_pval_for_treatment_effect(),
+    edi_result_strip(inf$compute_pval(procedure = edi_exact(type = "Jonckheere_Terpstra"))),
     "exact enumeration exceeds its safe allocation limit"
   )
-  expect_equal(p_exact, inf$compute_asymp_two_sided_pval(), tolerance = 1e-15)
+  expect_equal(p_exact, edi_result_strip(inf$compute_pval(procedure = edi_wald())), tolerance = 1e-15)
 })

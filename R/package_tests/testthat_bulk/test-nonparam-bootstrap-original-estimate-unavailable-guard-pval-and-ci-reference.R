@@ -27,7 +27,7 @@ stub_na_estimate <- function(inf) {
 test_that("under harden = TRUE (the default), an unusable original estimate makes the p-value NA with the shared reason, without ever resampling", {
 	inf <- fx(); expect_true(inf$.__enclos_env__$private$harden)
 	stub_na_estimate(inf)
-	pv <- inf$compute_bootstrap_two_sided_pval(delta = 0, B = 20, show_progress = FALSE)
+	pv <- inf$compute_pval(delta = 0, procedure = edi_bootstrap(B = 20), control = edi_control(show_progress = FALSE))
 	expect_true(is.na(pv))
 	expect_identical(inf$get_nonestimable_reason(), "bootstrap_original_estimate_unavailable")
 	expect_true(inf$is_nonestimable("estimate"))
@@ -36,7 +36,7 @@ test_that("under harden = TRUE (the default), an unusable original estimate make
 test_that("under harden = TRUE, an unusable original estimate makes the CI all-NA with the same reason, correctly-labelled alpha percentages", {
 	inf <- fx()
 	stub_na_estimate(inf)
-	ci <- inf$compute_bootstrap_confidence_interval(alpha = 0.1, B = 20, show_progress = FALSE)
+	ci <- inf$compute_ci(alpha = 0.1, procedure = edi_bootstrap(B = 20), control = edi_control(show_progress = FALSE))
 	expect_true(all(is.na(ci)))
 	expect_identical(names(ci), c("5%", "95%"))
 	expect_identical(inf$get_nonestimable_reason(), "bootstrap_original_estimate_unavailable")
@@ -48,19 +48,19 @@ test_that("under harden = FALSE, the p-value guard is unaffected (still NA silen
 	p <- inf$.__enclos_env__$private
 	unlockBinding("harden", p); p$harden <- FALSE
 	stub_na_estimate(inf)
-	pv <- inf$compute_bootstrap_two_sided_pval(delta = 0, B = 20, show_progress = FALSE)
+	pv <- inf$compute_pval(delta = 0, procedure = edi_bootstrap(B = 20), control = edi_control(show_progress = FALSE))
 	expect_true(is.na(pv))
 
 	inf2 <- fx()
 	p2 <- inf2$.__enclos_env__$private
 	unlockBinding("harden", p2); p2$harden <- FALSE
 	stub_na_estimate(inf2)
-	expect_error(inf2$compute_bootstrap_confidence_interval(alpha = 0.05, B = 20, show_progress = FALSE), "Bootstrap confidence interval returned NA bounds")
+	expect_error(inf2$compute_ci(alpha = 0.05, procedure = edi_bootstrap(B = 20), control = edi_control(show_progress = FALSE)), "Bootstrap confidence interval returned NA bounds")
 })
 
 test_that("a usable original estimate does not trip either guard", {
 	inf <- fx()
-	pv <- inf$compute_bootstrap_two_sided_pval(delta = 0, B = 200, type = "percentile", show_progress = FALSE)
+	pv <- inf$compute_pval(delta = 0, procedure = edi_bootstrap(B = 200, type = "percentile"), control = edi_control(show_progress = FALSE))
 	expect_true(is.finite(pv))
 	expect_false(inf$is_nonestimable("any"))
 })

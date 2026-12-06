@@ -111,11 +111,11 @@ test_that("the class's VGAM-path Wald SE is the observed information at VGAM's e
 	expect_equal(se_class, sqrt(vcov(mc)["treatment", "treatment"]), tolerance = 1e-4)
 	expect_gt(abs(se_class / sqrt(VGAM::vcov(m)["treatment", "treatment"]) - 1), 1e-5)
 	# the Wald CI and p-value use the same SE
-	ci = inf$compute_asymp_confidence_interval(0.05)
+	ci = edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))
 	df = nrow(d) - 1
 	expect_equal(unname(ci), inf$compute_estimate() + c(-1, 1) * qt(0.975, df) * se_class, tolerance = 1e-12)
-	expect_equal(inf$compute_asymp_two_sided_pval(), 2 * pt(-abs(inf$compute_estimate() / se_class), df), tolerance = 1e-12)
-	expect_equal(unname(inf$compute_wald_confidence_interval(0.05)), unname(ci))
+	expect_equal(edi_result_strip(inf$compute_pval(procedure = edi_wald())), 2 * pt(-abs(inf$compute_estimate() / se_class), df), tolerance = 1e-12)
+	expect_equal(unname(edi_result_strip(inf$compute_ci(alpha = 0.05, procedure = edi_wald()))), unname(ci))
 })
 
 test_that("a non-positive-definite observed information at VGAM's estimate gives NA, and the class falls back to clm", {

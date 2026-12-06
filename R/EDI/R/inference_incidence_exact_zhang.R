@@ -163,7 +163,7 @@ ExactZhangIncidenceSource = list(
 #' seq_des$add_all_subject_responses(rbinom(20, 1, 0.5))
 #' inf = InferenceIncidExactZhang$new(seq_des)
 #' inf$compute_estimate()
-#' inf$compute_exact_two_sided_pval_for_treatment_effect()
+#' inf$compute_pval(procedure = edi_exact())
 #' @name InferenceIncidExactZhang
 #' @eval rd_small_sample_section("InferenceIncidExactZhang")
 #' @export

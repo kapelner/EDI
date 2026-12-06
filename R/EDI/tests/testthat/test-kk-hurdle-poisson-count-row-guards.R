@@ -72,7 +72,7 @@ test_that("a treated arm whose positive counts are all 1 gives NA with a recorde
 		# permuted assignments mix the 1s into both arms: replicates are finite and
 		# respond to the assignment (no warm-start constant)
 		set.seed(5)
-		distr = suppressWarnings(inf$approximate_randomization_distribution_beta_hat_T(r = 12, show_progress = FALSE))
+		distr = suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 12), control = edi_control(show_progress = FALSE))))
 		expect_gt(sum(is.finite(distr)), 8L)
 		expect_gt(sd(distr[is.finite(distr)]), 0.05)
 	}
@@ -85,7 +85,7 @@ test_that("when every positive count is 1 every randomization replicate is NA to
 		inf = get(cls)$new(des, verbose = FALSE)
 		expect_true(is.na(suppressWarnings(inf$compute_estimate(), classes = "edi_hurdle_count_mle_not_finite_warning")))
 		set.seed(5)
-		distr = suppressWarnings(inf$approximate_randomization_distribution_beta_hat_T(r = 8, show_progress = FALSE))
+		distr = suppressWarnings(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 8), control = edi_control(show_progress = FALSE))))
 		expect_true(all(is.na(distr)), info = cls)
 	}
 })

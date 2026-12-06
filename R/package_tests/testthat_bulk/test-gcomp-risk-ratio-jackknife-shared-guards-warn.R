@@ -57,10 +57,10 @@ for (kind in c("plain", "KK")) for (estimand in c("RD", "RR")) local({
 		inf = gcomp_rr_jk_new(kind, estimand, 3L, seed = 2L)
 		u = jk_unit(kind)
 		for (k in 1:2) {   # every call warns, not only the first
-			expect_warning(pv <- inf$compute_jackknife_wald_two_sided_pval(unit = u), "jackknife_too_few_deletion_units",
+			expect_warning(pv <- edi_result_strip(inf$compute_pval(procedure = edi_wald(se = edi_jackknife(unit = u)))), "jackknife_too_few_deletion_units",
 				class = "edi_procedure_na_warning")
 			expect_true(is.na(pv))
-			expect_warning(ci <- inf$compute_jackknife_wald_confidence_interval(unit = u), "only 3 deletion units",
+			expect_warning(ci <- edi_result_strip(inf$compute_ci(procedure = edi_wald(se = edi_jackknife(unit = u)))), "only 3 deletion units",
 				class = "edi_procedure_na_warning")
 			expect_true(all(is.na(ci)))
 			expect_identical(names(ci), c("2.5%", "97.5%"))
@@ -74,11 +74,11 @@ test_that("plain and KK g-computation RR/RD with 6 deletion units and no failure
 	for (cs in cases) for (estimand in c("RD", "RR")) {
 		inf = gcomp_rr_jk_new(cs$kind, estimand, 6L, seed = cs$seed)
 		u = jk_unit(cs$kind)
-		expect_silent(pv <- inf$compute_jackknife_wald_two_sided_pval(unit = u))
-		expect_silent(ci <- inf$compute_jackknife_wald_confidence_interval(unit = u))
+		expect_silent(pv <- edi_result_strip(inf$compute_pval(procedure = edi_wald(se = edi_jackknife(unit = u)))))
+		expect_silent(ci <- edi_result_strip(inf$compute_ci(procedure = edi_wald(se = edi_jackknife(unit = u)))))
 		expect_true(is.finite(pv))
 		expect_true(all(is.finite(ci)))
-		jack = inf$approximate_jackknife_distribution_beta_hat_T(unit = u)
+		jack = resampled_draws(inf$compute_se(procedure = edi_jackknife(unit = u)))
 		expect_length(jack, 6L)
 		if (estimand == "RR") {
 			# The pre-v1.0.6-TODO-91 formula: log(est) +/- z * SE of the log replicates.
@@ -93,10 +93,10 @@ test_that("plain and KK g-computation RR/RD with 6 deletion units and no failure
 
 test_that("KK g-computation RR with 6 pairs and extreme leave-one-pair-out risk ratios is NA with a warning (was a 1e-13 to 1e14 CI)", {
 	inf = gcomp_rr_jk_new("KK", "RR", 6L, seed = 1L)
-	expect_warning(pv <- inf$compute_jackknife_wald_two_sided_pval(), "jackknife_extreme_finite_estimates",
+	expect_warning(pv <- inf$compute_pval(procedure = edi_wald(se = edi_jackknife())), "jackknife_extreme_finite_estimates",
 		class = "edi_procedure_na_warning")
 	expect_true(is.na(pv))
-	expect_warning(ci <- inf$compute_jackknife_wald_confidence_interval(), "jackknife_extreme_finite_estimates",
+	expect_warning(ci <- inf$compute_ci(procedure = edi_wald(se = edi_jackknife())), "jackknife_extreme_finite_estimates",
 		class = "edi_procedure_na_warning")
 	expect_true(all(is.na(ci)))
 })
@@ -111,9 +111,9 @@ test_that("a failed or non-positive replicate is no longer dropped silently: NA 
 			jack[2L] = bad$v
 			unlockBinding("approximate_jackknife_distribution_beta_hat_T_private", p)
 			p$approximate_jackknife_distribution_beta_hat_T_private = function(unit = "auto") jack
-			expect_warning(pv <- inf$compute_jackknife_wald_two_sided_pval(), bad$why, class = "edi_procedure_na_warning")
+			expect_warning(pv <- inf$compute_pval(procedure = edi_wald(se = edi_jackknife())), bad$why, class = "edi_procedure_na_warning")
 			expect_true(is.na(pv))
-			expect_warning(ci <- inf$compute_jackknife_wald_confidence_interval(), bad$why, class = "edi_procedure_na_warning")
+			expect_warning(ci <- inf$compute_ci(procedure = edi_wald(se = edi_jackknife())), bad$why, class = "edi_procedure_na_warning")
 			expect_true(all(is.na(ci)))
 		}
 	}
@@ -121,13 +121,13 @@ test_that("a failed or non-positive replicate is no longer dropped silently: NA 
 
 test_that("an invalid null ratio and an unusable original estimate warn with their reasons", {
 	inf = gcomp_rr_jk_new("plain", "RR", 6L, seed = 2L)
-	expect_warning(pv <- inf$compute_jackknife_wald_two_sided_pval(delta = 0), "jackknife_log_risk_ratio_null_unavailable",
+	expect_warning(pv <- inf$compute_pval(delta = 0, procedure = edi_wald(se = edi_jackknife())), "jackknife_log_risk_ratio_null_unavailable",
 		class = "edi_procedure_na_warning")
 	expect_true(is.na(pv))
 	inf2 = gcomp_rr_jk_new("KK", "RR", 6L, seed = 4L)
 	unlockBinding("compute_estimate", inf2)
 	inf2$compute_estimate = function(estimate_only = FALSE) -0.2
-	expect_warning(ci <- inf2$compute_jackknife_wald_confidence_interval(), "jackknife_original_risk_ratio_unavailable",
+	expect_warning(ci <- inf2$compute_ci(procedure = edi_wald(se = edi_jackknife())), "jackknife_original_risk_ratio_unavailable",
 		class = "edi_procedure_na_warning")
 	expect_true(all(is.na(ci)))
 })

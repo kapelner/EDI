@@ -113,9 +113,7 @@ test_that("public OLS percentile bootstrap dispatch matches fixed-index lm.fit r
 	# lm.fit reference, not only the public CI endpoints derived from it.
 	fast_ref <- original_hook(draws)
 	expect_equal(unname(fast_ref), unname(ref), tolerance = 1e-10)
-	ci <- f$inf$compute_bootstrap_confidence_interval(
-		alpha = 0.2, B = length(draws), type = "percentile", show_progress = FALSE
-	)
+	ci <- edi_result_strip(f$inf$compute_ci(alpha = 0.2, procedure = edi_bootstrap(B = length(draws), type = "percentile"), control = edi_control(show_progress = FALSE)))
 	expect_true(hook_called)
 	expect_equal(unname(ci), unname(stats::quantile(ref, c(0.1, 0.9), names = FALSE, type = 8)), tolerance = 1e-8)
 })
@@ -144,9 +142,7 @@ test_that("rank-deficient OLS bootstrap draws fall back to the hardened worker",
 		out
 	}, envir = p)
 	ref <- unname(stats::lm.fit(f$X[idx, , drop = FALSE], f$y[idx])$coefficients[2L])
-	ci <- f$inf$compute_bootstrap_confidence_interval(
-		alpha = 0.2, B = length(draws), type = "percentile", show_progress = FALSE
-	)
+	ci <- edi_result_strip(f$inf$compute_ci(alpha = 0.2, procedure = edi_bootstrap(B = length(draws), type = "percentile"), control = edi_control(show_progress = FALSE)))
 	expect_true(hook_returned_null)
 	expect_true(is.finite(ref))
 	ref_distr <- vapply(draws, function(d) {

@@ -71,15 +71,15 @@ test_that("representative classes name their intervals by edi_ci_names(), succes
 	)
 	for (nm in names(cases)) {
 		inf = cases[[nm]]()
-		ci = suppressWarnings(inf$compute_asymp_confidence_interval(alpha = alpha))
+		ci = suppressWarnings(inf$compute_ci(alpha = alpha, procedure = "auto"))
 		expect_identical(names(ci), expected, info = paste(nm, "asymptotic"))
-		ci = suppressWarnings(inf$compute_bootstrap_confidence_interval(alpha = alpha, B = 51L))
+		ci = suppressWarnings(inf$compute_ci(alpha = alpha, procedure = edi_bootstrap(B = 51L)))
 		expect_identical(names(ci), expected, info = paste(nm, "bootstrap"))
 	}
 	# Miettinen-Nurminen with an empty control arm: no arm counts, so both bounds are NA.
 	inf = cases$MN()
 	inf$.__enclos_env__$private$w = rep(1, 40L)
-	ci = suppressWarnings(inf$compute_asymp_confidence_interval(alpha = alpha))
+	ci = suppressWarnings(inf$compute_ci(alpha = alpha, procedure = "auto"))
 	expect_true(all(is.na(ci)))
 	expect_identical(names(ci), expected)
 })
