@@ -3075,3 +3075,66 @@ Found by the 2026-11-23 sweep of the audit reports and CI runs since 2026-11-21 
   - Not applied during the v1.0.5 release cut: main is frozen, and fixing it would mean another re-freeze. Waves 2+ of
     that regeneration run with the bug; their final tables are still correct.
 
+<a id="todo-182"></a>
+
+- [ ] TODO-182 (added 2026-12-06, agent, owner request; found by the step 3d results audit of the v1.0.5 release-cut regeneration at f4eb9cd2, 50 reps): **`compute_rand_confidence_interval(custom)` covers 0% on count and proportion classes.**
+  - 13 new findings, coverage 0.000 over 450-2,100 rows each: CountZeroInflatedPoisson (`~.`, `~1`), CountHurdlePoisson
+    `~1`, CountNegBin `~1`, PropBetaRegr, PropKKGEE, PropKKQuantileRegrOneLik, PropQuantileRegr (each `~.` and `~1`),
+    PropKKGLMM `~1`. The baseline already holds the same 0.000 for CountKKGLMM, CountKKHurdlePoissonOneLik,
+    CountPoissonKKGEE and PropKKGLMM `~.`. The plain `compute_rand_confidence_interval` of the same classes covers
+    0.33-0.98, so the custom-statistic inversion is the suspect: most likely its interval is on a different scale from
+    the class's estimand (the harness truth), or the inversion returns a degenerate interval. Unverified.
+  - Rows: `todo = "v1.0.7-TODO-182"` in [`v1_0_5_release_cut_audit_new_findings.csv`](../audits/v1_0_5_release_cut_audit_new_findings.csv); raw rows in
+    `~/edi_release_1.0.5/work/results/` (owner's machine).
+  - Done when: the custom-statistic randomization CI either covers near 0.95 for these classes or is refused for
+    them, with a test; the comprehensive rows regenerated.
+
+<a id="todo-183"></a>
+
+- [ ] TODO-183 (added 2026-12-06, agent, owner request; found by the step 3d results audit of the v1.0.5 release-cut regeneration at f4eb9cd2, 50 reps): **Ordinal KK CLMM classes: "object '.staticInstance' not found" errors and bootstrap CIs with 0% coverage.**
+  - 59 new findings on InferenceOrdinalKKCLMM, KKCLMMCloglog, KKCLMMCauchit and KKCLMMProbit. 29 are
+    `programming_error`: one row each of "object '.staticInstance' not found" across bootstrap, randomization and
+    jackknife methods (the string is not in `R/EDI/R`; it may come from a dependency's object state after a watchdog
+    worker relaunch, see v1.0.7-TODO-181). The other 30 are under-coverage, down to 0.000, on Bayesian / m-out-of-n /
+    parametric bootstrap, jackknife-Wald and Wald CIs.
+  - Rows: `todo = "v1.0.7-TODO-183"` in [`v1_0_5_release_cut_audit_new_findings.csv`](../audits/v1_0_5_release_cut_audit_new_findings.csv).
+  - Done when: the error is reproduced and fixed (or traced to the harness), the CIs' coverage explained or fixed,
+    with tests.
+
+<a id="todo-184"></a>
+
+- [ ] TODO-184 (added 2026-12-06, agent, owner request; found by the step 3d results audit of the v1.0.5 release-cut regeneration at f4eb9cd2, 50 reps): **Anti-conservative tests: type-I error above 0.10 at alpha = 0.05 in 61 class x method cells.**
+  - Worst: PropKKQuantileRegrOneLik (7 cells, up to 0.453), ContinKKQuantileRegrOneLik (4, up to 0.373),
+    ContinKKOLSOneLik (9, up to 0.307), ContinLin (5, up to 0.282), CountKKCondPoissonOneLik (7, up to 0.240),
+    ContinKKRobustRegrOneLik (2, 0.173), CountKKHurdlePoissonOneLik (2, 0.171). Also CountZeroInflatedNegBin (4),
+    CountZeroInflatedPoisson (2), CountKKGLMM, CountQuasiPoisson, CountRobustPoisson, IncidRiskDiff (3),
+    IncidBinomialIdentityRiskDiff (2), OrdinalGCompMeanDiff (3), PropQuantileRegr (2), PropGCompMeanDiff,
+    SurvivalKKWeibullMarginal (2), SurvivalGLMMWeibullFrailtyNormalOneLik, SurvivalLogRank, SurvivalWeibullRegr.
+    Mostly bootstrap / subsampling / m-out-of-n p-values on the KK OneLik classes.
+  - Rows: `todo = "v1.0.7-TODO-184"` in [`v1_0_5_release_cut_audit_new_findings.csv`](../audits/v1_0_5_release_cut_audit_new_findings.csv).
+  - Done when: each cell is fixed, refused, or documented as a known small-sample limitation with its owner's
+    ruling.
+
+<a id="todo-185"></a>
+
+- [ ] TODO-185 (added 2026-12-06, agent, owner request; found by the step 3d results audit of the v1.0.5 release-cut regeneration at f4eb9cd2, 50 reps): **CIs covering below 0.90 in 146 class x method cells (not counting v1.0.7-TODO-182/183).**
+  - Largest groups: PropKKQuantileRegrOneLik (14), SurvivalGLMMWeibullFrailtyLoggammaIVWC (12, down to 0.437; first
+    results for this class, see v1.0.5-TODO-14), CountKKCondPoissonOneLik (9), CountKKHurdlePoissonOneLik (9),
+    IncidKKGEE (9, down to 0.615), PropKKGEE (9), ContinLin (7), CountKKGLMM (7, down to 0.280),
+    IncidBinomialIdentityRiskDiff (7), CountQuasiPoisson / CountRobustPoisson (6 each, about 0.74), CountHurdleNegBin
+    (5), IncidKKGCompRiskDiff / KKGCompRiskRatio (4 each, about 0.42), SurvivalWeibullRegr (4), IncidRiskDiff (4);
+    the rest 1-3 each (34 classes in all).
+  - Rows: `todo = "v1.0.7-TODO-185"` in [`v1_0_5_release_cut_audit_new_findings.csv`](../audits/v1_0_5_release_cut_audit_new_findings.csv).
+  - Done when: as v1.0.7-TODO-184.
+
+<a id="todo-186"></a>
+
+- [ ] TODO-186 (added 2026-12-06, agent, owner request; found by the step 3d results audit of the v1.0.5 release-cut regeneration at f4eb9cd2, 50 reps): **Biased estimates (35 cells) and degenerate CIs (10 cells).**
+  - `biased_estimate`: the Poisson-family count classes (CountPoisson, CountQuasiPoisson, CountRobustPoisson 5 each,
+    CountNegBin 3, CountHurdleNegBin, CountZeroInflatedNegBin 2 each, CountHurdlePoisson, CountZeroInflatedPoisson),
+    IncidGCompRiskRatio (4), IncidKKGCompRiskRatio (2), ContinQuantileRegr (2, mean bias +0.007/+0.013 against rmse
+    0.18-0.22: significant only through the row count), OrdinalGCompMeanDiff, OrdinalPartialProportionalOddsRegr,
+    PropQuantileRegr. Check first whether each is a harness truth-scale mismatch (rate ratio vs log rate ratio,
+    marginal vs conditional) before calling it an estimator defect.
+  - `degenerate_ci`: CountKKCondPoissonOneLik (4), CountKKHurdlePoissonOneLik (4), OrdinalPropOddsRegr (2).
+  - Rows: `todo = "v1.0.7-TODO-186"` in [`v1_0_5_release_cut_audit_new_findings.csv`](../audits/v1_0_5_release_cut_audit_new_findings.csv).

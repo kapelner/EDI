@@ -15040,6 +15040,10 @@ The four TODOs below were added 2026-10-27 (owner) from the R4B rerun audit (`~/
   3. About 6,600 hits of the 120 s per-call limit in 12 h, concentrated in a few class x method x dataset x design combinations (InferenceIncidLogRegr `compute_lik_ratio_bootstrap_confidence_interval` on cancer / FixediBCRD alone: 308; the 17-class ordinal-diamonds-FixedBinaryMatch call: 985), each costing up to 135 s plus a worker restart. Ordinal calls ran 21x and count calls 5x the planner's estimates, putting wave 1 at 1-2.5 weeks. Change: `COMPREHENSIVE_SKIP_REPEAT_AFTER_TIMEOUT` now takes K, and `run_comprehensive_shard.R` (`--skip-after-timeouts`, default 3) skips a combination after K timeouts across the whole wave through a shared count directory (`COMPREHENSIVE_TIMEOUT_COUNTS_DIR`, `<wave dir>/timeout_counts/`). Skipped calls write no result row and are recorded as `skipped_confirmed_timeout` in the attempt manifest.
   - Then: push with the freeze bypass, re-freeze at the new main tip, rebuild with `--preclean` (owner), re-point the clone and `build.txt`, clear the wave-1 work dirs, and restart from wave 1.
   - Owner decision pending: [DECISION-v1.0.5-TODO-204](PENDING_DECISIONS.md#DECISION-v1.0.5-TODO-204) (skip a class/method/dataset/design after K = 3 timeouts in the regeneration: confirm K, the wave-wide count, and no row for skipped calls?).
+- [ ] TODO-205 (added 2026-12-06, agent, owner request; found in release-cut step 3d at f4eb9cd2): **Results audit of the 50-rep regeneration: 1,534 new findings, 747 resolved.** `audit_comprehensive_results.R --force` on `$W/results` exits 1: 3,842 findings, of which 1,534 are not in `comprehensive_results_audit_baseline.csv`, and 747 baseline findings no longer occur. With 50 reps each cell has 1,500-3,650 rows, so the audit now detects small deviations; 160a0dcc also changed every randomization p-value and CI. Triage (owner chose "triage + TODOs", 2026-12-06), every new finding listed with its TODO in [`v1_0_5_release_cut_audit_new_findings.csv`](../audits/v1_0_5_release_cut_audit_new_findings.csv):
+  - 324 serious findings filed in v1.0.7: [v1.0.7-TODO-182](release_v1_0_7.md#todo-182) (custom-statistic randomization CI covers 0%, 13), [TODO-183](release_v1_0_7.md#todo-183) (ordinal KK CLMM `.staticInstance` errors and 0% CIs, 59), [TODO-184](release_v1_0_7.md#todo-184) (type-I error above 0.10, 61), [TODO-185](release_v1_0_7.md#todo-185) (coverage below 0.90, 146), [TODO-186](release_v1_0_7.md#todo-186) (bias 35, degenerate CIs 10).
+  - 1,210 moderate findings: 849 `pval_miscalibration` with type-I error at most 0.10 (median 0.045; 101 conservative, below 0.03), 248 `low_coverage` between 0.90 and 0.95 or above 0.95 (93 over-cover), 113 `low_power`.
+  - Owner decision pending: [DECISION-v1.0.5-TODO-205](PENDING_DECISIONS.md#DECISION-v1.0.5-TODO-205) (write the new audit baseline from the release results, accepting the 1,210 moderate findings and the 324 filed ones, and pruning the 747 resolved?).
 
 ## Standing constraints
 
@@ -15483,6 +15487,27 @@ HEAD `fe6ccc4b`); nothing here was run except the planner dry runs (base R + dat
      `comprehensive_coverage_attempt_summary.csv`, `comprehensive_suite_na_audit.csv`, then step 4's two outputs, and
      `tar -cJf $W/provenance.tar.xz` of the sidecars + `$W/c/logs/`. Replace the old canonical files here only now,
      after (c) and (d) passed. Commit the tables (not the gitignored CSVs) on `main`.
+   - **Status 2026-12-06 (agent; release SHA f4eb9cd2, EDI.so 520e7745).**
+     - (a) Done. Wave 1 ended 2026-12-02 (0 failed calls); wave 2 (7,705 jobs, 8,170 calls, 62,000 pieces) ended
+       2026-12-05 02:46 EST, 0 failed calls; the planner then printed `remaining_pieces=0`. Wave 2's merge stopped
+       with "Object '..wave' not found" (data.table's `..` prefix is not allowed in `i`; wave 1 never reached that line
+       because it had no ledger yet). Fixed on main in fd8edf6f with a test; wave 2 was merged with that one-line
+       change from a scratch copy, the pinned clone left untouched (`$W/c.bak-before-wave2-merge` holds the
+       campaign dir before it).
+     - (b) Passed after a check fix. Rows: continuous 3.15 M, count 2.92 M, incidence 5.48 M, ordinal 3.44 M,
+       proportion 1.35 M, survival 3.35 M (365,000 duplicate ids dropped, v1.0.7-TODO-181). The rep-variation audit
+       first flagged 434 cells, all lattice-valued estimators (Hodges-Lehmann on integer outcomes, risk differences
+       and exact log odds ratios on binary ones) whose p-values and sibling classes varied on every rep. On the
+       owner's instruction the check now fingerprints each rep's deterministic results and fails a cell when one
+       fingerprint covers more than half its reps (1436a845, with a test); rerun with `--audit-only true`:
+       `rep_variation.count` = 0.
+     - (c) Passed. 21,270 sidecars: one DLL hash (520e7745..., = `build.txt`), one `checkout_head` (f4eb9cd2), 0
+       dirty-tree entries. Every class reaches rep 50. The only "short" label is 4 stray rows of
+       `InferenceIncidExactBinomial [design_formula=~1]` (soybean / KK21stepwise, reps 9-10); the class's `~.` label
+       has all 50 reps.
+     - (d) Exit 1: 1,534 new findings, 747 resolved. Triaged in v1.0.5-TODO-205; the baseline write awaits
+       DECISION-v1.0.5-TODO-205.
+     - (e) and step 4 running (`$W/steps_3e_4.sh`, log `$W/steps_3e_4.log`).
    - Ticks (after step 8's evidence notes): the G4 rows of every gated TODO (list in step 8).
 4. **Path audits + compare (O, same machine, release build installed; closing runbook step 6a / `release.md`
    "Path audits").** In `$R`, with the new canonical files:
