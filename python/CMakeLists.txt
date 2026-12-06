@@ -172,9 +172,10 @@ endif()
 # another (AMD EPYC 7763, AVX2 only): `import edi_kernels` died with SIGILL,
 # because even PyInit__core is vectorized with the host ISA under
 # -march=native. piwheels also publishes the wheels it builds from the sdist,
-# so a native default leaked there too. Portable means no -march at all: the
-# compiler's own baseline (x86-64 / SSE2 on x86, the distro default on ARM),
-# the same baseline as the cibuildwheel wheels on PyPI.
+# so a native default leaked there too. Portable means the plain x86-64 / SSE2
+# baseline on x86, pinned with -march=x86-64 because a distro compiler can
+# default higher (see the target_compile_options below), and the distro default
+# on ARM: the same baseline as the cibuildwheel wheels on PyPI.
 # Native (-march=native -mtune=native) is opt-in, the same way as on the R
 # side: pass -DEDI_PY_PORTABLE=OFF (pip: --config-settings=
 # cmake.define.EDI_PY_PORTABLE=OFF) or set EDI_PORTABLE=0 in the
@@ -367,6 +368,14 @@ if(NOT MSVC)
     target_compile_options(_core PRIVATE -Wno-ignored-attributes)
     if(NOT EDI_PY_PORTABLE)
         target_compile_options(_core PRIVATE -march=native -mtune=native)
+    elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
+        # Pin the x86-64 baseline instead of trusting the compiler default. The
+        # ubuntu-26.04 runner image 20261129.15 installs Ubuntu's amd64v3
+        # variant, and the docs-scenarios wheel built there (run 47501632286)
+        # carried ~140k AVX/AVX2 lines with no -march flag of ours. These come
+        # after CMAKE_CXX_FLAGS, so the last -march wins over a v3 default or
+        # an inherited CXXFLAGS.
+        target_compile_options(_core PRIVATE -march=x86-64 -mtune=generic)
     endif()
     target_compile_options(_core PRIVATE $<$<CONFIG:Release>:-O3>)
 endif()
