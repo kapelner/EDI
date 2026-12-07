@@ -108,7 +108,7 @@
 "inv_logit","function","","","","",2,"x;zero_one_logit_clamp",FALSE,FALSE,TRUE,FALSE,"multiple_configurable_args_without_detected_assertion_contract",""
 "logit","function","","","","",2,"p;zero_one_logit_clamp",FALSE,TRUE,FALSE,FALSE,"multiple_configurable_args_without_detected_assertion_contract",""
 "mn_pvalue_cpp","function","","","","",7,"delta;n_c;n_t;p_c_obs;p_t_obs;x_c;x_t",FALSE,FALSE,TRUE,FALSE,"multiple_configurable_args_without_detected_assertion_contract",""
-"newcombe_independent_ci_cpp","function","","","","",5,"alpha;n1;n2;x1;x2",FALSE,FALSE,FALSE,FALSE,"multiple_configurable_args_without_detected_assertion_contract",""
+"newcombe_independent_ci_cpp","function","","","","",5,"alpha;n1;n2;x1;x2",FALSE,FALSE,TRUE,FALSE,"multiple_configurable_args_without_detected_assertion_contract",""
 "ols_hc2_post_fit_cpp","function","","","","",4,"coef_hat;j_treat;X_fit;y",FALSE,FALSE,TRUE,FALSE,"multiple_configurable_args_without_detected_assertion_contract",""
 "ordinal_gcomp_post_fit_cpp","function","","","","",5,"alpha_hat;coef_hat;j_treat;X_fit;y",FALSE,FALSE,TRUE,FALSE,"multiple_configurable_args_without_detected_assertion_contract",""
 "pocock_simon_assign_and_update_cpp","function","","","","",5,"counts;p_best;prob_T;subject_levels_idx;weights",FALSE,FALSE,FALSE,FALSE,"multiple_configurable_args_without_detected_assertion_contract",""

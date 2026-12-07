@@ -5502,7 +5502,7 @@
 "inv_logit","function","","","","",2,"x;zero_one_logit_clamp",FALSE,TRUE,FALSE,TRUE,"",FALSE
 "logit","function","","","","",2,"p;zero_one_logit_clamp",FALSE,TRUE,TRUE,FALSE,"",FALSE
 "mn_pvalue_cpp","function","","","","",7,"delta;n_c;n_t;p_c_obs;p_t_obs;x_c;x_t",FALSE,TRUE,FALSE,TRUE,"",FALSE
-"newcombe_independent_ci_cpp","function","","","","",5,"alpha;n1;n2;x1;x2",FALSE,TRUE,FALSE,FALSE,"",FALSE
+"newcombe_independent_ci_cpp","function","","","","",5,"alpha;n1;n2;x1;x2",FALSE,TRUE,FALSE,TRUE,"",FALSE
 "ObservationalDesign","r6_class","ObservationalDesign","","","",0,"",FALSE,FALSE,FALSE,TRUE,"",TRUE
 "ObservationalDesign","r6_public_method","ObservationalDesign","add_all_subject_responses","Design","inherited",3,"y_Ls;y_Rs;ys",TRUE,TRUE,TRUE,FALSE,"",TRUE
 "ObservationalDesign","r6_public_method","ObservationalDesign","add_all_subjects_to_experiment","DesignFixed","inherited",1,"X_all",TRUE,FALSE,TRUE,FALSE,"",TRUE
