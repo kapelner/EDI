@@ -123,6 +123,7 @@ R/package_tests/testthat_bulk/test-calibration-kk-clmm-score-randomization-proce
 R/package_tests/testthat_bulk/test-calibration-low-yield-and-unsupported-procedures.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-calibration-measured-costs-and-folded-leftovers.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-calibration-readme-pages.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-calibration-real-null-wave.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-calibration-skip-listed-units.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-calibration-slow-unit-replicate-cap.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-candidate-validation-reference.R,correctness,30,bootstrap
@@ -458,6 +459,7 @@ R/package_tests/testthat_bulk/test-identity-binomial-slow-fisher-scoring-interio
 R/package_tests/testthat_bulk/test-imputation-helpers-logical-and-unknown-type-column-branches-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-imputation-helpers-missingness-and-unique-count-kernels-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-incid-binomial-risk-diff-failed-null-refit-does-not-poison-warm-start.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-incid-cmh-and-extended-robins-compute-se-matches-wald-interval.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-incid-gcomp-abstract-get-estimand-type-not-implemented-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-incid-gcomp-effects-and-coefficients-usable-predicates-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-incid-gcomp-get-covariate-names-fallback-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -477,6 +479,7 @@ R/package_tests/testthat_bulk/test-incid-newcombe-hybrid-wilson-score-reference.
 R/package_tests/testthat_bulk/test-incid-probit-is-fit-reasonable-and-extreme-coefficient-nonestimable-wiring-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-incid-probit-weighted-refit-extreme-coefficient-guard-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-incid-wald-cmh-rand-two-sided-pval-zhang-eligible-dispatch-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-incid-wald-compute-se-matches-wald-interval.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-incid-wald-welch-ttest-dispatch-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-incidence-binomial-identity-testing-type-dispatch-and-marginal-wald-only.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-incidence-classes-estimates-and-intervals-match-glm-prop-test-fisher-and-gcomp-references.R,correctness,1,measured_with_30_percent_headroom
@@ -1133,6 +1136,12 @@ R/package_tests/testthat_bulk/test-randomization-fast-path-wiring-reference.R,co
 R/package_tests/testthat_bulk/test-randomization-loop-kernel-callback-contract-order-and-error-propagation-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-randomization-mc-band-cache-key-and-prefix-helpers-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-randomization-pval-from-t0s-too-few-finite-guard-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-randomization-score-statistic-continuous-ci.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-randomization-score-statistic-continuous.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-randomization-score-statistic-count.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-randomization-score-statistic-incidence.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-randomization-score-statistic-ordinal.R,correctness,120,bootstrap
+R/package_tests/testthat_bulk/test-randomization-score-statistic-shared-plumbing.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-randomization-sequential-mc-pval-stopping-rule-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-randomization-worker-loading-sync-and-iteration-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-ratio-subsampling-m-out-of-n-min-fraction-usable-samples-argument.R,correctness,120,bootstrap
@@ -1203,6 +1212,7 @@ R/package_tests/testthat_bulk/test-run-all-inference-format-html-table-row-class
 R/package_tests/testthat_bulk/test-run-all-inference-format-pretty-table-group-rules-wrapped-rows-and-cov-key-legend-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-run-all-inference-formula-element-type-and-custom-weighting-requires-weights-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-run-all-inference-formulas-weights-and-response-type-guards-reference.R,correctness,1,measured_with_30_percent_headroom
+R/package_tests/testthat_bulk/test-run-all-inference-measured-calibration-columns.R,correctness,120,bootstrap
 R/package_tests/testthat_bulk/test-run-all-inference-methods-and-combined-evidence-estimands-validation-guards-reference.R,correctness,1,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-run-all-inference-plot-ci-forest-per-estimand-grobs-and-draw-plot-reference.R,correctness,3.0,measured_with_30_percent_headroom
 R/package_tests/testthat_bulk/test-run-all-inference-plot-to-base64-png-jsonlite-unavailable-reference.R,correctness,1,measured_with_30_percent_headroom
@@ -1478,6 +1488,7 @@ R/EDI/tests/testthat/test-beta-regression-preallocated-eta-mu.R,coverage,1,measu
 R/EDI/tests/testthat/test-beta-regression-warm-start-fisher-info-reaches-backend.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-binomial-identity-irls-cycle-guard-reference.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-binomial-identity-null-mle-boundary-kkt-score-reference.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-binomial-identity-wald-sandwich-na-at-boundary-mle.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-blocked-cluster-block-ids-match-randomization-strata.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-blocking-batched-draws.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-blocking-integer-strata-categorical.R,coverage,30,bootstrap
@@ -1574,8 +1585,6 @@ R/EDI/tests/testthat/test-design-responses-reject-na.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-design-sequential-strata-bootstrap-golden.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-designs.R,coverage,1.4,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-draw-binary-match-local-rng.R,coverage,1,measured_with_30_percent_headroom
-R/EDI/tests/testthat/test-estimate-type-switch-drives-estimate-and-resampling.R,coverage,30,bootstrap
-R/EDI/tests/testthat/test-exact-incidence-migration-baseline.R,coverage,5.9,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-ext-ci-inversion.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-ext-likelihood-test-memoization.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-extracted-likelihood-mixin-public-contracts.R,coverage,1.2,measured_with_30_percent_headroom
@@ -1596,6 +1605,7 @@ R/EDI/tests/testthat/test-gcomp-weighted-refit-rejects-diverged-warm-start.R,cov
 R/EDI/tests/testthat/test-gee-warm-start.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-gehan-wilcox-fused-martingale.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-get-summary-all-classes.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-glm-fitters-sandwich-parts.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-glmm-cpp-equivalence.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-greedy-d-optimal-merged.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-greedy-unequal-arms.R,coverage,30,bootstrap
@@ -1760,6 +1770,7 @@ R/EDI/tests/testthat/test-poisson-xtwx-colmajor-dsyr.R,coverage,1,measured_with_
 R/EDI/tests/testthat/test-probit-saturated-fit-not-converged-reference.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-probit-separation-warning.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-procedure-failure-keeps-wald-state.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-prop-gcomp-classical-se-pearson-dispersion.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-prop-gcomp-list-shaped-resampling-draws.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-qr-reduce-preserve-cols.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-quantile-classes-offer-no-jackknife.R,coverage,30,bootstrap
@@ -1772,7 +1783,6 @@ R/EDI/tests/testthat/test-rand-custom-delta-shift.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rand-custom-incidence-delta-guard.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rand-custom-nonfinite-statistic-warns.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rand-null-construction.R,coverage,1.1,measured_with_30_percent_headroom
-R/EDI/tests/testthat/test-rand-pval-affine-reuse-finite-draw-minimum.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rand-pval-alternative-accepted-by-every-override.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rand-pval-tie-tolerance.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rand-pvalue-observed-counts-as-one-draw.R,coverage,30,bootstrap
@@ -1810,6 +1820,12 @@ R/EDI/tests/testthat/test-robust-post-fit-sandwich-golden.R,coverage,30,bootstra
 R/EDI/tests/testthat/test-robust-regression-mad.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-robust-regression-xtx-cache.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-robust-sandwich-engine-parity.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-robust-se-df-parity-glm.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-robust-se-df-parity-linear.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-robust-se-glm-per-call-selection-and-refusals.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-robust-se-per-call-selection-and-refusals.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-robust-se-tier1-class-default-unchanged.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-robust-se-tier2-class-default-unchanged.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-robust-survreg-jitter-rng.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-runtime-argument-combination-assertions.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-same-binary-determinism-registry.R,coverage,30,bootstrap
@@ -1847,9 +1863,13 @@ R/EDI/tests/testthat/test-survival-strong-effect-fit-guards.R,coverage,1,measure
 R/EDI/tests/testthat/test-transform-y-with-censored-rows.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-truncated-negbin-hardening.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-typed-estimate-dispatcher-forwards-to-named-methods.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-unified-api-analytic-procedures-refused-without-standard-error.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-auto-resolution-is-deterministic-and-concrete.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-bootstrap-class-overrides-pass-alternative.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-calls-are-isolated-from-object-state.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-unified-api-class-support-is-declared.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-unified-api-estimand-registry-and-shift-from-estimand.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-unified-api-estimate-type-vocabulary-private-methods.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-family-bootstrap-one-sided-pvalues.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-family-bootstrap-resample-and-registry.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-family-bootstrap-results-carry-draws.R,coverage,30,bootstrap
@@ -1860,17 +1880,27 @@ R/EDI/tests/testthat/test-unified-api-family-randomization-registry-completeness
 R/EDI/tests/testthat/test-unified-api-family-randomization-shift-one-sided-and-draws.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-family-wald-asymp-one-sided-pvalues.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-family-wald-asymp-variance-and-registry.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-unified-api-fit-argument-ml-default.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-unified-api-get-supported-values-matches-the-validator.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-unified-api-memo-key-data-roles-and-model-state.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-memoization-and-shared-draws.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-unified-api-missing-se-returns-na-with-reason.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-numerics-delta-scale-and-accessor-names.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-unified-api-param-bootstrap-run-diagnostics.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-unified-api-refusal-reasons-and-subclass-support.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-unified-api-removed-methods-are-defunct-stubs.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-schema-and-registry-refusals.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-unified-api-supports-agrees-with-verb-refusals.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-verbs-dispatch-to-existing-procedures.R,coverage,30,bootstrap
-R/EDI/tests/testthat/test-unified-api-wald-auto-falls-back-where-no-standard-error.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-work-object-pool-reuses-fits-without-leaks.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unified-api-wrapper-compatibility-and-argument-scope.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unsupported-procedure-stubs-and-negbin-mle.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-unsupported-procedures-raise-registry-errors.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-utils.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-w-encoding.R,coverage,1,measured_with_30_percent_headroom
+R/EDI/tests/testthat/test-wald-ci-uses-class-se-and-nonestimable-reason.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-wald-explicit-df-with-class-or-jackknife-se.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-wald-nuisance-estimated-negbin-full-m-estimator.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-wald-pval-nonzero-delta.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-warm-start-dispatch-policy-refactor.R,coverage,1.7,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-warm-start-weights.R,coverage,1,measured_with_30_percent_headroom
@@ -2030,6 +2060,7 @@ R/package_tests/testthat_bulk/test-calibration-kk-clmm-score-randomization-proce
 R/package_tests/testthat_bulk/test-calibration-low-yield-and-unsupported-procedures.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-calibration-measured-costs-and-folded-leftovers.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-calibration-readme-pages.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-calibration-real-null-wave.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-calibration-skip-listed-units.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-calibration-slow-unit-replicate-cap.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-candidate-validation-reference.R,coverage,240,bootstrap
@@ -2365,6 +2396,7 @@ R/package_tests/testthat_bulk/test-identity-binomial-slow-fisher-scoring-interio
 R/package_tests/testthat_bulk/test-imputation-helpers-logical-and-unknown-type-column-branches-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-imputation-helpers-missingness-and-unique-count-kernels-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-incid-binomial-risk-diff-failed-null-refit-does-not-poison-warm-start.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-incid-cmh-and-extended-robins-compute-se-matches-wald-interval.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-incid-gcomp-abstract-get-estimand-type-not-implemented-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-incid-gcomp-effects-and-coefficients-usable-predicates-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-incid-gcomp-get-covariate-names-fallback-reference.R,coverage,240,bootstrap
@@ -2384,6 +2416,7 @@ R/package_tests/testthat_bulk/test-incid-newcombe-hybrid-wilson-score-reference.
 R/package_tests/testthat_bulk/test-incid-probit-is-fit-reasonable-and-extreme-coefficient-nonestimable-wiring-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-incid-probit-weighted-refit-extreme-coefficient-guard-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-incid-wald-cmh-rand-two-sided-pval-zhang-eligible-dispatch-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-incid-wald-compute-se-matches-wald-interval.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-incid-wald-welch-ttest-dispatch-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-incidence-binomial-identity-testing-type-dispatch-and-marginal-wald-only.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-incidence-classes-estimates-and-intervals-match-glm-prop-test-fisher-and-gcomp-references.R,coverage,240,bootstrap
@@ -3040,6 +3073,12 @@ R/package_tests/testthat_bulk/test-randomization-fast-path-wiring-reference.R,co
 R/package_tests/testthat_bulk/test-randomization-loop-kernel-callback-contract-order-and-error-propagation-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-randomization-mc-band-cache-key-and-prefix-helpers-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-randomization-pval-from-t0s-too-few-finite-guard-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-randomization-score-statistic-continuous-ci.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-randomization-score-statistic-continuous.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-randomization-score-statistic-count.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-randomization-score-statistic-incidence.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-randomization-score-statistic-ordinal.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-randomization-score-statistic-shared-plumbing.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-randomization-sequential-mc-pval-stopping-rule-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-randomization-worker-loading-sync-and-iteration-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-ratio-subsampling-m-out-of-n-min-fraction-usable-samples-argument.R,coverage,240,bootstrap
@@ -3110,6 +3149,7 @@ R/package_tests/testthat_bulk/test-run-all-inference-format-html-table-row-class
 R/package_tests/testthat_bulk/test-run-all-inference-format-pretty-table-group-rules-wrapped-rows-and-cov-key-legend-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-run-all-inference-formula-element-type-and-custom-weighting-requires-weights-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-run-all-inference-formulas-weights-and-response-type-guards-reference.R,coverage,240,bootstrap
+R/package_tests/testthat_bulk/test-run-all-inference-measured-calibration-columns.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-run-all-inference-methods-and-combined-evidence-estimands-validation-guards-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-run-all-inference-plot-ci-forest-per-estimand-grobs-and-draw-plot-reference.R,coverage,240,bootstrap
 R/package_tests/testthat_bulk/test-run-all-inference-plot-to-base64-png-jsonlite-unavailable-reference.R,coverage,240,bootstrap
