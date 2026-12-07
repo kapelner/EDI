@@ -1,1 +1,23 @@
-{}
+{
+ "dependency-license-d57f94d86": {
+  "first_seen": "2026-12-07T19:07:06+00:00",
+  "key": "not-run",
+  "last_seen": "2026-12-07T19:07:06+00:00",
+  "text": "`ggplot2`: version changed; NEWS not summarised (agent NOT RUN).",
+  "unit": "ggplot2"
+ },
+ "dependency-license-ddcf23efa": {
+  "first_seen": "2026-12-07T19:07:06+00:00",
+  "key": "not-run",
+  "last_seen": "2026-12-07T19:07:06+00:00",
+  "text": "`survival`: version changed; NEWS not summarised (agent NOT RUN).",
+  "unit": "survival"
+ },
+ "dependency-license-df3746949": {
+  "first_seen": "2026-12-07T19:07:06+00:00",
+  "key": "not-run",
+  "last_seen": "2026-12-07T19:07:06+00:00",
+  "text": "`RcppEigen`: version changed; NEWS not summarised (agent NOT RUN).",
+  "unit": "RcppEigen"
+ }
+}
