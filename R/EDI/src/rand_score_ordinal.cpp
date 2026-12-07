@@ -611,13 +611,13 @@ edi::ResultMap ordinal_null_unit_scores_internal(const std::string& model,
     const Eigen::MatrixXd Xn = X_nonparallel.rows() == n ? Eigen::MatrixXd(X_nonparallel) : Eigen::MatrixXd(n, 0);
     std::unique_ptr<ns::NullModel> m;
     if (model == "cumulative") {
-        m.reset(new ns::CumulativeNull(Xd, Xn, c, K, ns::parse_link(link)));
+        m = std::make_unique<ns::CumulativeNull>(Xd, Xn, c, K, ns::parse_link(link));
     } else if (model == "adjacent_category") {
         if (Xn.cols() > 0) throw std::invalid_argument("ordinal_null_unit_scores: X_nonparallel is for the cumulative model only");
-        m.reset(new ns::AdjacentCategoryNull(Xd, c, K));
+        m = std::make_unique<ns::AdjacentCategoryNull>(Xd, c, K);
     } else if (model == "continuation_ratio") {
         if (Xn.cols() > 0) throw std::invalid_argument("ordinal_null_unit_scores: X_nonparallel is for the cumulative model only");
-        m.reset(new ns::ContinuationRatioNull(Xd, c, K));
+        m = std::make_unique<ns::ContinuationRatioNull>(Xd, c, K);
     } else {
         throw std::invalid_argument("ordinal_null_unit_scores: unknown model \"" + model + "\"");
     }

@@ -214,19 +214,19 @@ struct CR3Result {
 };
 
 // CR3-type one-step delete-one-unit jackknife variance of component j (0-based) over the
-// parameters in `free`. ok = false when -H or any -(H - H_g) is not positive definite.
-inline CR3Result cr3_variance(const ClusterScores& cs, int j, const std::vector<int>& free) {
+// parameters in `free_idx`. ok = false when -H or any -(H - H_g) is not positive definite.
+inline CR3Result cr3_variance(const ClusterScores& cs, int j, const std::vector<int>& free_idx) {
 	CR3Result res;
 	const int G = (int)cs.S.rows();
-	const int f = (int)free.size();
+	const int f = (int)free_idx.size();
 	int jf = -1;
-	for (int a = 0; a < f; ++a) if (free[a] == j) jf = a;
+	for (int a = 0; a < f; ++a) if (free_idx[a] == j) jf = a;
 	if (jf < 0 || G < 2) return res;
 	std::vector<Eigen::MatrixXd> Hg(G);
 	Eigen::MatrixXd H = Eigen::MatrixXd::Zero(f, f);
 	for (int g = 0; g < G; ++g) {
 		Hg[g].resize(f, f);
-		for (int a = 0; a < f; ++a) for (int b = 0; b < f; ++b) Hg[g](a, b) = 0.5 * (cs.H[g](free[a], free[b]) + cs.H[g](free[b], free[a]));
+		for (int a = 0; a < f; ++a) for (int b = 0; b < f; ++b) Hg[g](a, b) = 0.5 * (cs.H[g](free_idx[a], free_idx[b]) + cs.H[g](free_idx[b], free_idx[a]));
 		H += Hg[g];
 	}
 	const Eigen::MatrixXd I = -H;
@@ -235,7 +235,7 @@ inline CR3Result cr3_variance(const ClusterScores& cs, int j, const std::vector<
 	res.var_model = ldlt.solve(Eigen::VectorXd::Unit(f, jf))[jf];
 	Eigen::VectorXd delta(G), s(f);
 	for (int g = 0; g < G; ++g) {
-		for (int a = 0; a < f; ++a) s[a] = cs.S(g, free[a]);
+		for (int a = 0; a < f; ++a) s[a] = cs.S(g, free_idx[a]);
 		if (s.isZero(0.0) && Hg[g].isZero(0.0)) { delta[g] = 0.0; continue; }
 		// (H - H_g)^{-1} s_g = -(I + H_g)^{-1} s_g, I + H_g = information without unit g.
 		Eigen::LDLT<Eigen::MatrixXd> l2(I + Hg[g]);
@@ -266,12 +266,12 @@ inline FloorResult cr3_with_fallback(const ClusterScores& cs, int j, bool has_lo
 	const int q = (int)cs.S.cols();
 	out.n_units = (int)cs.S.rows();
 	if (out.n_units < min_units) return out;
-	std::vector<int> free(q);
-	for (int a = 0; a < q; ++a) free[a] = a;
-	out.cr3 = cr3_variance(cs, j, free);
+	std::vector<int> free_idx(q);
+	for (int a = 0; a < q; ++a) free_idx[a] = a;
+	out.cr3 = cr3_variance(cs, j, free_idx);
 	if (!out.cr3.ok && has_log_sigma && j != q - 1) {
-		free.pop_back();
-		out.cr3 = cr3_variance(cs, j, free);
+		free_idx.pop_back();
+		out.cr3 = cr3_variance(cs, j, free_idx);
 		out.sigma_fixed = true;
 	}
 	return out;
