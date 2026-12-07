@@ -13,7 +13,7 @@ ruling, the reasons and the date added; the TODO's pointer line becomes `  - Dec
 newest first, and within a release, TODO numbers highest first (table and sections alike). Rule: see "Owner decisions: `PENDING_DECISIONS.md`,
 `COMPLETED_DECISIONS.md` and `DISMISSED_DECISIONS.md`" in the repo's `CLAUDE.md`.
 
-Last updated 2026-12-06.
+Last updated 2026-12-07.
 
 ## Summary
 
@@ -54,8 +54,6 @@ Last updated 2026-12-06.
 | [DECISION-v1.0.6-TODO-74](#DECISION-v1.0.6-TODO-74) | [v1.0.7-TODO-37](release_v1_0_7.md#todo-37) | Jackknife on `DesignFixedBlockedCluster`: implement a stratified delete-one-cluster jackknife, fix the advice, or both? |
 | [DECISION-v1.0.6-TODO-43](#DECISION-v1.0.6-TODO-43) | [v1.0.7-TODO-34](release_v1_0_7.md#todo-34) | Delete the exported dead kernel `compute_coxph_rand_bootstrap_cpp`, or deprecate it first? |
 | [DECISION-v1.0.6-TODO-17](#DECISION-v1.0.6-TODO-17) | [v1.0.7-TODO-14](release_v1_0_7.md#todo-14) | Calibration early stopping of clearly passing null units: settle the five design questions |
-| [DECISION-v1.0.5-TODO-207](#DECISION-v1.0.5-TODO-207) | [v1.0.5-TODO-207](release_v1_0_5.md) | Step 5 benchmarks: R 35 and Python 31 regressions, mostly explained by v1.0.6 correctness work and the portable Python build: accept, confirm first, or fix? |
-| [DECISION-v1.0.5-TODO-206](#DECISION-v1.0.5-TODO-206) | [v1.0.5-TODO-206](release_v1_0_5.md) | Step 4 path-audit compare still fails on the baseline's own cells (1,892 worsenings, 51 silent NAs): allowlist and file TODOs, fix first, or accept? |
 | [DECISION-v1.0.5-TODO-204](#DECISION-v1.0.5-TODO-204) | [v1.0.5-TODO-204](release_v1_0_5.md) | Regeneration: skip a class/method/dataset/design after K = 3 timeouts, counted across the wave, with no row for skipped calls? |
 
 ## v4.0.0
@@ -540,63 +538,6 @@ Last updated 2026-12-06.
 - **Raised:** 2026-11-11, owner (the entry is an owner exception to the v1.0.6 entry rule).
 
 ## v1.0.5
-
-<a id="DECISION-v1.0.5-TODO-207"></a>
-### DECISION-v1.0.5-TODO-207: Step 5 benchmarks: R 35 and Python 31 regressions, mostly explained by v1.0.6 correctness work and the portable Python build: accept, confirm first, or fix?
-
-- **TODO:** [v1.0.5-TODO-207](release_v1_0_5.md): **G2 benchmarks: R 35 and Python 31 regressions against the 2026-11-09 reports.**
-- **Raised:** 2026-12-06, agent, in release-cut step 5.
-- **Context:** step 5 passes when `compare_benchmark_runs.R --normalize-host` finds no unexplained regression (time
-  ratio at least 1.25x and at least 0.05 ms slower after host normalization). The baseline reports are from
-  2026-11-09, v1.0.4-era code; the R one was generated on a different host.
-- **Evidence:** R (quiet host, factor 1.23): `InferenceOrdinalCLMM` 3.4-4.0x, `InferenceIncidKKCondLogitGLMMOneLik`
-  3.0x, `InferenceOrdinalGLMM` 1.8-2.5x, other GLMM paths about 1.5-1.9x; the KK CLMM fit was reworked since
-  (f27d8c00, cf4b5a29, 502a3c86). Python (rerun on a quiet host, factor 1.10, same 31 rows as the first run):
-  `InferenceIncidBinomialIdentityRiskDiff` 36x (0.05 -> 1.97 ms), `CountZeroInflatedNegBin` 5.3x, `CountNegBin` 3.7x,
-  most GLMs 1.3-3x. The Python build went portable in 2bbe6aa5 (v1.0.6-TODO-284; the baseline was `-march=native`) and
-  the identity-link binomial solver gained observed-Newton, KKT-confirmation and feasible-start work (v1.0.6-TODO-267,
-  -221, -275, -142). None of this is confirmed by an A/B timing yet.
-- **Options:**
-  1. Accept as explained: add the 66 rows to the compare's explained list citing the commits, and regenerate the
-     baseline reports from this run. Consequence: step 5 passes now; a real slowdown in the CLMM path, if any, ships.
-  2. Confirm first: time a host-tuned Python build (`EDI_PY_PORTABLE=OFF`, the same CMake build the benchmark already
-     does, into `/tmp`) against the portable one, and time the CLMM and identity-binomial kernels on fixed data at
-     edd40b27 and f4eb9cd2 (R needs a targeted compile of the touched `.cpp` files at edd40b27, owner's call). Then
-     option 1 for what is explained and a TODO for the rest. Consequence: about 1-2 h, and builds the owner must allow.
-  3. Fix the CLMM and identity-binomial slowdowns before release. Consequence: code change on frozen main, so a
-     re-freeze and a new regeneration.
-- **Recommendation (agent):** option 2 for the Python host-tuned build (cheap, no R build), then option 1, with a
-  v1.0.7 TODO to profile the KK CLMM path.
-
-<a id="DECISION-v1.0.5-TODO-206"></a>
-### DECISION-v1.0.5-TODO-206: Step 4 path-audit compare still fails on the baseline's own cells (1,892 worsenings, 51 silent NAs): allowlist and file TODOs, fix first, or accept?
-
-- **TODO:** [v1.0.5-TODO-206](release_v1_0_5.md): **Path-audit compare fails: about 1,890 unallowlisted worsenings, which restricting to the baseline's cells does not remove.**
-- **Raised:** 2026-12-06, agent, in release-cut step 4. Option 1 of the first version of this decision (restrict the
-  compare to the cells both runs cover) was chosen by the owner the same day and run; it did not clear step 4, so the
-  decision is reopened with the new evidence.
-- **Context:** step 4 passes when the compare exits 0 and every worse cell matches
-  `path_audits_regression_allowlist.csv`.
-- **Evidence:** the filter kept 19.53 of 19.68 million rows and the compare still reports 1,892 unallowlisted
-  worsenings. The 542 default rows are bucketed in
-  [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv): 94 methods
-  not run because they are on the harness's slow-path lists (the baseline had forced-run rows); 378 NAs that carry a
-  classed warning added by v1.0.6 work (BCa boundary, procedure NA, unsupported); 51 silent NAs (`warnings=none`) that
-  look like regressions, worst `OrdinalStereotypeLogitRegr [design_formula=~1]` estimate NA on every row and
-  `PropKKGLMM (model_formula=~.)` NA on 66% of diamonds and ionosphere rows; 11 removed rows with no explanation
-  (`IncidKKModifiedPoisson` LR / score / gradient, `SurvivalKMDiff` / `SurvivalRestrictedMeanDiff` randomization CIs);
-  8 harness refusals and anomaly filters.
-- **Options:**
-  1. Allowlist the slow-path, warned and harness-refusal rows (one allowlist row per bucket and class, citing the
-     commits), file v1.0.7 TODOs for the 51 silent NAs (one per class; StereotypeLogit `~1` and PropKKGLMM `~.` as
-     serious) and the 11 unexplained removals, then rerun the compare. Consequence: step 4 passes; the two clear bugs
-     ship in 1.0.5 with their rows marked in the path audits.
-  2. As 1, but fix `OrdinalStereotypeLogitRegr [design_formula=~1]` and `PropKKGLMM (model_formula=~.)` before
-     release. Consequence: code change on frozen main, re-freeze, rebuild, and a new regeneration of at least those
-     classes (the runbook regenerates everything).
-  3. Accept the new path audits as the 1.0.5 baseline (commit them with step 3e) and file one v1.0.7 TODO to work
-     through the CSV. Consequence: step 4 passes by ruling; the bucketing is kept but no per-class TODOs now.
-- **Recommendation (agent):** option 1. Option 2 costs a full regeneration for two classes.
 
 <a id="DECISION-v1.0.5-TODO-204"></a>
 ### DECISION-v1.0.5-TODO-204: Regeneration: skip a class/method/dataset/design after K = 3 timeouts, counted across the wave, with no row for skipped calls?

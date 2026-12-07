@@ -3151,3 +3151,162 @@ Found by the 2026-11-23 sweep of the audit reports and CI runs since 2026-11-21 
   - Rows: `todo = "v1.0.7-TODO-187"` in [`v1_0_5_release_cut_audit_new_findings.csv`](../audits/v1_0_5_release_cut_audit_new_findings.csv).
   - Done when: each cell is confirmed by a targeted rerun (more reps) and then fixed, or documented as a known
     small-sample property; findings that do not reproduce are dropped from the baseline.
+
+<a id="todo-188"></a>
+
+- [ ] TODO-188 (added 2026-12-07, agent; owner ruling DECISION-v1.0.5-TODO-207, option 2; found by the step 5 benchmarks of the v1.0.5 release cut at f4eb9cd2): **Bisect the benchmark slowdowns that neither the portable Python build nor an owner-accepted TODO explains.**
+  - Python, still slower than the 2026-11-09 baseline with a host-tuned build (`EDI_PY_PORTABLE=OFF`, A/B on one host 2026-12-07): `CountNegBin` 4.1x (0.20 -> 0.89 ms) and 2.1x with summary, `CountQuasiPoisson` + summary 1.5x, `SurvivalWeibullRegr` interval-censored 1.3x, `OrdinalCauchitRegr` / `OrdinalCloglogRegr` / `OrdinalPropOddsRegr` 1.25-1.3x, `PropBetaRegr` 1.3x.
+  - R (quiet host, factor 1.23; the baseline came from another host): `OrdinalJonckheereTerpstraTest` + Wald 2.1x, randomization CI for the mean difference (r = 1000) 1.8x, randomization p-value for the mean difference 1.4x, OLS covariate-adjusted randomization CI 1.3x, nonparametric bootstrap CI for OLS (B = 1000) 1.5x, `OrdinalGCompMeanDiff` / `OrdinalPropOddsRegr` 1.3x. The randomization rows may come from 264b95ec / bb0fa2b8 (v1.2.0-TODO-207/-263: the realized allocation is never drawn twice; p = (1 + b) / (1 + B)).
+  - Allowlisted in `R/benchmark/benchmark_regression_allowlist.csv` (the two rows citing this TODO) so the v1.0.5 step 5 compare passes.
+  - The KK CLMM / GLMM slowdowns (InferenceOrdinalCLMM 3.4-4x, KKCondLogitGLMM 3x) are not here: v1.0.6-TODO-410 already covers them (owner accepted 2026-11-23, the v1.0.6-TODO-169 Newton-decrement finish).
+  - Done when: each row is bisected between edd40b27 and f4eb9cd2 and either fixed or accepted with its cause in the allowlist reason; then drop the two rows.
+
+<a id="todo-189"></a>
+
+- [ ] TODO-189 (added 2026-12-07, agent; owner ruling DECISION-v1.0.5-TODO-206, option 1; found by the step 4 path-audit compare of the v1.0.5 release-cut regeneration at f4eb9cd2): **`InferenceOrdinalStereotypeLogitRegr`: results now NA without a warning more often than in the 1.0.5 baseline.**
+  - Serious: the `[design_formula=~1]` label's `compute_estimate` is NA on all 3,800 release rows, every dataset (abalone, diamonds, iris, pte_example) and design, with no warning; the `~.` label is NA on 1.5%. The Wald, LR, score and gradient methods follow the estimate.
+  - 21 path-audit cell(s) and 9 default row(s) worse than the baseline, allowlisted in `path_audits_regression_allowlist.csv` (id `v105cut_silent_na_OrdinalStereotypeLogitRegr`) so 1.0.5 can ship; this TODO removes that row. Worst default rows (not-estimable rate, baseline -> release): `compute_estimate` 0.000 -> 0.477 (n = 8,100); `compute_asymp_confidence_interval` 0.019 -> 0.477 (n = 8,100); `compute_wald_confidence_interval` 0.019 -> 0.477 (n = 8,100); `compute_wald_two_sided_pval` 0.019 -> 0.477 (n = 8,100).
+  - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_gradient_confidence_interval; warnings=none".
+  - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
+  - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+
+<a id="todo-190"></a>
+
+- [ ] TODO-190 (added 2026-12-07, agent; owner ruling DECISION-v1.0.5-TODO-206, option 1; found by the step 4 path-audit compare of the v1.0.5 release-cut regeneration at f4eb9cd2): **`InferencePropKKGLMM`: results now NA without a warning more often than in the 1.0.5 baseline.**
+  - Serious: the `(model_formula=~.)` labels' `compute_estimate` is NA on 66% of diamonds and ionosphere rows (FixedBinaryMatch, KK21stepwise) and 0% on boston, with no warning; the `~1` labels are fine. Every asymptotic and randomization method follows.
+  - 16 path-audit cell(s) and 14 default row(s) worse than the baseline, allowlisted in `path_audits_regression_allowlist.csv` (id `v105cut_silent_na_PropKKGLMM`) so 1.0.5 can ship; this TODO removes that row. Worst default rows (not-estimable rate, baseline -> release): `compute_asymp_confidence_interval` 0.113 -> 0.367 (n = 2,700); `compute_asymp_two_sided_pval` 0.113 -> 0.367 (n = 2,700); `compute_estimate` 0.113 -> 0.367 (n = 2,700); `compute_gradient_confidence_interval` 0.113 -> 0.367 (n = 2,700).
+  - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_asymp_confidence_interval; warnings=none".
+  - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
+  - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+
+<a id="todo-191"></a>
+
+- [ ] TODO-191 (added 2026-12-07, agent; owner ruling DECISION-v1.0.5-TODO-206, option 1; found by the step 4 path-audit compare of the v1.0.5 release-cut regeneration at f4eb9cd2): **`InferenceSurvivalCoxPHRegr`: results now NA without a warning more often than in the 1.0.5 baseline.**
+  - 31 path-audit cell(s) and 3 default row(s) worse than the baseline, allowlisted in `path_audits_regression_allowlist.csv` (id `v105cut_silent_na_SurvivalCoxPHRegr`) so 1.0.5 can ship; this TODO removes that row. Worst default rows (not-estimable rate, baseline -> release): `compute_bayesian_bootstrap_two_sided_pval_bca` 0.545 -> 0.633 (n = 12,600); `compute_bootstrap_two_sided_pval` 0.570 -> 0.619 (n = 9,000); `compute_bootstrap_two_sided_pval_bca` 0.570 -> 0.619 (n = 9,000).
+  - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_bayesian_bootstrap_two_sided_pval_bca; warnings=none".
+  - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
+  - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+
+<a id="todo-192"></a>
+
+- [ ] TODO-192 (added 2026-12-07, agent; owner ruling DECISION-v1.0.5-TODO-206, option 1; found by the step 4 path-audit compare of the v1.0.5 release-cut regeneration at f4eb9cd2): **`InferenceIncidKKCondLogitGLMMOneLik`: results now NA without a warning more often than in the 1.0.5 baseline.**
+  - Its `~w` row lost every observation in the filtered compare, and the other rows are NA without a warning. On the designs the baseline never ran (only the unfiltered step 4 compare sees them) `compute_estimate` is NA on 33% of 7,800 rows (0.059 in the baseline) and `compute_rand_two_sided_pval` on 35% (0); 57 more worsenings, allowlisted as `v105cut_silent_na_IncidKKCondLogitGLMMOneLik_all_designs`.
+  - 28 path-audit cell(s) and 0 default row(s) worse than the baseline, allowlisted in `path_audits_regression_allowlist.csv` (id `v105cut_silent_na_IncidKKCondLogitGLMMOneLik`) so 1.0.5 can ship; this TODO removes that row. Worst default rows (not-estimable rate, baseline -> release): `~w | Asymptotic > Model-Based > est` (lost_observations); `~w | Asymptotic > Model-Based > wald > pval` (lost_observations); `~w | Asymptotic > Model-Based > wald > ci` (lost_observations).
+  - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_asymp_confidence_interval; warnings=none".
+  - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
+  - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+
+<a id="todo-193"></a>
+
+- [ ] TODO-193 (added 2026-12-07, agent; owner ruling DECISION-v1.0.5-TODO-206, option 1; found by the step 4 path-audit compare of the v1.0.5 release-cut regeneration at f4eb9cd2): **`InferenceCountKKHurdlePoissonOneLik`: results now NA without a warning more often than in the 1.0.5 baseline.**
+  - Possible cause: d06dbb6f (v1.0.6-TODO-345, count-model warm starts).
+  - 14 path-audit cell(s) and 10 default row(s) worse than the baseline, allowlisted in `path_audits_regression_allowlist.csv` (id `v105cut_silent_na_CountKKHurdlePoissonOneLik`) so 1.0.5 can ship; this TODO removes that row. Worst default rows (not-estimable rate, baseline -> release): `compute_gradient_confidence_interval` 0.000 -> 0.112 (n = 1,200); `compute_lik_ratio_confidence_interval` 0.000 -> 0.112 (n = 1,200); `compute_score_confidence_interval` 0.000 -> 0.110 (n = 1,200); `compute_lik_ratio_bartlett_two_sided_pval` 0.000 -> 0.108 (n = 1,200).
+  - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_estimate; warnings=none".
+  - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
+  - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+
+<a id="todo-194"></a>
+
+- [ ] TODO-194 (added 2026-12-07, agent; owner ruling DECISION-v1.0.5-TODO-206, option 1; found by the step 4 path-audit compare of the v1.0.5 release-cut regeneration at f4eb9cd2): **`InferenceOrdinalKKGLMM`: results now NA without a warning more often than in the 1.0.5 baseline.**
+  - 19 path-audit cell(s) and 2 default row(s) worse than the baseline, allowlisted in `path_audits_regression_allowlist.csv` (id `v105cut_silent_na_OrdinalKKGLMM`) so 1.0.5 can ship; this TODO removes that row. Worst default rows (not-estimable rate, baseline -> release): `compute_lik_ratio_two_sided_pval` 0.120 -> 0.152 (n = 3,900); `compute_lik_ratio_confidence_interval` 0.091 -> 0.122 (n = 3,874).
+  - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_lik_ratio_confidence_interval; warnings=none".
+  - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
+  - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+
+<a id="todo-195"></a>
+
+- [ ] TODO-195 (added 2026-12-07, agent; owner ruling DECISION-v1.0.5-TODO-206, option 1; found by the step 4 path-audit compare of the v1.0.5 release-cut regeneration at f4eb9cd2): **`InferenceCountZeroInflatedPoisson`: results now NA without a warning more often than in the 1.0.5 baseline.**
+  - 12 path-audit cell(s) and 2 default row(s) worse than the baseline, allowlisted in `path_audits_regression_allowlist.csv` (id `v105cut_silent_na_CountZeroInflatedPoisson`) so 1.0.5 can ship; this TODO removes that row. Worst default rows (not-estimable rate, baseline -> release): `compute_wald_confidence_interval` 0.236 -> 0.364 (n = 11,400); `compute_wald_two_sided_pval` 0.236 -> 0.364 (n = 11,400).
+  - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_bayesian_bootstrap_two_sided_pval_studentized; warnings=none".
+  - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
+  - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+
+<a id="todo-196"></a>
+
+- [ ] TODO-196 (added 2026-12-07, agent; owner ruling DECISION-v1.0.5-TODO-206, option 1; found by the step 4 path-audit compare of the v1.0.5 release-cut regeneration at f4eb9cd2): **`InferenceIncidKKGEE`: results now NA without a warning more often than in the 1.0.5 baseline.**
+  - 8 path-audit cell(s) and 5 default row(s) worse than the baseline, allowlisted in `path_audits_regression_allowlist.csv` (id `v105cut_silent_na_IncidKKGEE`) so 1.0.5 can ship; this TODO removes that row. Worst default rows (not-estimable rate, baseline -> release): `compute_bootstrap_two_sided_pval_symmetric` 0.006 -> 0.092 (n = 2,393); `compute_estimate` 0.004 -> 0.036 (n = 11,700); `compute_bayesian_bootstrap_two_sided_pval` 0.006 -> 0.031 (n = 7,800); `compute_bayesian_bootstrap_two_sided_pval_symmetric` 0.006 -> 0.031 (n = 7,800).
+  - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_bayesian_bootstrap_two_sided_pval_symmetric; warnings=none".
+  - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
+  - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+
+<a id="todo-197"></a>
+
+- [ ] TODO-197 (added 2026-12-07, agent; owner ruling DECISION-v1.0.5-TODO-206, option 1; found by the step 4 path-audit compare of the v1.0.5 release-cut regeneration at f4eb9cd2): **`InferenceOrdinalPairedSignTest`: results now NA without a warning more often than in the 1.0.5 baseline.**
+  - 9 path-audit cell(s) and 2 default row(s) worse than the baseline, allowlisted in `path_audits_regression_allowlist.csv` (id `v105cut_silent_na_OrdinalPairedSignTest`) so 1.0.5 can ship; this TODO removes that row. Worst default rows (not-estimable rate, baseline -> release): `compute_asymp_confidence_interval` 0.645 -> 0.889 (n = 8,100); `compute_estimate` 0.645 -> 0.889 (n = 8,100).
+  - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_estimate; warnings=none".
+  - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
+  - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+
+<a id="todo-198"></a>
+
+- [ ] TODO-198 (added 2026-12-07, agent; owner ruling DECISION-v1.0.5-TODO-206, option 1; found by the step 4 path-audit compare of the v1.0.5 release-cut regeneration at f4eb9cd2): **`InferenceSurvivalStratCoxPHRegr`: results now NA without a warning more often than in the 1.0.5 baseline.**
+  - 8 path-audit cell(s) and 0 default row(s) worse than the baseline, allowlisted in `path_audits_regression_allowlist.csv` (id `v105cut_silent_na_SurvivalStratCoxPHRegr`) so 1.0.5 can ship; this TODO removes that row. Worst default rows (not-estimable rate, baseline -> release): `~w+. | Asymptotic > Model-Based > wald > pval` (estimability_drop); `~w+. | Asymptotic > Model-Based > wald > ci` (estimability_drop); `~w+. | Asymptotic > Model-Based > score > pval` (estimability_drop).
+  - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_gradient_confidence_interval; warnings=none".
+  - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
+  - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+
+<a id="todo-199"></a>
+
+- [ ] TODO-199 (added 2026-12-07, agent; owner ruling DECISION-v1.0.5-TODO-206, option 1; found by the step 4 path-audit compare of the v1.0.5 release-cut regeneration at f4eb9cd2): **`InferencePropZeroOneInflatedBetaRegr`: results now NA without a warning more often than in the 1.0.5 baseline.**
+  - 2 path-audit cell(s) and 4 default row(s) worse than the baseline, allowlisted in `path_audits_regression_allowlist.csv` (id `v105cut_silent_na_PropZeroOneInflatedBetaRegr`) so 1.0.5 can ship; this TODO removes that row. Worst default rows (not-estimable rate, baseline -> release): `compute_asymp_confidence_interval` 0.000 -> 0.041 (n = 8,100); `compute_asymp_two_sided_pval` 0.000 -> 0.041 (n = 8,100); `compute_wald_confidence_interval` 0.000 -> 0.041 (n = 8,100); `compute_wald_two_sided_pval` 0.000 -> 0.041 (n = 8,100).
+  - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_asymp_confidence_interval; warnings=none".
+  - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
+  - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+
+<a id="todo-200"></a>
+
+- [ ] TODO-200 (added 2026-12-07, agent; owner ruling DECISION-v1.0.5-TODO-206, option 1; found by the step 4 path-audit compare of the v1.0.5 release-cut regeneration at f4eb9cd2): **`InferenceCountKKCondPoissonOneLik`: results now NA without a warning more often than in the 1.0.5 baseline.**
+  - 5 path-audit cell(s) and 0 default row(s) worse than the baseline, allowlisted in `path_audits_regression_allowlist.csv` (id `v105cut_silent_na_CountKKCondPoissonOneLik`) so 1.0.5 can ship; this TODO removes that row. Worst default rows (not-estimable rate, baseline -> release): `~w+. | Asymptotic > Model-Based > wald > pval` (estimability_drop); `~w+. | Asymptotic > Model-Based > wald > ci` (estimability_drop); `~w+. | Asymptotic > Model-Based > score > ci` (estimability_drop).
+  - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_asymp_two_sided_pval; warnings=none".
+  - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
+  - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+
+<a id="todo-201"></a>
+
+- [ ] TODO-201 (added 2026-12-07, agent; owner ruling DECISION-v1.0.5-TODO-206, option 1; found by the step 4 path-audit compare of the v1.0.5 release-cut regeneration at f4eb9cd2): **`InferenceOrdinalKKGEE`: results now NA without a warning more often than in the 1.0.5 baseline.**
+  - 4 path-audit cell(s) and 1 default row(s) worse than the baseline, allowlisted in `path_audits_regression_allowlist.csv` (id `v105cut_silent_na_OrdinalKKGEE`) so 1.0.5 can ship; this TODO removes that row. Worst default rows (not-estimable rate, baseline -> release): `compute_rand_two_sided_pval` 0.727 -> 1.000 (n = 400).
+  - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_asymp_confidence_interval; warnings=none".
+  - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
+  - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+
+<a id="todo-202"></a>
+
+- [ ] TODO-202 (added 2026-12-07, agent; owner ruling DECISION-v1.0.5-TODO-206, option 1; found by the step 4 path-audit compare of the v1.0.5 release-cut regeneration at f4eb9cd2): **`InferenceCountHurdleNegBin`: results now NA without a warning more often than in the 1.0.5 baseline.**
+  - The harness's truth-based anomaly filter drops 8% of the asymptotic and Wald CIs (0% in the baseline). Possible cause: a65304eb (v1.0.6-TODO-411, Poisson-limit warm starts dropped).
+  - 2 path-audit cell(s) and 2 default row(s) worse than the baseline, allowlisted in `path_audits_regression_allowlist.csv` (id `v105cut_silent_na_CountHurdleNegBin`) so 1.0.5 can ship; this TODO removes that row. Worst default rows (not-estimable rate, baseline -> release): `compute_asymp_confidence_interval` 0.000 -> 0.081 (n = 11,400); `compute_wald_confidence_interval` 0.000 -> 0.081 (n = 11,400).
+  - Most common message in the release rows: "Truth-based anomaly filter in compute_asymp_confidence_interval".
+  - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
+  - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+
+<a id="todo-203"></a>
+
+- [ ] TODO-203 (added 2026-12-07, agent; owner ruling DECISION-v1.0.5-TODO-206, option 1; found by the step 4 path-audit compare of the v1.0.5 release-cut regeneration at f4eb9cd2): **`InferenceContinKKQuantileRegrOneLik`: results now NA without a warning more often than in the 1.0.5 baseline.**
+  - 2 path-audit cell(s) and 0 default row(s) worse than the baseline, allowlisted in `path_audits_regression_allowlist.csv` (id `v105cut_silent_na_ContinKKQuantileRegrOneLik`) so 1.0.5 can ship; this TODO removes that row. Worst default rows (not-estimable rate, baseline -> release): `~w+. | Asymptotic > Boot-Rand > stud > pval` (estimability_drop); `~w+. | Asymptotic > Boot-Rand > symm-t > pval` (estimability_drop).
+  - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_rand_bootstrap_two_sided_pval_studentized; warnings=none".
+  - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
+  - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+
+<a id="todo-204"></a>
+
+- [ ] TODO-204 (added 2026-12-07, agent; owner ruling DECISION-v1.0.5-TODO-206, option 1; found by the step 4 path-audit compare of the v1.0.5 release-cut regeneration at f4eb9cd2): **`InferenceOrdinalKKCondAdjCatLogitRegr`: results now NA without a warning more often than in the 1.0.5 baseline.**
+  - 2 path-audit cell(s) and 0 default row(s) worse than the baseline, allowlisted in `path_audits_regression_allowlist.csv` (id `v105cut_silent_na_OrdinalKKCondAdjCatLogitRegr`) so 1.0.5 can ship; this TODO removes that row. Worst default rows (not-estimable rate, baseline -> release): `~w | Asymptotic > Model-Based > est` (estimability_drop); `~w | Exact > Randomization > vanilla > pval` (estimability_drop).
+  - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_estimate; warnings=none".
+  - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
+  - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+
+<a id="todo-205"></a>
+
+- [ ] TODO-205 (added 2026-12-07, agent; owner ruling DECISION-v1.0.5-TODO-206, option 1; found by the step 4 path-audit compare of the v1.0.5 release-cut regeneration at f4eb9cd2): **`InferenceIncidExactBinomial`: results now NA without a warning more often than in the 1.0.5 baseline.**
+  - 0 path-audit cell(s) and 1 default row(s) worse than the baseline, allowlisted in `path_audits_regression_allowlist.csv` (id `v105cut_silent_na_IncidExactBinomial`) so 1.0.5 can ship; this TODO removes that row. Worst default rows (not-estimable rate, baseline -> release): `compute_exact_confidence_interval` 0.000 -> 0.032 (n = 2,591).
+  - Most common message in the release rows: "Invalid output detected (NA/NaN/Inf) in compute_exact_confidence_interval; warnings=none".
+  - Rows: `d = "silent_na"` for this class in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
+  - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist row.
+
+<a id="todo-206"></a>
+
+- [ ] TODO-206 (added 2026-12-07, agent; owner ruling DECISION-v1.0.5-TODO-206, option 1; found by the step 4 path-audit compare of the v1.0.5 release-cut regeneration at f4eb9cd2): **Path-audit rows or cells lost in the release grid with no harness gate or classed warning to explain it.**
+  - Classes: `SurvivalStratCoxPHRegr`, `OrdinalPairedSignTest`, `IncidKKModifiedPoisson`, `SurvivalKMDiff`, `SurvivalRestrictedMeanDiff`. `IncidKKModifiedPoisson` gradient / LR / Bartlett / score (7 default rows) and the `SurvivalKMDiff` / `SurvivalRestrictedMeanDiff` randomization CIs (4; 91% NA in the baseline) have no release rows at all; none is on a slow-path list and the harness gates did not change between fe267250 and f4eb9cd2.
+  - 9 path-audit cell(s) and 11 default row(s) worse than the baseline, allowlisted in `path_audits_regression_allowlist.csv` (ids `v105cut_unexplained_<class>`) so 1.0.5 can ship; this TODO removes those rows. Worst default rows (not-estimable rate, baseline -> release): `compute_gradient_confidence_interval` 0.000 -> none (n = NA); `compute_gradient_two_sided_pval` 0.000 -> none (n = NA); `compute_lik_ratio_bartlett_two_sided_pval` 0.000 -> none (n = NA); `compute_lik_ratio_confidence_interval` 0.000 -> none (n = NA).
+  - Rows: `d = "unexplained"` for these classes in [`v1_0_5_release_cut_path_audit_worsenings.csv`](../audits/v1_0_5_release_cut_path_audit_worsenings.csv).
+  - Done when: the cause is found (bisect between fe267250 and f4eb9cd2 on one failing dataset x design) and fixed, or the NA is refused with a classed warning and documented; then drop the allowlist rows.
+
