@@ -4914,6 +4914,42 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// cox_null_unit_scores_cpp
+List cox_null_unit_scores_cpp(const Rcpp::NumericVector& y, const Rcpp::NumericVector& dead, const Rcpp::NumericMatrix& X, Rcpp::Nullable<Rcpp::IntegerVector> strata, Rcpp::Nullable<Rcpp::NumericVector> start, int maxit, double zero_tol);
+RcppExport SEXP _EDI_cox_null_unit_scores_cpp(SEXP ySEXP, SEXP deadSEXP, SEXP XSEXP, SEXP strataSEXP, SEXP startSEXP, SEXP maxitSEXP, SEXP zero_tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type dead(deadSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::IntegerVector> >::type strata(strataSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type start(startSEXP);
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type zero_tol(zero_tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(cox_null_unit_scores_cpp(y, dead, X, strata, start, maxit, zero_tol));
+    return rcpp_result_gen;
+END_RCPP
+}
+// weibull_null_unit_scores_cpp
+List weibull_null_unit_scores_cpp(const Rcpp::NumericMatrix& X, const Rcpp::NumericVector& y, Rcpp::Nullable<Rcpp::NumericVector> dead, Rcpp::Nullable<Rcpp::NumericVector> y_L, Rcpp::Nullable<Rcpp::NumericVector> y_R, bool general, Rcpp::Nullable<Rcpp::NumericVector> start, int maxit, double zero_tol);
+RcppExport SEXP _EDI_weibull_null_unit_scores_cpp(SEXP XSEXP, SEXP ySEXP, SEXP deadSEXP, SEXP y_LSEXP, SEXP y_RSEXP, SEXP generalSEXP, SEXP startSEXP, SEXP maxitSEXP, SEXP zero_tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type y(ySEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type dead(deadSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type y_L(y_LSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type y_R(y_RSEXP);
+    Rcpp::traits::input_parameter< bool >::type general(generalSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericVector> >::type start(startSEXP);
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type zero_tol(zero_tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(weibull_null_unit_scores_cpp(X, y, dead, y_L, y_R, general, start, maxit, zero_tol));
+    return rcpp_result_gen;
+END_RCPP
+}
 // random_block_size_redraw_w_cpp
 NumericVector random_block_size_redraw_w_cpp(SEXP strata_keys_sexp, SEXP block_sizes_sexp, SEXP prob_T_sexp);
 RcppExport SEXP _EDI_random_block_size_redraw_w_cpp(SEXP strata_keys_sexpSEXP, SEXP block_sizes_sexpSEXP, SEXP prob_T_sexpSEXP) {
@@ -5899,6 +5935,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_EDI_ordinal_null_unit_scores_cpp", (DL_FUNC) &_EDI_ordinal_null_unit_scores_cpp, 8},
     {"_EDI_stereotype_null_rand_scores_cpp", (DL_FUNC) &_EDI_stereotype_null_rand_scores_cpp, 6},
     {"_EDI_kk_cond_adjcat_null_unit_scores_cpp", (DL_FUNC) &_EDI_kk_cond_adjcat_null_unit_scores_cpp, 5},
+    {"_EDI_cox_null_unit_scores_cpp", (DL_FUNC) &_EDI_cox_null_unit_scores_cpp, 7},
+    {"_EDI_weibull_null_unit_scores_cpp", (DL_FUNC) &_EDI_weibull_null_unit_scores_cpp, 9},
     {"_EDI_random_block_size_redraw_w_cpp", (DL_FUNC) &_EDI_random_block_size_redraw_w_cpp, 3},
     {"_EDI_randomization_loop_cpp", (DL_FUNC) &_EDI_randomization_loop_cpp, 5},
     {"_EDI_complete_randomization_forced_balanced_cpp", (DL_FUNC) &_EDI_complete_randomization_forced_balanced_cpp, 3},

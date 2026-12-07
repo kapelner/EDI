@@ -428,9 +428,19 @@ IncidenceBinomialIdentityLikelihoodSource = list(
 #' coefficients (see \code{private$is_identity_binomial_fit_reasonable()});
 #' this is a real practical limitation of the identity link relative to
 #' logit/probit, not a bug. When the full-data MLE is on the boundary (some
-#' fitted probability equal to 0 or 1), the object warns once
+#' fitted probability within \eqn{10^{-6}} of 0 or 1), the object warns once
 #' (\code{edi_binomial_mle_boundary_warning}) that Wald and score standard
-#' errors and intervals may be unreliable. The Wald standard error is the
+#' errors and intervals may be unreliable. With covariates in the model, the
+#' Wald p-value and confidence interval are then \code{NA}, as on
+#' \code{\link[EDI:InferenceIncidLogBinomial]{InferenceIncidLogBinomial}}, with
+#' the classed warning \code{edi_wald_mle_boundary_unavailable} pointing to the
+#' likelihood-ratio test and interval (\code{edi_asymp(test = "lik_ratio")}); the
+#' reason \code{"wald_mle_on_parameter_space_boundary"} is recorded, and the
+#' estimate and its standard error are still reported. In a five-covariate
+#' null study the adjusted Wald test rejected 13.7\% of boundary fits at n = 50
+#' (7.2\% at n = 200). Every \code{edi_wald(se = )} type is \code{NA} there too.
+#' The treatment-only model is exempt: its boundary is an arm whose responses
+#' are all 0 or all 1. The Wald standard error is the
 #' inverse of the expected (Fisher) information \eqn{X^\top W X},
 #' \eqn{W = \mathrm{diag}\{1 / (\hat\mu_i (1 - \hat\mu_i))\}}, of the
 #' Fisher-scoring fit, as \code{glm()} reports for a non-canonical link; it is
@@ -658,7 +668,9 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 				private$identity_binomial_marginal_functional, estimate_only, reason_prefix = "identity_binomial")
 		},
 		compute_rand_two_sided_pval_private = InferenceRandCI$private_methods$compute_rand_two_sided_pval_private,
-		# @description Wald confidence interval, dispatched by
+		# @description Wald confidence interval (NA, with the classed warning
+		#   \code{edi_wald_mle_boundary_unavailable}, at a covariate-adjusted boundary MLE;
+		#   DECISION-v1.0.7-TODO-7b), dispatched by
 		#   \code{testing_type} for the conditional estimand; under a
 		#   marginal estimand \code{testing_type} is always \code{"wald"} (the
 		#   only value \code{set_estimand()} permits there). Calls
@@ -670,6 +682,10 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 		# @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval_private = function(alpha = 0.05){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
+			# DECISION-v1.0.7-TODO-7b: NA at an adjusted boundary MLE (edi_binomial_identity_wald_unavailable_at_boundary())
+			if (identical(private$testing_type, "wald") && edi_binomial_identity_wald_unavailable_at_boundary(self, private)) {
+				return(stats::setNames(c(NA_real_, NA_real_), edi_ci_names(alpha)))
+			}
 			compute_mean_difference_estimand_ci(self, private, alpha,
 				lik_ratio = private$compute_lik_ratio_confidence_interval_private(alpha))
 		},
@@ -683,11 +699,57 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 		# @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval_private = function(delta = 0){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
+			if (identical(private$testing_type, "wald") && edi_binomial_identity_wald_unavailable_at_boundary(self, private)) return(NA_real_)
 			compute_mean_difference_estimand_pval(self, private, delta)
 		}
 	)
 )
 
+
+# DECISION-v1.0.7-TODO-7b (covered by DECISION-v1.1.0-TODO-294l; hc_sandwich_standard_errors_all_classes.md TODO-26):
+# InferenceIncidBinomialIdentityRiskDiff's own Wald p-value and interval (se = "class_default", either estimand)
+# are NA when the covariate-adjusted full-data MLE is on the boundary of the parameter space: some fitted
+# probability within 1e-8 + 1e-6 of 0 or 1, edi_binomial_mle_n_on_boundary(), the rule of the class's boundary
+# warning, of its edi_wald(se = <"classical", HC, CR>) NA (wald_glm_parts()) and of InferenceIncidLogBinomial's
+# Wald NA (edi_log_binomial_wald_unavailable_at_boundary(), whose recording and warning this mirrors). Adjusted
+# Wald rejected 13.7% of boundary fits at n = 50 in a five-covariate null study (v1.0.7-TODO-7 part (c)). The
+# unadjusted (intercept + treatment) fit is exempt: its boundary is an exact-zero / exact-one arm, a rule set
+# separately. Returns TRUE when the Wald result must be NA, after recording procedure_failure_reason[["wald"]]
+# (the estimate, SE and is_nonestimable() are unchanged; score / LR / gradient and resampling are not affected)
+# and warning once per call (class edi_wald_mle_boundary_unavailable); silent inside a resampling worker.
+edi_binomial_identity_wald_unavailable_at_boundary = function(self, private) {
+	self$compute_estimate(estimate_only = FALSE)
+	mod = private$cached_mod
+	if (is.null(mod) || is.null(mod$X) || ncol(as.matrix(mod$X)) <= 2L) return(FALSE)
+	n_on = edi_binomial_mle_n_on_boundary(mod$X, mod$b, "identity")
+	if (length(n_on) != 1L || is.na(n_on) || n_on <= 0L) return(FALSE)
+	if (!is.finite(private$cached_values$beta_hat_T %||% NA_real_)) return(FALSE)
+	reason = paste0("the maximum-likelihood estimate is on the boundary of the parameter space (", n_on,
+		" subject(s) at fitted probability 0 or 1), where the Wald standard error assumes an interior maximum ",
+		"(adjusted Wald size 13.7% at n = 50 on boundary fits); ",
+		"use the likelihood-ratio test / interval (testing_type = \"lik_ratio\")")
+	private$cache_procedure_failure("wald", "wald_mle_on_parameter_space_boundary")
+	private$cached_values$wald_unavailable_reason = reason
+	if (!is.null(private$active_resampling_operation)) return(TRUE)
+	if (!edi_na_warning_first_in_call(self, "edi_wald_mle_boundary_unavailable")) return(TRUE)
+	warning(structure(
+		class = c("edi_wald_mle_boundary_unavailable", "warning", "condition"),
+		list(
+			message = paste0(
+				class(self)[1L], ": the Wald p-value and confidence interval are NA because ", reason, ". ",
+				"Use compute_ci() / compute_pval() with procedure = edi_asymp(test = \"lik_ratio\"), ",
+				"or a bootstrap interval (procedure = edi_bootstrap()). ",
+				"Suppress with suppressWarnings(expr, classes = \"edi_wald_mle_boundary_unavailable\")."
+			),
+			call = NULL,
+			testing_type = "wald",
+			substitute = "lik_ratio",
+			reason = reason,
+			n_on_boundary = as.integer(n_on)
+		)
+	))
+	TRUE
+}
 
 # TODO-181 (c) revised 2026-11-08 (owner): score and information for the
 # score / gradient tests of InferenceIncidBinomialIdentityRiskDiff at a

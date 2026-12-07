@@ -506,6 +506,10 @@ edi_warn_binomial_mle_boundary_once = function(self, private, X_fit, b, link = c
 	# edi_log_binomial_wald_unavailable_at_boundary()).
 	wald_txt = if (link == "log") {
 		"The Wald p-value and confidence interval are NA here (the inverse information is too small at the boundary); score standard errors, p-values and confidence intervals assume an interior maximum and may be unreliable. "
+	} else if (ncol(as.matrix(X_fit)) > 2L) {
+		# DECISION-v1.0.7-TODO-7b: the covariate-adjusted identity-link Wald is NA here too
+		# (edi_binomial_identity_wald_unavailable_at_boundary()).
+		"The Wald p-value and confidence interval are NA here (the Wald standard error assumes an interior maximum); score standard errors, p-values and confidence intervals assume an interior maximum and may be unreliable. "
 	} else {
 		"Wald and score standard errors, p-values and confidence intervals assume an interior maximum and may be unreliable. "
 	}

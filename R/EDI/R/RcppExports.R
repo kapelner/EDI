@@ -5336,6 +5336,14 @@ kk_cond_adjcat_null_unit_scores_cpp <- function(y, pair_ids, X, maxit = 200L, ze
     .Call(`_EDI_kk_cond_adjcat_null_unit_scores_cpp`, y, pair_ids, X, maxit, zero_tol)
 }
 
+cox_null_unit_scores_cpp <- function(y, dead, X, strata = NULL, start = NULL, maxit = 200L, zero_tol = 1e-6) {
+    .Call(`_EDI_cox_null_unit_scores_cpp`, y, dead, X, strata, start, maxit, zero_tol)
+}
+
+weibull_null_unit_scores_cpp <- function(X, y, dead = NULL, y_L = NULL, y_R = NULL, general = FALSE, start = NULL, maxit = 200L, zero_tol = 1e-6) {
+    .Call(`_EDI_weibull_null_unit_scores_cpp`, X, y, dead, y_L, y_R, general, start, maxit, zero_tol)
+}
+
 random_block_size_redraw_w_cpp <- function(strata_keys_sexp, block_sizes_sexp, prob_T_sexp) {
     .Call(`_EDI_random_block_size_redraw_w_cpp`, strata_keys_sexp, block_sizes_sexp, prob_T_sexp)
 }

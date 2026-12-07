@@ -1488,6 +1488,7 @@ R/EDI/tests/testthat/test-beta-regression-preallocated-eta-mu.R,coverage,1,measu
 R/EDI/tests/testthat/test-beta-regression-warm-start-fisher-info-reaches-backend.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-binomial-identity-irls-cycle-guard-reference.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-binomial-identity-null-mle-boundary-kkt-score-reference.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-binomial-identity-own-wald-na-at-boundary-mle.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-binomial-identity-wald-sandwich-na-at-boundary-mle.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-blocked-cluster-block-ids-match-randomization-strata.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-blocking-batched-draws.R,coverage,30,bootstrap
@@ -1772,6 +1773,7 @@ R/EDI/tests/testthat/test-probit-separation-warning.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-procedure-failure-keeps-wald-state.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-prop-gcomp-classical-se-pearson-dispersion.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-prop-gcomp-list-shaped-resampling-draws.R,coverage,30,bootstrap
+R/EDI/tests/testthat/test-prop-gcomp-model-based-fallback-se-dispersion-scaled.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-qr-reduce-preserve-cols.R,coverage,1,measured_with_30_percent_headroom
 R/EDI/tests/testthat/test-quantile-classes-offer-no-jackknife.R,coverage,30,bootstrap
 R/EDI/tests/testthat/test-rand-bootstrap-pval-na-rm-false-every-path.R,coverage,30,bootstrap

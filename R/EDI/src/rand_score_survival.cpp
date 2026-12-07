@@ -453,7 +453,7 @@ edi::ResultMap cox_null_unit_scores_internal(const Eigen::Ref<const Eigen::Vecto
     const bool separated = finite && ns::all_below(r_raw, zero_tol);
     int n_zeroed = 0;
     const Eigen::VectorXd r = ns::zero_small(r_raw, zero_tol, n_zeroed);
-    Eigen::VectorXi kept_out(static_cast<int>(kept.size()));
+    Eigen::VectorXd kept_out(static_cast<int>(kept.size()));
     for (int k = 0; k < static_cast<int>(kept.size()); ++k) kept_out[k] = kept[k] + 1;
     return edi::ResultMap()
         .set("unit_scores", r)

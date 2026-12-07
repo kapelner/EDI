@@ -29,7 +29,8 @@
 #' progressively more conservative fallback strategies are tried in order (see
 #' the \code{variance_fallback_methods} constructor argument for the full list
 #' and their individual definitions): stabilized (PSD-projected) sandwich
-#' covariance, model-based (Fisher information) covariance, finite-difference
+#' covariance, model-based (Fisher information scaled by the Pearson dispersion,
+#' i.e. quasi-binomial) covariance, finite-difference
 #' gradients in place of the analytic delta-method gradient, and combinations
 #' with progressively stronger probability clipping. The first strategy in the
 #' ordered list that yields a finite, positive variance is used; an empty
@@ -80,13 +81,19 @@ InferencePropGCompMeanDiff = define_inference_class(
 		#'   \describe{
 		#'     \item{\code{"robust"}}{Analytic delta-method gradient with the sandwich (HC) covariance.}
 		#'     \item{\code{"stabilized_robust"}}{Same gradient; covariance projected to the nearest PSD matrix.}
-		#'     \item{\code{"model_based"}}{Same gradient; Fisher-information (IWLS) covariance.
-		#'       Fitted probabilities are first clipped to \code{[prob_clip_eps, 1 - prob_clip_eps]},
+		#'     \item{\code{"model_based"}}{Same gradient; model-based (quasi-binomial) covariance:
+		#'       the inverse Fisher information (IWLS) of the working fractional-logit fit multiplied by
+		#'       its Pearson dispersion \eqn{\hat\phi = \sum_i (y_i - \hat\mu_i)^2 / \{\hat\mu_i(1-\hat\mu_i)\} / (n - p)},
+		#'       the same covariance \code{edi_wald(se = "classical")} uses, so the two SEs agree. (The
+		#'       unscaled Bernoulli information overstates the variance of a fractional response;
+		#'       earlier versions used it here.) For the information,
+		#'       fitted probabilities are first clipped to \code{[prob_clip_eps, 1 - prob_clip_eps]},
 		#'       then the binomial variance weight \eqn{w_i = \hat\mu_i(1-\hat\mu_i)} is further
 		#'       capped at \code{0.25}. The cap is the global maximum of \eqn{p(1-p)}, attained at
 		#'       \eqn{p = 0.5}; it prevents a near-boundary fitted probability that slips through the
 		#'       clip from inflating the information matrix, which is mathematically correct because no
-		#'       Bernoulli variance can exceed 0.25.}
+		#'       Bernoulli variance can exceed 0.25. The model-based entries are skipped when
+		#'       \eqn{\hat\phi} is unavailable.}
 		#'     \item{\code{"stabilized_robust_fd"}}{Finite-difference (central-difference) gradient;
 		#'       stabilized sandwich covariance. The step size for coefficient \eqn{j} is
 		#'       \eqn{h_j = \varepsilon^{1/3}(|\hat\beta_j| + 1)}, where
@@ -95,10 +102,10 @@ InferencePropGCompMeanDiff = define_inference_class(
 		#'       (\eqn{O(h^2)} for central differences) against floating-point cancellation
 		#'       (\eqn{O(\varepsilon / h)}), giving a total error of \eqn{O(\varepsilon^{2/3})}.}
 		#'     \item{\code{"model_based_fd"}}{Finite-difference gradient (same step rule as
-		#'       \code{"stabilized_robust_fd"}); model-based covariance with the 0.25 weight cap.}
+		#'       \code{"stabilized_robust_fd"}); dispersion-scaled model-based covariance with the 0.25 weight cap.}
 		#'     \item{\code{"stabilized_robust_strong_clip"}}{Strong-clipped analytic gradient; stabilized sandwich covariance.}
-		#'     \item{\code{"model_based_strong_clip"}}{Strong-clipped analytic gradient; model-based covariance (strong-clipped) with the 0.25 weight cap.}
-		#'     \item{\code{"model_based_fd_strong_clip"}}{Strong-clipped finite-difference gradient (same step rule); model-based covariance (strong-clipped) with the 0.25 weight cap.}
+		#'     \item{\code{"model_based_strong_clip"}}{Strong-clipped analytic gradient; dispersion-scaled model-based covariance (strong-clipped, same \eqn{\hat\phi}) with the 0.25 weight cap.}
+		#'     \item{\code{"model_based_fd_strong_clip"}}{Strong-clipped finite-difference gradient (same step rule); dispersion-scaled model-based covariance (strong-clipped, same \eqn{\hat\phi}) with the 0.25 weight cap.}
 		#'   }
 		#'   Pass a shorter vector or a single string to restrict which strategies are tried.
 		#'   An empty vector always returns \code{NA} variance.
@@ -498,7 +505,16 @@ InferencePropGCompMeanDiff = define_inference_class(
 			var_md = suppressWarnings(as.numeric(t(grad) %*% vcov_mat %*% grad))
 			if (is.finite(var_md) && var_md > 0) var_md else NA_real_
 		},
-			resolve_effect_variance = function(X_fit, coef_hat, j_treat, vcov_robust, components){
+			# DECISION-v1.0.6-TODO-371 (covered by DECISION-v1.1.0-TODO-294k; hc_sandwich_standard_errors_all_classes.md
+			# TODO-26): the model-based entries scale the working fractional-logit fit's inverse information by its
+			# Pearson dispersion phi_hat, the value the C++ post-fit returns as sandwich_parts$dispersion and that
+			# edi_wald(se = "classical") uses (edi_wald_gcomp_parts()), so the class's two model-based SEs agree
+			# (quasi-binomial). phi_hat is a property of the fit, so the strong-clip entries use the same value.
+			# Without it (an older build) the model-based entries are skipped, as "classical" is NA there.
+			resolve_effect_variance = function(X_fit, coef_hat, j_treat, vcov_robust, components, dispersion = NULL){
+				phi = suppressWarnings(as.numeric(dispersion))
+				phi_ok = length(phi) == 1L && is.finite(phi) && phi > 0
+				scale_model = function(v) if (phi_ok && !is.null(v)) phi * v else NULL
 				grad1 = as.numeric(crossprod(components$X1, components$mean1_i * (1 - components$mean1_i))) / nrow(components$X1)
 				grad0 = as.numeric(crossprod(components$X0, components$mean0_i * (1 - components$mean0_i))) / nrow(components$X0)
 				grad_md = grad1 - grad0
@@ -515,11 +531,11 @@ InferencePropGCompMeanDiff = define_inference_class(
 					if (method %in% c("stabilized_robust", "stabilized_robust_fd", "stabilized_robust_strong_clip") && is.null(vcov_stable))
 						vcov_stable = private$stabilize_covariance_matrix(vcov_robust)
 					if (method %in% c("model_based", "model_based_fd") && is.null(vcov_model))
-						vcov_model = private$model_based_covariance_matrix(X_fit, coef_hat,
-							clip_lower = private$prob_clip_eps, clip_upper = 1 - private$prob_clip_eps)
+						vcov_model = scale_model(private$model_based_covariance_matrix(X_fit, coef_hat,
+							clip_lower = private$prob_clip_eps, clip_upper = 1 - private$prob_clip_eps))
 					if (method %in% c("model_based_strong_clip", "model_based_fd_strong_clip") && is.null(vcov_model_clip))
-						vcov_model_clip = private$model_based_covariance_matrix(X_fit, coef_hat,
-							clip_lower = strong_clip, clip_upper = 1 - strong_clip)
+						vcov_model_clip = scale_model(private$model_based_covariance_matrix(X_fit, coef_hat,
+							clip_lower = strong_clip, clip_upper = 1 - strong_clip))
 					if (method %in% c("stabilized_robust_fd", "model_based_fd") && is.null(grad_fd))
 						grad_fd = private$finite_difference_md_gradient(X_fit, coef_hat, j_treat)
 					if (method %in% c("stabilized_robust_strong_clip", "model_based_strong_clip") && is.null(grad_md_clip)) {
@@ -581,7 +597,8 @@ InferencePropGCompMeanDiff = define_inference_class(
 				))
 			}
 			components = private$compute_standardized_effect_components(X_fit, coef_hat, j_treat)
-			var_res = private$resolve_effect_variance(X_fit, coef_hat, j_treat, vcov_robust, components)
+			var_res = private$resolve_effect_variance(X_fit, coef_hat, j_treat, vcov_robust, components,
+				dispersion = fit$post_fit$sandwich_parts$dispersion)
 			vcov_used = var_res$vcov
 			std_err = if (!is.null(vcov_used)) sqrt(pmax(diag(vcov_used), 0)) else rep(NA_real_, length(coef_hat))
 			std_err = as.numeric(std_err)
