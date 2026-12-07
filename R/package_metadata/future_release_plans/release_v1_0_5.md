@@ -1298,7 +1298,7 @@ range, since the plan files' internal numbering did not change.
   path-audit entries were removed. Focused finite-width/Wald-overlap and
   50-repetition coverage checks pass without compilation; the wiring audit is
   10/10 and migration golden is 72/72. All six linked-plan items are closed.
-- [ ] TODO-8 (added 2026-09-22, found via a raw `comprehensive_tests`
+- [x] TODO-8 (added 2026-09-22, found via a raw `comprehensive_tests`
   results-CSV audit, not a user report): **Stereotype-logit multimodal
   likelihood** — `../bug_fix_plans/v1_0_5/multimodal_log_liks.md → TODO-1..8`. The 2026-09-21
   fix to `InferenceOrdinalStereotypeLogitRegr`'s delta-constrained null
@@ -1471,6 +1471,7 @@ range, since the plan files' internal numbering did not change.
   - Decided 2026-10-22 (owner via G6 #32): (a) a fresh provenance-pinned 400-seed null rerun on the G1 build under the #20 rule; see [DECISION-v1.0.5-TODO-8](COMPLETED_DECISIONS.md#DECISION-v1.0.5-TODO-8).
     Procedure: G4-C runbook R2. The study script was written 2026-10-22 (`R/package_tests/calibration/todo8_stereotype_null_study.R`, smoke-tested only).
   - **(audit 2026-11-04)** R2 has run (2026-10-25/26; 12.9% at n100 K5, G4-C R2 runbook). The owner deferred the gate and QR column-dropping issues to `release_v1_1_0.md → TODO-160` (2026-10-26). The roxygen numbers (plan TODO-7) and the regenerated `man/InferenceOrdinalStereotypeLogitRegr.Rd` carry the re-measured figures (committed 7dc68d41, 22ab41b2), so the "calibration numbers still pending" and "smoke-tested only" notes above are stale. Only the G4 ordinal slice (plan TODO-8) remains.
+  - Ticked 2026-12-07 (release cut, step 8; owner ruling 2026-12-07: tick; the `~1` NAs are the documented refusal): 50-rep regeneration at f4eb9cd2, EDI.so 520e7745. Every function_run of InferenceOrdinalStereotypeLogitRegr present (`~1` 79,800 rows, `~.` 69,245, reps 1-50, all status ok); baseline rewritten under DECISION-v1.0.5-TODO-205. The `[design_formula=~1]` estimate and every likelihood / Wald method are NA on 3,800 of 3,800 rows, which is the 2026-11-08 non-estimable rule (af6a86f0), recorded without a classed warning; that and the `~.` silent NAs (estimate NA on 63 of 4,300) are v1.0.7-TODO-189.
 - [x] TODO-9 (added 2026-09-22, found via a raw `comprehensive_tests`
   results-CSV audit, not a user report; three new checks —
   `biased_estimate`, `bad_type1_error`, `low_power` — added to
@@ -2797,7 +2798,7 @@ range, since the plan files' internal numbering did not change.
     expected. The regeneration target is the two `rand` p-value calls only (28,800
     keys, as in the G4 slice note); prune the 988 stale 2026-09-09 rand-CI rows with
     `prune_stale_result_rows.R`. Still gated on G4/G7 only.
-- [ ] TODO-14 (added 2026-09-22, surfaced the same way as TODO-13 — the
+- [x] TODO-14 (added 2026-09-22, surfaced the same way as TODO-13 — the
   new KK-design fixture arm was the first thing to exercise
   `estimate_only = TRUE` on this class with both components simultaneously
   usable — root-caused same day on user request): **`InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC`
@@ -3423,6 +3424,7 @@ range, since the plan files' internal numbering did not change.
       `test-attempt-result-provenance-reference.R` (+12). All pass with `load_all(compile = FALSE)`.
     - The runbook's open question is now answered: the predeclared count is 240, not 120.
   - **(audit 2026-11-04)** R5 PASSED 2026-10-25 (`~/edi_regen/r5_rescope_20261025T004722Z/`); provenance accepted 2026-10-26. The owner's R5 decisions supersede the sub-item's criteria: 4,080 approved skips (not 240 or none), approved keys may carry results, two accepted checkout SHAs (`accepted_checkout_shas`). Only the canonical merge into `nc_1_survival.csv` is left (it has no `GLMMWeibullFrailtyLoggammaIVWC` rows yet).
+  - Ticked 2026-12-07 (release cut, step 8; owner ruling 2026-12-07: tick; accepts the outcome of wave 1, the runbook's open question): 50-rep regeneration at f4eb9cd2, EDI.so 520e7745. The catch-all calls ran IVWC (runbook step 0) on abalone / diamonds / pte_example x FixedBinaryMatch / KK21stepwise (`~1`: KK21stepwise only) x beta 0 / 0.5: 17,831 rows, reps 1-50. `compute_rand_two_sided_pval` finite on 1,445 of 1,448 rows (3 timeouts), null rejection 0.034 (`~.`) / 0.040 (`~1`), power 0.92 / 1.00; 40 of 4,226 rand-family rows are 120 s timeouts. Scope differs from the R5 8,640-key set (only diamonds overlaps); coverage and type-I findings in v1.0.7-TODO-185 / -187.
 - [x] TODO-15 (added 2026-09-23, conclusively refuted 2026-10-09; from the same `bad_type1_error` audit wave
   as TODO-9, originally hypothesized to be the same mechanism — confirmed
   separate and still unfixed; the later TODO-28 cache hypothesis was
@@ -5232,7 +5234,7 @@ range, since the plan files' internal numbering did not change.
   not an OLS defect, explains the percentile/basic findings. All linked
   subtasks are closed; a focused three-assertion WLS reference passes and no
   installed-result regeneration is warranted.
-- [ ] TODO-26 (added 2026-09-24, found independently TWICE the same day —
+- [x] TODO-26 (added 2026-09-24, found independently TWICE the same day —
   by a survival-class cluster investigation and separately by a
   dedicated `biased_estimate` audit sweep, both converging on the same
   raw outlier values — high confidence this is real): **`InferenceSurvivalKKWeibullMarginal`
@@ -5393,6 +5395,7 @@ range, since the plan files' internal numbering did not change.
   inferred. Keep provenance and separately authorized canonical reconciliation
   open.
   - **(audit 2026-11-04)** The 2026-10-30 survival regeneration grid (`~/edi_regen/regen_survival_sd025_20261030T140038Z`, 30 KKWeibullMarginal jobs incl. diamonds/KK21stepwise beta 0 with 50 reps, DLL 7607b692, receipts) supersedes the provenance-less `/tmp` matrix. G1 is complete (2026-10-23). Only the owner's canonical merge approval remains; the box stays open.
+  - Ticked 2026-12-07 (release cut, step 8; owner ruling 2026-12-07: tick on the plan TODO-8 slice; FixedBinaryMatch outliers filed as v1.0.7-TODO-231): 50-rep regeneration at f4eb9cd2, EDI.so 520e7745. Slice (diamonds / KK21stepwise / beta 0, 3 jackknife ops x 2 formulas x 50 reps): 300 of 300 keys, all ok, max |estimate error| 0.373 (`~1`) / 0.150 (`~.`), no catastrophic fold. diamonds / FixedBinaryMatch `~.` beta 0 still has jackknife estimates 40.2, -20.2, -10.8 and full-sample estimates 23.7, 22.1 (class `~.` RMSE 1.87 / 2.71 vs 0.078 on `~1`): [v1.0.7-TODO-231](release_v1_0_7.md#todo-231).
 - [x] TODO-27 (added 2026-09-24, conclusively refuted 2026-10-08):
   **Historical audit output reported** moderate Type-I error inflation
   (~2.6× nominal, reject rate ~0.13) for
@@ -5892,7 +5895,7 @@ baseline as expected/benign.
     calibration criterion for the pilots) are superseded by this decision and are
     not required for 1.0.5.
 
-- [ ] TODO-31 (added 2026-09-24, from an audit of test-file comments; four
+- [x] TODO-31 (added 2026-09-24, from an audit of test-file comments; four
   tests pin it as `SUSPECTED SOURCE BUG (pinned, not fixed)`): **Random-effect
   variance collapse in GLMM/CLMM fits** —
   `../bug_fix_plans/v1_0_5/glmm_variance_component_sigma_collapse.md → TODO-1..6`.
@@ -6211,6 +6214,7 @@ baseline as expected/benign.
     Sending the upstream report
     (`../bug_fix_plans/v1_0_5/upstream_ordinal_clmm_link_swap_report.md`) is an owner action, not a gate, and blocks no box.
   - **(audit 2026-11-04)** G1 completed 2026-10-23 and R8 passed 2026-10-24 after the Poisson `n_gh` 20 -> 60 change (see the split sub-item above); "GATED: G1, R8, G7, G4" is now G4 only (G7 closed with TODO-56).
+  - Ticked 2026-12-07 (release cut, step 8; owner ruling 2026-12-07: tick; Bayesian-bootstrap gaps filed as v1.0.7-TODO-232): 50-rep regeneration at f4eb9cd2, EDI.so 520e7745. Four KKCLMM classes present (59,234 / 52,425 / 50,625 / 58,728 rows, reps 1-50, one commit; 14,400 by-design refusals and 29 ".staticInstance" errors, v1.0.7-TODO-183). Ten cloglog Bayesian-bootstrap procedures present (7,673 rows) but only 3,516 usable (3,368 timeouts at 120 s; 1,587 of 2,600 estimable contexts have no row); Cauchit 0 of 8,633 usable; `compute_estimate` NA without a warning on up to 238 of 400 rows per label (Cauchit): [v1.0.7-TODO-232](release_v1_0_7.md#todo-232). The owner's upstream clmm report is non-blocking.
 - [x] TODO-32 (added 2026-09-24, source fixed 2026-10-08): **`InferenceOrdinalRidit(
   reference = "treatment")` now uses a non-degenerate symmetric estimand** —
   `../bug_fix_plans/v1_0_5/ridit_treatment_reference_degenerate_estimate.md →
@@ -9274,7 +9278,7 @@ baseline as expected/benign.
   - [ ] (split 2026-11-12 from the sub-item above) Regenerate the affected benchmark rows with current-build provenance
     (G2: the final `benchmark_model_fits` R + Python run and regression check, on the final build).
   - Ticked 2026-12-07 (release cut, step 8; owner approved 2026-12-07): G2 benchmarks on the final build (step 5), f4eb9cd2, EDI.so 520e7745 (built 2026-11-25): R report generated 2026-12-06 and Python report regenerated, committed in 0c7cb355 (`R/package_metadata/benchmark_model_fits.md`, `python/benchmark/benchmark_model_fits_python.html`); `compare_benchmark_runs.R --normalize-host` with `benchmark_regression_allowlist.csv`: R PASS (35 explained), Python PASS (31 explained), per DECISION-v1.0.5-TODO-207 (unbisected rows: v1.0.7-TODO-188). No KK21-survival row exists in the G2 report; the KK21 weight comparison was R6 (PASS 2026-11-12).
-- [ ] TODO-68 (added 2026-10-09, user decision; from the algorithm-catalog
+- [x] TODO-68 (added 2026-10-09, user decision; from the algorithm-catalog
   sweep, `../new_feature_plans/v1_0_5/algorithm_choice_audit.md → TODO-B2`):
   **Randomization and bootstrap-randomization CIs are (1 − α/2) intervals** —
   `../bug_fix_plans/v1_0_5/rand_ci_inverts_two_sided_pval_at_half_alpha.md → TODO-1..4`.
@@ -9500,6 +9504,7 @@ baseline as expected/benign.
     using the corrected inversion, reconcile every affected result key and
     coverage claim, and update documentation only from the reconciled output.
   - Committed (checked 2026-11-23): the 2026-10-20 working-tree `inference_all_abstract_rand_ci.R` went in with a7e7f8bc.
+  - Ticked 2026-12-07 (release cut, step 8; owner ruling 2026-12-07: tick; the 668,320-key manifest anti-join is waived and the regenerated coverage tables count as the docs step): 50-rep regeneration at f4eb9cd2, EDI.so 520e7745. 486,512 rand / rand-bootstrap CI rows over five response types (incidence disabled), one commit, reps 1-50; plain rand CI coverage 0.961, rand-bootstrap 0.940-0.960. Duality fixed: for 0.03 < p <= 0.045 the CI excludes 0 in 76% of rows (was 17%), for p > 0.1 in 4.8%. Coverage tables regenerated (0c7cb355). The manifest was built for the old 40-rep grid and its scratch copy is gone.
 
 - [x] TODO-69 (added 2026-10-09, fixed 2026-10-09; user decision; from the algorithm-catalog
   sweep, `../new_feature_plans/v1_0_5/algorithm_choice_audit.md → row L,
@@ -12470,7 +12475,7 @@ against the source").
     the new text, and `man/generate_permutations_blocking_cpp.Rd` is deleted. Only
     the commit remains.
 
-- [ ] TODO-119 (added 2026-10-22, user decision; harness T27, T49):
+- [x] TODO-119 (added 2026-10-22, user decision; harness T27, T49):
   **Randomization CIs come back on the wrong scale for proportion, count and
   ordinal responses.**
   - **Current state (2026-10-22):** the "refuse" option is implemented (scale-
@@ -12648,6 +12653,7 @@ against the source").
     bullet. It says `capabilities()`/`supports()` no longer advertise `randomization_ci` for (class, response type) pairs
     whose randomization CI is refused, and that the five survival-only classes in
     `EDI_RAND_CI_CLASS_OVERRIDE_REFUSING_CLASSES` no longer advertise it at all.
+  - Ticked 2026-12-07 (release cut, step 8; owner ruling 2026-12-07: tick; ZIP / HurdlePoisson abalone rand CI filed as v1.0.7-TODO-233): 50-rep regeneration at f4eb9cd2, EDI.so 520e7745. 94,220 `compute_rand_confidence_interval` rows, all ok. 0 rand-CI rows for the scale-mismatch / override-refusing classes (PropGCompMeanDiff, the 4 ordinal classes, the 5 survival-only classes, CountQuasiPoisson / RobustPoisson); their rand p-values are kept. The 988 stale PropGCompMeanDiff rand-CI rows are gone (prune dry run "no stale error rows", `$W/steps_3e_4.log`). `InferenceAll*` rand CIs only on continuous. The rand CI contains the estimate in at least 0.98 of rows for every class except ZIP / HurdlePoisson `~1` on abalone (332 of 1,817 and 208 of 1,502 exclude it, lower bound at the -8 search limit): [v1.0.7-TODO-233](release_v1_0_7.md#todo-233). Capability matrix done (4354b9de).
 - [x] TODO-120 (added 2026-10-22, user decision): **One default `B` for
   the dependent-censoring bootstrap.** `InferenceSurvivalDepCensTransformRegr`'s
   four bootstrap CI methods (`compute_bootstrap_confidence_interval`,
@@ -13729,7 +13735,7 @@ against the source").
     an error, so no stored result changes).
   - Closed 2026-11-23 (coordinator, owner request): G5 satisfied by R-CMD-check run 45131875338 at 38d1b90a (2026-11-23, lean push matrix: ubuntu release/devel/oldrel-1, windows release/devel, macOS release, CRAN incoming, rchk all green) and test-bulk-non-cran run 44072918156 at 92c44b8c (2026-11-17, all 10 shards green; the latest bulk run that ran its shards and passed: the later green runs 44539331052, 44539752832, 44921997657 and 45082880097 skipped every shard at the code-change gate, and the shard-running runs since failed, see v1.0.7-TODO-172), both containing 618bcbc1 (the `storage.mode()` coercion and `test-kk-mean-diff-ivwc-binary-match-bootstrap.R`) (`git merge-base --is-ancestor` checked). The full R-CMD-check run at the release commit stays a separate release gate (release.md).
   - Committed in 618bcbc1 (checked 2026-11-23).
-- [ ] TODO-131 (added 2026-10-23, split out of TODO-18's R3 cell-C1 smoke finding):
+- [x] TODO-131 (added 2026-10-23, split out of TODO-18's R3 cell-C1 smoke finding):
   **Bootstrap-randomization replay drew assignments from the original sample's cached design structure.**
   Current state: FIXED in R source (uncommitted); C++ hardening patch 15 written (uncompiled, G1).
   - Mechanism: `bootstrap_subset_inference()` and the reusable-worker loader copy the design and subset its data (and
@@ -13786,6 +13792,7 @@ against the source").
 The four TODOs below were added 2026-10-27 (owner) from the R4B rerun audit (`~/edi_regen/r4b_20261026T213023Z`,
 `InferenceSurvivalRestrictedMeanDiff`, fixed tau; see the G4 R4B notes). Each has an agent investigating.
   - **(audit 2026-11-04)** The G1 part is done: patch 15 is in the tree and is in the README apply order (README line 88), and the R3 C1 smoke exited 0. Left: G4 BRT rows on the 5 fixed designs and G5 CI.
+  - Ticked 2026-12-07 (release cut, step 8; owner ruling 2026-12-07: tick on the two harness matched designs plus the unit test): 50-rep regeneration at f4eb9cd2, EDI.so 520e7745. 618bcbc1 + patch 15 96b34122. BRT rows regenerated on FixedBinaryMatch and FixedMatchingGreedy: 382,388 rows, 67 classes, 6 responses; errors only on the unsupported incidence delta != 0 / smoothed paths. R3 C1 classes on FixedBinaryMatch: BRT p-value NA on 0 of 300 rows (was all NA for KKOLSOneLik) and not degenerate (KKRobustRegrOneLik rejects 0.127 at beta 0 instead of p = 2/(B+1) every time; power 0.91 at beta 0.5); the residual oversize is v1.0.7-TODO-184. OptimalBlocks, GreedyDOptimal and Rerandomization are not harness designs; covered by `test-brt-matched-pair-replay-uses-resampled-pairs.R`.
 
 - [x] TODO-161 (CLOSED 2026-11-04 by owner after the v1.0.5 TODO audit: remaining work done; baseline rows accepted as TODO-161 in `comprehensive_results_audit_baseline.csv`; added 2026-10-27, R4B audit (a)): **RMST BCa bootstrap CIs return NA on 13-24% of rows at B = 151.**
   - Decided 2026-10-27 (owner): accept the RMST BCa NA rows in the audit baseline; see [DECISION-v1.0.5-TODO-161](COMPLETED_DECISIONS.md#DECISION-v1.0.5-TODO-161).
@@ -14551,7 +14558,7 @@ The four TODOs below were added 2026-10-27 (owner) from the R4B rerun audit (`~/
     LogBinomial boundary score, which is a different fix); HurdleNegBin / DepCens history dependence (TODO-180).
   - Committed in 67347569 (checked 2026-11-23).
   - Ticked 2026-12-07 (release cut, step 8; owner approved 2026-12-07): 50-rep regeneration (step 3), f4eb9cd2, EDI.so 520e7745: RiskDiff and LogBinomial, 4 labels each (84.6k-105.4k rows per label), reps 1-50, prob_T 0.5 + 0.2, estimates 0 NA, LR CIs 0 NA, every score / LR p NA carries a classed warning (0 silent), the only error rows are harness refusals; 0 path-audit worsenings; audit passed by DECISION-v1.0.5-TODO-205; rows in `comprehensive_tests_results_nc_1_incidence.csv`, tables in 0c7cb355.
-- [ ] TODO-178 (added 2026-10-29, owner; found while answering a question about TODO-175):
+- [x] TODO-178 (added 2026-10-29, owner; found while answering a question about TODO-175):
   **`InferenceOrdinalStereotypeLogitRegr` randomization refits warm-start from the previous permutation and land in
   wrong optima, changing the randomization p-value.** Current state: APPLIED 2026-11-07 (uncommitted), verified, Done-when met for `~.`; NEWS + G4 pending; the headline below was WRONG (see correction).
   - `compute_treatment_estimate_during_randomization_inference` (`inference_ordinal_stereotype_logit.R` ~:303-338)
@@ -14626,6 +14633,7 @@ The four TODOs below were added 2026-10-27 (owner) from the R4B rerun audit (`~/
     hook). All 20 Stereotype test files (13 bulk + 7 tests/testthat) pass under `load_all(compile = FALSE)`, plus
     parametric-bootstrap-LR, warm-start-length, migration-baseline, mixin-contracts.
   - Committed in 67347569; the 2026-11-08 `~1` non-estimable ruling in af6a86f0 (checked 2026-11-23).
+  - Ticked 2026-12-07 (release cut, step 8; owner ruling 2026-12-07: tick without default rand rows and without a calibration re-run): 50-rep regeneration at f4eb9cd2, EDI.so 520e7745. `~1` check: estimate and every likelihood / Wald method NA on 3,800 of 3,800 rows, as the af6a86f0 rule requires (recorded without a classed warning: v1.0.7-TODO-189); `~.` estimate finite on 4,237 of 4,300. No default randomization p-value rows for this class (harness slow path; `slow_path_not_run` under DECISION-v1.0.5-TODO-206). No calibration re-run after af6a86f0 (calibration is not a 1.0.5 gate, DECISION-v1.0.6-TODO-409c).
 - [x] TODO-179 (added 2026-10-30, owner; found by the first nightly calibration fast tier, run 40833827319,
   commit c85ce459): **two anti-conservative cells that persist at n = 200, so not small-sample.** Current state: OPEN,
   investigated 2026-11-07 (no bug found; both are honest properties, recommendation below). **LogBinomial half APPLIED
@@ -14896,7 +14904,7 @@ The four TODOs below were added 2026-10-27 (owner) from the R4B rerun audit (`~/
   - **Docs.** Roxygen and `man/` updated for both greedy classes. This also corrected two existing errors: stochastic mode has no "patience-based early stopping" (it runs exactly `n_iter` steps), and each replicate's RNG stream is derived from one master seed and the replicate index, not a per-thread `std::mt19937`.
   - **Verified** 2026-11-03 against the owner's rebuild via `load_all(compile = FALSE)`, and the new test file against the installed package. New `R/EDI/tests/testthat/test-greedy-unequal-arms.R` (7 tests): treated counts and same-seed reproducibility at `prob_T` 0.2, 0.3, 2/3 and 0.8 in every objective and mode; odd `n`; `mahal_dist` draws identical to `DesignFixedGreedyDOptimal`'s at `prob_T` 0.3 and 0.7; exhaustive `abs_sum_diff` a brute-force local optimum of the true standardized mean difference at 0.3 and 0.8; error paths. Eleven greedy, seed, registry and golden test files pass (139 tests).
   - **Not done when ticked.** `NEWS.md` entry; full test suite; bulk tests.
-- [ ] TODO-184 (added 2026-11-03, owner): **`prob_T = 0.2` cells in the comprehensive and calibration tests**, for designs with the `supports_unequal_allocation` capability (TODO-183). Current state: IMPLEMENTED, verification in progress (uncommitted).
+- [x] TODO-184 (added 2026-11-03, owner): **`prob_T = 0.2` cells in the comprehensive and calibration tests**, for designs with the `supports_unequal_allocation` capability (TODO-183). Current state: IMPLEMENTED, verification in progress (uncommitted).
   - **Comprehensive** (`R/package_tests/comprehensive_tests.R`). Every capable design type also runs at `COMPREHENSIVE_UNEQUAL_PROB_T = 0.2`. Capability is read from the design registry via `COMPREHENSIVE_DESIGN_TYPE_CLASS`. In the default `TESTED_DESIGNS` that adds Bernoulli, SPBR, FixediBCRD and FixedBlocking at 0.2. At 0.2, SPBR uses `block_size = 5` and RandomBlockSize uses `block_sizes = c(5, 10)` so block sizes × 0.2 are whole numbers. `COMPREHENSIVE_PROB_T_FILTER=0.5|0.2` restricts a run to one allocation.
   - **Results schema.** A new `prob_T` column follows `design`. Result keys and case ids are unchanged at 0.5; otherwise the design part becomes `<design>@prob_T=<p>` (`design_key_label()`), so existing results resume unchanged. All 101 existing `comprehensive_tests_results*.csv` files were backfilled with `prob_T = 0.5` on 2026-11-03 (owner: they ran at equal allocation). The backfill inserted that one field per line after `design` and changed nothing else. Missing or NA `prob_T` is read as 0.5 everywhere. `prob_T` was also added to the keys or groupings in `dedupe_comprehensive_tests_results.R`, `merge_comprehensive_slice_results.R` (optional column; key rebuild), `analyze_comprehensive_tests.R` and `calibration/summarize_type1_calibration.R`. Not updated (offline tools the live harness never feeds): `comprehensive_rand_ci_eligibility.R`, `comprehensive_rand_pvalue_eligibility.R`, `comprehensive_incidence_rand_pvalue_attempt_manifest.R`.
   - **Calibration** (`calibration/calibration_fast_tier_common.R`). A plan entry `DesignFixedBernoulli@prob_T=0.2` runs the iid classes that discovery keeps at 0.2, and rows gain a `prob_T` column. Both the scheduled fast tier and the pre-push check include it (owner, 2026-11-03).
@@ -14974,6 +14982,7 @@ The four TODOs below were added 2026-10-27 (owner) from the R4B rerun audit (`~/
     make it longer. TODO-14's GLMMWeibullFrailtyLoggammaIVWC is not in this grid and still needs its own run.
   - Committed (checked 2026-11-23): `prob_T` cells 41696739 (2026-11-03), KMDiff MOVER CI b1e96231 (2026-11-04), per-case seeding e635334a (2026-11-12), sequential-design BRT exclusion c2989a61 (2026-11-14).
   - Batches 2-3 status (checked 2026-11-23 from `~/edi_regen/regen_survival_b23_20261115/provenance.log` and `grid/scheduler.log`): the batch ended 2026-11-16 10:58 +0200 with rc 0, 39 of 301 jobs run (all exit 0) and 262 skipped `SKIP_DLL_CHANGED` (EDI.so a669d270... at start, 658769c0... at the end). Nothing was merged: `comprehensive_tests_results_nc_1_survival.csv` was last written 2026-11-15 11:59 (the batch-1 merge). Batches 2-3 must be rerun on one fixed build.
+  - Ticked 2026-12-07 (release cut, step 8; owner ruling 2026-12-07: tick; fast-tier rerun and `secs_per_rep` re-measurement waived under DECISION-v1.0.6-TODO-409c): 50-rep regeneration at f4eb9cd2, EDI.so 520e7745. 0.2 cells: rows on exactly the four capable designs; 0.2 = 0.5 row counts on every capable design in survival (including batches 2-3: DepCens, KMDiff, RestrictedMeanDiff, WeibullRegr), continuous and proportion (count / incidence / ordinal within 0.6%); ok share at 0.2 no lower than at 0.5; survival null size median 0.060 at 0.2 vs 0.053 at 0.5 (78 vs 77 flagged cells). Last 0.2 fast-tier successes: runs 43207882653 / 43312471393 (2026-11-12).
 - [x] TODO-185 (added 2026-11-03, owner; found by the TODO-184 pre-push 0.2 cell): **`InferenceCountZeroInflatedNegBin` / `InferenceCountZeroInflatedPoisson` score CIs are not inverted from their tests at `prob_T = 0.2`.** Current state: DONE 2026-11-06, confirmed against the installed build (owner rebuild 2026-11-06 16:16). The full pre-push calibration check (`EDI_PREPUSH_CALIBRATION=all`, 166 classes, 2864 task rows) reports `prepush_calibration: OK`, and `prepush_calibration_known_failures.csv` has no ZIP/ZINB rows. The original finding follows. The endpoint check, which re-runs the class's own score test at each CI endpoint, gets p far below 0.05 at the upper endpoint:
   - ZINB score `~1`, null rep 2: p at ci_b = 0.4061 is 0.0016.
   - ZIP score `~.`, null rep 3: p at ci_b = 0.3038 is 0.00012.
@@ -15263,23 +15272,14 @@ left), G9 drift CSVs, G10 manifest. Every G6 question is answered (the last four
 
 | TODO | Class | Gates left | What remains (exactly) |
 |---|---|---|---|
-| 8 | gated | G4 ordinal slice | R2 ran 2026-10-25/26 (12.9% at n100 K5); owner deferred the gate and QR-drop issues to v1.1.0 TODO-160; roxygen numbers + Rd updated (7dc68d41, 22ab41b2). Left: class-filtered ordinal shard + merge (plan TODO-8) |
 | 13 | gated | G4 | Proportion `rand` p-value family (28,800 keys); prune 988 stale GComp rand-CI rows (`prune_stale_result_rows.R --apply`, separately approved) |
-| 14 | gated | G4 run + merge | R5 PASS 2026-10-25, provenance accepted 2026-10-26. The owner approved the merge into `nc_1_survival.csv` 2026-11-12, but the R5 rows (2026-10-25) predate the installed build and the 2026-11-12 per-case seeding fix, so they must be regenerated. TODO-14's GLMMWeibullFrailtyLoggammaIVWC is in neither batch 1 (merged 2026-11-15) nor batches 2-3; its own run has not started. Left: that run, then the merge (approval carries over) |
-| 26 | gated | G4 merge | The 2026-10-30 rows (DLL 7607b692) have the single-seed flaw; the owner's 2026-11-12 merge approval carries over to the batch regeneration. KKWeibullMarginal is in batch 2: batches 2-3 (`~/edi_regen/regen_survival_b23_20261115/`) stopped 2026-11-16 10:58: 39 of 301 jobs ran (exit 0), 262 were skipped `SKIP_DLL_CHANGED` (EDI.so changed mid-batch), nothing merged; `nc_1_survival.csv` unchanged since the 2026-11-15 batch-1 merge. Left: rerun batch 2 on one fixed build and merge |
-| 31 | gated | G4 | R8 grid PASS 2026-10-24 (Poisson `n_gh` 20 -> 60, owner 2026-10-24). Left: four KKCLMM classes + ten cloglog BB procedures rows. Owner action (non-blocking): send the upstream clmm report |
 | 38 | gated | G4, sanitizer legs | Last green ASAN/UBSAN + valgrind legs: 41621753618 (41696739, 2026-11-03; run cancelled, both legs success) and 41085170825 (e3e165fa, 2026-10-30). Since 2026-11-14 the legs run only in the weekly / dispatch full run: 44358518303 (4ce2b712, 2026-11-18) and 44903905332 (8d8c5f78, 2026-11-21) failed both legs on test failures (v1.0.6-TODO-126, open; v1.0.6-TODO-127, fixed 2026-11-21), no memory errors reported. Left: plan TODO-5 `EDI_UNITY=0` equivalence (with TODO-63); confirm in a green leg's log that the malformed-start tests ran; row reconciliation (G4) |
 | 63 | gated | G5 recheck | G1 `EDI_UNITY=0` build 2026-10-23; ASAN/UBSAN + valgrind last green on 41621753618 (41696739, 2026-11-03). `R/EDI/src` changed since (last: f73607bf, 2026-11-23). Both full runs since the 2026-11-14 weekly-only change failed the two legs on tests (v1.0.6-TODO-126), no memory errors reported. Left: green sanitizer + valgrind legs at a commit after the last `src` change, with per-wrapper results saved |
-| 68 | gated | G4 | `rand`/`rand_bootstrap` CI rows (candidate manifest of 668,320 keys prepared); then docs from reconciled output |
 | 76 | gated | G4 | KKGLMM + four KKCLMM links, ten BB procedures (after TODO-31) |
 | 77 | gated | G4 | Both KK clogit+GLMM classes, ten BB procedures (80 keys) |
-| 119 | gated | G4 | G9 done: `capability_matrix.csv` has the `capabilities_refused_by_response_type` column (4354b9de, 2026-10-23). Left: `rand` rows + prune (G4). The entry's last "Left" also lists the non-GLM mixed-response advertising fix and the other ordinal/quantile/ZOIB audit, with no later note |
-| 131 | gated | G4 | R fix 618bcbc1, patch 15 C++ 96b34122; R3 C1 smoke exit 0; G5 satisfied 2026-11-23 (same two runs, both contain them). Left: BRT rows on the 5 fixed designs (OptimalBlocks re-solve per replay draw) |
 | 169 | gated | G4 | vcov whitelist + two-start null fit committed 9c9b2cab (2026-10-29); NEWS written 2026-11-06. Left: G4 |
-| 178 | gated | G4 | Cold primary fit, no warm-start write from the rand hook, estimate_only = full estimator, committed 67347569; owner ruling 2026-11-08 (`~1` always non-estimable, `stereotype_treatment_only_fit_not_identified`) committed af6a86f0; the Stereotype Rd has the rule; the owner has rebuilt since. Left: Stereotype calibration re-run (`~1` cells now all NA; check the analysis and accepted rows; no re-run recorded in the entry), G4 rows |
-| 184 | gated | full runs | Harness committed: `prob_T` cells 41696739, KMDiff MOVER CI b1e96231, per-case seeding e635334a, sequential-design BRT exclusion c2989a61. Batch-1 0.2 cells verified and merged 2026-11-15 (DECISION-v1.0.5-TODO-184b: verify from the survival G4 rows). Left: the 0.2 cells of survival batches 2-3 (batches 2-3 (`~/edi_regen/regen_survival_b23_20261115/`) stopped 2026-11-16 10:58: 39 of 301 jobs ran (exit 0), 262 were skipped `SKIP_DLL_CHANGED` (EDI.so changed mid-batch), nothing merged; `nc_1_survival.csv` unchanged since the 2026-11-15 batch-1 merge); the fast-tier run at 0.2 and re-measured `secs_per_rep` (not recorded) |
 
-Closed 2026-12-07 (release-cut step 8, owner approved; rows dropped): 9, 10, 12, 16, 18, 19, 23, 50, 55, 67, 99, 127, 128, 129, 165, 172, 173, 175, 176, 177, 179, 180, 181, 188. Evidence notes on each TODO.
+Closed 2026-12-07 (release-cut step 8, owner approved; rows dropped): 9, 10, 12, 16, 18, 19, 23, 50, 55, 67, 99, 127, 128, 129, 165, 172, 173, 175, 176, 177, 179, 180, 181, 188, 8, 14, 26, 31, 68, 119, 131, 178, 184 (the last nine by owner ruling). Evidence notes on each TODO.
 
 Closed 2026-11-23 (G5 satisfied; rows dropped): 109, 112, 120, 125, 130, by R-CMD-check run 45131875338 at 38d1b90a and test-bulk-non-cran run 44072918156 at 92c44b8c (each entry has the note). Rows also dropped because their boxes were ticked before this refresh: 189, 190, 191. Closed 2026-11-23 (owner ruling (c), row dropped): 174, its unapproved jump guard reverted in 42361aa5. Every "uncommitted" claim in the open entries was checked against git on 2026-11-23: all of the described code is on HEAD, and each entry now ends with a dated "Committed in <sha>" note.
 

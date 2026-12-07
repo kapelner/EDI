@@ -3317,3 +3317,22 @@ Found by the 2026-11-23 sweep of the audit reports and CI runs since 2026-11-21 
   - Largest (silent NA results): `CountZeroInflatedNegBin` 15,346, `CountHurdlePoisson` 2,519, `OrdinalKKCLMMCauchit` 1,423, `ContinKKRobustRegrOneLik` 684, `OrdinalKKCLMM` 568, `CountNegBin` 469; 22,230 in all.
   - Allowlisted per class (`kind = "todo"`, `scope = "comprehensive"`, only the flagged functions) at the top of `R/package_tests/na_audit_allowlist.csv`, above the generic BCa "intentional" rows so the 10 BCa groups that also returned NA silently are covered. The TODO-189 to -205 classes got rows citing their own TODO there too.
   - Done when: each class either returns a finite result or warns with a classed warning (`edi_procedure_na_warning` or a specific one) and records a reason; then drop its allowlist row. Per class, the gate artifact `comprehensive_suite_quality_gates.csv` (nightly run 47810153627) lists the functions and designs.
+<a id="todo-231"></a>
+
+- [ ] TODO-231 (added 2026-12-07, agent; owner ruling on v1.0.5-TODO-26, 2026-12-07; numbered 231-233 because dev-1.0.6's file runs to TODO-229 and main has TODO-230; first found by the release-cut step 8 check of v1.0.5-TODO-26 at f4eb9cd2, 50-rep regeneration, EDI.so 520e7745): **`InferenceSurvivalKKWeibullMarginal` `~.` still gives outlying estimates on diamonds / FixedBinaryMatch.**
+  - At beta 0: jackknife estimates 40.2, -20.2, -10.8 and full-sample estimates 23.7, 22.1; class `~.` RMSE 1.87 / 2.71 against 0.078 on `~1`. v1.0.5-TODO-26's target slice (diamonds / KK21stepwise) is clean (max error 0.150), so the remaining outliers sit on the matched-pair design. Not in the audit baseline or any other TODO.
+  - Done when: the cause is found (one failing rep on diamonds / FixedBinaryMatch `~.`) and the fit either converges to a sane value or is refused with a classed warning.
+
+<a id="todo-232"></a>
+
+- [ ] TODO-232 (added 2026-12-07, agent; owner ruling on v1.0.5-TODO-31, 2026-12-07; first found by the release-cut step 8 check of v1.0.5-TODO-31 at f4eb9cd2, 50-rep regeneration, EDI.so 520e7745): **Ordinal KK CLMM: Bayesian-bootstrap rows mostly time out or are missing; silent NA estimates on Cauchit.**
+  - Cloglog: ten Bayesian-bootstrap procedures, 7,673 rows, only 3,516 usable (3,368 timeouts at 120 s); 1,587 of 2,600 estimable contexts have no row at all (attempt coverage 0.00-0.72).
+  - Cauchit: 0 of 8,633 Bayesian-bootstrap rows usable; `compute_estimate` NA with no warning on up to 238 of 400 rows per label.
+  - Related: v1.0.7-TODO-183 (".staticInstance" errors, 0% CIs). Upstream clmm report: owner action.
+  - Done when: the Bayesian bootstrap finishes within the per-call limit (or is refused for these links with a classed warning) and the Cauchit estimate NAs carry a reason or are fixed.
+
+<a id="todo-233"></a>
+
+- [ ] TODO-233 (added 2026-12-07, agent; owner ruling on v1.0.5-TODO-119, 2026-12-07; first found by the release-cut step 8 check of v1.0.5-TODO-119 at f4eb9cd2, 50-rep regeneration, EDI.so 520e7745): **ZIP and HurdlePoisson `~1` randomization CI excludes the point estimate on abalone.**
+  - `compute_rand_confidence_interval` excludes the estimate in 332 of 1,817 (ZIP) and 208 of 1,502 (HurdlePoisson) abalone rows; the lower bound sits at the -8 search limit. Every other class contains the estimate in at least 0.98 of rows.
+  - Done when: the CI search brackets the estimate (wider or adaptive bracket, or a refusal when the test cannot reject at the limit), checked on the abalone `~1` cells.
