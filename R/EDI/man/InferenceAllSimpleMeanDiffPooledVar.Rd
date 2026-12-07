@@ -11,7 +11,7 @@ classical \strong{pooled equal-variance} Student's t-test instead of
 Welch's unequal-variance version: pooled variance \eqn{s_p^2 =
 \left((n_T-1)s_T^2 + (n_C-1)s_C^2\right)/(n_T+n_C-2)}, standard error
 \eqn{s_p\sqrt{1/n_T + 1/n_C}}, and exact degrees of freedom \eqn{n_T+n_C-2}
-— see \code{$compute_asymp_confidence_interval()} for the full formula.
+— see \code{$compute_ci(procedure = edi_wald())} for the full formula.
 This assumes the two arms have equal population variance; prefer
 \code{\link[EDI:InferenceAllSimpleAverageDiff]{InferenceAllSimpleAverageDiff}}
 when that assumption is doubtful. With unequal arm sizes the pooled variance

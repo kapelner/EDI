@@ -42,9 +42,9 @@ freedom (G - 1 if that cannot be computed) on this design. A user
 (\code{edi_cluster_col_in_model_formula_warning}), because treatment is
 collinear with the cluster indicators. Other regression-based inference classes still treat subjects as
 independent in their Wald/score/LR standard errors; for those use randomization
-(\code{compute_rand_*}), the cluster-resampling bootstrap
-(\code{compute_bootstrap_*}), or the cluster jackknife
-(\code{compute_jackknife_wald_*(unit = "cluster")}).
+(\code{edi_randomization()}), the cluster-resampling bootstrap
+(\code{edi_bootstrap()}), or the cluster jackknife
+(\code{edi_wald(se = edi_jackknife(unit = "cluster"))}).
 
 \strong{Interim warning.} Until per-class cluster-robust variances exist, such a
 class emits one warning per inference object and procedure family (Wald; or

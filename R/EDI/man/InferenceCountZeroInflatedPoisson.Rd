@@ -23,8 +23,8 @@ Wald, score, gradient, and (bootstrap-calibrated) likelihood-ratio tests
 are available for the count submodel's treatment coefficient under that
 estimand. \strong{Jackknife inference
 is not supported}: delete-one refits of this two-part mixture model are
-numerically unstable, so \code{compute_jackknife_estimate()} and related
-methods report explicit non-estimability rather than attempting
+numerically unstable, so \code{edi_jackknife()} procedures and the
+\code{"jackknife_bc"} estimate report explicit non-estimability rather than attempting
 delete-one refits.
 
 \strong{Data with no zeros.} A zero-inflated mixture needs zero counts:
@@ -44,7 +44,7 @@ regression's; dropping such replicates would bias the resampling
 distribution toward replicates that happen to contain zeros.
 
 \strong{Marginal (unconditional-mean) estimand.} Via
-\code{\link[EDI:InferenceMarginalEstimand]{set_estimand()}}, this class
+the verbs' \code{estimand} argument (\code{\link[EDI:InferenceMarginalEstimand]{InferenceMarginalEstimand}}), this class
 also supports \code{estimand = "marginal_mean_diff"} and
 \code{"marginal_ratio"}: the g-computation average, over the empirical
 covariate distribution, of the model-implied unconditional mean
@@ -67,7 +67,7 @@ and likelihood-ratio tests then reject a true null about 16-17\% of the time
 at a nominal 5\% level, at n = 50, 200 and 1000 alike. This is model
 misspecification, so it does not go away with more data. The Wald test,
 which uses a sandwich covariance, stays calibrated in this setting.
-\code{set_likelihood_test_variance("robust")} recalibrates the score,
+\code{edi_asymp(variance = "robust")} recalibrates the score,
 gradient and likelihood-ratio tests and their intervals by the sandwich
 variance at the null-restricted fit (Kent 1982; Boos 1992;
 the default stays model-based). Otherwise adjust for the prognostic
@@ -145,7 +145,7 @@ covariates in the count part.
 }
 \section{Score randomization test}{
 
-\code{compute_pval(procedure = edi_randomization(statistic = "score"))} (or \code{compute_rand_two_sided_pval(type = "score")}) uses
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
 the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
 contribution to the score of \eqn{\beta_T} at the null fit (the model with
 every term containing \eqn{W} removed, from both submodels). The null fit does not depend on the
@@ -280,7 +280,7 @@ Lambert, D. (1992). "Zero-Inflated Poisson Regression, with an
   \emph{Biometrika}, 69(1), 19-27, \doi{10.1093/biomet/69.1.19}, and Boos,
   D. D. (1992). "On generalized score tests." \emph{The American
   Statistician}, 46(4), 327-333, \doi{10.1080/00031305.1992.10475921}, for
-  the robust tests of \code{set_likelihood_test_variance("robust")}.
+  the robust tests of \code{edi_asymp(variance = "robust")}.
 
 [Fisher1935] Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
 
@@ -436,7 +436,7 @@ implementation. If \code{FALSE}, use \pkg{glmmTMB}.}
   (see the class-level caveat that this is conditional on the response
   coming from the count process, not an unconditional-mean effect).
   Under \code{estimand = "marginal_mean_diff"} or
-  \code{"marginal_ratio"} (set via \code{set_estimand()}), returns the
+  \code{"marginal_ratio"} (given by the call's \code{estimand} argument), returns the
   g-computation marginal mean difference or log-scale marginal ratio
   of the unconditional mean \eqn{E[Y \mid w, x] = (1-\pi(x))\lambda(x)}
   instead — a pure post-fit transform of the same cached fit, no refit.

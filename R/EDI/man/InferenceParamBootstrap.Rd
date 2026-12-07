@@ -14,10 +14,10 @@ bespoke partial-likelihood, quadrature, frailty, copula, or custom
 combined-likelihood geometry remain direct children of
 \code{InferenceAsympLik} and do not pass through here.
 
-The only operational user-facing parametric-bootstrap LR methods on this
+The only operational user-facing parametric-bootstrap LR entry points on this
 surface are
-\code{compute_lik_ratio_bootstrap_two_sided_pval(...)} and
-\code{compute_lik_ratio_bootstrap_confidence_interval(...)}. Diagnostic
+\code{compute_pval(procedure = edi_param_bootstrap())} and
+\code{compute_ci(procedure = edi_param_bootstrap())}. Diagnostic
 accessors such as \code{get_last_param_bootstrap_diagnostics()} are
 supplementary and not alternative execution entry points.
 
@@ -122,7 +122,7 @@ that are intentionally unsupported are kept off this branch entirely.
 \if{latex}{\out{\hypertarget{method-InferenceParamBootstrap-get_last_param_bootstrap_estimate_diagnostics}{}}}
 \subsection{\code{InferenceParamBootstrap$get_last_param_bootstrap_estimate_diagnostics()}}{
   Returns diagnostics from the most recent
-\code{compute_param_bootstrap_estimate()} run.
+\code{compute_estimate(estimate_type = "param_bootstrap")} run.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceParamBootstrap$get_last_param_bootstrap_estimate_diagnostics()}
@@ -133,7 +133,7 @@ that are intentionally unsupported are kept off this branch entirely.
   estimate bias correction has been run.
 Shared replicate-running core for anything built on B simulated null
 datasets via simulate_under_lik_null() (currently:
-compute_lik_ratio_bootstrap_two_sided_pval() and, via
+compute_pval(procedure = edi_param_bootstrap()) and, via
 InferenceExtBartlettApprox, get_bartlett_factor_approx()). Handles
 seeding, multi-core parallelism, the reusable-worker-state optimization,
 and deterministic-mode thread budgeting uniformly, so every caller gets

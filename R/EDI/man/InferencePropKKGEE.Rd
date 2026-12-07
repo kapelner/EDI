@@ -25,7 +25,7 @@ as unavailable, so the asymptotic p-value and confidence interval are \code{NA}
 (not a spurious \eqn{p \approx 0}), with one warning of class
 \code{edi_logistic_separation_warning} per object (silent inside resampling).
 The point estimate is returned unchanged. Use a randomization test
-(\code{$compute_rand_two_sided_pval()}) or fewer
+(\code{$compute_pval(procedure = edi_randomization())}) or fewer
 covariates instead.
 }
 \section{Small-sample behaviour}{

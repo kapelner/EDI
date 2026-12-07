@@ -16,8 +16,8 @@ interval-censored} data (a genuinely different likelihood, with no
 closed-form partial-likelihood score/information), fitting instead dispatches
 to \code{icenReg::ic_sp(model = "ph")}, a semiparametric NPMLE Cox fit whose
 standard errors come from \pkg{icenReg}'s own internal bootstrap (not a
-closed-form covariance). On that path \code{get_supported_testing_types()}
-returns only \code{"wald"}. Use \code{set_testing_type("wald")} with the
+closed-form covariance). On that path \code{get_supported_values("asymp", "test")}
+returns only \code{"wald"}. Use \code{procedure = edi_wald()} with the
 asymptotic methods. Direct score, gradient, likelihood-ratio, and Bartlett
 tests and intervals raise an error for such data. This is a partial-likelihood
 class (\code{likelihood_tier = "partial"}) supporting score, gradient, and

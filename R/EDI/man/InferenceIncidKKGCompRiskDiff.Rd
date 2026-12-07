@@ -22,7 +22,7 @@ is a working model for standardization only, and reported inference is
 sandwich/bootstrap-based, not likelihood-based. \code{compute_estimate()} fits
 the model and returns \eqn{\hat\theta} on the risk-difference (probability)
 scale; \code{compute_estimate_with_bootstrap_weights()} refits under
-Bayesian-bootstrap subject weights for \code{compute_bayesian_bootstrap_confidence_interval()}.
+Bayesian-bootstrap subject weights for \code{compute_ci(procedure = edi_bootstrap(weights = "bayesian"))}.
 Those weights affect the working-model fit only: the resulting predictions
 are still averaged equally over the retained empirical covariate rows, so
 every g-computation implementation in EDI targets the same
@@ -85,7 +85,7 @@ need a design with a randomization mechanism (not \code{ObservationalDesign}).
 
 \section{Score randomization test}{
 
-\code{compute_pval(procedure = edi_randomization(statistic = "score"))} (or \code{compute_rand_two_sided_pval(type = "score")}) uses
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
 the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
 contribution to the score of \eqn{\beta_T} at the null fit (the model with
 every term containing \eqn{W} removed). The null fit does not depend on the

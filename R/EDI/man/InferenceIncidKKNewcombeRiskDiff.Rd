@@ -219,8 +219,8 @@ design's imputed covariates.}
   inverse-variance weighting \eqn{w_j \propto 1/\widehat{\mathrm{Var}}(\hat\theta_j)}
   (falls back to the single available component when one has zero subjects).
   Caches intermediate match/reservoir statistics for reuse by
-  \code{compute_asymp_confidence_interval()} and
-  \code{compute_asymp_two_sided_pval()}.
+  \code{compute_ci(procedure = edi_wald())} and
+  \code{compute_pval(procedure = edi_wald())}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{InferenceIncidKKNewcombeRiskDiff$compute_estimate(estimate_only = FALSE)}

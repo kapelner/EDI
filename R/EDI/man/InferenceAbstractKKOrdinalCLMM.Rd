@@ -33,7 +33,7 @@ test, the estimate is \code{NA} with nonestimable reason
 rarely runs (only when the polish cannot bring the gradient below
 \eqn{10^{-4}}).
 
-\code{compute_rand_two_sided_pval(type = "score")} is an opt-in
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} is an opt-in
 randomization statistic for large \eqn{n}. The default statistic refits the
 CLMM on every redraw (about a second per redraw at \eqn{n = 1000}). The
 score statistic fits the CLMM once with the treatment coefficient fixed at

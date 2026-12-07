@@ -35,8 +35,8 @@ agree when \eqn{\hat\sigma_b} is away from 0 and differed by about 5\% in a
 fit with \eqn{\hat\sigma_b} near 0. The score test uses the
 block-diagonal (expected) information instead. With \pkg{glmmTMB}
 (\code{use_rcpp = FALSE}) the standard error is \pkg{glmmTMB}'s. The same standard error is
-used by every Wald interval and p-value (\code{compute_asymp_*()} and
-\code{compute_wald_*()}) and by \code{InferenceSuite}'s \code{se} column.
+used by every Wald interval and p-value (\code{compute_ci()}/\code{compute_pval()} with
+\code{edi_wald()}) and by \code{InferenceSuite}'s \code{se} column.
 
 \strong{Small samples.} With covariate adjustment at n = 50, the Wald test
 can reject a true null up to about 8.5\% of the time at a nominal 5\% level

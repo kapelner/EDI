@@ -35,7 +35,7 @@ ordinary logistic likelihood with one shared intercept. The combined
 negative log-likelihood is minimized jointly in
 \eqn{(\beta_0, \beta_T, \beta)} via \code{fast_logistic_regression_cpp}/
 \code{fast_logistic_regression_with_var_cpp}. When
-\code{get_testing_type() != "wald"}, asymptotic CI/p-value calls are
+the procedure is an \code{edi_asymp()} test other than \code{"wald"}, asymptotic CI/p-value calls are
 routed through \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}'s
 generic score/likelihood-ratio/gradient dispatch instead of the
 design's own Wald machinery.
@@ -114,7 +114,7 @@ The procedure list is by declared capability; an object can still report a proce
 
 \section{Score randomization test}{
 
-\code{compute_pval(procedure = edi_randomization(statistic = "score"))} (or \code{compute_rand_two_sided_pval(type = "score")}) uses
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
 the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
 contribution to the score of \eqn{\beta_T} at the null fit (the model with
 every term containing \eqn{W} removed). The null fit does not depend on the

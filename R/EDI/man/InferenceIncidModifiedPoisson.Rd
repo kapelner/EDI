@@ -51,8 +51,8 @@ are cached as nonestimable rather than returned.
 At the default size \eqn{b = m = \lfloor n^{0.7} \rfloor} a draw can be
 \emph{degenerate}: a treatment arm with no events. Its log risk ratio then sits where the fitter stopped (about \eqn{\pm 20}),
 not in the sampling law the pivot estimates, so the draw is \code{NaN} in
-\code{approximate_subsampling_distribution_beta_hat_T()} and
-\code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()} (also with \code{debug = TRUE})
+the \code{resampled_draws()} of the \code{edi_subsampling()} and
+\code{edi_bootstrap(m = "auto")} procedures
 and is not used. If fewer than \code{min_fraction_usable_samples} (default 0.8) of the \code{B} draws are usable (degenerate and failed draws both count against
 it), the subsampling / m-out-of-n p-value or interval is \code{NA} with reason
 \code{"subsampling_too_few_usable_draws_fraction"} or \code{"m_out_of_n_too_few_usable_draws_fraction"}
@@ -110,7 +110,7 @@ need a design with a randomization mechanism (not \code{ObservationalDesign}).
 
 \section{Score randomization test}{
 
-\code{compute_pval(procedure = edi_randomization(statistic = "score"))} (or \code{compute_rand_two_sided_pval(type = "score")}) uses
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
 the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
 contribution to the score of \eqn{\beta_T} at the null fit (the model with
 every term containing \eqn{W} removed). The null fit does not depend on the

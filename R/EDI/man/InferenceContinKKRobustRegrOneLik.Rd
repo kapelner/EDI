@@ -19,9 +19,8 @@ can warm-start from OLS (\code{start_with_ols = TRUE}).
 
 \strong{Likelihood tier.} \code{likelihood_tier = "quasi"}: the robust
 objective is not a normalized likelihood, so only Wald-type asymptotic
-inference is available (\code{compute_wald_confidence_interval()}/
-\code{compute_wald_two_sided_pval()}, aliased by the standard
-\code{compute_asymp_*} names) — no score/gradient/likelihood-ratio testing
+inference is available (\code{compute_ci()}/\code{compute_pval()} with
+\code{procedure = edi_wald()}) — no score/gradient/likelihood-ratio testing
 types, unlike the OLS one-likelihood sibling.
 
 \strong{Assumptions.} Continuous response; independent matched pairs and/or
@@ -54,7 +53,7 @@ reservoir unit \eqn{\psi(e_i / \hat s)}. Fixed-pair designs only, as for
 \code{InferenceContinKKOLSOneLik}.
 
 \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))}
-(or \code{compute_rand_confidence_interval(type = "score")}) inverts this test: the
+inverts this test: the
 \eqn{\delta} whose score p-value is at least \code{alpha}, all computed on one set of
 \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at
 every \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw).

@@ -22,7 +22,7 @@ covariates (\code{~ .}) at small n the likelihood-based tests are
 anti-conservative (direct likelihood ratio 12.0\%, Bartlett-corrected 10.8\%,
 likelihood-ratio bootstrap 8.2\%); without covariates (\code{~ 1}) they are
 calibrated (5.4\%, 5.6\%, 5.2\%).
-\code{compute_param_bootstrap_pval()} is conservative (2.8\% at \code{~ 1},
+\code{compute_pval(procedure = edi_param_bootstrap(statistic = "estimate"))} is conservative (2.8\% at \code{~ 1},
 0.6\% at \code{~ .}), so it controls false positives but loses power.
 }
 \section{Score randomization test}{

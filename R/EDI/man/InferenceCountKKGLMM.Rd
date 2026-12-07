@@ -37,7 +37,7 @@ replaced by the delete-one jackknife standard error (automatic unit) when
 that is larger, so the Wald standard error is the larger of the two (on
 three simulated n = 60 KK14 fits 9\% to 26\% above the model value). The same
 standard error is used by every Wald interval and p-value
-(\code{compute_asymp_*()} and \code{compute_wald_*()}) and by
+(\code{compute_ci()}/\code{compute_pval()} with \code{edi_wald()}) and by
 \code{InferenceSuite}'s \code{se} column.
 
 \strong{Assumptions.} Count response modeled as conditionally Poisson given

@@ -23,9 +23,9 @@ their appropriate survival/density contributions. Validity requires the
 Weibull shape assumption for the (log-)survival-time distribution and,
 when interpreted causally, the usual design-based/model-based assumptions.
 The Bayesian bootstrap
-(\code{$compute_bayesian_bootstrap_confidence_interval()},
-\code{$compute_bayesian_bootstrap_two_sided_pval()} and
-\code{$approximate_bayesian_bootstrap_distribution_beta_hat_T()}) stops
+(\code{procedure = edi_bootstrap(weights = "bayesian")} in
+\code{$compute_ci()}, \code{$compute_pval()} and
+\code{$compute_se()}) stops
 with an error on left- or interval-censored data, because its weighted re-fit
 (\code{weighted_weibull_bootstrap_surrogate_fit()}) assumes right-censoring; use the
 nonparametric bootstrap there instead. On right-censored data it is
@@ -143,7 +143,7 @@ Kalbfleisch, J. D., and Prentice, R. L. (2002). \emph{The
   Statistical Analysis of Failure Time Data} (2nd ed.). Wiley, for the
   Weibull AFT model and its equivalence to a proportional-hazards model.
   For the randomization confidence interval
-  (\code{compute_rand_confidence_interval()}), which inverts an AFT sharp
+  (\code{compute_ci(procedure = edi_randomization())}), which inverts an AFT sharp
   null by rescaling the recorded times of treated units — event and
   censoring times alike, censoring indicators unchanged — the residual
   construction and its validity under independent censoring are from

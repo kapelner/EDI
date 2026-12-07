@@ -10,12 +10,12 @@ estimate is the \strong{stochastic superiority} probability, centered at 0
 under the null: \eqn{\hat\beta_T = \widehat{\Pr}(Y_T > Y_C) +
 \tfrac{1}{2}\widehat{\Pr}(Y_T = Y_C) - \tfrac{1}{2}}, computed from category
 counts as \eqn{U/(n_T n_C) - 1/2}. Asymptotic inference
-(\code{$compute_asymp_confidence_interval()}, \code{$compute_asymp_two_sided_pval()})
+(\code{$compute_ci()}, \code{$compute_pval()} with \code{procedure = edi_wald()})
 uses the classical null variance of the Mann-Whitney \eqn{U} statistic,
 \eqn{\mathrm{Var}(U) = n_T n_C (n_T+n_C+1)/12} (no tie correction), matching
 \code{clinfun::jonckheere.test()}'s normal approximation. This class also
 provides an \strong{exact}, permutation-distribution-based two-sided p-value
-via \code{$compute_exact_two_sided_pval_for_treatment_effect()}
+via \code{$compute_pval(procedure = edi_exact())}
 (\code{exact_jonckheere_terpstra_pval_cpp}). The exact null distribution is
 the permutation distribution of the statistic given the observed category
 totals \eqn{n_1, \dots, n_K} and \eqn{n_T}. It is computed without listing the

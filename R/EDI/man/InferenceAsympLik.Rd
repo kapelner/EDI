@@ -20,8 +20,8 @@ log-likelihood at the MLE), the usual choice for Wald inference (Efron
 and Hinkley 1978) and what \code{MASS::polr()} and
 \code{ordinal::clm()} report; for a canonical-link GLM (logistic,
 Poisson) the observed and expected information coincide, so it is also
-what \code{glm()} reports. The information preference set with
-\code{set_information_preference()} affects only score (Rao) tests and
+what \code{glm()} reports. The information preference (the
+\code{information} argument of \code{edi_asymp()}) affects only score (Rao) tests and
 score confidence intervals; \code{"fisher"} (expected information) is
 the default there where the class supports it, \code{"observed"}
 otherwise. Exceptions: \code{InferenceIncidProbitRegr} exposes only the

@@ -26,7 +26,7 @@ and does not represent.
 
 \strong{Marginal estimand.} This class composes
 \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}}
-(\code{set_estimand()}/\code{get_estimand()}/\code{get_supported_estimands()});
+(the verbs' \code{estimand} argument, \code{attr(result, "estimand")} and \code{get_supported_estimands()});
 in addition to the default \code{"conditional"} estimand described above, it
 supports \code{"marginal_mean_diff"}: the model-implied unconditional mean
 recombines all three mixture components,
@@ -43,8 +43,7 @@ already returned by \code{fast_zero_one_inflated_beta_cpp}, using a
 numerical (central-difference) gradient of \eqn{\hat\tau}. This is a pure post-fit transform of the same
 cached maximum-likelihood fit (no refit), so only Wald-via-delta-method
 inference is available under a marginal estimand (no likelihood-ratio/
-score/gradient test — see \code{set_estimand()}'s testing-type
-interaction).
+score/gradient test via \code{edi_asymp()}).
 }
 \section{Small-sample behaviour}{
 
@@ -299,8 +298,8 @@ otherwise \code{~ .}, meaning treatment plus all available covariates.}
   treatment log-odds-ratio from the beta mean submodel \strong{conditional
   on the interior \eqn{(0,1)} component} — see
   \code{\link[EDI:InferencePropZeroOneInflatedBetaRegr]{InferencePropZeroOneInflatedBetaRegr}}'s
-  estimand caveat. Under \code{estimand = "marginal_mean_diff"} (set via
-  \code{set_estimand()}), returns the g-computation marginal mean
+  estimand caveat. Under \code{estimand = "marginal_mean_diff"} (given by
+  the call's \code{estimand} argument), returns the g-computation marginal mean
   difference instead — see the class-level \code{@details} for the
   formula. The underlying model fit is identical either way (a pure
   post-fit transform of the same cached fit, no refit).

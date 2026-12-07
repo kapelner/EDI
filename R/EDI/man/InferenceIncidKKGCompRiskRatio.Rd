@@ -25,7 +25,7 @@ non-estimable via \code{is_nonestimable()}.
 
 \strong{Bayesian-bootstrap intervals.} The \code{type = "studentized"}
 (\code{"bootstrap-t"}) interval of
-\code{$compute_bayesian_bootstrap_confidence_interval()} is studentized on the
+\code{$compute_ci(procedure = edi_bootstrap(weights = "bayesian"))} is studentized on the
 raw risk-ratio scale and undercovers in small samples: in a simulation with a
 logistic outcome model, two covariates and a true risk ratio of about 1.4, a nominal
 95\% interval covered about 89\% of the time at \eqn{n = 60} and about 93\% at
@@ -61,8 +61,8 @@ to the law at size \eqn{n} (Politis, Romano and Wolf 1999, Theorem 2.2.1; 2001);
 test uses and put a floor of about twice their fraction under the p-value. Kept, they made
 the tests almost never reject (null size 0.005 for subsampling and 0.000 for m-out-of-n at
 \eqn{n = 80}, nominal 0.05). Degenerate draws are therefore unusable: the
-\code{approximate_subsampling_distribution_beta_hat_T()} and
-\code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()} replicates are
+\code{edi_subsampling()} and \code{edi_bootstrap(m = "auto")}
+replicates (\code{resampled_draws()}) are
 \code{NaN} for them. If fewer than \code{min_fraction_usable_samples} (default 0.8) of
 the \code{B} draws are usable (not degenerate and not failed), the p-value or interval is
 \code{NA}, the reason (\code{"subsampling_too_few_usable_draws_fraction"} or
@@ -93,7 +93,7 @@ m-out-of-n 0.030 to 0.035; \code{InferenceIncidKKGCompRiskRatio} 0.015 to 0.045 
 confidence intervals are unchanged (basic, equal-tailed quantiles of the same pivot), so a
 p-value and an interval can disagree at the boundary.
 For the risk ratio the ordinary bootstrap
-(\code{compute_bootstrap_two_sided_pval()}, \code{compute_bootstrap_confidence_interval()})
+(\code{compute_pval()}/\code{compute_ci()} with \code{procedure = edi_bootstrap()})
 is the recommended resampling method: the estimator is smooth, the \eqn{n}-out-of-\eqn{n}
 bootstrap is consistent, and resampling fewer than \eqn{n} units only adds these
 small-sample failures. Firth-penalized fits inside the draws are planned as an option.
@@ -143,7 +143,7 @@ need a design with a randomization mechanism (not \code{ObservationalDesign}).
 
 \section{Score randomization test}{
 
-\code{compute_pval(procedure = edi_randomization(statistic = "score"))} (or \code{compute_rand_two_sided_pval(type = "score")}) uses
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
 the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
 contribution to the score of \eqn{\beta_T} at the null fit (the model with
 every term containing \eqn{W} removed). The null fit does not depend on the

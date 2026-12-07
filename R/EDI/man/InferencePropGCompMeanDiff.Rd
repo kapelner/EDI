@@ -242,7 +242,7 @@ variance strategy fails. Predicted probabilities and gradients are clipped to
 may be redrawn when the drawn sample fails validity screening (e.g. near-perfect
 separation, too few observations per arm, excessive boundary mass). If all attempts
 fail the replicate is recorded as \code{NA}, silently reducing the effective \code{B}.
-Can be overridden per-call in \code{approximate_bootstrap_distribution_beta_hat_T}.
+Can be overridden per-call in the bootstrap procedure (\code{edi_bootstrap()}).
 Must be a positive integer. Default \code{50L}.}
       \item{\code{smart_cold_start_default}}{Whether to use smart cold start values.}
       \item{\code{harden}}{Whether to apply robustness measures.}

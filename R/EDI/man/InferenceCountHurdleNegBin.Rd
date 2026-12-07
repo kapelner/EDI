@@ -26,7 +26,7 @@ available for the count submodel's treatment coefficient, and so is a
 score test. \strong{Jackknife inference is not supported}:
 delete-one refits of this two-part model with a jointly-estimated
 dispersion parameter are numerically unstable, so
-\code{compute_jackknife_estimate()} and related methods report explicit
+\code{edi_jackknife()} procedures and the \code{"jackknife_bc"} estimate report explicit
 non-estimability rather than attempting delete-one refits.
 
 \strong{Aliased count-part covariates.} The count-part coefficients are
@@ -74,7 +74,7 @@ benign "no inflation" case, so this is always the warning.
 }
 \section{Score randomization test}{
 
-\code{compute_pval(procedure = edi_randomization(statistic = "score"))} (or \code{compute_rand_two_sided_pval(type = "score")}) uses
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
 the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
 contribution to the score of \eqn{\beta_T} at the null fit (the model with
 every term containing \eqn{W} removed, from both submodels). The null fit does not depend on the

@@ -23,7 +23,7 @@ rather than as a single additive log-odds-ratio). \code{likelihood_tier =
 available when the model converges, plus parametric-likelihood-bootstrap
 calibration of the likelihood-ratio test.
 
-\strong{\code{compute_lik_ratio_two_sided_pval()} can be
+\strong{\code{compute_pval(procedure = edi_asymp(test = "lik_ratio"))} can be
 anti-conservative at small \eqn{n}.} The stereotype model's category-score
 parameters \eqn{\phi_k} are a Davies (1977) non-regular case, not identified
 when \eqn{\beta_T} is at/near zero -- exactly the neighborhood every null
@@ -107,9 +107,9 @@ an interval. The likelihood-ratio confidence interval is the most reliable
 interval for this class.
 For small samples,
 prefer the better-calibrated alternatives on this class:
-\code{compute_lik_ratio_bootstrap_two_sided_pval()} (parametric-bootstrap
+\code{compute_pval(procedure = edi_param_bootstrap())} (parametric-bootstrap
 calibration via the class's own null simulation; ~6-7\% Type-I error) and
-the cheaper \code{compute_lik_ratio_bartlett_two_sided_pval()}
+the cheaper \code{compute_pval(procedure = edi_asymp(test = "lik_ratio_bartlett"))}
 (Monte-Carlo Bartlett correction; ~4\% Type-I error); those two figures
 predate the refit change and were not re-measured. Both are
 roughly 20-40x slower per call than the raw chi-square test (a fresh
@@ -118,9 +118,9 @@ Bartlett p-value is excluded from this package's own routine comprehensive
 test suite (its \code{bartlett_pval} entry in
 \code{comprehensive_slow_paths.R}); the likelihood-ratio bootstrap p-value
 is not listed there.
-\code{compute_lik_ratio_two_sided_pval()}
+The \code{edi_asymp(test = "lik_ratio")} p-value
 itself is left unchanged (not silently recalibrated) to avoid an
-undocumented behavior change to an existing method's contract.
+undocumented behavior change to an existing procedure's contract.
 Bayesian-bootstrap inference is temporarily unavailable because the current
 non-uniform weighted hook fits a cumulative-logit surrogate rather than the
 stereotype likelihood. It will remain disabled until the native weighted

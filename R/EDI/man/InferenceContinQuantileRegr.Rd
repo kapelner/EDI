@@ -46,7 +46,7 @@ that make the scores orthogonal to the null design (the minimum-norm such values
 when ties leave them undetermined).
 
 \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))}
-(or \code{compute_rand_confidence_interval(type = "score")}) inverts this test: the
+inverts this test: the
 \eqn{\delta} whose score p-value is at least \code{alpha}, all computed on one set of
 \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at
 every \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw).

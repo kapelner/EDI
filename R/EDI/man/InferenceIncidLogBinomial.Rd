@@ -42,16 +42,15 @@ Fisher-scoring fit, as \code{glm()} reports for a non-canonical link; it is
 not the observed information, which the score test uses (a documented
 exception to the package's observed-information rule for Wald standard
 errors). The same standard error is used by every Wald interval and p-value
-(\code{compute_asymp_*()} and \code{compute_wald_*()}) and by
+(\code{compute_ci()}/\code{compute_pval()} with \code{edi_wald()}) and by
 \code{InferenceSuite}'s \code{se} column.
 
 \strong{Wald at a boundary MLE.} When the full-data MLE has a subject at
 fitted probability \eqn{\exp(X\hat\beta) = 1} (a linear predictor within
 \eqn{10^{-6}} of 0), the Wald p-value and Wald confidence interval
-(\code{compute_asymp_two_sided_pval()} /
-\code{compute_asymp_confidence_interval()} with \code{testing_type = "wald"},
-and \code{compute_wald_two_sided_pval()} /
-\code{compute_wald_confidence_interval()}) are \code{NA}. There the weight of
+(\code{compute_pval()} /
+\code{compute_ci()} with \code{procedure = edi_wald()})
+are \code{NA}. There the weight of
 the boundary subject is unbounded and the inverse Fisher information treats
 that direction as known, so the Wald standard error is too small (null
 simulations with five covariates: Wald size about 0.17 in boundary fits and
@@ -59,7 +58,7 @@ simulations with five covariates: Wald size about 0.17 in boundary fits and
 the same). Every call that returns that NA warns once (\code{edi_wald_mle_boundary_unavailable},
 fields \code{testing_type}, \code{substitute = "lik_ratio"}, \code{reason},
 \code{n_on_boundary}) and points to the likelihood-ratio test and interval
-(\code{set_testing_type("lik_ratio")}). The estimate, its standard error and
+(\code{procedure = edi_asymp(test = "lik_ratio")}). The estimate, its standard error and
 \code{is_nonestimable()} are unchanged, and the reason is recorded under
 \code{"wald"} in the object's procedure-failure reasons. Boundary MLEs are
 common with several covariates at small n (most \code{~ .} fits with five
@@ -90,8 +89,8 @@ about.
 At the default size \eqn{b = m = \lfloor n^{0.7} \rfloor} a draw can be
 \emph{degenerate}: a treatment arm with no events (such fits already fail and return \code{NA}). Its log risk ratio then sits where the fitter stopped (about \eqn{\pm 20}),
 not in the sampling law the pivot estimates, so the draw is \code{NaN} in
-\code{approximate_subsampling_distribution_beta_hat_T()} and
-\code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()} (also with \code{debug = TRUE})
+the \code{resampled_draws()} of the \code{edi_subsampling()} and
+\code{edi_bootstrap(m = "auto")} procedures
 and is not used. If fewer than \code{min_fraction_usable_samples} (default 0.8) of the \code{B} draws are usable (degenerate and failed draws both count against
 it), the subsampling / m-out-of-n p-value or interval is \code{NA} with reason
 \code{"subsampling_too_few_usable_draws_fraction"} or \code{"m_out_of_n_too_few_usable_draws_fraction"}
@@ -164,7 +163,7 @@ The procedure list is by declared capability; an object can still report a proce
 
 \section{Score randomization test}{
 
-\code{compute_pval(procedure = edi_randomization(statistic = "score"))} (or \code{compute_rand_two_sided_pval(type = "score")}) uses
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
 the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
 contribution to the score of \eqn{\beta_T} at the null fit (the model with
 every term containing \eqn{W} removed). The null fit does not depend on the

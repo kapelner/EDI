@@ -32,7 +32,7 @@ Fisher-scoring fit, as \code{glm()} reports for a non-canonical link; it is
 not the observed information, which the score test uses (a documented
 exception to the package's observed-information rule for Wald standard
 errors). The same standard error is used by every Wald interval and
-p-value (\code{compute_asymp_*()} and \code{compute_wald_*()}) and by
+p-value (\code{compute_ci()}/\code{compute_pval()} with \code{edi_wald()}) and by
 \code{InferenceSuite}'s \code{se} column. Validity requires the additive risk-difference
 model to be correctly specified over the covariate range actually observed
 (an identity-link fit can be well-behaved in-sample yet imply
@@ -40,7 +40,7 @@ out-of-range probabilities for other covariate values).
 
 \strong{Estimand.} Composes
 \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}}
-(\code{set_estimand()}/\code{get_estimand()}/\code{get_supported_estimands()}).
+(the verbs' \code{estimand} argument, \code{attr(result, "estimand")} and \code{get_supported_estimands()}).
 \code{estimand = "marginal_mean_diff"} is supported for API consistency
 with the other GLM families, but \strong{it is algebraically identical to
 the default \code{estimand = "conditional"} for this class}: the
@@ -145,7 +145,7 @@ The procedure list is by declared capability; an object can still report a proce
 
 \section{Score randomization test}{
 
-\code{compute_pval(procedure = edi_randomization(statistic = "score"))} (or \code{compute_rand_two_sided_pval(type = "score")}) uses
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
 the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
 contribution to the score of \eqn{\beta_T} at the null fit (the model with
 every term containing \eqn{W} removed). The null fit does not depend on the
@@ -347,8 +347,8 @@ McCullagh, P., and Nelder, J. A. (1989). \emph{Generalized
   Fits the identity-link binomial regression model by
   maximum likelihood. Under the default \code{estimand =
   "conditional"}, returns \eqn{\hat\beta_T}, the risk difference
-  coefficient. Under \code{estimand = "marginal_mean_diff"} (set via
-  \code{set_estimand()}), returns the g-computation marginal risk
+  coefficient. Under \code{estimand = "marginal_mean_diff"} (given by
+  the call's \code{estimand} argument), returns the g-computation marginal risk
   difference — see the class-level \code{@details} for why this is
   algebraically identical to the conditional estimate for this
   family. The underlying model fit is identical either way (a pure

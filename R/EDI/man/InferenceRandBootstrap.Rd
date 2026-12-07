@@ -132,8 +132,8 @@ motivating heuristic above but, as with any bootstrap test, an asymptotically pi
 statistic improves the level's rate of convergence where the construction is valid.
 
 Users do not instantiate this class directly: every concrete inference class in the
-package inherits from it, so its methods (\code{compute_rand_bootstrap_two_sided_pval},
-\code{approximate_rand_bootstrap_distribution_beta_hat_T}) are available on any
+package inherits from it, so its procedure (\code{compute_pval(procedure = edi_rand_bootstrap())},
+with its draws from \code{resampled_draws()}) is available on any
 inference object. See \code{\link{InferenceRandBootstrapCI}} for the companion
 confidence interval.
 }

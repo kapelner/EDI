@@ -16,12 +16,12 @@ gradient of the mean-difference functional with respect to the fitted
 variance-covariance matrix, \eqn{\widehat{\mathrm{Var}}(\widehat{\mathrm{md}}) =
 \nabla^\top \widehat{\mathrm{Var}}(\hat\theta) \nabla}. If that delta-method
 standard error is unavailable or non-finite, the Wald-style methods
-(\code{$compute_asymp_confidence_interval()}, \code{$compute_asymp_two_sided_pval()},
-\code{$compute_wald_confidence_interval()}, \code{$compute_wald_two_sided_pval()})
+(\code{$compute_ci()} and \code{$compute_pval()} with
+\code{procedure = edi_wald()})
 all return \code{NA}, with the reason recorded and an
 \code{edi_wald_unavailable_warning}; no bootstrap interval or p-value is
-substituted (they fell back to the bootstrap before EDI 1.0.6,
-). Call \code{$compute_bootstrap_confidence_interval()} for a
+substituted (they fell back to the bootstrap before EDI 1.0.6).
+Call \code{$compute_ci(procedure = edi_bootstrap())} for a
 bootstrap interval.
 
 \strong{Small samples.} With unequal allocation (\code{prob_T = 0.2}, about

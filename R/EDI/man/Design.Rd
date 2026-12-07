@@ -941,8 +941,8 @@ interval upper bound.}
 \subsection{\code{Design$supports_randomization_draw()}}{
   Check if this design can draw a fresh treatment assignment
   from its own randomization mechanism -- the eligibility condition for
-  permutation-style randomization tests/CIs (\code{compute_rand_two_sided_pval()}
-  and friends), which redraw \eqn{w} directly. \code{FALSE} for the abstract
+  permutation-style randomization tests/CIs (\code{compute_pval()}/\code{compute_ci()} with
+  \code{procedure = edi_randomization()}), which redraw \eqn{w} directly. \code{FALSE} for the abstract
   timing-family bases themselves (same as \code{supports_resampling()}) and,
   unlike \code{supports_resampling()}, also \code{FALSE} for
   \code{ObservationalDesign} (no draw mechanism at all -- \eqn{w} is supplied

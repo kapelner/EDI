@@ -18,7 +18,7 @@ subjects randomized independently. This estimator combines both:
 where \eqn{\bar d} is the mean within-pair (treated minus control) difference
 among matched subjects and \eqn{\bar r} is the treated-minus-control difference
 in means among reservoir subjects, weighted inversely by their estimated
-variances (see \code{$compute_asymp_confidence_interval()} for the full
+variances (see \code{$compute_ci(procedure = edi_wald())} for the full
 variance formula and the fallback behavior when only one of the two
 sub-estimates is usable). Inference is Wald-only: this class has no
 likelihood tier (\code{likelihood_tier = "none"}) and provides asymptotic

@@ -26,7 +26,7 @@ the nominal tail holds only about 2.5 order statistics, so the interval is
 frequently \code{NA} (reason \code{"bootstrap_bca_adjustment_on_boundary"}, reported once per
 object per type by an \code{edi_bootstrap_bca_boundary_warning}). Use B of 501
 or more for \code{"bca"}, or \code{type = "percentile"} for small B. The same
-guidance applies to \code{compute_bayesian_bootstrap_confidence_interval(type = "bca")}.
+guidance applies to \code{compute_ci(procedure = edi_bootstrap(weights = "bayesian", type = "bca"))}.
 This small-B guard is deliberate: it is not relaxed, and EDI does not silently
 substitute a percentile interval. When it trips the interval is returned as
 \code{c(NA, NA)} (with the warning above) and counts as an invalid interval;
@@ -228,7 +228,7 @@ imputation. \code{TRUE}: each resample runs the design's missing-data step
 imputation per resample (a small resample may hold too few rows to impute, and
 then its estimate is \code{NA}). Without missing covariates the two are identical.
 Not available when the inference's covariate matrix differs from the design's.
-See \code{compute_bootstrap_confidence_interval()}.}
+See \code{compute_ci(procedure = edi_bootstrap())}.}
     }
     \if{html}{\out{</div>}}
   }
@@ -286,7 +286,7 @@ imputation. \code{TRUE}: each resample runs the design's missing-data step
 imputation per resample (a small resample may hold too few rows to impute, and
 then its estimate is \code{NA}). Without missing covariates the two are identical.
 Not available when the inference's covariate matrix differs from the design's.
-See \code{compute_bootstrap_confidence_interval()}.}
+See \code{compute_ci(procedure = edi_bootstrap())}.}
     }
     \if{html}{\out{</div>}}
   }

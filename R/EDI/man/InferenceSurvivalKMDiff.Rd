@@ -24,14 +24,14 @@ survival and suggests \code{InferenceSurvivalRestrictedMeanDiff}. It is
 raised once by every call that returns that \code{NA} (silent inside
 resampling, where a draw that loses its median just counts as unusable). When both medians are reached but a Brookmeyer-Crowley bound is
 non-finite, the Wald-style confidence interval and p-value methods
-(\code{$compute_asymp_confidence_interval()}, \code{$compute_asymp_two_sided_pval()})
+(\code{$compute_ci()}, \code{$compute_pval()} with \code{procedure = edi_wald()})
 return \code{NA}, with the reason recorded and an
 \code{edi_wald_unavailable_warning} on each call; before EDI 1.0.6 they fell back to a
 nonparametric bootstrap. The
 jackknife-Wald methods are unreliable for a median and are often \code{NA},
 with an \code{edi_km_jackknife_na_warning} giving the reason; prefer the
-bootstrap. A convenience method,
-\code{$compute_asymp_log_rank_two_sided_pval_for_treatment_effect()}, is also
+bootstrap. A convenience procedure,
+\code{$compute_pval(procedure = edi_asymp(test = "log_rank"))}, is also
 provided for the log-rank p-value on the same fitted survival curves. For
 \strong{left- or interval-censored} data, the point estimate instead comes
 from a Turnbull NPMLE median contrast (\code{interval::icfit()}, via
@@ -39,12 +39,12 @@ from a Turnbull NPMLE median contrast (\code{interval::icfit()}, via
 intervals \eqn{[y, y]} rather than dropped, and unusable rows are excluded
 with a warning), which has no closed-form standard error —
 inference on that path relies entirely on the nonparametric bootstrap:
-\code{$compute_asymp_confidence_interval()} and
-\code{$compute_asymp_two_sided_pval()} return the bootstrap interval and
+\code{$compute_ci(procedure = edi_wald())} and
+\code{$compute_pval(procedure = edi_wald())} return the bootstrap interval and
 p-value there. The Bayesian bootstrap
-(\code{$compute_bayesian_bootstrap_confidence_interval()},
-\code{$compute_bayesian_bootstrap_two_sided_pval()} and
-\code{$approximate_bayesian_bootstrap_distribution_beta_hat_T()}) stops
+(\code{procedure = edi_bootstrap(weights = "bayesian")} in
+\code{$compute_ci()}, \code{$compute_pval()} and
+\code{$compute_se()}) stops
 with an error on left- or interval-censored data, because \code{interval::icfit()} has no weights argument; use the
 nonparametric bootstrap there instead. On right-censored data it is
 unaffected.

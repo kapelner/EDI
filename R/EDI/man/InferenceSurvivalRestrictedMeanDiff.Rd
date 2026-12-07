@@ -25,8 +25,8 @@ computed by exact integration of the step-function KM curve (a sum of rectangles
 standard error of the difference comes from the Greenwood-type variance of
 each arm's RMST, combined across the two (independent) arms via
 \code{get_restricted_mean_se_diff()}. When that standard error is
-unavailable or non-finite, \code{$compute_asymp_confidence_interval()} and
-\code{$compute_asymp_two_sided_pval()} return \code{NA}, with the reason
+unavailable or non-finite, \code{$compute_ci(procedure = edi_wald())} and
+\code{$compute_pval(procedure = edi_wald())} return \code{NA}, with the reason
 recorded and an \code{edi_wald_unavailable_warning}; before EDI 1.0.6 they
 fell back to a nonparametric bootstrap. On left- or
 interval-censored data, which have no analytic standard error, they return
@@ -60,9 +60,9 @@ of the two arms' largest finite observed endpoints. Within a Turnbull
 interval the curve is not identified; it is taken to step down at the
 interval's left endpoint. An arm with no events before \eqn{\tau} has RMST
 equal to \eqn{\tau}. The Bayesian bootstrap
-(\code{$compute_bayesian_bootstrap_confidence_interval()},
-\code{$compute_bayesian_bootstrap_two_sided_pval()} and
-\code{$approximate_bayesian_bootstrap_distribution_beta_hat_T()}) stops
+(\code{procedure = edi_bootstrap(weights = "bayesian")} in
+\code{$compute_ci()}, \code{$compute_pval()} and
+\code{$compute_se()}) stops
 with an error on left- or interval-censored data, because \code{icfit()} has no weights argument; use the
 nonparametric bootstrap there instead. On right-censored data it is
 unaffected.

@@ -53,7 +53,7 @@ smaller adjustment set or a resampling interval.
 
 \strong{Estimand.} Composes
 \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}}
-(\code{set_estimand()}/\code{get_estimand()}/\code{get_supported_estimands()}).
+(the verbs' \code{estimand} argument, \code{attr(result, "estimand")} and \code{get_supported_estimands()}).
 Under the default \code{estimand = "conditional"}, \eqn{\hat\beta_T} is the
 log-odds-ratio above. Under \code{estimand = "marginal_mean_diff"}, the
 reported quantity is instead the g-computation marginal mean difference
@@ -351,7 +351,7 @@ Default is dispatched via policy.}
   \eqn{\phi}). Under the default \code{estimand = "conditional"},
   returns the log-odds-ratio estimate \eqn{\hat\beta_T} on the
   conditional-mean scale. Under \code{estimand = "marginal_mean_diff"}
-  (set via \code{set_estimand()}), returns the g-computation
+  (given by the call's \code{estimand} argument), returns the g-computation
   marginal mean difference instead — see the "Estimand" paragraph
   of the class description for the formula. The underlying model fit is
   identical either way (a pure post-fit transform of the same

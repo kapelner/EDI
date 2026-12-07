@@ -21,7 +21,7 @@ Rank-deficient covariate columns are dropped automatically before fitting
 
 \strong{Estimand.} Composes
 \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}}
-(\code{set_estimand()}/\code{get_estimand()}/\code{get_supported_estimands()}).
+(the verbs' \code{estimand} argument, \code{attr(result, "estimand")} and \code{get_supported_estimands()}).
 Under the default \code{estimand = "conditional"}, \eqn{\hat\beta_T} is the
 treatment log-rate-ratio. Under \code{"marginal_mean_diff"} it is the
 g-computed difference in the average fitted count under treatment vs. control,
@@ -267,7 +267,7 @@ design's imputed covariates.}
   documentation for the full model). Under the default
   \code{estimand = "conditional"} this is the treatment coefficient
   \eqn{\hat\beta_T}; under \code{"marginal_mean_diff"} or
-  \code{"marginal_ratio"} (set via \code{set_estimand()}) it is the
+  \code{"marginal_ratio"} (given by the call's \code{estimand} argument) it is the
   g-computed marginal mean difference / log ratio, a pure post-fit
   transform of the same cached fit (no refit). Rank-deficient covariate
   columns are dropped before fitting.

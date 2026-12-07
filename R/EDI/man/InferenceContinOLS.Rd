@@ -53,7 +53,7 @@ block-marginal effect. See \code{DesignFixedBlocking}.
 
 \section{Score randomization test}{
 
-\code{compute_pval(procedure = edi_randomization(statistic = "score"))} (or \code{compute_rand_two_sided_pval(type = "score")}) uses
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
 the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
 contribution to the score of \eqn{\beta_T} at the null fit (the model with
 every term containing \eqn{W} removed). The null fit does not depend on the
@@ -68,7 +68,7 @@ Here \eqn{r_i} are the residuals of the null fit
 \eqn{1/\sigma^2} is common to every redraw).
 
 \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))}
-(or \code{compute_rand_confidence_interval(type = "score")}) inverts this test: the
+inverts this test: the
 \eqn{\delta} whose score p-value is at least \code{alpha}, all computed on one set of
 \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at
 every \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw).

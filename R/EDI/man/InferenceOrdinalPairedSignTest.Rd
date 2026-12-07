@@ -23,12 +23,12 @@ that combine matched-pair and reservoir information.
 \code{FALSE}): only Wald inference on the proportion scale is exposed.
 Bootstrap and jackknife are supported and respect the matched-pair
 structure: the nonparametric bootstrap
-(\code{approximate_bootstrap_distribution_beta_hat_T()}) resamples matched
+(\code{edi_bootstrap()}) resamples matched
 pairs and reservoir subjects rather than individual subjects, the Bayesian
 bootstrap reweights each pair's vote
 (\code{compute_estimate_with_bootstrap_weights()}), and the jackknife deletes
 whole matched sets by default. Randomization inference
-(\code{compute_rand_two_sided_pval()}) is also available. Requires a KK
+(\code{procedure = edi_randomization()}) is also available. Requires a KK
 matching-on-the-fly design (\code{DesignSeqOneByOneKK14}/\code{KK21}) or
 \code{DesignFixedBinaryMatch}; a design with no discordant (untied) pairs is
 cached as nonestimable for the standard error (point estimate \code{0}) or

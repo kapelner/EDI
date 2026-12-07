@@ -9,7 +9,7 @@ Abstract class for randomization-based inference.
 Randomization p-values count the observed allocation as one of the \eqn{B} finite
 reference draws, \eqn{(1 + b)/(1 + B)} per tail (two-sided: the smaller tail doubled,
 capped at 1), so they are exact and never 0; the realized allocation is never also one of
-the reference draws; see \code{compute_rand_two_sided_pval()}.
+the reference draws; see \code{compute_pval(procedure = edi_randomization())}.
 }
 \references{
 Monte Carlo randomization p-value (see \code{[PhipsonSmyth2010]}
@@ -80,7 +80,7 @@ Monte Carlo randomization p-value (see \code{[PhipsonSmyth2010]}
 \if{html}{\out{<a id="method-InferenceRand-supports_rand_pval_for_incidence"></a>}}
 \if{latex}{\out{\hypertarget{method-InferenceRand-supports_rand_pval_for_incidence}{}}}
 \subsection{\code{InferenceRand$supports_rand_pval_for_incidence()}}{
-  Whether \code{compute_rand_two_sided_pval()} is usable for an
+  Whether \code{compute_pval(procedure = edi_randomization())} is usable for an
   incidence response on this instance. Always \code{TRUE}: since
   DECISION-v1.0.6-TODO-303 (2026-12-03) an incidence response gets the
   draw-based randomization p-value on every design that can redraw its

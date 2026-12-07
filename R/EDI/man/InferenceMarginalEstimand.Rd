@@ -4,8 +4,8 @@
 \alias{InferenceMarginalEstimand}
 \title{Marginal vs. Conditional Estimand Switch}
 \description{
-Component scaffold providing \code{set_estimand()}/
-\code{get_estimand()}/\code{get_supported_estimands()} for classes whose
+Component scaffold providing the verbs' \code{estimand}
+argument and \code{get_supported_estimands()} for classes whose
 reported treatment coefficient is conditional on a latent mixture
 component -- e.g. the interior beta submodel in zero/one-inflated beta
 regression, or the count-process submodel in zero-augmented/hurdle

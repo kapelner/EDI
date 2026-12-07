@@ -356,7 +356,7 @@ computes variance components regardless of its value.}
 \if{latex}{\out{\hypertarget{method-InferenceOrdinalPartialProportionalOddsRegr-benchmark_asymp_two_sided_pval_breakdown}{}}}
 \subsection{\code{InferenceOrdinalPartialProportionalOddsRegr$benchmark_asymp_two_sided_pval_breakdown()}}{
   Diagnostic helper for performance investigation: runs the
-  same computation as \code{$compute_asymp_two_sided_pval()} (fit the
+  same computation as \code{$compute_pval(procedure = edi_wald())} (fit the
   partial proportional-odds model requiring a standard error, cache the
   estimate/SE/df, compute the two-sided Wald p-value) but separately
   times each of the three stages — model fit, cache materialization, and

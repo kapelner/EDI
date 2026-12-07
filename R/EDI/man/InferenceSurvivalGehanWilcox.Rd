@@ -20,9 +20,9 @@ p=1, q=0), which is distinct from the log-rank test (\code{rho = 0}) used in
 \code{InferenceSurvivalKMDiff}.
 
 The Bayesian bootstrap
-(\code{$compute_bayesian_bootstrap_confidence_interval()},
-\code{$compute_bayesian_bootstrap_two_sided_pval()} and
-\code{$approximate_bayesian_bootstrap_distribution_beta_hat_T()}) stops
+(\code{procedure = edi_bootstrap(weights = "bayesian")} in
+\code{$compute_ci()}, \code{$compute_pval()} and
+\code{$compute_se()}) stops
 with an error on left- or interval-censored data, because the weighted Peto-Prentice re-estimate assumes
 right-censoring (\code{coxph()}/\code{survfit()}) and the interval-censored
 fit takes no case weights; use the

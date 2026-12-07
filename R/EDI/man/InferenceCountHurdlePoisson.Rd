@@ -22,14 +22,14 @@ likelihood-ratio tests are available for the count submodel's treatment
 coefficient under that estimand, and so is a score test.
 \strong{Jackknife inference is not supported}: delete-one refits of this
 two-part model are numerically unstable, so
-\code{compute_jackknife_estimate()} and related methods report explicit
+\code{edi_jackknife()} procedures and the \code{"jackknife_bc"} estimate report explicit
 non-estimability rather than attempting delete-one refits. Unlike
 \code{\link[EDI:InferenceCountHurdleNegBin]{InferenceCountHurdleNegBin}},
 the count submodel here assumes Poisson (equidispersion) conditional on
 clearing the hurdle, with no separate dispersion parameter.
 
 \strong{Marginal (unconditional-mean) estimand.} Via
-\code{\link[EDI:InferenceMarginalEstimand]{set_estimand()}}, this class
+the verbs' \code{estimand} argument (\code{\link[EDI:InferenceMarginalEstimand]{InferenceMarginalEstimand}}), this class
 also supports \code{estimand = "marginal_mean_diff"} and
 \code{"marginal_ratio"}: the g-computation average, over the empirical
 covariate distribution, of the model-implied unconditional mean
@@ -53,14 +53,14 @@ a true null too often: about 16-17\% of the time at a nominal 5\% level in
 the calibration study's design (sandwich variance about twice the model
 variance), at n = 50, 200 and 1000 alike, and less on designs that balance
 the covariates. This is model misspecification, so it does not go away with
-more data. \code{set_likelihood_test_variance("robust")} recalibrates the
+more data. \code{edi_asymp(variance = "robust")} recalibrates the
 three tests and their intervals by the sandwich variance at the
 null-restricted fit (Kent 1982; Boos 1992), which held them at about 4-7\%
 on that design with \code{~ 1} and with the covariates. These robust tests
 are this class's default (owner decision 2026-11-26); at
 n = 50 some robust likelihood-ratio and gradient intervals fall back to
 Wald, so prefer the score interval there.
-\code{set_likelihood_test_variance("model")} restores the model-based
+\code{edi_asymp(variance = "model")} gives the model-based
 tests. The Wald test, which uses a sandwich covariance, is also
 calibrated in this setting. Otherwise adjust for the prognostic covariates,
 or use
@@ -113,7 +113,7 @@ full-data hurdle part on such a ridge.
 }
 \section{Score randomization test}{
 
-\code{compute_pval(procedure = edi_randomization(statistic = "score"))} (or \code{compute_rand_two_sided_pval(type = "score")}) uses
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
 the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
 contribution to the score of \eqn{\beta_T} at the null fit (the model with
 every term containing \eqn{W} removed, from both submodels). The null fit does not depend on the
@@ -241,7 +241,7 @@ Mullahy, J. (1986). "Specification and Testing of Some
   \emph{Biometrika}, 69(1), 19-27, \doi{10.1093/biomet/69.1.19}, and Boos,
   D. D. (1992). "On generalized score tests." \emph{The American
   Statistician}, 46(4), 327-333, \doi{10.1080/00031305.1992.10475921}, for
-  the robust tests of \code{set_likelihood_test_variance("robust")}.
+  the robust tests of \code{edi_asymp(variance = "robust")}.
 
 [Fisher1935] Fisher, R. A. (1935). \emph{The Design of Experiments}. Oliver and Boyd.
 
@@ -407,7 +407,7 @@ implementation. If \code{FALSE}, use \pkg{glmmTMB}.}
   treatment log-rate coefficient from the zero-truncated count
   submodel (conditional on clearing the hurdle). Under
   \code{estimand = "marginal_mean_diff"} or \code{"marginal_ratio"}
-  (set via \code{set_estimand()}), returns the g-computation
+  (given by the call's \code{estimand} argument), returns the g-computation
   marginal mean difference or log-scale marginal ratio of the
   unconditional mean instead — see the class description's
   "Marginal (unconditional-mean) estimand" paragraph for the formula. A pure post-fit transform of the same cached

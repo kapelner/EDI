@@ -10,7 +10,7 @@ control arms, \eqn{\hat\beta_T = \bar y_T - \bar y_C}, with no covariate
 adjustment. Inference is by \strong{Welch's unequal-variance t-test}: standard
 error \eqn{\sqrt{s_T^2/n_T + s_C^2/n_C}} (per-arm sample variances, not
 pooled) with Satterthwaite-Welch degrees of freedom — see
-\code{$compute_asymp_confidence_interval()} for the exact formula. This class
+\code{$compute_ci(procedure = edi_wald())} for the exact formula. This class
 has no likelihood tier (\code{likelihood_tier = "none"}) and provides
 asymptotic Wald, randomization, and bootstrap (including Bayesian bootstrap)
 confidence intervals and p-values. Warm starts are disabled for this class,

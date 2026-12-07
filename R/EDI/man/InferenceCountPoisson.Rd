@@ -18,8 +18,8 @@ responses under the null).
 \strong{Design-conservative testing.} Every asymptotic/likelihood test
 method on this class does not report the raw model-based result directly.
 Instead, it also computes a design-based jackknife-Wald test
-(\code{compute_jackknife_wald_two_sided_pval()}/
-\code{compute_jackknife_wald_confidence_interval()}, which do not assume
+(\code{compute_pval()}/\code{compute_ci()} with
+\code{procedure = edi_wald(se = edi_jackknife())}, which do not assume
 the Poisson mean-variance relationship) and combines the two
 conservatively: p-values report \eqn{\max} of the model-based and
 design-based p-values, and confidence intervals report the \emph{union} of
@@ -37,9 +37,8 @@ than becoming anti-conservative) under mean-variance misspecification.
 This combination applies to the asymptotic likelihood methods and
 likelihood-ratio bootstrap calibration. The Bartlett-corrected
 likelihood-ratio test is the exception: \code{"lik_ratio_bartlett_approx"}
-(and \code{compute_lik_ratio_bartlett_approx_confidence_interval()} /
-\code{compute_lik_ratio_bartlett_approx_two_sided_pval()} and the
-best-available \code{compute_lik_ratio_bartlett_*()} pair) is the model-only
+(in both \code{compute_ci()} and \code{compute_pval()}, as is the
+best-available \code{"lik_ratio_bartlett"} test) is the model-only
 Bartlett-corrected test, so its interval can be narrower than the
 design-conservative \code{"lik_ratio"} one; its design-conservative version is
 the separate testing type \code{"lik_ratio_bartlett_approx_design_conservative"}
@@ -77,7 +76,7 @@ permuted blocks, so no fallback is needed there.
 
 \strong{Estimand.} Composes
 \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}}
-(\code{set_estimand()}/\code{get_estimand()}/\code{get_supported_estimands()}).
+(the verbs' \code{estimand} argument, \code{attr(result, "estimand")} and \code{get_supported_estimands()}).
 Under the default \code{estimand = "conditional"}, \eqn{\hat\beta_T} is the
 log-rate-ratio above. Under \code{estimand = "marginal_mean_diff"}, the
 reported quantity is instead the g-computation marginal rate difference
@@ -114,8 +113,8 @@ post-fit transform, never a refit.
 At the default size \eqn{b = m = \lfloor n^{0.7} \rfloor} a draw can be
 \emph{degenerate}: a treatment arm whose counts are all zero. Its log rate ratio then sits where the fitter stopped (about \eqn{\pm 20}),
 not in the sampling law the pivot estimates, so the draw is \code{NaN} in
-\code{approximate_subsampling_distribution_beta_hat_T()} and
-\code{approximate_m_out_of_n_bootstrap_distribution_beta_hat_T()} (also with \code{debug = TRUE})
+the \code{resampled_draws()} of the \code{edi_subsampling()} and
+\code{edi_bootstrap(m = "auto")} procedures
 and is not used. If fewer than \code{min_fraction_usable_samples} (default 0.8) of the \code{B} draws are usable (degenerate and failed draws both count against
 it), the subsampling / m-out-of-n p-value or interval is \code{NA} with reason
 \code{"subsampling_too_few_usable_draws_fraction"} or \code{"m_out_of_n_too_few_usable_draws_fraction"}
@@ -130,7 +129,7 @@ after): Wald 0.020; subsampling 0.010 to 0.005, m-out-of-n 0.000 to 0.010; 0.5\%
 
 \section{Score randomization test}{
 
-\code{compute_pval(procedure = edi_randomization(statistic = "score"))} (or \code{compute_rand_two_sided_pval(type = "score")}) uses
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
 the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
 contribution to the score of \eqn{\beta_T} at the null fit (the model with
 every term containing \eqn{W} removed). The null fit does not depend on the
@@ -417,8 +416,8 @@ design's imputed covariates.}
   Fits the Poisson regression model by maximum likelihood.
   Under the default \code{estimand = "conditional"}, returns
   \eqn{\hat\beta_T}, the treatment log-rate-ratio. Under
-  \code{estimand = "marginal_mean_diff"}/\code{"marginal_ratio"} (set
-  via \code{set_estimand()}), returns the g-computation marginal
+  \code{estimand = "marginal_mean_diff"}/\code{"marginal_ratio"} (given by
+  the call's \code{estimand} argument), returns the g-computation marginal
   rate difference/log-rate-ratio instead — see the "Estimand"
   paragraph of the class description for the formula. The underlying model fit is
   identical either way (a pure post-fit transform of the same
@@ -440,7 +439,7 @@ bootstrap resampling paths.}
   \subsection{Returns}{
     The treatment-effect point estimate, a numeric scalar: the conditional log rate ratio
   \eqn{\hat\beta_T} by default, or the g-computation marginal rate difference or log rate ratio
-  when \code{set_estimand()} selected a marginal estimand. \code{NA_real_} when the model
+  when the call's \code{estimand} argument selects a marginal estimand. \code{NA_real_} when the model
   cannot be fit. The value is cached on the object.
   }
 }

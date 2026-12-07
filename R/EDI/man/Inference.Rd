@@ -232,7 +232,7 @@ likelihood-based models. Explicit starts always override this object-level polic
   mean or risk contrast, survival contrast, or rank statistic. Interval,
   p-value, bootstrap, jackknife, and randomization methods use this method
   as the canonical point-estimate contract. Under an estimate type other
-  than \code{"raw"} (see \code{$set_estimate_type()}) it returns that
+  than \code{"raw"} (the call's \code{estimate_type} argument) it returns that
   type's estimate instead: every class's \code{compute_estimate()} first
   checks the type (DECISION-v1.1.0-TODO-5b).
   \subsection{Usage}{
@@ -591,7 +591,7 @@ inf$get_supported_values("asymp", "test", "pval")
     \describe{
       \item{\code{procedure}}{An \code{edi_subsampling()} spec or \code{"auto"}.}
       \item{\code{control}}{An \code{edi_control()} object.}
-      \item{\code{...}}{Other arguments passed to \code{compute_subsampling_sensitivity()}.}
+      \item{\code{...}}{Other arguments of the sensitivity diagnostic (\code{alpha}, \code{b_pow_of_n_grid}, \code{b_grid}, \code{objective}, \code{target}, \code{volatility_window}, \code{min_finite_fraction}).}
     }
     \if{html}{\out{</div>}}
   }
@@ -775,8 +775,8 @@ procedure labels as used in the \code{method} column of
 \if{html}{\out{<a id="method-Inference-get_supported_estimands"></a>}}
 \if{latex}{\out{\hypertarget{method-Inference-get_supported_estimands}{}}}
 \subsection{\code{Inference$get_supported_estimands()}}{
-  The estimands this object can be switched to with
-  \code{set_estimand()}. Classes without the
+  The estimands this object accepts as the verbs'
+  \code{estimand} argument. Classes without the
   \code{\link[EDI:InferenceMarginalEstimand]{MarginalEstimand}} component
   cannot switch, so this stops with an error of class
   \code{"edi_estimand_not_supported"}.
@@ -794,24 +794,24 @@ procedure labels as used in the \code{method} column of
 \if{html}{\out{<a id="method-Inference-get_supported_estimate_types"></a>}}
 \if{latex}{\out{\hypertarget{method-Inference-get_supported_estimate_types}{}}}
 \subsection{\code{Inference$get_supported_estimate_types()}}{
-  The point-estimate types this object can be switched to
-  with \code{$set_estimate_type()}. Each type is a different estimator
+  The point-estimate types this object can be requested
+  with the verbs' \code{estimate_type} argument. Each type is a different estimator
   of the same estimand, computed from the same fitted model (a post-fit
-  correction), and has its own named method:
+  correction), and is requested by name:
   \itemize{
     \item \code{"raw"}: the class's own estimator, always available (the
       default);
     \item \code{"param_bootstrap"}: the parametric-bootstrap
-      bias-corrected estimate, \code{$compute_param_bootstrap_estimate()},
+      bias-corrected estimate, \code{$compute_estimate(estimate_type = "param_bootstrap")},
       on classes whose parametric bootstrap can simulate from the fitted
       model;
     \item \code{"jackknife_bc"}: the delete-1 jackknife bias-corrected
-      estimate, \code{$compute_jackknife_estimate()}, on classes with the
+      estimate, \code{$compute_estimate(estimate_type = "jackknife_bc")}, on classes with the
       \code{\link[EDI:InferenceJackknife]{jackknife}} that do not report it
       as permanently unsupported.
   }
   The list is read from the inference class registry, the single source
-  of truth for it (the constructor's check and \code{$set_estimate_type()}
+  of truth for it (the constructor's check and the verbs' \code{estimate_type} check
   read the same entry); nothing is computed. Unless a class declares its
   types, they follow its capabilities: \code{"param_bootstrap"} with the
   parametric likelihood bootstrap, \code{"jackknife_bc"} with the
@@ -909,7 +909,7 @@ unless the policy names another optimizer for the class (for example
 \subsection{\code{Inference$set_seed()}}{
   Set the seed for reproducibility. The seed governs the
   parallel resampling workers and the randomization-test draws
-  (\code{compute_rand_two_sided_pval()}, \code{compute_rand_confidence_interval()}):
+  (\code{compute_pval()} and \code{compute_ci()} with \code{procedure = edi_randomization()}):
   the randomization permutations are drawn from this seed (falling back to the
   design's own \code{seed} when none is set here), inside a save/restore of the
   caller's global \code{.Random.seed}, and the seed is part of the design-level

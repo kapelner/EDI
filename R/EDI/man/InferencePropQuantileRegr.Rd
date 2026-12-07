@@ -22,7 +22,7 @@ and design-robust, valid under non-i.i.d. errors) when available, falling back t
 i.i.d.-errors \code{"iid"} estimator if \code{"nid"} extraction fails. The asymptotic
 CI/p-value paths are Wald-type (estimate divided by this standard error, not a
 resampling-based reference distribution):
-\code{compute_asymp_confidence_interval}/\code{compute_asymp_two_sided_pval} use the
+\code{compute_ci(procedure = edi_wald())}/\code{compute_pval(procedure = edi_wald())} use the
 fit's residual degrees of freedom \eqn{n - p} in a \eqn{t}-reference (via
 \code{compute_z_or_t_ci_from_s_and_df}) rather than a plain normal reference, so the
 interval/test remain slightly conservative in small samples relative to a bare Wald z.

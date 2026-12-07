@@ -14,7 +14,7 @@ inherits its unconditional, superpopulation interpretation and its (as yet unpro
 asymptotic validity.
 
 Users do not instantiate this class directly: every concrete inference class in the
-package inherits from it, so \code{compute_rand_bootstrap_confidence_interval} is
+package inherits from it, so \code{compute_ci(procedure = edi_rand_bootstrap())} is
 available on any inference object.
 }
 \details{
