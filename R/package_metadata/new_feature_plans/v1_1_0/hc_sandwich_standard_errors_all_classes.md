@@ -847,4 +847,8 @@ handle is listed, none was found.
     with reason `wald_mle_on_parameter_space_boundary`, as `edi_wald()` SE types and log-binomial already are
     ([DECISION-v1.0.7-TODO-7b](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-7b),
     v1.0.7-TODO-7 part (c)).
+  - `InferenceIncidLogBinomial`: when LR inversion fails on a boundary-MLE fit, the LR interval is NA with a reason
+    (pointing to the parametric-bootstrap LR) instead of the warned Wald fallback; interior fits unchanged
+    ([DECISION-v1.0.7-TODO-7a](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-7a),
+    v1.0.7-TODO-7 part (b)).
   - Tests first; NEWS under "Changes that alter results".

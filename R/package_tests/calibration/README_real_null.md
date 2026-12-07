@@ -47,8 +47,10 @@ The wave runs through the campaign's usual machinery, with nothing separate:
 * **Roster** (`build_calibration_study_roster.R`). The roster gets one row per (unit, class), with `n_fixed` set to the
   unit's n. The classes are those the installed EDI applies to a redraw of the unit
   (`EDI:::applicable_inference_class_names_for_design()`), minus the study's design-restricted classes off their
-  design (`CAL_STUDY_CLASS_DESIGN_ONLY`). The tasks are the study's own (`cal_study_task_list()`), with the same tier-1
-  procedures (Wald, score, LR, gradient, exact, `rand`, `rand_score`). A unit whose data cannot be fetched or read, or
+  design (`CAL_STUDY_CLASS_DESIGN_ONLY`). The tasks are the study's tier-1 procedures (Wald, score, LR, gradient,
+  exact and one randomization test) through `cal_real_task_list()`: a class whose installed EDI has the score
+  randomization statistic (v1.1.0-TODO-300) runs `rand_score` in place of the refit `rand`, and the others keep
+  `rand` (owner 2026-12-07). On `hnp::cbb` the score test holds its level and costs about a fifth of the refit one. A unit whose data cannot be fetched or read, or
   with fewer than `CAL_REAL_NULL_MIN_N` complete cases, is left out with a message. `--real-null-units none` turns
   the wave off.
 * **Planner** (`plan_calibration_study.R`). Effect `real_null` comes first in `CAL_PLAN_EFFECTS`, so its units are

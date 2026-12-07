@@ -57,7 +57,6 @@ Last updated 2026-12-07.
 | [DECISION-v1.0.7-TODO-13](#DECISION-v1.0.7-TODO-13) | [v1.0.7-TODO-13](release_v1_0_7.md#todo-13) | ZIP / ZINB tests oversized at n = 50 from zero-part separation and theta-at-cap fits: accept the rows as small-sample (move to v1.1.0), or refuse tests on those fits? |
 | [DECISION-v1.0.7-TODO-11b](#DECISION-v1.0.7-TODO-11b) | [v1.0.7-TODO-11](release_v1_0_7.md#todo-11) | Where should the R dataset download and build scripts live after moving the catalogs? |
 | [DECISION-v1.0.7-TODO-11a](#DECISION-v1.0.7-TODO-11a) | [v1.0.7-TODO-11](release_v1_0_7.md#todo-11) | Rename `R/package_tests/` to `R/dev_tests/` or `R/extended_tests/`, or keep its name? |
-| [DECISION-v1.0.7-TODO-7a](#DECISION-v1.0.7-TODO-7a) | [v1.0.7-TODO-7](release_v1_0_7.md#todo-7) | Log-binomial boundary MLE: may a failed LR interval still fall back to the Wald interval? |
 | [DECISION-v1.0.6-TODO-409a](#DECISION-v1.0.6-TODO-409a) | [v1.0.6-TODO-227](release_v1_0_6.md#todo-227) | Calibration planner: keep halving a dead unit's shards below 4 replicates, or rely on the 180-minute timeout alone? |
 | [DECISION-v1.0.6-TODO-409b](#DECISION-v1.0.6-TODO-409b) | [v1.0.6-TODO-227](release_v1_0_6.md#todo-227) | Calibration planner: after three dead 1-replicate shards, abandon the whole unit or only those replicates? |
 | [DECISION-v1.0.6-TODO-403](#DECISION-v1.0.6-TODO-403) | [v1.0.7-TODO-100](release_v1_0_7.md#todo-100) | Objects saved under another EDI version keep their old method code: document only, warn on load, or rebind methods? |
@@ -958,17 +957,6 @@ existing cost while qualifying the adaptive path.
   The directory holds 1,706 tracked files at the December 3 checkout. Retaining the name
   keeps references to that directory valid during the metadata move.
 - **Raised:** In the layout plan, recorded here 2026-12-03.
-
-<a id="DECISION-v1.0.7-TODO-7a"></a>
-### DECISION-v1.0.7-TODO-7a: May a failed log-binomial LR interval fall back to Wald at a boundary MLE?
-
-- **TODO:** [v1.0.7-TODO-7](release_v1_0_7.md#todo-7), part (b).
-- **Context:** The public Wald methods refuse inference at a boundary MLE. LR inversion uses the internal
-  Wald interval for its search seeds and can return that same interval with a fallback warning if inversion
-  fails. In the null study, this happened in 64/321 boundary fits at n = 50 and 3/270 at n = 200.
-- **Options:** (a) Keep the current, warned fallback. (b) Keep Wald seeds for the search, but withhold an LR
-  interval that could only be returned as a Wald fallback on a boundary fit.
-- **Raised:** 2026-12-03, after confirming both behaviors on the installed build.
 
 ## v1.0.6
 

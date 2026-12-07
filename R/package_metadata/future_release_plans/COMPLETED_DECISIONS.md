@@ -206,6 +206,7 @@ Last updated 2026-12-06.
 | [DECISION-v1.0.7-TODO-23b](#DECISION-v1.0.7-TODO-23b) | [v1.0.7-TODO-23](release_v1_0_7.md#todo-23) | (a): keep the 0.9 probability cap in the log-link data at n = 50 power50 / power80 | 2026-11-28 |
 | [DECISION-v1.0.7-TODO-12](#DECISION-v1.0.7-TODO-12) | [v1.0.7-TODO-12](release_v1_0_7.md#todo-12) | (b): the required C++ check replays the committed fuzz inputs only; the random 60 s search moves to its own job, never required | 2026-12-06 |
 | [DECISION-v1.0.7-TODO-7b](#DECISION-v1.0.7-TODO-7b) | [v1.0.7-TODO-7](release_v1_0_7.md#todo-7) | (b) identity-binomial own Wald NA at a boundary MLE; covered by DECISION-v1.1.0-TODO-294l | 2026-12-06 |
+| [DECISION-v1.0.7-TODO-7a](#DECISION-v1.0.7-TODO-7a) | [v1.0.7-TODO-7](release_v1_0_7.md#todo-7) | (b) log-binomial LR interval NA (not a warned Wald fallback) when inversion fails at a boundary MLE | 2026-12-06 |
 | [DECISION-v1.0.6-TODO-429](#DECISION-v1.0.6-TODO-429) | [v1.0.7-TODO-179](release_v1_0_7.md#todo-179) | StereotypeLogit asymp_ci / asymp_pval become known failures of the worker-count sweep (reported, not asserted); cause still open | 2026-11-25 |
 | [DECISION-v1.0.6-TODO-427](#DECISION-v1.0.6-TODO-427) | [v1.0.6-TODO-234](release_v1_0_6.md#todo-234) | accept both benchmark slowdowns (OrderedProbit fit, OLS rand p-value) and allowlist the rows | 2026-11-24 |
 | [DECISION-v1.0.6-TODO-410](#DECISION-v1.0.6-TODO-410) | [v1.0.6-TODO-228](release_v1_0_6.md#todo-228) | keep the L-BFGS Newton finish everywhere, accept the 1.3x-3x cost, allowlist the slowed benchmark rows (confirmed after a same-day revision was withdrawn) | 2026-11-23 |
@@ -5586,6 +5587,27 @@ a spec object").
 - **Why:** the owner's words above; 13.7% size at n = 50 on boundary fits, and one boundary rule for every SE.
 - **Rejected:** (a) keep the boundary warning and Wald result.
 - **Revisit if:** a boundary-aware interval (e.g. a constrained LR or score interval) is added for this class.
+
+<a id="DECISION-v1.0.7-TODO-7a"></a>
+### DECISION-v1.0.7-TODO-7a: May a failed log-binomial LR interval fall back to Wald at a boundary MLE?
+
+- **TODO:** [v1.0.7-TODO-7](release_v1_0_7.md#todo-7), part (b).
+- **Context:** The public Wald methods refuse inference at a boundary MLE. LR inversion uses the internal
+  Wald interval for its search seeds and can return that same interval with a fallback warning if inversion
+  fails. In the null study, this happened in 64/321 boundary fits at n = 50 and 3/270 at n = 200.
+- **Options:** (a) Keep the current, warned fallback. (b) Keep Wald seeds for the search, but withhold an LR
+  interval that could only be returned as a Wald fallback on a boundary fit.
+- **Raised:** 2026-12-03, after confirming both behaviors on the installed build.
+- **Ruling:** (b), 2026-12-06, owner: "do (b) withhold ir". On `InferenceIncidLogBinomial` the LR root search keeps its
+  Wald seeds, but when inversion fails on a boundary-MLE fit (the same boundary rule and margin as the Wald NA and
+  [DECISION-v1.1.0-TODO-294l](#DECISION-v1.1.0-TODO-294l)) the LR interval is NA with a recorded reason instead of the
+  warned Wald fallback; the message points to the parametric-bootstrap LR. Interior fits keep the current fallback.
+  Done with `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-26.
+- **Why:** No reason recorded beyond choosing (b) (Claude's case: no Wald-based number at a boundary MLE, as 294l and
+  DECISION-v1.0.7-TODO-7b rule; a refused Wald interval should not return under the LR label).
+- **Rejected:** (a) keep the warned Wald fallback at boundary fits.
+- **Revisit if:** the boundary failure share stays material after the 2026-12-03 quarter-point search fix (then fix the
+  refit, v1.0.7-TODO-165), or a chi-bar-squared / bootstrap LR becomes the boundary default (v1.1.0-TODO-189).
 
 ## v1.0.6
 

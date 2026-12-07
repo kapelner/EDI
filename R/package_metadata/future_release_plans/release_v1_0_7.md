@@ -310,8 +310,8 @@ numbers retain their pre-split meaning; the migration table and each entry's pro
     rejected 49/358 and 23/321 at the boundary, versus 3/42 and 2/79 in the interior. Unadjusted
     fits had no boundaries and rejected 17/400 and 22/400. Adjusted log-binomial LR returned
     warned Wald fallback intervals in 64/321 and 3/270 boundary fits, even though Wald p-values were NA.
-  - Owner decision pending: [DECISION-v1.0.7-TODO-7a](PENDING_DECISIONS.md#DECISION-v1.0.7-TODO-7a)
-    (return a warned Wald fallback from failed LR inversion at a log-binomial boundary MLE?).
+  - Decided 2026-12-06 (owner): (b) withhold the LR interval (NA, reason) instead of the Wald fallback at a boundary
+    MLE; see [DECISION-v1.0.7-TODO-7a](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-7a).
   - Decided 2026-12-06 (owner): (b) NA at a boundary MLE, covered by DECISION-v1.1.0-TODO-294l and folded into the HC
     plan; see [DECISION-v1.0.7-TODO-7b](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-7b).
 
