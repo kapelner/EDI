@@ -139,13 +139,11 @@ marginal estimate (to first order \eqn{a' I^{-1} S}); the hurdle likelihood
 factorizes, so there is no cross-part information. Both marginal estimands
 give the same statistic.
 
-\strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
-one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
-\eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
-\eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
-\code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
-interval is for the log rate ratio \eqn{\delta} and is approximate, as the null is (through the rounding the
-p-value is a step function of \eqn{\delta}).
+\strong{Score CI: refused.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} raises
+\code{edi_unsupported_procedure_error} (reason \code{rand_score_ci_hurdle_not_supported}): under the rounded log
+shift the count-part score interval undercovered (0.917 at moderate means) and often ran to the search radius on
+zero-heavy data (DECISION-v1.1.0-TODO-300v). The score p-value is still offered; for an interval use the default
+randomization statistic or another procedure.
 }
 
 \section{Small-sample behaviour}{
