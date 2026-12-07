@@ -604,7 +604,7 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 		#   computed.
 		compute_asymp_confidence_interval_private = function(alpha = 0.05){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			if (!identical(private$get_testing_type_private(), "wald")) {
+			if (!identical(edi_call_testing_type(private), "wald")) {
 				return(private$compute_asymp_confidence_interval_generic(alpha = alpha))
 			}
 			private$shared_combined_likelihood(estimate_only = FALSE)
@@ -619,7 +619,7 @@ IncidKKCondLogitOneLikLikelihoodSource = list(
 		#   otherwise; \code{NA_real_} when the test cannot be computed.
 		compute_asymp_two_sided_pval_private = function(delta = 0){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			if (!identical(private$get_testing_type_private(), "wald")) {
+			if (!identical(edi_call_testing_type(private), "wald")) {
 				return(private$compute_asymp_two_sided_pval_generic(delta = delta))
 			}
 			private$shared_combined_likelihood(estimate_only = FALSE)
@@ -830,7 +830,7 @@ InferenceIncidKKCondLogitOneLik = define_inference_class(
 			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"compute_rand_two_sided_pval_private",
 			"compute_asymp_confidence_interval_private",
 			"compute_asymp_two_sided_pval_private",

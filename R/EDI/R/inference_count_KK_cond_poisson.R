@@ -1570,7 +1570,7 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 		#   (\code{"lik_ratio_bartlett_approx_design_conservative"}) paths; see
 		#   \code{\link[EDI:InferenceCountKKHurdlePoissonOneLik]{InferenceCountKKHurdlePoissonOneLik}}.
 		# @param alpha Significance level; the interval has confidence level 1 - alpha.
-		# @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), the interval from the procedure chosen with \code{set_testing_type()} (Wald, score, likelihood-ratio,
+		# @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), the interval from the procedure chosen with the call's test (\code{edi_asymp(test = )}) (Wald, score, likelihood-ratio,
 		#   gradient, Bartlett-corrected likelihood-ratio, or its design-conservative variant). Both bounds are \code{NA} when that procedure's interval is unavailable.
 		compute_asymp_confidence_interval_private = function(alpha = 0.05){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
@@ -1608,7 +1608,7 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 		#   same paths as \code{compute_asymp_confidence_interval()}; see
 		#   \code{\link[EDI:InferenceCountKKHurdlePoissonOneLik]{InferenceCountKKHurdlePoissonOneLik}}.
 		# @param delta Null treatment effect value.
-		# @return A numeric scalar two-sided p-value in \eqn{[0, 1]} from the procedure chosen with \code{set_testing_type()},
+		# @return A numeric scalar two-sided p-value in \eqn{[0, 1]} from the procedure chosen with the call's test (\code{edi_asymp(test = )}),
 		#   or \code{NA_real_} when that procedure's p-value is unavailable.
 		compute_asymp_two_sided_pval_private = function(delta = 0){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
@@ -1770,6 +1770,37 @@ CountKKHurdlePoissonOneLikLikelihoodSource = list(
 #' inf = InferenceCountKKHurdlePoissonOneLik$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed, on the design's pairs, each reservoir
+#' unit its own group). The null fit does not depend on the assignment, so it
+#' serves every redraw and each redraw is a dot product; the test is exact under
+#' the sharp null of no effect. Opt-in (the default statistic is unchanged).
+#' At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) = \mathrm{round}(Y_i(0) e^{\delta})}
+#' (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts: the null fit is refit on the
+#' imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units). This null is
+#' \strong{approximate}: rounding is not invertible and zero counts never move under a multiplicative shift, so
+#' with many zeros it is a poor model of a rate change. Transformed responses are refused.
+#' Here the null fit is the class's count likelihood with \eqn{\beta_T = 0}
+#' (the zero-truncated Poisson GLMM on the positive matched counts plus Poisson
+#' reservoir rows; the hurdle part does not enter the reported estimand):
+#' \eqn{r_i} is a positive matched count's posterior-mean truncated-Poisson
+#' score, a reservoir unit's Poisson residual, and 0 for a matched zero.
+#' The null fit is computed in C++ (the package's own kernels, never
+#' glmmTMB / geepack) and polished to a stationary point; when it is not
+#' available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
+#' Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
+#' KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
+#' approximate for KK21stepwise exactly as the default statistic is); refused on
+#' replay designs that form new pairs per redraw.
+#'
+#' \strong{Score CI: refused.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} raises
+#' \code{edi_unsupported_procedure_error} (reason \code{rand_score_ci_hurdle_not_supported}): under the rounded log
+#' shift the count-part score interval undercovered (0.917 at moderate means) and often ran to the search radius on
+#' zero-heavy data (DECISION-v1.1.0-TODO-300v). The score p-value is still offered; for an interval use the default
+#' randomization statistic or another procedure.
 #' @eval rd_small_sample_section("InferenceCountKKHurdlePoissonOneLik")
 #' @export
 # Migrated 2026-08-19 (fix_inference_hierarchy.md "Full-Likelihood
@@ -1790,7 +1821,11 @@ InferenceCountKKHurdlePoissonOneLik = define_inference_class(
 	private = list(
 		# Pinned from InferenceRand -- same flattened-super$ rationale as every
 		# other survival/count/continuous KK migration this stretch.
-		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-9): the score randomization statistic's null
+		# scores, the class's count likelihood (zero-truncated Poisson GLMM on the positive matched counts plus Poisson
+		# reservoir rows) with beta_T = 0 (kk_hurdle_onelik_rand_score_residuals()).
+		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, "kk_hurdle_onelik", function() kk_hurdle_onelik_rand_score_residuals(private), delta)
 	),
 	metadata = list(likelihood_tier = "full"),
 	overrides = list(
@@ -1800,7 +1835,7 @@ InferenceCountKKHurdlePoissonOneLik = define_inference_class(
 			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"compute_rand_two_sided_pval_private",
 			"compute_asymp_confidence_interval_private",
 			"compute_score_confidence_interval_private",
@@ -2424,7 +2459,7 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 		# @description Uses the shared asymptotic confidence-interval contract; see
 		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		# @param alpha Numeric. Significance level (default 0.05).
-		# @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), the interval from the procedure chosen with \code{set_testing_type()} (Wald, score, likelihood-ratio,
+		# @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), the interval from the procedure chosen with the call's test (\code{edi_asymp(test = )}) (Wald, score, likelihood-ratio,
 		#   gradient, Bartlett-corrected likelihood-ratio, or its design-conservative variant). Both bounds are \code{NA} when that procedure's interval is unavailable.
 		compute_asymp_confidence_interval_private = function(alpha = 0.05){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
@@ -2433,7 +2468,7 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 		# @description Uses the shared asymptotic two-sided p-value contract; see
 		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		# @param delta Numeric. Null treatment effect value (default 0).
-		# @return A numeric scalar two-sided p-value in \eqn{[0, 1]} from the procedure chosen with \code{set_testing_type()},
+		# @return A numeric scalar two-sided p-value in \eqn{[0, 1]} from the procedure chosen with the call's test (\code{edi_asymp(test = )}),
 		#   or \code{NA_real_} when that procedure's p-value is unavailable.
 		compute_asymp_two_sided_pval_private = function(delta = 0){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
@@ -2593,8 +2628,12 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 #' every term containing \eqn{W} removed). The null fit does not depend on the
 #' assignment, so it serves every redraw and each redraw is a dot product; the
 #' test is exact under the sharp null of no effect. Opt-in (the default
-#' statistic is unchanged); p-values at \code{delta = 0} only, so
-#' \code{delta != 0} and transformed responses are refused.
+#' statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
+#' \mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
+#' This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
+#' multiplicative shift, so with many zeros it is a poor model of a rate change. Transformed responses are
+#' refused.
 #' Here the null fit is the class's combined model (conditional Poisson within
 #' pairs plus Poisson for the reservoir) with \eqn{\beta_T = 0} on the observed
 #' pairs: a pair's two units get \eqn{\pm(y_a - n_k \hat p_a)} (\eqn{n_k} the pair
@@ -2603,6 +2642,14 @@ CountKKCondPoissonOneLikLikelihoodSource = list(
 #' (KK14, and KK21 / KK21stepwise with \code{condition_on_ws_for_rand_tests =
 #' TRUE}, which is approximate for KK21stepwise exactly as the default statistic
 #' is); refused on replay designs that form new pairs per redraw.
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+#' one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+#' \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+#' \eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+#' \code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+#' interval is for the log rate ratio \eqn{\delta} and is approximate, as the null is (through the rounding the
+#' p-value is a step function of \eqn{\delta}).
 #' @eval rd_small_sample_section("InferenceCountKKCondPoissonOneLik")
 #' @export
 # Migrated 2026-08-19 (fix_inference_hierarchy.md "Full-Likelihood
@@ -2624,7 +2671,7 @@ InferenceCountKKCondPoissonOneLik = define_inference_class(
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-5): the score randomization hook read by
 		# the shared compute_score_rand_pval(): the combined conditional-Poisson + reservoir-Poisson model with
 		# beta_T = 0 on the observed pairs in a fixed orientation (kk_cpoisson_rand_score_residuals()).
-		rand_score_residuals = function() count_rand_score_cached(private, "kk_cpoisson", function() kk_cpoisson_rand_score_residuals(private)),
+		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, "kk_cpoisson", function() kk_cpoisson_rand_score_residuals(private), delta),
 		# Pinned from InferenceRand -- same flattened-super$ rationale as every
 		# other survival/count/continuous KK migration this stretch.
 		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
@@ -2637,7 +2684,7 @@ InferenceCountKKCondPoissonOneLik = define_inference_class(
 			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"compute_rand_two_sided_pval_private",
 			"compute_asymp_confidence_interval_private",
 			"compute_score_confidence_interval_private",
@@ -2701,14 +2748,14 @@ kk_hurdle_matched_contribution = function(accumulator, params, dat, p, unweighte
 }
 
 kk_count_onelik_asymptotic = function(self, private, value, interval) {
-	testing_type = private$get_testing_type_private()
+	testing_type = edi_call_testing_type(private)
 	if (identical(testing_type, "lik_ratio_bartlett_approx_design_conservative")) {
 		if (interval) return(.kk_onelik_bartlett_design_conservative_ci(self, private, alpha = value))
 		return(.kk_onelik_bartlett_design_conservative_pval(self, private, delta = value))
 	}
 	procedure = switch(testing_type, wald = "wald", score = "score", lik_ratio = "lik_ratio",
 		gradient = "gradient", lik_ratio_bartlett_approx = "lik_ratio_bartlett_approx",
-		stop("Unsupported testing_type: ", private$get_testing_type_private()))
+		stop("Unsupported testing_type: ", edi_call_testing_type(private)))
 	if (is.null(procedure)) return(NULL)
 	if (interval) {
 		private[[paste0("compute_", procedure, "_confidence_interval_private")]](alpha = value)

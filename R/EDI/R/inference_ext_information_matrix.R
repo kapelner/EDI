@@ -21,7 +21,7 @@ InferenceExtInformationMatrix = list(
 	public = list(),
 	private = list(
 		# `preference`: NULL (default) resolves the configured information
-		# preference (private$information_preference, "auto" -> the class
+		# preference (edi_call_information_preference(private), "auto" -> the class
 		# default). The Wald SE path passes "observed" explicitly
 		# (v1.0.6-TODO-156).
 		get_information_matrix = function(spec = NULL, fit = NULL, preference = NULL){
@@ -72,7 +72,7 @@ InferenceExtInformationMatrix = list(
 				}, error = function(e) NULL)
 			}
 
-			if (is.null(preference)) preference = private$information_preference
+			if (is.null(preference)) preference = edi_call_information_preference(private)
 			if (identical(preference, "auto")) {
 				preference = private$get_default_information_source()
 			}
@@ -137,7 +137,7 @@ InferenceExtInformationMatrix = list(
 		# Wald standard error of coefficient j from an information matrix at the
 		# MLE. v1.0.6-TODO-156 (owner decision 2026-11-19): Wald SEs always use
 		# the OBSERVED information (the negative Hessian of the log-likelihood at
-		# the MLE; Efron and Hinkley 1978), whatever set_information_preference()
+		# the MLE; Efron and Hinkley 1978), whatever the information argument
 		# says -- the preference applies to score tests and score CIs only. A
 		# class that exposes no observed information (only Fisher or a legacy
 		# matrix) falls back to what the configured preference resolves to, as

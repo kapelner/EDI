@@ -37,6 +37,29 @@ same data, and the correct choice depends on whether a
 subject-specific/conditional or population-averaged/marginal treatment
 effect is of interest.
 }
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+every term containing \eqn{W} removed, on the design's pairs, each reservoir
+unit its own group). The null fit does not depend on the assignment, so it
+serves every redraw and each redraw is a dot product; the test is exact under
+the sharp null of no effect. Opt-in (the default statistic is unchanged).
+p-values at \code{delta = 0} only, so \code{delta != 0} and transformed
+responses are refused.
+Here \eqn{r_i} is the posterior mean, over unit \eqn{i}'s pair random
+intercept, of \eqn{\partial \log P(Y_i = y_i \mid \eta_i + b) / \partial \eta_i}
+at the null cumulative-logit GLMM fit, as for the KK CLMM logit class.
+The null fit is computed in C++ (the package's own kernels, never
+glmmTMB / geepack) and polished to a stationary point; when it is not
+available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
+Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
+KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
+approximate for KK21stepwise exactly as the default statistic is); refused on
+replay designs that form new pairs per redraw.
+}
+
 \section{Small-sample behaviour}{
 
 How fast the size (and coverage) error of each procedure is expected to vanish as the

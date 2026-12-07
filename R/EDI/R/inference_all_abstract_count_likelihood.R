@@ -182,7 +182,7 @@ CountLikelihoodPlumbingSource = list(
 		compute_asymp_confidence_interval_private = function(alpha = 0.05){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))
-			if (private$testing_type == "wald") {
+			if (edi_call_testing_type(private) == "wald") {
 				private$shared(estimate_only = FALSE)
 				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
 					return(private$compute_z_or_t_ci_from_s_and_df(alpha))
@@ -193,7 +193,7 @@ CountLikelihoodPlumbingSource = list(
 		compute_asymp_two_sided_pval_private = function(delta = 0){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
-			if (private$testing_type == "wald") {
+			if (edi_call_testing_type(private) == "wald") {
 				private$shared(estimate_only = FALSE)
 				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
 					return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))

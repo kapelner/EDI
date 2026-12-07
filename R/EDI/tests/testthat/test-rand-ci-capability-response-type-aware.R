@@ -40,7 +40,9 @@ rand_ci_static_pairs = function() {
 		lineage = ns$inference_registered_class_lineage(nm)
 		model_scale = ns$inference_model_scale_randomization_transform_for(lineage, caps)
 		for (rt in m$response_types) {
-			refused = identical(rt, "incidence") ||
+			# DECISION-v1.1.0-TODO-299ah (revised 2026-12-07): ordinal responses have no sharp-null shift, so their
+			# randomization intervals are refused (rand_shift_undefined_for_response_type; v1.1.0-TODO-299)
+			refused = identical(rt, "incidence") || rt %in% ns$EDI_ESTIMAND_SHIFT_REFUSED_RESPONSE_TYPES ||
 				!is.null(ns$inference_randomization_ci_scale_mismatch(lineage, rt, model_scale))
 			out[[length(out) + 1L]] = list(class = nm, response_type = rt, refused = refused)
 		}
@@ -66,8 +68,9 @@ test_that("pinned refused pairs (TODO-119 scale mismatch, survival raw scale, in
 		expect_true(f(cls, "continuous"), info = cls)
 	}
 	expect_false(f("InferenceAllSimpleAverageDiff", "incidence"))
-	# ordinal generic classes use a same-scale additive shift (TODO-119 audit)
-	expect_true(f("InferenceAllSimpleAverageDiff", "ordinal"))
+	# ordinal: no sharp-null shift on ordinal levels, randomization intervals refused (DECISION-v1.1.0-TODO-299ah,
+	# revised 2026-12-07; before it the generic classes used a same-scale additive shift, TODO-119 audit)
+	expect_false(f("InferenceAllSimpleAverageDiff", "ordinal"))
 	expect_false(f("InferenceCountQuasiPoisson", "count"))
 	expect_false(f("InferenceCountRobustPoisson", "count"))
 	expect_false(f("InferenceIncidLogRegr", "incidence"))

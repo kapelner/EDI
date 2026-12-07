@@ -41,6 +41,33 @@ resampling-based intervals over-covered. No small-sample SE
 correction is applied; with many covariates relative to \eqn{n}, prefer a
 smaller adjustment set or a resampling interval.
 }
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+the treatment term removed). The null fit does not depend on the
+assignment, so it serves every redraw and each redraw is a dot product; the
+test is exact under the sharp null of no effect. Opt-in (the default
+statistic is unchanged). At \code{delta != 0} it tests the logit-shift sharp null \eqn{\mathrm{logit}\, Y_i(1)
+= \mathrm{logit}\, Y_i(0) + \delta} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+the null fit is refit on the imputed control outcomes \eqn{\mathrm{expit}(\mathrm{logit}\, Y_i - \delta W_i)},
+which do not depend on the assignment either; refused when any response is exactly 0 or 1 (no logit).
+Transformed responses are refused.
+Here the null fit is the Bernoulli quasi-likelihood fit on the intercept and
+covariates (responses of exactly 0 or 1 enter as they are) and
+\eqn{r_i = Y_i - \hat\mu_i}; the quasi-binomial dispersion only rescales
+\eqn{T}, so it does not enter.
+
+\strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+\eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+\eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+\code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+interval is for the logit shift \eqn{\delta} (the scale the default randomization CI reports; it is not mapped
+to the model coefficient); exact 0 or 1 responses refuse it.
+}
+
 \section{Small-sample behaviour}{
 
 How fast the size (and coverage) error of each procedure is expected to vanish as the

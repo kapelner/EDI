@@ -274,6 +274,12 @@ edi_unified_specific_refusal = function(inf, cap, method = NULL, estimand = "con
 		cond$reason = "rand_bootstrap_ci_scale_mismatch"; cond$procedure = cap; cond$inference_class = cls
 		return(list(condition = cond))
 	}
+	# v1.1.0-TODO-299 Phase 4 review: the incidence refusal of the bootstrap-randomization interval, with the reason
+	# and message the implementation raises (inference_response_type_excluded_capabilities() drops the capability).
+	if (identical(cap, "randomization_bootstrap_ci") &&
+			identical(tryCatch(inf$.__enclos_env__$private$des_obj_priv_int$response_type, error = function(e) NULL), "incidence")) {
+		return(list(reason = "randomization_bootstrap_ci_incidence_not_supported", why = "a 0/1 response cannot be shifted to invert the test"))
+	}
 	for (cl in class(inf)) {
 		entry = EDI_INFERENCE_UNSUPPORTED_PROCEDURE_REASONS[[cl]][[cap]]
 		if (!is.null(entry)) return(list(reason = entry$reason, why = entry$why))
@@ -447,6 +453,7 @@ edi_validate_call = function(verb, inf, args) {
 	}
 	spec = edi_resolve_spec(inf, spec, verb, support, out$estimand)
 	edi_unified_family_hook(family, "post_validate")(inf, spec, verb, support)
+	edi_unified_family_hook(family, "check_verb_args")(inf, spec, verb, out, where)
 	mode = edi_unified_spec_mode(spec)
 	cap = edi_unified_family_capability(family, verb, mode, spec)
 	has_cap = function(cp) edi_unified_has_capability(inf, cp, out$estimand)
@@ -467,6 +474,8 @@ edi_validate_call = function(verb, inf, args) {
 			if (!has_cap("jackknife")) edi_unified_raise_capability(inf, "jackknife")
 			sv = edi_unified_supported_values(inf, support, val, "unit", "se")
 			if (!(val$args$unit %in% sv)) edi_unified_refuse(inf, "jackknife", verb, "unit", val$args$unit, sv, "jackknife_unit_not_supported")
+			# v1.1.0-TODO-299 Phase 4 review: the nested spec's own named predicates (the unit's design requirement)
+			edi_unified_check_value_predicates(inf, val$family, verb, val, support, out$estimand)
 			next
 		}
 		if (!(is.character(val) && length(val) == 1L)) next
@@ -477,16 +486,7 @@ edi_validate_call = function(verb, inf, args) {
 		if (!(val %in% sv)) edi_unified_refuse(inf, family, verb, nm, val, sv, paste0(family, "_", nm, "_not_supported"))
 	}
 	# named predicates
-	for (vp in edi_unified_family_hook(family, "value_predicates")) {
-		val = spec$args[[vp$arg]]
-		if (is.character(val) && length(val) == 1L && val %in% vp$values) {
-			pred = get(vp$requires, envir = EDI_UNIFIED_PREDICATES, inherits = FALSE)
-			if (!isTRUE(pred$fn(inf, val))) {
-				edi_unified_refuse(inf, family, verb, vp$arg, val, setdiff(edi_unified_supported_values(inf, support, spec, vp$arg, verb, out$estimand), vp$values),
-					paste0(vp$requires, "_not_met"))
-			}
-		}
-	}
+	edi_unified_check_value_predicates(inf, family, verb, spec, support, out$estimand)
 	# one-sided p-values (§4b): each family's `one_sided` hook says where they are wired
 	if (identical(verb, "pval") && !identical(out$alternative %||% "two.sided", "two.sided")) {
 		# Phase 2 (families (a), (d)): the hook also receives the inference object as `inf` when it
@@ -504,6 +504,28 @@ edi_validate_call = function(verb, inf, args) {
 	out$spec = spec
 	if (identical(verb, "pval")) out = edi_unified_check_delta(inf, support, out)
 	out
+}
+
+#' The family's named predicates (§4c) on a resolved spec: a value the object's design or data cannot support is
+#' refused. A predicate may carry its own `reason(inf, value)` and `why(inf, value)` (naming the requirement, e.g.
+#' the jackknife unit's design); else the refusal is the generic "<predicate>_not_met" listing the other values.
+#' @keywords internal
+#' @noRd
+edi_unified_check_value_predicates = function(inf, family, verb, spec, support, estimand) {
+	for (vp in edi_unified_family_hook(family, "value_predicates")) {
+		val = spec$args[[vp$arg]]
+		if (!(is.character(val) && length(val) == 1L && val %in% vp$values)) next
+		pred = get(vp$requires, envir = EDI_UNIFIED_PREDICATES, inherits = FALSE)
+		if (isTRUE(pred$fn(inf, val))) next
+		if (is.function(pred$why)) {
+			reason = if (is.function(pred$reason)) pred$reason(inf, val) else paste0(vp$requires, "_not_met")
+			edi_unified_raise(inf, family, reason, why = pred$why(inf, val),
+				label = paste0("this ", EDI_UNIFIED_FAMILY_SCHEMA[[family]]$label %||% family, " procedure"))
+		}
+		edi_unified_refuse(inf, family, verb, vp$arg, val, setdiff(edi_unified_supported_values(inf, support, spec, vp$arg, verb, estimand), vp$values),
+			paste0(vp$requires, "_not_met"))
+	}
+	invisible(NULL)
 }
 
 #' delta (DECISION-v1.1.0-TODO-299l): an additive shift of the sharp null on the real line, null 0.

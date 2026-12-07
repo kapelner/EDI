@@ -79,3 +79,13 @@ EDI_DEFUNCT_PROCEDURE_METHODS = c(
 	get_supported_rand_bootstrap_ci_types = "get_supported_values(\"rand_bootstrap\", \"type\", \"ci\")",
 	get_supported_rand_bootstrap_pval_types = "get_supported_values(\"rand_bootstrap\", \"type\", \"pval\")"
 )
+
+# v1.1.0-TODO-299 Phase 4 review: the replacement on a class whose 1.0.x method returned the class's own
+# asymptotic test (class support `asymp_native_test = TRUE`; the map's `replacement_asymp_native` column).
+# edi_defunct_procedure_method_condition() names it for such a class instead of the entry above.
+#' @keywords internal
+#' @noRd
+EDI_DEFUNCT_PROCEDURE_METHODS_ASYMP_NATIVE = c(
+	compute_asymp_confidence_interval = "compute_ci(procedure = edi_asymp(test = \"native\"))",
+	compute_asymp_two_sided_pval = "compute_pval(procedure = edi_asymp(test = \"native\"))"
+)

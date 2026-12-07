@@ -166,7 +166,11 @@ checkout_hardened_fit_helper <- function(){
 	partial = character()
 	for (line in source_lines[seq.int(start_line[1L], length(source_lines))]) {
 		partial = c(partial, line)
-		parsed = tryCatch(parse(text = partial), error = function(e) NULL)
+		# the definition is an element of the private list: drop the separating comma after its closing brace
+		# (v1.1.0-TODO-299 Phase 4 appended private methods after it, so it is no longer the list's last element)
+		candidate = partial
+		candidate[length(candidate)] = sub(",\\s*$", "", candidate[length(candidate)])
+		parsed = tryCatch(parse(text = candidate), error = function(e) NULL)
 		if (length(parsed) == 1L) {
 			assignment = parsed[[1L]]
 			if (is.call(assignment) && identical(assignment[[1L]], as.name("=")) &&

@@ -119,8 +119,9 @@ model_classes <- c(unname(cum_classes), "InferenceOrdinalPartialProportionalOdds
 test_that("the ordinal model classes are in the generated score class list; rank, KK GLMM / GEE classes are not", {
 	cls <- EDI:::edi_rand_score_statistic_classes()
 	expect_true(all(c(model_classes, "InferenceOrdinalKKCondAdjCatLogitRegr") %in% cls))
+	# InferenceOrdinalKKGLMM joined in plan TODO-9 (test-randomization-score-statistic-kk-mixed.R); KK GEE ordinal refuses
 	expect_false(any(c("InferenceOrdinalRidit", "InferenceOrdinalJonckheereTerpstraTest", "InferenceOrdinalPairedSignTest",
-		"InferenceOrdinalKKGLMM", "InferenceOrdinalKKGEE") %in% cls))
+		"InferenceOrdinalKKGEE") %in% cls))
 })
 
 test_that("rank classes refuse the score statistic (DECISION-v1.1.0-TODO-300d)", {

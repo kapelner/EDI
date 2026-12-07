@@ -94,3 +94,72 @@ test_that("the constructors no longer take estimate_type", {
 	des = inf$.__enclos_env__$private$des_obj
 	expect_error(InferenceContinOLS$new(des, estimate_type = "raw"), "unused argument")
 })
+
+# v1.1.0-TODO-299 Phase 4 review: on a class whose 1.0.x compute_asymp_*() was the class's own asymptotic test
+# (class support asymp_native_test = TRUE), the stub names edi_asymp(test = "native"), not edi_wald().
+test_that("compute_asymp_*() stubs name edi_asymp(test = \"native\") on the classes with their own asymptotic test", {
+	skip_on_cran()
+	native = names(Filter(function(s) isTRUE(s[["asymp_native_test", exact = TRUE]]), EDI:::EDI_UNIFIED_CLASS_SUPPORT))
+	expect_true(all(c("InferenceIncidMiettinenNurminenRiskDiff", "InferenceIncidNewcombeRiskDiff", "InferenceSurvivalGehanWilcox",
+		"InferenceSurvivalKMDiff", "InferencePropGCompMeanDiff") %in% native))
+	nat = EDI:::EDI_DEFUNCT_PROCEDURE_METHODS_ASYMP_NATIVE
+	expect_setequal(names(nat), c("compute_asymp_confidence_interval", "compute_asymp_two_sided_pval"))
+	for (cl in native) {
+		inf = unified_api_fixture_object(cl)
+		if (is.null(inf)) next
+		for (m in names(nat)) {
+			err = tryCatch(inf[[m]](), error = function(e) e)
+			expect_s3_class(err, "edi_defunct_procedure_method")
+			expect_identical(err$replacement, nat[[m]], info = paste(cl, m))
+			expect_identical(err$inference_class, cl)
+			expect_match(conditionMessage(err), "edi_asymp(test = \"native\")", fixed = TRUE)
+			# the named replacement runs
+			res = tryCatch(suppressWarnings(eval(str2lang(paste0("inf$", nat[[m]])))), error = function(e) e)
+			expect_false(inherits(res, "error"), info = paste(cl, m))
+		}
+	}
+	# every other class keeps edi_wald()
+	ols = defunct_fixture()
+	expect_identical(tryCatch(ols$compute_asymp_two_sided_pval(), error = function(e) e)$replacement, "compute_pval(procedure = edi_wald())")
+})
+
+test_that("the migration map's native replacements are the generated table's", {
+	map_file = system.file("extdata", "unified_api_migration_map.csv", package = "EDI")
+	skip_if(!nzchar(map_file), "migration map not installed")
+	map = utils::read.csv(map_file, stringsAsFactors = FALSE, na.strings = character())
+	nat = map[nzchar(map$replacement_asymp_native), ]
+	expect_identical(EDI:::EDI_DEFUNCT_PROCEDURE_METHODS_ASYMP_NATIVE[nat$old_method], stats::setNames(nat$replacement_asymp_native, nat$old_method))
+})
+
+# v1.1.0-TODO-299 Phase 4 review: assigning through a stub replaces the private implementation only where the
+# replacement verb dispatches to it; otherwise the assignment would have no effect, so it is refused.
+test_that("assigning through a stub works where the verb dispatches to that private method and is refused otherwise", {
+	inf = defunct_fixture()
+	# compute_pval(edi_wald(se = edi_jackknife())) dispatches to the private jackknife-Wald p-value
+	inf$compute_jackknife_wald_two_sided_pval = function(delta = 0, ...) 0.25
+	expect_identical(as.numeric(inf$compute_pval(procedure = edi_wald(se = edi_jackknife()))), 0.25)
+	# compute_pval(edi_wald()) dispatches to the Wald private method, not the asymptotic one
+	for (m in c("compute_asymp_two_sided_pval", "compute_asymp_confidence_interval")) {
+		err = tryCatch(assign(m, function(...) 0.5, envir = inf), error = function(e) e)
+		expect_s3_class(err, "edi_defunct_procedure_method_assignment")
+		expect_s3_class(err, "edi_defunct_procedure_method")
+		expect_match(conditionMessage(err), "would have no effect", fixed = TRUE)
+		expect_match(conditionMessage(err), "compute_wald_", fixed = TRUE)
+	}
+	p = as.numeric(inf$compute_pval(procedure = edi_wald()))
+	expect_false(isTRUE(all.equal(p, 0.5)))
+	# setters / getters and private methods the object does not have
+	expect_error(inf$set_testing_type <- function(...) NULL, class = "edi_defunct_procedure_method_assignment")
+	expect_error(inf$compute_bootstrap_confidence_interval_bca <- function(...) NULL, class = "edi_defunct_procedure_method_assignment")
+	# the stub still reads as the stub after a refused assignment
+	expect_s3_class(tryCatch(inf$compute_asymp_two_sided_pval(), error = function(e) e), "edi_defunct_procedure_method")
+})
+
+test_that("on a native class, assigning compute_asymp_two_sided_pval reaches edi_asymp(test = \"native\")", {
+	skip_on_cran()
+	inf = unified_api_fixture_object("InferenceSurvivalGehanWilcox", "survival")
+	skip_if(is.null(inf))
+	inf = inf$duplicate()
+	inf$compute_asymp_two_sided_pval = function(delta = 0, ...) 0.375
+	expect_identical(as.numeric(inf$compute_pval(procedure = edi_asymp(test = "native"))), 0.375)
+})

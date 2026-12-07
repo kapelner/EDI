@@ -568,7 +568,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 		# @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval_private = function(alpha = 0.05){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			if (private$testing_type == "wald") {
+			if (edi_call_testing_type(private) == "wald") {
 				if (edi_log_binomial_wald_unavailable_at_boundary(self, private)) return(edi_log_binomial_na_ci(alpha))
 				private$shared(estimate_only = FALSE)
 				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
@@ -588,7 +588,7 @@ IncidenceLogBinomialLikelihoodSource = list(
 		# @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval_private = function(delta = 0){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			if (private$testing_type == "wald") {
+			if (edi_call_testing_type(private) == "wald") {
 				if (edi_log_binomial_wald_unavailable_at_boundary(self, private)) return(NA_real_)
 				private$shared(estimate_only = FALSE)
 				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
@@ -764,6 +764,14 @@ IncidenceLogBinomialLikelihoodSource = list(
 #' common with several covariates at small n (most \code{~ .} fits with five
 #' covariates at n = 50). With \code{~ 1} the only boundary MLE is an arm in
 #' which every subject has the event, which is already non-estimable.
+#' The likelihood-ratio interval's root search starts from the Wald bounds; if
+#' it fails at a boundary MLE, the interval is \code{NA} (reason
+#' \code{"lik_ratio_ci_inversion_failed_at_boundary_mle"}, recorded under
+#' \code{"lik_ratio"}) with a warning of class
+#' \code{edi_lik_ci_wald_fallback_withheld} pointing to the parametric-bootstrap
+#' interval (\code{compute_ci(procedure = edi_param_bootstrap())}), not the Wald
+#' interval it falls back to on an interior fit. In a null study that fallback
+#' was returned in 64 of 321 boundary fits at n = 50.
 #'
 #' \strong{Small samples.} With unequal allocation (\code{prob_T = 0.2}, about
 #' 10 treated subjects at n = 50) and covariate adjustment, the score test
@@ -870,7 +878,7 @@ InferenceIncidLogBinomial = define_inference_class(
 		),
 		private = c(
 			"compute_asymp_two_sided_pval_private",
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"compute_gradient_confidence_interval_private",
 			"compute_rand_two_sided_pval_private",
 			"compute_asymp_confidence_interval_private",
@@ -896,6 +904,16 @@ InferenceIncidLogBinomial = define_inference_class(
 	public = list(
 	),
 	private = list(
+		# DECISION-v1.0.7-TODO-7a (b) (v1.0.7-TODO-7 part (b); hc_sandwich_standard_errors_all_classes.md TODO-26): read by
+		# finalize_inverted_ci() (inference_ext_ci_inversion.R) when a likelihood interval's root search fails. The LR
+		# search keeps its Wald seeds, but at a boundary MLE (cached_values$logbin_mle_n_on_boundary, the
+		# edi_binomial_mle_n_on_boundary() rule of the Wald NA and DECISION-v1.1.0-TODO-294l) the LR interval is NA
+		# instead of the warned Wald fallback: reason "lik_ratio_ci_inversion_failed_at_boundary_mle" in
+		# procedure_failure_reason[["lik_ratio"]] and a warning pointing to the parametric-bootstrap LR. Interior fits,
+		# and the other likelihood tests, keep the fallback.
+		inverted_ci_wald_fallback_withheld = function(testing_type, bad_reason){
+			edi_log_binomial_lr_ci_wald_fallback_withheld(self, private, testing_type, bad_reason)
+		},
 		compute_rand_two_sided_pval_private = InferenceRandCI$private_methods$compute_rand_two_sided_pval_private
 	)
 )
@@ -1079,6 +1097,41 @@ edi_log_binomial_na_ci = function(alpha) {
 	ci = edi_na_ci(alpha)
 	names(ci) = edi_ci_names(alpha)
 	ci
+}
+
+# DECISION-v1.0.7-TODO-7a (b): InferenceIncidLogBinomial's LR interval is NA, not the Wald interval, when its
+# root search fails on a boundary-MLE fit (some linear predictor within 1e-8 + 1e-6 of 0: the
+# cached_values$logbin_mle_n_on_boundary count behind edi_log_binomial_wald_unavailable_at_boundary()). In the
+# null study the Wald fallback was returned in 64/321 boundary fits at n = 50 and 3/270 at n = 200 (v1.0.7-TODO-7
+# part (b)). Returns TRUE when the fallback is withheld, after recording procedure_failure_reason[["lik_ratio"]] and
+# warning once per call (class edi_lik_ci_wald_fallback_withheld; fields testing_type, substitute =
+# "param_bootstrap", reason, n_on_boundary); silent inside a resampling worker.
+edi_log_binomial_lr_ci_wald_fallback_withheld = function(self, private, testing_type, bad_reason) {
+	if (!identical(as.character(testing_type)[1L], "lik_ratio")) return(FALSE)
+	n_on = private$cached_values$logbin_mle_n_on_boundary
+	if (is.null(n_on) || length(n_on) != 1L || is.na(n_on) || n_on <= 0L) return(FALSE)
+	edi_record_procedure_failure(self, private, "lik_ratio_ci_inversion_failed_at_boundary_mle", stage = "se", procedure = "lik_ratio")
+	if (!is.null(private$active_resampling_operation)) return(TRUE)
+	if (!edi_na_warning_first_in_call(self, "edi_lik_ci_wald_fallback_withheld")) return(TRUE)
+	reason = paste0("the likelihood-ratio test inversion failed (", bad_reason, ") and the maximum-likelihood estimate is on ",
+		"the boundary of the parameter space (", n_on, " subject(s) at fitted probability exp(X b) = 1), where the Wald ",
+		"interval it would fall back to is not valid")
+	warning(structure(
+		class = c("edi_lik_ci_wald_fallback_withheld", "warning", "condition"),
+		list(
+			message = paste0(
+				class(self)[1L], ": the likelihood-ratio confidence interval is NA because ", reason, ". ",
+				"Use the parametric-bootstrap likelihood-ratio interval, compute_ci(procedure = edi_param_bootstrap()). ",
+				"Suppress with suppressWarnings(expr, classes = \"edi_lik_ci_wald_fallback_withheld\")."
+			),
+			call = NULL,
+			testing_type = "lik_ratio",
+			substitute = "param_bootstrap",
+			reason = reason,
+			n_on_boundary = as.integer(n_on)
+		)
+	))
+	TRUE
 }
 
 # v1.0.5 TODO-179 (owner decision 2026-11-09): InferenceIncidLogBinomial's Wald

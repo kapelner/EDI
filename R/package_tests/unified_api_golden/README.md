@@ -15,13 +15,17 @@ the snapshot's `meta`), loaded with `pkgload::load_all(compile = FALSE)`.
 
 | File | What |
 |---|---|
-| `capture_unified_api_golden.R` | Builds the corpus and runs it. Modes: `plan`, `run`, `rerun`, `redo`, `merge` |
-| `run_unified_api_golden.sh` | Driver: plan, then 2 shards, then the fresh-process rerun, then merge (all pinned to cores 0,1) |
+| `capture_unified_api_golden.R` | **Verb-keyed snapshot (R7, since 2026-12-07)**: translates the 1.0.x corpus into verb calls and runs them. Modes: `plan`, `run`, `rerun`, `redo`, `merge`, `compare` (see "Verb-keyed baseline" below) |
+| `capture_unified_api_golden_1_0_x.R` | The Phase 0 capture through the old methods (historical; cannot run after Phase 4, which removed them) |
+| `run_unified_api_golden.sh` | Driver of the verb-keyed capture: plan, 2 shards, fresh-process rerun, merge, compare (all pinned to cores 0,1). The 1.0.x driver is in git history |
+| `unified_api_golden_verbs.rds`, `unified_api_golden_verbs_cases.csv` | The verb-keyed snapshot and its index (one row per verb call: the call as R code, the resolved-spec key, status, values count, `legacy_case_id`) |
+| `unified_api_golden_verbs_vs_1_0_x.csv` | D2 comparison of the verb snapshot with the 1.0.x snapshot, one row per 1.0.x case |
+| `plan_verbs.rds`, `work_verbs/` | Run state of the verb-keyed capture |
 | `compare_to_unified_api_golden.R` | Comparator for later phases (D2 tolerances), plus `selfcheck` |
 | `summarize_unified_api_golden.R` | Prints the coverage tables below from the CSV |
 | `unified_api_golden.rds` | The snapshot (xz, ~0.9 MB): `meta`, `designs`, `index`, `cases`, `results`, `rerun_results` |
 | `unified_api_golden_cases.csv` | One row per case: id, class, response type, design, method, args, setters, seed, status, condition, elapsed, `rerun`, `nondeterministic` |
-| `plan.rds`, `work/` | Run state (case plan, result chunks, logs). Needed to resume or `redo`; safe to delete once merged |
+| `plan.rds`, `work/` | Run state of the 1.0.x capture (case plan, result chunks, logs); safe to delete |
 
 **Git note.** The repo's `.gitignore` ignores `*.rds` (line 18), so `unified_api_golden.rds` and
 `plan.rds` are not picked up by `git add`; committing the snapshot needs `git add -f` (owner's call).
@@ -164,6 +168,9 @@ through the same comparator (a sanity check of the harness while the old methods
 
 ## How to regenerate
 
+(The 1.0.x capture below needs the old methods, removed in Phase 4; it is kept as the record of how the
+snapshot was made. For the current baseline see "Verb-keyed baseline" at the end.)
+
 ```bash
 cd R/package_tests/unified_api_golden
 rm -rf work plan.rds          # only for a fresh capture; keep them to resume
@@ -284,4 +291,68 @@ with at least one `ok` case):
 ```bash
 OMP_NUM_THREADS=2 nice taskset -c 0,1 Rscript R/package_tests/unified_api_golden/gate_unified_api_phase1.R \
   R/package_tests/unified_api_golden/phase1_gate stratified --per 3 --max-old-elapsed 60
+```
+
+
+## Verb-keyed baseline (R7, v1.1.0-TODO-299 Phase 4 gate, 2026-12-07)
+
+After the Phase 4 removal the old methods are defunct stubs, so `capture_unified_api_golden.R` was rewritten to call
+the verbs. The 1.0.x snapshot above (`unified_api_golden.rds`, `unified_api_golden_cases.csv`,
+`capture_unified_api_golden_1_0_x.R`) stays as the historical record; the verb-keyed snapshot is the baseline for
+Phase 5 and later items that change verb values on purpose (v1.2.0-TODO-204, -208, -269): compare against
+`unified_api_golden_verbs.rds`, not the 1.0.x one.
+
+**How it is built.** `plan` takes every 1.0.x case that ran (`ok` / `error`) or was refused by the capability registry
+(`unsupported`) and translates it once through the migration map (`golden_verb_call()`, the Phase 1 gate's rules,
+which `gate_unified_api_phase1.R` now calls) into the verb call that replaced it, stored as R code, e.g.
+`inf$compute_ci(alpha = 0.05, procedure = edi_bootstrap(B = 49L, seed = 20261204L), control = edi_control(show_progress = FALSE))`;
+draws and bias are read with `resampled_draws()` / `estimated_bias()`. 1.0.x cases that map to the same call are kept
+once (`legacy_aliases`). Cases the 1.0.x run skipped for time were not planned (no reference). Each case runs on a
+fresh object on the same fixture, with the same seed set before the call and passed explicitly to every Monte Carlo
+spec, and is keyed by what the verb resolved (`resolved_key`: procedure key, printed resolved spec, estimand spec,
+alpha / delta / alternative / estimate type). No fixture budget (every planned case completed in 1.0.x); the per-call
+limit is `EDI_GOLDEN_TIME_LIMIT` (60 s; the 2 randomization CIs that exceeded it, NegBin and Weibull-frailty IVWC,
+were redone at 900 s). A case that crashes its worker twice is recorded `timeout_hard` instead of retried.
+
+**Run 2026-12-07:** 11,989 verb cases from 12,798 1.0.x cases (809 aliases), 0 untranslated; 8,177 `ok`, 3,812
+refusals / errors (the 1.0.x `unsupported` cases now refuse in the validator), 0 timeouts after the redo. Determinism:
+600 cases (5%) rerun in fresh processes in reverse order, 0 nondeterministic. 1 h 56 min wall at 2 cores (two
+single-threaded shards), concurrent with the full test-suite run.
+
+**Comparison with 1.0.x** (`compare`; D2 rule of `compare_to_unified_api_golden.R`, accepted exceptions, and two
+rules for DECISION-v1.1.0-TODO-299i cases where 1.0.x `compute_asymp_*()` ran under `set_testing_type()`:
+`pass_named_method` when the verb equals the 1.0.x named method `compute_<test>_*()` on the same fixture and
+arguments, `accepted_setter_ignored` when the 1.0.x value equals the same call without the setter, i.e. 1.0.x ignored
+it). This replaces per-id acceptance for that pattern:
+
+| verdict | 1.0.x cases |
+|---|---|
+| pass_exact | 8,727 |
+| pass_closed_tol / pass_solver_tol | 47 / 47 |
+| pass_named_method / accepted_setter_ignored (299i rules) | 45 / 35 |
+| pass_both_error | 1,440 |
+| accepted_exception (`accepted_golden_exceptions.csv`) | 210 |
+| new_supports (1.0.x `unsupported`, verb returns a value: InferencePropGCompMeanDiff Wald, DECISION-v1.1.0-TODO-299ac (2); exact Jonckheere-Terpstra p-value, -299q) | 9 |
+| skip_unsupported / skip_nondeterministic | 2,226 / 2 |
+| fail (flagged for review) | 10 |
+
+The 10 flagged cases: 3 smoothed randomization-bootstrap CIs of the `InferenceAllSimple*` classes on survival
+(pre-existing on HEAD before Phase 4, see the plan's §14 log); 4 `InferenceIncidNewcombeRiskDiff` explicit
+`edi_wald()` calls (1.0.x `compute_wald_*()` stopped with an unclassed "must implement get_standard_error()" error; the
+verb returns NA with a procedure-NA warning; the validator should probably refuse); 3 Monte Carlo Bartlett-corrected
+LR intervals (`InferenceCountZeroInflatedNegBin` and `InferenceOrdinalStereotypeLogitRegr` under
+`set_testing_type("lik_ratio_bartlett_approx")`, which 1.0.x did honour, at another replicate count / stream than the
+verb's resolved `B = 99`; `InferenceOrdinalKKGLMM` Bartlett CI at B = 49, relative 7e-4). Added to the accepted
+exceptions: 4 nonzero-delta Wald p-values of the sign test and Gehan-Wilcoxon (1.0.x `compute_wald_*()` never checked
+the registry's no-shifted-null refusal; `edi_wald()` follows it, as 1.0.x `compute_asymp_two_sided_pval()` did).
+
+**v1.2.0-TODO-269 (CR3 SE floor of the KK count GLMM / hurdle / conditional-Poisson classes):** no case changed. On
+the n = 48 KK14 fixture the CR3 SE (0.154, 0.205, 0.147) is below the model SE (0.193, 0.230, 0.214) for all three
+classes, so the floor never binds; all their Wald / asymptotic / estimate cases pass exactly (99 cases).
+
+```bash
+cd R/package_tests/unified_api_golden
+rm -rf work_verbs plan_verbs.rds      # only for a fresh capture; keep them to resume
+bash run_unified_api_golden.sh "$PWD" 0.05   # plan -> 2 shards -> 5% rerun -> merge -> compare
+Rscript capture_unified_api_golden.R compare  # re-compare after editing accepted_golden_exceptions.csv
 ```

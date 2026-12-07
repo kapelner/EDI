@@ -719,7 +719,9 @@ golden_compare_verbs_to_legacy = function(out_dir) {
 		for (lid in c(vc$legacy_case_id, vc$legacy_aliases)) {
 			case = legacy$cases[[lid]]; old = legacy$results[[lid]]
 			nw = if (is.null(new)) list(status = "not_run") else new
-			cmp = golden_compare_one(case, old, nw, isTRUE(nondet[[lid]]) || isTRUE(vnondet[[vid]]), tol)
+			# an incremental comparison (merge of the chunks written so far): a case not run yet is pending
+			cmp = if (identical(nw$status, "not_run")) list(verdict = "pending_not_run", detail = "", max_abs_diff = NA_real_, max_rel_diff = NA_real_) else
+				golden_compare_one(case, old, nw, isTRUE(nondet[[lid]]) || isTRUE(vnondet[[vid]]), tol)
 			tt = case$setters$testing_type
 			if (identical(cmp$verdict, "fail") && !is.null(tt) && !identical(tt, "wald") &&
 				grepl("^compute_asymp_(confidence_interval|two_sided_pval)$", case$method)) {
@@ -741,7 +743,10 @@ golden_compare_verbs_to_legacy = function(out_dir) {
 					k0 = paste(case$class, case$response_type, case$design_kind, case$method, golden_args_str(case$args),
 						if (length(rest)) golden_args_str(rest) else "", sep = "|")
 					s0 = lidx$case_id[match(k0, sib_key)]
-					if (!is.na(s0) && identical(legacy$results[[s0]]$status, "ok") && identical(legacy$results[[s0]]$value, old$value)) {
+					# equal under D2 (the 1.0.x calls themselves differ at solver tolerance on some classes)
+					same0 = !is.na(s0) && identical(legacy$results[[s0]]$status, "ok") &&
+						startsWith(golden_compare_one(case, legacy$results[[s0]], list(status = "ok", value = old$value), FALSE, tol)$verdict, "pass")
+					if (same0) {
 						cmp$verdict = "accepted_setter_ignored"
 						cmp$detail = sprintf("DECISION-v1.1.0-TODO-299i: 1.0.x ignored set_testing_type(\"%s\") (value = %s without it); the verb runs the named test; %s",
 							tt, s0, cmp$detail)

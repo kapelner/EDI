@@ -78,7 +78,8 @@ test_that("run_all_inference() plans no score / lik_ratio / gradient row for a W
 		expect_true(all(refused$pval_status == "refused" & refused$ci_status == "refused"), info = case$cls)
 		long <- out$results
 		msgs <- long$message[long$inference_class == case$cls & long$request != "wald" & long$quantity == "pval"]
-		expect_true(all(grepl("not supported by this class", msgs, fixed = TRUE)), info = case$cls)
+		# v1.1.0-TODO-299 Phase 4: the class no longer advertises likelihood_tests, so the refusal names the capability
+		expect_true(length(msgs) > 0L && all(grepl("this class does not offer likelihood_tests", msgs, fixed = TRUE)), info = case$cls)
 		ctl <- tab[tab$inference_class == case$control, ]
 		expect_setequal(ctl$request, c("wald", "score", "lik_ratio", "gradient"))
 		expect_false(any(ctl$pval_status == "refused"))
@@ -86,14 +87,15 @@ test_that("run_all_inference() plans no score / lik_ratio / gradient row for a W
 })
 
 test_that("the suite's call-time check skips a testing type the instance does not support", {
+	# v1.1.0-TODO-299 Phase 4: InferenceIncidModifiedPoisson no longer advertises likelihood_tests; the skip names that
 	des <- wald_only_design("incidence")
 	inf <- InferenceIncidModifiedPoisson$new(des, verbose = FALSE)
 	for (tt in c("score", "lik_ratio", "gradient")) {
 		ci <- expect_no_warning(EDI:::run_all_inference_call_ci_for_method(inf, 0.05, tt))
 		expect_true(is.na(ci$lower) && is.na(ci$upper) && is.na(ci$method))
-		expect_match(ci$skipped, "not supported by this class", fixed = TRUE)
+		expect_match(ci$skipped, "this class does not offer likelihood_tests", fixed = TRUE)
 		pv <- expect_no_warning(EDI:::run_all_inference_call_pval_for_method(inf, tt))
 		expect_true(is.na(pv$pval) && is.na(pv$method))
-		expect_match(pv$skipped, "not supported by this class", fixed = TRUE)
+		expect_match(pv$skipped, "this class does not offer likelihood_tests", fixed = TRUE)
 	}
 })

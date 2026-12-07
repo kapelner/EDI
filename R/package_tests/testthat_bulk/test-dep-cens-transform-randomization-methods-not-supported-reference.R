@@ -41,6 +41,9 @@ test_that("every randomization_test method raises the registry's classed error (
 	inf <- fx()
 	est <- suppressWarnings(inf$compute_estimate())
 	expect_false(inf$supports("randomization_test"))
-	for (m in c("compute_rand_two_sided_pval", "compute_rand_confidence_interval", "approximate_randomization_distribution_beta_hat_T")) expect_unsupported_error(inf[[m]](), "dep_cens_transform_randomization_not_supported")
+	# v1.1.0-TODO-299 Phase 4: the three removed methods are reached through their verb replacements
+	expect_unsupported_error(inf$compute_pval(procedure = edi_randomization(r = 19L)), "dep_cens_transform_randomization_not_supported")
+	expect_unsupported_error(inf$compute_ci(procedure = edi_randomization(r = 19L)), "dep_cens_transform_randomization_not_supported")
+	expect_unsupported_error(resampled_draws(inf$compute_pval(procedure = edi_randomization(r = 19L))), "dep_cens_transform_randomization_not_supported")
 	expect_identical(suppressWarnings(inf$compute_estimate()), est)
 })

@@ -45,6 +45,42 @@ cached maximum-likelihood fit (no refit), so only Wald-via-delta-method
 inference is available under a marginal estimand (no likelihood-ratio/
 score/gradient test via \code{edi_asymp()}).
 }
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score at the null fit (the model with every term
+containing \eqn{W} removed, from all three parts). The null fit does not
+depend on the assignment, so it serves every redraw and each redraw is a dot
+product; the test is exact under the sharp null of no effect. Opt-in (the
+default statistic is unchanged). At \code{delta != 0} it tests the logit-shift sharp null
+\eqn{\mathrm{logit}\, Y_i(1) = \mathrm{logit}\, Y_i(0) + \delta} (DECISION-v1.1.0-TODO-300f), the one the
+default randomization CI inverts: the null fit is refit on the imputed control outcomes
+\eqn{\mathrm{expit}(\mathrm{logit}\, Y_i - \delta W_i)}, which do not depend on the assignment either; refused
+when any response is exactly 0 or 1 (no logit). Transformed responses are refused.
+Under the default conditional estimand \eqn{r_i} is the beta part's score of
+\eqn{\beta_T}: \eqn{\phi (y^*_i - \mu^*_i) \mu_i (1 - \mu_i)} for an interior
+response (as in
+\code{\link[EDI:InferencePropBetaRegr]{InferencePropBetaRegr}}) and 0 for a
+response of exactly 0 or 1 (the likelihood factorizes, so the zero/one part
+does not enter). Under \code{estimand = "marginal_mean_diff"} it is
+\eqn{r_i = (a_b / I_b) s^b_i + (s^0_i, s^1_i) I_{01}^{-1} (a_0, a_1)^\top},
+where \eqn{s^b_i}, \eqn{s^0_i = 1\{Y_i = 0\} - \pi_{0i}} and
+\eqn{s^1_i = 1\{Y_i = 1\} - \pi_{1i}} are the beta and zero/one parts'
+scores, \eqn{(a_b, a_0, a_1)} is the mean difference's gradient in the three
+treatment coefficients at the null fit, and \eqn{I_b}, \eqn{I_{01}} are the
+parts' treatment information computed without the assignment (an empty
+category, no exact 0s or no exact 1s, is left out).
+
+\strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+\eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+\eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+\code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+interval is for the logit shift \eqn{\delta} (the scale the default randomization CI reports; it is not mapped
+to the model coefficient); exact 0 or 1 responses refuse it, so the null fit there is the beta part's.
+}
+
 \section{Small-sample behaviour}{
 
 How fast the size (and coverage) error of each procedure is expected to vanish as the

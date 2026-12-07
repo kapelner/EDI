@@ -37,6 +37,25 @@ estimate is likewise kept, but its standard error is \code{NA} (reason
 \code{coxph_icenreg_nuisance_diverged}), since the internal bootstrap
 standard error has no such stability check.
 }
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+the treatment term removed, every unit, censoring indicators as data). The
+null fit does not depend on the assignment, so it serves every redraw and
+each redraw is a dot product; the test is exact under the sharp null of no
+effect. Opt-in (the default statistic is unchanged); p-values at
+\code{delta = 0} only, so \code{delta != 0} and transformed responses are
+refused.
+Here the null fit is the Breslow partial likelihood on the covariates and
+\eqn{r_i} is its martingale residual \eqn{\delta_i - e^{x_i^\top\hat\gamma}
+\hat\Lambda_0(y_i)} (Breslow ties, as the class's own fit), so with no
+covariates \eqn{T} is the log-rank statistic. Refused (reason
+\code{rand_score_cox_requires_right_censoring}) for left- or
+interval-censored data, which this class fits with \pkg{icenReg}.
+}
+
 \section{Small-sample behaviour}{
 
 How fast the size (and coverage) error of each procedure is expected to vanish as the

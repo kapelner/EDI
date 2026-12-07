@@ -54,6 +54,26 @@
 #' inf = InferenceContinKKGLMM$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed, on the design's pairs, each reservoir
+#' unit its own group). The null fit does not depend on the assignment, so it
+#' serves every redraw and each redraw is a dot product; the test is exact under
+#' the sharp null of no effect. Opt-in (the default statistic is unchanged).
+#' Here \eqn{r_i = [V_g^{-1}(y_g - X_g\hat\beta)]_i} at the maximum-likelihood
+#' null fit of the linear mixed model. The model is additive, so
+#' \code{delta != 0} is tested on the imputed control outcomes
+#' \eqn{y - \delta w} (one null fit per \code{delta}), which also gives a score
+#' randomization confidence interval; transformed responses are refused.
+#' The null fit is computed in C++ (the package's own kernels, never
+#' glmmTMB / geepack) and polished to a stationary point; when it is not
+#' available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
+#' Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
+#' KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
+#' approximate for KK21stepwise exactly as the default statistic is); refused on
+#' replay designs that form new pairs per redraw.
 #' @eval rd_small_sample_section("InferenceContinKKGLMM")
 #' @export
 InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
@@ -201,6 +221,11 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-9): the score randomization statistic's null
+		# scores, the Gaussian LMM on the null design (kk_lmm_rand_score_residuals()). Additive family: under H_delta the
+		# null fit runs on the imputed control outcomes y - delta w (plan TODO-13; only delta = 0 is cached).
+		rand_score_residuals = function(delta = 0) continuous_rand_score_cached(private, function(y)
+			kk_lmm_rand_score_residuals(private, y = y), delta),
 		use_rcpp = TRUE,
 		use_gls_fast_path = TRUE,
 		use_gls_fast_path_bootstrap = FALSE,
@@ -551,18 +576,18 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
 		# @description Computes a \eqn{1-\alpha} confidence interval for
 		#   \eqn{\beta_T} using the active testing type (see
-		#   \code{set_testing_type()}). Under the default Wald type it uses the
+		#   the call's test (\code{edi_asymp(test = )})). Under the default Wald type it uses the
 		#   fitted-model standard error with a normal or \eqn{t} critical value
 		#   depending on the resolved degrees of freedom; the score, gradient,
 		#   likelihood-ratio and Bartlett-corrected types invert the matching test.
 		# @param alpha The confidence level of the interval is \eqn{1 -
 		#   \code{alpha}}. Default \code{0.05}.
-		# @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), from the procedure chosen with \code{set_testing_type()} (Wald by default). Both bounds are \code{NA} when that procedure's interval is unavailable.
+		# @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), from the procedure chosen with the call's test (\code{edi_asymp(test = )}) (Wald by default). Both bounds are \code{NA} when that procedure's interval is unavailable.
 		compute_asymp_confidence_interval_private = function(alpha = 0.05){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			# TODO-121: dispatch on the testing type (was: always Wald).
 			switch(
-				private$testing_type,
+				edi_call_testing_type(private),
 				wald = {
 					private$shared(estimate_only = FALSE)
 					private$compute_z_or_t_ci_from_s_and_df(alpha)
@@ -572,7 +597,7 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 				lik_ratio = private$compute_lik_ratio_confidence_interval_impl(alpha),
 				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha),
 				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_confidence_interval_impl(alpha),
-				stop("Unsupported testing_type: ", private$testing_type)
+				stop("Unsupported testing_type: ", edi_call_testing_type(private))
 			)
 		},
 		# @description Computes a two-sided p-value for
@@ -581,13 +606,13 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 		#   types are also supported), the same test that
 		#   \code{$compute_asymp_confidence_interval()} inverts.
 		# @param delta The null treatment-effect value. Default \code{0}.
-		# @return A numeric scalar two-sided p-value in \eqn{[0, 1]} from the procedure chosen with \code{set_testing_type()} (Wald by default),
+		# @return A numeric scalar two-sided p-value in \eqn{[0, 1]} from the procedure chosen with the call's test (\code{edi_asymp(test = )}) (Wald by default),
 		#   or \code{NA_real_} when it is unavailable.
 		compute_asymp_two_sided_pval_private = function(delta = 0){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			# TODO-121: dispatch on the testing type (was: always Wald).
 			switch(
-				private$testing_type,
+				edi_call_testing_type(private),
 				wald = {
 					private$shared(estimate_only = FALSE)
 					private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
@@ -597,7 +622,7 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 				lik_ratio = private$compute_lik_ratio_two_sided_pval_impl(delta),
 				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta),
 				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_two_sided_pval_impl(delta),
-				stop("Unsupported testing_type: ", private$testing_type)
+				stop("Unsupported testing_type: ", edi_call_testing_type(private))
 			)
 		}
 	),
@@ -611,7 +636,7 @@ InferenceContinKKGLMM = define_inference_class("InferenceContinKKGLMM",
 			"compute_asymp_two_sided_pval_private",
 			"compute_rand_two_sided_pval_private",
 			"get_supported_testing_types_private",
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",

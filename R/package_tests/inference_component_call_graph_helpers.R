@@ -679,6 +679,58 @@ inference_component_expect_reviewed_registry_baseline <- function(actual, baseli
 		}
 		paste(sort(unique(c(x, added))), collapse = "|")
 	}, character(1L), USE.NAMES = FALSE)
+	# v1.1.0-TODO-299 Phase 4 (2026-12-07; unified_procedure_api.md §9, §14 "Phase 4 gate"): reviewed
+	# delta of the unified verb API's removal step, asserted per group:
+	# (1) the 70 public per-procedure methods, setters and getters were removed (DECISION-v1.1.0-TODO-299b).
+	#     Calling one gives the defunct stub that initialize() installs on each object (an instance binding,
+	#     not a generator method), so every name of EDI_DEFUNCT_PROCEDURE_METHODS leaves the public surface.
+	#     The length is pinned: a stub added later needs its own review here.
+	# (2) each removed public method's implementation is private: `<name>_private`, or a special name (the
+	#     jackknife replicates and the three estimate types, run by compute_estimate(estimate_type = )), and
+	#     the setters of the asymptotic switches became check_*_private(): the testing type, information
+	#     preference and likelihood-test variance are each call's resolved spec, applied as a call-scoped
+	#     context (v1.1.0-TODO-299 R7 leftover (d), 2026-12-07; no stored slot, setter or getter remains).
+	#     A class gains such a name, on whatever host now defines it, only when it had the public method.
+	# (3) the verbs and the memo controls on the Inference root (compute_ci / compute_pval / compute_se,
+	#     get_supported_values(), cache_size() / clear_cache(), get_subsampling_sensitivity()).
+	# (4) private helpers of the verb families, each cited to v1.1.0-TODO-299 in its source: the memo /
+	#     pool state key (unified_state_key, R5), the one-sided p-values of the rank / sign tests
+	#     (unified_one_sided_*, DECISION-v1.1.0-TODO-299a), the jackknife-Wald p-value core (and KMDiff's
+	#     one-sided version), the exact family's type list and dispatch (supported_exact_types,
+	#     compute_exact_pval_impl), and the randomization CI fallback at the requested level
+	#     (randomization_ci_fallback_at_level, DECISION-v1.1.0-TODO-299r). On whatever host has them.
+	# Deltas of the same period NOT explained by v1.1.0-TODO-299 are deliberately not accepted here (see the
+	# plan's §14 log of 2026-12-07): they still fail this comparison until reviewed on their own.
+	todo299_stubs <- names(EDI:::EDI_DEFUNCT_PROCEDURE_METHODS)
+	expect_identical(length(todo299_stubs), 70L)
+	todo299_special <- c(approximate_jackknife_distribution_beta_hat_T = "jackknife_replicates_private",
+		compute_jackknife_estimate = "estimate_type_jackknife_bc", compute_jackknife_bias_estimate = "estimate_type_jackknife_bias",
+		compute_param_bootstrap_estimate = "estimate_type_param_bootstrap", set_testing_type = "check_testing_type_private",
+		set_information_preference = "check_information_preference_private",
+		set_likelihood_test_variance = "check_likelihood_test_variance_private")
+	todo299_private_name <- function(m) ifelse(m %in% names(todo299_special), todo299_special[m], paste0(m, "_private"))
+	todo299_helpers <- c("unified_state_key", "unified_one_sided_pval", "unified_one_sided_tests", "jackknife_wald_pval_core",
+		"jackknife_wald_one_sided", "supported_exact_types", "compute_exact_pval_impl", "randomization_ci_fallback_at_level")
+	todo299_public_added <- paste0(c("cache_size", "clear_cache", "compute_ci", "compute_pval", "compute_se",
+		"get_subsampling_sensitivity", "get_supported_values"), "@Inference")
+	actual_public_by_class <- stats::setNames(strsplit(actual$public_methods, "|", fixed = TRUE), actual$class)
+	actual_private_by_class <- stats::setNames(strsplit(actual$private_methods, "|", fixed = TRUE), actual$class)
+	for (i in seq_len(nrow(baseline))) {
+		cls <- baseline$class[[i]]
+		pub <- strsplit(baseline$public_methods[[i]], "|", fixed = TRUE)[[1L]]
+		priv <- strsplit(baseline$private_methods[[i]], "|", fixed = TRUE)[[1L]]
+		pub_names <- sub("@.*$", "", pub)
+		removed <- unique(pub_names[pub_names %in% todo299_stubs])
+		expect_false(any(sub("@.*$", "", actual_public_by_class[[cls]] %||% character()) %in% todo299_stubs), info = cls)
+		expect_false(any(todo299_public_added %in% pub), info = cls)
+		pub <- c(pub[!(pub_names %in% todo299_stubs)], todo299_public_added)
+		live <- actual_private_by_class[[cls]] %||% character()
+		live_names <- sub("@.*$", "", live)
+		gained <- live[live_names %in% c(todo299_private_name(removed), todo299_helpers)]
+		expect_false(any(gained %in% priv), info = cls)
+		baseline$public_methods[[i]] <- paste(sort(unique(pub)), collapse = "|")
+		baseline$private_methods[[i]] <- paste(sort(unique(c(priv, gained))), collapse = "|")
+	}
 	rownames(actual) <- rownames(baseline) <- NULL
 	expect_identical(nrow(actual), 106L)
 	expect_identical(actual$class, baseline$class)

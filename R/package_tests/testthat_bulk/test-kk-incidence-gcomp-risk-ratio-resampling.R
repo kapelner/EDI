@@ -52,9 +52,13 @@ test_that("RR jackknife-Wald pval/CI match an independently derived log-scale ja
 })
 
 test_that("KK risk-ratio p-values reject a missing null value", {
-	for (method in c("compute_asymp_two_sided_pval", "compute_wald_two_sided_pval")) {
+	# v1.1.0-TODO-299 Phase 4: the removed compute_asymp_/compute_wald_two_sided_pval() are the verb calls below; the
+	# shared delta guard (edi_guard_inference_test_arguments()) words the refusal.
+	procedures <- list(asymp = edi_asymp(), wald = edi_wald())
+	for (nm in names(procedures)) {
 		inf <- kk_gcomp_rr_fixture(InferenceIncidKKGCompRiskRatio, 2026)
-		expect_error(inf[[method]](delta = NA_real_), "Contains missing values", info = method)
+		expect_error(inf$compute_pval(delta = NA_real_, procedure = procedures[[nm]]), "Argument 'delta' contains missing values",
+			fixed = TRUE, info = nm)
 	}
 })
 

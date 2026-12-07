@@ -23,9 +23,19 @@ nonestimable when the fitted linear predictor produces implausible
 coefficients (see \code{private$is_identity_binomial_fit_reasonable()});
 this is a real practical limitation of the identity link relative to
 logit/probit, not a bug. When the full-data MLE is on the boundary (some
-fitted probability equal to 0 or 1), the object warns once
+fitted probability within \eqn{10^{-6}} of 0 or 1), the object warns once
 (\code{edi_binomial_mle_boundary_warning}) that Wald and score standard
-errors and intervals may be unreliable. The Wald standard error is the
+errors and intervals may be unreliable. With covariates in the model, the
+Wald p-value and confidence interval are then \code{NA}, as on
+\code{\link[EDI:InferenceIncidLogBinomial]{InferenceIncidLogBinomial}}, with
+the classed warning \code{edi_wald_mle_boundary_unavailable} pointing to the
+likelihood-ratio test and interval (\code{edi_asymp(test = "lik_ratio")}); the
+reason \code{"wald_mle_on_parameter_space_boundary"} is recorded, and the
+estimate and its standard error are still reported. In a five-covariate
+null study the adjusted Wald test rejected 13.7\% of boundary fits at n = 50
+(7.2\% at n = 200). Every \code{edi_wald(se = )} type is \code{NA} there too.
+The treatment-only model is exempt: its boundary is an arm whose responses
+are all 0 or all 1. The Wald standard error is the
 inverse of the expected (Fisher) information \eqn{X^\top W X},
 \eqn{W = \mathrm{diag}\{1 / (\hat\mu_i (1 - \hat\mu_i))\}}, of the
 Fisher-scoring fit, as \code{glm()} reports for a non-canonical link; it is

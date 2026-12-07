@@ -629,6 +629,32 @@ SurvivalWeibullLikelihoodSource = list(
 #' inf$compute_pval(delta = 0, procedure = edi_param_bootstrap(B = 9))
 #' }
 #' @inheritSection InferenceContinOLS Blocking designs
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' the treatment term removed, every unit, censoring indicators as data). The
+#' null fit does not depend on the assignment, so it serves every redraw and
+#' each redraw is a dot product; the test is exact under the sharp null of no
+#' effect. Opt-in (the default statistic is unchanged). At \code{delta != 0} it tests the log-time sharp null
+#' \eqn{Y_i(1) = Y_i(0) e^{\delta}} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' event and censoring times are shifted alike (the censoring indicators unchanged); under left or interval
+#' censoring the treated units' bounds \code{y_L}, \code{y_R} are rescaled the same way (0 and \code{Inf} stay),
+#' and the null fit is refit on the imputed control times \eqn{Y_i e^{-\delta W_i}}, which do not depend on the
+#' assignment either. Transformed responses are refused.
+#' Here the null fit is the Weibull AFT model on the intercept and covariates
+#' and \eqn{r_i = \partial \log L_i / \partial \eta_i}, with
+#' \eqn{z_i = (\log y_i - \eta_i)/\sigma}: \eqn{(e^{z_i} - 1)/\sigma} for an
+#' event, \eqn{e^{z_i}/\sigma} for a right-censored time, and the
+#' corresponding interval form for left- or interval-censored times (a
+#' positive \eqn{T} points to longer treated times).
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+#' one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+#' \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+#' \eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+#' \code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+#' interval is for the log time ratio \eqn{\delta}.
 #' @eval rd_small_sample_section("InferenceSurvivalWeibullRegr")
 #' @export
 InferenceSurvivalWeibullRegr = define_inference_class(
@@ -658,7 +684,7 @@ InferenceSurvivalWeibullRegr = define_inference_class(
 			"compute_lik_ratio_bootstrap_confidence_interval_private",
 			"compute_lik_ratio_bartlett_approx_two_sided_pval_private",
 			"compute_rand_two_sided_pval_private",
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"compute_treatment_estimate_during_randomization_inference",
 			"supports_likelihood_tests", "supports_reusable_bootstrap_worker",
 			"generate_mod", "get_likelihood_test_spec",
@@ -696,6 +722,10 @@ InferenceSurvivalWeibullRegr = define_inference_class(
 		# component overrides this specific method, so the gap was never
 		# exercised until now.
 		supports_interval_or_left_censored_data = function() TRUE,
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-8): the score randomization hook read by the
+		# shared compute_score_rand_pval(). The Weibull AFT without the treatment column on the w-free null design (every
+		# unit); r_i = d log L_i / d eta_i at the null fit, for exact, right-, left- and interval-censored times.
+		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, "weibull", function() weibull_rand_score_residuals(private), delta),
 		stop_weibull_parametric_bootstrap_for_general_censoring = function(){
 			if (isTRUE(private$has_general_censoring)) {
 				stop(
@@ -734,3 +764,32 @@ InferenceSurvivalWeibullRegr = define_inference_class(
 #' @R6method InferenceSurvivalWeibullRegr$supports_rand_pval_for_incidence
 #' @template rand-supports-pval-incidence
 NULL
+
+# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-8): the Weibull AFT classes' score statistic
+# (InferenceSurvivalWeibullRegr, InferenceSurvivalKKWeibullMarginal; see the survival block at the end of
+# inference_survival_coxph.R). Null model: log T = x' beta + sigma eps on the w-free null design [1 | X] (covariates
+# centred and scaled), all units; r_i = d log L_i / d eta_i at the null fit: (exp(z) - 1) / sigma for an event,
+# exp(z) / sigma for a right-censored time, and the interval form for left- / interval-censored times (general
+# censoring, InferenceSurvivalWeibullRegr only). Start: the class's Weibull kernel on the null design; polished by
+# weibull_null_unit_scores_cpp().
+weibull_rand_score_residuals = function(private, detail = FALSE) {
+	X = survival_rand_score_null_X(private, keep_intercept = TRUE)
+	general = isTRUE(private$has_general_censoring)
+	y = as.numeric(private$y)
+	dead = as.numeric(private$dead)
+	if (NROW(X) != length(y)) return(NULL)
+	fit = tryCatch(suppressWarnings(if (general) {
+		fast_weibull_regression_general_cpp(X, y, as.numeric(private$y_L), as.numeric(private$y_R), estimate_only = TRUE)
+	} else {
+		fast_weibull_regression_cpp(X, y, dead, estimate_only = TRUE)
+	}), error = function(e) NULL)
+	start = as.numeric(fit$params %||% c(fit$b, fit$log_sigma))
+	if (!isTRUE(fit$converged) || length(start) != ncol(X) + 1L || !all(is.finite(start))) start = NULL
+	out = if (general) {
+		weibull_null_unit_scores_cpp(X, y, y_L = as.numeric(private$y_L), y_R = as.numeric(private$y_R), general = TRUE, start = start)
+	} else {
+		weibull_null_unit_scores_cpp(X, y, dead = dead, general = FALSE, start = start)
+	}
+	if (!detail) return(if (isTRUE(out$accepted)) as.numeric(out$unit_scores) else NULL)
+	c(out, list(X = X, general = general, start = start))
+}

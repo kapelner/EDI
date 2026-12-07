@@ -309,9 +309,9 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 			if (is.null(source) || is.na(source) || !is.function(inf_obj$.__enclos_env__$private$compute_asymp_confidence_interval_private)) return(c(NA_real_, NA_real_))
 			ci = tryCatch({
 				if (identical(source, "wald")) {
-					old_testing_type = tryCatch(inf_obj$.__enclos_env__$private$get_testing_type_private(), error = function(e) NULL)
-					if (!is.null(old_testing_type)) on.exit(tryCatch(inf_obj$.__enclos_env__$private$set_testing_type_private(old_testing_type), error = function(e) NULL), add = TRUE)
-					inf_obj$.__enclos_env__$private$set_testing_type_private("wald")
+					# v1.1.0-TODO-299: the Wald interval as a call-scoped testing type on the worker, restored after
+					restore_tt = edi_with_wald_call_context(inf_obj$.__enclos_env__$private)
+					if (is.function(restore_tt)) on.exit(restore_tt(), add = TRUE)
 				}
 				as.numeric(inf_obj$.__enclos_env__$private$compute_asymp_confidence_interval_private(alpha = alpha))
 			}, error = function(e) c(NA_real_, NA_real_))
@@ -341,12 +341,9 @@ InferenceRandCI = R6::R6Class("InferenceRandCI",
 				asym_ci = normalize_ci(tryCatch(inf_obj$.__enclos_env__$private$compute_asymp_confidence_interval_private(alpha = alpha * 2), error = function(e) c(NA_real_, NA_real_)))
 				supported = tryCatch(inf_obj$.__enclos_env__$private$get_supported_testing_types_private(), error = function(e) character())
 				if ("wald" %in% supported) {
-					old_testing_type = tryCatch(inf_obj$.__enclos_env__$private$get_testing_type_private(), error = function(e) NULL)
-					if (!is.null(old_testing_type)) {
-						on.exit(tryCatch(inf_obj$.__enclos_env__$private$set_testing_type_private(old_testing_type), error = function(e) NULL), add = TRUE)
-					}
 					wald_ci = normalize_ci(tryCatch({
-						inf_obj$.__enclos_env__$private$set_testing_type_private("wald")
+						restore_tt = edi_with_wald_call_context(inf_obj$.__enclos_env__$private)
+						if (is.function(restore_tt)) on.exit(restore_tt(), add = TRUE)
 						inf_obj$.__enclos_env__$private$compute_asymp_confidence_interval_private(alpha = alpha * 2)
 					}, error = function(e) c(NA_real_, NA_real_)))
 				}
@@ -1010,4 +1007,15 @@ inference_stop_rand_ci_scale_mismatch = function(inf, response_type, reason, pva
 		"Randomization confidence intervals are not supported for ", class(inf)[1L],
 		" with ", response_type, " responses: ", reason, ". ", available, built_in_help
 	))
+}
+
+#' The testing type "wald" as the call-scoped context of a worker object (the randomization CI's Wald seed
+#' and fallback intervals; v1.1.0-TODO-299). The class checks "wald" first (a Wald-only class too, whose
+#' check_testing_type_private() accepts only "wald"), as the 1.0.x set_testing_type("wald") did. Returns the
+#' restore function of edi_enter_asymp_call_context(), or NULL when nothing was set.
+#' @keywords internal
+#' @noRd
+edi_with_wald_call_context = function(priv) {
+	if (!edi_has_asymp_call_context(priv) && is.function(priv$check_testing_type_private)) priv$check_testing_type_private("wald")
+	edi_enter_asymp_call_context(priv, testing_type = "wald")
 }

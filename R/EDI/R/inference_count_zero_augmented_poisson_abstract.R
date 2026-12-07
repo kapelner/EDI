@@ -1536,7 +1536,7 @@ ZeroAugmentedCountLikelihoodSource = list(
 		},
 		# @description Compute the zero-augmented count-model asymptotic confidence
 		#   interval for the conditional treatment coefficient by the test chosen
-		#   with \code{set_testing_type()} (score, gradient, likelihood-ratio or
+		#   with the call's test (\code{edi_asymp(test = )}) (score, gradient, likelihood-ratio or
 		#   Bartlett-corrected likelihood-ratio inversion: the same interval as the
 		#   matching \code{compute_<type>_confidence_interval()}).
 		#   The default Wald interval is \code{NA}, with
@@ -1544,7 +1544,7 @@ ZeroAugmentedCountLikelihoodSource = list(
 		#   stable model standard error is unavailable (no bootstrap is substituted). See
 		#   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}.
 		# @param alpha The significance level (default 0.05).
-		# @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), from the procedure chosen with \code{set_testing_type()}. Both bounds are \code{NA} when the model standard error is unavailable
+		# @return A named numeric vector of length 2 (the percentiles \code{alpha/2} and \code{1 - alpha/2}, in percent, as names), from the procedure chosen with the call's test (\code{edi_asymp(test = )}). Both bounds are \code{NA} when the model standard error is unavailable
 		#   (Wald: reason recorded, with an \code{edi_wald_unavailable_warning}, and no bootstrap is substituted) or when the fit is not estimable.
 		compute_asymp_confidence_interval_private = function(alpha = 0.05){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
@@ -1554,8 +1554,8 @@ ZeroAugmentedCountLikelihoodSource = list(
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) {
 				return(private$count_likelihood_missing_ci(alpha))
 			}
-			# v1.0.6-TODO-230: honor set_testing_type() (this always returned Wald).
-			if (!identical(private$testing_type, "wald")) {
+			# v1.0.6-TODO-230: honor edi_asymp(test = ) (this always returned Wald).
+			if (!identical(edi_call_testing_type(private), "wald")) {
 				return(za_count_asymp_by_testing_type(self, private, ci = TRUE, value = alpha))
 			}
 			private$shared()
@@ -1572,14 +1572,14 @@ ZeroAugmentedCountLikelihoodSource = list(
 		},
 		# @description Compute the zero-augmented count-model asymptotic two-sided
 		#   p-value for the conditional treatment coefficient by the test chosen with
-		#   \code{set_testing_type()} (the same p-value as the matching
+		#   the call's test (\code{edi_asymp(test = )}) (the same p-value as the matching
 		#   \code{compute_<type>_two_sided_pval()}). The default
 		#   Wald p-value is \code{NA}, with
 		#   the reason recorded and an \code{edi_wald_unavailable_warning}, when a
 		#   stable model standard error is unavailable (no bootstrap is substituted). See
 		#   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}.
 		# @param delta The null treatment effect (default 0).
-		# @return A numeric scalar two-sided p-value in \eqn{[0, 1]} from the procedure chosen with \code{set_testing_type()}, or \code{NA_real_} when it is unavailable
+		# @return A numeric scalar two-sided p-value in \eqn{[0, 1]} from the procedure chosen with the call's test (\code{edi_asymp(test = )}), or \code{NA_real_} when it is unavailable
 		#   (Wald: reason recorded, with an \code{edi_wald_unavailable_warning}, and no bootstrap is substituted) or when the fit is not estimable.
 		compute_asymp_two_sided_pval_private = function(delta = 0){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
@@ -1588,7 +1588,7 @@ ZeroAugmentedCountLikelihoodSource = list(
 			}
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
 			# v1.0.6-TODO-230: see compute_asymp_confidence_interval().
-			if (!identical(private$testing_type, "wald")) {
+			if (!identical(edi_call_testing_type(private), "wald")) {
 				return(za_count_asymp_by_testing_type(self, private, ci = FALSE, value = delta))
 			}
 			private$shared()
@@ -1763,8 +1763,8 @@ za_poisson_estimand_ci = function(self, private, alpha) {
 	if (private$mark_count_likelihood_block_asymp_nonestimable()) {
 		return(private$count_likelihood_missing_ci(alpha))
 	}
-	# v1.0.6-TODO-230: honor set_testing_type() (this always returned Wald).
-	if (!identical(private$testing_type, "wald")) {
+	# v1.0.6-TODO-230: honor edi_asymp(test = ) (this always returned Wald).
+	if (!identical(edi_call_testing_type(private), "wald")) {
 		return(za_count_asymp_by_testing_type(self, private, ci = TRUE, value = alpha))
 	}
 	se = private$get_standard_error()
@@ -1792,7 +1792,7 @@ za_poisson_estimand_pval = function(self, private, delta) {
 	}
 	if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
 	# v1.0.6-TODO-230: see compute_asymp_confidence_interval().
-	if (!identical(private$testing_type, "wald")) {
+	if (!identical(edi_call_testing_type(private), "wald")) {
 		return(za_count_asymp_by_testing_type(self, private, ci = FALSE, value = delta))
 	}
 	se = private$get_standard_error()
@@ -1809,13 +1809,13 @@ za_poisson_estimand_pval = function(self, private, delta) {
 # v1.0.6-TODO-230: the non-Wald branches of compute_asymp_confidence_interval() /
 # compute_asymp_two_sided_pval() on the four zero-augmented count classes
 # (ZIP, ZINB, hurdle Poisson, hurdle NegBin). Before 1.0.6 those methods always
-# returned Wald whatever set_testing_type() chose. Each branch calls the same
+# returned Wald whatever edi_asymp(test = ) chose. Each branch calls the same
 # public method a direct call reaches, so the two always agree; an unknown type
 # stops (as v1.0.6-TODO-208 did for the other likelihood classes). The callers
 # keep their own Wald body, so Wald results are unchanged. `value` is alpha when
 # `ci` is TRUE, delta otherwise.
 za_count_asymp_by_testing_type = function(self, private, ci, value){
-	tt = private$testing_type
+	tt = edi_call_testing_type(private)
 	if (ci) {
 		switch(tt,
 			score = private$compute_score_confidence_interval_private(alpha = value),
@@ -1867,7 +1867,7 @@ InferenceCountZeroAugmentedPoissonAbstract = define_inference_class(
 			"compute_estimate", "compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"compute_asymp_two_sided_pval_private",
 			"get_supported_testing_types_private",
 			"compute_wald_confidence_interval_private",

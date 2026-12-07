@@ -594,7 +594,7 @@ InferenceIncidLogRegr = define_inference_class(
 			"get_supported_testing_types_private",
 			"compute_rand_two_sided_pval_private",
 			"compute_asymp_two_sided_pval_private",
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"compute_treatment_estimate_during_randomization_inference",
 			"supports_reusable_bootstrap_worker", "supports_likelihood_tests",
 			"generate_mod", "get_likelihood_test_spec",
@@ -773,7 +773,7 @@ InferenceIncidLogRegr = define_inference_class(
 		compute_asymp_confidence_interval_private = function(alpha = 0.05){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			self$compute_estimate(estimate_only = FALSE)
-			if (private$testing_type == "wald") {
+			if (edi_call_testing_type(private) == "wald") {
 				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
 					return(private$compute_z_or_t_ci_from_s_and_df(alpha))
 				}
@@ -791,7 +791,7 @@ InferenceIncidLogRegr = define_inference_class(
 		compute_asymp_two_sided_pval_private = function(delta = 0){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			self$compute_estimate(estimate_only = FALSE)
-			if (private$testing_type == "wald") {
+			if (edi_call_testing_type(private) == "wald") {
 				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
 					return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
 				}

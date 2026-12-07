@@ -40,6 +40,35 @@ covariate adjustment and about 11\% treatment-only. The excess shrinks as n
 grows and is close to nominal by n = 200. With samples this small, use a
 larger sample or a randomization or bootstrap test.
 }
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+the treatment term removed, every unit, censoring indicators as data). The
+null fit does not depend on the assignment, so it serves every redraw and
+each redraw is a dot product; the test is exact under the sharp null of no
+effect. Opt-in (the default statistic is unchanged). At \code{delta != 0} it tests the log-time sharp null
+\eqn{Y_i(1) = Y_i(0) e^{\delta}} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+event and censoring times are shifted alike (the censoring indicators unchanged); under left or interval
+censoring the treated units' bounds \code{y_L}, \code{y_R} are rescaled the same way (0 and \code{Inf} stay),
+and the null fit is refit on the imputed control times \eqn{Y_i e^{-\delta W_i}}, which do not depend on the
+assignment either. Transformed responses are refused.
+Here the null fit is the Weibull AFT model on the intercept and covariates
+and \eqn{r_i = \partial \log L_i / \partial \eta_i}, with
+\eqn{z_i = (\log y_i - \eta_i)/\sigma}: \eqn{(e^{z_i} - 1)/\sigma} for an
+event, \eqn{e^{z_i}/\sigma} for a right-censored time, and the
+corresponding interval form for left- or interval-censored times (a
+positive \eqn{T} points to longer treated times).
+
+\strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+\eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+\eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+\code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+interval is for the log time ratio \eqn{\delta}.
+}
+
 \section{Small-sample behaviour}{
 
 How fast the size (and coverage) error of each procedure is expected to vanish as the

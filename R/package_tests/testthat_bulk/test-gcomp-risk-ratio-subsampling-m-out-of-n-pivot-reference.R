@@ -121,18 +121,22 @@ test_that("nonpositive nulls, too few usable draws and an unusable original esti
 # defaults to 1 for the risk ratio in the bootstrap and Bayesian-bootstrap
 # p-value methods too.
 test_that("RR bootstrap and Bayesian-bootstrap p-values with delta omitted equal delta = 1 under the same seed", {
+	# v1.1.0-TODO-299 Phase 4: the removed compute_bootstrap_two_sided_pval() / compute_bayesian_bootstrap_two_sided_pval()
+	# are reached through compute_pval(procedure = edi_bootstrap(weights = ...))
 	run <- function(method, ...) {
 		f <- rr_fixture()
 		set.seed(99)
-		f$inf[[method]](B = 39, show_progress = FALSE, ...)
+		edi_result_strip(f$inf$compute_pval(..., procedure = edi_bootstrap(B = 39, weights = method),
+			control = edi_control(show_progress = FALSE)))
 	}
-	for (method in c("compute_bootstrap_two_sided_pval", "compute_bayesian_bootstrap_two_sided_pval")) {
+	for (method in c("multinomial", "bayesian")) {
+		# DECISION-v1.1.0-TODO-299l: the RR null (old delta = 1) is the verb's delta = 0, and the default
 		p_default <- run(method)
-		p_one <- run(method, delta = 1)
+		p_one <- run(method, delta = 0)
 		expect_true(is.finite(p_default), info = method)
 		expect_identical(p_default, p_one, info = method)
-		# and it is not the risk-difference null of 0 in disguise
-		p_other <- run(method, delta = 3)
-		expect_false(identical(p_default, p_other), info = method)
+		# a ratio-scale null other than RR = 1 is not a real-line shift and is refused
+		err <- expect_error(run(method, delta = 3), class = "edi_unsupported_procedure_error")
+		expect_identical(err$reason, "delta_not_a_real_line_shift", info = method)
 	}
 })

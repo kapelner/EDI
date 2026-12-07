@@ -63,7 +63,9 @@
 | 1.0.x call | 1.1.0 call |
 |---|---|
 | `$compute_asymp_confidence_interval()` | `compute_ci(procedure = edi_wald())` |
+| `$compute_asymp_confidence_interval()` on a class with its own asymptotic test (`InferenceIncidMiettinenNurminenRiskDiff`, `InferenceIncidNewcombeRiskDiff`, `InferencePropGCompMeanDiff`, `InferenceSurvivalGehanWilcox`, `InferenceSurvivalKMDiff`) | `compute_ci(procedure = edi_asymp(test = "native"))` |
 | `$compute_asymp_two_sided_pval()` | `compute_pval(procedure = edi_wald())` |
+| `$compute_asymp_two_sided_pval()` on a class with its own asymptotic test (`InferenceIncidMiettinenNurminenRiskDiff`, `InferenceIncidNewcombeRiskDiff`, `InferencePropGCompMeanDiff`, `InferenceSurvivalGehanWilcox`, `InferenceSurvivalKMDiff`) | `compute_pval(procedure = edi_asymp(test = "native"))` |
 | `$compute_wald_confidence_interval()` | `compute_ci(procedure = edi_wald())` |
 | `$compute_wald_two_sided_pval()` | `compute_pval(procedure = edi_wald())` |
 | `$compute_score_confidence_interval()` | `compute_ci(procedure = edi_asymp(test = "score"))` |
@@ -139,6 +141,53 @@
 | `transform_responses / edi_randomization(shift = ) / edi_rand_bootstrap(shift = )` | removed; set by the estimand |
 
 <!-- unified-api-migration-table:end -->
+
+* Phase 4 review fixes to the verbs (v1.1.0-TODO-299):
+  - On a class whose 1.0.x `compute_asymp_confidence_interval()` /
+    `compute_asymp_two_sided_pval()` was the class's own asymptotic test
+    (`InferenceIncidMiettinenNurminenRiskDiff`, `InferenceIncidNewcombeRiskDiff`,
+    `InferencePropGCompMeanDiff`, `InferenceSurvivalGehanWilcox`,
+    `InferenceSurvivalKMDiff`), the defunct stub names
+    `edi_asymp(test = "native")`, not `edi_wald()`.
+  - Assigning a function to a removed method (`inf$compute_asymp_two_sided_pval = f`)
+    replaces the private implementation only where the replacement verb calls it
+    (e.g. `compute_jackknife_wald_two_sided_pval`); otherwise (a removed setter
+    or getter, `compute_asymp_*` on a class whose replacement is `edi_wald()`, a
+    private method the object does not have) it is an error of class
+    `edi_defunct_procedure_method_assignment` (also
+    `edi_defunct_procedure_method`), instead of an override that silently had
+    no effect. `duplicate()` gives its copy its own stubs.
+  - A jackknife unit the design does not have (`"pair"` / `"matched_set"`
+    without a matching design, `"permuted_block"` without an SPBR or
+    RandomBlockSize design, `"cluster"` without clusters, `"block"` without
+    blocks) is refused with `edi_unsupported_procedure` and a reason naming the
+    requirement, also inside `edi_wald(se = edi_jackknife(unit = ))`, and
+    `get_supported_values("jackknife", "unit")` leaves it out (these calls
+    used to stop with a plain error). A jackknife SE that is `NA` carries the
+    jackknife's own reason (e.g. `jackknife_block_size_gt_one_not_supported`).
+  - Incidence responses no longer advertise the bootstrap-randomization
+    interval (`$supports("randomization_bootstrap_ci")`,
+    `get_supported_values("rand_bootstrap", "type", "ci")`), which every call
+    refused; the refusal (reason
+    `randomization_bootstrap_ci_incidence_not_supported`) now comes from
+    validation. `edi_rand_bootstrap(type = "smoothed")` on data it cannot smooth
+    is refused in validation too.
+  - `get_summary(procedure = edi_bootstrap(type = ))` reports the bootstrap SE
+    (it was `NA`): the SE column's spec keeps only the arguments that apply to
+    `compute_se()`.
+  - `compute_se(procedure = edi_wald(df = ))` resolves `df` to
+    `"not_applicable"` (the SE never used it), so every `df` gives the same
+    result and memo entry.
+  - `compute_pval(delta = NA)` is an `edi_invalid_argument` error, and the
+    parametric-bootstrap likelihood-ratio interval refuses `B < 2 / alpha - 1`
+    with `edi_invalid_argument` before computing (both were plain errors).
+  - `edi_randomization(statistic = "studentized")` is refused with reason
+    `randomization_studentized_statistic_not_yet_available` until
+    v1.1.0-TODO-289 ships the statistic.
+  - `resampled_draws()` of a result whose draws were not yet computed refuses
+    (`edi_no_draws`) when the object's model state changed since (e.g.
+    `set_optimization_alg()`), as it does for a data change, instead of drawing
+    under the new state.
 
 * Asking a class for a procedure it never supports is now an error, not a
   warning and `NA`. The inference registry declares these opt-outs
@@ -353,6 +402,20 @@
 
 ## Changes that alter results
 
+* `edi_wald()` with the class's own standard error (`se = "auto"` or
+  `"class_default"`) on `InferenceIncidNewcombeRiskDiff` is now refused by
+  `compute_ci()`, `compute_pval()` and `compute_se()` with an
+  `edi_unsupported_procedure` error (reason
+  `wald_no_standard_error_use_native`), instead of returning `NA` with
+  "standard error is unavailable" and a warning. The class has no standard
+  error: its interval is Newcombe's hybrid score interval, which is
+  `edi_asymp(test = "native")` and what `procedure = "auto"` gives (as the
+  1.0.x `compute_asymp_*()` did); `compute_se()` with `"auto"` is the
+  jackknife SE. `get_supported_values("wald", "se")` lists `"jackknife"` only:
+  the jackknife-Wald (`edi_wald(se = edi_jackknife())`) is unchanged. The 1.0.x
+  `compute_wald_*()` stopped with an unclassed "must implement
+  get_standard_error()" error (DECISION-v1.1.0-TODO-299al; v1.1.0-TODO-299).
+
 * Randomization and bootstrap-randomization tests on an ordinal response now
   refuse a nonzero `delta`, and their intervals are refused, with an
   `edi_unsupported_procedure` error (reason
@@ -392,7 +455,7 @@
   to stop with "must implement get_standard_error() to support Wald-type
   inference" (or the partial proportional-odds "could not compute a finite
   model-based standard error") now return `NA` with that reason, among them
-  `InferenceIncidNewcombeRiskDiff`, `InferenceOrdinalKKCondAdjCatLogitRegr`,
+  `InferenceOrdinalKKCondAdjCatLogitRegr`,
   `InferenceContinKKOLSIVWC`, `InferenceOrdinalRidit` and
   `InferenceSurvivalRestrictedMeanDiff` on data where the SE is unavailable.
   A zero standard error from `compute_se()` is also `NA` with a reason.
@@ -407,6 +470,41 @@
   only after a Wald interval or p-value had run). The Wald intervals and
   p-values themselves are unchanged; on `InferenceIncidWald` a Wald interval
   or p-value with an explicit `df` now uses the unpooled SE (v1.1.0-TODO-294).
+
+* `InferencePropGCompMeanDiff`'s model-based variance fallbacks (`"model_based"`,
+  `"model_based_fd"`, `"model_based_strong_clip"` and `"model_based_fd_strong_clip"`
+  in `variance_fallback_methods`) now scale the working fractional-logit fit's
+  inverse information by its Pearson dispersion (quasi-binomial), the same
+  covariance `edi_wald(se = "classical")` uses, so the class's two model-based
+  standard errors agree. They used the unscaled Bernoulli information, which
+  overstates the variance of a fractional response: 2.5 to 3.5 times the
+  sandwich SE in our examples. Results change only when the default
+  robust-first cascade falls through to a model-based entry, or when you select
+  one; clipping and the 0.25 weight cap are unchanged (DECISION-v1.0.6-TODO-371,
+  v1.0.7-TODO-155).
+
+* `InferenceIncidBinomialIdentityRiskDiff`'s own Wald confidence interval and
+  p-value (`edi_wald()`, `se = "class_default"`, either estimand) are now `NA`
+  when the covariate-adjusted maximum-likelihood estimate is on the boundary of
+  the parameter space (a fitted probability within 1e-6 of 0 or 1). The reason
+  `wald_mle_on_parameter_space_boundary` is recorded and a warning (class
+  `edi_wald_mle_boundary_unavailable`) points to the likelihood-ratio test and
+  interval, as on `InferenceIncidLogBinomial` and for every other `edi_wald(se = )`
+  type. In a five-covariate null study the adjusted Wald test rejected 13.7% of
+  boundary fits at n = 50 (7.2% at n = 200). The estimate and its standard error
+  are still reported. The treatment-only model is unchanged: its boundary is an
+  arm whose responses are all 0 or all 1 (DECISION-v1.0.7-TODO-7b, v1.0.7-TODO-7).
+
+* `InferenceIncidLogBinomial`'s likelihood-ratio confidence interval is now `NA`
+  when its test inversion fails on a boundary-MLE fit (a fitted probability
+  within 1e-6 of 1). It used to return the Wald interval with a fallback warning,
+  although the class's Wald interval is itself `NA` there. The reason
+  `lik_ratio_ci_inversion_failed_at_boundary_mle` is recorded and a warning
+  (class `edi_lik_ci_wald_fallback_withheld`) points to the parametric-bootstrap
+  interval, `compute_ci(procedure = edi_param_bootstrap())`. The root search
+  still starts from the Wald bounds, and interior fits keep the Wald fallback.
+  In a null study the fallback was returned in 64 of 321 boundary fits at n = 50
+  (DECISION-v1.0.7-TODO-7a, v1.0.7-TODO-7).
 
 * Under the unified verbs, `seed = "auto"` (the default of every resampling
   spec: `edi_bootstrap()`, `edi_subsampling()`, `edi_randomization()`,

@@ -15,10 +15,11 @@ rr_fx <- function(seed = 3L, n = 80L) {
 	InferenceIncidGCompRiskRatio$new(des, verbose = FALSE)
 }
 
-# Missing null values must fail validation before the risk-ratio comparison.
+# Missing null values must fail validation before the risk-ratio comparison (the shared delta guard's message,
+# edi_guard_inference_test_arguments(), since v1.1.0-TODO-299).
 test_that("missing delta is rejected by both risk-ratio p-value wrappers", {
 	for (method in c("compute_asymp_two_sided_pval", "compute_wald_two_sided_pval")) {
 		inf <- rr_fx()
-		expect_error(edi_test_removed_method(inf, method)(delta = NA_real_), "Contains missing values", info = method)
+		expect_error(edi_test_removed_method(inf, method)(delta = NA_real_), "Argument 'delta' contains missing values", fixed = TRUE, info = method)
 	}
 })

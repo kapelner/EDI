@@ -45,6 +45,29 @@ is only an asymptotic approximation. The excess shrinks as n grows and is
 close to nominal by n = 200. With samples this small, use a larger sample
 or a randomization or bootstrap test.
 }
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+every term containing \eqn{W} removed, on the design's pairs, each reservoir
+unit its own group). The null fit does not depend on the assignment, so it
+serves every redraw and each redraw is a dot product; the test is exact under
+the sharp null of no effect. Opt-in (the default statistic is unchanged).
+Here \eqn{r_i = [V_g^{-1}(y_g - X_g\hat\beta)]_i} at the maximum-likelihood
+null fit of the linear mixed model. The model is additive, so
+\code{delta != 0} is tested on the imputed control outcomes
+\eqn{y - \delta w} (one null fit per \code{delta}), which also gives a score
+randomization confidence interval; transformed responses are refused.
+The null fit is computed in C++ (the package's own kernels, never
+glmmTMB / geepack) and polished to a stationary point; when it is not
+available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
+Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
+KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
+approximate for KK21stepwise exactly as the default statistic is); refused on
+replay designs that form new pairs per redraw.
+}
+
 \section{Small-sample behaviour}{
 
 How fast the size (and coverage) error of each procedure is expected to vanish as the

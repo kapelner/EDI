@@ -1,6 +1,9 @@
 library(testthat)
 library(EDI)
 
+# v1.1.0-TODO-299 Phase 4: the compute_jackknife_*() methods compared here were removed from the public API; this
+# migration oracle compares their private implementations through edi_test_removed_method().
+
 test_that("ZOIB reusable jackknife preserves the finite public legacy result", {
 	# Not the tuning fixture (edi_tuning_synthetic_experiment("proportion")): its
 	# response is almost a deterministic function of the treatment (cor 0.9), so
@@ -47,8 +50,8 @@ test_that("ZOIB reusable jackknife preserves the finite public legacy result", {
 		"compute_jackknife_wald_two_sided_pval"
 	)
 	for (method in methods) {
-		new_value <- reusable[[method]]()
-		legacy_value <- legacy[[method]]()
+		new_value <- edi_test_removed_method(reusable, method)()
+		legacy_value <- edi_test_removed_method(legacy, method)()
 		expect_length(new_value, 1L)
 		expect_true(is.finite(new_value), info = method)
 		expect_identical(new_value, legacy_value, info = method)
@@ -101,8 +104,8 @@ test_that("ZOIB reusable worker keeps distinct component matrices aligned across
 		"compute_jackknife_std_error",
 		"compute_jackknife_wald_two_sided_pval"
 	)) {
-		new_value <- zoib[[method]]()
-		legacy_value <- legacy[[method]]()
+		new_value <- edi_test_removed_method(zoib, method)()
+		legacy_value <- edi_test_removed_method(legacy, method)()
 		expect_identical(new_value, legacy_value, info = method)
 	}
 	p <- zoib$.__enclos_env__$private
@@ -228,7 +231,7 @@ test_that("ZOIB jackknife extreme-summary NA decision is identical for equal fin
 	)
 	expect_length(na_warnings, length(instances))
 	for (cnd in na_warnings) {
-		expect_match(conditionMessage(cnd), 'compute_estimate(estimate_type = "jackknife_bc") returned NA (reason: jackknife_extreme_summary)', fixed = TRUE)  # v1.1.0-TODO-299: messages name the verb call
+		expect_match(conditionMessage(cnd), 'compute_estimate(procedure = edi_jackknife()) returned NA (reason: jackknife_extreme_summary)', fixed = TRUE)  # v1.1.0-TODO-299: messages name the verb call
 	}
 	expect_true(all(is.finite(jack)))
 	expect_identical(instances$reusable$.__enclos_env__$private$supports_reusable_bootstrap_worker(), TRUE)
@@ -302,7 +305,7 @@ test_that("ZOIB exact diagnosed tuning seed preserves finite jackknife draws acr
 		"compute_jackknife_std_error",
 		"compute_jackknife_wald_two_sided_pval"
 	)) {
-		expect_identical(instances$reusable[[method]](), instances$legacy[[method]](), info = method)
+		expect_identical(edi_test_removed_method(instances$reusable, method)(), edi_test_removed_method(instances$legacy, method)(), info = method)
 	}
 })
 

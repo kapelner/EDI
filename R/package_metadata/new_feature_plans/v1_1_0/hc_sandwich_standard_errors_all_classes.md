@@ -852,3 +852,16 @@ handle is listed, none was found.
     ([DECISION-v1.0.7-TODO-7a](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-7a),
     v1.0.7-TODO-7 part (b)).
   - Tests first; NEWS under "Changes that alter results".
+  - 2026-12-06 (agent): built, pure R (φ̂ from the existing C++ post-fit). (1) `resolve_effect_variance()` takes the
+    post-fit's `sandwich_parts$dispersion` and scales every model-based entry by it (strong-clip entries too, same φ̂);
+    without it the model-based entries are skipped. Test `test-prop-gcomp-model-based-fallback-se-dispersion-scaled.R`
+    ("model_based" SE = `edi_wald(se = "classical")` to 1e-10 on the unit / cluster / pair fixtures; was 2.7–3.5x the
+    sandwich SE there). (2) `edi_binomial_identity_wald_unavailable_at_boundary()` (overrides of the class's
+    `compute_wald_*` and `compute_asymp_*` privates, either estimand); treatment-only fits exempt (the separate
+    exact-zero / exact-one arm rule). Test `test-binomial-identity-own-wald-na-at-boundary-mle.R`. (3)
+    `finalize_inverted_ci()` asks the class hook `inverted_ci_wald_fallback_withheld()`; on
+    `InferenceIncidLogBinomial` it withholds the LR Wald fallback at a boundary MLE (reason
+    `lik_ratio_ci_inversion_failed_at_boundary_mle`, warning `edi_lik_ci_wald_fallback_withheld`). Test
+    `test-log-binomial-lr-ci-no-wald-fallback-at-boundary-mle.R`. Updated to the new rules:
+    `test-robust-se-tier2-class-default-unchanged.R` (identity pair CI / p-values NA; golden kept as captured),
+    `test-binomial-identity-wald-sandwich-na-at-boundary-mle.R`, bulk `test-proportion-gcomp-sandwich-asymptotic-inference.R`.

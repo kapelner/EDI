@@ -433,6 +433,33 @@ SurvivalKKWeibullMarginalSource = list(
 #' inf = InferenceSurvivalKKWeibullMarginal$new(des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' the treatment term removed, every unit, censoring indicators as data). The
+#' null fit does not depend on the assignment, so it serves every redraw and
+#' each redraw is a dot product; the test is exact under the sharp null of no
+#' effect. Opt-in (the default statistic is unchanged). At \code{delta != 0} it tests the log-time sharp null
+#' \eqn{Y_i(1) = Y_i(0) e^{\delta}} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' event and censoring times are shifted alike (the censoring indicators unchanged), and the null fit is refit on
+#' the imputed control times \eqn{Y_i e^{-\delta W_i}}, which do not depend on the assignment either. Transformed
+#' responses are refused.
+#' The class's estimate is the pooled Weibull AFT fit over every unit (the
+#' pairs enter only its standard error), so the null fit and \eqn{r_i} are
+#' those of
+#' \code{\link[EDI:InferenceSurvivalWeibullRegr]{InferenceSurvivalWeibullRegr}}.
+#' Replay designs (KK21 and KK21stepwise with
+#' \code{condition_on_ws_for_rand_tests = FALSE}) are refused; on
+#' KK21stepwise with the default \code{condition_on_ws_for_rand_tests = TRUE}
+#' the test is approximate, as the default statistic is.
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+#' one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+#' \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+#' \eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+#' \code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+#' interval is for the log time ratio \eqn{\delta}.
 #' @eval rd_small_sample_section("InferenceSurvivalKKWeibullMarginal")
 #' @export
 InferenceSurvivalKKWeibullMarginal = define_inference_class(
@@ -455,7 +482,12 @@ InferenceSurvivalKKWeibullMarginal = define_inference_class(
 		# the exact trap documented in InferenceSurvivalCoxPHRegr's factory call.
 		# RandCI's only other behavior is an incidence-only Zhang dispatch that
 		# never applies to survival data.
-		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-8): the score randomization hook read by the
+		# shared compute_score_rand_pval(). The class's point estimate is the pooled Weibull AFT fit over every unit (the
+		# pairs enter only its cluster-robust SE), so the null model is the Weibull AFT without the treatment column on
+		# the w-free covariates, as InferenceSurvivalWeibullRegr; r_i = d log L_i / d eta_i at the null fit.
+		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, "kk_weibull", function() weibull_rand_score_residuals(private), delta)
 	),
 	metadata = list(likelihood_tier = "full"),
 	overrides = list(

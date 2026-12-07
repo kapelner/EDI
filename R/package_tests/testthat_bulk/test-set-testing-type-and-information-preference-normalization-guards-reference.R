@@ -27,7 +27,7 @@ fx <- function() {
 test_that("a legal alias for each normalizes without error (contrast against the guards above)", {
 	inf <- fx()
 	expect_silent(edi_test_removed_method(inf, "set_testing_type")("lrt"))
-	expect_identical(inf$.__enclos_env__$private$testing_type, "lik_ratio")
+	expect_identical(inf$.__enclos_env__$private$call_testing_type, "lik_ratio")
 	expect_silent(edi_test_removed_method(inf, "set_information_preference")("obs"))
-	expect_identical(inf$.__enclos_env__$private$information_preference, "observed")
+	expect_identical(inf$.__enclos_env__$private$call_information_preference, "observed")
 })

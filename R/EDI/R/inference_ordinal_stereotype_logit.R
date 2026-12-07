@@ -1395,7 +1395,7 @@ InferenceOrdinalContRatioRegr = define_inference_class(
 			"compute_rand_two_sided_pval_private",
 			"compute_asymp_confidence_interval_private",
 			"get_supported_testing_types_private",
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"compute_treatment_estimate_during_randomization_inference",
 			"supports_likelihood_tests", "supports_reusable_bootstrap_worker",
 			"generate_mod", "get_likelihood_test_spec",

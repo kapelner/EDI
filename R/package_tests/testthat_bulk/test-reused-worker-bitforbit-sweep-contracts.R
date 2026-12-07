@@ -67,10 +67,12 @@ test_that("sweep constructors and distribution calls fail closed", {
 	broken_generator = list(new = function(...) stop("class boom"))
 	expect_error(e$sweep_new_inference(broken_generator, list(), "Fake|bernoulli|continuous|production"),
 	             "inference constructor failed.*class boom")
-	broken_object = list(approximate_randomization_distribution_beta_hat_T = function(...) stop("distribution boom"))
+	# v1.1.0-TODO-299: the sweep reads the draws as resampled_draws(compute_pval(procedure = edi_randomization(...)))
+	broken_object = list(compute_pval = function(...) stop("distribution boom"))
 	expect_error(e$sweep_distribution(broken_object, "Fake|bernoulli|continuous|production", 15L),
 	             "distribution failed.*distribution boom")
-	expect_error(e$sweep_distribution(list(approximate_randomization_distribution_beta_hat_T = function(...) 1:14),
+	short_result = structure(0.5, edi_draws = as.numeric(1:14), class = "edi_result")
+	expect_error(e$sweep_distribution(list(compute_pval = function(...) short_result),
 	                                "Fake|bernoulli|continuous|production", 15L),
 	             "has length 14; expected 15")
 })

@@ -80,9 +80,10 @@ test_that("TODO-119 sweep: where a randomization CI is returned it contains the 
 		list("InferencePropBetaRegr", "proportion", pr),
 		list("InferencePropQuantileRegr", "proportion", pr),
 		list("InferencePropZeroOneInflatedBetaRegr", "proportion", pr), # interior y only; exact 0/1 is a known open issue
-		list("InferenceAllSimpleAverageDiff", "ordinal", sample(1:5, n, TRUE)),
 		list("InferenceSurvivalWeibullRegr", "survival", rexp(n, 0.2))
 	)
+	# DECISION-v1.1.0-TODO-299ah: ordinal responses no longer offer randomization intervals (refused below)
+	y_ord = sample(1:5, n, TRUE)
 	# Drop only the quantreg-backed case when quantreg is absent (sanitizer /
 	# valgrind install no Suggests), so the rest of the sweep still runs there.
 	if (!requireNamespace("quantreg", quietly = TRUE)) {
@@ -97,6 +98,8 @@ test_that("TODO-119 sweep: where a randomization CI is returned it contains the 
 	# raw time-scale survival estimands are refused, not reported on the log-time axis
 	inf = make_scale_mismatch_inference("InferenceAllSimpleAverageDiff", "survival", rexp(n, 0.2))
 	expect_rand_ci_refused(inf$compute_ci(procedure = edi_randomization(r = 51), control = rand_ctl))
+	inf = make_scale_mismatch_inference("InferenceAllSimpleAverageDiff", "ordinal", y_ord)
+	expect_error(inf$compute_ci(procedure = edi_randomization(r = 51), control = rand_ctl), class = "edi_unsupported_procedure_error")
 })
 
 # TODO-119 / G6: exact 0/1 proportions cannot be shifted on the logit scale, so the
@@ -166,7 +169,8 @@ test_that("Zhang-combined quantile rand CI (KK quantile IVWC) also refuses exact
 	yin = function(n, w) plogis(0.4 * w + rnorm(n))
 	err = tryCatch(edi_result_strip(gen$new(make_kk_prop(y01))$compute_ci(procedure = edi_randomization(r = 51))), error = function(e) e)
 	expect_s3_class(err, "edi_rand_ci_exact_zero_one_refused")
-	expect_match(conditionMessage(err), "compute_asymp_confidence_interval")
+	# v1.1.0-TODO-299 Phase 4: the message names the verb calls
+	expect_match(conditionMessage(err), "compute_ci(procedure = edi_bootstrap())", fixed = TRUE)
 	ci = gen$new(make_kk_prop(yin))$compute_ci(procedure = edi_randomization(r = 51))
 	expect_length(ci, 2L)
 })

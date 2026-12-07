@@ -179,8 +179,12 @@
 #' every term containing \eqn{W} removed, from both submodels). The null fit does not depend on the
 #' assignment, so it serves every redraw and each redraw is a dot product; the
 #' test is exact under the sharp null of no effect. Opt-in (the default
-#' statistic is unchanged); p-values at \code{delta = 0} only, so
-#' \code{delta != 0} and transformed responses are refused.
+#' statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
+#' \mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
+#' This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
+#' multiplicative shift, so with many zeros it is a poor model of a rate change. The conditional (count-part)
+#' estimand only: under a marginal estimand \code{delta != 0} is refused. Transformed responses are refused.
 #' The null fit is the zero-inflated Poisson model with neither part depending
 #' on \eqn{W}. Under the conditional estimand \eqn{r_i} is the count part's
 #' score; under \code{"marginal_mean_diff"} or \code{"marginal_ratio"} it is
@@ -193,6 +197,14 @@
 #' \eqn{a' I^{-1} S}). The cross-part information is not used: the full
 #' \eqn{2 \times 2} inverse agreed no better with the refit statistic. Both
 #' marginal estimands give the same statistic.
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+#' one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+#' \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+#' \eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+#' \code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+#' interval is for the log rate ratio \eqn{\delta} and is approximate, as the null is (through the rounding the
+#' p-value is a step function of \eqn{\delta}).
 #' @eval rd_small_sample_section("InferenceCountZeroInflatedPoisson")
 #' @export
 InferenceCountZeroInflatedPoisson = define_inference_class(
@@ -267,8 +279,8 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-5): the score randomization hook read by
 		# the shared compute_score_rand_pval(); see count_rand_score_zero_augmented() (both parts without w; the
 		# direction of the current estimand, plan rule 4).
-		rand_score_residuals = function() count_rand_score_cached(private, paste0("zero_augmented|", edi_effective_estimand(private)),
-			function() count_rand_score_zero_augmented(self, private)),
+		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, paste0("zero_augmented|", edi_effective_estimand(private)),
+			function() count_rand_score_zero_augmented(self, private), delta),
 		za_family = function() stats::poisson(link = "log"),
 		za_description = function() "Zero-Inflated Poisson",
 		# 2026-08-23 (marginal_estimand_report.md TODO-5): every class
@@ -280,7 +292,7 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 			c("conditional", "marginal_mean_diff", "marginal_ratio")
 		},
 		# @description Asymptotic confidence interval. Under the conditional
-		#   estimand, the interval of the test chosen with \code{set_testing_type()}:
+		#   estimand, the interval of the test chosen with the call's test (\code{edi_asymp(test = )}):
 		#   score, gradient, likelihood-ratio and Bartlett-corrected
 		#   likelihood-ratio give the same interval as the matching
 		#   \code{compute_<type>_confidence_interval()} (before 1.0.6 every type
@@ -451,10 +463,22 @@ InferenceCountZeroInflatedPoisson = define_inference_class(
 #' every term containing \eqn{W} removed, from both submodels). The null fit does not depend on the
 #' assignment, so it serves every redraw and each redraw is a dot product; the
 #' test is exact under the sharp null of no effect. Opt-in (the default
-#' statistic is unchanged); p-values at \code{delta = 0} only, so
-#' \code{delta != 0} and transformed responses are refused.
+#' statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
+#' \mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
+#' This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
+#' multiplicative shift, so with many zeros it is a poor model of a rate change. The conditional (count-part)
+#' estimand only: under a marginal estimand \code{delta != 0} is refused. Transformed responses are refused.
 #' The null fit is the zero-inflated NB2 model with neither part depending on
 #' \eqn{W} (\eqn{\theta} estimated in it); \eqn{r_i} is the count part's score.
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+#' one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+#' \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+#' \eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+#' \code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+#' interval is for the log rate ratio \eqn{\delta} and is approximate, as the null is (through the rounding the
+#' p-value is a step function of \eqn{\delta}).
 #' @eval rd_small_sample_section("InferenceCountZeroInflatedNegBin")
 #' @export
 InferenceCountZeroInflatedNegBin = R6::R6Class("InferenceCountZeroInflatedNegBin",
@@ -509,8 +533,8 @@ InferenceCountZeroInflatedNegBin = R6::R6Class("InferenceCountZeroInflatedNegBin
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-5): the score randomization hook read by
 		# the shared compute_score_rand_pval(); see count_rand_score_zero_augmented() (both parts without w; the
 		# direction of the current estimand, plan rule 4).
-		rand_score_residuals = function() count_rand_score_cached(private, paste0("zero_augmented|", edi_effective_estimand(private)),
-			function() count_rand_score_zero_augmented(self, private)),
+		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, paste0("zero_augmented|", edi_effective_estimand(private)),
+			function() count_rand_score_zero_augmented(self, private), delta),
 		za_family = function() glmmTMB::nbinom2(link = "log"),
 		za_description = function() "Zero-Inflated Negative Binomial",
 		get_supported_testing_types_impl = function(){

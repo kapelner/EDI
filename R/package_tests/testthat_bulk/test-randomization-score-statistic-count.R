@@ -110,10 +110,10 @@ count_classes <- c("InferenceCountPoisson", "InferenceCountQuasiPoisson", "Infer
 	"InferenceCountNegBin", "InferenceCountHurdlePoisson", "InferenceCountHurdleNegBin",
 	"InferenceCountZeroInflatedPoisson", "InferenceCountZeroInflatedNegBin")
 
-test_that("the count model classes are in the generated score class list; KK GLMM / GEE count classes are not (TODO-9)", {
+test_that("the count model classes are in the generated score class list", {
 	cls <- EDI:::edi_rand_score_statistic_classes()
 	expect_true(all(c(count_classes, "InferenceCountKKCondPoissonOneLik") %in% cls))
-	expect_false(any(c("InferenceCountKKGLMM", "InferenceCountPoissonKKGEE", "InferenceCountKKHurdlePoissonOneLik") %in% cls))
+	# the KK GLMM / GEE / hurdle OneLik count classes joined in plan TODO-9 (test-randomization-score-statistic-kk-mixed.R)
 })
 
 test_that("Poisson (and quasi / robust): r = y - mu at the null glm, the kernel's treatment score, numeric derivative", {
@@ -381,19 +381,18 @@ test_that("the p-value equals a hand computation on supplied permutations, throu
 	}
 })
 
-test_that("delta != 0 and transformed responses are refused (before any null fit, so no build needed)", {
+test_that("transformed responses are refused; delta != 0 is the rounded log shift (before any null fit, so no build needed)", {
 	des <- count_bernoulli(9)
+	# Plan TODO-13 (DECISION-v1.1.0-TODO-300f, amended): every count class here tests the rounded log shift at
+	# delta != 0 (test-randomization-score-statistic-ci-survival-proportion-count.R).
 	for (cl in count_classes) {
 		inf <- get(cl)$new(des, verbose = FALSE)
-		expect_error(inf$compute_pval(delta = 0.5, procedure = edi_randomization(r = 51L, statistic = "score"),
-			control = edi_control(show_progress = FALSE)), "delta = 0", info = cl)
+		expect_true(EDI:::rand_score_hook_takes_delta(priv_of(inf)), info = cl)
 		expect_error(priv_of(inf)$compute_score_rand_pval(r = 51L, transform_responses = "log"), "transform_responses", info = cl)
 	}
-	pois <- InferenceCountPoisson$new(des, verbose = FALSE)
-	expect_error(edi_test_removed_method(pois, "compute_rand_two_sided_pval")(r = 51L, delta = 0.5, type = "score"), "delta = 0")
 	kk <- InferenceCountKKCondPoissonOneLik$new(count_kk14(9), verbose = FALSE)
-	expect_error(kk$compute_pval(delta = 0.5, procedure = edi_randomization(r = 51L, statistic = "score"),
-		control = edi_control(show_progress = FALSE)), "delta = 0")
+	expect_true(EDI:::rand_score_hook_takes_delta(priv_of(kk)))
+	expect_error(priv_of(kk)$compute_score_rand_pval(r = 51L, transform_responses = "log"), "transform_responses")
 })
 
 test_that("low mean with many zeros: finite scores and p-values for every class", {

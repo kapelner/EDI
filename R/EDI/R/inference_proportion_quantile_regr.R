@@ -48,6 +48,30 @@
 #' }
 #' }
 #' @concept quantile regression
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' the treatment term removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged). At \code{delta != 0} it tests the logit-shift sharp null \eqn{\mathrm{logit}\, Y_i(1)
+#' = \mathrm{logit}\, Y_i(0) + \delta} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' the null fit is refit on the imputed control outcomes \eqn{\mathrm{expit}(\mathrm{logit}\, Y_i - \delta W_i)},
+#' which do not depend on the assignment either; refused when any response is exactly 0 or 1 (no logit).
+#' Transformed responses are refused.
+#' Here \eqn{r_i} are the regression rank scores of the null quantile fit of
+#' \eqn{\mathrm{logit}(Y_i)} at \code{tau} (Koenker's rank-score test), as in
+#' \code{\link[EDI:InferenceContinQuantileRegr]{InferenceContinQuantileRegr}};
+#' responses of exactly 0 or 1 enter through the class's clamped logit.
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+#' one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+#' \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+#' \eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+#' \code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+#' interval is for the logit-scale shift \eqn{\delta} (the class's logit-scale estimand; one rank-score fit per
+#' \eqn{\delta}, a step-function p-value); exact 0 or 1 responses refuse it.
 #' @inheritSection InferenceContinOLS Blocking designs
 #' @eval rd_small_sample_section("InferencePropQuantileRegr")
 #' @export
@@ -152,7 +176,15 @@ InferencePropQuantileRegr = define_inference_class(
 		},
 		quantile_logit_response = TRUE,
 		quantile_estimate_method = "fn",
-		quantile_full_method = "fn"
+		quantile_full_method = "fn",
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-7): the score randomization hook read by
+		# the shared compute_score_rand_pval(), as InferenceContinQuantileRegr's (Koenker's rank-score statistic; the
+		# null fit is quantreg::rq.fit(method = "br") of the class's response logit(y) on 1 + X at tau, treatment column
+		# dropped; scores by quantile_null_rank_scores_cpp(); DECISION-v1.1.0-TODO-300h), on logit(y) with the class's
+		# own clamp of exact 0 / 1. delta = 0 only for now (no `delta` formal): the logit-shift score CI is plan TODO-13.
+		rand_score_residuals = function(delta = 0) continuous_rand_score_cached(private, function(y)
+			continuous_rand_score_quantile(continuous_rand_score_null_design(private$build_design_matrix()),
+				y, private$tau), delta, response = private$quantile_fit_response())
 	)),
 	overrides = list(
 		public = c(

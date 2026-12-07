@@ -78,13 +78,21 @@ simple_estimator_expected_classes = c(
 # 2026-11-24 (d06dbb6f, v1.0.6-TODO-216): +1 private owner on every class for
 # warm_start_on_separation_boundary() on the Inference root (count-model warm-start guard).
 # Private owners 348/351/360/332/345.
+# 2026-12-07 (v1.1.0-TODO-299 Phase 4): the removed public procedure methods are private `<name>_private`
+# implementations, and inference_public_method_names() now lists private methods too (the capability tables name
+# the private implementations), so current_public_methods counts the private methods: 354/358/364/337/347.
+# Private owners 416/420/427/396/407 (the `_private` implementations, plus the verb-API private helpers added in
+# Phases 3-4). Duplicate private owners: compute_asymp_confidence_interval_private and
+# compute_asymp_two_sided_pval_private are defined on the class and on the Inference root (as their public
+# predecessors were); InferenceAllKKWilcoxIVWC also overrides randomization_statistic_is_estimate() (fc14c6d9,
+# 2026-12-03). Re-confirmed via EDI:::simple_estimator_behavior_manifest().
 simple_estimator_expected_current = list(
 	InferenceAllSimpleAverageDiff = list(
 		family = "simple_mean_difference",
 		parent = "Inference",
-		public_count = 69L,
-		private_owner_count = 348L,
-		duplicate_private_owner_count = 0L,
+		public_count = 354L,
+		private_owner_count = 416L,
+		duplicate_private_owner_count = 2L,
 		target_components = c(
 			"RandomizationTest", "RandomizationCI", "NonparametricBootstrap",
 			"RandomizationBootstrap", "RandomizationBootstrapCI",
@@ -95,9 +103,9 @@ simple_estimator_expected_current = list(
 	InferenceAllSimpleMeanDiffPooledVar = list(
 		family = "simple_mean_difference",
 		parent = "Inference",
-		public_count = 69L,
-		private_owner_count = 351L,
-		duplicate_private_owner_count = 0L,
+		public_count = 358L,
+		private_owner_count = 420L,
+		duplicate_private_owner_count = 2L,
 		target_components = c(
 			"RandomizationTest", "RandomizationCI", "NonparametricBootstrap",
 			"RandomizationBootstrap", "RandomizationBootstrapCI",
@@ -108,9 +116,9 @@ simple_estimator_expected_current = list(
 	InferenceAllKKMeanDiffIVWC = list(
 		family = "simple_mean_difference",
 		parent = "Inference",
-		public_count = 69L,
-		private_owner_count = 360L,
-		duplicate_private_owner_count = 0L,
+		public_count = 364L,
+		private_owner_count = 427L,
+		duplicate_private_owner_count = 2L,
 		target_components = c(
 			"RandomizationTest", "RandomizationCI", "NonparametricBootstrap",
 			"RandomizationBootstrap", "RandomizationBootstrapCI",
@@ -122,9 +130,9 @@ simple_estimator_expected_current = list(
 	InferenceAllSimpleWilcox = list(
 		family = "wilcoxon_rank",
 		parent = "Inference",
-		public_count = 63L,
-		private_owner_count = 332L,
-		duplicate_private_owner_count = 0L,
+		public_count = 337L,
+		private_owner_count = 396L,
+		duplicate_private_owner_count = 2L,
 		target_components = c(
 			"RandomizationTest", "RandomizationCI", "NonparametricBootstrap",
 			"RandomizationBootstrap", "RandomizationBootstrapCI", "Jackknife", "Wald"
@@ -134,9 +142,9 @@ simple_estimator_expected_current = list(
 	InferenceAllKKWilcoxIVWC = list(
 		family = "wilcoxon_rank",
 		parent = "Inference",
-		public_count = 63L,
-		private_owner_count = 345L,
-		duplicate_private_owner_count = 0L,
+		public_count = 347L,
+		private_owner_count = 407L,
+		duplicate_private_owner_count = 3L,
 		target_components = c(
 			"RandomizationTest", "RandomizationCI", "NonparametricBootstrap",
 			"RandomizationBootstrap", "RandomizationBootstrapCI", "Jackknife", "Wald",
@@ -200,10 +208,10 @@ test_that("simple estimator migration manifest records current structure", {
 			EDI:::EDI_NO_LIKELIHOOD_MIGRATION_REQUIRED_EVIDENCE
 		)
 		expect_true("compute_estimate" %in% record$current_public_methods, info = class_name)
-		expect_true("compute_asymp_confidence_interval" %in% record$current_public_methods, info = class_name)
-		expect_true("compute_asymp_two_sided_pval" %in% record$current_public_methods, info = class_name)
+		expect_true("compute_asymp_confidence_interval_private" %in% record$current_public_methods, info = class_name)
+		expect_true("compute_asymp_two_sided_pval_private" %in% record$current_public_methods, info = class_name)
 		if (identical(record$family, "wilcoxon_rank")) {
-			expect_true("compute_rand_bootstrap_confidence_interval" %in% record$current_public_methods, info = class_name)
+			expect_true("compute_rand_bootstrap_confidence_interval_private" %in% record$current_public_methods, info = class_name)
 		}
 	}
 })

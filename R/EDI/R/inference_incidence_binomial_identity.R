@@ -569,9 +569,10 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 		),
 		private = c(
 			"compute_asymp_two_sided_pval_private",
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"compute_rand_two_sided_pval_private",
 			"compute_asymp_confidence_interval_private",
+			"compute_wald_confidence_interval_private", "compute_wald_two_sided_pval_private",
 			"get_supported_testing_types_private",
 			"compute_lik_ratio_confidence_interval_private",
 			"compute_treatment_estimate_during_randomization_inference",
@@ -683,11 +684,34 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 		compute_asymp_confidence_interval_private = function(alpha = 0.05){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			# DECISION-v1.0.7-TODO-7b: NA at an adjusted boundary MLE (edi_binomial_identity_wald_unavailable_at_boundary())
-			if (identical(private$testing_type, "wald") && edi_binomial_identity_wald_unavailable_at_boundary(self, private)) {
+			if (identical(edi_call_testing_type(private), "wald") && edi_binomial_identity_wald_unavailable_at_boundary(self, private)) {
 				return(stats::setNames(c(NA_real_, NA_real_), edi_ci_names(alpha)))
 			}
 			compute_mean_difference_estimand_ci(self, private, alpha,
 				lik_ratio = private$compute_lik_ratio_confidence_interval_private(alpha))
+		},
+		# @description Wald confidence interval for \eqn{\beta_T} (the \code{edi_wald()} verb path); \code{NA}
+		#   bounds (with the \code{edi_wald_mle_boundary_unavailable} warning) at a covariate-adjusted boundary
+		#   MLE (DECISION-v1.0.7-TODO-7b). Use the likelihood-ratio interval there.
+		# @param alpha Two-sided miscoverage rate; the returned interval targets
+		#   \code{1 - alpha} coverage.
+		# @template return-asymp-confidence-interval
+		compute_wald_confidence_interval_private = function(alpha = 0.05){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_confidence_interval")
+			if (should_run_asserts()) {
+				assert_open_unit_interval(alpha)
+			}
+			if (edi_binomial_identity_wald_unavailable_at_boundary(self, private)) return(stats::setNames(c(NA_real_, NA_real_), edi_ci_names(alpha)))
+			private$compute_wald_confidence_interval_impl(alpha)
+		},
+		# @description Wald two-sided p-value for \eqn{H_0: \beta_T = \delta}; \code{NA} (with the
+		#   \code{edi_wald_mle_boundary_unavailable} warning) at a covariate-adjusted boundary MLE.
+		# @param delta Null value of the risk difference. Default 0.
+		# @template return-asymp-two-sided-pval
+		compute_wald_two_sided_pval_private = function(delta = 0){
+			edi_estimate_type_gate(self, private, "wald", "compute_wald_two_sided_pval")
+			if (edi_binomial_identity_wald_unavailable_at_boundary(self, private)) return(NA_real_)
+			private$compute_wald_two_sided_pval_impl(delta)
 		},
 		# @description Wald two-sided p-value, dispatched by
 		#   \code{testing_type} exactly as
@@ -699,7 +723,7 @@ InferenceIncidBinomialIdentityRiskDiff = define_inference_class(
 		# @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval_private = function(delta = 0){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			if (identical(private$testing_type, "wald") && edi_binomial_identity_wald_unavailable_at_boundary(self, private)) return(NA_real_)
+			if (identical(edi_call_testing_type(private), "wald") && edi_binomial_identity_wald_unavailable_at_boundary(self, private)) return(NA_real_)
 			compute_mean_difference_estimand_pval(self, private, delta)
 		}
 	)

@@ -108,24 +108,25 @@ test_that("Wald p-value and CI use the normal reference with the model SE; asymp
 })
 
 test_that("without a finite SE, hardened objects return NA / named NA interval and flag it; unhardened objects stop", {
+	# v1.1.0-TODO-299 Phase 4: the asymptotic / Wald entry points are private; pin those implementations
 	for (fn in c("compute_asymp_two_sided_pval", "compute_wald_two_sided_pval")) {
 		f <- ppo_fx()
 		stub_fit(f, function(require_se = FALSE) if (require_se) NULL else list(beta = 0.4, se = NA_real_))
-		expect_true(is.na(f$inf[[fn]](0)), info = fn)
+		expect_true(is.na(edi_test_removed_method(f$inf, fn)(0)), info = fn)
 		expect_identical(f$inf$get_nonestimable_reason(), "ppor_standard_error_unavailable")
 		u <- ppo_fx(harden = FALSE)
 		stub_fit(u, function(require_se = FALSE) if (require_se) NULL else list(beta = 0.4, se = NA_real_))
-		expect_error(u$inf[[fn]](0), "could not compute a finite model-based standard error", info = fn)
+		expect_error(edi_test_removed_method(u$inf, fn)(0), "could not compute a finite model-based standard error", info = fn)
 	}
 	for (fn in c("compute_asymp_confidence_interval", "compute_wald_confidence_interval")) {
 		f <- ppo_fx()
 		stub_fit(f, function(require_se = FALSE) if (require_se) NULL else list(beta = 0.4, se = NA_real_))
-		ci <- f$inf[[fn]](alpha = 0.1)
+		ci <- edi_test_removed_method(f$inf, fn)(alpha = 0.1)
 		expect_true(all(is.na(ci)), info = fn)
 		expect_equal(names(ci), c("5%", "95%"), info = fn)
 		u <- ppo_fx(harden = FALSE)
 		stub_fit(u, function(require_se = FALSE) NULL)
-		expect_error(u$inf[[fn]](0.1), "finite model-based standard error", info = fn)
+		expect_error(edi_test_removed_method(u$inf, fn)(0.1), "finite model-based standard error", info = fn)
 	}
 	f <- ppo_fx()
 	expect_true(is.na(f$p$missing_asymp_pval("custom_reason")))

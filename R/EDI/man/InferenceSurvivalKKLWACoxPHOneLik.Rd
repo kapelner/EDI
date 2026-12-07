@@ -15,6 +15,27 @@ which instead fits and pools two separate estimators. \code{likelihood_tier
 = "partial"}: exposes likelihood-ratio and parametric-likelihood-bootstrap
 inference in addition to Wald/asymptotic and Bayesian-bootstrap paths.
 }
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+the treatment term removed, every unit, censoring indicators as data). The
+null fit does not depend on the assignment, so it serves every redraw and
+each redraw is a dot product; the test is exact under the sharp null of no
+effect. Opt-in (the default statistic is unchanged); p-values at
+\code{delta = 0} only, so \code{delta != 0} and transformed responses are
+refused.
+The class's estimate is the marginal Cox fit over every unit (the pairs
+enter only its standard error), so the null fit is the Breslow partial
+likelihood on the covariates and \eqn{r_i} its martingale residual, as for
+\code{\link[EDI:InferenceSurvivalCoxPHRegr]{InferenceSurvivalCoxPHRegr}}.
+Replay designs (KK21 and KK21stepwise with
+\code{condition_on_ws_for_rand_tests = FALSE}) are refused; on
+KK21stepwise with the default \code{condition_on_ws_for_rand_tests = TRUE}
+the test is approximate, as the default statistic is.
+}
+
 \section{Small-sample behaviour}{
 
 How fast the size (and coverage) error of each procedure is expected to vanish as the

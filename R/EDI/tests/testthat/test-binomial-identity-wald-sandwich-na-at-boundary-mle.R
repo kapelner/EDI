@@ -2,10 +2,11 @@
 # binomial MLE on the boundary of the parameter space (some fitted probability within 1e-6 of a bound, the
 # edi_binomial_mle_n_on_boundary() rule behind the classes' boundary warning), every
 # edi_wald(se = <"classical", HC, CR>) value is NA with reason "wald_mle_on_parameter_space_boundary" on both
-# InferenceIncidBinomialIdentityRiskDiff and InferenceIncidLogBinomial. The classes' own Wald
-# (se = "class_default") is unchanged: the identity-binomial class still returns its numbers with its boundary
-# warning (the log-binomial class's own NA rule is test-log-binomial-wald-na-at-boundary-mle.R). On the pair fixture
-# both fits are on the boundary (1 and 2 units); on the unit fixture neither is.
+# InferenceIncidBinomialIdentityRiskDiff and InferenceIncidLogBinomial. Since DECISION-v1.0.7-TODO-7b
+# (hc_sandwich_standard_errors_all_classes.md TODO-26) the identity-binomial class's own Wald (se = "class_default")
+# is NA there too, with the same reason (test-binomial-identity-own-wald-na-at-boundary-mle.R; the log-binomial
+# class's own NA rule is test-log-binomial-wald-na-at-boundary-mle.R). On the pair fixture both fits are on the
+# boundary (1 and 2 units); on the unit fixture neither is.
 
 bi_collect = function(expr) {
 	cls = character(); msg = character()
@@ -39,14 +40,16 @@ test_that("identity-binomial at a boundary MLE: every sandwich / classical se is
 	expect_identical(EDI:::edi_unified_wald_glm_sandwich_fit(inf, priv, "HC0")$na_reason, "wald_mle_on_parameter_space_boundary")
 })
 
-test_that("identity-binomial at a boundary MLE: se = \"class_default\" keeps its numbers and its boundary warning", {
+test_that("identity-binomial at a boundary MLE: se = \"class_default\" CI is NA with the boundary reason; its SE is kept", {
 	skip_on_cran()
 	cl = "InferenceIncidBinomialIdentityRiskDiff"
 	inf = rse_glm_new(cl, rse_glm_pair_design(cl))
 	r = bi_collect(inf$compute_ci(procedure = edi_wald(se = "class_default")))
-	expect_true(all(is.finite(as.numeric(r$value))))
+	# DECISION-v1.0.7-TODO-7b: was finite numbers with only the boundary warning
+	expect_true(all(is.na(as.numeric(r$value))))
 	expect_true("edi_binomial_mle_boundary_warning" %in% r$classes)
-	expect_false("edi_wald_unavailable_warning" %in% r$classes)
+	expect_true("edi_wald_mle_boundary_unavailable" %in% r$classes)
+	expect_identical(inf$.__enclos_env__$private$cached_values$procedure_failure_reason[["wald"]], "wald_mle_on_parameter_space_boundary")
 	expect_true(is.finite(as.numeric(suppressWarnings(inf$compute_se(procedure = edi_wald(se = "class_default"))))))
 })
 

@@ -673,7 +673,7 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			# TODO-121: dispatch on the testing type (was: always Wald).
 			switch(
-				private$testing_type,
+				edi_call_testing_type(private),
 				wald = {
 					private$shared(estimate_only = FALSE)
 					private$compute_z_or_t_ci_from_s_and_df(alpha)
@@ -683,7 +683,7 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 				lik_ratio = private$compute_lik_ratio_confidence_interval_impl(alpha),
 				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha),
 				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_confidence_interval_impl(alpha),
-				stop("Unsupported testing_type: ", private$testing_type)
+				stop("Unsupported testing_type: ", edi_call_testing_type(private))
 			)
 		},
 		# @description Uses the shared asymptotic two-sided p-value contract; see
@@ -694,7 +694,7 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			# TODO-121: dispatch on the testing type (was: always Wald).
 			switch(
-				private$testing_type,
+				edi_call_testing_type(private),
 				wald = {
 					private$shared(estimate_only = FALSE)
 					private$compute_z_or_t_two_sided_pval_from_s_and_df(delta)
@@ -704,7 +704,7 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 				lik_ratio = private$compute_lik_ratio_two_sided_pval_impl(delta),
 				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta),
 				lik_ratio_bartlett_exact = private$compute_lik_ratio_bartlett_exact_two_sided_pval_impl(delta),
-				stop("Unsupported testing_type: ", private$testing_type)
+				stop("Unsupported testing_type: ", edi_call_testing_type(private))
 			)
 		}
 	),
@@ -714,7 +714,7 @@ InferenceAbstractKKCondLogitGLMM = define_inference_class(
 			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"compute_asymp_confidence_interval_private",
 			"compute_asymp_two_sided_pval_private",
 			"compute_rand_two_sided_pval_private",

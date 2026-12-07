@@ -145,8 +145,12 @@
 #' every term containing \eqn{W} removed, from both submodels). The null fit does not depend on the
 #' assignment, so it serves every redraw and each redraw is a dot product; the
 #' test is exact under the sharp null of no effect. Opt-in (the default
-#' statistic is unchanged); p-values at \code{delta = 0} only, so
-#' \code{delta != 0} and transformed responses are refused.
+#' statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
+#' \mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
+#' This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
+#' multiplicative shift, so with many zeros it is a poor model of a rate change. The conditional (count-part)
+#' estimand only: under a marginal estimand \code{delta != 0} is refused. Transformed responses are refused.
 #' Under the conditional estimand \eqn{r_i} is the zero-truncated count
 #' part's score, \eqn{1\{y_i > 0\}(y_i - \hat\lambda_i / (1 -
 #' e^{-\hat\lambda_i}))} (the hurdle likelihood factorizes, so the hurdle part
@@ -160,6 +164,12 @@
 #' marginal estimate (to first order \eqn{a' I^{-1} S}); the hurdle likelihood
 #' factorizes, so there is no cross-part information. Both marginal estimands
 #' give the same statistic.
+#'
+#' \strong{Score CI: refused.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} raises
+#' \code{edi_unsupported_procedure_error} (reason \code{rand_score_ci_hurdle_not_supported}): under the rounded log
+#' shift the count-part score interval undercovered (0.917 at moderate means) and often ran to the search radius on
+#' zero-heavy data (DECISION-v1.1.0-TODO-300v). The score p-value is still offered; for an interval use the default
+#' randomization statistic or another procedure.
 #' @eval rd_small_sample_section("InferenceCountHurdlePoisson")
 #' @export
 InferenceCountHurdlePoisson = define_inference_class(
@@ -222,19 +232,19 @@ InferenceCountHurdlePoisson = define_inference_class(
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-5): the score randomization hook read by
 		# the shared compute_score_rand_pval(); see count_rand_score_zero_augmented() (both parts without w; the
 		# direction of the current estimand, plan rule 4).
-		rand_score_residuals = function() count_rand_score_cached(private, paste0("zero_augmented|", edi_effective_estimand(private)),
-			function() count_rand_score_zero_augmented(self, private)),
+		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, paste0("zero_augmented|", edi_effective_estimand(private)),
+			function() count_rand_score_zero_augmented(self, private), delta),
 		# Robust (sandwich) score / LR / gradient tests by default: the model-based ones
 		# reject a true null about 17% of the time at 5% when prognostic covariates are left
 		# out (v1.1.0-TODO-174, DECISION-v1.1.0-TODO-174, owner 2026-11-26).
-		likelihood_test_variance = "robust",
+		likelihood_test_variance_default = "robust",
 		za_family = function() glmmTMB::truncated_poisson(link = "log"),
 		za_description = function() "Hurdle Poisson",
 		get_supported_estimands_impl = function(){
 			c("conditional", "marginal_mean_diff", "marginal_ratio")
 		},
 		# @description Asymptotic confidence interval. Under the conditional
-		#   estimand, the interval of the test chosen with \code{set_testing_type()}:
+		#   estimand, the interval of the test chosen with the call's test (\code{edi_asymp(test = )}):
 		#   score, gradient, likelihood-ratio and Bartlett-corrected
 		#   likelihood-ratio give the same interval as the matching
 		#   \code{compute_<type>_confidence_interval()} (before 1.0.6 every type
@@ -363,11 +373,21 @@ InferenceCountHurdlePoisson = define_inference_class(
 #' every term containing \eqn{W} removed, from both submodels). The null fit does not depend on the
 #' assignment, so it serves every redraw and each redraw is a dot product; the
 #' test is exact under the sharp null of no effect. Opt-in (the default
-#' statistic is unchanged); p-values at \code{delta = 0} only, so
-#' \code{delta != 0} and transformed responses are refused.
+#' statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
+#' \mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
+#' This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
+#' multiplicative shift, so with many zeros it is a poor model of a rate change. The conditional (count-part)
+#' estimand only: under a marginal estimand \code{delta != 0} is refused. Transformed responses are refused.
 #' Here \eqn{r_i} is the zero-truncated NB2 count part's score at its null fit
 #' (\eqn{\theta} estimated in it), zero for \eqn{y_i = 0}; the hurdle part does
 #' not enter (the likelihood factorizes).
+#'
+#' \strong{Score CI: refused.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} raises
+#' \code{edi_unsupported_procedure_error} (reason \code{rand_score_ci_hurdle_not_supported}): under the rounded log
+#' shift the count-part score interval undercovered (0.917 at moderate means) and often ran to the search radius on
+#' zero-heavy data (DECISION-v1.1.0-TODO-300v). The score p-value is still offered; for an interval use the default
+#' randomization statistic or another procedure.
 #' @eval rd_small_sample_section("InferenceCountHurdleNegBin")
 #' @export
 InferenceCountHurdleNegBin = define_inference_class(
@@ -387,7 +407,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 			"compute_estimate", "compute_estimate_with_bootstrap_weights" 
 		),
 		private = c(
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"compute_asymp_two_sided_pval_private",
 			"compute_wald_confidence_interval_private",
 			"compute_score_confidence_interval_private",
@@ -541,7 +561,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-5): the score randomization hook read by
 		# the shared compute_score_rand_pval(): the zero-truncated NB2 count part's beta_T score at its null fit
 		# (count_rand_score_hurdle_negbin()).
-		rand_score_residuals = function() count_rand_score_cached(private, "hurdle_negbin", function() count_rand_score_hurdle_negbin(private)),
+		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, "hurdle_negbin", function() count_rand_score_hurdle_negbin(private), delta),
 		# Delete-1 refits are unstable for this model, so every jackknife method
 		# above reports unsupported for every dataset: a per-class constant (see
 		# InferenceJackknife). Read by run_all_inference() (no doomed "jackknife"
@@ -983,7 +1003,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 		},
 		# @description Compute the hurdle negative-binomial asymptotic confidence
 		#   interval for the treatment coefficient by the test chosen with
-		#   \code{set_testing_type()} (Wald by default; the other types give the same
+		#   the call's test (\code{edi_asymp(test = )}) (Wald by default; the other types give the same
 		#   interval as the matching \code{compute_<type>_confidence_interval()}), using the shared count-likelihood semantics documented in
 		#   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}.
 		# @param alpha The significance level (default 0.05).
@@ -996,8 +1016,8 @@ InferenceCountHurdleNegBin = define_inference_class(
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) {
 				return(private$count_likelihood_missing_ci(alpha))
 			}
-			# v1.0.6-TODO-230: honor set_testing_type() (this always returned Wald).
-			if (!identical(private$testing_type, "wald")) {
+			# v1.0.6-TODO-230: honor edi_asymp(test = ) (this always returned Wald).
+			if (!identical(edi_call_testing_type(private), "wald")) {
 				return(za_count_asymp_by_testing_type(self, private, ci = TRUE, value = alpha))
 			}
 			private$shared()
@@ -1005,7 +1025,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 		},
 		# @description Compute the hurdle negative-binomial asymptotic two-sided
 		#   p-value for the treatment coefficient by the test chosen with
-		#   \code{set_testing_type()} (Wald by default; the other types give the same
+		#   the call's test (\code{edi_asymp(test = )}) (Wald by default; the other types give the same
 		#   p-value as the matching \code{compute_<type>_two_sided_pval()}); see
 		#   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}.
 		# @param delta The null treatment effect (default 0).
@@ -1017,7 +1037,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 			}
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
 			# v1.0.6-TODO-230: see compute_asymp_confidence_interval().
-			if (!identical(private$testing_type, "wald")) {
+			if (!identical(edi_call_testing_type(private), "wald")) {
 				return(za_count_asymp_by_testing_type(self, private, ci = FALSE, value = delta))
 			}
 			private$shared()
@@ -1048,7 +1068,7 @@ InferenceCountHurdleNegBin = define_inference_class(
 			}
 			# v1.0.6-TODO-230: name the test. Without it the inversion used the
 			# configured testing type (Wald by default), so this returned the Wald
-			# interval unless set_testing_type("gradient") had been called.
+			# interval unless edi_asymp(test = "gradient") had been called.
 			private$invert_test_pval_confidence_interval(alpha, testing_type = "gradient")
 		},
 		# @description Hurdle negative-binomial delete-one refits are unstable for

@@ -84,7 +84,7 @@ test_that("the extreme-interval warning suggests the randomization CI only when 
 	expect_false(rmst$supports("randomization_ci")[[1L]])
 	msg = capture_procedure_na_message(rmst)
 	expect_match(msg, "stability cap", fixed = TRUE)
-	expect_false(grepl("compute_rand_confidence_interval", msg, fixed = TRUE))
+	expect_false(grepl("compute_ci(procedure = edi_randomization())", msg, fixed = TRUE))
 
 	set.seed(8)
 	n = 30L
@@ -94,7 +94,7 @@ test_that("the extreme-interval warning suggests the randomization CI only when 
 	des_c$add_all_subject_responses(rnorm(n))
 	ols = InferenceContinOLS$new(des_c, verbose = FALSE)
 	expect_true(ols$supports("randomization_ci")[[1L]])
-	expect_match(capture_procedure_na_message(ols), "compute_rand_confidence_interval()", fixed = TRUE)
+	expect_match(capture_procedure_na_message(ols), "compute_ci(procedure = edi_randomization())", fixed = TRUE)  # v1.1.0-TODO-299: advice names the verb call
 })
 
 test_that("the cluster-independence warning names only procedures the class supports", {
@@ -116,10 +116,10 @@ test_that("the cluster-independence warning names only procedures the class supp
 	}
 	rmst = InferenceSurvivalRestrictedMeanDiff$new(right_censored_survival_design(), verbose = FALSE)
 	msg = cluster_msg(rmst)
-	expect_match(msg, "compute_rand_two_sided_pval()", fixed = TRUE)
-	expect_match(msg, "compute_bootstrap_confidence_interval()", fixed = TRUE)
+	expect_match(msg, "compute_pval(procedure = edi_randomization())", fixed = TRUE)  # v1.1.0-TODO-299: advice names the verb call
+	expect_match(msg, "compute_ci(procedure = edi_bootstrap())", fixed = TRUE)
 	expect_match(msg, "unit = \"cluster\"", fixed = TRUE)
-	expect_false(grepl("compute_rand_confidence_interval", msg, fixed = TRUE))
+	expect_false(grepl("compute_ci(procedure = edi_randomization())", msg, fixed = TRUE))
 
 	set.seed(9)
 	n = 30L
@@ -128,6 +128,6 @@ test_that("the cluster-independence warning names only procedures the class supp
 	des_c$assign_w_to_all_subjects()
 	des_c$add_all_subject_responses(rnorm(n))
 	msg_ols = cluster_msg(InferenceContinOLS$new(des_c, verbose = FALSE))
-	expect_match(msg_ols, "compute_rand_two_sided_pval() / compute_rand_confidence_interval()", fixed = TRUE)
-	expect_match(msg_ols, ", or compute_jackknife_wald_two_sided_pval()", fixed = TRUE)
+	expect_match(msg_ols, "compute_pval(procedure = edi_randomization()) / compute_ci(procedure = edi_randomization())", fixed = TRUE)
+	expect_match(msg_ols, ", or compute_pval() / compute_ci() with procedure = edi_wald(se = edi_jackknife(unit = \"cluster\"))", fixed = TRUE)
 })

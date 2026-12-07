@@ -127,7 +127,9 @@ test_that("an empty variance cascade preserves the adjusted mean difference", {
 	}
 })
 
-test_that("model_based-only fallback matches an independent Fisher-information (non-robust) delta-method reference", {
+# DECISION-v1.0.6-TODO-371 (hc_sandwich_standard_errors_all_classes.md TODO-26): the model-based entries scale the
+# Fisher-information covariance by the working fit's Pearson dispersion (quasi-binomial), as edi_wald(se = "classical").
+test_that("model_based-only fallback matches an independent quasi-binomial (non-robust) delta-method reference", {
 	f <- prop_gcomp_asymp_fixture(99, variance_fallback_methods = "model_based")
 	f$inf$compute_estimate(estimate_only = FALSE)
 	actual_se <- f$inf$get_standard_error()
@@ -136,7 +138,8 @@ test_that("model_based-only fallback matches an independent Fisher-information (
 	b <- fit$coefficients
 	mu <- fitted(fit)
 	info <- t(f$X) %*% diag(mu * (1 - mu)) %*% f$X
-	vcov_model <- solve(info)
+	phi <- sum((f$y - mu)^2 / (mu * (1 - mu))) / (f$n - ncol(f$X))
+	vcov_model <- phi * solve(info)
 	X1 <- f$X; X1[, 2] <- 1
 	X0 <- f$X; X0[, 2] <- 0
 	mean1_i <- plogis(X1 %*% b); mean0_i <- plogis(X0 %*% b)
@@ -172,14 +175,17 @@ test_that("variance fallback cascade: an earlier strategy that fails hands over 
 	names(b) <- colnames(f$X)
 	comps <- p$compute_standardized_effect_components(f$X, b, 2L)
 
-	res_na <- p$resolve_effect_variance(f$X, b, 2L, matrix(NA_real_, 3, 3), comps)
+	# the model-based entries need the post-fit's Pearson dispersion (DECISION-v1.0.6-TODO-371); without it they are skipped
+	phi <- sum((f$y - fitted(fit))^2 / (fitted(fit) * (1 - fitted(fit)))) / (f$n - ncol(f$X))
+	expect_identical(p$resolve_effect_variance(f$X, b, 2L, matrix(NA_real_, 3, 3), comps)$method, "failed")
+	res_na <- p$resolve_effect_variance(f$X, b, 2L, matrix(NA_real_, 3, 3), comps, dispersion = phi)
 	expect_identical(res_na$method, "model_based")
 	mu <- pmin(1 - 1e-6, pmax(1e-6, fitted(fit)))
 	X1 <- f$X; X1[, 2] <- 1
 	X0 <- f$X; X0[, 2] <- 0
 	m1 <- plogis(X1 %*% b); m0 <- plogis(X0 %*% b)
 	grad <- as.numeric(crossprod(X1, m1 * (1 - m1))) / f$n - as.numeric(crossprod(X0, m0 * (1 - m0))) / f$n
-	expect_equal(res_na$var_md, as.numeric(t(grad) %*% solve(crossprod(f$X, f$X * mu * (1 - mu))) %*% grad), tolerance = 1e-6)
+	expect_equal(res_na$var_md, phi * as.numeric(t(grad) %*% solve(crossprod(f$X, f$X * mu * (1 - mu))) %*% grad), tolerance = 1e-6)
 
 	res_neg <- p$resolve_effect_variance(f$X, b, 2L, -diag(3), comps)
 	expect_identical(res_neg$method, "stabilized_robust")
@@ -187,5 +193,5 @@ test_that("variance fallback cascade: an earlier strategy that fails hands over 
 	# Restricting the list skips earlier strategies: with stabilized_robust removed, model_based is used.
 	f2 <- prop_gcomp_asymp_fixture(99, variance_fallback_methods = c("robust", "model_based"))
 	p2 <- f2$inf$.__enclos_env__$private
-	expect_identical(p2$resolve_effect_variance(f$X, b, 2L, -diag(3), comps)$method, "model_based")
+	expect_identical(p2$resolve_effect_variance(f$X, b, 2L, -diag(3), comps, dispersion = phi)$method, "model_based")
 })

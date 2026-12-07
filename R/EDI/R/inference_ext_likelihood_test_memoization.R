@@ -139,7 +139,7 @@ InferenceExtLikelihoodTestMemoization = list(
 			# v1.1.0-TODO-174: set_likelihood_test_variance("robust") recalibrates
 			# score / gradient / LR by the sandwich variance at the null fit, so
 			# those need the information matrix too.
-			robust = identical(private$likelihood_test_variance, "robust") &&
+			robust = identical(edi_call_likelihood_test_variance(private), "robust") &&
 				testing_type %in% EDI_LIKELIHOOD_SIGNED_ROOT_TESTING_TYPES
 			need_score = testing_type %in% c("score", "gradient")
 			need_information = identical(testing_type, "score") || robust

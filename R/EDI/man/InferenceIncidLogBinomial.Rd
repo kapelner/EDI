@@ -64,6 +64,14 @@ fields \code{testing_type}, \code{substitute = "lik_ratio"}, \code{reason},
 common with several covariates at small n (most \code{~ .} fits with five
 covariates at n = 50). With \code{~ 1} the only boundary MLE is an arm in
 which every subject has the event, which is already non-estimable.
+The likelihood-ratio interval's root search starts from the Wald bounds; if
+it fails at a boundary MLE, the interval is \code{NA} (reason
+\code{"lik_ratio_ci_inversion_failed_at_boundary_mle"}, recorded under
+\code{"lik_ratio"}) with a warning of class
+\code{edi_lik_ci_wald_fallback_withheld} pointing to the parametric-bootstrap
+interval (\code{compute_ci(procedure = edi_param_bootstrap())}), not the Wald
+interval it falls back to on an interior fit. In a null study that fallback
+was returned in 64 of 321 boundary fits at n = 50.
 
 \strong{Small samples.} With unequal allocation (\code{prob_T = 0.2}, about
 10 treated subjects at n = 50) and covariate adjustment, the score test

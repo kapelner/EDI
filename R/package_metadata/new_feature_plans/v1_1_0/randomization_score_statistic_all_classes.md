@@ -452,12 +452,265 @@ redraw is a dot product (`crossprod(w_mat, r)`).
     "Score randomization test" section).
 - [ ] TODO-7: **Proportion** (3-5 days). Beta, fractional logit, zero-one-inflated beta (rule 4), proportion
   quantile regression.
+  - Done 2026-12-07 (agent, owner request; R + C++ source, no rebuild, Rd not regenerated). Hook
+    `private$rand_score_residuals()` (class-level private, so no component contract changes) on
+    `InferencePropBetaRegr` (beta regression without w, phi estimated in the null fit, on the response the class fits:
+    the Smithson-Verkuilen squeeze when any y is exactly 0 or 1; r_i = phi (y*_i - mu*_i) mu_i (1 - mu_i), y* = logit y,
+    mu* = digamma(mu phi) - digamma((1 - mu) phi); single-index, so `marginal_mean_diff` shares the scores),
+    `InferencePropFractionalLogit` (Bernoulli quasi-likelihood, 0 / 1 as they are, r = y - mu; the dispersion only
+    rescales T), `InferencePropGCompMeanDiff` (the same fractional-logit working-model score: at beta_T = 0 the mean
+    difference's gradient is (mean mu (1 - mu)) e_T, checked numerically with `gcomp_fractional_logit_point_estimate_cpp()`),
+    `InferencePropZeroOneInflatedBetaRegr` (rule 4; null drops w from all three parts; conditional estimand = the beta
+    part's score on the interior units, boundary units 0, as the likelihood factorizes; `marginal_mean_diff` = the
+    information-weighted direction of DECISION-v1.1.0-TODO-300n (b): r = (a_b / I_b) u^b + [u^0 u^1] I_01^-1 (a_0, a_1)',
+    the zero / one categories' 2 x 2 multinomial information, an empty category left out; cache keyed by estimand; no
+    interior response = NA "null fit unavailable"), `InferencePropQuantileRegr` (as `InferenceContinQuantileRegr`, on
+    the class's clamped logit(y); hook in the class's own private list, `QuantileRegrSharedPrivate` untouched) and
+    `InferencePropKKQuantileRegrOneLik` (as the continuous KK QR on qlogis(y): stacked null on the observed pairs, layout
+    from the design structure -300k, pairs at tau != 0.5 refuse with `rand_score_kk_quantile_requires_median` -300i).
+    None refuses exact 0 / 1 responses: each scores them as its own model treats them (that, and the ZOIB direction,
+    are DECISION-v1.1.0-TODO-300s). The KK proportion GLMM / GEE classes are TODO-9; the IVWC class is legacy. Null
+    fits: the class's kernel (`fast_beta_regression_cpp`, `fast_logistic_regression_cpp`) on the w-free null design
+    (`count_rand_score_null_design()`; ZOIB: the class's own `build_component_matrix()` covariates for each part, the
+    beta part reduced on the interior rows) as start, polished in C++ by damped Newton as TODO-6 / -8 (converged at max
+    |null score| <= 1e-10 n, used at <= 1e-6 n or all |r| < 1e-6, |r_i| < 1e-6 zeroed, ZOIB per part before weighting;
+    300o / 300q carried over); the ZOIB multinomial null fit is C++ Newton from frequency starts. Quantile null fits are
+    quantreg's (-300h). R helpers at the end of `R/inference_proportion_beta.R` (`prop_rand_score_covariates()`,
+    `prop_rand_score_beta()`, `prop_rand_score_fractional_logit()`, `prop_rand_score_zoib()`). C++ (new
+    `src/rand_score_proportion.cpp`, `EDI_CORE_ONLY` cores `proportion_null_unit_scores_internal()` /
+    `zoib_null_unit_scores_internal()` + thin exports; exports for the owner's build check:
+    **`proportion_null_unit_scores_cpp`** (models "beta", "fractional_logit"), **`zoib_null_unit_scores_cpp`**
+    (directions "conditional", "marginal")); the quantile classes need no new export. `Rcpp::compileAttributes()` run.
+    Roxygen: a "Score randomization test" section on each of the six classes. Verb: all six get `statistic = "score"`
+    from the hook; five through the family dispatch's direct call (no `type` on their old method), the fractional logit
+    also through its private `compute_rand_two_sided_pval_private(type = "score")` (tested). Verified by `sourceCpp`
+    swap under `load_all(compile = FALSE)`, 2 cores: new `test-randomization-score-statistic-proportion.R` 149/0/0
+    (pass/fail/skip, slow tests included; 140/0 with them skipped; without the swap 45 pass, 10 tests skip "needs the owner's build"); shared plumbing
+    141/0, mixin contracts 1675/0, registry drift 5/0, continuous 106/0 (its "proportion QR not offered" check
+    removed now that they offer it), KK QR golden 56/0 and the beta / fractional-logit / g-comp / ZOIB / quantile
+    tests run all pass. Checks: beta null fits = `betareg` (log-likelihood 1e-8, coefficients 1e-5), fractional logit =
+    `glm.fit(quasibinomial)` (1e-8), stationarity (X_null' r = 0), per-unit scores = numeric derivatives of test-only R
+    log-likelihoods, sum(w r) = `get_beta_regression_score_cpp` / `get_zero_one_inflated_beta_score_cpp` treatment score
+    at the null (1e-7..1e-8; ZOIB marginal: the weights times the three treatment scores); ZOIB multinomial = the class's
+    `zoib_weighted_inflation_softmax_fit()`, gradient = numeric gradient of `zoib_marginal_mean_diff_functional()`,
+    information / weights = R formulas, one empty category; QR scores = quantreg's dual - (1 - tau) at tau 0.5 / 0.3;
+    w-invariance (all five non-KK classes, both estimands where offered; KK flips within pairs and a redrawn reservoir);
+    replay refusal (KK21, KK21stepwise); hand p-values on supplied draws (two-sided, both one-sided, ZOIB marginal);
+    delta / transform refusals and no score CI yet; responses within 1e-6 of the bounds (phi = 1.5) and 31% exact 0 / 1.
+    Null size (300 reps, n = 50, beta responses with mean expit(0.2 + 0.5 x1), phi 12; ZOIB data with 4 zeros and 3
+    ones; KK14 for KK; r = 199, alpha 0.05 / 0.10), cor(score p, refit p) over 25 data sets with effects 0 to 1.2 on the
+    logit scale, median seconds per p-value:
+
+    | Class | size 0.05 / 0.10 | cor | s score / refit |
+    |---|---|---|---|
+    | BetaRegr | 0.053 / 0.120 | 0.999 | 0.052 / 0.59 |
+    | FractionalLogit | 0.057 / 0.127 | 0.999 | 0.050 / 0.53 |
+    | GCompMeanDiff | 0.057 / 0.127 | 0.999 | 0.047 / 0.49 |
+    | QuantileRegr | 0.033 / 0.100 | 0.935 | 0.039 / 0.69 |
+    | ZeroOneInflatedBetaRegr (conditional) | 0.060 / 0.133 | 0.999 | 0.054 / 1.45 |
+    | ZeroOneInflatedBetaRegr (`marginal_mean_diff`) | 0.060 / 0.097 | 0.992 | 0.089 / 1.68 |
+    | KKQuantileRegrOneLik | 0.060 / 0.110 | 0.627 | 0.040 / 0.81 |
+
+    No NA p-value in any run. The non-KK classes share data sets and draws, so their size errors are correlated (MC SE
+    ~0.017 at 0.10). Follow-up (2,000 reps, same DGPs, fresh seeds, MC SE ~0.007 at 0.10): BetaRegr 0.045 / 0.108, FractionalLogit 0.051 / 0.106, ZOIB conditional 0.051 / 0.108, so the 300-rep 0.12-0.13 at 0.10 were noise. KK QR agrees less with its refit statistic (0.70 for the continuous KK QR in
+    TODO-3): rank scores are coarse at n = 50. ZOIB marginal direction study (DECISION-v1.1.0-TODO-300s evidence): cor
+    with the refit marginal p-value 0.996 (2 x 2 block, as built), 0.990 diagonal, 0.53 raw gradient, 0.41 beta part
+    only.
+    TODO-13 needs (logit-shift CI, DECISION-v1.1.0-TODO-300f amended): refuse when any y is exactly 0 or 1
+    (v1.0.5-TODO-119; this p-value step does not refuse them). Under H_delta, logit(y_i(1)) = logit(y_i(0)) + delta, so
+    each delta imputes both potential outcomes of every unit from the observed y: y_i(0) = expit(logit(y_i) - delta w_i),
+    y_i(1) = expit(logit(y_i) + delta (1 - w_i)); y(0) is w-free given the data under the null, so one null fit per delta
+    on the imputed y(0) serves every redraw, T(w*) = sum_i w*_i r_i(delta) with r(delta) the null-fit scores of y(0) (the
+    hook takes `delta`, the cache key carries it; only delta = 0 cached). Beta / fractional logit / g-comp / ZOIB (no 0 /
+    1 left, so the ZOIB reduces to its beta part): one polished C++ null fit per delta, r(delta) not linear and T not
+    monotone in general, so the bracketing search of the robust classes; quantile classes: the null fit on logit(y) -
+    delta w is exactly the additive continuous case (one rq fit per delta, step function, bisect on the step points;
+    KK QR keeps tau = 0.5 with pairs). The interval [delta_lo, delta_hi] is reported and mapped to the mean difference
+    tau(delta) = mean(y(1) - y(0)) of the imputed potential outcomes, strictly increasing in delta (each unit's
+    expit(logit y_i + delta (1 - w_i)) - expit(logit y_i - delta w_i) is increasing), so [tau(delta_lo), tau(delta_hi)]
+    (not mapped to the beta / fractional-logit coefficient). Tests: tau monotone, mapped interval against a hand
+    inversion, coverage under a constant logit shift, the 0 / 1 refusal.
+  - Left: (1) the owner's build must land the two exports (until then the score statistic of the beta, fractional
+    logit, g-comp and ZOIB classes is NA with "null fit unavailable", by design, DECISION-v1.1.0-TODO-300b; the two
+    quantile classes work now, their exports are in the build); then rerun the new test file without the swap. (2)
+    DECISION-v1.1.0-TODO-300s ruled (a), owner 2026-12-07. (3) Rd regeneration (v1.1.0-TODO-299 Phase 4 roxygenize). (4) The
+    proportion score CI (TODO-13).
 - [ ] TODO-8: **Survival** (1 week). Cox PH and stratified Cox (the score is the (stratified) log-rank-type statistic
   from martingale residuals), Weibull, KK Cox / rank-regression classes, dependent-censoring transform (check it offers
   randomization at all: it refuses today).
+  - Done 2026-12-06 (agent, owner request; R + C++ source, no rebuild, Rd not regenerated). Family assignment as the
+    TODO-2 audit: six classes here; the normal / log-gamma Weibull frailty OneLik classes are in the audit's KK GLMM
+    family and are left to TODO-9; `InferenceSurvivalLogRank`, `...GehanWilcox`, `...KMDiff`, `...RestrictedMeanDiff`
+    refuse (-300d, tested); the KK rank-regression and the other survival IVWC classes are legacy (out of scope);
+    `InferenceSurvivalDepCensTransformRegr` has no randomization p-value (moot). Hook `private$rand_score_residuals()`
+    (class-level private, so no component contract changes) on `InferenceSurvivalCoxPHRegr`,
+    `InferenceSurvivalKKLWACoxPHOneLik` (its estimate is the marginal Cox fit over every unit; pairs enter only the SE),
+    `InferenceSurvivalStratCoxPHRegr` (covariate strata from `compute_survival_strata_ids_cpp()`, other covariates
+    linear) and `InferenceSurvivalKKStratCoxPHOneLik` (strata = the design's pairs, the reservoir one more stratum, as
+    the class's fit): r_i = the Breslow martingale residual delta_i - exp(eta_i) Lambda_0s(y_i) of the treatment-free
+    null partial-likelihood fit. Every Cox class fits Breslow ties (no Efron anywhere in the survival classes), so the
+    score uses Breslow; with no covariates T(w) is the log-rank statistic (stratified: the stratified log-rank).
+    `InferenceSurvivalWeibullRegr` and `InferenceSurvivalKKWeibullMarginal` (pooled fit, pairs only in the SE): r_i =
+    d log L_i / d eta_i at the treatment-free Weibull AFT null fit, (e^z - 1) / sigma for an event, e^z / sigma for a
+    right-censored time, the interval form (u_L S_L - u_R S_R) / (sigma (S_L - S_R)) for left- / interval-censored times
+    (`InferenceSurvivalWeibullRegr` with general censoring). Rule 3: null design = the class's covariates reduced to full
+    rank with an intercept (`count_rand_score_null_design()`, w-free), centred and scaled; every unit enters
+    (`InferenceSurvivalStratCoxPHRegr`'s own fit drops strata with one arm or no event and falls back to unstratified on
+    fewer than 4 such rows, both w-dependent; the null keeps all units and strata); censoring indicators are data.
+    Null fits: the class's C++ kernel on the null design as start (`fast_coxph_regression_cpp`,
+    `fast_stratified_coxph_regression_cpp`, `fast_weibull_regression_cpp`, `fast_weibull_regression_general_cpp`),
+    polished in C++ by damped Newton exactly as TODO-6 (converged at max |null score| <= 1e-10 n, used at <= 1e-6 n or
+    all |r| < 1e-6; |r_i| < 1e-6 zeroed; 300o / 300q carried over); Cox columns aliased with the strata dropped by a
+    w-free rank-revealing QR after within-stratum centring. `InferenceSurvivalCoxPHRegr` on left- / interval-censored
+    data (icenReg NPMLE, no partial-likelihood score) refuses (`rand_score_cox_requires_right_censoring`, tested). R
+    helpers at the end of `R/inference_survival_coxph.R` (`survival_rand_score_null_X()`, `cox_rand_score_residuals()`,
+    `strat_cox_rand_score_residuals()`, `cox_rand_score_refuse_general_censoring()`) and of
+    `R/inference_survival_weibull.R` (`weibull_rand_score_residuals()`). C++ (new `src/rand_score_survival.cpp`,
+    `EDI_CORE_ONLY` cores `cox_null_unit_scores_internal()` / `weibull_null_unit_scores_internal()` + thin exports;
+    exports for the owner's build check: **`cox_null_unit_scores_cpp`**, **`weibull_null_unit_scores_cpp`**).
+    `Rcpp::compileAttributes()` run. Roxygen: a "Score randomization test" section on each of the six classes. Verb: all
+    six get `statistic = "score"` from the hook through the family dispatch's direct call (none has `type` on its old
+    method). Verified by `sourceCpp` swap under `load_all(compile = FALSE)`, 2 cores:
+    `test-randomization-score-statistic-survival.R` 180/0/0 with the slow tests (176/0 with them skipped; without the
+    swap 51 pass, 11 tests skip "needs the owner's build"); shared plumbing 135/0, mixin contracts 1675/0, the KK LWA /
+    Weibull / KK-survival-reference / censoring-bounds / strat-Cox-fallback survival tests all pass. Checks: null fits and
+    martingale residuals = `survival::coxph(ties = "breslow")` (plain, covariate strata, pair strata) to 1e-7..1e-8, and
+    not Efron's on heavily tied times; no-covariate sums = `survival::survdiff` O - E (log-rank and stratified, exact);
+    r_j = the numeric derivative of the R Breslow partial log-likelihood in a coefficient on the unit indicator e_j;
+    Weibull null fits = `survival::survreg` (log-likelihood 1e-8; also `Surv(type = "interval2")`), r = numeric
+    per-unit derivatives of R log-likelihoods; sum(w r) = `get_coxph_score_cpp`, `get_stratified_coxph_score_cpp`,
+    `get_weibull_regression_score_cpp`, `get_weibull_regression_general_score_cpp` treatment score at the null (1e-9);
+    KK LWA = the marginal Cox residuals, KK Weibull = the pooled Weibull scores; w-invariance (all six; KK flips within
+    pairs and a redrawn reservoir); replay refusal (KK21, KK21stepwise); hand p-values on supplied draws (two-sided and
+    both one-sided); delta / transform refusals; ~70% censoring, 5 distinct times, a stratum with one event. Null size
+    (300 reps, n = 50, Weibull shape 1.5 times, ~30% exponential censoring, x1, x2 and a 3-level covariate s; KK14 for
+    the KK classes; r = 199, alpha 0.05 / 0.10), cor(score p, refit p) over 25 data sets with effects 0 to 0.8, median
+    seconds per p-value:
+
+    | Class | size 0.05 / 0.10 | cor | s score / refit |
+    |---|---|---|---|
+    | CoxPHRegr | 0.037 / 0.077 | 0.995 | 0.096 / 0.85 |
+    | StratCoxPHRegr | 0.053 / 0.083 | 0.988 | 0.088 / 0.85 |
+    | WeibullRegr | 0.040 / 0.090 | 0.994 | 0.086 / 0.78 |
+    | KKLWACoxPHOneLik | 0.027 / 0.083 | 0.995 | 0.083 / 0.68 |
+    | KKStratCoxPHOneLik | 0.037 / 0.087 | 0.993 | 0.073 / 1.02 |
+    | KKWeibullMarginal | 0.023 / 0.080 | 0.997 | 0.061 / 0.77 |
+
+    No NA p-value in any run (size or agreement). The six classes per design share data sets and draws, so their size
+    errors are correlated; MC SE ~0.013 at 0.05 with 300 reps. Follow-up on fresh seeds (500 reps, same DGP): KK LWA
+    0.038 / 0.090, KK Weibull 0.034 / 0.096, so the 300-rep 0.027 / 0.023 at 0.05 were noise (the test is exact by
+    construction; slightly conservative at 0.05 through ties counted in both tails is possible at n = 50).
+    TODO-13 needs (Weibull log-time shift, DECISION-v1.1.0-TODO-300f; Cox classes stay at delta = 0, log HR has no
+    sharp null): under H_delta the imputed control times y0 = y exp(-delta w) (event and censoring times alike,
+    indicators unchanged) are w-free given the observed data, so one null Weibull fit on y0 serves every redraw:
+    T(w*) = sum w*_i r_i(delta); the hook takes `delta` and the cache key carries it. General censoring: the treated
+    units' y_L / y_R are rescaled the same way, i.e. the bounds `randomization_null_censoring_bounds(w_new = 0, ...)`
+    already computes for the default statistic's template (the per-draw re-imposition of the shift that the default
+    statistic needs is not needed for the score: nothing is refit per redraw). Shifting log y is not a reparametrization
+    of the null fit (sigma and the censoring pattern on the log scale stay, the treated units move), so r(delta) is not
+    linear and T(delta) not monotone in general: bracketing search with one polished null fit per delta (the robust-class
+    route). `InferenceSurvivalKKWeibullMarginal` the same (pooled fit). Tests: coverage under a true log-time shift with
+    censoring shifted alongside, interval-censored data through the null bounds, and the hand inversion.
+  - Left: (1) the owner's build must land the two exports (until then the score statistic of these six classes is NA
+    with "null fit unavailable", by design, DECISION-v1.1.0-TODO-300b); then rerun the new test file without the swap.
+    (2) DECISION-v1.1.0-TODO-300r ruled (a), owner 2026-12-07. (3) Rd regeneration (v1.1.0-TODO-299 Phase 4 roxygenize). (4) The
+    Weibull score CI (TODO-13).
 - [ ] TODO-9: **KK GLMM / GEE / compound classes** (1-2 weeks). Posterior-mean scores for the random-intercept GLMMs as in
   KK CLMM; GEE working scores; the pairs + reservoir compound classes score their combined likelihood. Rule 3 matters
   most here.
+  - Done 2026-12-07 (agent, owner request; R + C++ source, no rebuild, Rd not regenerated). Hook
+    `private$rand_score_residuals()` (class-level private; no component contract changes) on 11 classes; groups /
+    clusters are the design's pairs, each reservoir unit its own (pair ids held by other than two units count as
+    reservoir), never the realized arms (-300k); null design = the class's covariates reduced w-free with an intercept
+    (`count_rand_score_null_design()`), centred and scaled:
+    - GEE: `InferenceCountPoissonKKGEE` (Poisson-log), `InferenceIncidKKGEE` (binomial-logit), `InferencePropKKGEE`
+      (quasi-binomial): the null GEE solved by Fisher scoring to 1e-10 n from the class's own `gee_pairs_singletons_cpp`
+      start, exchangeable alpha re-estimated at each step by `fast_gee.cpp`'s moment estimator (null parameter count);
+      r_i = d_i [V_g^-1 (y_g - mu_g)]_i. The KK GEE mixin's `compute_rand_two_sided_pval_private()` (it takes `type`)
+      now dispatches `type = "score"` to the shared method.
+    - GLMM (posterior-mean scores, GH node count = the class kernel's): `InferenceContinKKGLMM` (Gaussian LMM, ML, closed
+      form r = V_g^-1 residuals; additive, so the hook takes `delta` and the score CI works through the TODO-13
+      search), `InferenceCountKKGLMM` (Poisson, 60 nodes), `InferenceOrdinalKKGLMM` (cumulative logit, 20 nodes, the KK
+      CLMM logit model), `InferenceSurvivalGLMMWeibullFrailtyNormalOneLik` (Weibull AFT, normal frailty on log time, 20).
+    - Compound (rule 4: the reported estimand's likelihood): `InferencePropKKGLMM` (pairs exactly 0 / 1 are conditional-
+      logit rows in a fixed orientation, +-(y_a - p); every other unit a logistic GH row, 20 nodes),
+      `InferenceIncidKKCondLogitGLMMOneLik` (its likelihood is `InferenceIncidKKCondLogitOneLik`'s: reuses TODO-4's
+      `kk_clogit_rand_score_residuals()`), `InferenceCountKKHurdlePoissonOneLik` (count part only: zero-truncated GLMM on
+      positive matched counts, 7 nodes, entered when more than the coefficient count as the class does, plus Poisson
+      reservoir rows; matched zeros score 0), `InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik` (Clayton-copula
+      Weibull AFT; theta at the independence boundary fitted as its limit).
+    - `InferenceOrdinalKKGEE` refuses (multgee, no C++ core; rule 5, as the audit): no hook, roxygen says so, tested.
+      The KK CLMM classes are unchanged (TODO-1). IVWC classes out of scope.
+    Null fits (DECISION-v1.1.0-TODO-300q / -300o carried over): the core polishes the start by damped Newton
+    (analytic gradient, central-difference Hessian) to max |null score| <= 1e-10 n, used at <= 1e-6 n or when every
+    |r_i| < 1e-6, scores below 1e-6 zeroed; starts are w-free (the class kernel without a w column where it takes one,
+    else the w-free C++ GLM fit of the same rows); GH cores carry the GLMM engine's soft barrier on log s (|log s| > 5),
+    so a variance at the boundary stops near log s = -5 with GLM-like scores. Never glmmTMB / geepack. R helpers at the
+    end of `R/inference_mixin_kk_glmm_shared.R` (`kk_mixed_rand_score_layout()`, `kk_mixed_rand_score_null_X()`,
+    `kk_gee_rand_score_residuals()`, `kk_lmm_rand_score_residuals()`, `kk_poisson_glmm_rand_score_residuals()`,
+    `kk_ordinal_glmm_rand_score_residuals()`, `kk_prop_glmm_rand_score_residuals()`,
+    `kk_hurdle_onelik_rand_score_residuals()`, `kk_weibull_frailty_rand_score_residuals()`,
+    `kk_clayton_rand_score_residuals()`; frailty classes refuse general censoring,
+    `rand_score_frailty_requires_right_censoring`). C++ (new `src/rand_score_kk_mixed.cpp`, `EDI_CORE_ONLY` cores
+    `kk_gee_null_unit_scores_internal()`, `kk_lmm_null_unit_scores_internal()`, `kk_glmm_null_unit_scores_internal()`,
+    `kk_clayton_null_unit_scores_internal()` + thin exports; exports for the owner's build check:
+    **`kk_gee_null_unit_scores_cpp`**, **`kk_lmm_null_unit_scores_cpp`**, **`kk_glmm_null_unit_scores_cpp`** (row families
+    "poisson", "ztpoisson", "logistic", "cumlogit", "weibull", plus fixed Poisson / conditional-logit rows),
+    **`kk_clayton_null_unit_scores_cpp`**). `Rcpp::compileAttributes()` run. Roxygen: a "Score randomization test"
+    section on each of the 11 classes and a "not offered" one on `InferenceOrdinalKKGEE`. Verb: all 11 get
+    `statistic = "score"` from the hook; six through the family dispatch's direct call, the GEE three, the proportion
+    GLMM and the conditional-logit GLMM also through `compute_rand_two_sided_pval(type = "score")` (tested). The other
+    family test files' "not offered (TODO-9)" checks were updated. Verified by `sourceCpp` swap under
+    `load_all(compile = FALSE)`, 2 cores: new `test-randomization-score-statistic-kk-mixed.R` 235/0/0 with the slow
+    tests (222/0 with them skipped; without the swap 51 pass, 15 tests skip "needs the owner's build"); shared plumbing
+    152/0, mixin contracts 1675/0, registry drift 5/0, the count / incidence / proportion / survival / ordinal /
+    continuous score files 155 / 206 / 140 / 176 / 247 / 106, 0 failures (slow skipped), CLMM replayed pairs 16/0, CLMM
+    score p-value 24/0, KK GEE fallback / separation / constant-response and GLMM C++ equivalence tests pass. Checks: GEE
+    null fits = `geepack::geeglm(corstr = "fixed")` at the null alpha (1e-7), r = the R estimating function, sum(w r) =
+    `gee_pairs_singletons_cpp`'s score at beta_T = 0 with its alpha (1e-9); LMM = `lme4::lmer(REML = FALSE)`; scores =
+    numeric derivatives of test-only R GH / LMM marginal log-likelihoods (1e-6); ordinal = `fast_ordinal_clmm_unit_scores_cpp()`
+    at the same parameters, `ordinal::clmm`; Poisson GLMM vs `glmer(nAGQ = 25)` and per-pair sums =
+    `kk_glmm_cluster_scores_cpp()`; sum(w r) = `get_gaussian_lmm_score_cpp`, `get_poisson_glmm_score_cpp`,
+    `get_ordinal_glmm_score_cpp`, `get_clogit_plus_glmm_score_cpp`, `get_hurdle_poisson_glmm_score_cpp` +
+    `get_poisson_regression_score_cpp`, `get_weibull_frailty_score_cpp`, `get_clayton_weibull_aft_score_cpp` (1e-8; Clayton
+    independence 1e-6; both Clayton branches); w-invariance (flips within pairs, redrawn reservoir; all 11); replay
+    refusal (KK21, KK21stepwise); hand p-values on supplied draws (two-sided, greater; old method with `type`); delta /
+    transform refusals, LMM delta != 0 = the null fit on y - delta w; all-pairs (`DesignFixedBinaryMatch`) and
+    pairs-plus-reservoir layouts; variance at the boundary (no pair effect) for the six GLMM classes. Null size (300
+    reps, n = 50, KK14, two covariates, pair effect sd 0.6, r = 199, alpha 0.05 / 0.10), cor(score p, refit p) over 25
+    data sets with effects 0 to the family maximum, median seconds per p-value (score / refit):
+
+    | Class | size 0.05 / 0.10 | cor | s score / refit |
+    |---|---|---|---|
+    | CountPoissonKKGEE | 0.047 / 0.093 | 0.999 | 0.042 / 2.37 |
+    | IncidKKGEE | 0.047 / 0.097 | 0.999 | 0.040 / 2.32 |
+    | PropKKGEE | 0.047 / 0.083 | 0.999 | 0.039 / 2.14 |
+    | ContinKKGLMM | 0.057 / 0.147 | 1.000 | 0.048 / 0.30 |
+    | CountKKGLMM | 0.043 / 0.100 | 1.000 | 0.057 / 5.20 |
+    | OrdinalKKGLMM | 0.067 / 0.120 | 0.999 | 0.090 / 7.56 |
+    | PropKKGLMM | 0.043 / 0.080 | 0.992 | 0.062 / 0.63 |
+    | IncidKKCondLogitGLMMOneLik | 0.043 / 0.090 | 0.972 | 0.041 / 0.70 |
+    | CountKKHurdlePoissonOneLik | 0.053 / 0.123 | 0.998 | 0.048 / 2.21 |
+    | SurvivalGLMMWeibullFrailtyNormalOneLik | 0.037 / 0.067 | 0.995 | 0.057 / 0.68 |
+    | SurvivalGLMMWeibullFrailtyLoggammaOneLik | 0.023 / 0.097 | 0.988 | 0.051 / 1.24 |
+
+    No NA p-value in any run. MC SE ~0.013 at 0.05 and ~0.017 at 0.10 with 300 reps. Follow-up (1,000 reps, same DGPs, fresh seeds, MC SE ~0.007 / 0.0095): ContinKKGLMM 0.044 / 0.100, OrdinalKKGLMM 0.053 / 0.095, hurdle OneLik 0.045 / 0.090, Clayton (Loggamma) OneLik 0.060 / 0.117; the 300-rep 0.147 / 0.023 were noise (the test is exact by construction). Score p-values are 6x (LMM) to 80x (ordinal GLMM) faster than the refit statistic at n = 50.
+    TODO-13 needs (count, the rounded log shift, DECISION-v1.1.0-TODO-300f): `InferenceCountKKGLMM` and
+    `InferenceCountPoissonKKGEE`: under H_delta the imputed control counts y0(delta) (controls y, treated
+    round(y exp(-delta))) are w-free given the observed data, so one null fit per delta on y0 with the same pair /
+    reservoir layout serves every redraw (T(w*) = sum w*_i r_i(delta)); the hook takes `delta` and the cache key carries
+    it. GLMM: the polished Poisson GLMM null fit on y0 (`kk_glmm_null_unit_scores_cpp("poisson", ...)` with y0); GEE: the
+    null GEE on y0, alpha re-estimated at that fit (so r(delta) is not linear in delta). y0 is a step function of delta
+    (rounding; zeros never move), so is the p-value: bracket and bisect on the step points, approximate as documented.
+    The hurdle OneLik class would need the same on its positive matched counts (a count that rounds to 0 leaves the
+    truncated part: the row layout then changes with delta, still w-free). `InferenceContinKKGLMM` already takes delta
+    (additive, exact); the Weibull frailty OneLik classes (TODO-13's AFT list) need the log-time shift on y0 = y
+    exp(-delta w) (censoring times alike) with the frailty / Clayton null fit per delta.
+  - Left: (1) the owner's build must land the four exports (until then the score statistic of the ten classes other than
+    `InferenceIncidKKCondLogitGLMMOneLik`, whose export is in the build, is NA with "null fit unavailable", by design,
+    DECISION-v1.1.0-TODO-300b); then rerun the new test file without the swap. (2) DECISION-v1.1.0-TODO-300t
+    (ordinal KK GEE refusal) and -300u (null fits as built) ruled (a), owner 2026-12-07. (3) Rd regeneration
+    (v1.1.0-TODO-299 Phase 4 roxygenize). (4) TODO-13 parts above. (5) Calibration probe (TODO-10).
 - [ ] TODO-10: **Calibration** (2-3 days). Extend `CAL_EXTRA_PVAL_PROCEDURES$rand_score`
   (`R/package_tests/calibration/calibration_fast_tier_common.R`) from the four KK CLMM classes to every class that
   offers the score type (from the registry), so size and power of `rand_score` are measured beside `rand` in the next
@@ -538,6 +791,113 @@ redraw is a dot product (`crossprod(w_mat, r)`).
     with the missing symbol; the test file skips); (2) owner decision DECISION-v1.1.0-TODO-300m (CI conventions);
     (3) Rd regeneration (v1.1.0-TODO-299 Phase 4); (4) the AFT, proportion and count parts of this TODO (after TODO-8,
     -7, -5).
+  - Survival / proportion / count parts done 2026-12-07 (agent, owner request; R source only, no C++ change, no rebuild,
+    Rd not regenerated). Classes (22): survival `InferenceSurvivalWeibullRegr`, `InferenceSurvivalKKWeibullMarginal`,
+    `InferenceSurvivalGLMMWeibullFrailtyNormalOneLik`, `InferenceSurvivalGLMMWeibullFrailtyLoggammaOneLik` (log-time
+    shift); proportion `InferencePropBetaRegr`, `InferencePropFractionalLogit`, `InferencePropZeroOneInflatedBetaRegr`,
+    `InferencePropGCompMeanDiff`, `InferencePropQuantileRegr`, `InferencePropKKQuantileRegrOneLik` (logit shift); count
+    `InferenceCountPoisson`, `...QuasiPoisson`, `...RobustPoisson`, `...NegBin`, `...HurdlePoisson`, `...HurdleNegBin`,
+    `...ZeroInflatedPoisson`, `...ZeroInflatedNegBin`, `InferenceCountKKCondPoissonOneLik`, `InferenceCountKKGLMM`,
+    `InferenceCountPoissonKKGEE` and `InferenceCountKKHurdlePoissonOneLik` (count-part estimand; a hurdle class, so
+    included; rounded log shift, approximate). Method: every hook now takes `delta`. Shared R helpers in
+    `R/EDI/R/inference_all_abstract_rand.R`: `rand_score_imputed_controls()` (y0(delta) on the response type's shift, the
+    default CI's inverse shift at the observed w: survival y exp(-delta w) for event and censoring times, bounds through
+    `randomization_null_censoring_bounds(w_new = 0)` under general censoring; count round(y exp(-delta)) on treated;
+    proportion expit(logit y - delta w)); `rand_score_at_delta()` (delta = 0: the cached scores as before; delta != 0:
+    the family's existing helper runs with private$y, and y_L / y_R, swapped to y0 for the call and restored, cache
+    restored, nothing cached; non-conditional estimands refuse delta != 0, `rand_score_shift_requires_conditional_estimand`);
+    `rand_score_check_shift_domain()` (exact 0 / 1 proportions: the default CI's classed `edi_rand_ci_exact_zero_one_refused`,
+    for the CI and the p-value at delta != 0); `rand_score_logit_shift_mean_difference()` (tau(delta)). The two quantile
+    classes pass delta to `continuous_rand_score_cached()` on their logit response (additive there). The null fit per
+    delta is the same C++ fit as at delta = 0 (one per delta). `rand_score_confidence_interval()`: the search runs on the
+    shift scale (start = the class estimate, log time / log rate / logit; scale sd of log y, log1p y, logit y), the
+    two-part count classes report the connected component containing the estimate (fixed se steps, no look-ahead;
+    `EDI_RAND_SCORE_CI_CONNECTED_COMPONENT_CLASSES`), an isolated NA p-value (failed null fit) is stepped past / counted
+    as accepted in bisection, and `InferencePropGCompMeanDiff` (estimand the mean difference) starts from the arms' mean
+    logit difference and reports [tau(lo), tau(hi)] (delta interval in attribute `rand_score_logit_shift_ci`); the
+    logit-scale proportion classes report the delta interval (the default CI's scale). Verb: the score CI checks the
+    `randomization_test` capability and skips the default CI's scale-mismatch refusal (so the g-comp class gets it; a
+    hook without delta is still refused by the `statistic` value check). Owner decision
+    [DECISION-v1.1.0-TODO-300v](../../future_release_plans/COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-300v) (these
+    choices), ruled 2026-12-07: (a) as built, except the three hurdle classes (`InferenceCountHurdlePoisson`,
+    `...HurdleNegBin`, `...KKHurdlePoissonOneLik`) refuse the score CI (`rand_score_ci_hurdle_not_supported`,
+    `EDI_RAND_SCORE_CI_REFUSED_CLASSES`); the connected component stays for the zero-inflated classes. **No new C++ export, no `compileAttributes()`**; the survival / proportion / KK
+    mixed exports of TODO-8 / -7 / -9 (`weibull_null_unit_scores_cpp`, `proportion_null_unit_scores_cpp`,
+    `zoib_null_unit_scores_cpp`, `kk_glmm_null_unit_scores_cpp`, `kk_gee_null_unit_scores_cpp`,
+    `kk_clayton_null_unit_scores_cpp`) must still land in the owner's build; until then those classes' score CIs are NA
+    ("null fit unavailable"); the count classes other than the KK GLMM / GEE ones run on the current EDI.so.
+    Roxygen: the delta sentence of each class's "Score randomization test" section rewritten (survival / logit / rounded
+    shift, count "approximate") plus a "Score CI" paragraph (22 sections); `edi_randomization()` details: count null
+    approximate, score CI where the shift null exists. Tests: new
+    `test-randomization-score-statistic-ci-survival-proportion-count.R` 367/0/0 (pass/fail/skip, slow tests included;
+    without the swap 9 pass, 10 tests skip "needs the owner's build"): imputation by hand; p(delta) = hand p-value on
+    supplied draws for all 22 classes (hook at delta = hook at 0 on a copy holding y0, 1e-8), also through the verb;
+    endpoints vs brute-force grid inversion for all 22 (two-part classes: the grid's connected run); censoring times
+    shifted with the event times; interval / left / right censoring (bounds = `randomization_null_censoring_bounds()`,
+    0 / Inf kept, restored after); tau monotone, limits, hand imputation, g-comp CI = mapped hand inversion and = the
+    fractional logit's delta interval; exact 0 / 1 refusal; replay (KK21), transform, marginal-estimand, Cox and KK
+    proportion GLMM refusals; verb = private method; coverage (proportion 100 reps, count 60 reps reported); width /
+    time vs the default CI. Family files updated (their delta-refusal tests now expect the hooks to take delta): survival
+    182/0, count 162/0, proportion 142/0, kk-mixed 237/0 (slow tests included); continuous-ci 157/0, continuous 112/0,
+    shared plumbing 152/0, registry drift 5/0, mixin contracts 1675/0, `test-ci-rand.R` 84/0, rand-custom shift 19/0,
+    log-hazard / ordinal CI guards 4/0. Not mine (default-statistic paths, untouched): `test-rand-ci-estimand-scale-mismatch-refused.R`
+    1 failure + 1 error (`InferenceAllSimpleAverageDiff` refused `randomization_ci`; KK quantile IVWC exact-0/1 message
+    lacks "compute_asymp_confidence_interval"), likely pre-existing (not checked against HEAD).
+    Coverage and width (n = 50, r = 199, alpha 0.05, `sourceCpp` swap, 2 cores): survival Weibull times with a true
+    log-time shift 0.5 and censoring times shifted alongside; proportion beta control outcomes with a constant logit
+    shift 0.5 (g-comp truth: the sample tau); count independent Poisson (moderate, mean ~2) or NB size 1 (zero-heavy,
+    mean ~0.5, ~65% zeros) with rate ratio exp(0.4), not the rounded null itself; Bernoulli for model classes, KK14 for KK.
+    Score coverage over 300 reps; default CI over the first 30 (10 for the slower count classes; zero-heavy: not run);
+    width ratio = median paired score / default width; radius = score CIs with an end at the search radius; s/CI =
+    seconds per CI (the run's first 14 rows used the search before the NA step-past change, which cannot affect a run
+    without NA p-values):
+
+    | class | DGP | score coverage | default coverage (n) | median width score | width ratio | median width default | radius | s/CI score | s/CI default |
+    |---|---|---|---|---|---|---|---|---|---|
+    | CountHurdleNegBin | moderate | 0.917 | 1.00 (10) | 0.848 | 1.24 | 0.699 | 8 | 0.07 | 114.7 |
+    | CountHurdlePoisson | moderate | 0.917 | 1.00 (30) | 0.848 | 1.22 | 0.697 | 6 | 0.20 | 25.9 |
+    | CountKKCondPoissonOneLik | moderate | 0.953 | 0.80 (10) | 0.917 | 0.98 | 0.867 | 0 | 0.08 | 6.2 |
+    | CountKKGLMM | moderate | 0.957 | 0.80 (10) | 0.848 | 1.01 | 0.850 | 0 | 1.46 | 156.3 |
+    | CountKKHurdlePoissonOneLik | moderate | 0.947 | 0.90 (10) | 0.849 | 1.09 | 0.774 | 7 | 0.18 | 22.0 |
+    | CountNegBin | moderate | 0.960 | 0.97 (30) | 0.876 | 0.99 | 0.947 | 0 | 0.29 | 87.4 |
+    | CountPoisson | moderate | 0.960 | 0.97 (30) | 0.849 | 1.00 | 0.964 | 0 | 0.43 | 10.0 |
+    | CountPoissonKKGEE | moderate | 0.953 | 0.80 (10) | 0.848 | 0.83 | 0.850 | 0 | 0.39 | 38.2 |
+    | CountQuasiPoisson | moderate | 0.960 | refused | 0.849 | - | - | 0 | 0.10 | - |
+    | CountRobustPoisson | moderate | 0.960 | refused | 0.848 | - | - | 0 | 0.12 | - |
+    | CountZeroInflatedNegBin | moderate | 0.960 | 1.00 (10) | 0.849 | 1.25 | 0.711 | 1 | 0.14 | 18.6 |
+    | CountZeroInflatedPoisson | moderate | 0.960 | 1.00 (10) | 0.849 | 1.33 | 0.759 | 1 | 0.11 | 13.9 |
+    | PropBetaRegr | moderate | 0.967 | 0.97 (30) | 0.782 | 1.00 | 0.761 | 0 | 0.11 | 9.4 |
+    | PropFractionalLogit | moderate | 0.960 | 0.97 (30) | 0.777 | 0.99 | 0.746 | 0 | 0.09 | 8.3 |
+    | PropGCompMeanDiff | moderate | 0.960 | refused | 0.160 | - | - | 0 | 0.08 | - |
+    | PropKKQuantileRegrOneLik | moderate | 0.943 | 0.93 (30) | 0.951 | 0.88 | 1.039 | 0 | 0.07 | 13.6 |
+    | PropQuantileRegr | moderate | 0.973 | 0.93 (30) | 0.992 | 1.06 | 0.869 | 0 | 0.09 | 12.7 |
+    | PropZeroOneInflatedBetaRegr | moderate | 0.967 | 0.97 (30) | 0.781 | 1.00 | 0.757 | 0 | 0.15 | 21.3 |
+    | SurvivalGLMMWeibullFrailtyLoggammaOneLik | moderate | 0.977 | 0.97 (30) | 1.085 | 1.00 | 1.093 | 0 | 0.19 | 26.0 |
+    | SurvivalGLMMWeibullFrailtyNormalOneLik | moderate | 0.973 | 0.97 (30) | 1.078 | 0.98 | 1.089 | 0 | 1.02 | 15.4 |
+    | SurvivalKKWeibullMarginal | moderate | 0.977 | 0.97 (30) | 1.079 | 1.02 | 1.080 | 0 | 0.10 | 10.1 |
+    | SurvivalWeibullRegr | moderate | 0.943 | 0.90 (30) | 1.052 | 1.03 | 1.083 | 0 | 0.16 | 10.3 |
+    | CountHurdleNegBin | zero-heavy | 0.936 | not run | 19.376 | - | - | 258 | 1.54 | - |
+    | CountHurdlePoisson | zero-heavy | 0.943 | not run | 15.888 | - | - | 257 | 0.11 | - |
+    | CountKKCondPoissonOneLik | zero-heavy | 0.940 | not run | 2.738 | - | - | 85 | 0.04 | - |
+    | CountKKGLMM | zero-heavy | 0.943 | not run | 2.710 | - | - | 81 | 0.89 | - |
+    | CountKKHurdlePoissonOneLik | zero-heavy | 0.946 | not run | 21.744 | - | - | 264 | 0.41 | - |
+    | CountNegBin | zero-heavy | 0.937 | not run | 2.486 | - | - | 58 | 0.06 | - |
+    | CountPoisson | zero-heavy | 0.937 | not run | 2.400 | - | - | 59 | 0.15 | - |
+    | CountPoissonKKGEE | zero-heavy | 0.953 | not run | 2.487 | - | - | 58 | 0.23 | - |
+    | CountQuasiPoisson | zero-heavy | 0.933 | not run | 2.400 | - | - | 59 | 0.03 | - |
+    | CountRobustPoisson | zero-heavy | 0.933 | not run | 2.458 | - | - | 59 | 0.03 | - |
+    | CountZeroInflatedNegBin | zero-heavy | 0.936 | not run | 2.458 | - | - | 86 | 0.14 | - |
+    | CountZeroInflatedPoisson | zero-heavy | 0.930 | not run | 2.398 | - | - | 112 | 0.29 | - |
+
+    Reading: survival and proportion near nominal and as wide as the default CI at 1/50-1/300 of its time. Count at
+    moderate means: one-part classes 0.95-0.96, width = default; the two-part classes 0.92 (hurdle) / 0.96 (ZI), 1.2-1.3x
+    the default's width (the rounded null is coarse for a count part). Zero-heavy: coverage 0.93-0.95 but one end often
+    at the search radius (58-112 of 300 for one-part / ZI / KK classes, ~260 for the hurdle classes, median width 16-22):
+    with most counts 0 the shift cannot be rejected on one side, as the approximate null predicts. Quasi / robust
+    Poisson and g-comp have no default randomization CI (refused).
+    Left: (1) the owner's build for the TODO-8 / -7 / -9 exports above, then rerun the new test file without the swap;
+    (2) done: DECISION-v1.1.0-TODO-300v ruled, hurdle CI refusal implemented 2026-12-07; (3) Rd regeneration (v1.1.0-TODO-299 Phase 4). TODO-13 left unticked until (1) and
+    (2): every class in scope is implemented and its tests pass under the swap.
 
 ## TODO-2 audit (2026-12-06)
 

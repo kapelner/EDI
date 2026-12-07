@@ -92,15 +92,15 @@ test_that("the information-matrix SE helper prefers observed, and falls back whe
 	observed = diag(c(3, 9))
 	both = list(full_fit = list(fisher_information = fisher, observed_information = observed), j = 2L)
 	for (pref in c("auto", "fisher", "observed")) {
-		p$information_preference = pref
+		p$call_information_preference = pref
 		expect_equal(p$compute_standard_error_from_information_matrix(spec = both), 1 / 3, info = pref)
 	}
 	fisher_only = list(full_fit = list(fisher_information = fisher), j = 2L)
-	p$information_preference = "fisher"
+	p$call_information_preference = "fisher"
 	expect_equal(p$compute_standard_error_from_information_matrix(spec = fisher_only), 0.5)
-	p$information_preference = "auto"
+	p$call_information_preference = "auto"
 	expect_equal(p$compute_standard_error_from_information_matrix(spec = fisher_only), 0.5)
 	# The score-test information still follows the preference.
-	p$information_preference = "fisher"
+	p$call_information_preference = "fisher"
 	expect_equal(p$get_score_test_information_matrix(both, NULL), fisher)
 })

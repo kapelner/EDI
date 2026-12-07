@@ -794,6 +794,14 @@ InferenceMixinKKGEEShared = list(
 		# @return The p-value, a number in (0, 1], or \code{NA} if it cannot be computed.
 		compute_rand_two_sided_pval_private = function(r = 501, delta = 0, transform_responses = "none", na.rm = TRUE, show_progress = TRUE, permutations = NULL, type = NULL, args_for_type = NULL, zero_one_logit_clamp = .Machine$double.eps, alternative = "two.sided"){
 			edi_estimate_type_gate(self, private, "other", "compute_rand_two_sided_pval")
+			# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-9): type = "score" is the shared score
+			# statistic (private$compute_score_rand_pval()), offered by the classes with the rand_score_residuals() hook
+			# (the count / incidence / proportion KK GEE classes; InferenceOrdinalKKGEE refuses: no C++ core).
+			if (identical(type, "score")) {
+				if (!is.function(private$rand_score_residuals)) rand_score_refuse_not_offered(self)
+				return(private$compute_score_rand_pval(r = r, delta = delta, transform_responses = transform_responses,
+					permutations = permutations, args_for_type = args_for_type, alternative = alternative))
+			}
 			# v1.0.6-TODO-209: `alternative` as in InferenceRand's method (one-sided
 			# tail from the same draws); this override used to reject it.
 			alternative = match.arg(alternative, EDI_UNIFIED_VERB_SCHEMA$alternative$values)
@@ -848,7 +856,10 @@ kk_binomial_gee_private = function(response_type) {
 		gee_response_type = switch(response_type,
 			incidence = function() "incidence", proportion = function() "proportion"),
 		gee_family = function() stats::binomial(link = "logit"),
-		shared_gee_dispatch = function(estimate_only = FALSE) private$shared_gee_default(estimate_only)
+		shared_gee_dispatch = function(estimate_only = FALSE) private$shared_gee_default(estimate_only),
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-9): the score randomization statistic's null
+		# scores, the binomial-logit GEE on the null design (kk_gee_rand_score_residuals()).
+		rand_score_residuals = function() count_rand_score_cached(private, "kk_gee", function() kk_gee_rand_score_residuals(private))
 	)
 }
 

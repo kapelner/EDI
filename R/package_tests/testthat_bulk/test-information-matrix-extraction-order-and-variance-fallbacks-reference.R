@@ -29,7 +29,7 @@ test_that("under an undecided default source the Fisher information wins, then o
 	unlockBinding("get_default_information_source", p)
 	p$get_default_information_source <- function() "any"
 	fisher <- diag(c(2, 4)); observed <- diag(c(3, 9)); legacy <- diag(c(5, 7))
-	expect_equal(p$information_preference, "auto")
+	expect_null(p$call_information_preference)  # v1.1.0-TODO-299: no call context outside a verb call ("auto")
 
 	all_three <- list(full_fit = list(fisher_information = fisher, observed_information = observed, information = legacy), j = 2L)
 	expect_equal(p$get_information_matrix(spec = all_three), fisher)
@@ -76,12 +76,12 @@ test_that("an explicit preference errors, naming the class, when that informatio
 	f <- im_priv()
 	p <- f$priv
 	spec <- list(full_fit = list(other = 1), j = 2L)
-	p$information_preference <- "fisher"
+	p$call_information_preference <- "fisher"
 	expect_error(p$get_information_matrix(spec = spec), "InferenceIncidLogRegr does not expose Fisher information")
-	p$information_preference <- "observed"
+	p$call_information_preference <- "observed"
 	expect_error(p$get_information_matrix(spec = spec), "does not expose observed information")
 	# With no arguments the class's own fitted spec supplies a real square matrix.
-	p$information_preference <- "auto"
+	p$call_information_preference <- "auto"
 	real <- p$get_information_matrix()
 	expect_true(is.matrix(real) && nrow(real) == ncol(real))
 })

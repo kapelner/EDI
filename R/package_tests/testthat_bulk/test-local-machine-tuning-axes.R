@@ -99,10 +99,14 @@ test_that("edi_tuning_tune_cold_start() runs end-to-end on a tiny real family/n/
 	expect_false(edi_cold_start_dispatch_policy("InferenceCountPoisson"))
 })
 
-test_that("edi_tuning_class_has_public_method() finds directly-defined and inherited methods, and rejects missing ones", {
-	expect_true(edi_tuning_class_has_public_method("InferenceCountPoisson", "compute_jackknife_estimate"))
-	expect_true(edi_tuning_class_has_public_method("InferenceCountPoisson", "compute_estimate"))
-	expect_false(edi_tuning_class_has_public_method("InferenceCountPoisson", "not_a_real_method_xyz"))
+# v1.1.0-TODO-299 Phase 4: edi_tuning_class_has_public_method(class, method_name) became
+# edi_tuning_class_has_procedure(class, key): the procedure's private implementation (EDI_PROCEDURE_KEYS), own or
+# inherited, since the public per-procedure methods were removed.
+test_that("edi_tuning_class_has_procedure() finds directly-defined and inherited implementations, and rejects missing ones", {
+	expect_true(edi_tuning_class_has_procedure("InferenceCountPoisson", "jackknife:estimate"))
+	expect_true(edi_tuning_class_has_procedure("InferenceCountPoisson", "bootstrap:ci"))
+	expect_false(edi_tuning_class_has_procedure("InferenceCountPoisson", "asymp:log_rank:pval"))
+	expect_error(edi_tuning_class_has_procedure("InferenceCountPoisson", "not_a_real_procedure:xyz"), "unknown procedure key")
 })
 
 test_that("edi_tuning_warm_start_families() rejects an unknown operation and returns a nonempty subset for known ones", {
@@ -110,8 +114,8 @@ test_that("edi_tuning_warm_start_families() rejects an unknown operation and ret
 	for (op in names(EDI_TUNING_WARM_START_OPERATION_CALLS)) {
 		families = edi_tuning_warm_start_families(op)
 		expect_true(is.data.frame(families))
-		expect_true(all(vapply(families$class, edi_tuning_class_has_public_method, logical(1),
-			method_name = EDI_TUNING_WARM_START_OPERATION_CALLS[[op]]$method)))
+		expect_true(all(vapply(families$class, edi_tuning_class_has_procedure, logical(1),
+			key = EDI_TUNING_WARM_START_OPERATION_CALLS[[op]]$key)))
 	}
 	expect_gt(nrow(edi_tuning_warm_start_families("jackknife")), 0L)
 })

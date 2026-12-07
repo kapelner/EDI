@@ -143,6 +143,6 @@ test_that("KK Wilcox IVWC bootstrap CI is disabled for its (necessarily sequenti
 	inf <- kk_wilcox_hl_variance_fixture(seed = 812L)
 	expect_error(
 		inf$compute_ci(procedure = edi_bootstrap(B = 61L), control = edi_control(show_progress = FALSE)),
-		"not supported for DesignSeqOneByOne designs"
+		"This method is not supported: compute_ci\\(procedure = edi_bootstrap\\(.*\\)\\) cannot run on a DesignSeqOneByOne"
 	)
 })

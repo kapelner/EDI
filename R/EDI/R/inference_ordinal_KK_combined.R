@@ -53,6 +53,11 @@
 #' inf$compute_estimate()
 #' }
 #' }
+#' @section Score randomization test:
+#' Not offered: \code{compute_pval(procedure = edi_randomization(statistic = "score"))}
+#' is refused (\code{edi_unsupported_procedure}), because the local-odds-ratio GEE
+#' is fit by \pkg{multgee} and the package has no C++ core for its null fit and
+#' estimating function. The default randomization statistic is available.
 #' @eval rd_small_sample_section("InferenceOrdinalKKGEE")
 #' @export
 InferenceOrdinalKKGEE = define_inference_class(
@@ -400,6 +405,26 @@ InferenceOrdinalKKGEE = define_inference_class(
 #' inf = InferenceOrdinalKKGLMM$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed, on the design's pairs, each reservoir
+#' unit its own group). The null fit does not depend on the assignment, so it
+#' serves every redraw and each redraw is a dot product; the test is exact under
+#' the sharp null of no effect. Opt-in (the default statistic is unchanged).
+#' p-values at \code{delta = 0} only, so \code{delta != 0} and transformed
+#' responses are refused.
+#' Here \eqn{r_i} is the posterior mean, over unit \eqn{i}'s pair random
+#' intercept, of \eqn{\partial \log P(Y_i = y_i \mid \eta_i + b) / \partial \eta_i}
+#' at the null cumulative-logit GLMM fit, as for the KK CLMM logit class.
+#' The null fit is computed in C++ (the package's own kernels, never
+#' glmmTMB / geepack) and polished to a stationary point; when it is not
+#' available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
+#' Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
+#' KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
+#' approximate for KK21stepwise exactly as the default statistic is); refused on
+#' replay designs that form new pairs per redraw.
 #' @eval rd_small_sample_section("InferenceOrdinalKKGLMM")
 #' @export
 InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
@@ -529,6 +554,9 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-9): the score randomization statistic's null
+		# scores, the cumulative-logit random-intercept GLMM on the null design (kk_ordinal_glmm_rand_score_residuals()).
+		rand_score_residuals = function() count_rand_score_cached(private, "kk_ordinal_glmm", function() kk_ordinal_glmm_rand_score_residuals(private)),
 		use_rcpp = TRUE,
 		glmm_response_type  = function() "ordinal",
 		# Required by KKGLMM for its generic glmmTMB fitters.
@@ -912,7 +940,7 @@ InferenceOrdinalKKGLMM = define_inference_class("InferenceOrdinalKKGLMM",
 			"compute_asymp_two_sided_pval_private",
 			"compute_rand_two_sided_pval_private",
 			"get_supported_testing_types_private",
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",

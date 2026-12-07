@@ -267,24 +267,19 @@ InferenceAsymp = R6::R6Class("InferenceAsymp",
 			private$compute_wald_two_sided_pval_impl(delta)
 		},
 		# @description Gets the asymptotic testing methods supported by this inference object.
-		# @return A character vector of the testing types \code{set_testing_type()} accepts for this object (\code{"wald"} for a Wald-only class).
+		# @return A character vector of the testing types the call's test (\code{edi_asymp(test = )}) accepts for this object (\code{"wald"} for a Wald-only class).
 		get_supported_testing_types_private = function(){
 			private$get_supported_testing_types_impl()
 		},
-		# @description Sets the asymptotic testing method used by p-values and CIs.
-		#   This base (Wald-only) implementation accepts only \code{"wald"} and
-		#   rejects everything else with a clear message; likelihood-tier classes
-		#   override this with a richer version supporting score/gradient/lik_ratio
-		#   testing types (see \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}).
-		#   Without this base method, a Wald-only class (one composing only the
-		#   \code{Wald} component, e.g. a robust-sandwich or Bai-adjusted-t
-		#   estimator) has no \code{set_testing_type()} at all, so calling it
-		#   fails with an opaque "attempt to apply non-function" instead of a
-		#   clear rejection.
+		# @description Checks the testing type of a call (v1.1.0-TODO-299: the call's edi_asymp(test = ) /
+		#   edi_wald() choice; nothing is stored). This base (Wald-only) implementation accepts only
+		#   \code{"wald"} and rejects everything else with a clear message; likelihood-tier classes
+		#   override it with one accepting score/gradient/lik_ratio testing types (see
+		#   \code{\link[EDI:InferenceAsympLik]{InferenceAsympLik}}).
 		# @param testing_type One of \code{"wald"} for this base implementation
 		#   (likelihood-tier subclasses accept more values).
-		# @return The inference object, invisibly.
-		set_testing_type_private = function(testing_type = "wald"){
+		# @return The testing type; stops when this object does not support it.
+		check_testing_type_private = function(testing_type = "wald"){
 			if (should_run_asserts()) {
 				assertString(testing_type)
 			}
@@ -296,7 +291,7 @@ InferenceAsymp = R6::R6Class("InferenceAsymp",
 					call. = FALSE
 				)
 			}
-			invisible(self)
+			testing_type
 		},
 		# @description Computes the Wald two-sided p-value regardless of configured
 		#   testing type. This directly uses the treatment estimate, its standard

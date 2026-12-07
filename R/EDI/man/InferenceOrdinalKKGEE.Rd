@@ -37,6 +37,14 @@ the jackknife methods return \code{NA} with an \code{edi_procedure_na_warning}
 unchanged. Use the randomization test, merge sparse categories, or fit fewer
 covariates.
 }
+\section{Score randomization test}{
+
+Not offered: \code{compute_pval(procedure = edi_randomization(statistic = "score"))}
+is refused (\code{edi_unsupported_procedure}), because the local-odds-ratio GEE
+is fit by \pkg{multgee} and the package has no C++ core for its null fit and
+estimating function. The default randomization statistic is available.
+}
+
 \section{Small-sample behaviour}{
 
 How fast the size (and coverage) error of each procedure is expected to vanish as the

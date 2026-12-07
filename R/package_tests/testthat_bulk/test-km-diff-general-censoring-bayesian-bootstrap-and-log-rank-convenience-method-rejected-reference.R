@@ -48,7 +48,8 @@ test_that("the nonzero-delta guard is checked before the general-censoring guard
 	inf <- InferenceSurvivalKMDiff$new(des, verbose = FALSE)
 	expect_error(
 		inf$compute_pval(delta = 0.5, procedure = edi_asymp(test = "log_rank")),
-		"not yet implemented"
+		# v1.1.0-TODO-299: the verb refuses a nonzero delta through the registry (EDI_INFERENCE_NONZERO_DELTA_UNSUPPORTED)
+		"does not support the log-rank test at a nonzero delta", fixed = TRUE
 	)
 })
 
@@ -65,7 +66,7 @@ test_that("on an ordinary right-censored design, neither guard fires: compute_as
 	ref <- survival::survdiff(survival::Surv(des$get_y(), des$get_effective_dead()) ~ w)
 	ref_pv <- 1 - pchisq(ref$chisq, 1)
 	expect_equal(pv, ref_pv, tolerance = 1e-8)
-	expect_error(inf$compute_pval(delta = 0.3, procedure = edi_asymp(test = "log_rank")), "not yet implemented")
+	expect_error(inf$compute_pval(delta = 0.3, procedure = edi_asymp(test = "log_rank")), "does not support the log-rank test at a nonzero delta", fixed = TRUE)
 
 	p <- inf$.__enclos_env__$private
 	p$current_bayesian_bootstrap_context <- p$build_bayesian_bootstrap_context()

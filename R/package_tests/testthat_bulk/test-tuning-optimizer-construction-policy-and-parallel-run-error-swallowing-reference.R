@@ -69,12 +69,13 @@ test_that("parallel run: 'unavailable operation' errors are swallowed, every oth
 	# "Exact inference is only supported for exact inference classes." matches the unavailable-operation pattern.
 	pat <- Z("EDI_TUNING_UNAVAILABLE_OPERATION_ERROR_PATTERN")
 	expect_true(grepl(pat, "Exact inference is only supported for exact inference classes."))
-	with_op_spec(list(method = "compute_exact_two_sided_pval_for_treatment_effect", args = list(delta = 0)), {
+	# v1.1.0-TODO-299 Phase 4: an operation spec is list(key, run) and runs through the verbs.
+	with_op_spec(list(key = "exact:pval", run = function(inf) inf$compute_pval(delta = 0, procedure = edi_exact())), {
 		res <- withVisible(run())
 		expect_null(res$value); expect_false(res$visible)                        # swallowed
 	})
 	# An unrelated failure (assertion on a bad argument) is not masked.
-	with_op_spec(list(method = "compute_asymp_two_sided_pval", args = list(delta = "bad")), {
+	with_op_spec(list(key = "wald:pval", run = function(inf) inf$compute_pval(delta = "bad", procedure = edi_wald())), {
 		expect_error(run())
 		expect_false(grepl(pat, tryCatch(run(), error = function(e) conditionMessage(e))))
 	})

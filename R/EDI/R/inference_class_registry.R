@@ -278,8 +278,12 @@ inference_response_type_excluded_capabilities = function(name, response_type, cl
 	if (response_type %in% EDI_ESTIMAND_SHIFT_REFUSED_RESPONSE_TYPES) {
 		return(intersect(c("randomization_ci", "randomization_bootstrap_ci"), capabilities))
 	}
+	# v1.1.0-TODO-299 Phase 4 review: an incidence response refuses the bootstrap-randomization interval too (a 0/1
+	# response cannot be shifted to invert the test; compute_rand_bootstrap_confidence_interval_private() raises
+	# randomization_bootstrap_ci_incidence_not_supported unless the statistic is a user's custom one, and no
+	# registered class with this capability takes one), so it is not advertised.
+	if (identical(response_type, "incidence")) return(intersect(c("randomization_ci", "randomization_bootstrap_ci"), capabilities))
 	if (!("randomization_ci" %in% capabilities)) return(character())
-	if (identical(response_type, "incidence")) return("randomization_ci")
 	if (is.null(classes)) classes = inference_registered_class_lineage(name)
 	is_model_scale = inference_model_scale_randomization_transform_for(classes, capabilities)
 	if (!is.null(inference_randomization_ci_scale_mismatch(classes, response_type, is_model_scale))) {

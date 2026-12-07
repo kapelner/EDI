@@ -244,9 +244,17 @@ test_that("refusals: the named df rules with the class's own SE, a nonpositive d
 
 test_that("an unusable class SE gives the Wald NA with a reason, not another procedure", {
 	skip_on_cran()
-	inf = unified_api_fixture_object("InferenceIncidNewcombeRiskDiff", "incidence")
-	skip_if(is.null(inf))
-	skip_if(is.finite(suppressWarnings(as.numeric(inf$compute_se(procedure = edi_wald(se = "class_default"))))))
+	# An OLS fit whose class SE is missing on these data. (This used InferenceIncidNewcombeRiskDiff, which has no
+	# class SE at all; since DECISION-v1.1.0-TODO-299al the validator refuses edi_wald() there instead.)
+	forced = R6::R6Class("InferenceContinOLSNoSE", inherit = InferenceContinOLS, lock_objects = FALSE,
+		public = list(compute_estimate = function(estimate_only = FALSE) {
+			est = super$compute_estimate(estimate_only = estimate_only)
+			private$cached_values$s_beta_hat_T = NA_real_
+			est
+		}))
+	inf = forced$new(unified_api_fixture_design("continuous", "bernoulli"), verbose = FALSE)
+	inf$num_cores = 1L
+	expect_false(is.finite(suppressWarnings(as.numeric(inf$compute_se(procedure = edi_wald(se = "class_default"))))))
 	expect_warning(ci <- inf$compute_ci(procedure = edi_wald(df = 10)), class = "edi_procedure_na_warning")
 	expect_true(all(is.na(as.numeric(ci))))
 	expect_true(is.character(attr(ci, "nonestimable_reason")))

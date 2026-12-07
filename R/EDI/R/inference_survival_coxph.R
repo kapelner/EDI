@@ -341,6 +341,22 @@ CoxPartialLikelihoodSource = list(
 #' @concept Cox proportional hazards
 #' @concept proportional hazards regression
 #' @inheritSection InferenceContinOLS Blocking designs
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' the treatment term removed, every unit, censoring indicators as data). The
+#' null fit does not depend on the assignment, so it serves every redraw and
+#' each redraw is a dot product; the test is exact under the sharp null of no
+#' effect. Opt-in (the default statistic is unchanged); p-values at
+#' \code{delta = 0} only, so \code{delta != 0} and transformed responses are
+#' refused.
+#' Here the null fit is the Breslow partial likelihood on the covariates and
+#' \eqn{r_i} is its martingale residual \eqn{\delta_i - e^{x_i^\top\hat\gamma}
+#' \hat\Lambda_0(y_i)} (Breslow ties, as the class's own fit), so with no
+#' covariates \eqn{T} is the log-rank statistic. Refused (reason
+#' \code{rand_score_cox_requires_right_censoring}) for left- or
+#' interval-censored data, which this class fits with \pkg{icenReg}.
 #' @eval rd_small_sample_section("InferenceSurvivalCoxPHRegr")
 #' @export
 InferenceSurvivalCoxPHRegr = define_inference_class(
@@ -472,6 +488,14 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 	),
 	private = list(
 		use_rcpp = TRUE,
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-8): the score randomization hook read by the
+		# shared compute_score_rand_pval(). The Breslow partial likelihood without the treatment column on the w-free
+		# null covariates (every unit); r_i = the null fit's Breslow martingale residual, so with no covariates T(w) is
+		# the log-rank statistic. Refused for left- / interval-censored data (icenReg fit, no partial-likelihood score).
+		rand_score_residuals = function() {
+			cox_rand_score_refuse_general_censoring(self, private)
+			count_rand_score_cached(private, "cox", function() cox_rand_score_residuals(private))
+		},
 		cox_extreme_coef_threshold = 20,
 		cox_X_fit_cache = NULL,
 		cox_data_cache = NULL,
@@ -630,7 +654,7 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 			private$warn_coxph_nuisance_diverged()
 			private$cached_values$beta_hat_T
 		},
-		invert_test_pval_confidence_interval = function(alpha, testing_type = private$testing_type,
+		invert_test_pval_confidence_interval = function(alpha, testing_type = edi_call_testing_type(private),
 				bartlett_B = NULL, failure_testing_type = NULL){
 			coxph_assert_partial_likelihood_available(private)
 			edi_invert_test_pval_confidence_interval(self, private, alpha, testing_type, bartlett_B, failure_testing_type)
@@ -1047,7 +1071,7 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 		#   the pattern already used by the sibling migrated classes (LogRank/
 		#   GehanWilcox/KMDiff/RestrictedMeanDiff).
 		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
-		# @description Sets the asymptotic testing method used by p-values and CIs.
+		# @description Checks the testing type of a call (v1.1.0-TODO-299; the call-scoped context).
 		#   For left- or interval-censored data (fitted by \code{icenReg::ic_sp()})
 		#   only \code{"wald"} is available; any other type raises an error here.
 		#
@@ -1055,13 +1079,13 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 		#   \code{"lik_ratio"}, \code{"lik_ratio_bartlett_approx"} or
 		#   \code{"lik_ratio_bartlett_exact"}; see \code{get_supported_testing_types()}.
 		#
-		# @return The inference object, invisibly.
-		set_testing_type_private = function(testing_type = c("wald", "score", "gradient", "lik_ratio",
+		# @return The normalized testing type; stops when it is not available.
+		check_testing_type_private = function(testing_type = c("wald", "score", "gradient", "lik_ratio",
 				"lik_ratio_bartlett_approx", "lik_ratio_bartlett_exact", "lik_ratio_bartlett_approx_design_conservative")){
 			if (isTRUE(private$has_general_censoring) && private$normalize_testing_type(testing_type) != "wald") {
 				coxph_assert_partial_likelihood_available(private)
 			}
-			set_type = InferenceAsympLik$private_methods$set_testing_type_private
+			set_type = InferenceAsympLik$private_methods$check_testing_type_private
 			environment(set_type) = environment()
 			set_type(testing_type)
 		},
@@ -1113,7 +1137,7 @@ InferenceSurvivalCoxPHRegr = define_inference_class(
 			# entry needed.
 		),
 		private = c(
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"compute_asymp_confidence_interval_private",
 			"compute_asymp_two_sided_pval_private",
 			"get_supported_testing_types_private",
@@ -1193,7 +1217,7 @@ coxph_assert_partial_likelihood_available = function(private) {
 # inverse of the near-singular information (which the generic Wald fallback would try).
 coxph_nuisance_diverged_wald_na = function(self, private) {
 	# Also on the icenReg path (DECISION-v1.0.7-TODO-188b (c)), whose SE is always NA in this case.
-	if (private$testing_type != "wald") return(FALSE)
+	if (edi_call_testing_type(private) != "wald") return(FALSE)
 	private$shared(estimate_only = FALSE)
 	if (!length(private$cached_values$coxph_diverged_nuisance)) return(FALSE)
 	private$warn_coxph_nuisance_diverged()
@@ -1203,12 +1227,95 @@ coxph_nuisance_diverged_wald_na = function(self, private) {
 }
 
 coxph_use_cached_wald = function(private) {
-	if (private$testing_type != "wald") coxph_assert_partial_likelihood_available(private)
-	if (private$testing_type == "wald") {
+	if (edi_call_testing_type(private) != "wald") coxph_assert_partial_likelihood_available(private)
+	if (edi_call_testing_type(private) == "wald") {
 		private$shared(estimate_only = FALSE)
 		if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
 			return(TRUE)
 		}
 	}
 	FALSE
+}
+
+# ---- v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-8): the survival classes' score ----
+# randomization statistic. Each class's private rand_score_residuals() hook (read by the shared
+# InferenceRand$compute_score_rand_pval()) returns the per-unit scores r_i of its treatment coefficient at the null
+# fit, so T(w) = sum_i w_i r_i. The null model drops the treatment term and is fit on w-free inputs only: the
+# covariates reduced to full column rank together with an intercept (count_rand_score_null_design(); for Cox the
+# baseline hazard plays the intercept's role), strata from covariates or the design's pairs, every unit (never a
+# row subset chosen by w), censoring indicators as data. Cox (every Cox class fits Breslow ties): r_i is the Breslow
+# martingale residual of the null partial-likelihood fit, so with no covariates T(w) is the (stratified) log-rank
+# statistic. Weibull AFT: r_i = d log L_i / d eta_i (see the Weibull helpers in inference_survival_weibull.R). The
+# class's own C++ kernel fits the null model as the start and the C++ cores (src/rand_score_survival.cpp) polish it by
+# damped Newton to max |null score| <= 1e-10 n; a fit that does not reach max |null score| <= 1e-6 n (and is not fully
+# separated) is not used. Any failure, including an export the loaded EDI.so does not have yet, returns NULL (the
+# shared method reports the null fit unavailable); no R fallback (DECISION-v1.1.0-TODO-300b).
+
+# The w-free null covariates: [1 | X_cov] reduced to full column rank (intercept kept, w never present), then the
+# intercept dropped (keep_intercept = FALSE, Cox) or kept, and the other columns centred and scaled (the scores are
+# invariant to that affine map: the intercept or the baseline hazard absorbs the centring).
+survival_rand_score_null_X = function(private, X_cov = count_rand_score_covariates(private), keep_intercept = FALSE) {
+	X0 = count_rand_score_null_design(private, X_cov)
+	X = X0[, -1L, drop = FALSE]
+	if (ncol(X) > 0L) {
+		m = colMeans(X)
+		s = apply(X, 2L, stats::sd)
+		s[!is.finite(s) | s < 1e-12] = 1
+		X = sweep(sweep(X, 2L, m, "-"), 2L, s, "/")
+	}
+	if (keep_intercept) X = cbind(`(Intercept)` = 1, X)
+	storage.mode(X) = "double"
+	X
+}
+
+# The Cox classes' scores (InferenceSurvivalCoxPHRegr, InferenceSurvivalKKLWACoxPHOneLik: strata NULL;
+# InferenceSurvivalStratCoxPHRegr: the class's covariate strata; InferenceSurvivalKKStratCoxPHOneLik: the design's
+# pairs, the reservoir one stratum). Start: the package's Cox kernel on the null design (stratified kernel with
+# strata); cox_null_unit_scores_cpp() drops columns aliased with the strata, polishes and returns the residuals.
+cox_rand_score_residuals = function(private, X = survival_rand_score_null_X(private), strata = NULL, detail = FALSE) {
+	y = as.numeric(private$y)
+	dead = as.numeric(private$dead)
+	n = length(y)
+	if (sum(dead > 0.5) < 1L || NROW(X) != n) return(NULL)
+	strata = if (is.null(strata)) NULL else as.integer(strata)
+	start = NULL
+	if (ncol(X) > 0L) {
+		fit = tryCatch(suppressWarnings(if (is.null(strata) || length(unique(strata)) < 2L) {
+			fast_coxph_regression_cpp(X, y, dead, estimate_only = TRUE)
+		} else {
+			fast_stratified_coxph_regression_cpp(X, y, dead, strata = strata, estimate_only = TRUE)
+		}), error = function(e) NULL)
+		b = as.numeric(fit$coefficients)
+		if (isTRUE(fit$converged) && length(b) == ncol(X) && all(is.finite(b))) start = b
+	}
+	out = cox_null_unit_scores_cpp(y, dead, X, strata = strata, start = start)
+	if (!detail) return(if (isTRUE(out$accepted)) as.numeric(out$unit_scores) else NULL)
+	c(out, list(X = X, strata = strata, start = start))
+}
+
+# InferenceSurvivalCoxPHRegr with left- / interval-censored data fits through icenReg (no partial likelihood, no C++
+# score): the score statistic is refused there.
+cox_rand_score_refuse_general_censoring = function(self, private) {
+	if (!isTRUE(private$has_general_censoring)) return(invisible(NULL))
+	edi_raise_unsupported_procedure(self, "randomization_test", "rand_score_cox_requires_right_censoring",
+		why = "with left- or interval-censored data the Cox model is fit by icenReg's semiparametric NPMLE, which has no partial-likelihood score",
+		label = "the score randomization statistic (edi_randomization(statistic = \"score\"))",
+		alternative = "Use the default randomization statistic, or InferenceSurvivalWeibullRegr, whose score covers general censoring.")
+}
+
+# The stratified Cox class's null strata and linear covariates: strata from the covariates
+# (compute_survival_strata_ids_cpp(), as the class's own fit; w-free), the remaining covariates linear. Every unit
+# enters, also strata with one arm or no event (the class's own fit drops those, a w-dependent row choice; a stratum
+# with one arm contributes zero to the observed T but not to every redraw's).
+strat_cox_rand_score_residuals = function(private, detail = FALSE) {
+	X_full = count_rand_score_covariates(private)
+	n = private$n
+	info = cox_partial_likelihood_strata_info(X_full, n)
+	X_lin = NULL
+	if (!is.null(X_full) && ncol(X_full) > 0L) {
+		keep = setdiff(seq_len(ncol(X_full)), info$selected_cols)
+		if (length(keep)) X_lin = X_full[, keep, drop = FALSE]
+	}
+	strata = if (isTRUE(info$num_strata > 1L)) as.integer(info$strata_id) else NULL
+	cox_rand_score_residuals(private, X = survival_rand_score_null_X(private, X_lin), strata = strata, detail = detail)
 }

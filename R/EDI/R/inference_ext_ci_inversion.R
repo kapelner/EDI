@@ -61,7 +61,14 @@ InferenceExtCIInversion = list(
 			} else NULL
 			if (!is.null(bad_reason)) {
 				fallback = sort(as.numeric(wald_ci[1:2]), na.last = TRUE)
-				if (length(fallback) >= 2L && all(is.finite(fallback)) && fallback[1L] <= est && fallback[2L] >= est && all(abs(fallback[1:2]) <= private$likelihood_ci_max_abs)) {
+				# DECISION-v1.0.7-TODO-7a (b): a class may withhold the Wald fallback (InferenceIncidLogBinomial's LR
+				# interval at a boundary MLE, where its Wald interval is NA itself); the hook records the reason and
+				# warns, and the interval is NA.
+				withhold = !is.null(testing_type) && is.function(private$inverted_ci_wald_fallback_withheld) &&
+					isTRUE(private$inverted_ci_wald_fallback_withheld(testing_type, bad_reason))
+				if (withhold) {
+					ci = edi_na_ci(alpha)
+				} else if (length(fallback) >= 2L && all(is.finite(fallback)) && fallback[1L] <= est && fallback[2L] >= est && all(abs(fallback[1:2]) <= private$likelihood_ci_max_abs)) {
 					ci = fallback
 					# TODO-115: the Wald interval is returned under a likelihood label; say so.
 					if (!is.null(testing_type)) edi_warn_ci_wald_fallback_once(self, private, testing_type, bad_reason)
@@ -83,7 +90,7 @@ InferenceExtCIInversion = list(
 		# non-finite full log-likelihood. It only changes how a failure is RECORDED
 		# (reason + procedure_failure_reason owner), never the p-value function
 		# inverted or when a Wald-fallback warning is issued.
-		invert_test_pval_confidence_interval = function(alpha, testing_type = private$testing_type, bartlett_B = NULL, failure_testing_type = NULL){
+		invert_test_pval_confidence_interval = function(alpha, testing_type = edi_call_testing_type(private), bartlett_B = NULL, failure_testing_type = NULL){
 			edi_invert_test_pval_confidence_interval(self, private, alpha, testing_type, bartlett_B, failure_testing_type)
 		},
 
@@ -157,7 +164,7 @@ InferenceExtCIInversion = list(
 			# v1.1.0-TODO-174: the robust LR rescales the statistic by a variance
 			# ratio that moves with delta, so the Newton search on the raw
 			# log-likelihood below does not invert it; invert its p-value instead.
-			if (identical(private$likelihood_test_variance, "robust")) {
+			if (identical(edi_call_likelihood_test_variance(private), "robust")) {
 				return(private$invert_test_pval_confidence_interval(alpha, testing_type = "lik_ratio"))
 			}
 
@@ -265,7 +272,7 @@ InferenceExtCIInversion = list(
 # likelihood_ci_max_abs (the cap the LR Newton search uses); otherwise the
 # historical 60 doublings are unchanged.
 edi_ci_inversion_max_bracket = function(private, step) {
-	if (!identical(private$likelihood_test_variance, "robust")) return(60L)
+	if (!identical(edi_call_likelihood_test_variance(private), "robust")) return(60L)
 	cap = private$likelihood_ci_max_abs %||% 10
 	if (!is.finite(cap) || !is.finite(step) || step <= 0 || cap <= step) return(1L)
 	as.integer(ceiling(log2(cap / step)) + 1L)
@@ -274,7 +281,7 @@ edi_ci_inversion_max_bracket = function(private, step) {
 # The body of InferenceExtCIInversion's private invert_test_pval_confidence_interval(), as a function so a class that
 # overrides that method (InferenceSurvivalCoxPHRegr adds a precondition) can still run the shared inversion
 # without reading another generator's private methods (banned by test-static-cleanup-guardrails.R).
-edi_invert_test_pval_confidence_interval = function(self, private, alpha, testing_type = private$testing_type, bartlett_B = NULL, failure_testing_type = NULL){
+edi_invert_test_pval_confidence_interval = function(self, private, alpha, testing_type = edi_call_testing_type(private), bartlett_B = NULL, failure_testing_type = NULL){
 		edi_warn_cluster_independence_once(self, private, "likelihood")
 		est = self$compute_estimate()
 		if (!is.finite(est)) return(edi_na_ci(alpha))

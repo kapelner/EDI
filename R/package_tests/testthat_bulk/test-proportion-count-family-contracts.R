@@ -15,7 +15,8 @@ test_that("fractional-logit and quantile proportion classes validate public cont
 	fl = InferencePropFractionalLogit$new(des)
 	expect_true("compute_estimate_with_bootstrap_weights" %in% names(InferencePropFractionalLogit$public_methods))
 	expect_true("build_design_matrix" %in% names(InferencePropFractionalLogit$private_methods))
-	expect_true(fl$supports("likelihood_tests"))
+	# v1.1.0-TODO-299 Phase 4: the quasi-likelihood fractional logit no longer advertises likelihood_tests
+	expect_false(fl$supports("likelihood_tests"))
 
 	qr = InferencePropQuantileRegr$new(des, tau = 0.25)
 	expect_equal(qr$.__enclos_env__$private$tau, 0.25)

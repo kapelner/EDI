@@ -77,12 +77,18 @@ test_that("a usable SE leaves the result and its reason untouched", {
 	}
 })
 
-test_that("a class whose Wald path stopped in get_standard_error() in 1.0.x returns NA with a reason under the verbs", {
+test_that("a class with no Wald standard error at all is refused by the validator, not NA (DECISION-v1.1.0-TODO-299al)", {
+	# The NA-with-reason rule is for an SE that is missing on these data; a class that never has one
+	# (declared wald_unavailable, InferenceIncidNewcombeRiskDiff) refuses edi_wald() up front.
+	# test-newcombe-edi-wald-refused-names-native-test.R has the full contract.
 	des = missing_se_design(seed = 3L, response_type = "incidence")
 	inf = InferenceIncidNewcombeRiskDiff$new(des, verbose = FALSE)
 	inf$num_cores = 1L
-	expect_na_with_reason(quietly_na(inf$compute_pval(procedure = edi_wald())), "^standard error is unavailable")
-	expect_na_with_reason(quietly_na(inf$compute_ci(procedure = edi_wald())), "^standard error is unavailable", n = 2L)
+	for (verb in c("pval", "ci", "se")) {
+		err = tryCatch(inf[[paste0("compute_", verb)]](procedure = edi_wald()), error = function(e) e)
+		expect_s3_class(err, "edi_unsupported_procedure")
+		expect_identical(err$reason, "wald_no_standard_error_use_native")
+	}
 	# its own (score-type) asymptotic interval is unaffected
 	ci = inf$compute_ci(procedure = edi_asymp(test = "native"))
 	expect_true(all(is.finite(as.numeric(ci))))

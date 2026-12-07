@@ -242,6 +242,8 @@ test_that("baseline replacement accepts all expected nonempty response inputs", 
 })
 
 test_that("coverage audit counts returned invalid intervals as noncoverage", {
+	# v1.1.0-TODO-299: function_run holds procedure labels ("compute_ci:asymp_default", "compute_pval:randomization");
+	# the audit finds CI rows by "compute_ci" (R/package_tests/unified_api_csv_value_rename_map.csv)
 	skip_if_not(nzchar(Sys.which("Rscript")), "Rscript is required for the audit CLI check")
 	response_types <- c("continuous", "incidence", "proportion", "count", "survival", "ordinal")
 	scratch <- tempfile("comprehensive-audit-invalid-ci-")
@@ -265,7 +267,7 @@ test_that("coverage audit counts returned invalid intervals as noncoverage", {
 	n_error <- 2L
 	ci_rows <- data.frame(
 		inference_class = rep("SyntheticNoOp", n_valid + n_invalid),
-		function_run = rep("compute_asymp_confidence_interval", n_valid + n_invalid),
+		function_run = rep("compute_ci:asymp_default", n_valid + n_invalid),
 		status = rep("ok", n_valid + n_invalid),
 		result = rep(NA_real_, n_valid + n_invalid),
 		result_1 = c(rep(-1, n_valid), rep(NA_real_, n_invalid)),
@@ -277,7 +279,7 @@ test_that("coverage audit counts returned invalid intervals as noncoverage", {
 	)
 	error_rows <- data.frame(
 		inference_class = rep("SyntheticNoOp", n_error),
-		function_run = rep("compute_asymp_confidence_interval", n_error),
+		function_run = rep("compute_ci:asymp_default", n_error),
 		status = rep("error", n_error),
 		result = rep(NA_real_, n_error),
 		result_1 = rep(NA_real_, n_error),
@@ -290,7 +292,7 @@ test_that("coverage audit counts returned invalid intervals as noncoverage", {
 	n_pvals <- 30L
 	pval_rows <- data.frame(
 		inference_class = rep("SyntheticNoOp", n_pvals),
-		function_run = rep("compute_rand_two_sided_pval", n_pvals),
+		function_run = rep("compute_pval:randomization", n_pvals),
 		status = rep("ok", n_pvals),
 		result = rep(NA_real_, n_pvals),
 		result_1 = (seq_len(n_pvals) - 0.5) / n_pvals,
@@ -337,7 +339,7 @@ test_that("coverage audit counts returned invalid intervals as noncoverage", {
 	)
 	attempt <- attempts[
 		attempts$response_type == "survival" & attempts$class == "SyntheticNoOp" &
-			attempts$function_run == "compute_asymp_confidence_interval",
+			attempts$function_run == "compute_ci:asymp_default",
 		, drop = FALSE
 	]
 	expect_equal(nrow(attempt), 1L)

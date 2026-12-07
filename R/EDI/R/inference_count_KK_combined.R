@@ -60,6 +60,37 @@
 #' inf = InferenceCountKKGLMM$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed, on the design's pairs, each reservoir
+#' unit its own group). The null fit does not depend on the assignment, so it
+#' serves every redraw and each redraw is a dot product; the test is exact under
+#' the sharp null of no effect. Opt-in (the default statistic is unchanged).
+#' At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) = \mathrm{round}(Y_i(0) e^{\delta})}
+#' (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts: the null fit is refit on the
+#' imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units). This null is
+#' \strong{approximate}: rounding is not invertible and zero counts never move under a multiplicative shift, so
+#' with many zeros it is a poor model of a rate change. Transformed responses are refused.
+#' Here \eqn{r_i} is the posterior mean, over unit \eqn{i}'s pair random
+#' intercept, of \eqn{y_i - \exp(\eta_i + b)} at the null Poisson GLMM fit
+#' (60-node Gauss-Hermite rule, as the class's kernel).
+#' The null fit is computed in C++ (the package's own kernels, never
+#' glmmTMB / geepack) and polished to a stationary point; when it is not
+#' available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
+#' Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
+#' KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
+#' approximate for KK21stepwise exactly as the default statistic is); refused on
+#' replay designs that form new pairs per redraw.
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+#' one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+#' \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+#' \eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+#' \code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+#' interval is for the log rate ratio \eqn{\delta} and is approximate, as the null is (through the rounding the
+#' p-value is a step function of \eqn{\delta}).
 #' @eval rd_small_sample_section("InferenceCountKKGLMM")
 #' @export
 InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
@@ -151,6 +182,9 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-9): the score randomization statistic's null
+		# scores, the Poisson random-intercept GLMM on the null design (kk_poisson_glmm_rand_score_residuals()).
+		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, "kk_poisson_glmm", function() kk_poisson_glmm_rand_score_residuals(private), delta),
 		# Generic-`self$`-aliased overrides for the two compute_lik_ratio_*
 		# methods below, whose bodies call `super$...()` under the old R6
 		# ladder (reaching InferenceAsympLik's generic dispatch, now the
@@ -480,7 +514,7 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 			private$compute_lik_ratio_two_sided_pval_generic(delta = delta)
 		},
 		# @description Asymptotic confidence interval, dispatching on
-		#   \code{private$get_testing_type_private()} to \code{compute_wald_confidence_interval()},
+		#   \code{edi_call_testing_type(private)} to \code{compute_wald_confidence_interval()},
 		#   \code{compute_lik_ratio_confidence_interval()}, the score or gradient test
 		#   inversion, or the approximate (Monte-Carlo) Bartlett-corrected likelihood-ratio
 		#   interval (\code{"lik_ratio_bartlett_approx"}); any other testing type is an error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
@@ -493,7 +527,7 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 			# TODO-121 / TODO-171: score, gradient and lik_ratio are the model's own
 			# tests, as in the sibling KK GLMM classes (no max with the Wald result).
 			switch(
-				private$get_testing_type_private(),
+				edi_call_testing_type(private),
 				wald = private$compute_wald_confidence_interval_private(alpha = alpha),
 				lik_ratio = private$compute_lik_ratio_confidence_interval_private(alpha = alpha),
 				score = private$compute_score_confidence_interval_impl(alpha),
@@ -501,11 +535,11 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 				# v1.0.6-TODO-208: listed by get_supported_testing_types() but used to
 				# fall through to the stop() below.
 				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_confidence_interval_impl(alpha),
-				stop("Unsupported testing_type for ", class(self)[1L], ": ", private$get_testing_type_private())
+				stop("Unsupported testing_type for ", class(self)[1L], ": ", edi_call_testing_type(private))
 			)
 		},
 		# @description Asymptotic two-sided p-value, dispatching on
-		#   \code{private$get_testing_type_private()} to \code{compute_wald_two_sided_pval()},
+		#   \code{edi_call_testing_type(private)} to \code{compute_wald_two_sided_pval()},
 		#   \code{compute_lik_ratio_two_sided_pval()}, the score or gradient test, or the
 		#   approximate (Monte-Carlo) Bartlett-corrected likelihood-ratio test
 		#   (\code{"lik_ratio_bartlett_approx"}); any other testing type is an error. See \code{\link[EDI:InferenceAsymp]{InferenceAsymp}} for the shared
@@ -516,13 +550,13 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 		compute_asymp_two_sided_pval_private = function(delta = 0){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			switch(
-				private$get_testing_type_private(),
+				edi_call_testing_type(private),
 				wald = private$compute_wald_two_sided_pval_private(delta = delta),
 				lik_ratio = private$compute_lik_ratio_two_sided_pval_private(delta = delta),
 				score = private$compute_score_two_sided_pval_impl(delta),
 				gradient = private$compute_gradient_two_sided_pval_impl(delta),
 				lik_ratio_bartlett_approx = private$compute_lik_ratio_bartlett_approx_two_sided_pval_impl(delta),
-				stop("Unsupported testing_type for ", class(self)[1L], ": ", private$get_testing_type_private())
+				stop("Unsupported testing_type for ", class(self)[1L], ": ", edi_call_testing_type(private))
 			)
 		}
 	),
@@ -532,7 +566,7 @@ InferenceCountKKGLMM = define_inference_class("InferenceCountKKGLMM",
 			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"compute_asymp_confidence_interval_private",
 			"compute_asymp_two_sided_pval_private",
 			"compute_rand_two_sided_pval_private",

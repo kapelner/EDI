@@ -38,10 +38,12 @@ expect_simple_mean_difference_golden = function(
 	class_name = "InferenceAllSimpleAverageDiff",
 	tolerance = 1e-8
 ) {
+	# v1.1.0-TODO-299 Phase 4: the goldens pin the removed per-procedure methods' implementations, reached through
+	# edi_test_removed_method() (compute_estimate() stays public and is returned as is)
 	des = simple_mean_difference_golden_design()
 	obj = get(class_name, envir = asNamespace("EDI"))$new(des)
 	obj$set_seed(20260811L)
-	actual = inference_migration_with_seed(20260811L, do.call(obj[[method]], args))
+	actual = inference_migration_with_seed(20260811L, do.call(edi_test_removed_method(obj, method), args))
 	expect_equal(actual, expected, tolerance = tolerance, info = label)
 }
 

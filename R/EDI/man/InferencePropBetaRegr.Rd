@@ -75,6 +75,37 @@ restricted to \code{"wald"} whenever the estimand is non-conditional. The
 underlying model fit is identical regardless of estimand — switching
 \code{estimand} is a pure post-fit transform, never a refit.
 }
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+the treatment term removed). The null fit does not depend on the
+assignment, so it serves every redraw and each redraw is a dot product; the
+test is exact under the sharp null of no effect. Opt-in (the default
+statistic is unchanged). At \code{delta != 0} it tests the logit-shift sharp null \eqn{\mathrm{logit}\, Y_i(1)
+= \mathrm{logit}\, Y_i(0) + \delta} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+the null fit is refit on the imputed control outcomes \eqn{\mathrm{expit}(\mathrm{logit}\, Y_i - \delta W_i)},
+which do not depend on the assignment either; refused when any response is exactly 0 or 1 (no logit).
+Transformed responses are refused.
+Here the null fit is the beta regression on the intercept and covariates,
+with \eqn{\phi} estimated in it, on the same responses the class fits (the
+squeezed \eqn{Y'} when any \eqn{Y_i} is exactly 0 or 1), and
+\eqn{r_i = \phi (y^*_i - \mu^*_i) \mu_i (1 - \mu_i)}, with
+\eqn{y^*_i = \mathrm{logit}(y_i)} and \eqn{\mu^*_i = \psi(\mu_i \phi) -
+\psi((1 - \mu_i) \phi)}. Under \code{estimand = "marginal_mean_diff"} the
+same scores are used: at \eqn{\beta_T = 0} the mean difference's gradient
+points along \eqn{\beta_T}.
+
+\strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+\eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+\eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+\code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+interval is for the logit shift \eqn{\delta} (the scale the default randomization CI reports; it is not mapped
+to the model coefficient); exact 0 or 1 responses refuse it.
+}
+
 \section{Small-sample behaviour}{
 
 How fast the size (and coverage) error of each procedure is expected to vanish as the

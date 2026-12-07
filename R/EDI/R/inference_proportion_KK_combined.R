@@ -39,6 +39,26 @@
 #' inf = InferencePropKKGEE$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed, on the design's pairs, each reservoir
+#' unit its own group). The null fit does not depend on the assignment, so it
+#' serves every redraw and each redraw is a dot product; the test is exact under
+#' the sharp null of no effect. Opt-in (the default statistic is unchanged).
+#' p-values at \code{delta = 0} only, so \code{delta != 0} and transformed
+#' responses are refused.
+#' Here \eqn{r_i = \mu_i(1 - \mu_i) [V_g^{-1}(y_g - \mu_g)]_i}, the treatment
+#' component of the quasi-binomial GEE estimating function at the null GEE fit,
+#' with the exchangeable working correlation estimated at that fit.
+#' The null fit is computed in C++ (the package's own kernels, never
+#' glmmTMB / geepack) and polished to a stationary point; when it is not
+#' available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
+#' Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
+#' KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
+#' approximate for KK21stepwise exactly as the default statistic is); refused on
+#' replay designs that form new pairs per redraw.
 #' @eval rd_small_sample_section("InferencePropKKGEE")
 #' @export
 InferencePropKKGEE = define_inference_class(
@@ -121,6 +141,29 @@ InferencePropKKGEE = define_inference_class(
 #' inf = InferencePropKKGLMM$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed, on the design's pairs, each reservoir
+#' unit its own group). The null fit does not depend on the assignment, so it
+#' serves every redraw and each redraw is a dot product; the test is exact under
+#' the sharp null of no effect. Opt-in (the default statistic is unchanged).
+#' p-values at \code{delta = 0} only, so \code{delta != 0} and transformed
+#' responses are refused.
+#' Here the null fit is the class's joint likelihood with \eqn{\beta_T = 0}:
+#' a pair with responses exactly 0 and 1 is a conditional-logit row (in a fixed
+#' orientation, its units get \eqn{\pm(y_a - \hat p)}), every other unit a
+#' logistic quasi-likelihood row with its group's random intercept; \eqn{r_i} is
+#' the posterior mean of \eqn{y_i - \mathrm{expit}(\eta_i + b)} over that
+#' intercept.
+#' The null fit is computed in C++ (the package's own kernels, never
+#' glmmTMB / geepack) and polished to a stationary point; when it is not
+#' available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
+#' Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
+#' KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
+#' approximate for KK21stepwise exactly as the default statistic is); refused on
+#' replay designs that form new pairs per redraw.
 #' @eval rd_small_sample_section("InferencePropKKGLMM")
 #' @export
 InferencePropKKGLMM = R6::R6Class("InferencePropKKGLMM",
@@ -149,6 +192,10 @@ InferencePropKKGLMM = R6::R6Class("InferencePropKKGLMM",
 		}
 	),
 	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-9): the score randomization statistic's null
+		# scores, the conditional-logit + random-intercept logistic likelihood with beta_T = 0 on the design's pairs
+		# (kk_prop_glmm_rand_score_residuals()).
+		rand_score_residuals = function() count_rand_score_cached(private, "kk_prop_glmm", function() kk_prop_glmm_rand_score_residuals(private)),
 		combine_reservoir_into_glmm = function() TRUE,
 		supports_likelihood_tests = function() TRUE,
 		get_likelihood_test_spec = function(){

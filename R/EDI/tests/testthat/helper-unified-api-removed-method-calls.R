@@ -23,6 +23,11 @@ edi_test_removed_method = function(obj, method) {
 	f = obj[[method]]
 	if (is.function(f) && is.null(attr(f, "edi_defunct_procedure_method", exact = TRUE))) return(f)
 	priv = obj$.__enclos_env__$private
+	# v1.1.0-TODO-299: the testing type, information preference and likelihood-test variance are no longer
+	# stored on the object; they are a verb call's call-scoped context. A test that pins the private
+	# implementations sets that context on the object (left in place, as the 1.0.x setters left the stored value).
+	ctx = edi_test_call_context_accessor(obj, priv, method)
+	if (!is.null(ctx) || method %in% names(EDI_TEST_CALL_CONTEXT_FIELDS)) return(ctx)
 	special = c(approximate_jackknife_distribution_beta_hat_T = "jackknife_replicates_private",
 		compute_jackknife_estimate = "estimate_type_jackknife_bc", compute_jackknife_bias_estimate = "estimate_type_jackknife_bias",
 		compute_param_bootstrap_estimate = "estimate_type_param_bootstrap")
@@ -82,4 +87,41 @@ edi_test_private_name = function(method) {
 		compute_jackknife_estimate = "estimate_type_jackknife_bc", compute_jackknife_bias_estimate = "estimate_type_jackknife_bias",
 		compute_param_bootstrap_estimate = "estimate_type_param_bootstrap")
 	if (method %in% names(special)) special[[method]] else paste0(method, "_private")
+}
+
+#' The 1.0.x setters / getters of the asymptotic switches, as test shims over the call-scoped context
+#' (v1.1.0-TODO-299): a setter checks the value with the class's check_*_private() and leaves it set as the
+#' context; a getter reads the value in effect. NULL on an object without the likelihood tier (as the
+#' getters were missing there; the Wald tier's setter only checked "wald").
+EDI_TEST_CALL_CONTEXT_FIELDS = c(set_testing_type = "testing_type", get_testing_type = "testing_type",
+	set_information_preference = "information_preference", get_information_preference = "information_preference",
+	set_likelihood_test_variance = "likelihood_test_variance", get_likelihood_test_variance = "likelihood_test_variance")
+edi_test_call_context_accessor = function(obj, priv, method) {
+	what = EDI_TEST_CALL_CONTEXT_FIELDS[method]
+	if (is.na(what)) return(NULL)
+	setter = startsWith(method, "set_")
+	if (!EDI:::edi_has_asymp_call_context(priv)) {
+		if (setter && identical(what[[1L]], "testing_type") && is.function(priv$check_testing_type_private)) {
+			return(function(testing_type = "wald") { priv$check_testing_type_private(testing_type); invisible(obj) })
+		}
+		return(NULL)
+	}
+	what = what[[1L]]
+	getter = switch(what, testing_type = EDI:::edi_call_testing_type, information_preference = EDI:::edi_call_information_preference,
+		likelihood_test_variance = EDI:::edi_call_likelihood_test_variance)
+	if (!setter) return(function() getter(priv))
+	check = priv[[paste0("check_", what, "_private")]]
+	formals_default = formals(check)[[1L]]
+	f = function(value) {
+		v = check(value)
+		if (!identical(getter(priv), v)) {
+			assign(paste0("call_", what), v, envir = priv)
+			# the 1.0.x setters of the information preference and the variance cleared the likelihood-test memo
+			if (!identical(what, "testing_type") && is.function(priv$clear_likelihood_test_eval_cache)) priv$clear_likelihood_test_eval_cache()
+			if (identical(what, "information_preference")) priv$information_source_used = NULL
+		}
+		invisible(obj)
+	}
+	formals(f)$value = eval(formals_default, environment(check))
+	f
 }

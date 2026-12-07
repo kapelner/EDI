@@ -620,7 +620,7 @@ EDI_COMPONENT_SPECS = list(
 		provides_private_methods = c(
 			"compute_asymp_two_sided_pval_private",
 			"compute_wald_confidence_interval_private",
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"compute_asymp_confidence_interval_private",
 			"compute_wald_two_sided_pval_private",
 			"approximate_bootstrap_distribution_beta_hat_T_private",
@@ -918,9 +918,9 @@ EDI_COMPONENT_SPECS = list(
 		file = "inference_all_abstract_asymp_lik.R",
 		dependencies = "Wald",
 		owns_state = c(
-			"likelihood_ci_max_abs", "testing_type",
-			"information_preference", "information_source_used",
-			"likelihood_test_variance"
+			"likelihood_ci_max_abs", "call_testing_type",
+			"call_information_preference", "information_source_used",
+			"call_likelihood_test_variance", "likelihood_test_variance_default"
 		),
 		provides_capabilities = "likelihood_tests",
 		allowed_likelihood_tiers = c("quasi", "partial", "full"),
@@ -2439,7 +2439,7 @@ EDI_COMPONENT_SPECS = list(
 		requires_state = c("any_censoring", "cached_values", "harden", "n", "y", "m", "optimization_alg"),
 		requires_public_methods = c("num_cores"),
 		requires_private_methods = c(
-			"get_testing_type_private",
+			"get_supported_testing_types_with_bartlett",
 			"cache_nonestimable_estimate", "clear_nonestimable_state",
 			"compute_standard_error_from_information_matrix",
 			"compute_z_or_t_ci_from_s_and_df", "compute_z_or_t_two_sided_pval_from_s_and_df",
@@ -2840,7 +2840,9 @@ get_lazy_component_dispatch = function(component_name, class_name) {
 edi_guard_inference_test_arguments = function(methods) {
 	# v1.1.0-TODO-299 Phase 4: the procedure implementations are private (`<name>_private`) since the public
 	# methods were removed; they keep the guard the public methods had.
-	for (name in grep("^compute_.*(confidence_interval|pval)", names(methods), value = TRUE)) {
+	# v1.1.0-TODO-299 Phase 4 review: not the verbs (compute_pval(), compute_ci()), whose validator refuses an NA
+	# alpha / delta with the classed edi_invalid_argument (the guard raised a plain error for delta = NA).
+	for (name in setdiff(grep("^compute_.*(confidence_interval|pval)", names(methods), value = TRUE), c("compute_pval", "compute_ci"))) {
 		method = methods[[name]]
 		if (!is.function(method) || isTRUE(attr(method, "edi_test_arguments_guarded", exact = TRUE))) next
 		args = intersect(c("alpha", "delta", "pval_epsilon"), names(formals(method)))
@@ -3806,7 +3808,7 @@ define_incidence_likelihood_class = function(classname, likelihood_component, ex
 			),
 			private = c(
 				"compute_asymp_two_sided_pval_private",
-				"set_testing_type_private",
+				"check_testing_type_private",
 				"compute_rand_two_sided_pval_private",
 				"compute_asymp_confidence_interval_private",
 				"get_supported_testing_types_private",
@@ -3861,7 +3863,7 @@ define_ordinal_cumulative_likelihood_class = function(classname, likelihood_comp
 				"compute_estimate_with_bootstrap_weights"
 			),
 			private = c(
-				"set_testing_type_private",
+				"check_testing_type_private",
 				"compute_rand_two_sided_pval_private",
 				"compute_asymp_confidence_interval_private",
 				"compute_asymp_two_sided_pval_private",

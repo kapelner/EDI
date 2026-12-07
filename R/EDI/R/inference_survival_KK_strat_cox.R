@@ -767,7 +767,7 @@ SurvivalKKStratCoxOneLikPartialLikelihoodSource = list(
 			# TODO-121: honor the configured testing type. This override used to
 			# return the Wald interval for every type, so score / lik_ratio /
 			# gradient requests were silently served Wald under another label.
-			tt = private$get_testing_type_private()
+			tt = edi_call_testing_type(private)
 			if (!identical(tt, "wald")) {
 				return(switch(
 					tt,
@@ -791,7 +791,7 @@ SurvivalKKStratCoxOneLikPartialLikelihoodSource = list(
 				assertNumeric(delta, len = 1, finite = TRUE, any.missing = FALSE)
 			}
 			# TODO-121: honor the configured testing type (see the CI above).
-			tt = private$get_testing_type_private()
+			tt = edi_call_testing_type(private)
 			if (!identical(tt, "wald")) {
 				return(switch(
 					tt,
@@ -841,6 +841,23 @@ SurvivalKKStratCoxOneLikPartialLikelihoodSource = list(
 #' inf = InferenceSurvivalKKStratCoxPHOneLik$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' the treatment term removed, every unit, censoring indicators as data). The
+#' null fit does not depend on the assignment, so it serves every redraw and
+#' each redraw is a dot product; the test is exact under the sharp null of no
+#' effect. Opt-in (the default statistic is unchanged); p-values at
+#' \code{delta = 0} only, so \code{delta != 0} and transformed responses are
+#' refused.
+#' Here the null fit is the class's Cox model stratified by matched pair (the
+#' reservoir one more stratum) without the treatment column, on the observed
+#' pairs, which every redraw keeps, and \eqn{r_i} is its stratified
+#' martingale residual. Replay designs (KK21 and KK21stepwise with
+#' \code{condition_on_ws_for_rand_tests = FALSE}) are refused; on
+#' KK21stepwise with the default \code{condition_on_ws_for_rand_tests = TRUE}
+#' the test is approximate, as the default statistic is.
 #' @eval rd_small_sample_section("InferenceSurvivalKKStratCoxPHOneLik")
 #' @export
 # Migrated 2026-08-18 (fix_inference_hierarchy.md "Partial-Likelihood
@@ -859,6 +876,13 @@ InferenceSurvivalKKStratCoxPHOneLik = define_inference_class(
 	public = list(
 	),
 	private = list(
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-8): the score randomization hook read by the
+		# shared compute_score_rand_pval(). The class's Cox model stratified by pair, the reservoir one more stratum, as
+		# its own fit, without the treatment column; strata from the design's matching structure (fixed on every
+		# randomization redraw; replay designs are refused before any draw, DECISION-v1.1.0-TODO-300e), every unit,
+		# w-free covariates; r_i = the null fit's stratified martingale residual.
+		rand_score_residuals = function() count_rand_score_cached(private, "kk_strat_cox", function()
+			cox_rand_score_residuals(private, strata = kk_rand_score_pair_ids(private))),
 		# Pinned from InferenceRand -- same flattened-super$ rationale as every
 		# other survival/count KK migration this stretch.
 		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
@@ -876,7 +900,7 @@ InferenceSurvivalKKStratCoxPHOneLik = define_inference_class(
 			"compute_asymp_two_sided_pval_private",
 			"approximate_bootstrap_distribution_beta_hat_T_private",
 			"get_supported_testing_types_private",
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",

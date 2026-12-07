@@ -16,7 +16,9 @@
 #                                                            can target it (edi_estimand_families(), R2)
 #   default_procedure / default_se_procedure                 "auto" for compute_pval / compute_ci and compute_se
 #   asymp_native_test, asymp_log_rank_test, wald_unavailable  edi_asymp(test = "native" / "log_rank") offered; no Wald SE
-#   *_types                                                  per family, the subset of the schema's choice values
+#                                                            (edi_wald() with the class SE is then refused,
+#                                                            DECISION-v1.1.0-TODO-299al)
+#   *_types                                                 per family, the subset of the schema's choice values
 #   testing_types(_by_estimand), information(_by_estimand)   edi_asymp() tests and information preferences
 #   likelihood_test_variances / _default                     edi_asymp(variance = ) values
 #   no_effect_by_estimand / delta_shift_by_estimand          DECISION-v1.1.0-TODO-299l; DERIVED from the estimand

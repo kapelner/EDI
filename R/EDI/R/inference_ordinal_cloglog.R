@@ -431,7 +431,7 @@ InferenceOrdinalCloglogRegr = define_inference_class(
 			"compute_asymp_confidence_interval_private",
 			"compute_asymp_two_sided_pval_private",
 			"get_supported_testing_types_private",
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"resolve_jackknife_unit",
 			"jackknife_block_size_gt_one_unsupported",
 			"mark_jackknife_nonestimable_if_block_unsupported",

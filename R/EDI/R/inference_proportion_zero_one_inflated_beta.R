@@ -63,6 +63,39 @@
 #' inf = InferencePropZeroOneInflatedBetaRegr$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score at the null fit (the model with every term
+#' containing \eqn{W} removed, from all three parts). The null fit does not
+#' depend on the assignment, so it serves every redraw and each redraw is a dot
+#' product; the test is exact under the sharp null of no effect. Opt-in (the
+#' default statistic is unchanged). At \code{delta != 0} it tests the logit-shift sharp null
+#' \eqn{\mathrm{logit}\, Y_i(1) = \mathrm{logit}\, Y_i(0) + \delta} (DECISION-v1.1.0-TODO-300f), the one the
+#' default randomization CI inverts: the null fit is refit on the imputed control outcomes
+#' \eqn{\mathrm{expit}(\mathrm{logit}\, Y_i - \delta W_i)}, which do not depend on the assignment either; refused
+#' when any response is exactly 0 or 1 (no logit). Transformed responses are refused.
+#' Under the default conditional estimand \eqn{r_i} is the beta part's score of
+#' \eqn{\beta_T}: \eqn{\phi (y^*_i - \mu^*_i) \mu_i (1 - \mu_i)} for an interior
+#' response (as in
+#' \code{\link[EDI:InferencePropBetaRegr]{InferencePropBetaRegr}}) and 0 for a
+#' response of exactly 0 or 1 (the likelihood factorizes, so the zero/one part
+#' does not enter). Under \code{estimand = "marginal_mean_diff"} it is
+#' \eqn{r_i = (a_b / I_b) s^b_i + (s^0_i, s^1_i) I_{01}^{-1} (a_0, a_1)^\top},
+#' where \eqn{s^b_i}, \eqn{s^0_i = 1\{Y_i = 0\} - \pi_{0i}} and
+#' \eqn{s^1_i = 1\{Y_i = 1\} - \pi_{1i}} are the beta and zero/one parts'
+#' scores, \eqn{(a_b, a_0, a_1)} is the mean difference's gradient in the three
+#' treatment coefficients at the null fit, and \eqn{I_b}, \eqn{I_{01}} are the
+#' parts' treatment information computed without the assignment (an empty
+#' category, no exact 0s or no exact 1s, is left out).
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+#' one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+#' \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+#' \eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+#' \code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+#' interval is for the logit shift \eqn{\delta} (the scale the default randomization CI reports; it is not mapped
+#' to the model coefficient); exact 0 or 1 responses refuse it, so the null fit there is the beta part's.
 #' @inheritSection InferenceContinOLS Blocking designs
 #' @eval rd_small_sample_section("InferencePropZeroOneInflatedBetaRegr")
 #' @export
@@ -980,6 +1013,13 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 			)
 		},
 		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-7): the score randomization hook read by the
+		# shared compute_score_rand_pval(). Null fit: w dropped from all three parts. Plan rule 4: the conditional
+		# estimand scores the beta part's beta_T (interior units' beta scores, boundary units 0); "marginal_mean_diff"
+		# the information-weighted direction of the mean difference over the three parts' treatment coefficients
+		# (prop_rand_score_zoib(); cached per estimand).
+		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, paste0("zoib|", edi_effective_estimand(private)),
+			function() prop_rand_score_zoib(private), delta),
 		# @description Wald confidence interval, dispatched by
 		#   \code{testing_type} for the conditional estimand (score/gradient/
 		#   likelihood-ratio/Bartlett available; see
@@ -996,7 +1036,7 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 		compute_asymp_confidence_interval_private = function(alpha = 0.05){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			self$compute_estimate(estimate_only = FALSE)
-			if (private$testing_type == "wald") {
+			if (edi_call_testing_type(private) == "wald") {
 				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
 					return(private$compute_z_or_t_ci_from_s_and_df(alpha))
 				}
@@ -1012,7 +1052,7 @@ InferencePropZeroOneInflatedBetaRegr = define_inference_class(
 		compute_asymp_two_sided_pval_private = function(delta = 0){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
 			self$compute_estimate(estimate_only = FALSE)
-			if (private$testing_type == "wald") {
+			if (edi_call_testing_type(private) == "wald") {
 				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
 					return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
 				}

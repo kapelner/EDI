@@ -46,7 +46,7 @@ incidence_gcomp_generic_alias_overrides = list(
 	#   but used to fail with "attempt to apply non-function"). See
 	#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 	# @param testing_type \code{"wald"}.
-	set_testing_type_private = InferenceAsymp$private_methods$set_testing_type_private,
+	check_testing_type_private = InferenceAsymp$private_methods$check_testing_type_private,
 	# Uses the shared nonparametric bootstrap distribution contract; see
 	# InferenceNonParamBootstrap. Documented via @R6method (see
 	# gcomp-bootstrap-distribution-beta-hat-t template).
@@ -239,7 +239,7 @@ incidence_gcomp_overrides = list(
 		"compute_wald_confidence_interval_private",
 		"compute_wald_two_sided_pval_private",
 		"compute_rand_two_sided_pval_private",
-		"set_testing_type_private",
+		"check_testing_type_private",
 		"compute_bootstrap_two_sided_pval_private",
 		"compute_bayesian_bootstrap_confidence_interval_private",
 		"compute_jackknife_wald_confidence_interval_private",

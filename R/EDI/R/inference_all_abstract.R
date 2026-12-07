@@ -522,6 +522,9 @@ Inference = R6::R6Class("Inference",
 		duplicate = function(verbose = FALSE, make_fork_cluster = FALSE){
 			i = self$clone()
 			edi_rebind_lazy_components_after_clone(i, source_private = private)
+			# v1.1.0-TODO-299 Phase 4 review: the clone's own defunct-stub bindings (an assignment through one reaches
+			# the clone's private implementation, or is refused, as on the original)
+			edi_install_defunct_procedure_methods(i)
 			i$.__enclos_env__$private$verbose = verbose
 			i$.__enclos_env__$private$fork_cluster = NULL
 			i$.__enclos_env__$private$cached_values = list()
@@ -1286,6 +1289,17 @@ Inference = R6::R6Class("Inference",
 		},
 		get_likelihood_test_eval_cache = function(){
 			cache = private$cached_values$likelihood_test_eval_cache
+			# v1.1.0-TODO-299: the memo holds values computed under one information preference and
+			# likelihood-test variance (the call's context); under another it is dropped, and a changed
+			# information preference forgets the information source last used, as the 1.0.x setters did.
+			cc = edi_likelihood_test_cache_context(private)
+			was = private$cached_values$likelihood_test_eval_cache_context
+			if (!identical(was, cc)) {
+				if (!is.null(was) && !identical(was[["information"]], cc[["information"]])) private$information_source_used = NULL
+				cache = list()
+				private$cached_values$likelihood_test_eval_cache = cache
+				private$cached_values$likelihood_test_eval_cache_context = cc
+			}
 			if (is.null(cache)) {
 				cache = list()
 				private$cached_values$likelihood_test_eval_cache = cache
@@ -2395,8 +2409,7 @@ edi_estimate_type_gate = function(self, private, family, procedure) {
 	# the corrected estimate.
 	likelihood_test = identical(family, "likelihood") ||
 		(identical(family, "wald") && startsWith(procedure, "compute_asymp_") &&
-			is.function(private$get_testing_type_private) &&
-			!identical(tryCatch(private$get_testing_type_private(), error = function(e) "wald"), "wald"))
+			edi_has_asymp_call_context(private) && !identical(edi_call_testing_type(private), "wald"))
 	if (likelihood_test) {
 		edi_estimate_type_raw_until_exit(private, parent.frame())
 		return(invisible(NULL))

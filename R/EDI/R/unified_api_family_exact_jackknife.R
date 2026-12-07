@@ -258,6 +258,44 @@ edi_exact = function(type = "auto", pval_epsilon = "auto", combination = "auto")
 
 # ---- edi_jackknife() ----------------------------------------------------------------------------------
 
+#' The design a jackknife deletion unit needs (v1.1.0-TODO-299 Phase 4 review): NULL when this object's design
+#' has it, else list(needs, reason). The same rules as the private assert_jackknife_supported()
+#' (inference_all_abstract_resampling_core.R), evaluated whether or not package assertions are on.
+#' "observation" (and "auto", which resolves by design) needs nothing.
+#' @keywords internal
+#' @noRd
+edi_unified_jackknife_unit_requirement = function(inf, unit) {
+	des = tryCatch(inf$.__enclos_env__$private$des_obj, error = function(e) NULL)
+	if (is.null(des) || !is.character(unit) || length(unit) != 1L) return(NULL)
+	need = function(ok, needs, reason) if (isTRUE(ok)) NULL else list(needs = needs, reason = reason)
+	switch(unit,
+		block = , observation_within_block = need(des$is_blocking_design(), "a blocking design",
+			"jackknife_unit_requires_blocking_design"),
+		permuted_block = need(inherits(des, c("DesignSeqOneByOneSPBR", "DesignSeqOneByOneRandomBlockSize")),
+			"a DesignSeqOneByOneSPBR or DesignSeqOneByOneRandomBlockSize design (its permuted blocks)",
+			"jackknife_unit_requires_permuted_block_design"),
+		pair = , matched_set = need(des$is_matching_design(), "a matching design (its matched pairs or sets)",
+			"jackknife_unit_requires_matching_design"),
+		cluster = need(des$is_a_cluster_capable(), "a clustered design", "jackknife_unit_requires_cluster_design"),
+		NULL)
+}
+
+#' Named predicate jackknife_unit_design (§4c): the deletion unit's design requirement
+#' (edi_unified_jackknife_unit_requirement()). Its `reason` and `why` name the requirement in the refusal.
+#' @keywords internal
+#' @noRd
+edi_unified_predicate_jackknife_unit_design = list(
+	doc = "edi_jackknife(unit = ): \"block\" / \"observation_within_block\" need a blocking design, \"permuted_block\" a DesignSeqOneByOneSPBR or DesignSeqOneByOneRandomBlockSize design, \"pair\" / \"matched_set\" a matching design, \"cluster\" a clustered design",
+	fn = function(inf, value) is.null(edi_unified_jackknife_unit_requirement(inf, value)),
+	reason = function(inf, value) edi_unified_jackknife_unit_requirement(inf, value)$reason,
+	why = function(inf, value) sprintf("edi_jackknife(unit = \"%s\") needs %s, and this object's design is a %s",
+		value, edi_unified_jackknife_unit_requirement(inf, value)$needs, class(inf$.__enclos_env__$private$des_obj)[1L]))
+
+#' The jackknife units with a design requirement (the jackknife family's value predicate).
+#' @keywords internal
+#' @noRd
+EDI_JACKKNIFE_DESIGN_UNITS = c("block", "observation_within_block", "permuted_block", "pair", "matched_set", "cluster")
+
 edi_register_unified_family("jackknife",
 	schema = list(
 		constructor = "edi_jackknife", label = "jackknife", verbs = "se",
@@ -277,21 +315,32 @@ edi_register_unified_family("jackknife",
 			}
 			list(args = a, seed_needed = FALSE, method = "jackknife:se")
 		},
+		# v1.1.0-TODO-299 Phase 4 review: a unit the design cannot delete by is refused in validation (and so left
+		# out of get_supported_values("jackknife", "unit")), also as edi_wald(se = edi_jackknife(unit = )).
+		value_predicates = list(list(arg = "unit", values = EDI_JACKKNIFE_DESIGN_UNITS, requires = "jackknife_unit_design")),
 		old_args = function(ctx) list(unit = ctx$a$unit),
 		dispatch = function(ctx) {
 			value = ctx$run(function() ctx$private$compute_jackknife_std_error_private(unit = ctx$a$unit))
 			# DECISION-v1.1.0-TODO-272d (b′): a missing, zero or non-finite SE is NA with a reason, as for
 			# edi_wald(se = edi_jackknife()).
 			problem = edi_unified_se_problem(value)
-			if (is.null(problem)) list(value = value) else list(value = NA_real_, nonest = edi_unified_se_reason(ctx$private, problem, NULL, value))
+			if (is.null(problem)) list(value = value) else list(value = NA_real_, nonest = edi_unified_se_reason(ctx$private, problem, NULL, value, jackknife = TRUE))
 		},
 		draws_plan = function(call) list("jackknife:draws", list(unit = call$spec$args$unit))
 	),
-	shorthands = list(jackknife = list("jackknife"))
+	shorthands = list(jackknife = list("jackknife")),
+	predicates = list(jackknife_unit_design = edi_unified_predicate_jackknife_unit_design)
 )
 
 #' @rdname edi_wald
-#' @param unit Jackknife deletion unit (\code{"auto"}: today's design rule).
+#' @param unit Jackknife deletion unit (\code{"auto"}: today's design rule). A unit the design does not have is
+#'   refused (\code{edi_unsupported_procedure}, a reason naming the requirement, e.g.
+#'   \code{jackknife_unit_requires_matching_design}) and left out of \code{get_supported_values("jackknife", "unit")}:
+#'   \code{"block"} / \code{"observation_within_block"} need a blocking design, \code{"permuted_block"} a
+#'   \code{DesignSeqOneByOneSPBR} or \code{DesignSeqOneByOneRandomBlockSize} design, \code{"pair"} /
+#'   \code{"matched_set"} a matching design, \code{"cluster"} a clustered design. On a blocking design whose blocks
+#'   hold more than one subject, the unit-level units give an \code{NA} SE whose \code{nonestimable_reason} names
+#'   \code{jackknife_block_size_gt_one_not_supported}.
 #' @export
 edi_jackknife = function(unit = "auto") {
 	edi_new_spec("jackknife", edi_spec_args_from_frame(formals(sys.function()), environment()))

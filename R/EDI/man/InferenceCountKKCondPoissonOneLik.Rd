@@ -64,8 +64,12 @@ contribution to the score of \eqn{\beta_T} at the null fit (the model with
 every term containing \eqn{W} removed). The null fit does not depend on the
 assignment, so it serves every redraw and each redraw is a dot product; the
 test is exact under the sharp null of no effect. Opt-in (the default
-statistic is unchanged); p-values at \code{delta = 0} only, so
-\code{delta != 0} and transformed responses are refused.
+statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
+\mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
+This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
+multiplicative shift, so with many zeros it is a poor model of a rate change. Transformed responses are
+refused.
 Here the null fit is the class's combined model (conditional Poisson within
 pairs plus Poisson for the reservoir) with \eqn{\beta_T = 0} on the observed
 pairs: a pair's two units get \eqn{\pm(y_a - n_k \hat p_a)} (\eqn{n_k} the pair
@@ -74,6 +78,14 @@ Poisson residual. Exact on designs whose redraws keep the observed pairs
 (KK14, and KK21 / KK21stepwise with \code{condition_on_ws_for_rand_tests =
 TRUE}, which is approximate for KK21stepwise exactly as the default statistic
 is); refused on replay designs that form new pairs per redraw.
+
+\strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+\eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+\eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+\code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+interval is for the log rate ratio \eqn{\delta} and is approximate, as the null is (through the rounding the
+p-value is a step function of \eqn{\delta}).
 }
 
 \section{Small-sample behaviour}{

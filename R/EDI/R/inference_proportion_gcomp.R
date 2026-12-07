@@ -46,6 +46,35 @@
 #' inf = InferencePropGCompMeanDiff$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of the working model's \eqn{\beta_T} at the null
+#' fit (the working model with the treatment term removed). The null fit does
+#' not depend on the assignment, so it serves every redraw and each redraw is a
+#' dot product; the test is exact under the sharp null of no effect. Opt-in
+#' (the default statistic is unchanged). At \code{delta != 0} it tests the logit-shift sharp null
+#' \eqn{\mathrm{logit}\, Y_i(1) = \mathrm{logit}\, Y_i(0) + \delta} (DECISION-v1.1.0-TODO-300f), the one the
+#' default randomization CI inverts: the null fit is refit on the imputed control outcomes
+#' \eqn{\mathrm{expit}(\mathrm{logit}\, Y_i - \delta W_i)}, which do not depend on the assignment either; refused
+#' when any response is exactly 0 or 1 (no logit). Transformed responses are refused.
+#' Here the null fit is the fractional-logit working model on the intercept
+#' and covariates and \eqn{r_i = Y_i - \hat\mu_i}. At \eqn{\beta_T = 0} the
+#' gradient of the marginal mean difference in the coefficients points along
+#' \eqn{\beta_T}, so this is the score in the direction of the reported
+#' estimand.
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+#' one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+#' \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+#' \eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+#' \code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+#' \eqn{\delta} interval is mapped to the mean difference: each \eqn{\delta} imputes both potential outcomes of
+#' every unit, \eqn{\tau(\delta) = n^{-1} \sum_i (Y_i(1) - Y_i(0))} is strictly increasing in \eqn{\delta}, and
+#' \eqn{[\tau(\delta_L), \tau(\delta_U)]} is reported (valid under a constant logit shift; the \eqn{\delta}
+#' interval is kept as the attribute \code{rand_score_logit_shift_ci}). Exact 0 or 1 responses refuse it. The
+#' default randomization CI is refused for this class (its \eqn{\delta} bounds are not on the mean-difference
+#' scale).
 #' @inheritSection InferenceContinOLS Blocking designs
 #' @eval rd_small_sample_section("InferencePropGCompMeanDiff")
 #' @export
@@ -879,6 +908,12 @@ InferencePropGCompMeanDiff = define_inference_class(
 		# @description Uses the shared randomization two-sided p-value contract; see
 		#   \code{\link[EDI:InferenceRand]{InferenceRand}}.
 		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-7): the score randomization hook read by the
+		# shared compute_score_rand_pval(). The fractional-logit working model without the treatment column; at
+		# beta_T = 0 the mean difference's gradient in the coefficients is (mean mu_i (1 - mu_i)) e_T, so the estimand's
+		# direction is beta_T and r_i = y_i - mu_i (prop_rand_score_fractional_logit()).
+		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, "prop_fractional_logit",
+			function() prop_rand_score_fractional_logit(private), delta),
 		# `Wald` is deliberately not composed: the public `get_standard_error`
 		# below would collide with `Wald`'s private `get_standard_error`, and
 		# R6 forbids the same name in both slots. Only the specific
@@ -891,7 +926,7 @@ InferencePropGCompMeanDiff = define_inference_class(
 		#   \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}.
 		# @param testing_type \code{"wald"}.
 		# @return The inference object, invisibly.
-		set_testing_type_private = InferenceAsymp$private_methods$set_testing_type_private,
+		check_testing_type_private = InferenceAsymp$private_methods$check_testing_type_private,
 		# @description Computes a 1 - \code{alpha} confidence interval.
 		# @param alpha The confidence level in the computed confidence interval is 1 - \code{alpha}.
 		# @return A named numeric vector of length 2, the lower and upper bounds of the \eqn{1 - \alpha}

@@ -36,6 +36,8 @@ edi_unified_validate_estimate_procedure = function(inf, proc, et, support, where
 		sv = edi_unified_supported_values(inf, support, spec, "unit", "se")
 		if (!(spec$args$unit %in% sv)) edi_unified_refuse(inf, "jackknife", "estimate", "unit", spec$args$unit, sv, "jackknife_unit_not_supported")
 	}
+	# v1.1.0-TODO-299 Phase 4 review: the family's named predicates (e.g. the jackknife unit's design requirement)
+	edi_unified_check_value_predicates(inf, want, "estimate", spec, support, "conditional")
 	spec
 }
 

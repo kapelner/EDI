@@ -55,6 +55,27 @@
 #' toward the observed effect and the equal-tailed rule doubles the heavy tail. The interval is the basic
 #' (equal-tailed) one. Null size at \eqn{n = 80} (200 data sets, \code{B = 199}, nominal 0.05, before and
 #' after): Wald 0.055; subsampling 0.000 to 0.005, m-out-of-n 0.000 before and after (the pivot is wider than the Wald scale at this size); intervals that were \code{NA} (2\% and 10\%) are now finite. The ordinary bootstrap is the better resampling method for this estimand.
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed, on the design's pairs, each reservoir
+#' unit its own group). The null fit does not depend on the assignment, so it
+#' serves every redraw and each redraw is a dot product; the test is exact under
+#' the sharp null of no effect. Opt-in (the default statistic is unchanged).
+#' p-values at \code{delta = 0} only, so \code{delta != 0} and transformed
+#' responses are refused.
+#' Here \eqn{r_i = \mu_i(1 - \mu_i) [V_g^{-1}(y_g - \mu_g)]_i}, the treatment
+#' component of the logistic GEE estimating function at the null GEE fit, with the
+#' exchangeable working correlation estimated at that fit. A null design that
+#' separates the responses gives scores 0 and \eqn{p = 1}.
+#' The null fit is computed in C++ (the package's own kernels, never
+#' glmmTMB / geepack) and polished to a stationary point; when it is not
+#' available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
+#' Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
+#' KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
+#' approximate for KK21stepwise exactly as the default statistic is); refused on
+#' replay designs that form new pairs per redraw.
 #' @eval rd_small_sample_section("InferenceIncidKKGEE")
 #' @export
 InferenceIncidKKGEE = define_inference_class(

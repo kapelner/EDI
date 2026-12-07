@@ -95,7 +95,8 @@ ll_of <- function(link, y, eta) {
 test_that("the incidence model classes are in the generated score class list; GLMM / GEE and model-free ones are not", {
 	cls <- EDI:::edi_rand_score_statistic_classes()
 	expect_true(all(c(bern_classes, kk_classes) %in% cls))
-	expect_false(any(c("InferenceIncidKKGEE", "InferenceIncidKKCondLogitGLMMOneLik", "InferenceIncidWald",
+	# InferenceIncidKKGEE and InferenceIncidKKCondLogitGLMMOneLik joined in plan TODO-9 (test-randomization-score-statistic-kk-mixed.R)
+	expect_false(any(c("InferenceIncidWald",
 		"InferenceIncidCMH", "InferenceIncidNewcombeRiskDiff") %in% cls))
 	inf <- InferenceIncidWald$new(inc_bernoulli(1), verbose = FALSE)
 	expect_error(pv_score(inf, r = 51L), class = "edi_unsupported_procedure")

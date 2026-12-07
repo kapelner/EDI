@@ -132,8 +132,11 @@ test_that("InferenceBaiAdjustedTKK14 convex-combination path matches", {
 	des = bai_golden_design(DesignSeqOneByOneKK14)
 	legacy = Legacy$new(des, verbose = FALSE, convex_flag = TRUE)
 	migrated = InferenceBaiAdjustedTKK14$new(des, verbose = FALSE, convex_flag = TRUE)
-	for (getter in c("compute_estimate", "compute_asymp_confidence_interval", "compute_asymp_two_sided_pval")) {
-		expect_equal(migrated[[getter]](), legacy[[getter]](), tolerance = 1e-10, info = getter)
+	expect_equal(migrated$compute_estimate(), legacy$compute_estimate(), tolerance = 1e-10, info = "compute_estimate")
+	# v1.1.0-TODO-299 Phase 4: the asymptotic CI / p-value implementations are private; compare them directly
+	for (getter in c("compute_asymp_confidence_interval", "compute_asymp_two_sided_pval")) {
+		expect_equal(edi_test_removed_method(migrated, getter)(), edi_test_removed_method(legacy, getter)(),
+			tolerance = 1e-10, info = getter)
 	}
 })
 

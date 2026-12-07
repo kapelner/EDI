@@ -50,12 +50,24 @@
 #' every term containing \eqn{W} removed). The null fit does not depend on the
 #' assignment, so it serves every redraw and each redraw is a dot product; the
 #' test is exact under the sharp null of no effect. Opt-in (the default
-#' statistic is unchanged); p-values at \code{delta = 0} only, so
-#' \code{delta != 0} and transformed responses are refused.
+#' statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
+#' \mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
+#' This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
+#' multiplicative shift, so with many zeros it is a poor model of a rate change. Transformed responses are
+#' refused.
 #' Here the null fit is the NB2 model on the intercept and covariates with
 #' \eqn{\theta} estimated in it, and \eqn{r_i = (y_i - \hat\mu_i)\hat\theta /
 #' (\hat\theta + \hat\mu_i)} (the Poisson residuals when the fit is at the
 #' Poisson boundary).
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+#' one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+#' \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+#' \eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+#' \code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+#' interval is for the log rate ratio \eqn{\delta} and is approximate, as the null is (through the rounding the
+#' p-value is a step function of \eqn{\delta}).
 #' @eval rd_small_sample_section("InferenceCountNegBin")
 #' @export
 InferenceCountNegBin = define_inference_class(
@@ -75,7 +87,7 @@ InferenceCountNegBin = define_inference_class(
 			"compute_estimate", "compute_estimate_with_bootstrap_weights" 
 		),
 		private = c(
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"compute_asymp_two_sided_pval_private",
 			"compute_wald_confidence_interval_private",
 			"compute_score_confidence_interval_private",
@@ -238,7 +250,7 @@ InferenceCountNegBin = define_inference_class(
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-5): the score randomization hook read by
 		# the shared compute_score_rand_pval(). Null fit: NB2 of y on [1 | X] with theta estimated (no treatment
 		# column); r_i = (y_i - mu_i) theta / (theta + mu_i) (C++ count_null_unit_scores_cpp()).
-		rand_score_residuals = function() count_rand_score_cached(private, "negbin", function() count_rand_score_negbin(private)),
+		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, "negbin", function() count_rand_score_negbin(private), delta),
 		# Delete-1 refits are unstable for this model, so every jackknife method
 		# above reports unsupported for every dataset: a per-class constant (see
 		# InferenceJackknife). Read by run_all_inference() (no doomed "jackknife"

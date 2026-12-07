@@ -2856,6 +2856,10 @@ ticked in their **owning plans**; this list is the release index.
   - Decided 2026-12-06 (owner): (b), `se = "classical"` on PropGCompMeanDiff scaled by the Pearson dispersion (C++); see [DECISION-v1.1.0-TODO-294k](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294k).
   - Decided 2026-12-06 (owner): explicit df with the class's own SE: log-scale interval on the two risk-ratio classes, plain Wald accepted elsewhere; see [DECISION-v1.1.0-TODO-294j](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294j).
   - Decided 2026-12-06 (owner): jackknife SE with an explicit df on the two risk-ratio classes uses the log scale; see [DECISION-v1.1.0-TODO-294o](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294o).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-294p](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294p) (Unadjusted identity-binomial fit with a 0% / 100% arm: exempt from the boundary NA for the...).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-294q](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294q) (Identity-binomial own Wald NA at a boundary MLE: apply it to the marginal estimand too (as...).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-294r](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294r) (G-computation proportion class with no φ̂ in the post-fit (an older build): skip the model...).
+  - Owner decision pending: [DECISION-v1.1.0-TODO-294s](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-294s) (Log-binomial at a boundary MLE: withhold the Wald fallback for the LR interval only (as bu...).
   - Decided 2026-12-06 (owner): `nuisance` hidden from the printed spec at its default; see [DECISION-v1.1.0-TODO-294m](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294m).
   - Decided 2026-12-06 (owner): NegBin HC1 k = p with θ held fixed, p + 1 with `nuisance = "estimated"`; see [DECISION-v1.1.0-TODO-294n](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294n).
   - Decided 2026-12-06 (owner): (a), jackknife with an explicit df keeps its bias-corrected centre; see [DECISION-v1.1.0-TODO-294i](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294i).
@@ -3823,6 +3827,9 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
   - Decided 2026-12-04 (owner): (c) `delta` is a real-line shift with null 0; the registry refuses a nonzero `delta` on ratio estimands; see [DECISION-v1.1.0-TODO-299l](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299l).
   - Decided 2026-12-04 (owner): (c) accessors `procedure_used()`, `resampled_draws()`, `test_statistic()`, `estimated_bias()`; see [DECISION-v1.1.0-TODO-299m](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299m).
   - Decided 2026-12-04 (owner): (a) flag the GCompRiskDiff case nondeterministic and open v1.1.0-TODO-301 (warm-start dependence of draws); see [DECISION-v1.1.0-TODO-299n](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299n).
+  - Decided 2026-12-07 (owner): `edi_wald()` on `InferenceIncidNewcombeRiskDiff` is refused, naming `edi_asymp(test = "native")`; see [DECISION-v1.1.0-TODO-299al](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299al).
+  - Implemented 2026-12-07 (agent): the Wald family's validator refuses `edi_wald()` with the class SE on a class declaring `wald_unavailable` (reason `wald_no_standard_error_use_native`); test `test-newcombe-edi-wald-refused-names-native-test.R`.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-299am](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-299am) (Newcombe: keep the jackknife-Wald and `supports("wald")` TRUE, as built?).
   - Decided 2026-12-07 (owner): superseded by the revised 299ah (rand-CI refusal for `InferencePropGCompMeanDiff` stays as 1.0.x); see [DECISION-v1.1.0-TODO-299ak](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299ak).
   - Decided 2026-12-07 (owner): superseded by the revised 299ah (`InferenceRandCustom` follows its response type); see [DECISION-v1.1.0-TODO-299aj](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299aj).
   - Decided 2026-12-07 (owner): (b) add `inf$get_supported_values(family, arg, verb)`, registry-driven; see [DECISION-v1.1.0-TODO-299ai](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299ai).
@@ -3871,6 +3878,11 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
   - Decided 2026-12-06 (owner): incidence degenerate null fits accepted, rounding-level scores zeroed, one-sided scores at a bound; see [DECISION-v1.1.0-TODO-300o](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-300o).
   - Decided 2026-12-06 (owner): stereotype switch rule as built (SE bound 0.5); see [DECISION-v1.1.0-TODO-300p](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-300p).
   - Decided 2026-12-06 (owner): ordinal null fits as built (Newton polish and tolerances, separated = p 1, C++ partial-PO null, KK reservoir 0); see [DECISION-v1.1.0-TODO-300q](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-300q).
+  - Decided 2026-12-07 (owner): survival null fits as built; see [DECISION-v1.1.0-TODO-300r](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-300r).
+  - Decided 2026-12-07 (owner): proportion score as built; see [DECISION-v1.1.0-TODO-300s](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-300s).
+  - Decided 2026-12-07 (owner): ordinal KK GEE refuses the score until a C++ core exists; see [DECISION-v1.1.0-TODO-300t](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-300t).
+  - Decided 2026-12-07 (owner): KK mixed null fits as built; see [DECISION-v1.1.0-TODO-300u](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-300u).
+  - Decided 2026-12-07 (owner): score CI conventions as built; the three hurdle classes refuse the score CI (to implement); see [DECISION-v1.1.0-TODO-300v](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-300v).
 - [ ] TODO-301 (added 2026-12-04, Claude, per [DECISION-v1.1.0-TODO-299n](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299n)):
   **Resampling draws depend on the object's fit history (warm starts).** The v1.1.0-TODO-299 Phase 1 gate found that
   `approximate_*_distribution` draws on the same object, same seed, differ by up to 2.9e-2 relative depending on which
@@ -4023,3 +4035,46 @@ Drafted by `R/package_tests/calibration/triage_calibration_study.R` from the cam
   `R/package_tests/unified_api_migration/residue_reverted_blocks.csv`), and `compute_ci(edi_wald())` equals estimate
   ± q · `compute_se(edi_wald())` wherever the class's interval is of that form.
   - Done 2026-12-06 (agent, owner request; R only, no rebuild; Rd not regenerated): both classes inherited StandardModelCache's private `get_standard_error()` (observed-information SE of the treatment coefficient first), which `compute_wald_confidence_interval()` / `compute_wald_two_sided_pval()` (and so `edi_wald()`) use, while `compute_asymp_*()` and `compute_se()` read the cached SE. `InferencePropZeroOneInflatedBetaRegr` gained an estimand-aware `get_standard_error()` / `get_degrees_of_freedom()` (as `InferencePropBetaRegr`): the marginal delta-method SE, NA with its reason when unavailable. `InferenceSurvivalCoxPHRegr` gained a `get_standard_error()` that, with a diverged nuisance coefficient, returns the generalized-inverse SE or NA with `coxph_nuisance_se_reason` cached (DECISION-v1.0.7-TODO-188), never the plain inverse. Audit: every (class, estimand) pair on the golden fixtures (139 pairs, 103 classes) plus 23 (class, estimand) pairs of the 8 marginal-estimand classes and the 2 conditional-only hurdle / zero-inflated NegBin classes on 5 seeds each (n = 120, with zeros / 0-1 endpoints): no other SE-source split. Not of the estimate ± q · SE form, all three paths agree: count design-conservative widening (`InferenceCountPoisson`, `InferenceCountPoissonKKGEE`), Hodges-Lehmann (`InferenceAllSimpleWilcox`), log-scale risk ratios (`InferenceIncidGCompRiskRatio`, `InferenceIncidKKGCompRiskRatio`). Reported, not changed: the 1.0.x asymp interval is a different procedure from the Wald one on `InferenceSurvivalKMDiff` (MOVER), `InferenceIncidMiettinenNurminenRiskDiff` (MN score) and `InferenceIncidNewcombeRiskDiff` (Newcombe; no Wald SE), and differs by ~3e-6 on `InferenceOrdinalStereotypeLogitRegr`. Golden cases 90670a00a343debe, b53f8e2e164042b5, e020abb95796ceec (ZOIB marginal, no 0/1 responses) change from the conditional-SE interval to NA. Tests: `test-wald-ci-uses-class-se-and-nonestimable-reason.R`; both residue blocks moved to the verbs.
+
+<a id="todo-306"></a>
+- [ ] TODO-306 (added 2026-12-07, Claude, owner request; found by the independent review of the v1.1.0-TODO-299 verbs;
+  pre-existing since at least v1.0.4, not a refactor regression and not v1.1.0-TODO-300 work): **`InferencePropBetaRegr`'s
+  asymptotic score test uses the observed information at the null fit, which inflates the statistic and over-rejects.**
+  - Repro: `unified_api_fixture_design("proportion", "ibcrd")` (`helper-unified-api-fixtures.R`), n = 48:
+    `compute_pval(procedure = edi_asymp(test = "score"))` = 6.0e-17 (S = 69.97), LR 1.3e-6 (23.45), Wald 3.9e-8
+    (30.2). The 1.0.x path (`private$compute_score_two_sided_pval_impl(0)`) gives the same 6.0e-17, as do the other
+    fixture designs (bernoulli 1.9e-9 vs LR 2.3e-5; kk14 1.8e-15 vs 1.9e-6; blocking 5.4e-13 vs 5.3e-6).
+  - The arithmetic is right: an independent fit (`betareg.fit` null and full, `numDeriv` Hessian) reproduces the null
+    MLE, the score vector (nuisance entries ~0, treatment 32.7) and S = 69.97 with the observed information. With the
+    expected information (Ferrari and Cribari-Neto 2004) at the same null fit S = 18.39 (p 1.8e-5), in line with LR.
+    Under the null the observed-information version over-rejects: 1000 draws, n = 48, logit-normal response: size at
+    0.05 is 0.069 (observed-information score), 0.043 (expected-information score), 0.052 (LR), 0.059 (Wald); the EDI
+    verb on 300 design draws gave 0.087 (score) vs 0.050 (LR). At tau = 0.5 the median statistic is 31.7 (observed)
+    vs 14.2 (expected) vs 17.0 (LR).
+  - Cause: `fast_beta_regression.cpp` ~L272 returns `fun.hessian(params)` (the observed Hessian) as
+    `fisher_information`; v1.0.7-TODO-59 kept that label for the SE (Wald is observed by DECISION-v1.0.6-TODO-215a).
+    The likelihood-test spec (`inference_proportion_beta.R` ~L552-566) then has no expected information, so the score
+    test's "auto" information resolves to observed (the registry, `unified_api_class_support.R` ~L4135, offers
+    `information = c("auto", "observed")` only). DECISION-v1.0.6-TODO-215a kept "fisher" as the score-test default
+    because it calibrates better; this class never got it. `BetaRegression::expected_hessian()` (~L168) already
+    computes the expected information (used only by the convergence rule).
+  - Suggested fix: export the expected information from the C++ fit (a new `expected_information` field, leaving
+    `fisher_information` / `vcov` as they are so no Wald SE moves), have the spec's `fisher_information(fit)` return
+    it, add "fisher" to the class's `information` in the registry so "auto" resolves to it for the score test and
+    score CI. Check `InferencePropZeroOneInflatedBetaRegr` (its C++ also sets `fisher_information` to the observed
+    information, `fast_zero_one_inflated_beta.cpp` ~L561) for the same effect. Result-moving (score p-values / score
+    CIs): NEWS bullet and golden refresh. Test: on the ibcrd fixture the score statistic equals the expected-information
+    value 18.39 (to 1e-3), and a null-size check stays within MC error of 0.05.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-306](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-306) (beta-regression score test: switch to the expected information, or keep the observed?).
+
+- [ ] TODO-307 (added 2026-12-07, Claude, owner request; found by the independent review of the v1.1.0-TODO-299 verbs;
+  same code in v1.0.4 and `main`, not a refactor regression): **`InferenceSurvivalKMDiff`'s native p-value is dual to
+  its native CI only at alpha = 0.05, and the docs understate the gap.** The native CI is a MOVER combination of each
+  arm's Brookmeyer–Crowley median interval at level 1 − alpha (`inference_survival_km_diff.R` ~L699-735); the native
+  p-value is a z test `(d - delta) / se` with `se` the side-specific 95% MOVER half-width / qnorm(0.975), whatever
+  alpha (`unified_one_sided_pval` ~L196-202, `compute_asymp_two_sided_pval_private` ~L752-781). On the ibcrd survival
+  fixture (~24 per arm): alpha 0.05 CI [-0.104, 2.987], p at the bounds 0.0500 / 0.0500; alpha 0.10 CI [0.533, 1.153],
+  p at the bounds 0.582 / 0.741. The Brookmeyer–Crowley limits are step functions of the level on sparse tails (treated
+  upper limit 1.744 / 2.345 / 3.640 at 90 / 94 / 95%). The roxygen says the two are "close but not exact inverses" at
+  other levels, which is false here. `edi_wald()` on KMDiff is dual at every alpha.
+  - Owner decision pending: [DECISION-v1.1.0-TODO-307](PENDING_DECISIONS.md#DECISION-v1.1.0-TODO-307) (fix the doc only, or make the native p-value dual by inverting the MOVER interval over alpha?).

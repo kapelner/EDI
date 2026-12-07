@@ -77,7 +77,7 @@ InferenceAbstractKKMarginalIncid = define_inference_class(
 			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"compute_rand_two_sided_pval_private",
 			"compute_asymp_confidence_interval_private",
 			"compute_asymp_two_sided_pval_private",

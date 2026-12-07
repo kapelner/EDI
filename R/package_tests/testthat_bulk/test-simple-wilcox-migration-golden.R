@@ -345,12 +345,13 @@ test_that("migrated KK Wilcoxon golden outputs are stable", {
 	# the randomization test remains supported.
 	obj = InferenceAllKKWilcoxIVWC$new(kk_wilcox_golden_design())
 	expect_false(obj$supports("nonparametric_bootstrap"))
+	# v1.1.0-TODO-299 Phase 4: the refusal names the verb call (or resampled_draws()) that was refused
 	expect_error(resampled_draws(obj$compute_se(procedure = edi_bootstrap(B = 9L), control = edi_control(show_progress = FALSE))),
-		"This method is not supported for DesignSeqOneByOne designs.", fixed = TRUE)
+		"This method is not supported: resampled_draws() of edi_bootstrap() cannot run on a DesignSeqOneByOneKK14 design.", fixed = TRUE)
 	expect_error(obj$compute_ci(alpha = 0.2, procedure = edi_bootstrap(B = 9L), control = edi_control(show_progress = FALSE)),
-		"This method is not supported for DesignSeqOneByOne designs.", fixed = TRUE)
+		"This method is not supported: compute_ci(procedure = edi_bootstrap()) cannot run on a DesignSeqOneByOneKK14 design.", fixed = TRUE)
 	expect_error(obj$compute_pval(delta = 0, procedure = edi_bootstrap(B = 9L), control = edi_control(show_progress = FALSE)),
-		"This method is not supported for DesignSeqOneByOne designs.", fixed = TRUE)
+		"This method is not supported: compute_pval(procedure = edi_bootstrap()) cannot run on a DesignSeqOneByOneKK14 design.", fixed = TRUE)
 	# The randomization bootstrap distribution golden (re-recorded 2026-10-12 for
 	# the W-statistic worker fix) lived here. Since 2026-11-14 (owner ruling: the
 	# bootstrap is unproven on KK designs) the randomization bootstrap refuses the
@@ -358,11 +359,11 @@ test_that("migrated KK Wilcoxon golden outputs are stable", {
 	# the binary-match test at the end of this file.
 	expect_false(obj$supports("randomization_bootstrap"))
 	expect_error(resampled_draws(obj$compute_pval(procedure = edi_rand_bootstrap(B = 9L), control = edi_control(show_progress = FALSE))),
-		"This method is not supported for DesignSeqOneByOne designs.", fixed = TRUE)
+		"This method is not supported: compute_pval(procedure = edi_rand_bootstrap()) cannot run on a DesignSeqOneByOneKK14 design.", fixed = TRUE)
 	# The p-value golden was NA_real_; same refusal now.
 	expect_error(
 		InferenceAllKKWilcoxIVWC$new(kk_wilcox_golden_design())$compute_pval(delta = 0, procedure = edi_rand_bootstrap(B = 9L), control = edi_control(show_progress = FALSE)),
-		"not supported for DesignSeqOneByOne designs"
+		"cannot run on a DesignSeqOneByOneKK14 design", fixed = TRUE
 	)
 	# v1.0.6-TODO-153: unsupported-procedure contract, not NA-equals-NA goldens.
 	for (jk in list(

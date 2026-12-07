@@ -308,9 +308,10 @@ test_that("ordinal coverage attempt roster expands source-derived direct classes
 		"InferenceOrdinalAdjCatLogitRegr", "InferenceOrdinalContRatioRegr",
 		"InferenceOrdinalPartialProportionalOddsRegr"
 	)
+	# v1.1.0-TODO-299 Phase 4: the runner labels attempts with procedure labels
 	expected_runs <- c(
-		"compute_estimate", "compute_wald_two_sided_pval",
-		"compute_wald_confidence_interval"
+		"compute_estimate", "compute_pval:wald",
+		"compute_ci:wald"
 	)
 	attempts <- expand.grid(
 		class_name = expected_classes,

@@ -40,6 +40,11 @@ test_that("every jackknife method raises the registry's classed error (negbin_ja
 	inf <- fx()
 	est <- suppressWarnings(inf$compute_estimate())
 	expect_false(inf$supports("jackknife"))
-	for (m in c("compute_jackknife_estimate", "compute_jackknife_bias_estimate", "compute_jackknife_std_error", "compute_jackknife_wald_two_sided_pval", "compute_jackknife_wald_confidence_interval")) expect_unsupported_error(inf[[m]](), "negbin_jackknife_not_supported")
+	# v1.1.0-TODO-299 Phase 4: the five removed methods are reached through their verb replacements
+	expect_unsupported_error(inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife()), "negbin_jackknife_not_supported")
+	expect_unsupported_error(estimated_bias(inf$compute_estimate(estimate_type = "jackknife_bc", procedure = edi_jackknife())), "negbin_jackknife_not_supported")
+	expect_unsupported_error(inf$compute_se(procedure = edi_jackknife()), "negbin_jackknife_not_supported")
+	expect_unsupported_error(inf$compute_pval(procedure = edi_wald(se = edi_jackknife())), "negbin_jackknife_not_supported")
+	expect_unsupported_error(inf$compute_ci(procedure = edi_wald(se = edi_jackknife())), "negbin_jackknife_not_supported")
 	expect_identical(suppressWarnings(inf$compute_estimate()), est)
 })

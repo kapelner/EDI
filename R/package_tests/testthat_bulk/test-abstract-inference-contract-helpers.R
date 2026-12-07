@@ -33,7 +33,7 @@ test_that("asymptotic, exact, and randomization abstract ladders expose stable A
 	# v1.1.0-TODO-299 Phase 4: the procedure implementations are private (`<name>_private`); the public API is the verbs
 	expect_true(all(c("compute_asymp_confidence_interval_private", "compute_asymp_two_sided_pval_private") %in%
 		names(EDI:::InferenceAsymp$private_methods)))
-	expect_true(all(c("set_testing_type_private", "set_information_preference_private", "compute_score_two_sided_pval_private") %in%
+	expect_true(all(c("check_testing_type_private", "check_information_preference_private", "compute_score_two_sided_pval_private") %in%
 		names(EDI:::InferenceAsympLik$private_methods)))
 	expect_true("compute_exact_two_sided_pval_for_treatment_effect_private" %in% names(EDI:::exact_test_private))
 	expect_true("compute_rand_two_sided_pval_private" %in% names(EDI:::InferenceRand$private_methods))

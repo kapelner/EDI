@@ -5324,6 +5324,22 @@ kk_clogit_null_unit_scores_cpp <- function(X_stack, y, unit_a, unit_b, beta, zer
     .Call(`_EDI_kk_clogit_null_unit_scores_cpp`, X_stack, y, unit_a, unit_b, beta, zero_tol)
 }
 
+kk_gee_null_unit_scores_cpp <- function(X, y, group_id, family, start = NULL, alpha = NULL, maxit = 200L, zero_tol = 1e-6) {
+    .Call(`_EDI_kk_gee_null_unit_scores_cpp`, X, y, group_id, family, start, alpha, maxit, zero_tol)
+}
+
+kk_lmm_null_unit_scores_cpp <- function(X, y, group_id, start = NULL, maxit = 200L, zero_tol = 1e-6) {
+    .Call(`_EDI_kk_lmm_null_unit_scores_cpp`, X, y, group_id, start, maxit, zero_tol)
+}
+
+kk_glmm_null_unit_scores_cpp <- function(family, X, y, group_id, n_units, unit = NULL, aux = NULL, K = 0L, fixed_family = "none", X_fixed = NULL, y_fixed = NULL, unit_a = NULL, unit_b = NULL, start = NULL, n_gh = 20L, maxit = 200L, zero_tol = 1e-6) {
+    .Call(`_EDI_kk_glmm_null_unit_scores_cpp`, family, X, y, group_id, n_units, unit, aux, K, fixed_family, X_fixed, y_fixed, unit_a, unit_b, start, n_gh, maxit, zero_tol)
+}
+
+kk_clayton_null_unit_scores_cpp <- function(X, y, dead, pair_idx, start = NULL, maxit = 200L, zero_tol = 1e-6) {
+    .Call(`_EDI_kk_clayton_null_unit_scores_cpp`, X, y, dead, pair_idx, start, maxit, zero_tol)
+}
+
 ordinal_null_unit_scores_cpp <- function(model, y, X, starts = NULL, link = "logit", X_nonparallel = NULL, maxit = 200L, zero_tol = 1e-6) {
     .Call(`_EDI_ordinal_null_unit_scores_cpp`, model, y, X, starts, link, X_nonparallel, maxit, zero_tol)
 }
@@ -5334,6 +5350,14 @@ stereotype_null_rand_scores_cpp <- function(y, X, starts = NULL, phi_se_bound = 
 
 kk_cond_adjcat_null_unit_scores_cpp <- function(y, pair_ids, X, maxit = 200L, zero_tol = 1e-6) {
     .Call(`_EDI_kk_cond_adjcat_null_unit_scores_cpp`, y, pair_ids, X, maxit, zero_tol)
+}
+
+proportion_null_unit_scores_cpp <- function(model, X, y, start = NULL, maxit = 200L, zero_tol = 1e-6) {
+    .Call(`_EDI_proportion_null_unit_scores_cpp`, model, X, y, start, maxit, zero_tol)
+}
+
+zoib_null_unit_scores_cpp <- function(y, X_beta, X_zero_one, direction = "conditional", start_beta = NULL, maxit = 200L, zero_tol = 1e-6) {
+    .Call(`_EDI_zoib_null_unit_scores_cpp`, y, X_beta, X_zero_one, direction, start_beta, maxit, zero_tol)
 }
 
 cox_null_unit_scores_cpp <- function(y, dead, X, strata = NULL, start = NULL, maxit = 200L, zero_tol = 1e-6) {

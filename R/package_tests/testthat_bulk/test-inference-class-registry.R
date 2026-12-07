@@ -385,9 +385,10 @@ test_that("exact incidence behavior manifest records current surface and target 
 		expect_identical(record$name, name)
 		expect_true(is.character(record$current_public_optional_methods))
 		expect_identical(record$intentional_capabilities, "exact_test")
+		# v1.1.0-TODO-299 Phase 4: the exact procedures are private implementations behind compute_pval() / compute_ci()
 		expect_setequal(record$intentional_public_methods, c(
-			"compute_exact_confidence_interval",
-			"compute_exact_two_sided_pval_for_treatment_effect"
+			"compute_exact_confidence_interval_private",
+			"compute_exact_two_sided_pval_for_treatment_effect_private"
 		))
 		expect_true(all(record$legacy_optional_surface %in% record$current_public_optional_methods))
 		expect_true("ExactTest" %in% record$target_components)
@@ -448,10 +449,11 @@ test_that("custom randomization behavior manifest records target metadata", {
 	# ResamplingCore (v1.0.5 TODO-97) arrives as RandomizationTest's dependency.
 	expect_identical(EDI:::get_effective_components("InferenceCustomRand"), c("ResamplingCore", "RandomizationTest", "RandomizationCI"))
 	expect_identical(EDI:::get_effective_capabilities("InferenceCustomRand"), c("randomization_test", "randomization_ci"))
+	# v1.1.0-TODO-299 Phase 4: the randomization procedures are private implementations behind the verbs
 	expect_setequal(record$intentional_public_methods, c(
-		"approximate_randomization_distribution_beta_hat_T",
-		"compute_rand_confidence_interval",
-		"compute_rand_two_sided_pval"
+		"approximate_randomization_distribution_beta_hat_T_private",
+		"compute_rand_confidence_interval_private",
+		"compute_rand_two_sided_pval_private"
 	))
 	expect_equal(intersect(record$legacy_optional_surface, c(
 		"approximate_rand_bootstrap_distribution_beta_hat_T",

@@ -236,7 +236,7 @@ testthat::test_that("checked-in allowlist is well formed and every entry names a
 	rand_ci <- allow[grepl("^todo119_", allow$id), ]
 	testthat::expect_true(all(vapply(rand_ci$column_regex, grepl, logical(1), x = "Exact > Randomization > vanilla > ci", perl = TRUE)))
 	no_fn <- rand_ci$source == "cells"
-	testthat::expect_true(all(vapply(rand_ci$column_regex[!no_fn], grepl, logical(1), x = "compute_rand_confidence_interval", perl = TRUE)))
+	testthat::expect_true(all(vapply(rand_ci$column_regex[!no_fn], grepl, logical(1), x = "compute_ci:randomization", perl = TRUE)))
 })
 
 testthat::test_that("counting_rule_change allowlist rows apply only across a counting-rule change and only to rate kinds", {
@@ -357,8 +357,8 @@ testthat::test_that("load_nonestimability_stats counts unflagged NA results as n
 	dir <- tempfile("edi-path-audit-counting-")
 	dir.create(dir)
 	on.exit(unlink(dir, recursive = TRUE), add = TRUE)
-	ci <- "compute_bootstrap_confidence_interval"
-	pv <- "compute_bootstrap_two_sided_pval"
+	ci <- "compute_ci:bootstrap"
+	pv <- "compute_pval:bootstrap"
 	cls <- "InferenceContinFoo (model_formula=~x)"
 	row <- function(fn, status, r1, r2, msg, klass = cls) data.frame(function_run = fn, inference_class = klass,
 		result_1 = r1, result_2 = r2, error_message = msg, status = status, stringsAsFactors = FALSE)
@@ -387,17 +387,17 @@ testthat::test_that("load_nonestimability_stats counts unflagged NA results as n
 	# a larger snapshot written under the old rule (no counting_rule column)
 	defaults <- file.path(dir, "path_audits_nonestimability_defaults.csv")
 	writeLines(c('"base_class","function_run","n","nonestimable","rate","design_refused"',
-		'"InferenceContinFoo","compute_bootstrap_confidence_interval",1000,0,0,FALSE'), defaults)
+		'"InferenceContinFoo","compute_ci:bootstrap",1000,0,0,FALSE'), defaults)
 	st <- pc$load_nonestimability_stats(dir)
-	got <- get("InferenceContinFoo||compute_bootstrap_confidence_interval", envir = st)
+	got <- get("InferenceContinFoo||compute_ci:bootstrap", envir = st)
 	testthat::expect_identical(got$n, 12L)
 	testthat::expect_identical(got$nonestimable, 6L)
 	testthat::expect_equal(got$rate, 6 / 12)
 	testthat::expect_false(got$design_refused)
-	got_pv <- get("InferenceContinFoo||compute_bootstrap_two_sided_pval", envir = st)
+	got_pv <- get("InferenceContinFoo||compute_pval:bootstrap", envir = st)
 	testthat::expect_identical(c(got_pv$n, got_pv$nonestimable), c(3L, 2L))
 	# formula-scoped key uses the same rule
-	got_f <- get("InferenceContinFoo||~x||compute_bootstrap_confidence_interval", envir = st)
+	got_f <- get("InferenceContinFoo||~x||compute_ci:bootstrap", envir = st)
 	testthat::expect_identical(c(got_f$n, got_f$nonestimable), c(12L, 6L))
 	# an old-rule snapshot is replaced even though its row count was larger
 	d <- read_csv_fast(defaults, stringsAsFactors = FALSE)

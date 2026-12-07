@@ -222,7 +222,7 @@ compute_cached_mean_difference_estimate = function(self, private, estimate_only,
 compute_mean_difference_estimand_ci = function(self, private, alpha,
 		lik_ratio = private$compute_lik_ratio_confidence_interval_impl(alpha)) {
 	self$compute_estimate(estimate_only = FALSE)
-	if (private$testing_type == "wald") {
+	if (edi_call_testing_type(private) == "wald") {
 		if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
 			return(private$compute_z_or_t_ci_from_s_and_df(alpha))
 		}
@@ -233,7 +233,7 @@ compute_mean_difference_estimand_ci = function(self, private, alpha,
 
 compute_mean_difference_estimand_pval = function(self, private, delta) {
 	self$compute_estimate(estimate_only = FALSE)
-	if (private$testing_type == "wald") {
+	if (edi_call_testing_type(private) == "wald") {
 		if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
 			return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
 		}

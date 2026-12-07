@@ -27,6 +27,13 @@ Last updated 2026-12-07.
 | [DECISION-v1.4.0-TODO-14a](#DECISION-v1.4.0-TODO-14a) | [v1.4.0-TODO-14](release_v1_4_0.md) | Implement Firth at all? |
 | [DECISION-v1.3.0-TODO-5j](#DECISION-v1.3.0-TODO-5j) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm no C++ change in v1.3.0 (computability checks use the R-side redraw cache; no per-redraw failure reasons)? |
 | [DECISION-v1.3.0-TODO-5e](#DECISION-v1.3.0-TODO-5e) | [v1.3.0-TODO-5](release_v1_3_0.md) | `ModelDiagnostics`: confirm the effect statistics and default `min_effect` values of the p-value checks (plan §2B) |
+| [DECISION-v1.1.0-TODO-307](#DECISION-v1.1.0-TODO-307) | [v1.1.0-TODO-307](release_v1_1_0.md) | `InferenceSurvivalKMDiff` native test: fix the doc only, or make the native p-value dual to the native CI at every alpha (results move)? |
+| [DECISION-v1.1.0-TODO-306](#DECISION-v1.1.0-TODO-306) | [v1.1.0-TODO-306](release_v1_1_0.md) | `InferencePropBetaRegr` (and ZOIB) score test: use the expected (Fisher) information as the score-test default, or keep the observed information? |
+| [DECISION-v1.1.0-TODO-299am](#DECISION-v1.1.0-TODO-299am) | [v1.1.0-TODO-299](release_v1_1_0.md) | `InferenceIncidNewcombeRiskDiff` after DECISION-v1.1.0-TODO-299al: keep the jackknife-Wald and `supports("wald")` TRUE (as built), or refuse every `edi_wald()` and drop the `wald` capability? |
+| [DECISION-v1.1.0-TODO-294s](#DECISION-v1.1.0-TODO-294s) | [v1.1.0-TODO-294](release_v1_1_0.md) | Log-binomial at a boundary MLE: withhold the Wald fallback for the LR interval only (as built), or for every likelihood CI (score, gradient, Bartlett)? |
+| [DECISION-v1.1.0-TODO-294r](#DECISION-v1.1.0-TODO-294r) | [v1.1.0-TODO-294](release_v1_1_0.md) | G-computation proportion class with no φ̂ in the post-fit (an older build): skip the model-based fallback entries (as built), or use them unscaled? |
+| [DECISION-v1.1.0-TODO-294q](#DECISION-v1.1.0-TODO-294q) | [v1.1.0-TODO-294](release_v1_1_0.md) | Identity-binomial own Wald NA at a boundary MLE: apply it to the marginal estimand too (as built)? |
+| [DECISION-v1.1.0-TODO-294p](#DECISION-v1.1.0-TODO-294p) | [v1.1.0-TODO-294](release_v1_1_0.md) | Unadjusted identity-binomial fit with a 0% / 100% arm: exempt from the boundary NA for the class's own Wald only (as built), for every SE type, or for none? |
 | [DECISION-v1.1.0-TODO-290j](#DECISION-v1.1.0-TODO-290j) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: selection settings inside `advisor_rule()` or top-level? |
 | [DECISION-v1.1.0-TODO-290i](#DECISION-v1.1.0-TODO-290i) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: how many replicates for the power and coverage runs? |
 | [DECISION-v1.1.0-TODO-290h](#DECISION-v1.1.0-TODO-290h) | [v1.1.0-TODO-290](release_v1_1_0.md) | `InferenceAdvisor`: in what form does the user give the target effect(s)? |
@@ -193,6 +200,125 @@ Last updated 2026-12-07.
 - **Raised:** 2026-11-29 by Claude while writing up DECISION-v1.3.0-TODO-5c.
 
 ## v1.1.0
+
+<a id="DECISION-v1.1.0-TODO-307"></a>
+### DECISION-v1.1.0-TODO-307: `InferenceSurvivalKMDiff` native test: fix the doc only, or make the native p-value dual to the native CI at every alpha?
+
+- **TODO:** [v1.1.0-TODO-307](release_v1_1_0.md) (KMDiff native p-value dual only at alpha = 0.05).
+- **Raised:** 2026-12-07 by Claude (investigation after the Phase 4 independent review).
+- **Context:** the native CI is MOVER over each arm's Brookmeyer–Crowley median interval at level 1 − alpha; the native
+  p-value is a z test with an SE fixed from the 95% MOVER half-widths. So p at the CI bounds is 0.05 at alpha = 0.05
+  but 0.58 / 0.74 at alpha = 0.10 on the survival fixture (~24 per arm). Same code in 1.0.x.
+- **Options:**
+  - (a) Doc only: state that the p-value is anchored at 95% and is not the inverse of the CI at other levels. No
+    result moves.
+  - (b) Make it dual: p(delta) = the alpha at which a MOVER bound equals delta (bisection over alpha with
+    `km_median_arm_bounds`). p-values move; slower (several survfit calls per p-value); p is a step function of delta
+    on sparse tails.
+  - (c) Make the CI follow the p-value (fixed 95% SE, per-side z bounds at any alpha): the CI at alpha ≠ 0.05 moves;
+    drops Brookmeyer–Crowley's level-specific limits.
+- **Recommendation (Claude):** (a) now; (b) only if a calibration check shows the anchored p-value is off at other
+  levels in practice.
+
+<a id="DECISION-v1.1.0-TODO-306"></a>
+### DECISION-v1.1.0-TODO-306: `InferencePropBetaRegr` (and ZOIB) score test: expected (Fisher) information as the default, or keep the observed?
+
+- **TODO:** [v1.1.0-TODO-306](release_v1_1_0.md) (beta-regression score test over-rejects).
+- **Raised:** 2026-12-07 by Claude (investigation after the Phase 4 independent review); reopens the choice
+  v1.0.7-TODO-59 left as "a later, result-moving change".
+- **Context:** the C++ fit returns the observed Hessian as `fisher_information`, so the score test uses observed
+  information at the null fit. On the n = 48 fixture S = 69.97 (p 6e-17) vs 18.39 with the expected information
+  (p 1.8e-5) and LR 23.45. Null size at 0.05 (n = 48): observed-information score 0.069 (the verb over design draws
+  0.087), expected-information score 0.043, LR 0.052, Wald 0.059. DECISION-v1.0.6-TODO-215a made "fisher" the
+  score-test default package-wide because it calibrates better; this class never got it. The expected information is
+  already computed in C++ (`BetaRegression::expected_hessian()`), used only for convergence.
+- **Options:**
+  - (a) Export the expected information as a new field (Wald SE / `vcov` unchanged), make it the score test's "auto"
+    information, and offer `information = "fisher"` in the registry; same for `InferencePropZeroOneInflatedBetaRegr`
+    if it shows the same effect. Score p-values and CIs move (NEWS, golden refresh); C++ change with a targeted compile.
+  - (b) Keep the observed information; document the over-rejection.
+- **Recommendation (Claude):** (a); it matches DECISION-v1.0.6-TODO-215a and the size evidence.
+
+<a id="DECISION-v1.1.0-TODO-299am"></a>
+### DECISION-v1.1.0-TODO-299am: `InferenceIncidNewcombeRiskDiff` after DECISION-v1.1.0-TODO-299al: keep the jackknife-Wald and `supports("wald")` TRUE (as built), or refuse every `edi_wald()` and drop the `wald` capability?
+
+- **TODO:** [v1.1.0-TODO-299](release_v1_1_0.md) (unified procedure API). Follows
+  [DECISION-v1.1.0-TODO-299al](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-299al).
+- **Raised:** 2026-12-07 by Claude (the agent implementing 299al), as two judgment calls made while building it.
+- **Context:** 299al: `edi_wald()` on `InferenceIncidNewcombeRiskDiff` is refused by the validator, naming
+  `edi_asymp(test = "native")`, and `supports("wald")` and `get_supported_values()` agree. As built, the Wald family's
+  `pre_validate` refuses `edi_wald()` with the class's own SE (`se = "auto"` / `"class_default"`, every df, every
+  verb) on a class that declares `wald_unavailable = TRUE` (only this class; the field was declared but unread),
+  reason `wald_no_standard_error_use_native`. Two things were left as they were:
+  1. `edi_wald(se = edi_jackknife())` (the jackknife-Wald) still works: it has a real SE (the jackknife SE, which is
+     also what `compute_se()` with `"auto"` returns, `default_se_procedure = "jackknife"`).
+     `get_supported_values("wald", "se", <verb>)` is `"jackknife"` for every verb.
+  2. `supports("wald")` stays TRUE. The registry capability `wald` ("asymptotic (Wald) inference") is also the
+     capability `edi_asymp(test = "native")` and `"log_rank"` validate against (asymp family `capability` hook), so
+     removing it would refuse the class's own Newcombe interval, which is its default procedure.
+- **Options:**
+  - (a) As built: jackknife-Wald kept; `supports("wald")` TRUE, read as "asymptotic inference is offered"; the refusal
+    and `get_supported_values("wald", "se")` say which `edi_wald()` calls are offered.
+  - (b) Refuse the jackknife-Wald too (any `edi_wald()` on the class). `compute_se(edi_jackknife())` and `"auto"`
+    still give the jackknife SE; the jackknife-Wald interval / p-value are gone (1.0.x had
+    `compute_jackknife_wald_*()` on this class, so this removes a working 1.0.x procedure).
+  - (c) (b) plus `supports("wald")` FALSE: exclude the `wald` capability for the class and give the native / log-rank
+    tests their own capability (a registry vocabulary change; capability tables, the frozen class-support fixture
+    and Rd capability sections move).
+- **Recommendation (Claude):** (a). The ruling's concern was an `edi_wald()` that can never return a value; the
+  jackknife-Wald always can.
+
+<a id="DECISION-v1.1.0-TODO-294s"></a>
+### DECISION-v1.1.0-TODO-294s: Log-binomial at a boundary MLE: withhold the Wald fallback for the LR interval only (as built), or for every likelihood CI (score, gradient, Bartlett)?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0–HC5 sandwich SEs for every applicable class.** Plan:
+  `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-26.
+- **Context:** [DECISION-v1.0.7-TODO-7a](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-7a) ruled on the LR interval.
+  The new hook `edi_log_binomial_lr_ci_wald_fallback_withheld()` (`inference_ext_ci_inversion.R`
+  `finalize_inverted_ci()`) fires for `lik_ratio` only, so score, gradient and Bartlett intervals on a boundary fit can
+  still return the warned Wald fallback.
+- **Options:** (a) as built, `lik_ratio` only; (b) every inverted likelihood CI label (one-line change in the hook).
+- **Recommendation (agent, Claude agrees):** (b): the same reasoning as 7a applies to every label.
+- **Raised:** 2026-12-06 by the hc_sandwich_standard_errors_all_classes.md TODO-26 implementation agent (Claude).
+
+<a id="DECISION-v1.1.0-TODO-294r"></a>
+### DECISION-v1.1.0-TODO-294r: G-computation proportion class with no φ̂ in the post-fit (an older build): skip the model-based fallback entries (as built), or use them unscaled?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0–HC5 sandwich SEs for every applicable class.** Plan:
+  `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-26.
+- **Context:** with a compiled build whose fractional G-computation post-fit lacks `sandwich_parts$dispersion`, the
+  model-based entries of `variance_fallback_methods` on `InferencePropGCompMeanDiff` are skipped (as
+  `edi_wald(se = "classical")` is NA there) rather than computed with the unscaled Bernoulli information.
+- **Options:** (a) as built, skip; (b) fall back to the unscaled covariance with a warning.
+- **Recommendation (agent):** (a): never return the SE the ruling called wrong. Only affects stale builds.
+- **Raised:** 2026-12-06 by the hc_sandwich_standard_errors_all_classes.md TODO-26 implementation agent (Claude).
+
+<a id="DECISION-v1.1.0-TODO-294q"></a>
+### DECISION-v1.1.0-TODO-294q: Identity-binomial own Wald NA at a boundary MLE: apply it to the marginal estimand too (as built)?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0–HC5 sandwich SEs for every applicable class.** Plan:
+  `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-26.
+- **Context:** [DECISION-v1.0.7-TODO-7b](COMPLETED_DECISIONS.md#DECISION-v1.0.7-TODO-7b) speaks of the adjusted Wald.
+  `InferenceIncidBinomialIdentityRiskDiff`'s marginal estimand uses a delta-method SE on the same boundary
+  information with an identical estimate, so the agent applied the NA there too.
+- **Options:** (a) as built, NA on both estimands; (b) conditional estimand only.
+- **Recommendation (agent):** (a).
+- **Raised:** 2026-12-06 by the hc_sandwich_standard_errors_all_classes.md TODO-26 implementation agent (Claude).
+
+<a id="DECISION-v1.1.0-TODO-294p"></a>
+### DECISION-v1.1.0-TODO-294p: Unadjusted identity-binomial fit with a 0% / 100% arm: exempt from the boundary NA for the class's own Wald only (as built), for every SE type, or for none?
+
+- **TODO:** [v1.1.0-TODO-294](release_v1_1_0.md): **HC0–HC5 sandwich SEs for every applicable class.** Plan:
+  `../new_feature_plans/v1_1_0/hc_sandwich_standard_errors_all_classes.md` TODO-26.
+- **Context:** 7b says "adjusted Wald" and leaves the unadjusted exact-zero / exact-one arm rule as is, so the own Wald
+  skips the NA rule when the fitted design has only intercept and treatment columns (the 0%-arm case keeps its
+  numbers). But [DECISION-v1.1.0-TODO-294l](COMPLETED_DECISIONS.md#DECISION-v1.1.0-TODO-294l)'s `wald_glm_parts()`
+  makes every `edi_wald(se = <classical, HC, CR>)` value NA there, so on an unadjusted 0% arm `class_default` gives
+  numbers and `"classical"` gives NA.
+- **Options:** (a) as built (inconsistent); (b) give the 294l SE types the same unadjusted exemption; (c) drop the
+  exemption (NA everywhere at a boundary, including the unadjusted 0% arm).
+- **Recommendation (agent):** (b): one rule for every SE.
+- **Raised:** 2026-12-06 by the hc_sandwich_standard_errors_all_classes.md TODO-26 implementation agent (Claude).
 
 <a id="DECISION-v1.1.0-TODO-290j"></a>
 ### DECISION-v1.1.0-TODO-290j: `InferenceAdvisor`: selection settings inside `advisor_rule()` or as top-level constructor arguments?

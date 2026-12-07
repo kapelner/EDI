@@ -18,6 +18,10 @@ map = map[keep, , drop = FALSE]
 map$name = trimws(sub("\\s*\\(.*$", "", map$old_method))
 map = map[!duplicated(map$name), , drop = FALSE]
 stopifnot(!anyNA(map$replacement), all(nzchar(map$replacement)))
+# v1.1.0-TODO-299 Phase 4 review: the class-aware replacement (asymp_native_test classes)
+if (is.null(map$replacement_asymp_native)) map$replacement_asymp_native = ""
+native = map[!is.na(map$replacement_asymp_native) & nzchar(map$replacement_asymp_native), , drop = FALSE]
+stopifnot(nrow(native) >= 1L)
 
 q = function(x) paste0("\"", gsub("\"", "\\\\\"", x), "\"")
 lines = c(
@@ -32,7 +36,16 @@ lines = c(
 	"#' @noRd",
 	"EDI_DEFUNCT_PROCEDURE_METHODS = c(",
 	paste0("\t", map$name, " = ", q(map$replacement), c(rep(",", nrow(map) - 1L), "")),
+	")",
+	"",
+	"# v1.1.0-TODO-299 Phase 4 review: the replacement on a class whose 1.0.x method returned the class's own",
+	"# asymptotic test (class support `asymp_native_test = TRUE`; the map's `replacement_asymp_native` column).",
+	"# edi_defunct_procedure_method_condition() names it for such a class instead of the entry above.",
+	"#' @keywords internal",
+	"#' @noRd",
+	"EDI_DEFUNCT_PROCEDURE_METHODS_ASYMP_NATIVE = c(",
+	paste0("\t", native$name, " = ", q(native$replacement_asymp_native), c(rep(",", nrow(native) - 1L), "")),
 	")"
 )
 writeLines(lines, out_file)
-cat(sprintf("wrote %s (%d removed methods)\n", out_file, nrow(map)))
+cat(sprintf("wrote %s (%d removed methods, %d with an asymp_native_test replacement)\n", out_file, nrow(map), nrow(native)))

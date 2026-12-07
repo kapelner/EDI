@@ -17,6 +17,26 @@ instead estimates one coefficient from the combined likelihood directly,
 which additionally supports likelihood-ratio tests and parametric
 likelihood bootstrap (\code{likelihood_tier = "partial"}).
 }
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of \eqn{\beta_T} at the null fit (the model with
+the treatment term removed, every unit, censoring indicators as data). The
+null fit does not depend on the assignment, so it serves every redraw and
+each redraw is a dot product; the test is exact under the sharp null of no
+effect. Opt-in (the default statistic is unchanged); p-values at
+\code{delta = 0} only, so \code{delta != 0} and transformed responses are
+refused.
+Here the null fit is the class's Cox model stratified by matched pair (the
+reservoir one more stratum) without the treatment column, on the observed
+pairs, which every redraw keeps, and \eqn{r_i} is its stratified
+martingale residual. Replay designs (KK21 and KK21stepwise with
+\code{condition_on_ws_for_rand_tests = FALSE}) are refused; on
+KK21stepwise with the default \code{condition_on_ws_for_rand_tests = TRUE}
+the test is approximate, as the default statistic is.
+}
+
 \section{Small-sample behaviour}{
 
 How fast the size (and coverage) error of each procedure is expected to vanish as the

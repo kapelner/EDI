@@ -155,6 +155,21 @@ StratifiedCoxPartialLikelihoodSource = list(
 #' inf = InferenceSurvivalStratCoxPHRegr$new(seq_des)
 #' inf$compute_estimate()
 #' @inheritSection InferenceContinOLS Blocking designs
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' the treatment term removed, every unit, censoring indicators as data). The
+#' null fit does not depend on the assignment, so it serves every redraw and
+#' each redraw is a dot product; the test is exact under the sharp null of no
+#' effect. Opt-in (the default statistic is unchanged); p-values at
+#' \code{delta = 0} only, so \code{delta != 0} and transformed responses are
+#' refused.
+#' Here the null fit is the Breslow partial likelihood stratified on the
+#' class's covariate strata, with the remaining covariates linear, on every
+#' unit (strata with one arm included), and \eqn{r_i} is its stratified
+#' martingale residual; with no linear covariates \eqn{T} is the stratified
+#' log-rank statistic.
 #' @eval rd_small_sample_section("InferenceSurvivalStratCoxPHRegr")
 #' @export
 InferenceSurvivalStratCoxPHRegr = define_inference_class(
@@ -248,6 +263,12 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 	),
 		private = list(
 		use_rcpp = TRUE,
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-8): the score randomization hook read by the
+		# shared compute_score_rand_pval(). The stratified Breslow partial likelihood without the treatment column: the
+		# class's covariate strata (compute_survival_strata_ids_cpp(), w-free), the other covariates linear, every unit
+		# (also strata with one arm, which the class's own fit drops by w); r_i = the null fit's stratified martingale
+		# residual (with no linear covariates T(w) is the stratified log-rank statistic).
+		rand_score_residuals = function() count_rand_score_cached(private, "strat_cox", function() strat_cox_rand_score_residuals(private)),
 		strat_cox_X_linear_cache = NULL,
 		strat_cox_strata_info_cache = NULL,
 		strat_cox_informative_rows_cache = NULL,
@@ -773,7 +794,7 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		#   likelihood-based test. The bounds are \code{NA} when the interval cannot be computed.
 		compute_asymp_confidence_interval_private = function(alpha = 0.05){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			if (private$testing_type == "wald") {
+			if (edi_call_testing_type(private) == "wald") {
 				private$shared(estimate_only = FALSE)
 				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
 					return(private$compute_z_or_t_ci_from_s_and_df(alpha))
@@ -792,7 +813,7 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 		#   likelihood-based test otherwise; \code{NA_real_} when it cannot be computed.
 		compute_asymp_two_sided_pval_private = function(delta = 0){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			if (private$testing_type == "wald") {
+			if (edi_call_testing_type(private) == "wald") {
 				private$shared(estimate_only = FALSE)
 				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
 					return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))
@@ -836,7 +857,7 @@ InferenceSurvivalStratCoxPHRegr = define_inference_class(
 			# InferenceSurvivalKMDiff/RestrictedMeanDiff.
 		),
 		private = c(
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"compute_asymp_confidence_interval_private",
 			"compute_asymp_two_sided_pval_private",
 			"get_supported_testing_types_private",

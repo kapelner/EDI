@@ -18,7 +18,7 @@ EDI_UNIFIED_LIKELIHOOD_TESTS = setdiff(EDI_UNIFIED_ASYMP_TEST_ARG$values, EDI_UN
 EDI_UNIFIED_BARTLETT_MC_TESTS = EDI_UNIFIED_ASYMP_TEST_ARG$monte_carlo
 
 # ---- the 1.0.x vocabularies, read from the schema (plan §4c) ----------------------------------------------
-# The old methods and setters of this family (set_testing_type(), set_information_preference(),
+# The old methods and setters of this family (edi_asymp(test = ), the information argument,
 # set_likelihood_test_variance(), the supported-type lists, the likelihood-test machinery) validate
 # against these, so the old and the new entry points cannot drift (v1.1.0-TODO-299 Phase 2, family a).
 
@@ -106,16 +106,15 @@ edi_unified_refuse_one_sided_combined = function(self, private, spec, alternativ
 }
 
 #' Apply the likelihood-test variance of an edi_asymp() call (DECISION-v1.1.0-TODO-299k,
-#' v1.1.0-TODO-174) to the object for the duration of `fn()`, restoring the stored value afterwards.
+#' v1.1.0-TODO-174) for the duration of `fn()`, as the call's asymptotic context
+#' (edi_enter_asymp_call_context(); the object stores no variance since v1.1.0-TODO-299).
 #' @keywords internal
 #' @noRd
 edi_unified_with_lik_variance = function(self, private, variance, fn) {
 	if (!(is.character(variance) && length(variance) == 1L && variance %in% EDI_LIKELIHOOD_TEST_VARIANCES) ||
-			!is.function(private$set_likelihood_test_variance_private)) return(fn())
-	prev = private$likelihood_test_variance %||% EDI_LIKELIHOOD_TEST_VARIANCES[1L]
-	if (identical(prev, variance)) return(fn())
-	private$set_likelihood_test_variance_private(variance)
-	on.exit(private$set_likelihood_test_variance_private(prev), add = TRUE)
+			!is.function(private$check_likelihood_test_variance_private)) return(fn())
+	restore = edi_enter_asymp_call_context(private, likelihood_test_variance = variance)
+	if (is.function(restore)) on.exit(restore(), add = TRUE)
 	fn()
 }
 
@@ -153,7 +152,7 @@ edi_unified_lik_ratio_bootstrap_ci_diagnostics = function(private) {
 #' The class's default likelihood-test variance, which variance = "auto" resolves to (DECISION-v1.1.0-TODO-174:
 #' "robust" for InferenceCountHurdlePoisson, "model" elsewhere): the class-support table's
 #' `likelihood_test_variance_default` when the generator records it, else the R6 class default of the
-#' private field (never the object's stored value, so a call does not depend on earlier setter calls).
+#' private field likelihood_test_variance_default (a class constant).
 #' @keywords internal
 #' @noRd
 edi_unified_lik_variance_default = function(inf, support) {
@@ -164,7 +163,7 @@ edi_unified_lik_variance_default = function(inf, support) {
 		gen = get0(cl, envir = ns, inherits = FALSE)
 		if (!inherits(gen, "R6ClassGenerator")) gen = get0(cl, envir = globalenv(), inherits = FALSE)
 		if (!inherits(gen, "R6ClassGenerator")) next
-		v = gen$private_fields$likelihood_test_variance
+		v = gen$private_fields$likelihood_test_variance_default
 		if (is.character(v) && length(v) == 1L && v %in% EDI_LIKELIHOOD_TEST_VARIANCES) return(v)
 	}
 	EDI_LIKELIHOOD_TEST_VARIANCES[1L]
@@ -247,11 +246,17 @@ edi_unified_se_problem = function(se) {
 }
 
 #' The nonestimable reason of a Wald-type NA: the SE problem, with the class's own diagnosis
-#' (edi_wald_na_reason(), e.g. "no_outcome_variation_within_arms") in parentheses when it adds one.
+#' (edi_wald_na_reason(), e.g. "no_outcome_variation_within_arms") in parentheses when it adds one. For a
+#' jackknife SE (`jackknife = TRUE`) the diagnosis is the jackknife's recorded failure reason when there is one
+#' (v1.1.0-TODO-299 Phase 4 review: e.g. "jackknife_block_size_gt_one_not_supported", the reason its warning names).
 #' @keywords internal
 #' @noRd
-edi_unified_se_reason = function(private, problem, est = NULL, se = NULL) {
+edi_unified_se_reason = function(private, problem, est = NULL, se = NULL, jackknife = FALSE) {
 	cv = private$cached_values
+	if (isTRUE(jackknife)) {
+		jr = cv$procedure_failure_reason$jackknife
+		if (is.character(jr) && length(jr) == 1L && !is.na(jr) && nzchar(jr)) return(paste0(problem, " (", jr, ")"))
+	}
 	est = est %||% cv$beta_hat_T
 	detail = tryCatch(edi_wald_na_reason(private, est, se %||% cv$s_beta_hat_T, cv$df %||% NA_real_), error = function(e) NULL)
 	detail = if (is.character(detail) && length(detail) == 1L && !is.na(detail) &&
@@ -311,8 +316,12 @@ edi_unified_wald_na_guard = function(self, private, verb, alpha, fn, jk_unit = N
 	# looks fine is another procedure's NA, not this rule's.
 	if (is.null(problem) && se_error) problem = "standard error is unavailable"
 	cv = private$cached_values
-	nonest = if (!is.null(problem) && est_ok) edi_unified_se_reason(private, problem, pr$est, pr$se) else if (se_error) {
-		(if (isTRUE(cv$nonestimable)) cv$nonestimable_reason) %||% edi_unified_se_reason(private, problem, pr$est, pr$se)
+	jk = !is.null(jk_unit)
+	# a jackknife SE with a recorded failure reason says why even when the probe has no estimate (the jackknife-Wald
+	# runs without the fit; v1.1.0-TODO-299 Phase 4 review)
+	jk_reason = jk && is.character(cv$procedure_failure_reason$jackknife)
+	nonest = if (!is.null(problem) && (est_ok || jk_reason)) edi_unified_se_reason(private, problem, pr$est, pr$se, jackknife = jk) else if (se_error) {
+		(if (isTRUE(cv$nonestimable)) cv$nonestimable_reason) %||% edi_unified_se_reason(private, problem, pr$est, pr$se, jackknife = jk)
 	}
 	list(value = value, nonest = nonest, se_error = se_error)
 }
@@ -617,7 +626,7 @@ edi_unified_wald_own_se_off_scale = function(inf, se_name) {
 edi_unified_wald_check_pair = function(inf, spec, verb) {
 	se = spec$args$se; df = spec$args$df
 	se_name = if (inherits(se, "edi_spec")) "jackknife" else se
-	if (identical(se_name, "not_applicable")) return(invisible(NULL))
+	if (identical(se_name, "not_applicable") || identical(df, "not_applicable")) return(invisible(NULL))
 	own = !(se_name %in% EDI_UNIFIED_WALD_SANDWICH_SE)
 	why = if (is.numeric(df) && !(length(df) == 1L && !is.na(df) && df > 0)) {
 		"a numeric df must be a positive number (Inf for the normal reference)"
@@ -678,6 +687,34 @@ edi_unified_wald_refuse_unsupported = function(inf, spec, verb, support) {
 			label = "this Wald procedure")
 	}
 	invisible(NULL)
+}
+
+#' DECISION-v1.1.0-TODO-299al (owner 2026-12-07): refuse edi_wald() with the class's own SE (se = "auto" /
+#' "class_default") on a class whose declaration says it has no Wald standard error (`wald_unavailable = TRUE`:
+#' InferenceIncidNewcombeRiskDiff, whose interval is Newcombe's hybrid score interval, not estimate +/- q * SE).
+#' The verbs used to return NA with "standard error is unavailable"; the call can never succeed on such a class,
+#' so the validator refuses it (edi_unsupported_procedure, reason "wald_no_standard_error_use_native"), naming
+#' the class's own asymptotic procedure, edi_asymp(test = "native"). The jackknife-Wald
+#' (edi_wald(se = edi_jackknife())) has a standard error and is not affected; neither are the sandwich types,
+#' which the class does not list (edi_unified_wald_refuse_unsupported() refuses them first).
+#' @keywords internal
+#' @noRd
+edi_unified_wald_refuse_no_class_se = function(inf, spec, verb, support) {
+	if (!isTRUE(support$wald_unavailable)) return(invisible(NULL))
+	se = spec$args$se
+	if (!(is.character(se) && length(se) == 1L && se %in% c("auto", "class_default"))) return(invisible(NULL))
+	native = isTRUE(support$asymp_native_test)
+	jk = edi_unified_has_capability(inf, "jackknife")
+	alts = c(
+		if (native && !identical(verb, "se")) sprintf("compute_%s(procedure = edi_asymp(test = \"native\")) (the class's own asymptotic %s)",
+			verb, if (identical(verb, "ci")) "interval" else "test"),
+		if (jk && identical(verb, "se")) "compute_se(procedure = edi_jackknife())",
+		if (jk) sprintf("compute_%s(procedure = edi_wald(se = edi_jackknife()))", verb))
+	why = sprintf("edi_wald(se = \"%s\") for compute_%s(): %s has no standard error of its own, so there is no Wald %s%s",
+		se, verb, class(inf)[1L], switch(verb, ci = "interval", pval = "test", "standard error"),
+		if (native) "; its asymptotic inference is its own test, edi_asymp(test = \"native\")" else "")
+	edi_raise_unsupported_procedure(inf, "wald", "wald_no_standard_error_use_native", why = why, label = "this Wald procedure",
+		alternative = if (length(alts)) paste0("Use ", paste(alts, collapse = " or "), " instead.") else "")
 }
 
 # ---- edi_wald(nuisance = ) (DECISION-v1.1.0-TODO-294f) ------------------------------------------------------
@@ -819,8 +856,10 @@ edi_unified_wald_sandwich_df = function(fit, df) {
 edi_unified_wald_sandwich_dispatch = function(self, private, a, verb, call, old_delta) {
 	nuisance = a$nuisance %||% "held_fixed"
 	fit = edi_unified_wald_sandwich_fit(self, private, a$se, nuisance)
-	dfv = if (is.finite(fit$se)) edi_unified_wald_sandwich_df(fit, a$df) else NA_real_
+	dfv = if (is.finite(fit$se) && !identical(a$df, "not_applicable")) edi_unified_wald_sandwich_df(fit, a$df) else NA_real_
 	diag = list(se_type = a$se, df_type = if (is.character(a$df)) a$df else "number", df = dfv)
+	# compute_se() has no reference distribution (df resolves to "not_applicable" for it)
+	if (identical(a$df, "not_applicable")) diag$df_type = diag$df = NULL
 	# DECISION-v1.1.0-TODO-294f: recorded only off the default, so existing diagnostics are unchanged
 	if (identical(nuisance, "estimated")) diag$nuisance = nuisance
 	if (!is.null(fit$n_clusters) && !is.na(fit$n_clusters)) diag$n_clusters = fit$n_clusters
@@ -994,6 +1033,8 @@ edi_register_unified_family("wald",
 		# registry's tier note (the generic refusal would list the values only).
 		pre_validate = function(inf, spec, verb, support) {
 			edi_unified_wald_refuse_unsupported(inf, spec, verb, support)
+			# DECISION-v1.1.0-TODO-299al: no class SE (declared wald_unavailable) -> refused, naming edi_asymp(test = "native")
+			edi_unified_wald_refuse_no_class_se(inf, spec, verb, support)
 			# DECISION-v1.1.0-TODO-294f: nuisance = "estimated" only where the registry offers it
 			edi_unified_wald_refuse_nuisance_unsupported(inf, spec, verb)
 		},
@@ -1006,8 +1047,11 @@ edi_register_unified_family("wald",
 			if (is_auto(a$se)) a$se = "class_default"
 			if (identical(a$se, "jackknife")) a$se = edi_jackknife()
 			if (inherits(a$se, "edi_spec")) a$se = edi_resolve_spec(ctx$inf, a$se, "se", ctx$support, ctx$estimand)
-			# v1.1.0-TODO-294 design point 4: df = "auto" follows the resolved se
-			if (is_auto(a$df)) a$df = edi_unified_wald_default_df(a$se, ctx$support)
+			# v1.1.0-TODO-294 design point 4: df = "auto" follows the resolved se. compute_se() does not read df
+			# (DECISION-v1.1.0-TODO-294g), so for it df resolves to "not_applicable", given or not: the result and
+			# its memo key do not depend on a df it ignores (v1.1.0-TODO-299 Phase 4 review).
+			if (identical(ctx$verb, "se")) a$df = "not_applicable"
+			else if (is_auto(a$df)) a$df = edi_unified_wald_default_df(a$se, ctx$support)
 			sandwich = is.character(a$se) && a$se %in% EDI_UNIFIED_WALD_SANDWICH_SE
 			# the information matrix belongs to the class's own (model-based) SE
 			if (is_auto(a$information)) a$information = if (sandwich) "not_applicable" else ctx$info_default()
@@ -1054,7 +1098,7 @@ edi_register_unified_family("wald",
 		},
 		call_state = function(self, call, st) {
 			# An explicit information choice runs the asymptotic method under testing_type = "wald", the 1.0.x
-			# path that honours set_information_preference().
+			# path that honours the information argument.
 			if (!inherits(call$spec$args$se, "edi_spec") && isTRUE(call$spec$args$information %in% c("fisher", "observed"))) st$testing_type = "wald"
 			st
 		},
@@ -1089,7 +1133,7 @@ edi_register_unified_family("wald",
 				if (is.null(problem)) return(list(value = value, diagnostics = edi_unified_info_source(self)))
 				est = if (jk) NULL else suppressWarnings(as.numeric(private$cached_values$beta_hat_T)[1L])
 				# an NA estimate keeps the fit's own reason
-				nonest = if (jk || isTRUE(is.finite(est))) edi_unified_se_reason(private, problem, est, value)
+				nonest = if (jk || isTRUE(is.finite(est))) edi_unified_se_reason(private, problem, est, value, jackknife = jk)
 				return(list(value = NA_real_, nonest = nonest, diagnostics = edi_unified_info_source(self)))
 			}
 			guard = edi_unified_note_na_warnings(seen, function() edi_unified_wald_na_guard(self, private, verb, call$alpha, function() if (jk) {
@@ -1188,6 +1232,9 @@ edi_register_unified_family("wald",
 #'   log-scale jackknife-Wald and the df changes only its quantile (DECISION-v1.1.0-TODO-294o). A class whose own SE is
 #'   not on the scale of its estimate refuses an explicit df with a reason naming that scale, and an explicit df
 #'   with the class's own SE is refused under a non-raw \code{estimate_type}.
+#'   \code{compute_se()} does not use \code{df}: for it any \code{df} the class offers resolves to
+#'   \code{"not_applicable"} (the se / df pair rule is not applied), so the SE and its spec are the same for every
+#'   \code{df}.
 #' @param information \code{"auto"}, \code{"adaptive"} (1.0.x \code{information_preference = "auto"}),
 #'   \code{"fisher"} or \code{"observed"}.
 #' @param nuisance How a sandwich SE treats a nuisance parameter the class estimates separately from its
@@ -1287,7 +1334,7 @@ edi_register_unified_family("asymp",
 		ignores_estimate_type = function(spec) spec$args$test %in% EDI_UNIFIED_LIKELIHOOD_TESTS,
 		call_state = function(self, call, st) {
 			test = call$spec$args$test
-			if (identical(test, "native") && is.function(self$.__enclos_env__$private$get_testing_type_private)) st$testing_type = "wald"
+			if (identical(test, "native") && edi_has_asymp_call_context(self$.__enclos_env__$private)) st$testing_type = "wald"
 			else if (test %in% setdiff(EDI_UNIFIED_LIKELIHOOD_TESTS, EDI_UNIFIED_ASYMP_TEST_ARG$named_method)) st$testing_type = test
 			st
 		},
@@ -1367,7 +1414,9 @@ edi_register_unified_family("asymp",
 #' @rdname edi_wald
 #' @param test Likelihood test: \code{"auto"}, \code{"score"}, \code{"gradient"}, \code{"lik_ratio"},
 #'   the Bartlett variants, \code{"native"} (the class's own asymptotic test) or \code{"log_rank"}.
-#' @param B Number of resampling draws (\code{"auto"}: today's default for the method).
+#' @param B Number of resampling draws (\code{"auto"}: today's default for the method). The parametric-bootstrap
+#'   likelihood-ratio interval needs \code{B >= 2 / alpha - 1} (its smallest bootstrap p-value is
+#'   \eqn{2/(B + 1)}); a smaller \code{B} is refused with \code{edi_invalid_argument}.
 #' @param seed \code{"auto"} or an integer. \code{"auto"} is the inference object's seed
 #'   (\code{set_seed()} or its constructor's \code{seed}), else the design's \code{seed}, else one integer
 #'   drawn from the session RNG the first time the object needs it and reused by every later call on that
@@ -1425,6 +1474,20 @@ edi_register_unified_family("param_bootstrap",
 			list(args = a, seed_needed = TRUE, method = method)
 		},
 		estimate_type_rule = function(inf, spec, verb, et, info) if (identical(spec$args$statistic, "lik_ratio")) NULL else "other",
+		# v1.1.0-TODO-299 Phase 4 review: the likelihood-ratio interval needs B >= 2 / alpha - 1 (its smallest
+		# bootstrap p-value is 2 / (B + 1); v1.0.6-TODO-151), refused here rather than by the implementation's plain error.
+		check_verb_args = function(inf, spec, verb, out, where) {
+			if (!identical(verb, "ci") || !identical(spec$args$statistic, "lik_ratio")) return(invisible(NULL))
+			B = spec$args$B; alpha = out$alpha
+			if (!is.numeric(B) || !is.numeric(alpha) || length(alpha) != 1L || !is.finite(alpha)) return(invisible(NULL))
+			min_B = edi_lik_ratio_bootstrap_ci_min_B(alpha)
+			if (B < min_B) {
+				edi_stop_invalid_argument(where, "B", B, sprintf("an integer >= %d", min_B), sprintf(
+					"edi_param_bootstrap(statistic = \"lik_ratio\") for compute_ci(alpha = %s) needs B >= %d: the smallest attainable bootstrap p-value is 2 / (B + 1), so with B = %d no value can be rejected at level alpha.",
+					format(alpha), min_B, as.integer(B)))
+			}
+			invisible(NULL)
+		},
 		old_args = function(ctx) {
 			x = c(ctx$scalar, list(show_progress = ctx$ctrl$show_progress))
 			x = ctx$add(x, "min_number_usable_samples", ctx$ctrl$min_number_usable_samples, !is.null(ctx$ctrl$min_number_usable_samples))
@@ -1511,7 +1574,9 @@ edi_unified_param_bootstrap_dispatch = function(ctx, private, call, alt) {
 
 #' @rdname edi_wald
 #' @param statistic Parametric bootstrap statistic: \code{"lik_ratio"} or \code{"estimate"};
-#'   randomization statistic: \code{"auto"}, \code{"estimate"}, \code{"score"}, \code{"studentized"}.
+#'   randomization statistic: \code{"auto"}, \code{"estimate"}, \code{"score"}, \code{"studentized"}. The
+#'   studentized weak-null statistic is planned (v1.1.0-TODO-289) and no class offers it yet, so it is refused
+#'   (\code{edi_unsupported_procedure}, reason \code{randomization_studentized_statistic_not_yet_available}).
 #' @param max_attempts_per_replicate Refit attempts per parametric-bootstrap replicate.
 #' @export
 edi_param_bootstrap = function(statistic = "lik_ratio", B = "auto", seed = "auto", max_attempts_per_replicate = 2L) {

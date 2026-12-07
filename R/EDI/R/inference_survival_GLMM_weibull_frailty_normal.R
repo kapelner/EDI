@@ -712,7 +712,7 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 		# @template return-asymp-confidence-interval
 		compute_asymp_confidence_interval_private = function(alpha = 0.05){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
-			if (!identical(private$get_testing_type_private(), "wald")) {
+			if (!identical(edi_call_testing_type(private), "wald")) {
 				return(private$compute_asymp_confidence_interval_generic(alpha = alpha))
 			}
 			private$shared_combined_likelihood(estimate_only = FALSE)
@@ -723,7 +723,7 @@ SurvivalGLMMWeibullFrailtyNormalOneLikSource = list(
 		# @template return-asymp-two-sided-pval
 		compute_asymp_two_sided_pval_private = function(delta = 0){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			if (!identical(private$get_testing_type_private(), "wald")) {
+			if (!identical(edi_call_testing_type(private), "wald")) {
 				return(private$compute_asymp_two_sided_pval_generic(delta = delta))
 			}
 			private$shared_combined_likelihood(estimate_only = FALSE)
@@ -888,6 +888,37 @@ SurvivalGLMMWeibullFrailtyNormalOneLikLeafSource = list(
 #' inf = InferenceSurvivalGLMMWeibullFrailtyNormalOneLik$new(des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' every term containing \eqn{W} removed, on the design's pairs, each reservoir
+#' unit its own group). The null fit does not depend on the assignment, so it
+#' serves every redraw and each redraw is a dot product; the test is exact under
+#' the sharp null of no effect. Opt-in (the default statistic is unchanged).
+#' At \code{delta != 0} it tests the log-time sharp null \eqn{Y_i(1) = Y_i(0) e^{\delta}}
+#' (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts: event and censoring times are
+#' shifted alike (the censoring indicators unchanged); right-censored data only, and the null fit is refit on the
+#' imputed control times \eqn{Y_i e^{-\delta W_i}}, which do not depend on the assignment either. Transformed
+#' responses are refused.
+#' Here \eqn{r_i} is the posterior mean, over the pair's normal frailty, of the
+#' Weibull AFT log-likelihood derivative in \eqn{\eta_i} at the null fit
+#' (right-censored data only; general censoring refuses with reason
+#' \code{rand_score_frailty_requires_right_censoring}).
+#' The null fit is computed in C++ (the package's own kernels, never
+#' glmmTMB / geepack) and polished to a stationary point; when it is not
+#' available the p-value is \code{NA} (reason \code{rand_score_null_fit_unavailable}).
+#' Exact on designs whose redraws keep the observed pairs (KK14, and KK21 /
+#' KK21stepwise with \code{condition_on_ws_for_rand_tests = TRUE}, which is
+#' approximate for KK21stepwise exactly as the default statistic is); refused on
+#' replay designs that form new pairs per redraw.
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+#' one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+#' \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+#' \eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+#' \code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+#' interval is for the log time ratio \eqn{\delta}.
 #' @eval rd_small_sample_section("InferenceSurvivalGLMMWeibullFrailtyNormalOneLik")
 #' @export
 # Migrated 2026-08-19 (fix_inference_hierarchy.md "Full-Likelihood
@@ -910,7 +941,14 @@ InferenceSurvivalGLMMWeibullFrailtyNormalOneLik = define_inference_class(
 	private = list(
 		# Pinned from InferenceRand -- same flattened-super$ rationale as every
 		# other survival KK migration this stretch.
-		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private
+		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-9): the score randomization statistic's null
+		# scores, the Weibull AFT with a normal frailty per pair on the null design (kk_weibull_frailty_rand_score_residuals());
+		# right-censored data only.
+		rand_score_residuals = function(delta = 0) {
+			kk_frailty_rand_score_refuse_general_censoring(self, private)
+			rand_score_at_delta(self, private, "kk_weibull_frailty", function() kk_weibull_frailty_rand_score_residuals(private), delta)
+		}
 	),
 	metadata = list(likelihood_tier = "full"),
 	overrides = list(
@@ -920,7 +958,7 @@ InferenceSurvivalGLMMWeibullFrailtyNormalOneLik = define_inference_class(
 			"compute_estimate_with_bootstrap_weights"
 		),
 		private = c(
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"compute_rand_two_sided_pval_private",
 			"compute_asymp_confidence_interval_private",
 			"compute_asymp_two_sided_pval_private",

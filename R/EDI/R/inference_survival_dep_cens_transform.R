@@ -1001,7 +1001,7 @@ InferenceSurvivalDepCensTransformRegr = define_inference_class(
 			"compute_bayesian_bootstrap_confidence_interval_private",
 			"compute_rand_confidence_interval_private",
 			"compute_asymp_two_sided_pval_private",
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"estimate_type_jackknife_bias",
 			"compute_jackknife_wald_two_sided_pval_private",
 			"compute_bootstrap_confidence_interval_bca_private",

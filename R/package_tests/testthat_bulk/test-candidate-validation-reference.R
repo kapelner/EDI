@@ -1,6 +1,9 @@
 library(testthat)
 library(EDI)
 
+# v1.1.0-TODO-299 Phase 4: function_run labels are procedure labels (compute_pval:randomization, ...), see
+# package_tests/unified_api_csv_value_rename_map.csv.
+
 # This checks only the reconciliation contract. It does not run the
 # comprehensive harness or establish that a real candidate was produced by
 # the target package/DLL.
@@ -74,7 +77,7 @@ test_that("TODO-14 candidate validation is read-only and checks the full key/res
 		"InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC [design_formula=~1]",
 		"InferenceSurvivalGLMMWeibullFrailtyLoggammaIVWC [design_formula=~.]"
 	)
-	functions <- c("compute_rand_two_sided_pval", "compute_rand_two_sided_pval(delta=0.5)", "compute_rand_confidence_interval")
+	functions <- c("compute_pval:randomization", "compute_pval:randomization(delta=0.5)", "compute_ci:randomization")
 	manifest <- expand.grid(
 		rep = 1:40,
 		beta_T = c(0, 0.5),
@@ -107,7 +110,7 @@ test_that("TODO-14 candidate validation is read-only and checks the full key/res
 	candidate$argument_coverage_kind <- "not_argument_combination"
 	candidate$github_commit_id <- paste(rep("a", 40), collapse = "")
 	candidate$timestamp <- "2026-10-20 12:00:00 UTC"
-	is_ci <- candidate$function_run == "compute_rand_confidence_interval"
+	is_ci <- candidate$function_run == "compute_ci:randomization"
 	candidate$result_1 <- ifelse(is_ci, -1, 0.25)
 	candidate$result_2 <- ifelse(is_ci, 1, NA_real_)
 	candidate$coverage_truth <- candidate$beta_T
@@ -358,7 +361,7 @@ test_that("TODO-14 approved_skips accepts exactly the predeclared FixedBinaryMat
 	candidate$argument_coverage_kind <- "not_argument_combination"
 	candidate$github_commit_id <- paste(rep("a", 40), collapse = "")
 	candidate$timestamp <- "2026-10-22 12:00:00 UTC"
-	is_ci <- candidate$function_run == "compute_rand_confidence_interval"
+	is_ci <- candidate$function_run == "compute_ci:randomization"
 	candidate$result_1 <- ifelse(is_ci, -1, 0.25)
 	candidate$result_2 <- ifelse(is_ci, 1, NA_real_)
 	candidate$coverage_truth <- candidate$beta_T

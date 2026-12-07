@@ -29,6 +29,13 @@ test_that("edi_wald() and edi_wald(se = \"class_default\", df = \"class_default\
 		cl = sub("__.*$", "", key); dk = sub("^.*__", "", key)
 		gc = g[[key]]
 		expect_identical(gc$status, "ok", info = key)
+		# DECISION-v1.0.7-TODO-7b (hc_sandwich_standard_errors_all_classes.md TODO-26): the identity-binomial pair fit is
+		# a covariate-adjusted boundary MLE, so its own Wald interval and p-values are NA now (the golden predates the
+		# ruling and is kept as captured); its estimate and SE are unchanged.
+		if (identical(key, "InferenceIncidBinomialIdentityRiskDiff__pair")) {
+			for (nm in c("ci", "ci10")) gc[[nm]] = c(NA_real_, NA_real_)
+			for (nm in c("pval0", "pval_delta", "pval_greater")) gc[[nm]] = NA_real_
+		}
 		for (sp in list(edi_wald(), edi_wald(se = "class_default", df = "class_default"))) {
 			inf = rse_glm_new(cl, rse_glm_design(cl, dk))
 			info = paste(key, format(sp))

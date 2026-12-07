@@ -16,7 +16,7 @@ prop_beta_family_overrides = list(
 		"compute_rand_two_sided_pval_private",
 		"compute_asymp_confidence_interval_private",
 		"get_supported_testing_types_private",
-		"set_testing_type_private",
+		"check_testing_type_private",
 		"compute_treatment_estimate_during_randomization_inference",
 		"supports_likelihood_tests", "supports_reusable_bootstrap_worker",
 		"generate_mod", "get_likelihood_test_spec",
@@ -143,6 +143,34 @@ prop_beta_family_get_supported_estimands_impl = function(){
 #' inf = InferencePropBetaRegr$new(seq_des)
 #' inf$compute_estimate()
 #' }
+#' @section Score randomization test:
+#' \code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+#' the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+#' contribution to the score of \eqn{\beta_T} at the null fit (the model with
+#' the treatment term removed). The null fit does not depend on the
+#' assignment, so it serves every redraw and each redraw is a dot product; the
+#' test is exact under the sharp null of no effect. Opt-in (the default
+#' statistic is unchanged). At \code{delta != 0} it tests the logit-shift sharp null \eqn{\mathrm{logit}\, Y_i(1)
+#' = \mathrm{logit}\, Y_i(0) + \delta} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' the null fit is refit on the imputed control outcomes \eqn{\mathrm{expit}(\mathrm{logit}\, Y_i - \delta W_i)},
+#' which do not depend on the assignment either; refused when any response is exactly 0 or 1 (no logit).
+#' Transformed responses are refused.
+#' Here the null fit is the beta regression on the intercept and covariates,
+#' with \eqn{\phi} estimated in it, on the same responses the class fits (the
+#' squeezed \eqn{Y'} when any \eqn{Y_i} is exactly 0 or 1), and
+#' \eqn{r_i = \phi (y^*_i - \mu^*_i) \mu_i (1 - \mu_i)}, with
+#' \eqn{y^*_i = \mathrm{logit}(y_i)} and \eqn{\mu^*_i = \psi(\mu_i \phi) -
+#' \psi((1 - \mu_i) \phi)}. Under \code{estimand = "marginal_mean_diff"} the
+#' same scores are used: at \eqn{\beta_T = 0} the mean difference's gradient
+#' points along \eqn{\beta_T}.
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+#' one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+#' \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+#' \eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+#' \code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+#' interval is for the logit shift \eqn{\delta} (the scale the default randomization CI reports; it is not mapped
+#' to the model coefficient); exact 0 or 1 responses refuse it.
 #' @inheritSection InferenceContinOLS Blocking designs
 #' @eval rd_small_sample_section("InferencePropBetaRegr")
 #' @export
@@ -650,6 +678,12 @@ InferencePropBetaRegr = define_inference_class(
 			intercept_treatment_covariate_design_matrix(private$get_X(), private$w)
 		},
 		compute_rand_two_sided_pval_private = InferenceRand$private_methods$compute_rand_two_sided_pval_private,
+		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-7): the score randomization hook read by the
+		# shared compute_score_rand_pval(). Beta regression without the treatment column (phi estimated in the null fit)
+		# on the class's (squeezed) response; r_i = d log f(y_i) / d eta_i at the null fit (prop_rand_score_beta()).
+		# Single-index model: the marginal mean difference's gradient at beta_T = 0 points along beta_T, so both
+		# estimands share these scores.
+		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, "prop_beta", function() prop_rand_score_beta(private), delta),
 		# @description Wald confidence interval, dispatched by
 		#   \code{testing_type} for the conditional estimand (score/gradient/
 		#   likelihood-ratio/Bartlett available; see
@@ -680,3 +714,85 @@ InferencePropBetaRegr = define_inference_class(
 		}
 	)
 )
+
+# ---- v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-7): the proportion classes' score ----
+# randomization statistic. Each class's private rand_score_residuals() hook (read by the shared
+# InferenceRand$compute_score_rand_pval()) returns the per-unit scores r_i of its treatment coefficient at the null
+# fit, so T(w) = sum_i w_i r_i. The null fit drops every term that contains w (for the zero/one-inflated beta: from
+# all three parts) and runs on w-free null designs, [1 | X] reduced to full column rank without looking at w
+# (count_rand_score_null_design(), shared with the count family). The class's kernel gives the start; the C++ cores
+# (proportion_null_unit_scores_cpp(), zoib_null_unit_scores_cpp(), src/rand_score_proportion.cpp) polish the null fit
+# by damped Newton and return the per-unit scores (DECISION-v1.1.0-TODO-300q rules). These helpers only build the
+# designs, call the kernels and the cores, and cache (count_rand_score_cached()). Any failure, including an export the
+# loaded EDI.so does not have yet, returns NULL, which the shared method reports as the null fit unavailable (NA with
+# a warning); no R fallback (DECISION-v1.1.0-TODO-300b). The two quantile classes reuse the continuous family's
+# rank-score helpers on logit(y) (their hooks are in their own class sources).
+#
+# Responses of exactly 0 or 1 are handled as each class's own model handles them: the beta class squeezes every
+# response first (sanitize_beta_response(), w-free), the fractional logit (and the g-computation working model) fits
+# 0 and 1 as they are, the zero/one-inflated beta puts them in its multinomial part, and the quantile classes use their
+# clamped logit(y).
+
+# The covariate columns of one of the class's own design matrices (intercept and treatment columns removed); the
+# candidate set before any fit-based column selection, which would read w.
+prop_rand_score_covariates = function(X_full) {
+	X_full = as.matrix(X_full)
+	nms = colnames(X_full)
+	drop = if (is.null(nms)) 1:2 else which(nms %in% c("(Intercept)", "treatment"))
+	X = X_full[, -drop, drop = FALSE]
+	if (ncol(X) == 0L) NULL else X
+}
+
+# InferencePropBetaRegr: beta regression (mean expit(x' beta), precision phi estimated in the null fit) of the
+# class's response (squeezed when any y is exactly 0 or 1) on [1 | X]; r_i = phi (y*_i - mu*_i) mu_i (1 - mu_i).
+prop_rand_score_beta = function(private, detail = FALSE) {
+	y = sanitize_beta_response(as.numeric(private$y))
+	X0 = count_rand_score_null_design(private, count_rand_score_covariates(private))
+	fit = tryCatch(suppressWarnings(fast_beta_regression_cpp(X0, y, smart_cold_start = TRUE, estimate_only = TRUE)),
+		error = function(e) NULL)
+	start = if (is.null(fit)) NULL else c(as.numeric(fit$coefficients), log(as.numeric(fit$phi)))
+	if (length(start) != ncol(X0) + 1L || !all(is.finite(start))) start = NULL
+	out = proportion_null_unit_scores_cpp("beta", X0, y, start = start)
+	if (!detail) return(if (isTRUE(out$accepted)) as.numeric(out$unit_scores) else NULL)
+	c(out, list(X_null = X0, y = y, start = start))
+}
+
+# InferencePropFractionalLogit and InferencePropGCompMeanDiff (its fractional-logit working model): the Bernoulli
+# quasi-likelihood fit of y on [1 | X]; r_i = y_i - mu_i. For the g-computation mean difference, at beta_T = 0 the
+# estimand's gradient in the coefficients is (mean mu_i (1 - mu_i)) e_T (the other coordinates cancel), so it scores
+# beta_T too.
+prop_rand_score_fractional_logit = function(private, detail = FALSE) {
+	y = as.numeric(private$y)
+	X0 = count_rand_score_null_design(private, count_rand_score_covariates(private))
+	fit = tryCatch(suppressWarnings(fast_logistic_regression_cpp(X = X0, y = y, smart_cold_start = TRUE, estimate_only = TRUE)),
+		error = function(e) NULL)
+	start = if (is.null(fit)) NULL else as.numeric(fit$b)
+	if (length(start) != ncol(X0) || !all(is.finite(start))) start = NULL
+	out = proportion_null_unit_scores_cpp("fractional_logit", X0, y, start = start)
+	if (!detail) return(if (isTRUE(out$accepted)) as.numeric(out$unit_scores) else NULL)
+	c(out, list(X_null = X0, y = y, start = start))
+}
+
+# InferencePropZeroOneInflatedBetaRegr: the beta part (model_formula) on the interior rows and the zero/one
+# multinomial part (model_formula_zero_one), neither with w. Plan rule 4: the conditional estimand scores the beta
+# part's beta_T (interior units' beta scores, boundary units 0; the likelihood factorizes, so the multinomial part is
+# not needed); "marginal_mean_diff" scores the information-weighted direction of the g-computation mean difference
+# (DECISION-v1.1.0-TODO-300n (b) carried over; see zoib_null_unit_scores_internal()).
+prop_rand_score_zoib = function(private, detail = FALSE) {
+	y = as.numeric(private$y)
+	interior = which(y > 0 & y < 1)
+	if (!length(interior)) return(NULL)
+	direction = if (identical(edi_effective_estimand(private), "conditional")) "conditional" else "marginal"
+	Xb = count_rand_score_null_design(private, prop_rand_score_covariates(private$build_component_matrix(private$model_formula)),
+		rows = interior)
+	Xz = if (identical(direction, "marginal")) {
+		count_rand_score_null_design(private, prop_rand_score_covariates(private$build_component_matrix(private$model_formula_zero_one)))
+	} else matrix(1, nrow = length(y), ncol = 1L)
+	fit = tryCatch(suppressWarnings(fast_beta_regression_cpp(Xb[interior, , drop = FALSE], y[interior], smart_cold_start = TRUE,
+		estimate_only = TRUE)), error = function(e) NULL)
+	start = if (is.null(fit)) NULL else c(as.numeric(fit$coefficients), log(as.numeric(fit$phi)))
+	if (length(start) != ncol(Xb) + 1L || !all(is.finite(start))) start = NULL
+	out = zoib_null_unit_scores_cpp(y, Xb, Xz, direction = direction, start_beta = start)
+	if (!detail) return(if (isTRUE(out$accepted)) as.numeric(out$unit_scores) else NULL)
+	c(out, list(X_beta = Xb, X_zero_one = Xz, direction = direction, start = start))
+}

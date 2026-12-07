@@ -55,11 +55,13 @@ calib_setup <- function() {
 	set.seed(3); outer_theta <- rnorm(300, 0.4, 0.3)
 	inner_calls <- 0L
 	stub_priv(p, "bootstrap_sample_indices", function(n) list(i_b = seq_len(n)))
+	# v1.1.0-TODO-299 Phase 4: the driver calls the subset copy's private
+	# approximate_bootstrap_distribution_beta_hat_T_private() (the public method was removed)
 	stub_priv(p, "bootstrap_subset_inference", function(idx, smooth = FALSE) {
-		list(approximate_bootstrap_distribution_beta_hat_T = function(B, show_progress = FALSE, debug = FALSE) {
+		list(.__enclos_env__ = list(private = list(approximate_bootstrap_distribution_beta_hat_T_private = function(B, show_progress = FALSE, debug = FALSE) {
 			inner_calls <<- inner_calls + 1L
 			seq(0.4 - 0.3, 0.4 + 0.3, length.out = B)                 # symmetric about the estimate
-		})
+		})))
 	})
 	stub_priv(p, "approximate_bootstrap_statistics_beta_hat_T", function(B, show_progress = TRUE, na.rm = TRUE, smooth = FALSE) {
 		list(theta = outer_theta, smooth = smooth)

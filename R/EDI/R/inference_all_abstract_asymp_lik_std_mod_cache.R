@@ -103,14 +103,14 @@ StandardModelCacheSource = list(
 			},
 		# @description Computes an asymptotic confidence interval using the configured test.
 		#   Wald inference always uses the observed information; the
-		#   information preference (\code{set_information_preference()}) applies to
+		#   information preference (the call's \code{information} argument) applies to
 		#   score tests and score confidence intervals only.
 		# @param alpha Significance level; the interval has confidence level 1 - \code{alpha}. Default 0.05.
 		# @return A confidence interval.
 		compute_asymp_confidence_interval_private = function(alpha = 0.05){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_confidence_interval")
 			if (should_run_asserts()) assert_open_unit_interval(alpha)
-			if (private$testing_type == "wald") {
+			if (edi_call_testing_type(private) == "wald") {
 				private$shared(estimate_only = FALSE)
 				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
 					return(private$compute_z_or_t_ci_from_s_and_df(alpha))
@@ -134,13 +134,13 @@ StandardModelCacheSource = list(
 		},
 		# @description Computes an asymptotic two-sided p-value using the configured test.
 		#   Wald inference always uses the observed information; the
-		#   information preference (\code{set_information_preference()}) applies to
+		#   information preference (the call's \code{information} argument) applies to
 		#   score tests and score confidence intervals only.
 		# @param delta Null treatment effect to test against. Default 0.
 		# @return The asymptotic p-value.
 		compute_asymp_two_sided_pval_private = function(delta = 0){
 			edi_estimate_type_gate(self, private, "wald", "compute_asymp_two_sided_pval")
-			if (private$testing_type == "wald") {
+			if (edi_call_testing_type(private) == "wald") {
 				private$shared(estimate_only = FALSE)
 				if (is.finite(private$cached_values$s_beta_hat_T %||% NA_real_)) {
 					return(private$compute_z_or_t_two_sided_pval_from_s_and_df(delta))

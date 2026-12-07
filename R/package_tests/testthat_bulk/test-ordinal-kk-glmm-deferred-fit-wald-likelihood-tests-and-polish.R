@@ -59,10 +59,12 @@ test_that("LR, score and gradient p-values are available and finite for a conver
 	f <- f0; inf <- inf0; p <- p0
 	expect_true(inf$.__enclos_env__$private$supports_likelihood_tests())
 	p_wald <- inf$compute_pval(procedure = edi_wald())
-	for (nm in c("compute_lik_ratio_two_sided_pval", "compute_score_two_sided_pval", "compute_gradient_two_sided_pval")) {
-		pv <- inf[[nm]]()
+	# v1.1.0-TODO-299 Phase 4: the removed compute_{lik_ratio,score,gradient}_two_sided_pval() are compute_pval() with
+	# edi_asymp(test = ...)
+	for (nm in c("lik_ratio", "score", "gradient")) {
+		pv <- edi_result_strip(inf$compute_pval(procedure = edi_asymp(test = nm)))
 		expect_true(is.finite(pv) && pv >= 0 && pv <= 1, info = nm)
-		expect_lt(abs(pv - p_wald), 0.05)                    # the four tests agree closely on this fixture
+		expect_lt(abs(pv - edi_result_strip(p_wald)), 0.05)                    # the four tests agree closely on this fixture
 	}
 })
 

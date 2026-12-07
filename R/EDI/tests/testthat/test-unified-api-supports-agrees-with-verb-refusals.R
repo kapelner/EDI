@@ -7,6 +7,11 @@
 # been validated and its old-method arguments built), so the test costs no fits beyond the fixture's.
 # DECISION-v1.1.0-TODO-299ah (revised 2026-12-07): ordinal responses refuse the randomization and
 # bootstrap-randomization intervals, so they must not advertise randomization_ci / randomization_bootstrap_ci.
+# Phase 4 review: because the implementation is mocked, the first test cannot see a refusal raised only inside an
+# implementation (the incidence bootstrap-randomization interval was advertised and refused by every call). The
+# second test runs the real bootstrap-randomization CI implementation up to the point where its up-front
+# refusals are done (edi_rand_call_auto_transform(), mocked to stop with the sentinel), so such a refusal must be
+# declared in the registry (inference_response_type_excluded_capabilities() / edi_unified_specific_refusal()).
 
 EDI_SUPPORTS_VERB_CALLS = list(
 	randomization_test = function(inf) inf$compute_pval(procedure = edi_randomization(r = 19L, seed = 1L)),
@@ -87,4 +92,49 @@ test_that("ordinal responses do not advertise the randomization intervals the ve
 	expect_true(inf$supports("randomization_test")[[1L]])
 	expect_error(inf$compute_ci(procedure = edi_randomization(r = 19L, seed = 1L)), class = "edi_unsupported_procedure")
 	expect_false("randomization_ci" %in% EDI:::get_effective_capabilities_for_response_type("InferenceOrdinalPropOddsRegr", "ordinal"))
+})
+
+test_that("the bootstrap-randomization CI's implementation-level refusals are declared: supports() agrees with the real implementation", {
+	skip_on_cran()
+	local_mocked_bindings(
+		edi_rand_call_auto_transform = function(private) stop(structure(class = c("edi_test_reached_implementation", "error", "condition"),
+			list(message = "past the up-front refusals", call = NULL))),
+		.package = "EDI")
+	cls = names(EDI:::EDI_UNIFIED_CLASS_SUPPORT)
+	cls = cls[vapply(cls, function(cl) "randomization_bootstrap_ci" %in% EDI:::EDI_UNIFIED_CLASS_SUPPORT[[cl]]$capabilities, logical(1))]
+	expect_gt(length(cls), 20L)
+	mismatches = character(); checked = 0L; incidence_checked = 0L
+	for (cl in cls) {
+		for (rt in EDI:::EDI_UNIFIED_CLASS_SUPPORT[[cl]]$response_types %||% "continuous") {
+			inf = unified_api_fixture_object(cl, rt)
+			if (is.null(inf)) next
+			offered = inf$supports("randomization_bootstrap_ci")[[1L]]
+			out = edi_supports_test_outcome(inf, EDI_SUPPORTS_VERB_CALLS$randomization_bootstrap_ci)
+			if (startsWith(out, "error: ")) { mismatches = c(mismatches, sprintf("%s [%s]: %s", cl, rt, out)); next }
+			checked = checked + 1L
+			if (identical(rt, "incidence")) incidence_checked = incidence_checked + 1L
+			if (!identical(offered, out %in% c("reached", "computed"))) {
+				mismatches = c(mismatches, sprintf("%s [%s]: supports() = %s, real implementation %s", cl, rt, offered, out))
+			}
+			if (!offered) expect_length(inf$get_supported_values("rand_bootstrap", "type", "ci"), 0L)
+		}
+	}
+	expect_gt(checked, 20L)
+	expect_gt(incidence_checked, 3L)
+	expect(length(mismatches) == 0L, paste(c("supports() disagrees with the bootstrap-randomization CI implementation:", mismatches), collapse = "\n"))
+})
+
+test_that("incidence responses do not advertise the bootstrap-randomization interval and refuse it with the implementation's reason", {
+	skip_on_cran()
+	inf = unified_api_fixture_object("InferenceIncidLogRegr", "incidence")
+	skip_if(is.null(inf))
+	expect_false(inf$supports("randomization_bootstrap_ci")[[1L]])
+	expect_false("randomization_bootstrap_ci" %in% inf$capabilities())
+	expect_true(inf$supports("randomization_bootstrap")[[1L]])
+	expect_length(inf$get_supported_values("rand_bootstrap", "type", "ci"), 0L)
+	expect_gt(length(inf$get_supported_values("rand_bootstrap", "type", "pval")), 0L)
+	err = tryCatch(inf$compute_ci(procedure = edi_rand_bootstrap(B = 19L, seed = 1L)), error = function(e) e)
+	expect_s3_class(err, "edi_unsupported_procedure")
+	expect_identical(err$reason, "randomization_bootstrap_ci_incidence_not_supported")
+	expect_false("randomization_bootstrap_ci" %in% EDI:::get_effective_capabilities_for_response_type("InferenceIncidLogRegr", "incidence"))
 })

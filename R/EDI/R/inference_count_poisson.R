@@ -173,11 +173,23 @@ edi_poisson_warm_start_on_boundary = function(start) {
 #' every term containing \eqn{W} removed). The null fit does not depend on the
 #' assignment, so it serves every redraw and each redraw is a dot product; the
 #' test is exact under the sharp null of no effect. Opt-in (the default
-#' statistic is unchanged); p-values at \code{delta = 0} only, so
-#' \code{delta != 0} and transformed responses are refused.
+#' statistic is unchanged). At \code{delta != 0} it tests the rounded log shift \eqn{Y_i(1) =
+#' \mathrm{round}(Y_i(0) e^{\delta})} (DECISION-v1.1.0-TODO-300f), the one the default randomization CI inverts:
+#' the null fit is refit on the imputed control counts (\eqn{\mathrm{round}(Y_i e^{-\delta})} for treated units).
+#' This null is \strong{approximate}: rounding is not invertible and zero counts never move under a
+#' multiplicative shift, so with many zeros it is a poor model of a rate change. Transformed responses are
+#' refused.
 #' Here \eqn{r_i = y_i - \hat\mu_i}, the residuals of the Poisson fit of
 #' \eqn{Y} on the intercept and covariates; the same for the marginal estimands
 #' (at \eqn{\beta_T = 0} their gradient points along \eqn{\beta_T}).
+#'
+#' \strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+#' one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+#' \eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+#' \eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+#' \code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+#' interval is for the log rate ratio \eqn{\delta} and is approximate, as the null is (through the rounding the
+#' p-value is a step function of \eqn{\delta}).
 #' @eval rd_small_sample_section("InferenceCountPoisson")
 #' @export
 InferenceCountPoisson = define_inference_class(
@@ -217,7 +229,7 @@ InferenceCountPoisson = define_inference_class(
 			"compute_gradient_confidence_interval_private",
 			"compute_lik_ratio_bootstrap_two_sided_pval_private",
 			"compute_rand_two_sided_pval_private",
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"cached_mod", "supports_lik_ratio_param_bootstrap", "supports_likelihood_tests",
 			"simulate_under_lik_null", "get_likelihood_test_spec",
 			"resolve_jackknife_unit", "jackknife_block_size_gt_one_unsupported",
@@ -375,7 +387,7 @@ InferenceCountPoisson = define_inference_class(
 		# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-5): the score randomization hook read by
 		# the shared compute_score_rand_pval(). Null fit: Poisson of y on [1 | X] (no treatment column); r_i = y_i -
 		# mu_i (C++ count_null_unit_scores_cpp()). The score is the same for the marginal estimands (single index).
-		rand_score_residuals = function() count_rand_score_cached(private, "poisson", function() count_rand_score_poisson(private)),
+		rand_score_residuals = function(delta = 0) rand_score_at_delta(self, private, "poisson", function() count_rand_score_poisson(private), delta),
 		# v1.0.6-TODO-216: never warm-start from a separated fit (see
 		# edi_poisson_warm_start_on_boundary()).
 		warm_start_on_separation_boundary = function(start) edi_poisson_warm_start_on_boundary(start),
@@ -801,7 +813,7 @@ InferenceCountPoisson = define_inference_class(
 		},
 		# @description Design-conservative confidence interval for \eqn{\beta_T}
 		#   using whichever test type is configured
-		#   (\code{private$testing_type}: \code{"wald"}, \code{"score"},
+		#   (\code{edi_call_testing_type(private)}: \code{"wald"}, \code{"score"},
 		#   \code{"gradient"}, \code{"lik_ratio"}, or
 		#   \code{"lik_ratio_bartlett_approx_design_conservative"}; the model-only
 		#   \code{"lik_ratio_bartlett_approx"} is not combined); see
@@ -816,7 +828,7 @@ InferenceCountPoisson = define_inference_class(
 			}
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(private$count_likelihood_missing_ci(alpha))
 			switch(
-				private$testing_type,
+				edi_call_testing_type(private),
 				wald = private$compute_wald_confidence_interval_private(alpha = alpha),
 				score = private$compute_score_confidence_interval_private(alpha = alpha),
 				gradient = private$compute_gradient_confidence_interval_private(alpha = alpha),
@@ -828,12 +840,12 @@ InferenceCountPoisson = define_inference_class(
 				# v1.0.6-TODO-225: what "lik_ratio_bartlett_approx" returned before 1.0.6.
 				lik_ratio_bartlett_approx_design_conservative = private$design_conservative_ci(
 					private$compute_lik_ratio_bartlett_approx_confidence_interval_private(alpha = alpha), alpha = alpha),
-				stop("Unsupported testing_type: ", private$testing_type)
+				stop("Unsupported testing_type: ", edi_call_testing_type(private))
 			)
 		},
 		# @description Design-conservative two-sided p-value for \eqn{H_0: \beta_T =
 		#   \code{delta}} using whichever test type is configured
-		#   (\code{private$testing_type}); see
+		#   (\code{edi_call_testing_type(private)}); see
 		#   \code{\link[EDI:InferenceCountPoisson]{InferenceCountPoisson}} for the
 		#   max-with-jackknife-Wald combination rule.
 		# @param delta Null treatment effect. Default 0.
@@ -845,7 +857,7 @@ InferenceCountPoisson = define_inference_class(
 			}
 			if (private$mark_count_likelihood_block_asymp_nonestimable()) return(NA_real_)
 			switch(
-				private$testing_type,
+				edi_call_testing_type(private),
 				wald = private$compute_wald_two_sided_pval_private(delta = delta),
 				score = private$compute_score_two_sided_pval_private(delta = delta),
 				gradient = private$compute_gradient_two_sided_pval_private(delta = delta),
@@ -855,7 +867,7 @@ InferenceCountPoisson = define_inference_class(
 				# v1.0.6-TODO-225: see compute_asymp_confidence_interval().
 				lik_ratio_bartlett_approx_design_conservative = private$design_conservative_pval(
 					private$compute_lik_ratio_bartlett_approx_two_sided_pval_private(delta = delta), delta = delta),
-				stop("Unsupported testing_type: ", private$testing_type)
+				stop("Unsupported testing_type: ", edi_call_testing_type(private))
 			)
 		},
 		# @description Wald confidence interval for \eqn{\beta_T} using the fitted

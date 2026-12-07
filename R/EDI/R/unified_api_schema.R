@@ -54,6 +54,8 @@ EDI_UNIFIED_PREDICATES = new.env(parent = emptyenv())
 #'   resolve(ctx)                                 list(args, seed_needed, method, attrs): every "auto" made concrete;
 #'                                                `attrs` are resolved values set as attributes of the spec
 #'   post_validate(inf, spec, verb, support)      refusals after resolution
+#'   check_verb_args(inf, spec, verb, out, where) edi_invalid_argument for a resolved spec argument that does not
+#'                                                suit the call's verb arguments (e.g. B too small for alpha)
 #'   value_predicates                             list(list(arg, values, requires)) evaluated by the validator
 #'   one_sided(spec, support, inf)                TRUE when alternative = "less" / "greater" is wired
 #'                                                (`inf`, the inference object, is passed when the hook
@@ -86,6 +88,7 @@ edi_unified_family_hook = function(family, hook) {
 		supported_values = function(arg, ctx) NULL,
 		pre_validate = function(inf, spec, verb, support) invisible(NULL),
 		post_validate = function(inf, spec, verb, support) invisible(NULL),
+		check_verb_args = function(inf, spec, verb, out, where) invisible(NULL),
 		one_sided = function(spec, support) FALSE,
 		estimate_type_rule = function(inf, spec, verb, et, info) "other",
 		call_state = function(self, call, state) state,

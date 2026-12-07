@@ -32,6 +32,7 @@ test_that("the Weibull-frailty loggamma IVWC class is explicitly selected for KK
 	expect_match(response_runner, "select_kk_survival_class_generators\\(should_run_inference_label\\)")
 	expect_match(response_runner, "run_inference_checks\\(kk_surv_class\\$new")
 	expect_match(rand_runner, "should_run_test_family\\(\\\"rand\\\"\\)")
-	expect_match(rand_runner, "compute_rand_two_sided_pval")
-	expect_match(rand_runner, "compute_rand_confidence_interval")
+	# v1.1.0-TODO-299 Phase 4: the harness labels the rows with procedure labels
+	expect_match(rand_runner, "compute_pval:randomization", fixed = TRUE)
+	expect_match(rand_runner, "compute_ci:randomization", fixed = TRUE)
 })

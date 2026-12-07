@@ -376,14 +376,13 @@ test_that("LWA Cox and survival rank-regression components expose extracted help
 	expect_identical(ivwc_component$dependencies, "KKCompound")
 	expect_setequal(
 		EDI:::component_public_names(ivwc_component),
-		c(
-			"initialize", "compute_estimate", "compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval"
-		)
+		# v1.1.0-TODO-299 Phase 4: the asymptotic procedure methods are private `<name>_private` now
+		c("initialize", "compute_estimate")
 	)
 	expect_setequal(
 		EDI:::component_private_names(ivwc_component),
 		c(
+			"compute_asymp_confidence_interval_private", "compute_asymp_two_sided_pval_private",
 			"is_a_kk_lwa_cox_ivwc", "get_standard_error",
 			"compute_basic_match_data", "shared", "cox_design_candidates", "fit_cox_model",
 			"lwa_cox_for_matched_pairs", "cox_for_reservoir",
@@ -408,14 +407,13 @@ test_that("LWA Cox and survival rank-regression components expose extracted help
 	expect_identical(one_lik_component$dependencies, c("KKPassThrough", "ParametricLikelihoodBootstrap"))
 	expect_setequal(
 		EDI:::component_public_names(one_lik_component),
-		c(
-			"initialize", "compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval"
-		)
+		# v1.1.0-TODO-299 Phase 4: the asymptotic procedure methods are private `<name>_private` now
+		c("initialize", "compute_estimate", "compute_estimate_with_bootstrap_weights")
 	)
 	expect_setequal(
 		EDI:::component_private_names(one_lik_component),
 		c(
+			"compute_asymp_confidence_interval_private", "compute_asymp_two_sided_pval_private",
 			"is_a_kk_lwa_cox_one_lik", "compute_basic_match_data",
 			"get_standard_error", "get_degrees_of_freedom", "supports_likelihood_tests", "supports_lik_ratio_param_bootstrap",
 			"simulate_under_lik_null", "get_likelihood_test_spec",
@@ -514,14 +512,13 @@ test_that("KK stratified Cox one-likelihood component exposes extracted helper c
 	expect_identical(strat_one_lik_component$dependencies, c("KKPassThrough", "ParametricLikelihoodBootstrap"))
 	expect_setequal(
 		EDI:::component_public_names(strat_one_lik_component),
-		c(
-			"initialize", "compute_estimate", "compute_estimate_with_bootstrap_weights",
-			"compute_asymp_confidence_interval", "compute_asymp_two_sided_pval"
-		)
+		# v1.1.0-TODO-299 Phase 4: the asymptotic procedure methods are private `<name>_private` now
+		c("initialize", "compute_estimate", "compute_estimate_with_bootstrap_weights")
 	)
 	expect_setequal(
 		EDI:::component_private_names(strat_one_lik_component),
 		c(
+			"compute_asymp_confidence_interval_private", "compute_asymp_two_sided_pval_private",
 			"compute_basic_match_data",
 			"max_abs_reasonable_coef", "best_X_colnames",
 			"design_matrix_candidates", "shared_combined_likelihood",
@@ -585,6 +582,10 @@ test_that("non-KK Cox partial-likelihood classes are migrated to root plus compo
 		"compute_param_bootstrap_confidence_interval",
 		"compute_param_bootstrap_pval"
 	)
+	# v1.1.0-TODO-299 Phase 4: the removed procedure methods are checked by their private implementations
+	# (inference_public_method_names() lists public and private members); the diagnostics getters stay public.
+	param_bootstrap_public = vapply(param_bootstrap_public, function(m)
+		if (m %in% names(EDI:::EDI_DEFUNCT_PROCEDURE_METHODS)) edi_test_private_name(m) else m, character(1), USE.NAMES = FALSE)
 
 	for (class_name in names(partial_likelihood_expected_extracted_cox_targets)) {
 		expected = partial_likelihood_expected_extracted_cox_targets[[class_name]]
@@ -601,9 +602,9 @@ test_that("non-KK Cox partial-likelihood classes are migrated to root plus compo
 		expect_identical(partial_manifest[[class_name]]$target_components, expected$target_components, info = class_name)
 		expect_true(all(c(
 			"compute_estimate",
-			"compute_asymp_confidence_interval",
-			"compute_asymp_two_sided_pval",
-			"compute_lik_ratio_two_sided_pval"
+			"compute_asymp_confidence_interval_private",
+			"compute_asymp_two_sided_pval_private",
+			"compute_lik_ratio_two_sided_pval_private"
 		) %in% public_methods), info = class_name)
 		# Flipped 2026-09-19 from expect_false: both classes now correctly
 		# compose ParametricLikelihoodBootstrap (see target_components above),

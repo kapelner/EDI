@@ -137,12 +137,12 @@ InferenceJackknife = R6::R6Class("InferenceJackknife",
 			jack_summary = private$compute_jackknife_summary(unit = unit)
 			se_j = jack_summary$std_error
 			if (!is.finite(jack_summary$estimate)) {
-				edi_warn_jackknife_na(self, private, "compute_pval(procedure = edi_wald(se = edi_jackknife()))", fallback_reason = "jackknife_estimate_unavailable")
+				edi_warn_jackknife_na(self, private, "compute_jackknife_wald_two_sided_pval()", fallback_reason = "jackknife_estimate_unavailable")
 				if (isTRUE(private$harden)) private$cache_procedure_failure("jackknife", "jackknife_estimate_unavailable")
 				return(NA_real_)
 			}
 			if (!is.finite(se_j) || se_j <= 0) {
-				edi_warn_jackknife_na(self, private, "compute_pval(procedure = edi_wald(se = edi_jackknife()))", fallback_reason = "jackknife_standard_error_unavailable")
+				edi_warn_jackknife_na(self, private, "compute_jackknife_wald_two_sided_pval()", fallback_reason = "jackknife_standard_error_unavailable")
 				if (isTRUE(private$harden)) private$cache_procedure_failure("jackknife", "jackknife_standard_error_unavailable")
 				return(NA_real_)
 			}
@@ -308,7 +308,7 @@ InferenceJackknife = R6::R6Class("InferenceJackknife",
 			if (private$mark_jackknife_nonestimable_if_block_unsupported(unit = unit)) return(NA_real_)
 			private$assert_jackknife_supported(unit = unit)
 			val = private$compute_jackknife_summary(unit = unit)$estimate
-			if (!is.finite(val)) edi_warn_jackknife_na(self, private, "compute_estimate(estimate_type = \"jackknife_bc\")")
+			if (!is.finite(val)) edi_warn_jackknife_na(self, private, "compute_jackknife_estimate()")
 			val
 		},
 		# @description Computes the jackknife bias estimate.
@@ -334,7 +334,7 @@ InferenceJackknife = R6::R6Class("InferenceJackknife",
 			if (private$mark_jackknife_nonestimable_if_block_unsupported(unit = unit)) return(NA_real_)
 			private$assert_jackknife_supported(unit = unit)
 			val = private$compute_jackknife_summary(unit = unit)$bias
-			if (!is.finite(val)) edi_warn_jackknife_na(self, private, "estimated_bias(compute_estimate(estimate_type = \"jackknife_bc\"))")
+			if (!is.finite(val)) edi_warn_jackknife_na(self, private, "compute_jackknife_bias_estimate()")
 			val
 		},
 		# @description Computes the delete-1 jackknife standard error.
@@ -354,7 +354,7 @@ InferenceJackknife = R6::R6Class("InferenceJackknife",
 			if (private$mark_jackknife_nonestimable_if_block_unsupported(unit = unit)) return(NA_real_)
 			private$assert_jackknife_supported(unit = unit)
 			val = private$compute_jackknife_summary(unit = unit)$std_error
-			if (!is.finite(val)) edi_warn_jackknife_na(self, private, "compute_se(procedure = edi_jackknife())")
+			if (!is.finite(val)) edi_warn_jackknife_na(self, private, "compute_jackknife_std_error()")
 			val
 		},
 		# @description Computes a two-sided Wald p-value using the jackknife estimate
@@ -413,12 +413,12 @@ InferenceJackknife = R6::R6Class("InferenceJackknife",
 			ci = edi_na_ci(alpha)
 			names(ci) = edi_ci_names(alpha)
 			if (!is.finite(jack_summary$estimate)) {
-				edi_warn_jackknife_na(self, private, "compute_ci(procedure = edi_wald(se = edi_jackknife()))", fallback_reason = "jackknife_estimate_unavailable")
+				edi_warn_jackknife_na(self, private, "compute_jackknife_wald_confidence_interval()", fallback_reason = "jackknife_estimate_unavailable")
 				if (isTRUE(private$harden)) private$cache_procedure_failure("jackknife", "jackknife_estimate_unavailable")
 				return(ci)
 			}
 			if (!is.finite(se_j) || se_j <= 0) {
-				edi_warn_jackknife_na(self, private, "compute_ci(procedure = edi_wald(se = edi_jackknife()))", fallback_reason = "jackknife_standard_error_unavailable")
+				edi_warn_jackknife_na(self, private, "compute_jackknife_wald_confidence_interval()", fallback_reason = "jackknife_standard_error_unavailable")
 				if (isTRUE(private$harden)) private$cache_procedure_failure("jackknife", "jackknife_standard_error_unavailable")
 				return(ci)
 			}
@@ -727,7 +727,7 @@ edi_rr_jackknife_warn = function(self, private, method, summary){
 }
 
 edi_rr_jackknife_wald_two_sided_pval = function(self, private, delta = 1, unit = "auto"){
-	method = "compute_pval(procedure = edi_wald(se = edi_jackknife()))"
+	method = "compute_jackknife_wald_two_sided_pval()"
 	if (length(delta) != 1L || !is.finite(delta) || delta <= 0) {
 		edi_record_procedure_failure(self, private, "jackknife_log_risk_ratio_null_unavailable", "se")
 		edi_warn_jackknife_na(self, private, method, reason = "jackknife_log_risk_ratio_null_unavailable")
@@ -746,7 +746,7 @@ edi_rr_jackknife_wald_confidence_interval = function(self, private, alpha = 0.05
 	names(ci) = edi_ci_names(alpha)
 	s = edi_rr_jackknife_log_summary(self, private, unit = unit)
 	if (!is.null(s$reason)) {
-		edi_rr_jackknife_warn(self, private, "compute_ci(procedure = edi_wald(se = edi_jackknife()))", s)
+		edi_rr_jackknife_warn(self, private, "compute_jackknife_wald_confidence_interval()", s)
 		return(ci)
 	}
 	z = edi_jackknife_wald_quantile(alpha, s$df)

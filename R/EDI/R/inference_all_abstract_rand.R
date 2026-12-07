@@ -284,6 +284,130 @@ rand_score_hook_takes_delta = function(private) {
 	is.function(private$rand_score_residuals) && "delta" %in% names(formals(private$rand_score_residuals))
 }
 
+# v1.1.0-TODO-300 (randomization_score_statistic_all_classes.md TODO-13, survival / proportion / count parts;
+# DECISION-v1.1.0-TODO-300f and its two amendments): the sharp null H_delta of a non-continuous score class is the
+# response type's shift, the same one its default randomization CI inverts (shift_randomization_responses()):
+# survival log time (treated times times exp(delta), event and censoring times alike, indicators unchanged; general
+# censoring: the treated units' y_L / y_R rescaled the same way, randomization_null_censoring_bounds(w_new = 0)),
+# proportion logit (logit y(1) = logit y(0) + delta), count rounded log (y(1) = round(y(0) exp(delta)), approximate:
+# rounding, and zeros never move). The imputed control outcomes y0(delta) are w-free given the data, so one null fit
+# on them serves every redraw. Returns list(y, y_L, y_R) (bounds NULL without general censoring).
+rand_score_imputed_controls = function(private, delta) {
+	delta = as.numeric(delta)
+	rt = private$des_obj_priv_int$response_type
+	w = as.numeric(private$w)
+	tr = which(w == 1)
+	y = private$y
+	out = list(y = y, y_L = NULL, y_R = NULL)
+	if (identical(delta, 0) || !length(tr)) return(out)
+	if (identical(rt, "survival")) {
+		out$y[tr] = y[tr] * exp(-delta)
+		if (isTRUE(private$has_general_censoring)) {
+			b = private$randomization_null_censoring_bounds(w_new = rep(0, length(w)), delta = delta,
+				transform_responses = "log", response_type = "survival")
+			out$y_L = b$y_L
+			out$y_R = b$y_R
+		}
+	} else if (identical(rt, "count")) {
+		y0 = round(as.numeric(y[tr]) * exp(-delta))
+		if (is.integer(y)) y0 = as.integer(y0)
+		out$y[tr] = y0
+	} else if (identical(rt, "proportion")) {
+		out$y[tr] = stats::plogis(stats::qlogis(as.numeric(y[tr])) - delta)
+	} else {
+		out$y = as.numeric(y) - delta * w
+	}
+	out
+}
+
+# The score hook of a class on the survival / proportion / count shift (plan TODO-13): at delta = 0 the cached null
+# scores (count_rand_score_cached(), as before); at delta != 0 compute() runs with the object's response (and, under
+# general censoring, its bounds) replaced by the imputed control outcomes y0(delta) for the duration of the call and
+# restored after it, so every family helper that reads private$y fits its null model on y0 unchanged. Nothing computed
+# at delta != 0 is cached (a CI search visits many deltas once each); the object's cache is restored as it was. Only
+# the conditional estimand moves with delta: a two-part class's marginal estimand (and any other) has no shift null
+# (DECISION-v1.1.0-TODO-300f: count-part estimand), so delta != 0 is refused there.
+rand_score_at_delta = function(self, private, key, compute, delta = 0) {
+	delta = as.numeric(delta)
+	if (length(delta) != 1L || !is.finite(delta)) return(NULL)
+	if (identical(delta, 0)) return(count_rand_score_cached(private, key, compute))
+	estimand = edi_effective_estimand(private)
+	if (!identical(estimand, "conditional")) {
+		edi_raise_unsupported_procedure(self, "randomization_test", "rand_score_shift_requires_conditional_estimand",
+			why = paste0("the score statistic's shifted sharp null (delta != 0) is defined for the conditional estimand only, not \"",
+				estimand, "\""),
+			label = "the score randomization statistic at delta != 0 (and its CI)",
+			alternative = "Use the conditional estimand, or delta = 0.")
+	}
+	imp = rand_score_imputed_controls(private, delta)
+	general = !is.null(imp$y_L)
+	saved = list(y = private$y, cached_values = private$cached_values)
+	if (general) {
+		saved$y_L = private$y_L
+		saved$y_R = private$y_R
+	}
+	on.exit({
+		private$y = saved$y
+		private$cached_values = saved$cached_values
+		if (general) {
+			private$y_L = saved$y_L
+			private$y_R = saved$y_R
+		}
+	}, add = TRUE)
+	private$y = imp$y
+	if (general) {
+		private$y_L = imp$y_L
+		private$y_R = imp$y_R
+	}
+	private$cached_values = list()
+	res = tryCatch(compute(), error = function(e) {
+		if (inherits(e, "edi_unsupported_procedure")) stop(e)
+		NULL
+	})
+	if (is.null(res) || length(res) != private$n || !all(is.finite(as.numeric(res)))) return(NULL)
+	as.numeric(res)
+}
+
+# The CI's and the shifted p-value's refusals of the shift scale (plan TODO-13): a proportion with an exact 0 or 1
+# response cannot be shifted on the logit scale (v1.0.5-TODO-119; the default randomization CI's classed refusal).
+rand_score_check_shift_domain = function(self, private) {
+	if (identical(private$des_obj_priv_int$response_type, "proportion") &&
+			inference_randomization_ci_exact_zero_one_refusal("proportion", TRUE, private$y)) {
+		inference_stop_rand_ci_exact_zero_one(class(self)[1L])
+	}
+	invisible(NULL)
+}
+
+# The proportion score CI's mean-difference map (DECISION-v1.1.0-TODO-300f amended): under the logit shift H_delta
+# both potential outcomes of every unit are imputed from the observed y, y_i(0) = expit(logit y_i - delta w_i) and
+# y_i(1) = expit(logit y_i + delta (1 - w_i)), and tau(delta) = mean(y(1) - y(0)) is strictly increasing in delta
+# (each term is). delta = -Inf / Inf give the limits (treated units y_i - 0 / ..., control units 1 - y_i / ...).
+rand_score_logit_shift_mean_difference = function(y, w, delta) {
+	l = stats::qlogis(as.numeric(y))
+	w = as.numeric(w)
+	vapply(as.numeric(delta), function(d) {
+		if (!is.finite(d)) {
+			s = sign(d)
+			y1 = ifelse(w == 1, stats::plogis(l), if (s > 0) 1 else 0)
+			y0 = ifelse(w == 1, if (s > 0) 0 else 1, stats::plogis(l))
+			return(mean(y1 - y0))
+		}
+		mean(stats::plogis(l + d * (1 - w)) - stats::plogis(l - d * w))
+	}, numeric(1L))
+}
+
+# Plan TODO-13 (count part; DECISION-v1.1.0-TODO-300v (a), owner 2026-12-07): the classes whose score CI is the
+# connected component of the acceptance set containing the start rather than its hull (DECISION-v1.1.0-TODO-300m item
+# 3): the zero-inflated count classes, whose count-part estimand's score stops rejecting once the shift has turned the
+# treated control counts into zeros (see rand_score_confidence_interval()).
+EDI_RAND_SCORE_CI_CONNECTED_COMPONENT_CLASSES = c("InferenceCountZeroInflatedPoisson", "InferenceCountZeroInflatedNegBin")
+
+# DECISION-v1.1.0-TODO-300v (owner 2026-12-07): the hurdle classes refuse the score CI. Under the rounded log shift
+# their count-part score covered 0.917 at moderate means (300 reps, about 2.5 SE below 0.95) and its interval reached
+# the search radius in about 260 of 300 zero-heavy runs. Their score p-value at delta = 0 is unaffected.
+EDI_RAND_SCORE_CI_REFUSED_CLASSES = c("InferenceCountHurdlePoisson", "InferenceCountHurdleNegBin",
+	"InferenceCountKKHurdlePoissonOneLik")
+
 #' The score randomization CI's paths (v1.1.0-TODO-299 §4c: a named vocabulary, not a literal choice list).
 #' @keywords internal
 #' @noRd
@@ -305,12 +429,23 @@ EDI_RAND_SCORE_CI_METHODS = c("auto", "closed_form", "search")
 #   rejected bracket to pval_epsilon * se_guess, reporting the rejected end (conservative, as the default CI does).
 #   No crossing within the search radius gives the radius boundary with a message (as the default CI).
 # method = "closed_form" / "search" force a path (tests: the two agree on least squares).
+# Survival / proportion / count classes (plan TODO-13, DECISION-v1.1.0-TODO-300f): delta is the response type's shift
+# (rand_score_imputed_controls()), the search runs on that scale (log time / logit / log1p spread), exact 0 / 1
+# proportions refuse, and a proportion class whose estimate is the mean difference reports [tau(lo), tau(hi)]
+# (rand_score_logit_shift_mean_difference()). Count intervals are approximate (rounded shift, a step-function p-value).
 rand_score_confidence_interval = function(self, private, alpha = 0.05, r = 501, pval_epsilon = 0.005,
 		permutations = NULL, ci_search_control = NULL, method = "auto") {
 	if (!is.function(private$rand_score_residuals)) rand_score_refuse_not_offered(self)
 	if (!rand_score_hook_takes_delta(private)) {
 		edi_raise_unsupported_procedure(self, "randomization_ci", "rand_score_ci_requires_additive_shift",
 			why = "its score statistic tests only delta = 0 (no sharp null at delta != 0 on its model's scale)",
+			label = "the score randomization confidence interval (edi_randomization(statistic = \"score\"))",
+			alternative = "Use the default randomization statistic's interval or another procedure.")
+	}
+	if (class(self)[1L] %in% EDI_RAND_SCORE_CI_REFUSED_CLASSES) {
+		edi_raise_unsupported_procedure(self, "randomization_ci", "rand_score_ci_hurdle_not_supported",
+			why = paste0("under the rounded log shift its count-part score interval undercovers and often runs to the ",
+				"search radius (DECISION-v1.1.0-TODO-300v)"),
 			label = "the score randomization confidence interval (edi_randomization(statistic = \"score\"))",
 			alternative = "Use the default randomization statistic's interval or another procedure.")
 	}
@@ -322,6 +457,10 @@ rand_score_confidence_interval = function(self, private, alpha = 0.05, r = 501, 
 		assertChoice(method, EDI_RAND_SCORE_CI_METHODS)
 		assertList(ci_search_control, null.ok = TRUE)
 	}
+	# Plan TODO-13 (survival / proportion / count parts): delta is on the response type's shift scale
+	# (rand_score_imputed_controls()); exact 0 / 1 proportions refuse (v1.0.5-TODO-119), as the default CI does.
+	resp_type = private$des_obj_priv_int$response_type
+	rand_score_check_shift_domain(self, private)
 	ctrl = utils::modifyList(list(fallback = "fallback", max_radius_se_mult = 25, max_radius_scale_mult = 6),
 		if (is.null(ci_search_control)) list() else ci_search_control)
 	reasons = private$rand_score_reason_names()
@@ -369,12 +508,34 @@ rand_score_confidence_interval = function(self, private, alpha = 0.05, r = 501, 
 		rand_pval_from_tail_counts(tails[["ge"]], tails[["le"]], ncol(W), "two.sided")
 	}
 	accepted = function(p) is.finite(p) && p >= alpha
-	est = suppressWarnings(tryCatch(as.numeric(self$compute_estimate())[1L], error = function(e) NA_real_))
-	seeds = if (is.function(private$get_randomization_ci_seed_candidates)) {
-		tryCatch(suppressWarnings(private$get_randomization_ci_seed_candidates(self, alpha)), error = function(e) NULL)
-	} else NULL
-	seed_ci = if (!is.null(seeds) && all(is.finite(seeds$wald_ci))) seeds$wald_ci else if (!is.null(seeds)) seeds$asym_ci else c(NA_real_, NA_real_)
-	scale = stats::sd(as.numeric(private$y), na.rm = TRUE)
+	# Plan TODO-13: the search runs on the shift scale. The class's estimate is on it for the survival (log time
+	# ratio), count (log rate ratio) and logit-scale proportion classes; a proportion class whose estimate is the mean
+	# difference (InferencePropGCompMeanDiff) starts from the difference of the arms' mean logits instead, and its
+	# delta interval is mapped to the mean difference at the end (DECISION-v1.1.0-TODO-300f amended).
+	tags = unlist(EDI_INFERENCE_ESTIMAND_TAGS[intersect(class(self), names(EDI_INFERENCE_ESTIMAND_TAGS))], use.names = FALSE)
+	maps_to_mean_difference = identical(resp_type, "proportion") && "mean_difference" %in% tags
+	y_shift_scale = as.numeric(private$y)
+	if (identical(resp_type, "survival")) {
+		y_shift_scale = c(y_shift_scale, if (isTRUE(private$has_general_censoring)) c(as.numeric(private$y_L), as.numeric(private$y_R)))
+		y_shift_scale = log(y_shift_scale[is.finite(y_shift_scale) & y_shift_scale > 0])
+	} else if (identical(resp_type, "count")) {
+		y_shift_scale = log1p(pmax(0, y_shift_scale))
+	} else if (identical(resp_type, "proportion")) {
+		y_shift_scale = stats::qlogis(y_shift_scale)
+	}
+	if (maps_to_mean_difference) {
+		l1 = y_shift_scale[w == 1]; l0 = y_shift_scale[w == 0]
+		est = mean(l1) - mean(l0)
+		se0 = sqrt(stats::var(l1) / length(l1) + stats::var(l0) / length(l0))
+		seed_ci = est + c(-1, 1) * stats::qnorm(1 - alpha) * se0
+	} else {
+		est = suppressWarnings(tryCatch(as.numeric(self$compute_estimate())[1L], error = function(e) NA_real_))
+		seeds = if (is.function(private$get_randomization_ci_seed_candidates)) {
+			tryCatch(suppressWarnings(private$get_randomization_ci_seed_candidates(self, alpha)), error = function(e) NULL)
+		} else NULL
+		seed_ci = if (!is.null(seeds) && all(is.finite(seeds$wald_ci))) seeds$wald_ci else if (!is.null(seeds)) seeds$asym_ci else c(NA_real_, NA_real_)
+	}
+	scale = stats::sd(y_shift_scale, na.rm = TRUE)
 	if (!is.finite(scale) || scale <= 0) scale = 1
 	if (!is.finite(est)) est = if (all(is.finite(seed_ci))) mean(seed_ci) else 0
 	se_guess = if (all(is.finite(seed_ci))) max(abs(seed_ci - est)) / stats::qnorm(1 - alpha) else NA_real_
@@ -389,6 +550,11 @@ rand_score_confidence_interval = function(self, private, alpha = 0.05, r = 501, 
 			return(fail("rand_score_ci_no_accepted_delta", "No shift delta near the estimate has a score randomization p-value >= alpha."))
 		est = hit
 	}
+	# DECISION-v1.1.0-TODO-300v (a): the zero-inflated count classes report the connected component of the acceptance set
+	# that contains the start (fixed steps of se_guess outward, no look-ahead), not its hull: far out the rounded log shift
+	# turns the treated control counts into zeros, which leave the count part, so their count-part score stops rejecting
+	# and the hull would run to the search radius.
+	connected = class(self)[1L] %in% EDI_RAND_SCORE_CI_CONNECTED_COMPONENT_CLASSES
 	bound = function(s) {
 		a = est
 		step = se_guess
@@ -400,9 +566,20 @@ rand_score_confidence_interval = function(self, private, alpha = 0.05, r = 501, 
 				return(est + s * max_radius)
 			}
 			cand = est + s * step
-			if (accepted(pval_at(cand))) {
+			p_cand = pval_at(cand)
+			if (accepted(p_cand)) {
 				a = cand
-				step = 2 * step
+				step = if (connected) step + se_guess else 2 * step
+				next
+			}
+			# A null fit that fails at an isolated delta (NA; seen for the ZINB at a rounding step of y0) neither
+			# accepts nor rejects: step past it.
+			if (!is.finite(p_cand)) {
+				step = if (connected) step + se_guess else 2 * step
+				next
+			}
+			if (connected) {
+				b = cand
 				next
 			}
 			ahead = est + s * pmin(c(2, 4) * step, max_radius)
@@ -416,11 +593,19 @@ rand_score_confidence_interval = function(self, private, alpha = 0.05, r = 501, 
 		for (k in seq_len(200L)) {
 			if (abs(b - a) <= tol) break
 			mid = (a + b) / 2
-			if (accepted(pval_at(mid))) a = mid else b = mid
+			p_mid = pval_at(mid)
+			# NA (failed null fit) counts as accepted here, so the reported end stays a delta the test rejected.
+			if (accepted(p_mid) || !is.finite(p_mid)) a = mid else b = mid
 		}
 		b
 	}
-	finish(c(bound(-1), bound(1)))
+	ci_delta = c(bound(-1), bound(1))
+	if (!maps_to_mean_difference) return(finish(ci_delta))
+	# The mean-difference interval [tau(delta_lo), tau(delta_hi)] (tau strictly increasing); the logit-shift interval
+	# it came from is kept as an attribute.
+	ci = finish(rand_score_logit_shift_mean_difference(private$y, w, ci_delta))
+	attr(ci, "rand_score_logit_shift_ci") = finish(ci_delta)
+	ci
 }
 
 # v1.1.0-TODO-300: the concrete registered inference classes that offer the score randomization statistic (their
@@ -456,12 +641,12 @@ rd_rand_score_statistic_section = function() {
 	cls = edi_rand_score_statistic_classes()
 	items = if (length(cls)) paste0("\\code{\\link[EDI:", cls, "]{", cls, "}}", collapse = ", ") else "none yet"
 	c("@section Score randomization statistic:",
-		paste0("\\code{compute_pval(procedure = edi_randomization(statistic = \"score\"))} (\\code{edi_randomization(statistic = \"score\")}) ",
+		paste0("\\code{compute_pval(procedure = edi_randomization(statistic = \"score\"))} ",
 			"is offered by: ", items, ". Other classes refuse it with an \\code{edi_unsupported_procedure} error."),
 		# Plan TODO-13: the score CI, from the same registry read (classes whose hook takes delta).
 		"",
-		paste0("The score-based randomization CI (\\code{compute_ci(procedure = edi_randomization(statistic = \"score\"))}, ",
-			"\\code{compute_ci(procedure = edi_randomization(statistic = \"score\"))}) is offered by the additive-shift ",
+		paste0("The score-based randomization CI (\\code{compute_ci(procedure = edi_randomization(statistic = \"score\"))}) ",
+			"is offered by the additive-shift ",
 			"classes among them: ", rd_rand_score_ci_class_items(), "."))
 }
 
@@ -1610,6 +1795,9 @@ InferenceRand = R6::R6Class("InferenceRand",
 				stop("compute_pval(procedure = edi_randomization(statistic = \"score\")) requires transform_responses = \"none\".", call. = FALSE)
 			if (!is.null(args_for_type))
 				stop("args_for_type is not used with type = \"score\".", call. = FALSE)
+			# Plan TODO-13: delta is on the response type's shift scale (survival log time, proportion logit, count
+			# rounded log; rand_score_imputed_controls()); a proportion with exact 0 / 1 cannot be shifted.
+			if (!identical(delta, 0)) rand_score_check_shift_domain(self, private)
 			reasons = private$rand_score_reason_names()
 			w_mat = private$rand_score_draw_matrix(r, permutations, reasons)
 			if (is.null(w_mat)) return(NA_real_)

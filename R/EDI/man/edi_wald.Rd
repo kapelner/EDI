@@ -114,7 +114,10 @@ is \eqn{\exp(\log \widehat{RR} \pm q \cdot SE / \widehat{RR})} (it stays above 0
 \eqn{\log \widehat{RR} = \log \delta} (DECISION-v1.1.0-TODO-294j); with the jackknife SE they keep their own
 log-scale jackknife-Wald and the df changes only its quantile (DECISION-v1.1.0-TODO-294o). A class whose own SE is
 not on the scale of its estimate refuses an explicit df with a reason naming that scale, and an explicit df
-with the class's own SE is refused under a non-raw \code{estimate_type}.}
+with the class's own SE is refused under a non-raw \code{estimate_type}.
+\code{compute_se()} does not use \code{df}: for it any \code{df} the class offers resolves to
+\code{"not_applicable"} (the se / df pair rule is not applied), so the SE and its spec are the same for every
+\code{df}.}
 
 \item{information}{\code{"auto"}, \code{"adaptive"} (1.0.x \code{information_preference = "auto"}),
 \code{"fisher"} or \code{"observed"}.}
@@ -133,7 +136,9 @@ printed spec (\code{procedure_used()}) at its default.}
 \item{test}{Likelihood test: \code{"auto"}, \code{"score"}, \code{"gradient"}, \code{"lik_ratio"},
 the Bartlett variants, \code{"native"} (the class's own asymptotic test) or \code{"log_rank"}.}
 
-\item{B}{Number of resampling draws (\code{"auto"}: today's default for the method).}
+\item{B}{Number of resampling draws (\code{"auto"}: today's default for the method). The parametric-bootstrap
+likelihood-ratio interval needs \code{B >= 2 / alpha - 1} (its smallest bootstrap p-value is
+\eqn{2/(B + 1)}); a smaller \code{B} is refused with \code{edi_invalid_argument}.}
 
 \item{seed}{\code{"auto"} or an integer. \code{"auto"} is the inference object's seed
 (\code{set_seed()} or its constructor's \code{seed}), else the design's \code{seed}, else one integer
@@ -150,7 +155,9 @@ for \code{InferenceCountHurdlePoisson}, \code{"model"} elsewhere). The Bartlett-
 native tests ignore it (it resolves to \code{"not_applicable"}) and refuse \code{"robust"}.}
 
 \item{statistic}{Parametric bootstrap statistic: \code{"lik_ratio"} or \code{"estimate"};
-randomization statistic: \code{"auto"}, \code{"estimate"}, \code{"score"}, \code{"studentized"}.}
+randomization statistic: \code{"auto"}, \code{"estimate"}, \code{"score"}, \code{"studentized"}. The
+studentized weak-null statistic is planned (v1.1.0-TODO-289) and no class offers it yet, so it is refused
+(\code{edi_unsupported_procedure}, reason \code{randomization_studentized_statistic_not_yet_available}).}
 
 \item{max_attempts_per_replicate}{Refit attempts per parametric-bootstrap replicate.}
 
@@ -192,7 +199,14 @@ error of class \code{edi_defunct_argument} naming its replacement; any other is 
 \code{alternative} the one-sided component p-values are combined by \code{"Fisher"} or
 \code{"min_p"}; a one-sided \code{"Stouffer"} combination is refused.}
 
-\item{unit}{Jackknife deletion unit (\code{"auto"}: today's design rule).}
+\item{unit}{Jackknife deletion unit (\code{"auto"}: today's design rule). A unit the design does not have is
+refused (\code{edi_unsupported_procedure}, a reason naming the requirement, e.g.
+\code{jackknife_unit_requires_matching_design}) and left out of \code{get_supported_values("jackknife", "unit")}:
+\code{"block"} / \code{"observation_within_block"} need a blocking design, \code{"permuted_block"} a
+\code{DesignSeqOneByOneSPBR} or \code{DesignSeqOneByOneRandomBlockSize} design, \code{"pair"} /
+\code{"matched_set"} a matching design, \code{"cluster"} a clustered design. On a blocking design whose blocks
+hold more than one subject, the unit-level units give an \code{NA} SE whose \code{nonestimable_reason} names
+\code{jackknife_block_size_gt_one_not_supported}.}
 }
 \value{
 An object of class \code{edi_spec}.
@@ -222,8 +236,12 @@ inference class supports a value is checked against the class registry when the 
   (DECISION-v1.1.0-TODO-299t (c); 1.0.x \code{transform_responses} is removed). Since
   DECISION-v1.1.0-TODO-299ah the sharp-null shift follows the
   response type, as released 1.0.x and whatever the estimand: count and survival responses shift additively
-  after the log transform (\eqn{y e^{\delta w}}{y exp(delta w)}, counts rounded), proportions after the logit
-  transform, continuous responses additively. On an ordinal response no shift is defined, so a nonzero
+  after the log transform (\eqn{y e^{\delta w}}{y exp(delta w)}, counts rounded, so the count null is
+  approximate), proportions after the logit
+  transform, continuous responses additively. The score statistic (\code{statistic = "score"}) tests the same
+  shift at \code{delta != 0}, and its CI is offered, where the class's score model has that sharp null
+  (continuous, Weibull AFT survival, proportion and count classes; see each class's "Score randomization test"
+  section); the proportion g-computation class reports it on its mean-difference scale. On an ordinal response no shift is defined, so a nonzero
   \code{delta} and the randomization and bootstrap-randomization intervals are refused (class
   \code{edi_unsupported_procedure}, reason \code{rand_shift_undefined_for_response_type}); incidence keeps its
   1.0.x refusals; \code{delta = 0} p-values run everywhere. The verb's

@@ -37,15 +37,15 @@ test_that("information-matrix mixin selects the requested source and derives sta
 	observed = diag(c(3, 9))
 	spec = list(full_fit = list(fisher_information = fisher, observed_information = observed), j = 2L)
 
-	priv$information_preference = "fisher"
+	priv$call_information_preference = "fisher"
 	expect_equal(priv$get_information_matrix(spec = spec), fisher)
 	expect_equal(inf$get_information_source_used(), "fisher")
 
-	priv$information_preference = "observed"
+	priv$call_information_preference = "observed"
 	expect_equal(priv$get_information_matrix(spec = spec), observed)
 	expect_equal(inf$get_information_source_used(), "observed")
 
-	priv$information_preference = "fisher"
+	priv$call_information_preference = "fisher"
 	expect_equal(priv$compute_variance_from_information_matrix(fisher, 2L), 0.25)
 	# v1.0.6-TODO-156: the (Wald) SE helper always uses the observed information,
 	# whatever the preference; the preference drives the score test only.

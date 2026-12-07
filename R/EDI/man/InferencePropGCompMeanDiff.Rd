@@ -33,13 +33,46 @@ variance is non-finite (e.g. near-boundary fitted probabilities), up to seven
 progressively more conservative fallback strategies are tried in order (see
 the \code{variance_fallback_methods} constructor argument for the full list
 and their individual definitions): stabilized (PSD-projected) sandwich
-covariance, model-based (Fisher information) covariance, finite-difference
+covariance, model-based (Fisher information scaled by the Pearson dispersion,
+i.e. quasi-binomial) covariance, finite-difference
 gradients in place of the analytic delta-method gradient, and combinations
 with progressively stronger probability clipping. The first strategy in the
 ordered list that yields a finite, positive variance is used; an empty
 \code{variance_fallback_methods} vector always returns \code{NA} variance
 rather than erroring.
 }
+\section{Score randomization test}{
+
+\code{compute_pval(procedure = edi_randomization(statistic = "score"))} uses
+the statistic \eqn{T(w) = \sum_i w_i r_i}, where \eqn{r_i} is unit \eqn{i}'s
+contribution to the score of the working model's \eqn{\beta_T} at the null
+fit (the working model with the treatment term removed). The null fit does
+not depend on the assignment, so it serves every redraw and each redraw is a
+dot product; the test is exact under the sharp null of no effect. Opt-in
+(the default statistic is unchanged). At \code{delta != 0} it tests the logit-shift sharp null
+\eqn{\mathrm{logit}\, Y_i(1) = \mathrm{logit}\, Y_i(0) + \delta} (DECISION-v1.1.0-TODO-300f), the one the
+default randomization CI inverts: the null fit is refit on the imputed control outcomes
+\eqn{\mathrm{expit}(\mathrm{logit}\, Y_i - \delta W_i)}, which do not depend on the assignment either; refused
+when any response is exactly 0 or 1 (no logit). Transformed responses are refused.
+Here the null fit is the fractional-logit working model on the intercept
+and covariates and \eqn{r_i = Y_i - \hat\mu_i}. At \eqn{\beta_T = 0} the
+gradient of the marginal mean difference in the coefficients points along
+\eqn{\beta_T}, so this is the score in the direction of the reported
+estimand.
+
+\strong{Score CI.} \code{compute_ci(procedure = edi_randomization(statistic = "score"))} inverts this test on
+one set of \code{r} reference allocations shared by every \eqn{\delta} (all \code{r} draws at every
+\eqn{\delta}; a \eqn{\delta} costs one null fit and a dot product per draw). The scores are not linear in
+\eqn{\delta}, so each bound is searched: outward from the estimate by doubling steps, then bisection to
+\code{pval_epsilon} times a standard-error guess, reporting the rejected end of the final bracket. The
+\eqn{\delta} interval is mapped to the mean difference: each \eqn{\delta} imputes both potential outcomes of
+every unit, \eqn{\tau(\delta) = n^{-1} \sum_i (Y_i(1) - Y_i(0))} is strictly increasing in \eqn{\delta}, and
+\eqn{[\tau(\delta_L), \tau(\delta_U)]} is reported (valid under a constant logit shift; the \eqn{\delta}
+interval is kept as the attribute \code{rand_score_logit_shift_ci}). Exact 0 or 1 responses refuse it. The
+default randomization CI is refused for this class (its \eqn{\delta} bounds are not on the mean-difference
+scale).
+}
+
 \section{Small-sample behaviour}{
 
 How fast the size (and coverage) error of each procedure is expected to vanish as the
@@ -253,13 +286,19 @@ the first strategy that yields a finite, positive variance is used. Allowed valu
 \describe{
   \item{\code{"robust"}}{Analytic delta-method gradient with the sandwich (HC) covariance.}
   \item{\code{"stabilized_robust"}}{Same gradient; covariance projected to the nearest PSD matrix.}
-  \item{\code{"model_based"}}{Same gradient; Fisher-information (IWLS) covariance.
-    Fitted probabilities are first clipped to \code{[prob_clip_eps, 1 - prob_clip_eps]},
+  \item{\code{"model_based"}}{Same gradient; model-based (quasi-binomial) covariance:
+    the inverse Fisher information (IWLS) of the working fractional-logit fit multiplied by
+    its Pearson dispersion \eqn{\hat\phi = \sum_i (y_i - \hat\mu_i)^2 / \{\hat\mu_i(1-\hat\mu_i)\} / (n - p)},
+    the same covariance \code{edi_wald(se = "classical")} uses, so the two SEs agree. (The
+    unscaled Bernoulli information overstates the variance of a fractional response;
+    earlier versions used it here.) For the information,
+    fitted probabilities are first clipped to \code{[prob_clip_eps, 1 - prob_clip_eps]},
     then the binomial variance weight \eqn{w_i = \hat\mu_i(1-\hat\mu_i)} is further
     capped at \code{0.25}. The cap is the global maximum of \eqn{p(1-p)}, attained at
     \eqn{p = 0.5}; it prevents a near-boundary fitted probability that slips through the
     clip from inflating the information matrix, which is mathematically correct because no
-    Bernoulli variance can exceed 0.25.}
+    Bernoulli variance can exceed 0.25. The model-based entries are skipped when
+    \eqn{\hat\phi} is unavailable.}
   \item{\code{"stabilized_robust_fd"}}{Finite-difference (central-difference) gradient;
     stabilized sandwich covariance. The step size for coefficient \eqn{j} is
     \eqn{h_j = \varepsilon^{1/3}(|\hat\beta_j| + 1)}, where
@@ -268,10 +307,10 @@ the first strategy that yields a finite, positive variance is used. Allowed valu
     (\eqn{O(h^2)} for central differences) against floating-point cancellation
     (\eqn{O(\varepsilon / h)}), giving a total error of \eqn{O(\varepsilon^{2/3})}.}
   \item{\code{"model_based_fd"}}{Finite-difference gradient (same step rule as
-    \code{"stabilized_robust_fd"}); model-based covariance with the 0.25 weight cap.}
+    \code{"stabilized_robust_fd"}); dispersion-scaled model-based covariance with the 0.25 weight cap.}
   \item{\code{"stabilized_robust_strong_clip"}}{Strong-clipped analytic gradient; stabilized sandwich covariance.}
-  \item{\code{"model_based_strong_clip"}}{Strong-clipped analytic gradient; model-based covariance (strong-clipped) with the 0.25 weight cap.}
-  \item{\code{"model_based_fd_strong_clip"}}{Strong-clipped finite-difference gradient (same step rule); model-based covariance (strong-clipped) with the 0.25 weight cap.}
+  \item{\code{"model_based_strong_clip"}}{Strong-clipped analytic gradient; dispersion-scaled model-based covariance (strong-clipped, same \eqn{\hat\phi}) with the 0.25 weight cap.}
+  \item{\code{"model_based_fd_strong_clip"}}{Strong-clipped finite-difference gradient (same step rule); dispersion-scaled model-based covariance (strong-clipped, same \eqn{\hat\phi}) with the 0.25 weight cap.}
 }
 Pass a shorter vector or a single string to restrict which strategies are tried.
 An empty vector always returns \code{NA} variance.}

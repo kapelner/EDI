@@ -183,14 +183,14 @@ edi_unified_shift_draws_arg = function(shift, delta) {
 	unname(EDI_RAND_SHIFT_TRANSFORM[[shift]])
 }
 
-#' The fallback procedure as a spec (DECISION-v1.1.0-TODO-299o): edi_wald(), or the asymptotic test the
-#' object was set to, resolved on the object when the registry allows.
+#' The fallback procedure as a spec (DECISION-v1.1.0-TODO-299o): edi_wald(), or the asymptotic test of
+#' the call's context (edi_call_testing_type(), v1.1.0-TODO-299), resolved on the object when the registry allows.
 #' @keywords internal
 #' @noRd
 edi_unified_rand_ci_fallback_spec = function(ctx, note) {
 	inf = ctx$self
 	spec = if (identical(note$source, "asymptotic")) {
-		tt = tryCatch(inf$.__enclos_env__$private$get_testing_type_private(), error = function(e) NULL)
+		tt = edi_unified_current_switch(inf, inf$.__enclos_env__$private, "testing_type")
 		if (is.character(tt) && tt %in% EDI_UNIFIED_FAMILY_SCHEMA$asymp$args$test$values) edi_asymp(test = tt) else edi_asymp()
 	} else edi_wald()
 	resolved = tryCatch(edi_resolve_spec(inf, spec, "ci", ctx$support, ctx$call$estimand %||% "conditional"), error = function(e) spec)
@@ -287,11 +287,26 @@ edi_register_unified_family("randomization",
 		)
 	),
 	hooks = list(
-		capability = function(verb, mode, spec) if (identical(verb, "ci")) "randomization_ci" else "randomization_test",
+		# Plan TODO-13 (randomization_score_statistic_all_classes.md): the score CI is offered wherever the class's score
+		# hook takes delta (the `statistic` value check), on the score test's own capability; it does not need the
+		# default CI's randomization_ci (InferencePropGCompMeanDiff lacks it: its default CI's delta bounds are not on
+		# its mean-difference scale, while the score CI maps them there, DECISION-v1.1.0-TODO-300f amended).
+		capability = function(verb, mode, spec) if (identical(verb, "ci") && !identical(spec$args$statistic, "score")) "randomization_ci" else "randomization_test",
 		call_state = edi_unified_rand_call_state,
+		# v1.1.0-TODO-299 Phase 4 review: statistic = "studentized" is in the schema for v1.1.0-TODO-289 (the
+		# studentized weak-null statistic, the default of its in-scope classes once that TODO ships, Phase 5); until a
+		# class offers it the refusal says so.
+		pre_validate = function(inf, spec, verb, support) {
+			if (identical(spec$args$statistic, "studentized") && !identical(edi_unified_randomization_statistic(inf), "studentized")) {
+				edi_unified_raise(inf, "randomization", "randomization_studentized_statistic_not_yet_available",
+					why = sprintf("edi_randomization(statistic = \"studentized\") for compute_%s(): the studentized weak-null statistic (Wu & Ding 2021) is planned in v1.1.0-TODO-289 and no class offers it yet; use statistic = \"estimate\" (or \"auto\")",
+						verb), label = "this randomization procedure")
+			}
+		},
 		post_validate = function(inf, spec, verb, support) {
 			edi_unified_check_rand_shift_domain(inf, spec, verb)
 			if (!identical(verb, "ci")) return(invisible(NULL))
+			if (identical(spec$args$statistic, "score")) return(invisible(NULL))
 			response_type = inf$get_response_type()
 			if (!(response_type %in% c("count", "proportion"))) return(invisible(NULL))
 			if (!("randomization_ci" %in% get_effective_capabilities(class(inf)[1L]))) return(invisible(NULL))
@@ -408,8 +423,12 @@ edi_register_unified_family("randomization",
 #'   (DECISION-v1.1.0-TODO-299t (c); 1.0.x \code{transform_responses} is removed). Since
 #'   DECISION-v1.1.0-TODO-299ah the sharp-null shift follows the
 #'   response type, as released 1.0.x and whatever the estimand: count and survival responses shift additively
-#'   after the log transform (\eqn{y e^{\delta w}}{y exp(delta w)}, counts rounded), proportions after the logit
-#'   transform, continuous responses additively. On an ordinal response no shift is defined, so a nonzero
+#'   after the log transform (\eqn{y e^{\delta w}}{y exp(delta w)}, counts rounded, so the count null is
+#'   approximate), proportions after the logit
+#'   transform, continuous responses additively. The score statistic (\code{statistic = "score"}) tests the same
+#'   shift at \code{delta != 0}, and its CI is offered, where the class's score model has that sharp null
+#'   (continuous, Weibull AFT survival, proportion and count classes; see each class's "Score randomization test"
+#'   section); the proportion g-computation class reports it on its mean-difference scale. On an ordinal response no shift is defined, so a nonzero
 #'   \code{delta} and the randomization and bootstrap-randomization intervals are refused (class
 #'   \code{edi_unsupported_procedure}, reason \code{rand_shift_undefined_for_response_type}); incidence keeps its
 #'   1.0.x refusals; \code{delta = 0} p-values run everywhere. The verb's
@@ -468,7 +487,10 @@ edi_register_unified_family("rand_bootstrap",
 			if (is_auto(a$se)) a$se = if (a$type %in% EDI_UNIFIED_STUDENTIZED_TYPES) "class_default" else "not_applicable"
 			list(args = a, seed_needed = TRUE, method = method, attrs = list(rand_shift = edi_unified_resolve_rand_shift(ctx)))
 		},
-		value_predicates = list(list(arg = "resample", values = c("within_blocks", "resample_blocks"), requires = "blocking_design_resample")),
+		value_predicates = list(list(arg = "resample", values = c("within_blocks", "resample_blocks"), requires = "blocking_design_resample"),
+			# v1.1.0-TODO-299 Phase 4 review: the smoothed type's data requirement, refused in validation as the
+			# implementation's assert_rand_bootstrap_smoothing_supported() does
+			list(arg = "type", values = "smoothed", requires = "rand_bootstrap_smoothing")),
 		# One-sided p-values (§4b): the signed null statistics / pivots; the symmetric pivot is refused.
 		# One-sided needs a signed type and an implementation that takes `alternative` (a class override without it
 		# would return the two-sided p-value); the class-support table says which do (method_defaults).
@@ -501,7 +523,21 @@ edi_register_unified_family("rand_bootstrap",
 				transform_responses = edi_unified_shift_draws_arg(edi_unified_spec_shift(call$spec), delta)), list(show_progress = FALSE)))
 		}
 	),
-	shorthands = list(rand_bootstrap = list("rand_bootstrap"))
+	shorthands = list(rand_bootstrap = list("rand_bootstrap")),
+	predicates = list(rand_bootstrap_smoothing = list(
+		doc = "edi_rand_bootstrap(type = \"smoothed\") needs exact times (no left- or interval-censored subjects) and a continuous statistic the class can refit (rand_bootstrap_smoothing_supported())",
+		fn = function(inf, value) isTRUE(tryCatch(rand_bootstrap_smoothing_supported(inf, inf$.__enclos_env__$private$des_obj_priv_int$response_type),
+			error = function(e) TRUE)),
+		reason = function(inf, value) {
+			rt = inf$.__enclos_env__$private$des_obj_priv_int$response_type
+			if (isTRUE(rand_bootstrap_smoothing_has_general_censoring(inf))) "smoothed_rand_bootstrap_general_censoring_not_supported"
+			else paste0("smoothed_rand_bootstrap_", rt, "_not_supported")
+		},
+		why = function(inf, value) {
+			rt = inf$.__enclos_env__$private$des_obj_priv_int$response_type
+			if (isTRUE(rand_bootstrap_smoothing_has_general_censoring(inf))) "censored subjects have no exact time to smooth"
+			else paste0("smoothing needs a continuous ", rt, " response this class can refit")
+		}))
 )
 
 #' @rdname edi_wald

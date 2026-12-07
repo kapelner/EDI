@@ -98,8 +98,9 @@ test_that("the continuous model classes are in the generated score class list", 
 	cls <- EDI:::edi_rand_score_statistic_classes()
 	expect_true(all(c(model_classes, kk_classes) %in% cls))
 	expect_false(any(c("InferenceAllSimpleAverageDiff", "InferenceAllSimpleMeanDiffPooledVar", "InferenceAllSimpleWilcox",
-		"InferenceBaiAdjustedTKK14", "InferenceBaiAdjustedTKK21", "InferenceContinKKGLMM",
-		"InferencePropQuantileRegr", "InferencePropKKQuantileRegrOneLik") %in% cls))
+		"InferenceBaiAdjustedTKK14", "InferenceBaiAdjustedTKK21") %in% cls))
+	# InferenceContinKKGLMM joined in plan TODO-9 (test-randomization-score-statistic-kk-mixed.R)
+	# the proportion quantile classes joined in plan TODO-7 (test-randomization-score-statistic-proportion.R)
 })
 
 test_that("OLS: r is the null residual vector, sum(w * r) / sigma^2 is the class's score at the null, numeric derivative", {

@@ -62,7 +62,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#   gradient, and Bartlett-corrected likelihood-ratio intervals are obtained
 		#   by inverting the corresponding test. For purely Wald asymptotic dispatch,
 		#   see \code{\link[EDI:InferenceAsymp]{InferenceAsymp}}. Wald inference always uses the observed information; the
-		#   information preference (\code{set_information_preference()}) applies to
+		#   information preference (the call's \code{information} argument) applies to
 		#   score tests and score confidence intervals only.
 		#
 		# @param alpha Significance level; the interval has confidence level 1 - \code{alpha}. Default 0.05.
@@ -82,7 +82,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#   null value \code{delta}. For count-specific likelihood families, see
 		#   \code{\link[EDI:InferenceCountLikelihood]{InferenceCountLikelihood}}.
 		#   Wald inference always uses the observed information; the
-		#   information preference (\code{set_information_preference()}) applies to
+		#   information preference (the call's \code{information} argument) applies to
 		#   score tests and score confidence intervals only.
 		#
 		# @param delta Null treatment effect to test against. Default 0.
@@ -95,7 +95,9 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 			}
 			edi_likelihood_asymp_pval(private, delta, private$compute_wald_two_sided_pval_impl(delta))
 		},
-		# @description Sets the asymptotic testing method used by p-values and CIs.
+		# @description Checks a testing type for a call on this object (v1.1.0-TODO-299: the testing type is
+		#   the call's edi_asymp(test = ) / edi_wald() choice, applied as the call-scoped context
+		#   \code{call_testing_type} by edi_enter_asymp_call_context(); nothing is stored on the object).
 		#
 		# @param testing_type One of \code{"wald"}, \code{"score"}, \code{"gradient"}, \code{"lik_ratio"}, \code{"lik_ratio_bartlett_approx"}, \code{"lik_ratio_bartlett_exact"}, or \code{"lik_ratio_bartlett_approx_design_conservative"}.
 		#   The last is offered only by classes that combine a model-based test with a
@@ -104,10 +106,10 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#   \code{InferenceCountKKHurdlePoissonOneLik}): the larger of the
 		#   approximate Bartlett-corrected likelihood-ratio p-value and the design
 		#   Wald p-value, and the union of the two intervals. Each class accepts only
-		#   the types in its \code{get_supported_testing_types()}.
+		#   the types its supported testing types list.
 		#
-		# @return The inference object, invisibly.
-		set_testing_type_private = function(testing_type = EDI_LIKELIHOOD_TESTING_TYPES){
+		# @return The normalized testing type; stops when this object does not support it.
+		check_testing_type_private = function(testing_type = EDI_LIKELIHOOD_TESTING_TYPES){
 			testing_type = private$normalize_testing_type(testing_type)
 			supported = private$get_supported_testing_types_with_bartlett()
 			if (!testing_type %in% supported) {
@@ -117,30 +119,25 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 					call. = FALSE
 				)
 			}
-			private$testing_type = testing_type
-			invisible(self)
+			testing_type
 		},
-		# @description Sets the information matrix preference used by score (Rao)
-		#   tests and score confidence intervals. Wald standard errors, p-values and confidence intervals always
-		#   use the observed information (the negative Hessian of the
-		#   log-likelihood at the MLE), the usual choice for Wald inference (Efron
-		#   and Hinkley 1978) and what \code{MASS::polr()} and
-		#   \code{ordinal::clm()} report; for a canonical-link GLM (logistic,
-		#   Poisson) the observed and expected information coincide, so it is also
-		#   what \code{glm()} reports. The information preference set with
-		#   \code{set_information_preference()} affects only score (Rao) tests and
-		#   score confidence intervals; \code{"fisher"} (expected information) is
-		#   the default there where the class supports it, \code{"observed"}
-		#   otherwise. Exceptions: \code{InferenceIncidProbitRegr} exposes only the
-		#   expected information, and the Wald standard errors of
-		#   \code{InferenceIncidBinomialIdentityRiskDiff} and
-		#   \code{InferenceIncidLogBinomial} come from their IRLS fits' expected
-		#   information, as \code{glm()} reports for these non-canonical links.
+		# @description Checks the information matrix preference of a call (the \code{information} argument of
+		#   edi_asymp() / edi_wald(), applied as the call-scoped context \code{call_information_preference};
+		#   v1.1.0-TODO-299). It is used by score (Rao) tests and score confidence intervals only: Wald
+		#   standard errors, p-values and confidence intervals always use the observed information (the
+		#   negative Hessian of the log-likelihood at the MLE), the usual choice for Wald inference (Efron
+		#   and Hinkley 1978) and what \code{MASS::polr()} and \code{ordinal::clm()} report; for a
+		#   canonical-link GLM (logistic, Poisson) the observed and expected information coincide, so it is
+		#   also what \code{glm()} reports. \code{"fisher"} (expected information) is the default for score
+		#   tests where the class supports it, \code{"observed"} otherwise. Exceptions:
+		#   \code{InferenceIncidProbitRegr} exposes only the expected information, and the Wald standard
+		#   errors of \code{InferenceIncidBinomialIdentityRiskDiff} and \code{InferenceIncidLogBinomial} come
+		#   from their IRLS fits' expected information, as \code{glm()} reports for these non-canonical links.
 		#
 		# @param information_preference One of \code{"auto"}, \code{"fisher"}, or \code{"observed"}.
 		#
-		# @return The inference object, invisibly.
-		set_information_preference_private = function(information_preference = EDI_LIKELIHOOD_INFORMATION_PREFERENCES){
+		# @return The normalized preference; stops when this object does not support it.
+		check_information_preference_private = function(information_preference = EDI_LIKELIHOOD_INFORMATION_PREFERENCES){
 			information_preference = private$normalize_information_preference(information_preference)
 			supported = private$get_supported_information_preferences_impl()
 			if (!information_preference %in% supported) {
@@ -150,24 +147,10 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 					call. = FALSE
 				)
 			}
-			private$information_preference = information_preference
-			private$information_source_used = NULL
-			private$clear_likelihood_test_eval_cache()
-			invisible(self)
+			information_preference
 		},
-		# @description Gets the asymptotic testing method used by p-values and CIs.
-		# @return A character string, the testing type set with \code{set_testing_type()} (e.g. \code{"wald"}, \code{"score"}, \code{"lik_ratio"}).
-		get_testing_type_private = function(){
-			private$testing_type
-		},
-		# @description Gets the score-test information matrix preference. Wald inference always uses the observed information; the
-		#   information preference (\code{set_information_preference()}) applies to
-		#   score tests and score confidence intervals only.
-		# @return A character string, the information preference set with \code{set_information_preference()}.
-		get_information_preference_private = function(){
-			private$information_preference
-		},
-		# @description Sets the variance the score, gradient and likelihood-ratio
+		# @description Checks the variance of a call (the \code{variance} argument of edi_asymp(), applied as
+		#   the call-scoped context \code{call_likelihood_test_variance}; v1.1.0-TODO-299) that the score, gradient and likelihood-ratio
 		#   tests (p-values and the confidence intervals that invert them) are
 		#   calibrated with. \code{"model"} (the default) uses the model-based
 		#   information and is valid when the model is correctly specified.
@@ -198,29 +181,18 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#
 		# @param likelihood_test_variance One of \code{"model"} or \code{"robust"}.
 		#
-		# @return The inference object, invisibly.
-		set_likelihood_test_variance_private = function(likelihood_test_variance = EDI_LIKELIHOOD_TEST_VARIANCES){
+		# @return The variance; stops when this object does not support it.
+		check_likelihood_test_variance_private = function(likelihood_test_variance = EDI_LIKELIHOOD_TEST_VARIANCES){
 			# v1.1.0-TODO-299 (plan §4c): the legal values are the edi_asymp(variance = ) schema's.
 			likelihood_test_variance = edi_match_registry_choice(likelihood_test_variance, EDI_LIKELIHOOD_TEST_VARIANCES, "likelihood_test_variance")
 			if (identical(likelihood_test_variance, "robust") && !isTRUE(private$supports_robust_likelihood_tests())) {
 				edi_raise_unsupported_procedure_message(self, "robust_likelihood_tests", "robust_likelihood_tests_not_supported",
 					paste0(class(self)[1], " does not support likelihood_test_variance = \"robust\". Supported values are: model"))
 			}
-			if (!identical(private$likelihood_test_variance, likelihood_test_variance)) {
-				private$likelihood_test_variance = likelihood_test_variance
-				private$clear_likelihood_test_eval_cache()
-			}
-			invisible(self)
-		},
-		# @description Gets the variance the score, gradient and likelihood-ratio
-		#   tests are calibrated with (\code{"model"} or \code{"robust"}); see
-		#   \code{set_likelihood_test_variance()}.
-		# @return A character string, \code{"model"} or \code{"robust"}.
-		get_likelihood_test_variance_private = function(){
-			private$likelihood_test_variance
+			likelihood_test_variance
 		},
 		# @description Gets the asymptotic testing methods supported by this inference object.
-		# @return A character vector of the testing types \code{set_testing_type()} accepts for this object.
+		# @return A character vector of the testing types the call's test (\code{edi_asymp(test = )}) accepts for this object.
 		get_supported_testing_types_private = function(){
 			private$get_supported_testing_types_with_bartlett()
 		},
@@ -234,7 +206,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#   \code{ordinal::clm()} report; for a canonical-link GLM (logistic,
 		#   Poisson) the observed and expected information coincide, so it is also
 		#   what \code{glm()} reports. The information preference set with
-		#   \code{set_information_preference()} affects only score (Rao) tests and
+		#   the call's \code{information} argument affects only score (Rao) tests and
 		#   score confidence intervals; \code{"fisher"} (expected information) is
 		#   the default there where the class supports it, \code{"observed"}
 		#   otherwise. Exceptions: \code{InferenceIncidProbitRegr} exposes only the
@@ -242,7 +214,7 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 		#   \code{InferenceIncidBinomialIdentityRiskDiff} and
 		#   \code{InferenceIncidLogBinomial} come from their IRLS fits' expected
 		#   information, as \code{glm()} reports for these non-canonical links.
-		# @return A character vector of the preferences \code{set_information_preference()} accepts for this object.
+		# @return A character vector of the preferences the call's \code{information} argument accepts for this object.
 		get_supported_information_preferences_private = function(){
 			private$get_supported_information_preferences_impl()
 		},
@@ -453,11 +425,18 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 			edi_name_ci(private$compute_gradient_confidence_interval_impl(alpha), alpha)
 		},
 		likelihood_ci_max_abs = 10,
-		testing_type = "wald",
-		information_preference = "auto",
+		# v1.1.0-TODO-299: the call's testing type, information preference and likelihood-test variance are
+		# call-scoped (NULL outside a verb call): edi_enter_asymp_call_context() sets them for one call from its
+		# resolved spec and restores them after; readers use edi_call_testing_type() /
+		# edi_call_information_preference() / edi_call_likelihood_test_variance(), which give the defaults
+		# ("wald", "auto", the class's likelihood_test_variance_default) outside a call.
+		call_testing_type = NULL,
+		call_information_preference = NULL,
+		call_likelihood_test_variance = NULL,
 		information_source_used = NULL,
-		# v1.1.0-TODO-174: "model" or "robust" (set_likelihood_test_variance()).
-		likelihood_test_variance = "model",
+		# v1.1.0-TODO-174: the class's default likelihood-test variance, "model" or "robust" (what
+		# edi_asymp(variance = "auto") resolves to); a constant of the class, never written.
+		likelihood_test_variance_default = "model",
 		supports_robust_likelihood_tests = function(){
 			FALSE
 		},
@@ -685,11 +664,11 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 				lrb_exact = "lik_ratio_bartlett_exact",
 				bartlett_exact = "lik_ratio_bartlett_exact",
 				# v1.0.6-TODO-225: the design-conservative Bartlett option of the classes
-				# that combine a model test with a design Wald test (see set_testing_type()).
+				# that combine a model test with a design Wald test (see edi_asymp(test = )).
 				lik_ratio_bartlett_approx_design_conservative = "lik_ratio_bartlett_approx_design_conservative",
 				{
 					# v1.0.7-TODO-138: name only the types this object accepts (what
-					# set_testing_type() would then allow), not every type any class has.
+					# edi_asymp(test = ) would then allow), not every type any class has.
 					supported = tryCatch(private$get_supported_testing_types_with_bartlett(), error = function(e) NULL)
 					if (!is.character(supported) || !length(supported)) supported = EDI_LIKELIHOOD_TESTING_TYPES
 					stop(class(self)[1L], ": testing_type = \"", testing_type, "\" is not recognized. ",
@@ -712,13 +691,83 @@ InferenceAsympLik = R6::R6Class("InferenceAsympLik",
 	))
 )
 
+# ---- the call's asymptotic context (v1.1.0-TODO-299) --------------------------------------------------
+# The testing type, the information preference and the likelihood-test variance are per-call spec arguments
+# (edi_asymp(test = , information = , variance = ), edi_wald(information = )), resolved by edi_resolve_spec().
+# They reach the private implementations as a call-scoped context (the private$rand_call_shift pattern), not
+# as arguments: the asymptotic dispatch reads them in ~30 classes' compute_asymp_*_private() overrides and in
+# helpers far below them (CI inversion, the likelihood-test memo, the information matrix), whose 1.0.x
+# signatures (delta) / (alpha) are harvested into the class-support table's method_defaults; threading an
+# argument would change those formals. The context is NULL outside a verb call.
+
+#' Whether an object carries the asymptotic call context (the likelihood tier, InferenceAsympLik).
+#' @keywords internal
+#' @noRd
+edi_has_asymp_call_context = function(private) is.function(private$get_supported_testing_types_with_bartlett)
+
+#' The testing type of the current call ("wald" outside a call).
+#' @keywords internal
+#' @noRd
+edi_call_testing_type = function(private) private$call_testing_type %||% "wald"
+
+#' The information preference of the current call ("auto" outside a call).
+#' @keywords internal
+#' @noRd
+edi_call_information_preference = function(private) private$call_information_preference %||% "auto"
+
+#' The likelihood-test variance of the current call (the class default outside a call).
+#' @keywords internal
+#' @noRd
+edi_call_likelihood_test_variance = function(private) {
+	private$call_likelihood_test_variance %||% private$likelihood_test_variance_default %||% EDI_LIKELIHOOD_TEST_VARIANCES[1L]
+}
+
+#' Enter a call's asymptotic context on an object: each non-NULL argument that differs from the value in
+#' effect is checked by the class (check_*_private(): normalization, support, the class's own preconditions)
+#' and set for the call. Returns a function that restores the previous context, or NULL when nothing was
+#' set. Objects without the likelihood tier carry no context (a no-op). The order is the 1.0.x setters'
+#' (information preference, then testing type).
+#' @keywords internal
+#' @noRd
+edi_enter_asymp_call_context = function(private, testing_type = NULL, information_preference = NULL, likelihood_test_variance = NULL) {
+	if (!edi_has_asymp_call_context(private)) return(NULL)
+	prev = list(call_information_preference = private$call_information_preference, call_testing_type = private$call_testing_type,
+		call_likelihood_test_variance = private$call_likelihood_test_variance)
+	changed = character()
+	enter = function(field, target, current, check) {
+		if (is.null(target) || identical(current, target)) return(invisible(NULL))
+		v = check(target)
+		changed <<- c(changed, field)
+		assign(field, v, envir = private)
+		invisible(NULL)
+	}
+	ok = FALSE
+	on.exit(if (!ok) for (f in changed) assign(f, prev[[f]], envir = private), add = TRUE)
+	enter("call_information_preference", information_preference, edi_call_information_preference(private), private$check_information_preference_private)
+	enter("call_testing_type", testing_type, edi_call_testing_type(private), private$check_testing_type_private)
+	enter("call_likelihood_test_variance", likelihood_test_variance, edi_call_likelihood_test_variance(private), private$check_likelihood_test_variance_private)
+	ok = TRUE
+	if (!length(changed)) return(NULL)
+	function() for (f in changed) assign(f, prev[[f]], envir = private)
+}
+
+#' What the likelihood-test memo (cached_values$likelihood_test_eval_cache, keyed by testing type and
+#' delta) was computed under besides those: the information preference and the likelihood-test variance in
+#' effect. get_likelihood_test_eval_cache() drops the memo when this changes (as the 1.0.x setters cleared it).
+#' @keywords internal
+#' @noRd
+edi_likelihood_test_cache_context = function(private) {
+	if (!edi_has_asymp_call_context(private)) return(NULL)
+	c(information = edi_call_information_preference(private), variance = edi_call_likelihood_test_variance(private))
+}
+
 edi_likelihood_asymp_ci = function(private, alpha, wald,
-		unsupported = stop("Unsupported testing_type: ", private$testing_type),
+		unsupported = stop("Unsupported testing_type: ", edi_call_testing_type(private)),
 		lik_ratio = private$compute_lik_ratio_confidence_interval_impl(alpha),
 		score = private$compute_score_confidence_interval_impl(alpha),
 		gradient = private$compute_gradient_confidence_interval_impl(alpha)) {
 	switch(
-		private$testing_type,
+		edi_call_testing_type(private),
 		wald = wald,
 		score = score,
 		gradient = gradient,
@@ -730,9 +779,9 @@ edi_likelihood_asymp_ci = function(private, alpha, wald,
 }
 
 edi_likelihood_asymp_pval = function(private, delta, wald,
-		unsupported = stop("Unsupported testing_type: ", private$testing_type)) {
+		unsupported = stop("Unsupported testing_type: ", edi_call_testing_type(private))) {
 	switch(
-		private$testing_type,
+		edi_call_testing_type(private),
 		wald = wald,
 		score = private$compute_score_two_sided_pval_impl(delta),
 		gradient = private$compute_gradient_two_sided_pval_impl(delta),

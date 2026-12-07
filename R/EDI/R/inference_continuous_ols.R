@@ -105,7 +105,7 @@ InferenceContinOLS = define_inference_class(
 			"get_supported_testing_types_private",
 			"compute_asymp_confidence_interval_private",
 			"compute_rand_two_sided_pval_private",
-			"set_testing_type_private",
+			"check_testing_type_private",
 			"cached_mod", "supports_lik_ratio_param_bootstrap", "supports_likelihood_tests",
 			"simulate_under_lik_null", "get_likelihood_test_spec", "shared",
 			"compute_fast_randomization_distr",

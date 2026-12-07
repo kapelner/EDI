@@ -54,7 +54,9 @@ test_that("every jackknife method raises the registry's classed error (zero_augm
 	inf <- fx()
 	est <- suppressWarnings(inf$compute_estimate())
 	expect_false(inf$supports("jackknife"))
-	for (m in c("compute_jackknife_estimate", "compute_jackknife_bias_estimate", "compute_jackknife_std_error", "compute_jackknife_wald_two_sided_pval", "compute_jackknife_wald_confidence_interval")) expect_unsupported_error(inf[[m]](), "zero_augmented_poisson_jackknife_not_supported")
+	# v1.1.0-TODO-299 Phase 4: the jackknife methods are private; pin the class's own overrides, and the verb refuses too
+	for (m in c("compute_jackknife_estimate", "compute_jackknife_bias_estimate", "compute_jackknife_std_error", "compute_jackknife_wald_two_sided_pval", "compute_jackknife_wald_confidence_interval")) expect_unsupported_error(edi_test_removed_method(inf, m)(), "zero_augmented_poisson_jackknife_not_supported")
+	expect_s3_class(tryCatch(inf$compute_se(procedure = edi_jackknife()), error = function(e) e), "edi_unsupported_procedure_error")
 	expect_identical(suppressWarnings(inf$compute_estimate()), est)
 })
 
